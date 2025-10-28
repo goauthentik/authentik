@@ -39,6 +39,7 @@ def radius_dictionary():
         )
     )
 
+
 class RadiusProviderSerializer(
     ConditionalInheritance(
         "authentik.enterprise.providers.radius.api.RadiusProviderSerializerMixin"
