@@ -16,13 +16,14 @@ authentik implements dynamic client registration as defined by:
 
 - [OpenID Connect Dynamic Client Registration 1.0](https://openid.net/specs/openid-connect-registration-1_0.html)
 - [RFC 7591: OAuth 2.0 Dynamic Client Registration Protocol](https://datatracker.ietf.org/doc/html/rfc7591)
+- [RFC 7592: OAuth 2.0 Dynamic Client Registration Management Protocol](https://datatracker.ietf.org/doc/html/rfc7592)
 
 ## Requirements and limitations
 
 - The user associated with the access token must be authorized by the policies and bindings on the application that the parent provider belongs to.
 - DCR creates a new application and provider for every successful registration.
-- Configuration is not inherited dynamically from the parent provider. Settings from the parent provider are copied to a dynamically created provider when it is created. Subsequent changes to the parent provider do not automatically update providers that were already created through DCR.
-- authentik's DCR implementation does not provide RFC 7592 client-management endpoints for dynamically updating or deleting a client with a registration access token.
+- A dynamically created provider uses the issuer, signing key, and encryption key of the parent provider, so that the tokens it issues match the OpenID configuration the client discovered. Other settings are copied from the parent provider when the client is registered. Subsequent changes to those settings on the parent provider do not automatically update providers that were already created through DCR.
+- A registered client can read, update, and delete its own registration through the [client configuration endpoint](#client-configuration-endpoint) using the registration access token returned on registration ([RFC 7592](https://datatracker.ietf.org/doc/html/rfc7592)).
 - Dynamically registered application and provider pairs remain stored until an administrator deletes them or an external automation process deletes them using authentik's APIs.
 
 ## Configure DCR
@@ -182,10 +183,17 @@ For a confidential client, the response includes the generated client secret:
     "redirect_uris": ["https://app.example.com/callback"],
     "grant_types": ["authorization_code", "refresh_token"],
     "response_types": ["code"],
-    "scope": "openid profile email offline_access",
-    "token_endpoint_auth_method": "client_secret_basic"
+    "scope": "email offline_access openid profile",
+    "subject_type": "public",
+    "token_endpoint_auth_method": "client_secret_basic",
+    "registration_access_token": "registration-access-token-string",
+    "registration_client_uri": "https://authentik.company.com/application/o/my-application/register/gkjs82kdbva72910ns/"
 }
 ```
+
+The response contains all registered metadata, including the values that authentik provisioned. Client metadata that authentik does not support is ignored and not returned.
+
+The `registration_access_token` and `registration_client_uri` values are the credentials for the [client configuration endpoint](#client-configuration-endpoint). Store them with the client credentials.
 
 :::note Public client
 For a public client registered with `"token_endpoint_auth_method": "none"`, the response does not include `client_secret` or `client_secret_expires_at`.
@@ -205,6 +213,22 @@ Error responses include:
 | `403`       | `access_denied`           | The authenticated user is not authorized by the DCR configuration's policies and bindings. |
 | `404`       | `not_found`               | DCR is not enabled for the provider associated with the requested application.             |
 
+## Client configuration endpoint
+
+Each registered client receives a client configuration endpoint, as defined by [RFC 7592](https://datatracker.ietf.org/doc/html/rfc7592), at the `registration_client_uri` returned on registration:
+
+```text
+https://authentik.company/application/o/<application_slug>/register/<client_id>/
+```
+
+Requests to this endpoint are authenticated with the client's `registration_access_token` sent as a Bearer token. A missing or invalid token, or an unknown client, is answered with `401 Unauthorized`.
+
+| Method   | Effect                                                                                                                                                                                                                                                                                               |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | Returns the client information, in the same format as the registration response.                                                                                                                                                                                                                     |
+| `PUT`    | Replaces the registered metadata. The request must contain all client metadata, including `client_id`, and must not contain `registration_access_token`, `registration_client_uri`, `client_id_issued_at`, or `client_secret_expires_at`. A `client_secret`, if sent, must match the current secret. |
+| `DELETE` | Deletes the client's application and provider, together with all tokens issued to the client, and returns `204 No Content`.                                                                                                                                                                          |
+
 ## Lifecycle and cleanup
 
 DCR controls how a client is created; it does not provide automatic client expiration or cleanup.
@@ -215,7 +239,7 @@ The following values are separate from client-registration lifetime:
 - **Refresh token validity** controls how long refresh tokens issued by the generated provider remain valid.
 - Neither setting automatically deletes the generated application or provider.
 
-Dynamically registered clients are stored as regular authentik provider and application objects. To remove them, an administrator must delete them manually, or an automated cleanup process must be configured through authentik's APIs.
+Dynamically registered clients are stored as regular authentik provider and application objects. To remove them, the client deletes its own registration through the client configuration endpoint, an administrator deletes them manually, or an automated cleanup process is configured through authentik's APIs.
 
 Plan a cleanup process if clients are expected to be short-lived or if registrations may be created frequently.
 
