@@ -8,7 +8,6 @@ from urllib.parse import parse_qs, urlparse
 
 from defusedxml.lxml import fromstring
 from django.http.request import QueryDict
-from django.test import TestCase
 from django.urls import reverse
 from guardian.utils import get_anonymous_user
 from lxml import etree  # nosec
@@ -42,7 +41,7 @@ from authentik.events.models import Event, EventAction
 from authentik.flows.apps import ContinuousLogin
 from authentik.flows.models import FlowStageBinding
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
-from authentik.flows.views.executor import SESSION_KEY_GET, SESSION_KEY_PLAN
+from authentik.flows.tests import FlowTestCase
 from authentik.lib.generators import generate_id
 from authentik.lib.xml import lxml_from_string
 from authentik.policies.dummy.models import DummyPolicy
@@ -113,7 +112,7 @@ qNAZMq1DqpibfCBg
 -----END CERTIFICATE-----"""
 
 
-class TestAuthNRequest(TestCase):
+class TestAuthNRequest(FlowTestCase):
     """Test AuthN Request generator and parser"""
 
     @apply_blueprint("system/providers-saml.yaml")
@@ -193,7 +192,7 @@ class TestAuthNRequest(TestCase):
         self.assertIn("SAMLResponse", response.context_data["attrs"])
         self.assertIn("no-store", response["Cache-Control"])
         self.assertEqual(response["Pragma"], "no-cache")
-        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertIsNone(self.get_flow_plan())
         self.assertTrue(SAMLSession.objects.filter(provider=self.provider).exists())
         self.assertTrue(Event.objects.filter(action=EventAction.AUTHORIZE_APPLICATION).exists())
 
@@ -220,7 +219,7 @@ class TestAuthNRequest(TestCase):
         self.assertTemplateUsed(response, "if/error.html")
         self.assertContains(response, "Failed to process SAML assertion.", status_code=400)
         self.assertNotContains(response, "internal test error", status_code=400)
-        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertIsNone(self.get_flow_plan())
         self.assertFalse(SAMLSession.objects.filter(provider=self.provider).exists())
         self.assertTrue(Event.objects.filter(action=EventAction.CONFIGURATION_ERROR).exists())
 
@@ -260,7 +259,7 @@ class TestAuthNRequest(TestCase):
         redirect_query = parse_qs(redirect.query)
         self.assertEqual(redirect_query["RelayState"], ["test_state"])
         self.assertIn("SAMLResponse", redirect_query)
-        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertIsNone(self.get_flow_plan())
         self.assertTrue(SAMLSession.objects.filter(provider=self.provider).exists())
         self.assertTrue(Event.objects.filter(action=EventAction.AUTHORIZE_APPLICATION).exists())
 
@@ -285,7 +284,7 @@ class TestAuthNRequest(TestCase):
                 kwargs={"flow_slug": self.provider.authorization_flow.slug},
             ),
         )
-        self.assertIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertIsNotNone(self.get_flow_plan())
 
     def test_post_response_excluded_stage_is_direct(self):
         """A configured stage that policies exclude for this user doesn't need the executor."""
@@ -378,20 +377,20 @@ class TestAuthNRequest(TestCase):
         self.assertEqual(
             self.client.get(executor_url, executor_query).json()["component"], "ak-stage-dummy"
         )
-        tab_a_plan = self.client.session[SESSION_KEY_PLAN]
-        tab_a_get = self.client.session[SESSION_KEY_GET]
+        tab_a_plan = self.get_flow_plan()
+        tab_a_get = self.get_flow_execution().query
 
         # Tab B signs into an application with an empty authorization flow.
         response = self.post_authn_request("direct-app", relay_state="tab_b")
         self.assertTemplateUsed(response, "if/saml_form_post.html")
         self.assertEqual(response.context_data["attrs"]["RelayState"], "tab_b")
         self.assertTrue(SAMLSession.objects.filter(provider=direct_provider).exists())
-        self.assertEqual(self.client.session[SESSION_KEY_PLAN].flow_pk, tab_a_plan.flow_pk)
+        self.assertEqual(self.get_flow_plan().flow_pk, tab_a_plan.flow_pk)
         self.assertEqual(
-            self.client.session[SESSION_KEY_PLAN].context[PLAN_CONTEXT_APPLICATION].slug,
+            self.get_flow_plan().context[PLAN_CONTEXT_APPLICATION].slug,
             "test-app",
         )
-        self.assertEqual(self.client.session[SESSION_KEY_GET], tab_a_get)
+        self.assertEqual(self.get_flow_execution().query, tab_a_get)
 
         # Tab A finishes with its own request.
         self.client.post(

@@ -17,7 +17,7 @@ from authentik.flows.models import Flow, FlowDesignation, FlowStageBinding, NotC
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
 from authentik.flows.stage import StageView
 from authentik.flows.tests import APIFlowTestCase
-from authentik.flows.views.executor import SESSION_KEY_PLAN, FlowExecutorView
+from authentik.flows.views.executor import FlowExecutorView
 from authentik.lib.generators import generate_id
 from authentik.stages.authenticator_validate.challenge import (
     get_challenge_for_device,
@@ -164,13 +164,11 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
         stage.webauthn_allowed_device_types.set(
             WebAuthnDeviceType.objects.filter(description="YubiKey 5 Series")
         )
-        session = self.client.session
         plan = FlowPlan(flow_pk=flow.pk.hex)
         plan.append_stage(stage)
         plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
@@ -383,7 +381,6 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             not_configured_action=NotConfiguredAction.CONFIGURE,
             device_classes=[DeviceClasses.WEBAUTHN],
         )
-        session = self.client.session
         plan = FlowPlan(flow_pk=flow.pk.hex)
         plan.append_stage(stage)
         plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
@@ -399,8 +396,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
         plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = base64url_to_bytes(
             "aCC6ak_DP45xMH1qyxzUM5iC2xc4QthQb09v7m4qDBmY8FvWvhxFzSuFlDYQmclrh5fWS5q0TPxgJGF4vimcFQ"
         )
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
@@ -460,7 +456,6 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
         stage.webauthn_allowed_device_types.set(
             WebAuthnDeviceType.objects.filter(description="YubiKey 5 Series")
         )
-        session = self.client.session
         plan = FlowPlan(flow_pk=flow.pk.hex)
         plan.append_stage(stage)
         plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
@@ -476,8 +471,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
         plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = base64url_to_bytes(
             "aCC6ak_DP45xMH1qyxzUM5iC2xc4QthQb09v7m4qDBmY8FvWvhxFzSuFlDYQmclrh5fWS5q0TPxgJGF4vimcFQ"
         )
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
@@ -622,7 +616,6 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             not_configured_action=NotConfiguredAction.CONFIGURE,
             device_classes=[DeviceClasses.WEBAUTHN],
         )
-        session = self.client.session
         plan = FlowPlan(flow_pk=flow.pk.hex)
         plan.append_stage(stage)
         plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
@@ -637,8 +630,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
         plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = base64url_to_bytes(
             "g98I51mQvZXo5lxLfhrD2zfolhZbLRyCgqkkYap1jwSaJ13BguoJWCF9_Lg3AgO4Wh-Bqa556JE20oKsYbl6RA"
         )
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
@@ -885,7 +877,6 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             device_classes=[DeviceClasses.WEBAUTHN],
         )
         challenge = b"\x02" * 64
-        session = self.client.session
         plan = FlowPlan(flow_pk=flow.pk.hex)
         plan.append_stage(stage)
         plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
@@ -899,8 +890,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             }
         ]
         plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = challenge
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
@@ -935,14 +925,12 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             not_configured_action=NotConfiguredAction.DENY,
             device_classes=[DeviceClasses.WEBAUTHN],
         )
-        session = self.client.session
         plan = FlowPlan(flow_pk=flow.pk.hex)
         plan.append_stage(stage)
         plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
         if pending_user:
             plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
         return flow
 
     def _render_stage(self, flow: Flow) -> dict:
@@ -952,7 +940,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             SERVER_PORT="9000",
         )
         self.assertStageResponse(response, flow, component="ak-stage-authenticator-validate")
-        return self.client.session[SESSION_KEY_PLAN].context
+        return self.get_flow_plan().context
 
     def test_render_reuses_webauthn_challenge(self):
         """Test that rendering the stage again doesn't replace the pending challenge"""
@@ -987,14 +975,12 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
         rendered again (e.g. by another tab), and that the challenge can't be answered
         again afterwards"""
         flow = self._plan_at_webauthn_stage()
-        session = self.client.session
-        plan: FlowPlan = session[SESSION_KEY_PLAN]
+        plan: FlowPlan = self.get_flow_plan()
         # The challenge the assertion below was signed for
         plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = base64url_to_bytes(
             "g98I51mQvZXo5lxLfhrD2zfolhZbLRyCgqkkYap1jwSaJ13BguoJWCF9_Lg3AgO4Wh-Bqa556JE20oKsYbl6RA"
         )
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         # Render the stage twice, e.g. the original tab and another tab
         self._render_stage(flow)
@@ -1030,5 +1016,5 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             SERVER_PORT="9000",
         )
         self.assertEqual(response.status_code, 302)
-        plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+        plan: FlowPlan = self.get_flow_plan()
         self.assertNotIn(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, plan.context)

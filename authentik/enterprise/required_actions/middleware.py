@@ -20,12 +20,8 @@ from authentik.enterprise.required_actions.flows import (
 from authentik.flows.exceptions import FlowNonApplicableException
 from authentik.flows.models import Flow, FlowDesignation, Stage
 from authentik.flows.planner import FlowPlan
-from authentik.flows.views.executor import (
-    QS_QUERY,
-    SESSION_KEY_PLAN,
-    SESSION_KEY_POST,
-    to_stage_response,
-)
+from authentik.flows.storage import FlowExecution
+from authentik.flows.views.executor import QS_QUERY, to_stage_response
 from authentik.lib.utils.urls import reverse_with_qs
 
 LOGGER = get_logger()
@@ -81,7 +77,7 @@ class RequiredActionsMiddleware(MiddlewareMixin):
     def enforce(self, request: HttpRequest, action: Flow, flow: Flow | None) -> HttpResponse | None:
         """Let the request through only if it runs `action`, otherwise start `action`."""
         executor = request.resolver_match.view_name == ROUTE_FLOW_EXECUTOR
-        plan: FlowPlan | None = request.session.get(SESSION_KEY_PLAN)
+        plan: FlowPlan | None = FlowExecution(request).plan
         completion = get_completion_stage(plan)
         running = completion is not None and completion.flow_slug == action.slug
         if flow == action:
@@ -123,7 +119,9 @@ class RequiredActionsMiddleware(MiddlewareMixin):
                 resume_url = request.get_full_path()
                 # The page is opened again with GET, so keep a POST body for it (mostly SAML)
                 if request.method == "POST":
-                    request.session[SESSION_KEY_POST] = request.POST
+                    execution = FlowExecution(request)
+                    execution.post = request.POST
+                    execution.save()
             in_progress = plan and flow and plan.flow_pk == flow.pk.hex
             resume_plan = plan if in_progress else None
         plan_required_action(request, action, resume_url, resume_plan)

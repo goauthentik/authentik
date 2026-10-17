@@ -8,7 +8,6 @@ from authentik.core.tests.utils import create_test_flow
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, FlowPlan
 from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER
 from authentik.flows.tests import APIFlowTestCase
-from authentik.flows.views.executor import SESSION_KEY_PLAN
 from authentik.flows.views.interface import FlowInterfaceView
 
 
@@ -133,9 +132,7 @@ class TestFlowInterfaceTitle(APIFlowTestCase):
         plan = FlowPlan(flow_pk=flow.pk.hex)
         plan.context[PLAN_CONTEXT_APPLICATION] = Application(name="Grafana")
         plan.context[PLAN_CONTEXT_PENDING_USER_IDENTIFIER] = "jdoe"
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
         response = self.client.get(
             reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug})
         )
@@ -150,9 +147,7 @@ class TestFlowInterfaceTitle(APIFlowTestCase):
         flow.save()
         plan = FlowPlan(flow_pk=flow.pk.hex)
         plan.context[PLAN_CONTEXT_APPLICATION] = Application(name="Grafana")
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
         response = self.client.get(
             reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug})
         )
@@ -167,9 +162,7 @@ class TestFlowInterfaceTitle(APIFlowTestCase):
         flow.save()
         plan = FlowPlan(flow_pk=create_test_flow().pk.hex)
         plan.context[PLAN_CONTEXT_APPLICATION] = Application(name="Grafana")
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
         response = self.client.get(
             reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug})
         )
@@ -180,9 +173,7 @@ class TestFlowInterfaceTitle(APIFlowTestCase):
         flow = create_test_flow()
         flow.title = "Hello %(foo)s"
         flow.save()
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = FlowPlan(flow_pk=flow.pk.hex)
-        session.save()
+        self.set_flow_plan(FlowPlan(flow_pk=flow.pk.hex))
         response = self.client.get(
             reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug})
         )
