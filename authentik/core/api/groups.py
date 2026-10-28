@@ -395,6 +395,11 @@ class GroupViewSet(UsedByMixin, ModelViewSet):
         return self.serializer_class(context={"request": self.request})._should_include_users
 
     def get_queryset(self):
+        # Membership actions only need the group itself, including during permission checks.
+        # Avoid loading every member and triggering per-user model initialization signals.
+        if getattr(self, "action", None) in ("add_user", "remove_user"):
+            return Group.objects.all()
+
         # Always prefetch parents and children since their PKs are always serialized
         base_qs = Group.objects.all().prefetch_related("roles", "parents", "children")
 

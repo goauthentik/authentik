@@ -1,11 +1,12 @@
 """Test Groups API"""
 
+from django.db.models.signals import post_init
 from django.urls.base import reverse
 from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory, APITestCase
 
 from authentik.core.api.groups import GroupSerializer, GroupViewSet, PartialUserSerializer
-from authentik.core.models import Group
+from authentik.core.models import Group, User
 from authentik.core.tests.utils import create_test_admin_user, create_test_user
 from authentik.lib.generators import generate_id
 
@@ -224,6 +225,33 @@ class TestGroupsAPI(APITestCase):
             },
         )
         self.assertEqual(res.status_code, 404)
+
+    def test_membership_actions_dont_load_members(self):
+        """Test that add_user and remove_user don't load the group's other members"""
+        group = Group.objects.create(name=generate_id())
+        members = [create_test_user() for _ in range(5)]
+        group.users.add(*members)
+        self.login_user.assign_perms_to_managed_role("authentik_core.add_user_to_group", group)
+        self.login_user.assign_perms_to_managed_role("authentik_core.remove_user_from_group", group)
+        self.login_user.assign_perms_to_managed_role("authentik_core.view_user")
+        self.client.force_login(self.login_user)
+
+        loaded = set()
+
+        def record(sender, instance: User, **_):
+            loaded.add(instance.pk)
+
+        post_init.connect(record, sender=User)
+        try:
+            for action in ("add-user", "remove-user"):
+                res = self.client.post(
+                    reverse(f"authentik_api:group-{action}", kwargs={"pk": group.pk}),
+                    data={"pk": self.user.pk},
+                )
+                self.assertEqual(res.status_code, 204)
+        finally:
+            post_init.disconnect(record, sender=User)
+        self.assertFalse(loaded & {member.pk for member in members})
 
     def test_superuser_no_perm(self):
         """Test creating a superuser group without permission"""
