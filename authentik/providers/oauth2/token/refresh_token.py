@@ -52,6 +52,10 @@ class RefreshTokenTokenRequest(TokenRequest):
                 flow_name="refresh token",
             )
 
+        # The access token may be narrowed to some of the grant's resources; the refresh
+        # token issued alongside keeps all of them (RFC 8707 section 2.2)
+        self.resolve_resources(request, self.refresh_token.resources)
+
     def claim(self, now: datetime, rotate: bool) -> bool:
         """Decide whether this request may use the refresh token, and if `rotate` is set,
         consume it so that a successor may be issued. Must be called in the same transaction
