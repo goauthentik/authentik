@@ -1,6 +1,6 @@
 """authentik SAML IDP Views"""
 
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
@@ -129,8 +129,8 @@ class SAMLSSOView(PolicyAccessView):
                     **self.plan_context,
                 },
             )
-        except FlowNonApplicableException:
-            raise Http404 from None
+        except FlowNonApplicableException as exc:
+            return self.handle_no_permission_authenticated(exc.policy_result)
         plan.append_stage(in_memory_stage(SAMLFlowFinalView))
         return plan.to_redirect(
             request,
