@@ -26,6 +26,8 @@ authentik 2027.2 deletes the tenant tables that 2026.11 kept after removing [mul
 
 ## New features and improvements
 
+- **OAuth2 provider**: Providers can include the issuer as the `iss` parameter in authorization responses ([RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html)); this is enabled for new providers and disabled for existing ones. For more details, refer to [Issuer in authorization responses](../../../add-secure-apps/providers/oauth2/index.mdx#issuer-in-authorization-responses).
+
 ## Upgrading
 
 This release does not introduce any new requirements. You can follow the upgrade instructions below; for more detailed information about upgrading authentik, refer to our [Upgrade documentation](../../../install-config/upgrade.mdx).
