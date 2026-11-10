@@ -674,6 +674,9 @@ class OAuthFulfillmentStage(StageView):
         self.params: OAuthAuthorizationParams = self.executor.plan.context.pop(PLAN_CONTEXT_PARAMS)
         self.application: Application = self.executor.plan.context.pop(PLAN_CONTEXT_APPLICATION)
         self.provider = get_object_or_404(OAuth2Provider, pk=self.application.provider_id)
+        # self.params was saved in the flow plan when the flow started, so its provider may be
+        # out of date. Replace it with the one we just loaded.
+        self.params.provider = self.provider
         try:
             # At this point we don't need to check permissions anymore
             if {PROMPT_NONE, PROMPT_CONSENT}.issubset(self.params.prompt):
