@@ -11,11 +11,13 @@ from urllib.parse import parse_qs, quote, urlencode, urlparse, urlsplit, urlunpa
 from uuid import uuid4
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, QueryDict
 from django.http.response import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
+from django.views.decorators.csrf import csrf_exempt
 from structlog.stdlib import get_logger
 
 from authentik.common.oauth.constants import (
@@ -45,6 +47,7 @@ from authentik.flows.exceptions import FlowNonApplicableException
 from authentik.flows.models import Flow, in_memory_stage
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_SSO, FlowPlanner
 from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER, StageView
+from authentik.flows.views.executor import SESSION_KEY_POST
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.lib.views import bad_request_message
 from authentik.policies.types import PolicyRequest
@@ -119,9 +122,12 @@ class OAuthAuthorizationParams:
 
         See: http://openid.net/specs/openid-connect-core-1_0.html#AuthRequest
         """
-        # Because in this endpoint we handle both GET
-        # and POST request.
-        query_dict = request.POST if request.method == "POST" else request.GET
+        return OAuthAuthorizationParams.from_params(
+            request.POST if request.method == "POST" else request.GET, github_compat
+        )
+
+    @staticmethod
+    def from_params(query_dict: QueryDict, github_compat=False) -> OAuthAuthorizationParams:
         redirect_uri = query_dict.get("redirect_uri", "")
 
         response_type = query_dict.get("response_type", "")
@@ -445,10 +451,12 @@ class OAuthAuthorizationParams:
         return code
 
 
+@method_decorator(csrf_exempt, name="dispatch")
 class AuthorizationFlowInitView(PolicyAccessView):
     """OAuth2 Flow initializer, checks access to application and starts flow"""
 
     params: OAuthAuthorizationParams
+    request_params: QueryDict
     # Enable GitHub compatibility (only allow for scopes which are handled
     # differently for github compat)
     github_compat = False
@@ -457,11 +465,11 @@ class AuthorizationFlowInitView(PolicyAccessView):
         """Check prompt parameter before checking permission/authentication,
         see https://openid.net/specs/openid-connect-core-1_0.html#rfc.section.3.1.2.6"""
         # Quick sanity check at the beginning to prevent event spamming
-        if len(self.request.GET) < 1:
+        if not self.request_params:
             raise Http404
         try:
-            self.params = OAuthAuthorizationParams.from_request(
-                self.request, github_compat=self.github_compat
+            self.params = OAuthAuthorizationParams.from_params(
+                self.request_params, github_compat=self.github_compat
             )
         except AuthorizeError as error:
             LOGGER.warning(error.description, redirect_uri=error.redirect_uri, cause=error.cause)
@@ -485,13 +493,12 @@ class AuthorizationFlowInitView(PolicyAccessView):
             raise RequestValidationError(error.get_response(self.request))
 
     def resolve_provider_application(self):
-        client_id = self.request.GET.get("client_id")
-        self.provider = get_object_or_404(OAuth2Provider, client_id=client_id)
+        self.provider = self.params.provider
         self.application = self.provider.application
 
     def modify_flow_context(self, flow: Flow, context: dict[str, Any]) -> dict[str, Any]:
-        if QS_LOGIN_HINT in self.request.GET:
-            context[PLAN_CONTEXT_PENDING_USER_IDENTIFIER] = self.request.GET.get(QS_LOGIN_HINT)
+        if QS_LOGIN_HINT in self.request_params:
+            context[PLAN_CONTEXT_PENDING_USER_IDENTIFIER] = self.request_params.get(QS_LOGIN_HINT)
         return super().modify_flow_context(flow, context)
 
     def modify_policy_request(self, request: PolicyRequest) -> PolicyRequest:
@@ -508,8 +515,8 @@ class AuthorizationFlowInitView(PolicyAccessView):
         """Activate language from OIDC specific ui_locales parameter, picking the earliest one
         available"""
         selected_language = None
-        if UI_LOCALES in self.request.GET:
-            languages = str(self.request.GET[UI_LOCALES]).split(" ")
+        if UI_LOCALES in self.request_params:
+            languages = str(self.request_params[UI_LOCALES]).split(" ")
             for language in languages:
                 if translation.check_for_language(language):
                     selected_language = translation.get_supported_language_variant(language)
@@ -540,8 +547,21 @@ class AuthorizationFlowInitView(PolicyAccessView):
         return response
 
     def dispatch(self, request: HttpRequest, *args, **kwargs):
+        self.request_params = request.POST if request.method == "POST" else request.GET
+        if request.method == "GET" and not request.GET:
+            self.request_params = request.session.pop(SESSION_KEY_POST, request.GET)
         # Activate language before parsing params (error messages should be localized)
         return self.dispatch_with_language(request, *args, **kwargs)
+
+    def handle_no_permission(self) -> HttpResponse:
+        response = super().handle_no_permission()
+        # Keep the original form if a resumed request requires another login.
+        if self.request.method == "GET" and not self.request.GET:
+            self.request.session[SESSION_KEY_POST] = self.request_params
+        return response
+
+    def post(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+        return self.get(request, *args, **kwargs)
 
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
         """Start FlowPLanner, return to flow executor shell"""
