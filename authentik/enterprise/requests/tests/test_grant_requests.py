@@ -412,6 +412,144 @@ class GrantRequestsTests(APITestCase):
         )
         self.assertNotIn(req, list(reapable))
 
+    def _pending_request(self, **binding_kwargs):
+        """A pending request against an app, with a reviewer who can act on it."""
+        reviewer = create_test_user()
+        self._grant_perms(reviewer)
+        app = Application.objects.create(name=generate_id(), slug=generate_id())
+        rule = RequestRule.objects.create(name=generate_id())
+        rule_binding = RequestRuleBinding.objects.create(rule=rule, target=app, **binding_kwargs)
+        PolicyBinding.objects.create(target=rule, user=reviewer, order=0)
+        requester = create_test_user()
+        return reviewer, requester, app, rule_binding
+
+    def _approve(self, reviewer, req):
+        self.client.force_login(reviewer)
+        res = self.client.patch(
+            reverse("authentik_api:grantrequest-fulfill", kwargs={"pk": req.pk}),
+            data={"status": "approved", "data": {}},
+        )
+        self.assertEqual(res.status_code, 204, res.content)
+
+    def test_fulfill_non_expiring_grant(self):
+        """A request resolved as non-expiring, against a binding that still allows it,
+        grants access that does not expire and is never reaped"""
+        reviewer, requester, app, _ = self._pending_request(granted_non_expiring=True)
+        req = GrantRequest.objects.create(
+            created_by=requester,
+            expiring=True,
+            expires=now() + timedelta(hours=1),
+            requested_non_expiring=True,
+        )
+        GrantRequestTarget.objects.create(request=req, target=app)
+
+        self._approve(reviewer, req)
+
+        binding = PolicyBinding.objects.get(user=requester, target=app)
+        self.assertFalse(binding.expiring)
+        self.assertIsNone(binding.expires)
+        req.refresh_from_db()
+        self.assertEqual(req.status, RequestStatus.APPROVED)
+        self.assertFalse(req.expiring)
+        self.assertIsNone(req.expires)
+        self.assertTrue(req.is_active)
+        reapable = (
+            GrantRequest.objects.including_expired()
+            .exclude(expiring=False)
+            .exclude(expiring=True, expires__gt=now())
+        )
+        self.assertNotIn(req, list(reapable))
+        event = Event.objects.get(
+            action=EventAction.ACCESS_REQUEST_APPROVED,
+            context__model__pk=req.pk.hex,
+        )
+        self.assertTrue(event.context["grant_non_expiring"])
+        self.assertIsNone(event.context["grant_expires"])
+
+    def test_fulfill_non_expiring_rechecks_binding(self):
+        """A binding switched back to a maximum while the request was pending wins over
+        what was resolved when the request was created"""
+        reviewer, requester, app, rule_binding = self._pending_request(granted_non_expiring=True)
+        req = GrantRequest.objects.create(
+            created_by=requester,
+            requested_expiry="hours=5",
+            requested_non_expiring=True,
+        )
+        GrantRequestTarget.objects.create(request=req, target=app)
+        rule_binding.granted_non_expiring = False
+        rule_binding.expiry_granted_max = "minutes=10"
+        rule_binding.save()
+
+        before = now()
+        self._approve(reviewer, req)
+
+        binding = PolicyBinding.objects.get(user=requester, target=app)
+        self.assertTrue(binding.expiring)
+        self.assertGreater(binding.expires, before + timedelta(minutes=9))
+        self.assertLess(binding.expires, before + timedelta(minutes=11))
+        req.refresh_from_db()
+        self.assertTrue(req.expiring)
+        event = Event.objects.get(
+            action=EventAction.ACCESS_REQUEST_APPROVED,
+            context__model__pk=req.pk.hex,
+        )
+        self.assertFalse(event.context["grant_non_expiring"])
+
+    def test_fulfill_non_expiring_needs_every_binding(self):
+        """One binding on the targets with a maximum is enough to make the grant expire"""
+        reviewer, requester, app, _ = self._pending_request(granted_non_expiring=True)
+        # Every rule on the target has to be satisfied before the request is approved, so
+        # the reviewer needs to be able to approve for the second rule as well.
+        other_rule = RequestRule.objects.create(name=generate_id())
+        RequestRuleBinding.objects.create(
+            rule=other_rule,
+            target=app,
+            expiry_granted_max="minutes=30",
+        )
+        PolicyBinding.objects.create(target=other_rule, user=reviewer, order=0)
+        req = GrantRequest.objects.create(created_by=requester, requested_non_expiring=True)
+        GrantRequestTarget.objects.create(request=req, target=app)
+
+        before = now()
+        self._approve(reviewer, req)
+
+        binding = PolicyBinding.objects.get(user=requester, target=app)
+        self.assertTrue(binding.expiring)
+        self.assertGreater(binding.expires, before + timedelta(minutes=29))
+        self.assertLess(binding.expires, before + timedelta(minutes=31))
+
+    def test_fulfill_clamps_to_current_binding_max(self):
+        """A maximum lowered while the request was pending shortens the grant"""
+        reviewer, requester, app, rule_binding = self._pending_request(expiry_granted_max="hours=5")
+        req = GrantRequest.objects.create(created_by=requester, requested_expiry="hours=5")
+        GrantRequestTarget.objects.create(request=req, target=app)
+        rule_binding.expiry_granted_max = "minutes=10"
+        rule_binding.save()
+
+        before = now()
+        self._approve(reviewer, req)
+
+        binding = PolicyBinding.objects.get(user=requester, target=app)
+        self.assertGreater(binding.expires, before + timedelta(minutes=9))
+        self.assertLess(binding.expires, before + timedelta(minutes=11))
+
+    def test_revoke_non_expiring_grant(self):
+        """A grant that does not expire can still be revoked"""
+        reviewer, requester, app, _ = self._pending_request(granted_non_expiring=True)
+        req = GrantRequest.objects.create(created_by=requester, requested_non_expiring=True)
+        GrantRequestTarget.objects.create(request=req, target=app)
+        self._approve(reviewer, req)
+
+        res = self.client.delete(
+            reverse("authentik_api:grantrequest-revoke", kwargs={"pk": req.pk}),
+        )
+        self.assertEqual(res.status_code, 204, res.content)
+        req.refresh_from_db()
+        self.assertEqual(req.status, RequestStatus.REVOKED)
+        self.assertFalse(req.is_active)
+        binding = PolicyBinding.objects.including_expired().get(user=requester, target=app)
+        self.assertTrue(binding.is_expired)
+
     def test_fulfill_reviewer_of_single_rule_can_act(self):
         """A request spanning two rules: a reviewer eligible for only one of them can
         still record their approval (matching what pending_review lists), and the request
@@ -860,3 +998,107 @@ class GrantRequestCreateExpiryResolutionTests(APITestCase):
             data={"pbms": [str(app.pk)], "expiry": "not-a-duration"},
         )
         self.assertEqual(res.status_code, 400)
+
+    def test_create_non_expiring_when_binding_allows(self):
+        """A binding with granted_non_expiring resolves the request as non-expiring, keeping
+        its maximum only as the fallback duration"""
+        requester = create_test_user()
+        self.client.force_login(requester)
+
+        app = Application.objects.create(name=generate_id(), slug=generate_id())
+        rule = RequestRule.objects.create(name=generate_id())
+        rule_binding = RequestRuleBinding.objects.create(
+            rule=rule,
+            target=app,
+            expiry_pending="minutes=15",
+            expiry_granted_max="minutes=20",
+            granted_non_expiring=True,
+        )
+        PolicyBinding.objects.create(target=rule_binding, user=requester, order=0)
+        flow = self._make_flow()
+        self._set_brand_flow(flow)
+
+        before = now()
+        res = self.client.post(
+            reverse("authentik_api:grantrequest-list"),
+            data={"pbms": [str(app.pk)]},
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        self._run_flow(flow)
+
+        req = GrantRequest.objects.get(targets=app)
+        self.assertTrue(req.requested_non_expiring)
+        self.assertEqual(
+            timedelta_from_string(req.requested_expiry), timedelta_from_string("minutes=20")
+        )
+        # The pending window is unaffected and still lapses.
+        self.assertTrue(req.expiring)
+        self.assertGreater(req.expires, before + timedelta(minutes=14))
+        self.assertLess(req.expires, before + timedelta(minutes=16))
+
+    def test_create_non_expiring_requires_every_binding(self):
+        """Across several granting bindings the request is only non-expiring if all of them
+        allow it; otherwise the shortest maximum among the others applies"""
+        requester = create_test_user()
+        self.client.force_login(requester)
+
+        app_a = Application.objects.create(name=generate_id(), slug=generate_id())
+        binding_a = RequestRuleBinding.objects.create(
+            rule=RequestRule.objects.create(name=generate_id()),
+            target=app_a,
+            expiry_granted_max="minutes=1",
+            granted_non_expiring=True,
+        )
+        PolicyBinding.objects.create(target=binding_a, user=requester, order=0)
+
+        app_b = Application.objects.create(name=generate_id(), slug=generate_id())
+        binding_b = RequestRuleBinding.objects.create(
+            rule=RequestRule.objects.create(name=generate_id()),
+            target=app_b,
+            expiry_granted_max="minutes=45",
+        )
+        PolicyBinding.objects.create(target=binding_b, user=requester, order=0)
+
+        flow = self._make_flow()
+        self._set_brand_flow(flow)
+
+        res = self.client.post(
+            reverse("authentik_api:grantrequest-list"),
+            data={"pbms": [str(app_a.pk), str(app_b.pk)]},
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        self._run_flow(flow)
+
+        req = GrantRequest.objects.filter(targets=app_a).filter(targets=app_b).get()
+        self.assertFalse(req.requested_non_expiring)
+        self.assertEqual(
+            timedelta_from_string(req.requested_expiry), timedelta_from_string("minutes=45")
+        )
+
+    def test_create_non_expiring_binding_accepts_finite_override(self):
+        """A requester may still ask for a finite duration against a non-expiring binding,
+        which is taken as-is since that binding sets no maximum"""
+        requester = create_test_user()
+        self.client.force_login(requester)
+
+        app = Application.objects.create(name=generate_id(), slug=generate_id())
+        rule = RequestRule.objects.create(name=generate_id())
+        rule_binding = RequestRuleBinding.objects.create(
+            rule=rule, target=app, expiry_granted_max="hours=1", granted_non_expiring=True
+        )
+        PolicyBinding.objects.create(target=rule_binding, user=requester, order=0)
+        flow = self._make_flow()
+        self._set_brand_flow(flow)
+
+        res = self.client.post(
+            reverse("authentik_api:grantrequest-list"),
+            data={"pbms": [str(app.pk)], "expiry": "days=30"},
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        self._run_flow(flow)
+
+        req = GrantRequest.objects.get(targets=app)
+        self.assertFalse(req.requested_non_expiring)
+        self.assertEqual(
+            timedelta_from_string(req.requested_expiry), timedelta_from_string("days=30")
+        )

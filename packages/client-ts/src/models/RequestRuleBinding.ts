@@ -42,6 +42,11 @@ export interface RequestRuleBinding {
      * The maximum duration a grant approved against this binding can last.
      */
     expiryGrantedMax?: string;
+    /**
+     * When enabled, grants approved against this binding do not expire and last until they are
+     * revoked. The maximum granted expiry does not apply to them.
+     */
+    grantedNonExpiring?: boolean;
 }
 
 /**
@@ -101,6 +106,8 @@ export function RequestRuleBindingFromJSONTyped(
         expiryPending: json["expiry_pending"] == null ? undefined : json["expiry_pending"],
         expiryGrantedMax:
             json["expiry_granted_max"] == null ? undefined : json["expiry_granted_max"],
+        grantedNonExpiring:
+            json["granted_non_expiring"] == null ? undefined : json["granted_non_expiring"],
     };
 }
 
@@ -123,5 +130,6 @@ export function RequestRuleBindingToJSONTyped(
         target: value["target"],
         expiry_pending: value["expiryPending"],
         expiry_granted_max: value["expiryGrantedMax"],
+        granted_non_expiring: value["grantedNonExpiring"],
     };
 }

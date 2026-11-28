@@ -93,6 +93,7 @@ authentik includes a `default-request` flow that is empty. This flow can be conf
 3. Open the **Request rules** tab, click **Create or bind...**, then select **Bind existing rule**
     - **Rule**: The request rule that is used.
     - **Pending expiry**: How long a request against this binding stays pending before it automatically lapses if not approved or denied.
+    - **No expiry**: When enabled, access granted through this binding does not expire and lasts until a reviewer revokes it. The **Maximum granted expiry** field is then hidden.
     - **Maximum granted expiry**: The maximum duration a grant approved against this binding can last. Requesters can ask for less, but never more.
     - **Additional entitlements** _(optional)_: Application entitlements granted alongside access to this object when a request is approved.
 4. Click **Create Request Rule Binding**.
@@ -151,7 +152,8 @@ Pair an event matcher policy with a notification rule to alert security teams of
 ## Considerations and limitations
 
 - A user cannot approve their own request.
-- Approved access is time-bound; plan expiry durations so that they match how long the work actually takes.
+- Approved access is time-bound unless the rule binding is set to **No expiry**; plan expiry durations so that they match how long the work actually takes.
+- Access is only granted without an expiry when every rule binding on the requested application or entitlement is set to **No expiry**. Both settings are checked again when a request is approved, so tightening a binding also applies to requests that are still pending.
 - Request rules depend on policies. A misconfigured policy can leave requests with no eligible reviewer.
 
 ## Troubleshooting

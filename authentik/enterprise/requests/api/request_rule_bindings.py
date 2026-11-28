@@ -35,6 +35,7 @@ class RequestRuleBindingSerializer(EnterpriseRequiredMixin, ModelSerializer):
             "related_obj",
             "expiry_pending",
             "expiry_granted_max",
+            "granted_non_expiring",
         ]
 
 

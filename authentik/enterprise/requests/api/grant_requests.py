@@ -51,6 +51,7 @@ from authentik.enterprise.requests.models import (
 )
 from authentik.enterprise.requests.stage import (
     PLAN_CONTEXT_GRANT_MAX_EXPIRY,
+    PLAN_CONTEXT_GRANT_NON_EXPIRING,
     PLAN_CONTEXT_GRANT_PENDING_EXPIRY,
     PLAN_CONTEXT_GRANT_REQUESTED_EXPIRY,
     PLAN_CONTEXT_GRANT_REQUESTED_PBMS,
@@ -115,7 +116,9 @@ class GrantRequestSerializer(EnterpriseRequiredMixin, ModelSerializer):
             "revoked_by",
             "agent_owner",
             "is_active",
+            "expiring",
             "expires",
+            "requested_non_expiring",
             "status",
             "targets",
             "target_objs",
@@ -123,6 +126,8 @@ class GrantRequestSerializer(EnterpriseRequiredMixin, ModelSerializer):
         ]
         extra_kwargs = {
             "status": {"read_only": True},
+            "expiring": {"read_only": True},
+            "requested_non_expiring": {"read_only": True},
         }
 
 
@@ -131,7 +136,7 @@ class GrantRequestViewSet(RetrieveModelMixin, DestroyModelMixin, ListModelMixin,
     # All requests are visible to users even if they're expired
     queryset = GrantRequest.objects.including_expired()
     serializer_class = GrantRequestSerializer
-    filterset_fields = ["created_by", "agent_owner", "status"]
+    filterset_fields = ["created_by", "agent_owner", "status", "expiring"]
     rbac_allow_create_without_perm = True
     ordering = ["-created_by"]
 
@@ -148,7 +153,8 @@ class GrantRequestViewSet(RetrieveModelMixin, DestroyModelMixin, ListModelMixin,
             validators=[timedelta_string_validator],
             help_text=(
                 "Optional override for how long the grant should last once approved. "
-                "Clamped to the granting rule binding(s)' expiry_granted_max."
+                "Clamped to the granting rule binding(s)' expiry_granted_max, unless "
+                "all of them grant access that does not expire."
             ),
         )
 
@@ -277,8 +283,13 @@ class GrantRequestViewSet(RetrieveModelMixin, DestroyModelMixin, ListModelMixin,
         pending_binding = min(
             rule_bindings, key=lambda rb: timedelta_from_string(rb.expiry_pending)
         )
+        # A binding granting access that does not expire sets no ceiling, so only the
+        # others count towards it. The grant itself can only be non-expiring when every
+        # granting binding allows that; the shortest maximum is then kept as a fallback.
+        finite_bindings = [rb for rb in rule_bindings if not rb.granted_non_expiring]
         max_binding = min(
-            rule_bindings, key=lambda rb: timedelta_from_string(rb.expiry_granted_max)
+            finite_bindings or rule_bindings,
+            key=lambda rb: timedelta_from_string(rb.expiry_granted_max),
         )
         plan = planner.plan(
             request,
@@ -287,6 +298,7 @@ class GrantRequestViewSet(RetrieveModelMixin, DestroyModelMixin, ListModelMixin,
                 PLAN_CONTEXT_PENDING_USER: request.user,
                 PLAN_CONTEXT_GRANT_PENDING_EXPIRY: pending_binding.expiry_pending,
                 PLAN_CONTEXT_GRANT_MAX_EXPIRY: max_binding.expiry_granted_max,
+                PLAN_CONTEXT_GRANT_NON_EXPIRING: not finite_bindings,
                 PLAN_CONTEXT_GRANT_REQUESTED_EXPIRY: body.validated_data.get("expiry") or None,
             },
         )
