@@ -196,27 +196,39 @@ class GoogleWorkspaceGroupClient(
         )
         while request:
             response = request.execute()
-            for group in response.get("groups", []):
-                self._discover_single_group(group)
+            self._discover_groups(response.get("groups", []))
             request = self.directory_service.groups().list_next(
                 previous_request=request, previous_response=response
             )
 
-    def _discover_single_group(self, group: dict):
-        """handle discovery of a single group"""
-        google_name = group["name"]
-        google_id = group["id"]
-        matching_authentik_group = (
-            self.provider.get_object_qs(Group).filter(name=google_name).first()
+    def _discover_groups(self, google_groups: list[dict]):
+        """Connect a page of Google groups with authentik groups"""
+        by_id = {group["id"]: group for group in google_groups}
+        # Refresh connected groups, and match the others by name
+        known = list(
+            GoogleWorkspaceProviderGroup.objects.filter(
+                provider=self.provider, google_id__in=list(by_id)
+            )
         )
-        if not matching_authentik_group:
+        for connection in known:
+            connection.attributes = by_id[connection.google_id]
+        GoogleWorkspaceProviderGroup.objects.bulk_update(known, ["attributes"])
+        known_ids = {connection.google_id for connection in known}
+        new = [group for group in google_groups if group["id"] not in known_ids]
+        if not new:
             return
-        GoogleWorkspaceProviderGroup.objects.update_or_create(
-            provider=self.provider,
-            group=matching_authentik_group,
-            google_id=google_id,
-            defaults={"attributes": group},
-        )
+        matches: dict[str, Group] = {}
+        for group in self.provider.get_object_qs(Group, name__in={group["name"] for group in new}):
+            # Keep the first group (by primary key) with that name
+            matches.setdefault(group.name, group)
+        for google_group in new:
+            if match := matches.get(google_group["name"]):
+                GoogleWorkspaceProviderGroup.objects.update_or_create(
+                    provider=self.provider,
+                    group=match,
+                    google_id=google_group["id"],
+                    defaults={"attributes": google_group},
+                )
 
     def update_single_attribute(self, connection: GoogleWorkspaceProviderUser):
         group = self.directory_service.groups().get(connection.google_id)

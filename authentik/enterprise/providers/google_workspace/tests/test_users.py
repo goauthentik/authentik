@@ -395,7 +395,8 @@ class GoogleWorkspaceUserTests(TestCase):
             )
             self.assertFalse(Event.objects.filter(action=EventAction.SYSTEM_EXCEPTION).exists())
             # Full sync creates separate clients for user and group discovery.
-            self.assertEqual(len(http.requests()), 9)
+            # No group page task runs (and builds a client), as there are no groups to sync.
+            self.assertEqual(len(http.requests()), 8)
 
     def test_sync_discover_multiple(self):
         """Test user discovery, running multiple times"""
@@ -439,7 +440,8 @@ class GoogleWorkspaceUserTests(TestCase):
             )
             self.assertFalse(Event.objects.filter(action=EventAction.SYSTEM_EXCEPTION).exists())
             # Full sync creates separate clients for user and group discovery.
-            self.assertEqual(len(http.requests()), 9)
+            # No group page task runs (and builds a client), as there are no groups to sync.
+            self.assertEqual(len(http.requests()), 8)
             # Change response, which will trigger a discovery update
             http.add_response(
                 f"https://admin.googleapis.com/admin/directory/v1/users?customer=my_customer&maxResults=500&orderBy=email&key={self.api_key}&alt=json",

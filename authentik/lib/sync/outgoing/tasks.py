@@ -1,3 +1,5 @@
+from itertools import batched
+
 from django.core.paginator import Paginator
 from django.db.models import Model, QuerySet
 from django.db.models.query import Q
@@ -42,15 +44,20 @@ class SyncTasks:
         current_task: Task,
         provider: OutgoingSyncProvider,
         sync_objects: Actor[[str, int, int, bool], None],
-        paginator: Paginator,
         object_type: type[User | Group],
         **options,
     ):
         tasks = []
         time_limit = timedelta_from_string(provider.sync_page_timeout).total_seconds() * 1000
-        for page in paginator.page_range:
+        # Resolve the scope once and give each page task its own objects, instead of every
+        # page task resolving the scope of all objects (page tasks still re-check their own)
+        pks = provider.get_object_qs(object_type).values_list("pk", flat=True)
+        for page, chunk in enumerate(
+            batched(pks.iterator(), provider.sync_page_size, strict=False), start=1
+        ):
             page_sync = sync_objects.message_with_options(
                 args=(class_to_path(object_type), page, provider.pk),
+                kwargs={"pk__in": [str(pk) for pk in chunk]},
                 time_limit=time_limit,
                 # Assign tasks to the same schedule as the current one
                 rel_obj=current_task.rel_obj,
@@ -93,7 +100,6 @@ class SyncTasks:
                         current_task=task,
                         provider=provider,
                         sync_objects=sync_objects,
-                        paginator=provider.get_paginator(User),
                         object_type=User,
                     )
                 )
@@ -102,7 +108,6 @@ class SyncTasks:
                         current_task=task,
                         provider=provider,
                         sync_objects=sync_objects,
-                        paginator=provider.get_paginator(Group),
                         object_type=Group,
                     )
                 )
@@ -190,13 +195,13 @@ class SyncTasks:
             client = provider.client_for_model(_object_type)
         except TransientSyncException:
             return
-        paginator = Paginator(
-            provider.get_object_qs(_object_type, **filter),
-            provider.sync_page_size,
-        )
+        objects = provider.get_object_qs(_object_type, **filter)
+        if "pk__in" not in filter:
+            # Single object syncs, and page messages queued before full syncs passed objects
+            objects = Paginator(objects, provider.sync_page_size).page(page).object_list
         self.logger.debug("starting sync for page", page=page)
         task.info(f"Syncing page {page} or {_object_type._meta.verbose_name_plural}")
-        for obj in paginator.page(page).object_list:
+        for obj in objects:
             obj: Model
             try:
                 client.write_locked(obj)

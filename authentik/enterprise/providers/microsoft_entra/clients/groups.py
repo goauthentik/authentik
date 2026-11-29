@@ -6,6 +6,7 @@ from msgraph.generated.models.reference_create import ReferenceCreate
 
 from authentik.core.models import Group
 from authentik.enterprise.providers.microsoft_entra.clients.base import (
+    DISCOVERY_PAGE_SIZE,
     MicrosoftEntraSyncClient,
     entity_as_dict,
 )
@@ -214,30 +215,49 @@ class MicrosoftEntraGroupClient(
 
     def discover(self):
         """Iterate through all groups and connect them with authentik groups if possible"""
-        groups = self._request(self.client.groups.get())
+        request_configuration = GroupsRequestBuilder.GroupsRequestBuilderGetRequestConfiguration(
+            query_parameters=GroupsRequestBuilder.GroupsRequestBuilderGetQueryParameters(
+                top=DISCOVERY_PAGE_SIZE,
+            ),
+        )
+        groups = self._request(self.client.groups.get(request_configuration))
         next_link = True
         while next_link:
-            for group in groups.value:
-                self._discover_single_group(group)
+            self._discover_groups(groups.value)
             next_link = groups.odata_next_link
             if not next_link:
                 break
             groups = self._request(self.client.groups.with_url(next_link).get())
 
-    def _discover_single_group(self, group: MSGroup):
-        """handle discovery of a single group"""
-        microsoft_name = group.unique_name
-        matching_authentik_group = (
-            self.provider.get_object_qs(Group).filter(name=microsoft_name).first()
+    def _discover_groups(self, microsoft_groups: list[MSGroup]):
+        """Connect a page of Microsoft groups with authentik groups"""
+        by_id = {group.id: group for group in microsoft_groups}
+        # Refresh connected groups, and match the others by name
+        known = list(
+            MicrosoftEntraProviderGroup.objects.filter(
+                provider=self.provider, microsoft_id__in=list(by_id)
+            )
         )
-        if not matching_authentik_group:
+        for connection in known:
+            connection.attributes = entity_as_dict(by_id[connection.microsoft_id])
+        MicrosoftEntraProviderGroup.objects.bulk_update(known, ["attributes"])
+        known_ids = {connection.microsoft_id for connection in known}
+        new = [group for group in microsoft_groups if group.id not in known_ids]
+        names = {group.unique_name for group in new if group.unique_name}
+        if not names:
             return
-        MicrosoftEntraProviderGroup.objects.update_or_create(
-            provider=self.provider,
-            group=matching_authentik_group,
-            microsoft_id=group.id,
-            defaults={"attributes": entity_as_dict(group)},
-        )
+        matches: dict[str, Group] = {}
+        for group in self.provider.get_object_qs(Group, name__in=names):
+            # Keep the first group (by primary key) with that name
+            matches.setdefault(group.name, group)
+        for microsoft_group in new:
+            if match := matches.get(microsoft_group.unique_name):
+                MicrosoftEntraProviderGroup.objects.update_or_create(
+                    provider=self.provider,
+                    group=match,
+                    microsoft_id=microsoft_group.id,
+                    defaults={"attributes": entity_as_dict(microsoft_group)},
+                )
 
     def update_single_attribute(self, connection: MicrosoftEntraProviderGroup):
         data = self._request(self.client.groups.by_group_id(connection.microsoft_id).get())

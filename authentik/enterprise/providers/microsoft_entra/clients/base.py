@@ -38,6 +38,9 @@ from authentik.lib.sync.outgoing.exceptions import (
     TransientSyncException,
 )
 
+# Largest page size Graph allows when listing users and groups (the default is 100)
+DISCOVERY_PAGE_SIZE = 999
+
 
 def entity_as_dict(entity: Entity) -> dict:
     """Create a dictionary of a model instance, making sure to remove (known) things

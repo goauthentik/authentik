@@ -106,24 +106,40 @@ class GoogleWorkspaceUserClient(GoogleWorkspaceSyncClient[User, GoogleWorkspaceP
         )
         while request:
             response = request.execute()
-            for user in response.get("users", []):
-                self._discover_single_user(user)
+            self._discover_users(response.get("users", []))
             request = self.directory_service.users().list_next(
                 previous_request=request, previous_response=response
             )
 
-    def _discover_single_user(self, user: dict):
-        """handle discovery of a single user"""
-        email = user["primaryEmail"]
-        matching_authentik_user = self.provider.get_object_qs(User).filter(email=email).first()
-        if not matching_authentik_user:
-            return
-        GoogleWorkspaceProviderUser.objects.update_or_create(
-            provider=self.provider,
-            user=matching_authentik_user,
-            google_id=email,
-            defaults={"attributes": user},
+    def _discover_users(self, google_users: list[dict]):
+        """Connect a page of Google users with authentik users"""
+        by_email = {user["primaryEmail"]: user for user in google_users}
+        # Refresh connected users, and match the others by email. Only the candidates
+        # are checked against the provider's scope, not every user
+        known = list(
+            GoogleWorkspaceProviderUser.objects.filter(
+                provider=self.provider, google_id__in=list(by_email)
+            )
         )
+        for connection in known:
+            connection.attributes = by_email[connection.google_id]
+        GoogleWorkspaceProviderUser.objects.bulk_update(known, ["attributes"])
+        known_ids = {connection.google_id for connection in known}
+        new = {email: user for email, user in by_email.items() if email not in known_ids}
+        if not new:
+            return
+        matches: dict[str, User] = {}
+        for user in self.provider.get_object_qs(User, email__in=list(new)):
+            # Keep the first user (by primary key) with that email
+            matches.setdefault(user.email, user)
+        for email, google_user in new.items():
+            if match := matches.get(email):
+                GoogleWorkspaceProviderUser.objects.update_or_create(
+                    provider=self.provider,
+                    user=match,
+                    google_id=email,
+                    defaults={"attributes": google_user},
+                )
 
     def update_single_attribute(self, connection: GoogleWorkspaceProviderUser):
         user = self.directory_service.users().get(connection.google_id)

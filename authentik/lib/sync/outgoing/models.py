@@ -2,7 +2,6 @@ import math
 from typing import Any, Self
 
 import pglock
-from django.core.paginator import Paginator
 from django.core.validators import MinValueValidator
 from django.db import connection, models
 from django.db.models import Model, QuerySet, TextChoices
@@ -72,9 +71,6 @@ class OutgoingSyncProvider(ScheduledModel, Model):
         [("provider_pk", "obj_pk")]
         """
         raise NotImplementedError
-
-    def get_paginator[T: User | Group](self, type: type[T]) -> Paginator:
-        return Paginator(self.get_object_qs(type), self.sync_page_size)
 
     def get_object_sync_time_limit_ms[T: User | Group](self, type: type[T]) -> int:
         # Use a simple COUNT(*) on the model instead of materializing get_object_qs(),

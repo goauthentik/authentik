@@ -5,6 +5,7 @@ from msgraph.generated.users.users_request_builder import UsersRequestBuilder
 
 from authentik.core.models import User
 from authentik.enterprise.providers.microsoft_entra.clients.base import (
+    DISCOVERY_PAGE_SIZE,
     MicrosoftEntraSyncClient,
     entity_as_dict,
 )
@@ -133,29 +134,48 @@ class MicrosoftEntraUserClient(MicrosoftEntraSyncClient[User, MicrosoftEntraProv
         request_configuration = UsersRequestBuilder.UsersRequestBuilderGetRequestConfiguration(
             query_parameters=UsersRequestBuilder.UsersRequestBuilderGetQueryParameters(
                 select=self.get_select_fields(),
+                top=DISCOVERY_PAGE_SIZE,
             ),
         )
         users = self._request(self.client.users.get(request_configuration))
         next_link = True
         while next_link:
-            for user in users.value:
-                self._discover_single_user(user)
+            self._discover_users(users.value)
             next_link = users.odata_next_link
             if not next_link:
                 break
             users = self._request(self.client.users.with_url(next_link).get())
 
-    def _discover_single_user(self, user: MSUser):
-        """handle discovery of a single user"""
-        matching_authentik_user = self.provider.get_object_qs(User).filter(email=user.mail).first()
-        if not matching_authentik_user:
-            return
-        MicrosoftEntraProviderUser.objects.update_or_create(
-            provider=self.provider,
-            user=matching_authentik_user,
-            microsoft_id=user.id,
-            defaults={"attributes": entity_as_dict(user)},
+    def _discover_users(self, microsoft_users: list[MSUser]):
+        """Connect a page of Microsoft users with authentik users"""
+        by_id = {user.id: user for user in microsoft_users}
+        # Refresh connected users, and match the others by email. Only the candidates
+        # are checked against the provider's scope, not every user
+        known = list(
+            MicrosoftEntraProviderUser.objects.filter(
+                provider=self.provider, microsoft_id__in=list(by_id)
+            )
         )
+        for connection in known:
+            connection.attributes = entity_as_dict(by_id[connection.microsoft_id])
+        MicrosoftEntraProviderUser.objects.bulk_update(known, ["attributes"])
+        known_ids = {connection.microsoft_id for connection in known}
+        new = [user for user in microsoft_users if user.id not in known_ids]
+        emails = {user.mail for user in new if user.mail}
+        if not emails:
+            return
+        matches: dict[str, User] = {}
+        for user in self.provider.get_object_qs(User, email__in=emails):
+            # Keep the first user (by primary key) with that email
+            matches.setdefault(user.email, user)
+        for microsoft_user in new:
+            if match := matches.get(microsoft_user.mail):
+                MicrosoftEntraProviderUser.objects.update_or_create(
+                    provider=self.provider,
+                    user=match,
+                    microsoft_id=microsoft_user.id,
+                    defaults={"attributes": entity_as_dict(microsoft_user)},
+                )
 
     def update_single_attribute(self, connection: MicrosoftEntraProviderUser):
         request_configuration = UsersRequestBuilder.UsersRequestBuilderGetRequestConfiguration(
