@@ -23,11 +23,20 @@ These facts are shown on the [Devices](../manage-devices.mdx) page and are also 
 
 When a device registered with authentik reports its [device facts](#device-facts), this is called a device check-in. These check-ins occur on a regular configurable schedule and can also be set to occur whenever a device is associated with an [Endpoint stage](../../add-secure-apps/flows-stages/stages/endpoint/index.mdx).
 
+authentik keeps the most recent facts that each connector reported for a device, even after the device stops checking in. Facts that newer facts replace are removed after 24 hours by default. A policy that needs current facts must therefore check when the facts were reported. Refer to [Deny devices with outdated facts](./device-compliance-policy.mdx#deny-devices-with-outdated-facts).
+
 ## Device facts
 
 Device facts are informational snippets about a device, such as its operating system, serial number, installed applications, running processes, and more. These facts are supplied to authentik flows via the [authentik browser extension](browser-extension.mdx) to be used in making policy decisions. For example, you can create a policy that only allows endpoint devices that are running a recent OS version to access an application.
 
 The facts are supplied either by `ak-sysd` or other connectors, and the browser extension is only used to associate the device the user is using with the device record in the authentik database.
+
+### Disk encryption on Linux
+
+On Linux, the authentik Agent reports a disk as encrypted (`encryption_enabled`) in the following cases:
+
+- The filesystem is on dm-crypt/LUKS. With authentik Agent 0.73 and later, this includes LVM and other device-mapper layers, as long as every underlying device is encrypted.
+- The filesystem is a ZFS dataset with native encryption enabled, with authentik Agent 0.72 and later. For ZFS datasets, the reported capacity is that of the whole pool.
 
 ### Advanced device facts :ak-enterprise
 
