@@ -30,7 +30,7 @@ RUN --mount=type=cache,sharing=locked,target=/go/pkg/mod \
     go build -o /go/radius ./cmd/radius
 
 # Stage 2: Run
-FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:7c0cb03c962ec2a7aca10132e35656a3692c383a8d689d3a4988e0043cb09a54
+FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:87d829a84ab4f5e5885685c6bbb74228cc02faf0ca2e61af270f19bb9020908d
 
 ARG VERSION
 ARG GIT_BUILD_HASH
