@@ -151,10 +151,25 @@ is safe. Title CVE fixes `security: …`. It's the only way they survive the `.0
    Netlify can skip or fail that build without a GitHub status.
    If the page 404s, trigger "Clear cache and deploy site" on the docs site in Netlify.
    Use `/releases/<year>.<minor>`, not `/docs/releases/…` (that redirects).
-3. **[ask][gh]** Publish. For an rc, keep it a prerelease and leave "Set latest version"
+3. **[shell]** Smoke-test the draft before publishing. The images reach ghcr.io only when
+   **Release - Publish** runs on publish, so test the server image attached to the draft:
+   - `gh release download <tag> -p server.oci.tar`, then `docker load -i server.oci.tar`
+     and tag the loaded image (for example `local/authentik-server:<version>`).
+   - In a scratch directory, use the release branch's `lifecycle/container/compose.yml`.
+     Generate `PG_PASS` and `AUTHENTIK_SECRET_KEY` into `.env`, and set
+     `COMPOSE_PORT_HTTP`/`COMPOSE_PORT_HTTPS` if a dev server already holds 9000/9443.
+   - `AUTHENTIK_IMAGE=local/authentik-server AUTHENTIK_TAG=<version> docker compose -p ak-rc up -d --pull never`.
+   - **[verify]** All three containers report healthy and migrations applied. Start setup at
+     `http://<host>:<port>/`: going straight to `/if/flow/initial-setup/` shows "Access
+     denied" by design.
+   - Use a fresh database. Your dev database follows `main`, which is a version ahead after
+     branch-off, so an rc refuses to start on it ("Unsupported downgrade detected").
+4. **[ask][gh]** Publish. For an rc, keep it a prerelease and leave "Set latest version"
    off: `gh release edit <tag> --draft=false --prerelease --latest=false`.
+5. **[verify]** Wait for the **Release - Publish** run to finish and the images to appear
+   (`docker manifest inspect ghcr.io/goauthentik/server:<version>`) before announcing.
 
-### 6. Announce an rc and smoke-test it
+### 6. Announce an rc
 
 1. **[ask]** The release manager posts in Discord `#beta-testers`, pinging `@beta-testers`.
    Draft the message from the release notes' **Highlights** and **Breaking changes**
@@ -162,13 +177,6 @@ is safe. Title CVE fixes `security: …`. It's the only way they survive the `.0
    changes warning that lists the ones most likely to bite, the release-notes link,
    `AUTHENTIK_TAG=<version> docker compose up -d`, and the planned date. Stay under
    Discord's 2,000-character limit.
-2. **[shell]** Smoke-test the published images with the release branch's
-   `lifecycle/container/compose.yml` in a scratch directory. Generate `PG_PASS` and
-   `AUTHENTIK_SECRET_KEY` into `.env`. Set `COMPOSE_PORT_HTTP`/`COMPOSE_PORT_HTTPS` if a
-   dev server already holds 9000/9443. Run with a project name (`-p ak-rc`).
-3. **[verify]** All three containers report healthy and migrations applied. Start setup at
-   `http://<host>:<port>/`: going straight to `/if/flow/initial-setup/` shows "Access
-   denied" by design.
 
 ### 7. Final release and after
 
