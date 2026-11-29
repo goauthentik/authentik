@@ -12,6 +12,11 @@ services:
       - selenium
     environment:
       VIDEO_READY_PORT: 9912
+      # With host networking, selenium auto-detects its node address from whichever
+      # interface comes first, sometimes a docker bridge (172.x). The node then gets
+      # marked DOWN between health checks and sessions fail with
+      # "No nodes support the capabilities in the request". Pin it to loopback.
+      SE_OPTS: "--host 127.0.0.1"
   mailpit:
     image: docker.io/axllent/mailpit:v1.34.0
     ports:
