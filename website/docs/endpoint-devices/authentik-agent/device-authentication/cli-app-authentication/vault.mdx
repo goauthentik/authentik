@@ -8,14 +8,14 @@ authentik_version: "2025.12.0"
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 
-You can use the authentik Agent to run the HashiCorp Vault CLI (`vault`) or the OpenBao CLI (`bao`) with a short-lived token from your authentik login, without running `vault login`.
+You can use the authentik Agent to run the HashiCorp Vault CLI (`vault`) or the OpenBao CLI (`bao`) with your authentik credentials, without running `vault login`.
 
-`ak auth vault` exchanges your authentik token for a token for the Vault application, logs in to Vault's JWT auth method with it, and runs the CLI with the resulting Vault token.
+`ak auth vault` exchanges your authentik token for a token for the Vault application in authentik, uses it to log in to a JWT auth method in Vault, and runs the CLI with the resulting Vault token.
 
 ## Prerequisites
 
 - The authentik Agent 0.73 or later must be [deployed on your device](../../agent-deployment/index.mdx) with its [`authentik-cli` OAuth2 provider configured](../../configuration.mdx#create-an-application-and-provider-in-authentik-for-cli).
-- Vault or OpenBao must be able to reach authentik to fetch its signing keys.
+- Vault or OpenBao must be able to reach authentik, to fetch the keys that authentik signs tokens with.
 
 ## authentik configuration
 
@@ -35,12 +35,14 @@ You can use the authentik Agent to run the HashiCorp Vault CLI (`vault`) or the 
 
 3. Click **Submit** to save the new application and provider.
 
+The token that the authentik Agent requests has the `openid`, `email`, and `profile` scopes. The default `profile` scope mapping provides the `preferred_username` and `groups` claims that the Vault role below uses.
+
 ## Vault configuration
 
-Configure a JWT auth method in Vault or OpenBao. The commands are the same for both CLIs.
+Enable a JWT auth method in Vault or OpenBao, point it to authentik, and create a role for authentik users. The OpenBao commands are the same, with `bao` in place of `vault`.
 
-:::warning Use the JWT mode
-Configure the auth method with `oidc_discovery_url` only. If `oidc_client_id` or `oidc_client_secret` is set, the auth method runs in OIDC mode and rejects the token. If you already use an OIDC auth method for browser logins, enable a separate auth method for the authentik Agent.
+:::warning Use JWT mode
+Configure the auth method with `oidc_discovery_url` only. If you also set `oidc_client_id` and `oidc_client_secret`, the auth method runs in OIDC mode, which is meant for browser logins and rejects the tokens of the authentik Agent. If you already have an OIDC auth method for browser logins, enable a separate auth method for the authentik Agent, for example at the path `authentik-agent`.
 :::
 
 <Tabs defaultValue="vault">
@@ -79,21 +81,21 @@ bao write auth/jwt/role/authentik \
 </Tabs>
 
 - `bound_audiences` must match the **Client ID** of the provider.
-- Set `token_policies` to the policies that users of this role should get. To map authentik groups to Vault policies, use [external groups](/integrations/security/hashicorp-vault/#external-groups) with the accessor of this auth method.
+- `token_policies` sets the Vault policies that every user of this role gets. To give authentik groups their own Vault policies, create [external groups](/integrations/security/hashicorp-vault/#external-groups) with the accessor of this auth method.
 
-## Configure the CLI
+## Run the CLI with authentik credentials
 
-Run `ak auth vault` with the following options, followed by `--` and the arguments for the Vault CLI:
+`ak auth vault` takes the following options, followed by `--` and the arguments for the Vault CLI:
 
-| Option              | Required | Description                                                           |
-| ------------------- | -------- | --------------------------------------------------------------------- |
-| `-c`, `--client-id` | Yes      | The **Client ID** of the authentik provider, for example `vault`.     |
-| `-r`, `--role`      | Yes      | The JWT role, for example `authentik`.                                |
-| `-a`, `--address`   | Yes      | The Vault address. Defaults to the `VAULT_ADDR` environment variable. |
-| `-m`, `--mount`     | No       | The path of the JWT auth method. Defaults to `jwt`.                   |
-| `-b`, `--bin`       | No       | The CLI to run. Defaults to `vault`. Use `bao` for OpenBao.           |
+| Option              | Required                   | Description                                                          |
+| ------------------- | -------------------------- | -------------------------------------------------------------------- |
+| `-c`, `--client-id` | Yes                        | The **Client ID** of the provider in authentik, for example `vault`. |
+| `-r`, `--role`      | Yes                        | The name of the JWT role in Vault, for example `authentik`.          |
+| `-a`, `--address`   | Unless `VAULT_ADDR` is set | The address of Vault, for example `https://vault.company`.           |
+| `-m`, `--mount`     | No                         | The path of the JWT auth method. Defaults to `jwt`.                  |
+| `-b`, `--bin`       | No                         | The CLI to run. Defaults to `vault`. Set it to `bao` for OpenBao.    |
 
-To use the command in place of the Vault CLI, add an alias to your shell configuration, for example in `~/.bashrc` or `~/.zshrc`:
+To use the command in place of the CLI, add an alias to your shell configuration, for example to `~/.bashrc` or `~/.zshrc`:
 
 <Tabs defaultValue="vault">
 <TabItem value="vault" label="Vault">
@@ -114,18 +116,24 @@ alias bao='ak auth vault -c vault -r authentik -a https://openbao.company -b bao
 
 To verify, run `vault token lookup` (or `bao token lookup`). The output should show a token for your authentik username.
 
-The CLI runs with `VAULT_ADDR`, `VAULT_TOKEN`, `BAO_ADDR`, and `BAO_TOKEN` set. The Vault token is cached on the device until it expires, so later commands don't log in to Vault again.
+The CLI runs with `VAULT_ADDR`, `VAULT_TOKEN`, `BAO_ADDR`, and `BAO_TOKEN` set. The authentik Agent caches the Vault token on the device until the token expires, so later commands don't log in to Vault again. If you revoke the token in Vault, commands fail until the cached token expires.
 
 ## Troubleshooting
 
-### `unsupported config type`
+Errors from Vault are shown after `Error in HTTP request:`, together with the HTTP status code.
+
+### `error configuring token validator: unsupported config type`
 
 The auth method is configured for OIDC logins. Remove `oidc_client_id` and `oidc_client_secret` from its configuration, or use a separate auth method. Refer to [Vault configuration](#vault-configuration).
 
-### `error validating claims`
+### `error validating token: invalid audience (aud) claim`
 
-`bound_audiences` doesn't match the **Client ID** of the authentik provider.
+`bound_audiences` of the role doesn't match the **Client ID** of the provider in authentik.
 
 ### `failed to exchange token`
 
-The `authentik-cli` provider isn't listed in **Federated OAuth2/OpenID Providers** of the Vault provider, or a binding denies the user access to the application.
+authentik didn't issue a token for the Vault application. Possible causes:
+
+- The `authentik-cli` provider isn't listed in **Federated OAuth2/OpenID Providers** of the Vault provider.
+- A binding or policy denies you access to the Vault application.
+- The `authorization.allowed_exchange_audiences` [setting](../../settings.mdx) of the authentik Agent doesn't include the **Client ID**.

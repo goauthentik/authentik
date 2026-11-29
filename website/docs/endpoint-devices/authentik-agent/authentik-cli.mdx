@@ -29,7 +29,7 @@ ak api <command>
 
 The subcommands are generated from the authentik API schema. Run `ak api --help` to list the ones available in your version. Responses are printed as JSON.
 
-To authenticate with an API token instead of the profile, use `--api-token <token>` or set the `AK_CLI_TOKEN` environment variable.
+To send requests with an API token instead of the profile's token, pass `--api-token <token>` before the subcommand, or set the `AK_CLI_TOKEN` environment variable. The authentik URL still comes from the profile, so the profile must exist.
 
 ### auth
 
@@ -71,7 +71,7 @@ ak config <command>
     - `-i`, `--client-id <id>`: the client ID of the OAuth2 provider. Defaults to `authentik-cli`.
     - `-d`, `--app-slug <slug>`: the slug of the application. Defaults to `authentik-cli`.
 
-    Use the global `-p` flag to name the profile, for example `ak -p work config setup -a https://authentik.company`.
+    Use the global `-p` flag to name the profile, for example `ak -p work config setup -a https://authentik.company`. Without `-p`, `setup` replaces the active profile.
 
 ### help
 
@@ -131,12 +131,12 @@ ak whoami
 
 The following flags can be used with any `ak-sysd` command, before the command name:
 
-| Flag                    | Description                                           |
-| ----------------------- | ----------------------------------------------------- |
-| `-c`, `--config <path>` | Use a different configuration file.                   |
-| `-d`                    | Enable debug logging, for example `ak-sysd -d agent`. |
-| `-V`, `--version`       | Show the version of `ak-sysd`.                        |
-| `-h`, `--help`          | Show help for a command.                              |
+| Flag                    | Description                                                        |
+| ----------------------- | ------------------------------------------------------------------ |
+| `-c`, `--config <path>` | Use a different configuration file. Only `ak-sysd agent` reads it. |
+| `-d`                    | Enable debug logging, for example `ak-sysd -d agent`.              |
+| `-V`, `--version`       | Show the version of `ak-sysd`.                                     |
+| `-h`, `--help`          | Show help for a command.                                           |
 
 ### agent
 
@@ -185,7 +185,7 @@ ak-sysd troubleshoot <command>
 
 ### version
 
-Shows the version of all installed authentik components.
+Shows the version of the `ak-sysd` command and of the running system agent. The command fails if the system agent isn't running. To show the versions of all components, use [`ak version`](#version).
 
 ```bash
 ak-sysd version

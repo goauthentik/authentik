@@ -7,9 +7,7 @@ authentik_version: "2025.12.0"
 sidebar_position: 0.5
 ---
 
-import TabItem from "@theme/TabItem";
-import Tabs from "@theme/Tabs";
-
+import LinuxPackages from "./agent-deployment/_linux-packages.mdx";
 import { DownloadButtons } from "./DownloadButtons";
 
 The [authentik Agent](./index.mdx) is a service that you install on Linux, macOS, and Windows devices to enable device compliance, local device login, SSH authentication, and CLI application authentication. The downloads on this page always provide the latest release.
@@ -30,91 +28,11 @@ Downloading the installer is only the first step. To create an enrollment token,
 
 ## Install on Linux
 
-On Linux, install the authentik Agent from the authentik package repository rather than downloading a file. On workstations with a graphical desktop, install `authentik-agent-desktop`, which includes the [authentik Agent app](./desktop-app.mdx). On servers, install `authentik-agent` instead.
+On Linux, you install the authentik Agent from packages rather than with an installer.
 
-<Tabs
-    groupId="platform"
-    defaultValue="debian"
-    values={[
-        { label: "Debian-based", value: "debian" },
-        { label: "Red Hat-based", value: "rhel" },
-        { label: "Arch Linux", value: "arch" },
-    ]}
->
-<TabItem value="debian">
+<LinuxPackages />
 
-1. Open a Terminal session and install the required GPG key:
-
-```sh
-curl -fsSL https://pkg.goauthentik.io/keys/gpg-key.asc | sudo gpg --dearmor -o /usr/share/keyrings/authentik-keyring.gpg
-```
-
-2. Add the repository:
-
-```sh
-echo "deb [signed-by=/usr/share/keyrings/authentik-keyring.gpg] https://pkg.goauthentik.io stable main" | sudo tee /etc/apt/sources.list.d/authentik.list
-```
-
-3. Update your repositories and install the authentik Agent packages:
-
-```sh
-sudo apt update
-sudo apt install authentik-cli authentik-sysd authentik-agent-desktop
-```
-
-4. _(Optional)_ To enable SSH server authentication and local device login, install two additional packages:
-
-```sh
-sudo apt install libnss-authentik libpam-authentik
-```
-
-</TabItem>
-<TabItem value="rhel">
-
-1. Open a Terminal session and run the following command to add the authentik repo and associated GPG key:
-
-```bash
-# This overwrites any existing configuration in /etc/yum.repos.d/authentik.repo
-cat <<EOF | sudo tee /etc/yum.repos.d/authentik.repo
-[authentik]
-name=authentik
-baseurl=https://pkg.goauthentik.io
-enabled=1
-gpgcheck=1
-gpgkey=https://pkg.goauthentik.io/keys/gpg-key.asc
-EOF
-```
-
-2. Install the authentik Agent packages:
-
-```bash
-sudo yum install -y authentik-cli authentik-sysd authentik-agent-desktop
-```
-
-3. _(Optional)_ To enable SSH server authentication and local device login, install two additional packages:
-
-```sh
-sudo yum install -y libnss-authentik libpam-authentik
-```
-
-</TabItem>
-<TabItem value="arch">
-
-1. Download the packages for the latest version and your architecture from [pkg.goauthentik.io](https://pkg.goauthentik.io) or from the [GitHub releases](https://github.com/goauthentik/platform/releases): `authentik-cli`, `authentik-sysd`, and `authentik-agent-desktop`.
-2. Install the packages:
-
-```sh
-sudo pacman -U authentik-cli-*.pkg.tar.zst authentik-sysd-*.pkg.tar.zst authentik-agent-desktop-*.pkg.tar.zst
-```
-
-3. _(Optional)_ To enable SSH server authentication and local device login, also download and install `libnss-authentik` and `libpam-authentik`.
-
-</TabItem>
-</Tabs>
-
-:::info
-To join the device to an authentik domain and configure NSS and PAM, continue with the [Linux deployment guide](./agent-deployment/linux.mdx).
-:::
+To join the device to an authentik domain, continue with the [Linux deployment guide](./agent-deployment/linux.mdx).
 
 ## Verify the installation
 

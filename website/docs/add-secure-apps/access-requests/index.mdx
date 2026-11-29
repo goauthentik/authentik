@@ -139,11 +139,12 @@ If the administrator account is set as a reviewer in the associated request rule
 
 ## Requests from agent accounts
 
-[Agent accounts](../../users-sources/user/account-types/agent-accounts.mdx) can request access to applications through the API, for example through the [authentik Agent MCP server](../../endpoint-devices/authentik-agent/mcp-server.mdx). These requests work differently from requests by users:
+[Agent accounts](../../users-sources/user/account-types/agent-accounts.mdx) can request access to applications through the API, for example through the [authentik Agent MCP server](../../endpoint-devices/authentik-agent/mcp-server.mdx). These requests differ from requests by users:
 
-- An agent account can only request access to applications that its owner can access.
-- Request rules, reviewers, and request flows don't apply. Only the owner of the agent account can approve or deny the request, under **For My Review** on the **Discover** page.
-- A request expires if it isn't approved within 1 hour, and approved access lasts at most 1 hour and never longer than the agent account.
+- Only agent accounts that have an owner and an expiry date can request access, and only to applications that the owner can access.
+- Request rules, reviewers, request flows, and notifications don't apply. Only the owner of the agent account can approve, deny, or revoke the request.
+- The API returns a link to the request, which the agent passes to its owner. The request is also listed under **For My Review** on the **Discover** page, but the user interface only shows **Discover** in its navigation if at least one request rule exists.
+- A request expires if it isn't approved within 1 hour. Approved access lasts 1 hour, and never longer than the agent account.
 
 ## Events and auditing
 
