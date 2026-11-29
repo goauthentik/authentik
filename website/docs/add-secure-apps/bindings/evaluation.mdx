@@ -1,0 +1,153 @@
+---
+title: Policy bindings and evaluation
+sidebar_label: Evaluation
+sidebar_position: 2
+description: How authentik combines the results of a target's policy, group, and user bindings, and what each binding setting does.
+tags:
+    - policy
+    - bindings
+    - access-control
+---
+
+This page describes how authentik turns a target's policy bindings into one pass or fail result, and what each binding setting changes. For the targets that accept bindings and what each one decides, see [About bindings](./index.mdx). For step-by-step instructions, see [Work with bindings](./work-with-bindings.mdx).
+
+## How authentik evaluates a target
+
+When authentik checks a target for a user, it follows these steps:
+
+1. It collects the target's enabled bindings, sorted by **Order** from lowest to highest. Disabled bindings are ignored entirely.
+2. It evaluates each binding. A group or user binding is a membership check. A policy binding runs the policy, or reuses a [cached result](#cached-results).
+3. If **Negate Result** is on, authentik flips that binding's result.
+4. If a policy raises an error, authentik uses the binding's **Failure Result** instead, without negating it.
+5. It sets aside every binding in **Dry-run** mode. Those results are recorded but not counted.
+6. It combines the remaining results with the target's **Policy engine mode**. If no results remain, the target uses its default for no bindings, which is usually pass.
+
+Order does not short-circuit evaluation. authentik evaluates later bindings even after an earlier binding has decided the outcome, so do not rely on order to keep an expression policy from running.
+
+The user that authentik evaluates is normally the current user. Inside a flow, it is the pending user after a stage has identified one. An [agent account](../../users-sources/user/account-types/agent-accounts.mdx#policy-behavior) with the `MIRROR` policy behavior is evaluated as its parent user.
+
+## Policy engine mode
+
+The target's **Policy engine mode** decides how authentik combines the binding results:
+
+- `Any`: the target passes when at least one binding passes. This is the default.
+- `All`: the target passes only when every binding passes.
+
+Group, user, and policy bindings count the same way. For example, with `All`, a group binding and an expression policy binding must both pass.
+
+Some targets do not offer a **Policy engine mode** and always use `Any`. Notification rules, devices, and device access groups are among them. Application entitlements ignore the mode as well. See the [targets table](./index.mdx#what-each-target-decides).
+
+:::warning
+With `Any`, adding a binding can widen access. If an application allows the `staff` group and you add a policy binding that passes for users on the office network, everyone on the office network gets access, whether or not they are in `staff`. To require both, set the application to `All`.
+:::
+
+## Binding settings
+
+These settings appear on every policy, group, and user binding, in the order that the binding form shows them.
+
+### Enabled
+
+Turn off **Enabled** to keep a binding without using it. authentik skips a disabled binding completely: it does not run its policy, record a dry-run result, or count it toward the default for no bindings. A target whose only bindings are disabled therefore behaves like a target with no bindings. [Dynamic client registration](../providers/oauth2/dynamic-client-registration.mdx) is the exception: it copies disabled bindings to new applications too, and it falls back to the parent application's bindings only when the configuration has no bindings at all.
+
+### Dry-run :ak-version[2026.11] {#dry-run}
+
+Turn on **Dry-run** to evaluate a binding without using its result. Use it to see what a new policy would decide before you enforce it.
+
+A dry-run binding:
+
+- runs on every evaluation, like an enforced binding, and records the result as a `policy_execution` event in the Event Log. The event shows the pass or fail result, the policy's messages and raw output, and whether the result came from the cache. authentik records the event even when the policy's **Execution logging** is off.
+- is excluded from both `Any` and `All`. A passing dry-run binding cannot grant access, and a failing one cannot deny it.
+- does not count as a binding for the default for no bindings. If a target has only dry-run bindings, it behaves as if it had no bindings, which for most targets means that it passes.
+- still applies **Negate Result**, **Timeout**, and **Failure Result** to the recorded result.
+- does not add its result or messages to the flow context, so later policies cannot read them.
+
+Dry-run also works for group and user bindings. authentik records whether the membership check matched, after applying **Negate Result**.
+
+Dry-run does not prevent side effects. An expression policy in dry-run mode can still send network requests, create events, or change data.
+
+Two targets do not support dry-run:
+
+- Device bindings do not offer the setting.
+- Application entitlements ignore it. A dry-run group or user binding on an entitlement grants the entitlement like an enforced one.
+
+To review the results, click **View dry-run results** in the binding's actions. This opens the Event Log filtered to that binding. The **Mode** column of a binding list shows **Dry-run** or **Enforced** for each binding.
+
+### Negate result {#negate}
+
+**Negate Result** flips the binding's result: a pass becomes a fail, and a fail becomes a pass. Messages from the policy are unchanged.
+
+Use it to express "everyone except":
+
+- A negated group binding passes for everyone who is not in the group.
+- A negated policy binding passes when the policy fails, so an allow rule becomes a deny rule without a second copy of the policy.
+
+Negation is applied before the policy engine mode. With `Any`, a negated binding on its own does not block anyone that another binding lets in. To block a group from an application that other bindings open up, negate the group binding and set the application to `All`.
+
+### Order
+
+**Order** sets the sequence in which authentik evaluates bindings and collects their messages. Order does not change the outcome. It changes the order of the messages that users see and of the entries in the logs.
+
+In the binding form, a new binding defaults to one more than the highest order already on the target.
+
+### Timeout
+
+**Timeout** is meant to limit how long a policy can run, in seconds. The default is 30.
+
+authentik runs policies inside the process that handles the request, and it does not stop a policy when the timeout passes. A slow policy delays the request for as long as it runs. Keep expression policies that call external systems fast, and set a timeout on each external call inside the expression.
+
+### Failure result
+
+**Failure Result** is the result that authentik uses when a policy raises an error. The default is fail, and **Negate Result** does not flip it. authentik also records most errors as a `policy_exception` event in the Event Log, for example an exception in an expression policy or a failed GeoIP lookup.
+
+- Leave it on fail for bindings that protect access. An error then denies access instead of granting it.
+- Set it to pass only when the check is optional and availability matters more than enforcement for that check.
+
+**Failure Result** does not apply to a policy that runs without error and returns false.
+
+### Expiring bindings
+
+Some bindings expire. For example, when an administrator approves an [access request](../access-requests/index.mdx), authentik creates a user binding on the application that expires when the grant ends. The binding list shows the expiry in the **Expiring** column. You cannot set an expiry on a binding yourself.
+
+After its expiry, authentik ignores the binding as if it were deleted, and a cleanup task removes it later. If the expired binding was the target's last one, the target falls back to its default for no bindings, which for an application usually means that everyone passes.
+
+Application entitlements are the exception. They keep honoring an expired binding until the cleanup task deletes it, which runs every five minutes.
+
+## Execution logging
+
+**Execution logging** is a setting on the policy, not on the binding. When it is on, authentik records a `policy_execution` event every time the policy runs, through any binding. When it is off, authentik records only errors. Turn it on while you debug a policy, and off again afterward, because a policy bound to a busy flow or application can create many events.
+
+## Messages
+
+Policies can return messages, for example with [`ak_message()`](../../customize/policies/types/expression/reference.mdx#ak_messagemessage-str). authentik collects the messages from every binding that counts toward the decision, including bindings that passed. Dry-run bindings contribute no messages.
+
+When a flow or application denies a user, authentik shows these messages on the denial page. When a stage binding's policies are evaluated as the stage runs, authentik shows their messages to the user even if the stage binding passes.
+
+## Cached results
+
+To avoid running the same policy over and over, authentik caches the result of each policy binding for each user and session. Group and user bindings are not cached.
+
+- Results stay cached for [`AUTHENTIK_CACHE__TIMEOUT_POLICIES`](../../install-config/configuration/configuration.mdx#authentik_cache__timeout_policies), 300 seconds by default.
+- authentik does not cache results for users who are not logged in.
+- Saving or deleting a binding clears the cached results for that binding.
+- Some checks never use the cache: authorizing a user for an application through its provider, stage bindings that are evaluated when the stage runs, notification rules, and prompt validation.
+
+The application list that users see on their **Application Dashboard** has its own cache, kept for [`AUTHENTIK_CACHE__TIMEOUT_APPLICATION_POLICIES`](../../install-config/configuration/configuration.mdx#authentik_cache__timeout_application_policies), one day by default. authentik clears it for every user when you save or delete a binding, save a user or a group, or create an application.
+
+Flow plans have a separate cache, which also holds the result of every stage binding that is evaluated when the flow is planned. See [Cached flow plans](./index.mdx#cached-flow-plans).
+
+After you change a policy, cached results can stay in use until they expire. To apply the change right away, clear both caches in the Admin interface: navigate to **Customization** > **Policies** and click **Clear cache**, then navigate to **Flows and Stages** > **Flows** and click **Clear cache**.
+
+## Validate prompt data with policies
+
+The [prompt stage](../flows-stages/stages/prompt/index.mdx) has its own **Validation Policies** setting, separate from bindings. Use it when the decision depends on the values that the user just submitted, such as:
+
+- password complexity, with a [Password](../../customize/policies/types/password.mdx) policy
+- password reuse, with a [Password Uniqueness](../../customize/policies/types/password-uniqueness.mdx) policy
+- two fields that must match, or an allowed email domain, with an [Expression](../../customize/policies/types/expression/index.mdx) policy
+
+Validation policies differ from bindings:
+
+- Every validation policy must pass, as if the mode were `All`.
+- They run each time the user submits the stage, and their results are never cached.
+- When validation fails, their messages are shown as errors on the form. When it passes, they are shown as informational messages.
+- They have no **Negate Result**, **Timeout**, **Failure Result**, or **Dry-run** settings.

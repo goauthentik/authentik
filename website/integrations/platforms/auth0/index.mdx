@@ -70,7 +70,7 @@ Auth0 uses its tenant keypair to decrypt assertions and to sign SAML requests. I
             - Select an available **Signing Certificate**.
             - Set **Verification Certificate** to the Auth0 certificate you imported earlier. authentik will then reject unsigned requests, so **Sign Request** must be enabled on the Auth0 connection.
             - Set **Encryption Certificate** to the Auth0 certificate you imported earlier.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 
@@ -155,7 +155,7 @@ To support the integration of Auth0 with authentik, you need to create an [appli
         - Set **Logout URI** to `https://company.auth0.com/logout`.
         - Set **Logout Method** to `Front-channel`.
         - Select an RSA **Signing Key**.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 

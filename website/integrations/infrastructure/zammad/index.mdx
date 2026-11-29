@@ -99,7 +99,7 @@ Zammad requests SAML attributes named `email`, `name`, `first_name`, and `last_n
             - Set **NameID Property Mapping** to `Zammad email`.
             - Set **Default NameID Policy** to `Email`.
             - Add the Zammad property mappings that you created earlier to **Selected User Property Mappings**.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 
@@ -154,7 +154,7 @@ To support the integration of Zammad with authentik using OIDC, you need to crea
         - Set the **Logout URI** to `https://zammad.company/auth/openid_connect/backchannel_logout`.
         - Select a **Signing Key**.
         - Under **Advanced protocol settings**, set **Subject Mode** to **Based on the User's Email**.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 

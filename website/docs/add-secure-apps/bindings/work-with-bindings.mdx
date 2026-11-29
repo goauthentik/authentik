@@ -1,0 +1,157 @@
+---
+title: Work with bindings
+sidebar_position: 1
+description: Create, test, and manage policy, group, user, and stage bindings in the Admin interface or with blueprints.
+tags:
+    - bindings
+    - policy
+    - access-control
+---
+
+You create a binding from the object that uses it: open the application, flow, or other target, and add the binding there. This page covers the steps that every target shares. For what a binding does on each target, see [About bindings](./index.mdx). For how authentik combines results, see [Policy bindings and evaluation](./evaluation.mdx).
+
+## Find a target's bindings
+
+| Target                      | Where to find its bindings in the Admin interface                                                                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Application                 | **Applications** > **Applications** > _application_ > **Policy / Group / User Bindings** tab                                                                                  |
+| Application entitlement     | **Applications** > **Applications** > _application_ > **Application entitlements** tab, then expand the entitlement                                                           |
+| Flow                        | **Flows and Stages** > **Flows** > _flow_ > **Policy / Group / User Bindings** tab                                                                                            |
+| Stage binding               | **Flows and Stages** > **Flows** > _flow_ > **Stage Bindings** tab, then expand the stage binding                                                                             |
+| Source                      | **Directory** > **Federation and Social login** > _source_ > **Policy Bindings** tab. Only OAuth, SAML, Plex, and Telegram sources have this tab.                             |
+| Notification rule           | **Events** > **Notification Rules**, then expand the rule                                                                                                                     |
+| Device                      | **Endpoint Devices** > **Devices** > _device_ > **Overview** tab > **Users / Groups** card. The **Users** and **Groups** tabs list the device's local accounts, not bindings. |
+| Device access group         | **Endpoint Devices** > **Device access groups**, then expand the group                                                                                                        |
+| Request rule                | **Applications** > **Request Rules**, then expand the rule. See [Access requests](../access-requests/index.mdx).                                                              |
+| Request rule binding        | **Applications** > **Applications** > _application_ > **Request rules** tab. See [Access requests](../access-requests/index.mdx).                                             |
+| User expiration rule        | See [Create a user expiration rule](../../sys-mgmt/user-expiration.mdx#create-a-user-expiration-rule).                                                                        |
+| Dynamic client registration | **Applications** > **Providers** > _OAuth2 provider_ > **Dynamic Client Registration** tab                                                                                    |
+
+## Bind a policy, group, or user
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Open the target's bindings. See [Find a target's bindings](#find-a-targets-bindings).
+3. Click **Create or bind...**.
+4. Either select a policy type to create a new policy, or, under **Bind Existing...**, select **Bind an existing policy**, **Bind a group**, or **Bind a user**. Targets that accept only groups and users, such as application entitlements, show **Bind existing group/user** instead of **Create or bind...**.
+5. Select the policy, group, or user.
+6. Configure the binding:
+    - **Enabled**: leave on to use the binding. Turn it off to keep the binding without evaluating it.
+    - **Dry-run**: turn on to evaluate the binding and record its result without enforcing it. See [Test a binding with dry-run](#test-a-binding-with-dry-run).
+    - **Negate Result**: turn on to flip the result, for example to match everyone except a group. See [Negate result](./evaluation.mdx#negate).
+    - **Order**: the position of this binding among the target's bindings. Order affects the sequence of messages and log entries, not the outcome.
+    - **Timeout**: the time limit for the policy, in seconds. See [Timeout](./evaluation.mdx#timeout).
+    - **Failure Result**: the result to use if the policy raises an error. Leave it on fail for bindings that protect access.
+7. Click **Create**.
+
+If the target now has more than one binding, check its **Policy engine mode**. `Any` lets a user in when any binding passes. `All` requires every binding to pass. To change the mode, edit the target itself, for example the application or the flow, or the stage binding for bindings on a stage.
+
+:::warning
+An application with no bindings is open to every user by default. Bind at least one group, user, or policy to every application that should not be public, or turn off **Allow application access with no policies** under **System** > **Settings**. See [Applications with no bindings](./index.mdx#applications-with-no-bindings).
+:::
+
+## Bind a stage to a flow
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Flows and Stages** > **Flows** and click the name of the flow.
+3. Open the **Stage Bindings** tab and click **Create or bind...**.
+4. To use a stage that already exists, select **Bind existing stage** under **Existing Stage**. To create a stage, select its type under **New Stage** and configure it.
+5. Configure the stage binding:
+    - **Order**: the stage's position in the flow. Stages run from the lowest order to the highest. Leave gaps, such as 10, 20, and 30, so that you can insert stages later.
+    - **Evaluate when flow is planned**: turn on to evaluate the stage binding's policies when authentik builds the flow plan. The plan is cached and shared by all visitors who are not logged in, so use this only for policies that do not depend on the request. See [Cached flow plans](./index.mdx#cached-flow-plans).
+    - **Evaluate when stage is run**: leave on to evaluate the stage binding's policies right before the stage is shown. Keep this on for any policy that depends on the user or on data from earlier stages.
+    - **Invalid response behavior**: what happens when the user submits an invalid response. `RETRY` is the usual choice.
+    - **Policy engine mode**: how the stage binding combines its own policy bindings.
+6. Click **Create**.
+
+To control which users see the stage, expand the stage binding in the list and [bind a policy, group, or user](#bind-a-policy-group-or-user) to it. These bindings apply only in this flow, even if other flows use the same stage. For guidance on when to evaluate stage policies, see [Flow and stage binding timing](./index.mdx#flow-and-stage-binding-timing).
+
+## Test a binding with dry-run :ak-version[2026.11] {#test-a-binding-with-dry-run}
+
+Use dry-run to find out what a new policy would decide before it can lock anyone out.
+
+1. [Bind the policy](#bind-a-policy-group-or-user) with **Enabled** on and **Dry-run** on. The **Mode** column shows **Dry-run**.
+2. Let real traffic reach the target for a while.
+3. In the binding's actions, click **View dry-run results**. The Event Log opens, filtered to `policy_execution` events from this binding.
+4. Check each result. Look for users who would be denied but should get access, and the reverse.
+5. When the results look right, edit the binding and turn off **Dry-run**. The **Mode** column shows **Enforced**, and the binding now counts toward the decision.
+
+You can also turn on **Dry-run** for bindings that you add in the application creation wizard.
+
+Dry-run is not a sandbox. An expression policy in dry-run mode still runs in full, including any network requests or changes it makes. Application entitlements ignore dry-run, so do not use it to test entitlement bindings. For the full behavior, see [Dry-run](./evaluation.mdx#dry-run).
+
+## Check a user's access
+
+Before you change bindings on a live target, check what a user gets today:
+
+- For an application, open the application's page, click **Check access**, select a user, and click **Check**. authentik shows whether the user passes, the messages, and the policy log messages.
+- For a policy, navigate to **Customization** > **Policies**, click **Test** next to the policy, select a user, and optionally enter context as YAML. This tests the policy on its own, without a target or binding settings.
+- For a flow, run it in the [Flow Inspector](../flows-stages/flow/inspector.mdx) to see which stages are in the plan and what the flow context holds at each step.
+
+If a change to a policy does not take effect right away, authentik is probably reusing a cached result or a cached flow plan. See [Cached results](./evaluation.mdx#cached-results) for how to clear both.
+
+## Manage bindings with blueprints
+
+[Blueprints](../../customize/blueprints/index.mdx) can create and update bindings like any other object. Policy bindings use the model `authentik_policies.policybinding`, and stage bindings use `authentik_flows.flowstagebinding`.
+
+The following blueprint expects that the `grafana` application, the `grafana-users` group, the `example-login` flow, and a dummy stage named `contractor-notice` already exist. It does three things:
+
+- It limits the `grafana` application to the `grafana-users` group.
+- It binds a dummy stage to the `example-login` flow at order 40.
+- It runs that stage only for users whose `contractor` attribute is true.
+
+```yaml title="bindings-example.yaml"
+version: 1
+metadata:
+    name: Example - bindings
+entries:
+    # Limit the application to a group
+    - model: authentik_policies.policybinding
+      identifiers:
+          target: !Find [authentik_core.application, [slug, grafana]]
+          group: !Find [authentik_core.group, [name, grafana-users]]
+      attrs:
+          order: 0
+
+    # A policy that passes for contractors
+    - model: authentik_policies_expression.expressionpolicy
+      id: is-contractor
+      identifiers:
+          name: is-contractor
+      attrs:
+          expression: return request.user.attributes.get("contractor", False)
+
+    # Bind a stage to a flow
+    - model: authentik_flows.flowstagebinding
+      id: contractor-stage-binding
+      identifiers:
+          target: !Find [authentik_flows.flow, [slug, example-login]]
+          stage: !Find [authentik_stages_dummy.dummystage, [name, contractor-notice]]
+          order: 40
+      attrs:
+          evaluate_on_plan: false
+          re_evaluate_policies: true
+
+    # Run the stage only for contractors
+    - model: authentik_policies.policybinding
+      identifiers:
+          target: !KeyOf contractor-stage-binding
+          policy: !KeyOf is-contractor
+      attrs:
+          order: 0
+```
+
+Each policy binding must set exactly one of `policy`, `group`, or `user`. Policy bindings have no name, so identify them by `target` together with the bound object or with `order`. For more, see [`authentik_policies.policybinding`](../../customize/blueprints/v1/models.mdx#authentik_policiespolicybinding).
+
+## Troubleshoot bindings
+
+| Symptom                                                                                      | Likely cause                                                                   | Fix                                                                                                                                        |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Every user can open an application.                                                          | The application has no enabled bindings, or only dry-run bindings.             | Bind a group, user, or policy that is enforced, or turn off **Allow application access with no policies**.                                 |
+| A user gets access that one of the bindings should deny.                                     | The target uses `Any`, and another binding passes for that user.               | Set the target's **Policy engine mode** to `All`, or restructure the bindings.                                                             |
+| A group or user binding on an authentication or enrollment flow never passes.                | Flow bindings are evaluated before the user is identified.                     | Move the check to a stage binding after the identification stage, and leave **Evaluate when stage is run** on.                             |
+| A stage policy ignores data from an earlier stage.                                           | The stage binding evaluates its policies only when the flow is planned.        | Turn on **Evaluate when stage is run** on the stage binding.                                                                               |
+| A user can still log in through a source after you bound a policy to it.                     | Source bindings control only the **Connected services** list in user settings. | Restrict the source's authentication or enrollment flow instead.                                                                           |
+| A notification rule never sends anything.                                                    | The rule has no enabled bindings.                                              | Bind an [event matcher policy](../../customize/policies/types/event-matcher.mdx) or an expression policy to the rule.                      |
+| A change to a policy or a stage binding takes effect only after a few minutes.               | authentik reused a cached policy result or a cached flow plan.                 | Clear both caches. See [Cached results](./evaluation.mdx#cached-results).                                                                  |
+| A plan-time policy gives every anonymous visitor the same result, for example a GeoIP check. | All visitors who are not logged in share one cached flow plan.                 | Turn off **Evaluate when flow is planned** and use **Evaluate when stage is run**. See [Cached flow plans](./index.mdx#cached-flow-plans). |
+| A slow expression policy delays logins.                                                      | **Timeout** does not stop a running policy.                                    | Set timeouts on the external calls inside the expression.                                                                                  |

@@ -58,7 +58,7 @@ To support the integration of AWS IAM Identity Center with authentik, you need t
     - **Configure the Provider**: provide a name (or accept the auto-provided name), upload the service provider metadata file that you downloaded from AWS, and configure the following required settings.
         - Under **Advanced protocol settings**, select an available **Signing Certificate**.
         - Under **Advanced protocol settings**, set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 

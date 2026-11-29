@@ -73,7 +73,7 @@ To support the integration of Weblate with authentik, you need to create SAML [p
             - Set **Default relay state** to `weblate`.
             - Set **Service Provider Binding** to **Post**.
             - Set **Default NameID Policy** to **Persistent**.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 4. Open the provider that you created, expand **Related objects**, and copy the signing certificate from **Download signing certificate**. You will use the certificate value when configuring Weblate.

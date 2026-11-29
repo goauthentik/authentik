@@ -34,7 +34,7 @@ To support the integration of Maintainerr with authentik, you need to create an 
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set **External host** to `https://maintainerr.company`.
         - Set **Internal host** to `http://<maintainerr_container_name>:6246`, where `<maintainerr_container_name>:6246` is the hostname and port of your Maintainerr instance as reached by the authentik proxy outpost.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 

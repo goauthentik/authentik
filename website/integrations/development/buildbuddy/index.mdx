@@ -57,7 +57,7 @@ To support the integration of BuildBuddy with authentik, you need to create an [
         - Add a **Redirect URI** of type `Strict` `Authorization` as `https://buildbuddy.company/auth/`.
         - Select any available signing key.
         - Under **Advanced protocol settings**, add the `authentik default OAuth Mapping: OpenID 'offline_access'` scope to **Selected Scopes** because BuildBuddy requests a refresh token.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 
@@ -119,7 +119,7 @@ BuildBuddy reads the user's email address from a SAML attribute named `email`.
         - Under **Advanced protocol settings**:
             - Select any available **Signing Certificate**.
             - Add the `BuildBuddy email` property mapping that you created in the previous section.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 2. Click **Submit** to save the new application and provider.
 

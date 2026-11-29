@@ -42,7 +42,7 @@ To support the integration of Snipe-IT with authentik, you need an LDAP [applica
     - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings.
     - **Choose a Provider type**: select **LDAP Provider** as the provider type.
     - **Configure the Provider**: provide a name, select the bind flow, and note the **Base DN** because it will be required later.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
 
 ### Create a service account
@@ -88,7 +88,7 @@ If you configured bindings on the LDAP application, ensure that `snipeit-user` i
         - Set **SLS URL** to `https://inventory.company/saml/sls`.
         - Under **Advanced protocol settings**, select any available **Signing Certificate** and enable **Sign assertions**.
         - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 2. Click **Submit** to save the new application and provider.
 
 ### Copy the SAML metadata URL
