@@ -72,7 +72,7 @@ Try to write procedural (How To) docs generically enough that it does not endors
 
 ### Sources and providers
 
-Readers often confuse [sources](../../users-sources/sources/index.mdx) and [providers](../../add-secure-apps/providers/index.mdx), especially when the same technology (such as LDAP, SAML, or SCIM) is available as both. For background, see [Key concepts](../../core/concepts.mdx#sources-and-providers).
+[Sources](../../users-sources/sources/index.mdx) and [providers](../../add-secure-apps/providers/index.mdx) are easy to mix up, for two reasons. The same protocol often exists as both: there's an OAuth source and an OAuth2 provider, and the same goes for SAML, LDAP, and SCIM. And the external systems that sources connect to are called identity providers, even though authentik configures them as sources, not providers. For how the two differ, see [Sources and providers](../../core/concepts.mdx#sources-and-providers).
 
 - A **source** brings users into authentik from an external identity system. A **provider** lets an application log users in with authentik. Make the direction explicit, for example "log in to authentik with GitHub" or "log in to Grafana with authentik".
 - Do not use a bare "provider" for an external service that is connected to authentik as a source. Use "external identity provider", "identity provider (IdP)", or the name of the service instead.

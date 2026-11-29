@@ -6,54 +6,55 @@ sidebar_position: 2
 
 import DocCardList from "@theme/DocCardList";
 
-A provider connects authentik to an application. Most providers let the application log in its users with authentik: authentik acts as the identity provider (IdP), and the application trusts authentik to tell it who the user is. Other providers, such as SCIM, Google Workspace, and Entra ID, provision users and groups from authentik into the application or directory.
+A provider connects authentik to an application, and the application trusts authentik for information about its users. Most providers let users log in to the application with authentik: authentik acts as the identity provider (IdP) and tells the application who the user is. Other providers, such as SCIM, Google Workspace, and Entra ID, provision users and groups from authentik into the application or directory.
 
 To let users log in _to authentik_ with an existing account from another system, such as Google or Entra ID, use a [source](../../users-sources/sources/index.mdx) instead. For more about how sources and providers differ, see [Sources and providers](../../core/concepts.mdx#sources-and-providers).
 
 ## How providers work
 
-Providers connect authentik to applications in four main ways:
+Providers connect authentik to applications in five main ways:
 
 ```mermaid
 graph LR
     authentik("authentik")
     sso("Web and SaaS applications<br/>(OAuth2/OIDC, SAML,<br/>WS-Federation)")
     directory("Applications that use<br/>LDAP or RADIUS")
-    access("Applications without SSO<br/>and remote machines<br/>(Proxy, RAC)")
+    proxy("Applications without SSO<br/>(Proxy)")
+    rac("Remote machines<br/>(RAC)")
     provisioning("Applications and directories<br/>(SCIM, Google Workspace,<br/>Entra ID)")
 
     authentik ==>|"#160;logs users in to#160;"| sso
     authentik ==>|"#160;authenticates users for#160;"| directory
-    authentik ==>|"#160;controls access to#160;"| access
+    authentik ==>|"#160;controls access to#160;"| proxy
+    authentik ==>|"#160;connects users to#160;"| rac
     authentik ==>|"#160;provisions users#160;<br/>#160;and groups into#160;"| provisioning
 
     classDef ak fill:#fd4b2d,stroke:#c2381f,stroke-width:3px,color:#151515,font-weight:bold
     classDef application fill:#336791,stroke:#24496a,stroke-width:2px,color:#ffffff
 
     class authentik ak
-    class sso,directory,access,provisioning application
+    class sso,directory,proxy,rac,provisioning application
 ```
 
 - **Single sign-on**: with an [OAuth2/OIDC](./oauth2/index.mdx), [SAML](./saml/index.mdx), or [WS-Federation](./wsfed/index.mdx) provider, the application sends users to authentik to log in, and authentik sends them back with their identity. OAuth2/OIDC and SAML providers also support [Single Logout](./single-logout/index.mdx).
 - **LDAP and RADIUS**: applications that use [LDAP](./ldap/index.mdx) or [RADIUS](./radius/index.mdx) connect to an [outpost](../outposts/index.mdx), which lets them look up and authenticate authentik users.
-- **Proxy and remote access**: an outpost controls access to applications that don't support SSO, through a [Proxy provider](./proxy/index.mdx), or to remote machines over RDP, SSH, or VNC, through a [RAC provider](./rac/index.mdx).
-- **Provisioning**: [SCIM](./scim/index.mdx), [Google Workspace](./gws/index.mdx), and [Entra ID](./entra/index.mdx) providers create and update users and groups from authentik in the application or directory.
+- **Proxy**: with a [Proxy provider](./proxy/index.mdx), an outpost requires users to log in with authentik before they can reach an application that doesn't support SSO.
+- **Remote access**: with a [RAC provider](./rac/index.mdx), users open remote machines in their browser over RDP, SSH, or VNC. An outpost makes the connection to the remote machine.
+- **Provisioning**: [SCIM](./scim/index.mdx), [Google Workspace](./gws/index.mdx), and [Entra ID](./entra/index.mdx) providers create and update users and groups, including their group memberships, from authentik in the application or directory. Property mappings control which attributes authentik sends for each user and group.
 
 ## Providers and applications
 
-Providers are the "other half" of [applications](../applications/index.mdx). Each application has at most one main provider, and each provider can be the main provider for only one application.
+Providers are the "other half" of [applications](../applications/index.mdx). Each application has at most one main provider, which is set in the application's **Provider** field, and each provider can be the main provider for only one application.
 
-In the Admin interface, you can use the [**New Application** option](../applications/manage_apps.mdx#create-an-application-and-provider-pair) to create a new application and its provider at the same time.
+To create a new application and its provider at the same time, navigate to **Applications** > **Applications** in the Admin interface and use the [**New Application** option](../applications/manage_apps.mdx#create-an-application-and-provider-pair).
 
-When you create certain types of providers, you need to select specific [flows](../flows-stages/flow/index.mdx), such as an authorization flow, to apply to users who access authentik through the provider. For flows that you don't select, authentik uses the defaults described in [Default flows](../flows-stages/flow/default-flows.mdx).
+Most providers use [flows](../flows-stages/flow/index.mdx) at different points, for example when a user logs in, authorizes the application, or logs out. Some provider types require you to select certain flows. If you leave an optional flow empty, authentik falls back to the flow set on the current [brand](../../customize/branding/index.mdx), or to a default flow. For details, see [Default flows](../flows-stages/flow/default-flows.mdx).
+
+Provider property mappings control which user, group, and other data authentik sends to an application. For example, a SAML property mapping can send a user's groups to an application as a SAML attribute. For more information, see [Provider property mappings](./property-mappings/index.mdx).
 
 ### Backchannel providers
 
-Applications can use additional providers to augment the functionality of the main provider. For example, an application that uses an OAuth 2.0 provider for login can also use a SCIM provider to provision users. Backchannel providers can be [SCIM](./scim/index.mdx), [LDAP](./ldap/index.mdx), [Google Workspace](./gws/index.mdx), [Entra ID](./entra/index.mdx), or [Shared Signals Framework (SSF)](./ssf/index.mdx) providers. For more information, see [Backchannel providers](../applications/manage_apps.mdx#backchannel-providers).
-
-## Map data to an application
-
-Provider property mappings control which user, group, and other data authentik sends to an application. For example, a SAML property mapping can send a user's groups to an application as a SAML attribute. For more information, see [Provider property mappings](./property-mappings/index.mdx).
+Applications can use additional providers to augment the functionality of the main provider. For example, an application that uses an OAuth 2.0 provider for login can also use a SCIM provider to provision users. An application can have several backchannel providers, but each backchannel provider can be assigned to only one application. For the provider types that you can use as backchannel providers, and for instructions, see [Backchannel providers](../applications/manage_apps.mdx#backchannel-providers).
 
 ## Provider types
 
