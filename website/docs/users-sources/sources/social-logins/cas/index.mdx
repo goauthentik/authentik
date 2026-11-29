@@ -40,10 +40,7 @@ cas.authn.oauth.core.user-profile-view-type=FLAT
 `cas.authn.oauth.core.user-profile-view-type` defaults to `NESTED`, which wraps every claim in an `attributes` object:
 
 ```json
-{
-    "sub": "casuser",
-    "attributes": { "email": "casuser@company", "name": "CAS User" }
-}
+{ "sub": "casuser", "attributes": { "email": "casuser@company", "name": "CAS User" } }
 ```
 
 authentik reads claims from the top level of the user info response, so with the default it finds only `sub`, and users are enrolled with an empty email and name. Setting the value to `FLAT` emits the claims where authentik expects them.
@@ -83,12 +80,8 @@ Create a JSON service definition in your CAS service registry directory, typical
         "policies": [
             "java.util.ArrayList",
             [
-                {
-                    "@class": "org.apereo.cas.oidc.claims.OidcProfileScopeAttributeReleasePolicy"
-                },
-                {
-                    "@class": "org.apereo.cas.oidc.claims.OidcEmailScopeAttributeReleasePolicy"
-                }
+                { "@class": "org.apereo.cas.oidc.claims.OidcProfileScopeAttributeReleasePolicy" },
+                { "@class": "org.apereo.cas.oidc.claims.OidcEmailScopeAttributeReleasePolicy" }
             ]
         ]
     }
@@ -105,7 +98,6 @@ To support the integration of CAS with authentik, you need to create an OpenID C
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Directory** > **Federation and Social login**, click **New Source**, and then configure the following settings:
-
     - **Select type**: select **OpenID Connect OAuth Source** as the source type.
     - **Create OpenID Connect OAuth Source**: provide a name, a slug that must match the slug used in the `serviceId` expression (for example, `cas`), and the following required settings:
         - Under **Protocol settings**:

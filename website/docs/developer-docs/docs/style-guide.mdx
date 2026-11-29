@@ -72,11 +72,11 @@ Try to write procedural (How To) docs generically enough that it does not endors
 
 ### Sources and providers
 
-[Sources](../../users-sources/sources/index.mdx) and [providers](../../add-secure-apps/providers/index.mdx) are easy to mix up, for two reasons. The same protocol often exists as both: there's an OAuth source and an OAuth2 provider, and the same goes for SAML, LDAP, and SCIM. And the external systems that sources connect to are called identity providers, even though authentik configures them as sources, not providers. For how the two differ, see [Sources and providers](../../core/concepts.mdx#sources-and-providers).
+[Sources](../../users-sources/sources/index.mdx) and [providers](../../add-secure-apps/providers/index.mdx) are easy to mix up, for two reasons. The same protocol often exists as both: there's an OAuth source and an OAuth2 provider, and the same goes for SAML, LDAP, and SCIM. And the external systems that sources connect to are called identity providers, even though authentik configures them as sources. For how the two differ, see [Sources and providers](../../core/concepts.mdx#sources-and-providers).
 
-- A **source** brings users into authentik from an external identity system. A **provider** lets an application log users in with authentik. Make the direction explicit, for example "log in to authentik with GitHub" or "log in to Grafana with authentik".
-- Do not use a bare "provider" for an external service that is connected to authentik as a source. Use "external identity provider", "identity provider (IdP)", or the name of the service instead.
-- When a technology is available as both a source and a provider, name which one you mean, for example "LDAP source" or "LDAP provider".
+- State the direction of a login, for example "log in to authentik with GitHub" or "log in to Grafana with authentik".
+- Call an external system that is connected as a source an "external identity provider", an "identity provider (IdP)", or the name of the service, never a bare "provider".
+- When a protocol exists as both a source and a provider, name the one you mean, for example "LDAP source" or "LDAP provider".
 
 ### Trademarks and legal terms
 
@@ -178,13 +178,11 @@ When writing out steps in a procedural topic, avoid starting with "Once...". Ins
 - When referring to authentik functionality and features, such as flows, stages, sources, or policies, do not capitalize and do not use bold or italic text. When possible link to the corresponding documentation.
 
 - Use **bold** to highlight:
-
     - UI elements such as field names, labels, buttons, or options (e.g., **Save** button, **Username** field).
         - Reproduce the label exactly as it appears on screen, including its capitalization. Write **Bind Flow** if the form says "Bind Flow", even though sentence case applies to headings. The reader is scanning the interface for that string, so a doc that silently re-cases it sends them looking for something that isn't there.
     - Key actions in instructions (e.g., **Click Next**).
 
 - Use _italic_ for:
-
     - Emphasis, but sparingly, to avoid overuse. For example, you can use italics for important terms or concepts on first mention in a section. Do not use italics to indicate a variable or placeholder; instead use angle brackets as described under [Variables](#variables).
 
 - Use `code formatting` for:
@@ -267,7 +265,6 @@ Examples:
 ### Titles and headers
 
 - Titles and headers (H1, H2, H3) should follow **sentence case capitalization**, meaning only the first word is capitalized, except for proper nouns or product names.
-
     - **DO:** "Configure the Google Workspace provider"
     - **DON'T:** "CONFIGURE THE GOOGLE WORKSPACE PROVIDER"
     - **DON'T:** "Configure The Google Workspace Provider"
@@ -388,7 +385,6 @@ When documenting errors, follow this structure:
     ```
 
 - **Possible causes**:
-
     - Incorrect username or password.
     - Account locked due to multiple failed attempts.
 
@@ -450,7 +446,6 @@ When documenting errors, follow this structure:
     Note: Badges should be defined in the front matter, not in the markdown content. The system will automatically display the appropriate badges based on the front matter metadata.
 
 - **Directives**: You can also use directives in your markdown content to add badges inline:
-
     - `:ak-version[2025.4]` - Shows when a feature was introduced (requires semantic version)
     - `:ak-preview` - Indicates preview features
     - `:ak-enterprise` - Indicates features in our Enterprise offering

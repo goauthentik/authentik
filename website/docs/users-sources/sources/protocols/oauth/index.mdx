@@ -2,10 +2,10 @@
 title: OAuth source
 ---
 
-The OAuth source lets users log in to authentik, and enroll themselves, with an external OAuth-based identity provider. In this setup, authentik acts as the OAuth client (relying party). The generic OAuth source expects the identity provider to return OpenID Connect-compatible information. Service-specific guides are available in the [external identity providers](../../social-logins/index.mdx) section.
+The OAuth source lets users log in to authentik, and enroll themselves, with an external OAuth-based identity provider. In this setup, authentik is the OAuth client. The generic OAuth source expects the identity provider to return OpenID Connect-compatible information. Vendor-specific implementations have their own OAuth source, and guides for specific identity providers are under [External identity providers](../../social-logins/index.mdx).
 
-:::info OAuth source or OAuth 2.0 provider?
-This page covers the **OAuth source**, where an external identity provider logs users in to authentik. To let an application log users in with authentik as the OAuth 2.0 or OpenID Connect identity provider, use the [OAuth 2.0 provider](../../../../add-secure-apps/providers/oauth2/index.mdx) instead.
+:::info OAuth source or OAuth2 provider?
+This page covers the **OAuth source**, where an external identity provider logs users in to authentik. To let an application log users in with authentik as the OAuth 2.0 or OpenID Connect identity provider, use the [OAuth2 provider](../../../../add-secure-apps/providers/oauth2/index.mdx) instead.
 :::
 
 - Policies: Allow/Forbid users from linking their accounts with this identity provider.

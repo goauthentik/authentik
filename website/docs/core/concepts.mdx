@@ -1,39 +1,41 @@
 ---
 title: Key concepts
-sidebar_position: 2
-description: Learn how applications, providers, sources, flows, stages, policies, and outposts fit together in authentik.
+sidebar_position: 1
+description: How applications, providers, sources, flows, stages, policies, and outposts fit together in authentik.
 ---
 
 authentik is an identity provider (IdP). It stores or imports your users and logs them in to your applications. It can also provision users into other systems, put a login in front of applications that don't support single sign-on, and give users browser-based remote access to machines. This page introduces the main building blocks of authentik and how they fit together.
 
 ## Building blocks
 
-- **[Application](../add-secure-apps/applications/index.mdx)**: an application that users access through authentik, such as Grafana or Nextcloud. An application controls who can access it and how it appears on the **Application Dashboard**. Each application has at most one main provider.
-- **[Provider](../add-secure-apps/providers/index.mdx)**: connects authentik to an application, to log users in to it or provision users into it. See [Sources and providers](#sources-and-providers).
-- **[Source](../users-sources/sources/index.mdx)**: brings users and their data into authentik from an external system. See [Sources and providers](#sources-and-providers).
+- **[Application](../add-secure-apps/applications/index.mdx)**: a piece of software that users access through authentik, such as Grafana or Nextcloud. Its bindings control who can access it, and its settings control how it appears on the **Application Dashboard**. Each application has at most one main provider.
+- **[Provider](../add-secure-apps/providers/index.mdx)**: connects authentik to an application, to log users in to it or to provision users into it.
+- **[Source](../users-sources/sources/index.mdx)**: brings users into authentik from an external system, such as Google, Entra ID, or an LDAP directory.
 - **[Flow](../add-secure-apps/flows-stages/flow/index.mdx)**: a sequence of stages that defines a process, such as authentication, enrollment, authorization, or account recovery.
-- **[Stage](../add-secure-apps/flows-stages/stages/index.mdx)**: a single verification or logic step within a flow, such as asking for a username, a password, or a multi-factor authentication code.
-- **[Policy](../customize/policies/index.mdx)**: a reusable check that controls, for example, whether a user can access an application, whether a stage runs, or whether a user can connect a source to their account.
-- **[Outpost](../add-secure-apps/outposts/index.mdx)**: a separately deployed authentik component that runs the logic for LDAP, Proxy, RADIUS, and RAC providers.
+- **[Stage](../add-secure-apps/flows-stages/stages/index.mdx)**: a single step within a flow, such as asking for a username, a password, or a multi-factor authentication code.
+- **[Policy](../customize/policies/index.mdx)**: a reusable check that controls, for example, whether a user can access an application or whether a stage runs.
+- **[Binding](../add-secure-apps/bindings-overview/index.mdx)**: connects one object to another and sets the order in which they're evaluated. For example, a stage binding adds a stage to a flow, and a policy binding attaches a policy, user, or group to an application, flow, or source.
 - **[User](../users-sources/user/index.mdx) and [group](../users-sources/groups/index.mdx)**: the accounts that log in through authentik, and the collections you organize them into. Users can be local to authentik or come from a source. Groups are commonly used to control access to applications and to pass memberships to applications.
-- **[Binding](../add-secure-apps/bindings-overview/index.mdx)**: connects one object to another and decides the order in which they're evaluated. For example, a stage binding adds a stage to a flow, and a policy binding attaches a policy, user, or group to an application, flow, or source.
 - **[Property mapping](../add-secure-apps/providers/property-mappings/index.mdx)**: controls which data moves between authentik and other systems. Provider property mappings decide what authentik sends to an application, such as a user's groups in a SAML attribute. [Source property mappings](../users-sources/sources/property-mappings/index.mdx) decide how authentik stores the data that a source sends.
+- **[Outpost](../add-secure-apps/outposts/index.mdx)**: a separately deployed authentik component that runs the LDAP, Proxy, RADIUS, and RAC providers.
 - **[Brand](../customize/branding/index.mdx)**: sets the look and the default flows for a domain. One authentik instance can serve several brands, each with its own logo, title, and login flow.
 
 ## Sources and providers
 
 authentik connects to other systems in two directions:
 
-- A [source](../users-sources/sources/index.mdx) brings users _into_ authentik. Users log in to authentik with an account that they already have in an external identity provider (Google, GitHub, Entra ID, etc.) or a directory (LDAP, Active Directory, etc.). authentik can also import users and groups from a directory, or receive them from another system over SCIM. authentik trusts the external system. Alternatively, you can use local authentik accounts.
-- A [provider](../add-secure-apps/providers/index.mdx) connects authentik to an application. Users log in _from_ authentik to the application, using a protocol such as OAuth2/OIDC, SAML, LDAP, or a proxy, and authentik acts as the identity provider (IdP). Some providers, such as [SCIM](../add-secure-apps/providers/scim/index.mdx), [Google Workspace](../add-secure-apps/providers/gws/index.mdx), and [Entra ID](../add-secure-apps/providers/entra/index.mdx), also provision users and groups from authentik into the application. Either way, the application trusts authentik.
+- A **source** brings users _into_ authentik. With a source, users log in to authentik with an account they already have at an external identity provider, such as Google, GitHub, or Entra ID. A source can also import users and groups from a directory, such as LDAP or Active Directory, or receive them from another system over SCIM. Here, authentik trusts the external system.
+- A **provider** connects authentik to an application. With a provider, users log in to the application with authentik, through a protocol such as OAuth2/OIDC, SAML, or LDAP, or through a proxy. Some providers, such as SCIM, provision users and groups from authentik into the application instead. Here, the application trusts authentik.
 
-You can combine any source with any provider. For example, some users might log in to authentik with their Entra ID account and then access Salesforce through a SAML provider. Other users might log in with a local authentik account and access Nextcloud through an LDAP provider.
+Users don't need a source. They can also have a local authentik account.
+
+You can combine any source with any provider. For example, some users might log in to authentik with their Entra ID account and then open Salesforce through a SAML provider, while others log in with a local authentik account and use Nextcloud through an LDAP provider.
 
 ```mermaid
 graph LR
-    external("External identity<br/>provider or directory<br/>(Google Workspace,<br/>Entra ID, Active<br/>Directory, etc.)")
+    external("External identity<br/>provider or directory<br/>(Entra ID, Google,<br/>Active Directory)")
     authentik("authentik")
-    app("Application<br/>(Grafana, Nextcloud,<br/>Salesforce, etc.)")
+    app("Application<br/>(Grafana, Nextcloud,<br/>Salesforce)")
 
     external ==>|"Source:<br/>#160;brings users into#160;"| authentik
     authentik ==>|"Provider:<br/>#160;logs users in to#160;<br/>#160;or provisions users into#160;"| app
@@ -49,19 +51,17 @@ graph LR
 
 ## Example: logging in to an application
 
-The following example shows how the building blocks come together to log a user in to an application. In this example, a user who has an Entra ID account opens Grafana.
-
-An administrator has already configured the following in authentik:
+The following example follows one user who opens Grafana and logs in with their Entra ID account. An administrator has already configured the following in authentik:
 
 - A Grafana **application**, connected to authentik through an OAuth2/OIDC **provider**.
 - An Entra ID **source**, [shown on the authentik login page](../users-sources/sources/index.mdx#add-sources-to-default-login-page).
-- A **binding** on the Grafana **application** that only allows members of the `Grafana users` **group**.
+- A **binding** on the Grafana application that only allows members of the `Grafana users` **group**.
 
 When the user opens Grafana:
 
-1. Grafana sends the user to authentik to log in, through the OAuth2/OIDC **provider**.
-2. The user isn't logged in to authentik yet, so authentik shows its login page. The login page is a **flow**, and each part of it is a **stage**. In the first stage, the user selects the Entra ID **source**.
-3. The user logs in at Entra ID, which sends them back to authentik. authentik runs the source's authentication **flow**, or its enrollment flow if the user is new to authentik, and now knows who the user is.
-4. authentik checks the **binding** on the Grafana **application**. The user is a member of the `Grafana users` **group**, so they pass.
-5. authentik runs the provider's authorization **flow**, which can add further steps, such as asking the user for consent or requiring extra MFA for that application.
-6. authentik sends the user back to Grafana, logged in, along with the user data that the provider's **property mappings** select, such as their name, email address, and groups.
+1. Grafana sends the user to authentik through the OAuth2/OIDC provider.
+2. The user isn't logged in to authentik yet, so authentik shows its login page. The login page is a **flow**, and each screen in it is a **stage**. In the first stage, the user selects the Entra ID source.
+3. The user logs in at Entra ID, which sends them back to authentik. authentik runs the source's authentication flow, or its enrollment flow if the user is new to authentik, and now knows who the user is.
+4. authentik checks the bindings on the Grafana application. The user is a member of the `Grafana users` group, so they pass.
+5. authentik runs the provider's authorization flow, which can add steps such as asking the user for consent.
+6. authentik sends the user back to Grafana, logged in, with the user data that the provider's **property mappings** select, such as their name, email address, and groups.
