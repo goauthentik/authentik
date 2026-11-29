@@ -12,7 +12,7 @@ authentik_version: "2025.12.0"
 - Authenticate to CLI applications with authentik credentials through [CLI application authentication](../../authentik-agent/device-authentication/cli-app-authentication/index.mdx).
 
 :::warning Supported Windows versions
-The authentik Agent is currently only tested on Windows 11 and Windows Server 2022. Other versions may work but are untested.
+The authentik Agent is currently only tested on Windows 11 and Windows Server 2025. Other versions may work but are untested.
 :::
 
 ## Windows Credential Provider
@@ -30,9 +30,18 @@ It currently only supports local login; RDP login is not supported.
 
 :::
 
+### Credential provider service account
+
+When you install WCP, the installer creates a local user account named `ak-wcp-browser`, and the authentik login window on the Windows login screen runs as this account. The account has the **Log on as a service** right and is denied interactive, network, and Remote Desktop logons. WCP sets a random password for the account and rotates it. Uninstalling the authentik Agent removes the account.
+
+:::warning
+Don't delete or disable `ak-wcp-browser`. A Group Policy or security baseline that sets **Log on as a service** replaces the list of accounts with that right, and can remove `ak-wcp-browser` from it. Without the right, the authentik login window doesn't open. Add `ak-wcp-browser` to the policy.
+:::
+
 ## Prerequisites
 
-You must [configure your authentik deployment](../configuration.mdx) to support the authentik Agent.
+- You must [configure your authentik deployment](../configuration.mdx) to support the authentik Agent.
+- The device needs the Microsoft Edge WebView2 Runtime. Windows 11 includes it. If it's missing, for example on Windows Server or a custom image, the installer downloads it from Microsoft, and the installation fails if the download fails. On devices without internet access, install the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) first.
 
 ## Create an enrollment token
 
@@ -59,10 +68,12 @@ It's recommended to deploy the Agent via [MDM or automation tools](./automated.m
 3. Click on the authentik Agent connector that you created when [configuring your authentik deployment](../configuration.mdx) to support the authentik agent.
 4. Under **Setup**, click **Windows** to download the authentik Agent installer.
 5. After the download completes, install the MSI file.
-6. _(Optional)_ During installation, select [Windows Credential Provider](#windows-credential-provider) if you want to log in to the Windows device using authentik credentials.
-7. Confirm that the authentik Agent is installed by opening a PowerShell or Terminal window and entering the following command: `ak`
+6. During installation, select the features to install:
+    - _(Optional)_ **Credential provider**: log in to the Windows device with authentik credentials. Refer to [Windows Credential Provider](#windows-credential-provider).
+    - **Include CLI in PATH**: selected by default. Keep it selected to run `ak` in a terminal and to use the [MCP server](../mcp-server.mdx).
+7. Confirm that the authentik Agent is installed by opening a PowerShell or Terminal window and entering the following command: `ak version`
 
-    You should see a response that starts with: `authentik CLI v<version_number>`
+    The output starts with `authentik Agent CLI: <version_number>`.
 
 ## Join the device to an authentik domain
 
