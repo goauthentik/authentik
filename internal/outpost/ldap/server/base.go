@@ -2,6 +2,7 @@ package server
 
 import (
 	"beryju.io/ldap"
+	ber "github.com/nmcclain/asn1-ber"
 
 	"goauthentik.io/internal/outpost/ldap/flags"
 	api "goauthentik.io/packages/client-go"
@@ -38,5 +39,5 @@ type LDAPServerInstance interface {
 	GetFlags(dn string) *flags.UserFlags
 	SetFlags(dn string, flags *flags.UserFlags)
 
-	GetNeededObjects(scope int, baseDN string, filterOC string) (bool, bool)
+	GetNeededObjects(scope int, baseDN string, filter *ber.Packet) (bool, bool)
 }

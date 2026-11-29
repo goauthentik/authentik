@@ -16,7 +16,9 @@ import (
 	"goauthentik.io/internal/outpost/ak"
 	"goauthentik.io/internal/outpost/ldap/flags"
 	"goauthentik.io/internal/outpost/ldap/search"
+	directsearch "goauthentik.io/internal/outpost/ldap/search/direct"
 	"goauthentik.io/internal/outpost/ldap/search/memory"
+	"goauthentik.io/internal/outpost/ldap/utils"
 	api "goauthentik.io/packages/client-go"
 )
 
@@ -220,14 +222,17 @@ func memSelfSearch(t *testing.T, searcher *memory.MemorySearcher) *ldap.Entry {
 		_ = client.Close()
 		_ = server.Close()
 	}()
-	req, span := search.NewRequest(memTestAliceDN, ldap.SearchRequest{
+	req, span, err := search.NewRequest(memTestAliceDN, ldap.SearchRequest{
 		BaseDN: memTestAliceDN,
 		Scope:  ldap.ScopeBaseObject,
 		Filter: "(objectClass=person)",
 	}, client)
+	if err != nil {
+		t.Fatalf("failed to create search request: %v", err)
+	}
 	defer span.Finish()
-	if req.FilterObjectClass != "person" {
-		t.Fatalf("expected filter object class person, got %q", req.FilterObjectClass)
+	if !utils.FilterReferencesObjectClass(req.ParsedFilter, "person") {
+		t.Fatal("expected filter to reference object class person")
 	}
 	res, err := searcher.Search(req)
 	if err != nil {
@@ -402,4 +407,67 @@ func TestMemorySearcherFirstFetchError(t *testing.T) {
 		Name:   "memberOf",
 		Values: []string{pi.GetGroupDN("x")},
 	})
+}
+
+// TestSearcherORObjectClassFilter pins that a filter matching multiple object
+// classes returns entries of every matching type. Previously only the last
+// objectClass in the filter was used, so an OR across user and group classes
+// returned only one of them.
+func TestSearcherORObjectClassFilter(t *testing.T) {
+	groupX := memPartialGroup(memTestGroupXPk, 10, "x")
+
+	dir := &memDirectory{}
+	dir.set(
+		[]api.User{memAliceUser([]api.PartialGroup{groupX})},
+		[]api.Group{
+			memGroup(memTestGroupXPk, 10, "x", []api.PartialUser{memAlicePartial()}),
+		},
+	)
+
+	client, closeServer := memNewAPIClient(t, dir)
+	defer closeServer()
+
+	pi := memProviderInstance(client)
+	pi.SetFlags(memTestAliceDN, &flags.UserFlags{UserPk: 1, CanSearch: true})
+
+	searchers := map[string]search.Searcher{
+		"memory": memory.NewMemorySearcher(pi, nil),
+		"direct": directsearch.NewDirectSearcher(pi),
+	}
+
+	for name, searcher := range searchers {
+		for _, filter := range []string{
+			"(|(objectClass=posixGroup)(objectClass=posixAccount))",
+			"(|(objectClass=posixAccount)(objectClass=posixGroup))",
+			"(|(&(objectClass=user)(uid=adm*))(&(objectClass=group)(cn=adm*)))",
+		} {
+			t.Run(name+"/"+filter, func(t *testing.T) {
+				conn, serverConn := net.Pipe()
+				defer func() {
+					_ = conn.Close()
+					_ = serverConn.Close()
+				}()
+				req, span, err := search.NewRequest(memTestAliceDN, ldap.SearchRequest{
+					BaseDN: memTestBaseDN,
+					Scope:  ldap.ScopeWholeSubtree,
+					Filter: filter,
+				}, conn)
+				if err != nil {
+					t.Fatalf("failed to create search request: %v", err)
+				}
+				defer span.Finish()
+
+				res, err := searcher.Search(req)
+				if err != nil {
+					t.Fatalf("search failed: %v", err)
+				}
+				dns := make([]string, 0, len(res.Entries))
+				for _, entry := range res.Entries {
+					dns = append(dns, entry.DN)
+				}
+				assert.Contains(t, dns, pi.GetUserDN("alice"))
+				assert.Contains(t, dns, pi.GetGroupDN("x"))
+			})
+		}
+	}
 }

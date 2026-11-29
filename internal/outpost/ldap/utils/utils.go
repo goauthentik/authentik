@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"beryju.io/ldap"
+	ber "github.com/nmcclain/asn1-ber"
 	ldapConstants "goauthentik.io/internal/outpost/ldap/constants"
 )
 
@@ -103,21 +104,8 @@ func MustHaveAttribute(attrs []*ldap.EntryAttribute, name string, value []string
 	return attrs
 }
 
-func IncludeObjectClass(searchOC string, ocs map[string]bool) bool {
-	if searchOC == "" {
-		return true
-	}
-
-	for key, value := range ocs {
-		if strings.EqualFold(key, searchOC) {
-			return value
-		}
-	}
-	return false
-}
-
-func GetContainerEntry(filterOC string, dn string, ou string) *ldap.Entry {
-	if IncludeObjectClass(filterOC, ldapConstants.GetContainerOCs()) {
+func GetContainerEntry(filter *ber.Packet, dn string, ou string) *ldap.Entry {
+	if IncludeObjectClass(filter, ldapConstants.GetContainerOCs()) {
 		return &ldap.Entry{
 			DN: dn,
 			Attributes: []*ldap.EntryAttribute{

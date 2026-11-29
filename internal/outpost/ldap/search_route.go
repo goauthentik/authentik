@@ -7,6 +7,7 @@ import (
 	goldap "github.com/go-ldap/ldap/v3"
 	"goauthentik.io/internal/outpost/ldap/constants"
 	"goauthentik.io/internal/outpost/ldap/search"
+	"goauthentik.io/internal/outpost/ldap/utils"
 )
 
 func (ls *LDAPServer) providerForRequest(req *search.Request) *ProviderInstance {
@@ -46,7 +47,7 @@ func (ls *LDAPServer) searchRoute(req *search.Request, pi *ProviderInstance) (ld
 		req.Log().Trace("routing to base")
 		return pi.searcher.SearchBase(req)
 	}
-	if strings.EqualFold(req.BaseDN, "cn=subschema") || req.FilterObjectClass == constants.OCSubSchema {
+	if strings.EqualFold(req.BaseDN, "cn=subschema") || utils.FilterReferencesObjectClass(req.ParsedFilter, constants.OCSubSchema) {
 		req.Log().Trace("routing to subschema")
 		return pi.searcher.SearchSubschema(req)
 	}

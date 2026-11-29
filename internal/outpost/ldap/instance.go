@@ -5,6 +5,7 @@ import (
 	"strings"
 	"sync"
 
+	ber "github.com/nmcclain/asn1-ber"
 	log "github.com/sirupsen/logrus"
 
 	"goauthentik.io/internal/outpost/ldap/bind"
@@ -107,7 +108,7 @@ func (pi *ProviderInstance) GetProviderID() int32 {
 	return pi.providerPk
 }
 
-func (pi *ProviderInstance) GetNeededObjects(scope int, baseDN string, filterOC string) (bool, bool) {
+func (pi *ProviderInstance) GetNeededObjects(scope int, baseDN string, filter *ber.Packet) (bool, bool) {
 	needUsers := false
 	needGroups := false
 
@@ -117,7 +118,7 @@ func (pi *ProviderInstance) GetNeededObjects(scope int, baseDN string, filterOC 
 	// If our requested base DN doesn't match any of the container DNs, then
 	// we're probably loading a user or group. If it does, then make sure our
 	// scope will eventually take us to users or groups.
-	if (strings.EqualFold(baseDN, pi.BaseDN) || utils.HasSuffixNoCase(baseDN, pi.UserDN)) && utils.IncludeObjectClass(filterOC, ldapConstants.GetUserOCs()) {
+	if (strings.EqualFold(baseDN, pi.BaseDN) || utils.HasSuffixNoCase(baseDN, pi.UserDN)) && utils.IncludeObjectClass(filter, ldapConstants.GetUserOCs()) {
 		if baseDN != pi.UserDN && baseDN != pi.BaseDN ||
 			strings.EqualFold(baseDN, pi.BaseDN) && scope > 1 ||
 			strings.EqualFold(baseDN, pi.UserDN) && scope > 0 {
@@ -125,7 +126,7 @@ func (pi *ProviderInstance) GetNeededObjects(scope int, baseDN string, filterOC 
 		}
 	}
 
-	if (strings.EqualFold(baseDN, pi.BaseDN) || utils.HasSuffixNoCase(baseDN, pi.GroupDN)) && utils.IncludeObjectClass(filterOC, ldapConstants.GetGroupOCs()) {
+	if (strings.EqualFold(baseDN, pi.BaseDN) || utils.HasSuffixNoCase(baseDN, pi.GroupDN)) && utils.IncludeObjectClass(filter, ldapConstants.GetGroupOCs()) {
 		if baseDN != pi.GroupDN && baseDN != pi.BaseDN ||
 			strings.EqualFold(baseDN, pi.BaseDN) && scope > 1 ||
 			strings.EqualFold(baseDN, pi.GroupDN) && scope > 0 {
@@ -133,7 +134,7 @@ func (pi *ProviderInstance) GetNeededObjects(scope int, baseDN string, filterOC 
 		}
 	}
 
-	if (strings.EqualFold(baseDN, pi.BaseDN) || utils.HasSuffixNoCase(baseDN, pi.VirtualGroupDN)) && utils.IncludeObjectClass(filterOC, ldapConstants.GetVirtualGroupOCs()) {
+	if (strings.EqualFold(baseDN, pi.BaseDN) || utils.HasSuffixNoCase(baseDN, pi.VirtualGroupDN)) && utils.IncludeObjectClass(filter, ldapConstants.GetVirtualGroupOCs()) {
 		if baseDN != pi.VirtualGroupDN && baseDN != pi.BaseDN ||
 			strings.EqualFold(baseDN, pi.BaseDN) && scope > 1 ||
 			strings.EqualFold(baseDN, pi.VirtualGroupDN) && scope > 0 {

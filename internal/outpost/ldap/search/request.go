@@ -2,6 +2,7 @@ package search
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"strings"
@@ -9,22 +10,26 @@ import (
 	"beryju.io/ldap"
 	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
+	ber "github.com/nmcclain/asn1-ber"
 	log "github.com/sirupsen/logrus"
 	"goauthentik.io/internal/utils"
 )
 
+// ErrFilterParse indicates that the LDAP search filter could not be compiled.
+var ErrFilterParse = errors.New("invalid search filter")
+
 type Request struct {
 	ldap.SearchRequest
-	BindDN            string
-	FilterObjectClass string
-	log               *log.Entry
+	BindDN       string
+	ParsedFilter *ber.Packet
+	log          *log.Entry
 
 	id   string
 	conn net.Conn
 	ctx  context.Context
 }
 
-func NewRequest(bindDN string, searchReq ldap.SearchRequest, conn net.Conn) (*Request, *sentry.Span) {
+func NewRequest(bindDN string, searchReq ldap.SearchRequest, conn net.Conn) (*Request, *sentry.Span, error) {
 	rid := uuid.New().String()
 	bindDN = strings.ToLower(bindDN)
 	span := sentry.StartSpan(context.TODO(), "authentik.providers.ldap.search", sentry.WithTransactionName("authentik.providers.ldap.search"))
@@ -49,9 +54,10 @@ func NewRequest(bindDN string, searchReq ldap.SearchRequest, conn net.Conn) (*Re
 		"client":    utils.GetIP(conn.RemoteAddr()),
 		"filter":    searchReq.Filter,
 	})
-	filterOC, err := ldap.GetFilterObjectClass(searchReq.Filter)
-	if err != nil && len(searchReq.Filter) > 0 {
-		l.WithError(err).WithField("objectClass", filterOC).Warning("invalid filter object class")
+	parsedFilter, err := ldap.CompileFilter(searchReq.Filter)
+	if err != nil {
+		l.WithError(err).Warning("invalid filter")
+		return nil, span, fmt.Errorf("%w: %w", ErrFilterParse, err)
 	}
 
 	// Handle comma-separated attributes
@@ -62,14 +68,14 @@ func NewRequest(bindDN string, searchReq ldap.SearchRequest, conn net.Conn) (*Re
 	}
 
 	return &Request{
-		SearchRequest:     searchReq,
-		BindDN:            bindDN,
-		FilterObjectClass: filterOC,
-		conn:              conn,
-		log:               l,
-		id:                rid,
-		ctx:               span.Context(),
-	}, span
+		SearchRequest: searchReq,
+		BindDN:        bindDN,
+		ParsedFilter:  parsedFilter,
+		conn:          conn,
+		log:           l,
+		id:            rid,
+		ctx:           span.Context(),
+	}, span, nil
 }
 
 // normalizeAttributes handles the case where attributes might be passed as comma-separated strings

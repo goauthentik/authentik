@@ -1,10 +1,47 @@
 package search
 
 import (
+	"net"
 	"testing"
 
+	"beryju.io/ldap"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+func TestNewRequestInvalidFilter(t *testing.T) {
+	client, server := net.Pipe()
+	defer func() {
+		_ = client.Close()
+		_ = server.Close()
+	}()
+
+	req, span, err := NewRequest("cn=alice,dc=example,dc=org", ldap.SearchRequest{
+		BaseDN: "dc=example,dc=org",
+		Filter: "(objectClass",
+	}, client)
+	defer span.Finish()
+
+	assert.Nil(t, req)
+	require.ErrorIs(t, err, ErrFilterParse)
+}
+
+func TestNewRequestParsesFilter(t *testing.T) {
+	client, server := net.Pipe()
+	defer func() {
+		_ = client.Close()
+		_ = server.Close()
+	}()
+
+	req, span, err := NewRequest("cn=alice,dc=example,dc=org", ldap.SearchRequest{
+		BaseDN: "dc=example,dc=org",
+		Filter: "(objectClass=person)",
+	}, client)
+	defer span.Finish()
+
+	require.NoError(t, err)
+	assert.NotNil(t, req.ParsedFilter)
+}
 
 func TestNormalizeAttributes(t *testing.T) {
 	tests := []struct {

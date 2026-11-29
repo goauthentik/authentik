@@ -1,6 +1,7 @@
 package ldap
 
 import (
+	"errors"
 	"net"
 	"time"
 
@@ -14,7 +15,21 @@ import (
 )
 
 func (ls *LDAPServer) Search(bindDN string, searchReq ldap.SearchRequest, conn net.Conn) (ldap.ServerSearchResult, error) {
-	req, span := search.NewRequest(bindDN, searchReq, conn)
+	req, span, err := search.NewRequest(bindDN, searchReq, conn)
+	if err != nil {
+		span.Finish()
+		if errors.Is(err, search.ErrFilterParse) {
+			metrics.RequestsRejected.With(prometheus.Labels{
+				"outpost_name": ls.ac.Outpost.Name,
+				"type":         "search",
+				"reason":       "filter_parse_fail",
+				"app":          "",
+			}).Inc()
+		} else {
+			log.WithError(err).Error("failed to create search request")
+		}
+		return ldap.ServerSearchResult{ResultCode: ldap.LDAPResultOperationsError}, err
+	}
 	selectedApp := ""
 	defer func() {
 		span.Finish()
