@@ -1,6 +1,6 @@
 services:
   chromium:
-    image: ghcr.io/goauthentik/selenium:156.0-ak-0.73.1-main
+    image: ghcr.io/goauthentik/selenium:156.0-ak-0.74.0
     shm_size: 2g
     network_mode: host
     restart: always
