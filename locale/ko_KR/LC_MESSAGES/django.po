@@ -1693,11 +1693,11 @@ msgstr "Google Workspace 공급자"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filter"
-msgstr ""
+msgstr "Google Workspace 공급자 그룹 필터"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filters"
-msgstr ""
+msgstr "Google Workspace 공급자 그룹 필터"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Property Mappings Group"
@@ -1775,11 +1775,11 @@ msgstr "Microsoft Entra 공급자"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filter"
-msgstr ""
+msgstr "Microsoft Entra 공급자 그룹 필터"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filters"
-msgstr ""
+msgstr "Microsoft Entra 공급자 그룹 필터"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Property Mappings Group"
