@@ -13,9 +13,9 @@ ENCODING_DOCS_URL = "https://docs.goauthentik.io/install-config/configuration/#p
 class DatabaseSchemaEditor(PostgresSchemaEditor):
     # Workaround for https://github.com/AmbitionEng/django-pgtrigger/issues/222
     def execute(self, sql, params=()):
+        schema = CONFIG.get("postgresql.default_schema")
         pgtrigger_public_ignore_func = '"public"._pgtrigger_should_ignore'
-        if isinstance(sql, str) and pgtrigger_public_ignore_func in sql:
-            schema = CONFIG.get("postgresql.default_schema")
+        if schema != "public" and isinstance(sql, str) and pgtrigger_public_ignore_func in sql:
             sql = sql.replace(pgtrigger_public_ignore_func, f'"{schema}"._pgtrigger_should_ignore')
         return super().execute(sql, params)
 
