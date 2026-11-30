@@ -1,0 +1,64 @@
+---
+title: Autenticación por cabecera
+---
+
+## Enviar autenticación
+
+### Enviar autenticación HTTP Basic
+
+Los proveedores de proxy pueden enviar credenciales de autenticación HTTP Basic a la aplicación upstream. Para usar este comportamiento, habilita **Enviar Autenticación HTTP-Basic** en el proveedor de proxy y configura las claves de atributo de usuario y contraseña.
+
+Por ejemplo, con **Clave de nombre de usuario básica HTTP** establecida en `app_username` y **Clave de contraseña básica HTTP** establecida en `app_password`, define los siguientes atributos en un usuario o en un grupo del que el usuario sea miembro:
+
+```yaml
+app_username: admin
+app_password: admin-password
+```
+
+Estas credenciales solo se obtienen cuando el usuario se autentica en el proxy.
+
+Si el usuario no tiene un atributo coincidente, authentik recurre a usar la dirección de correo electrónico del usuario como nombre de usuario. Si no se encuentra el atributo de contraseña, la contraseña queda vacía.
+
+## Recibir autenticación
+
+De forma predeterminada, cuando **Interceptar encabezado de autenticación** está habilitado, authentik intercepta la cabecera `Authorization`. Si el valor de la cabecera `Authorization` no es válido, authentik devuelve una respuesta de error HTTP `401`. Las solicitudes sin cabecera `Authorization` siguen redirigiéndose al flujo de inicio de sesión estándar.
+
+Si la aplicación con proxy necesita la cabecera `Authorization`, desactiva **Interceptar encabezado de autenticación**. Cuando este ajuste está desactivado, authentik sigue intentando interpretar la cabecera `Authorization` y recurre al comportamiento predeterminado cuando no puede interpretarla.
+
+### Recibir autenticación HTTP Basic
+
+Los proveedores de proxy pueden recibir credenciales de autenticación HTTP Basic. La contraseña debe ser una contraseña de aplicación, porque las credenciales se usan internamente con el [flujo de autenticación máquina a máquina de OAuth2](../oauth2/machine_to_machine.mdx).
+
+Crea una [contraseña de aplicación](../../../users-sources/user/user-interface.mdx#tokens-and-app-passwords) y luego envía una solicitud a la URL de la aplicación protegida con tu nombre de usuario de authentik:
+
+```shell
+curl --user '<username>' https://app.company/api
+```
+
+Cuando curl solicite una contraseña, introduce la contraseña de aplicación generada. Esto envía una cabecera `Authorization: Basic ...`. Funciona con proveedores de proxy y de forward auth; para forward auth, el proxy inverso debe pasar la cabecera `Authorization` al outpost.
+
+**Enviar Autenticación HTTP-Basic** controla las credenciales enviadas a la aplicación upstream y no es necesario para recibir estas credenciales. No hace falta guardar la contraseña de aplicación en los atributos del usuario ni crear una asignación de propiedades.
+
+El control de acceso usa las políticas vinculadas a la aplicación a la que se accede.
+
+Si las credenciales recibidas no son válidas, authentik devuelve HTTP `401` cuando **Interceptar encabezado de autenticación** está habilitado; en caso contrario, inicia el flujo de autenticación estándar. Si las credenciales son correctas, authentik elimina la cabecera `Authorization` para evitar enviar las credenciales a la aplicación con proxy.
+
+:::danger
+Recomendamos encarecidamente que el cliente que envía solicitudes con autenticación HTTP Basic conserve las cookies devueltas por el outpost. De lo contrario, cada solicitud debe autenticarse de forma independiente, lo que aumenta la carga del servidor de authentik y afecta al rendimiento.
+:::
+
+A partir de authentik 2023.2, iniciar sesión con el nombre de usuario reservado `goauthentik.io/token` se comporta como si se usara un token de portador. Se aplican las mismas opciones que se describen a continuación. Esto permite la autenticación basada en tokens para aplicaciones que solo admiten autenticación básica.
+
+### Recibir autenticación HTTP Bearer
+
+Los proveedores de proxy pueden recibir credenciales de autenticación HTTP Bearer. El token debe ser un token JWT emitido para el proveedor de proxy. La documentación del [flujo de autenticación máquina a máquina de OAuth2](../oauth2/machine_to_machine.mdx) describe este comportamiento usando el valor `client_id` que se muestra en la interfaz de administrador. Se admiten tanto los métodos de autenticación estáticos como los JWT.
+
+Una contraseña de aplicación o un token de la API de authentik no se pueden enviar directamente como token Bearer al proveedor de proxy. Primero intercambia la contraseña de aplicación por un token de acceso de OAuth2, o usa la autenticación HTTP Basic como se describe arriba.
+
+El control de acceso usa las políticas vinculadas a la aplicación a la que se accede.
+
+Si las credenciales recibidas no son válidas, authentik devuelve HTTP `401` cuando **Interceptar encabezado de autenticación** está habilitado; en caso contrario, inicia el flujo de autenticación estándar. Si las credenciales son correctas, authentik elimina la cabecera `Authorization` para evitar enviar las credenciales a la aplicación con proxy.
+
+:::caution
+Recomendamos que el cliente que envía solicitudes con autenticación HTTP Bearer conserve las cookies devueltas por el outpost. Con la autenticación Bearer el impacto es menor que con la autenticación básica, pero cada solicitud se sigue verificando con el servidor de authentik.
+:::

@@ -1,0 +1,36 @@
+---
+title: Anwendungen
+sidebar_position: 1
+---
+
+Anwendungen, wie sie in authentik definiert sind, dienen dazu, die Autorisierung bzw. Zugriffskontrolle und die Darstellung einer bestimmten Softwareanwendung auf der Seite **Anwendungsübersicht** zu konfigurieren und voneinander zu trennen.
+
+Wenn sich ein Benutzer bei authentik anmeldet, sieht er eine Liste der Anwendungen, für die authentik Authentifizierung und Autorisierung bereitstellt (die Anwendungen, die er verwenden darf).
+
+Anwendungen sind die „andere Hälfte“ der Provider. Sie stehen typischerweise in einer 1-zu-1-Beziehung: Jede Anwendung benötigt einen Provider, und jeder Provider kann für eine Anwendung verwendet werden. Anwendungen können jedoch bestimmte zusätzliche Provider verwenden, um die Funktionalität des Haupt-Providers zu erweitern. Weitere Informationen finden Sie unter [Backchannel-Provider](./manage_apps.mdx#backchannel-providers).
+
+Außerdem verwendet die Funktion [RAC (Remote Access Control)](../providers/rac/index.mdx) eine einzelne Anwendung und einen einzelnen Provider, aber mehrere „Endpunkte“. Ein Endpunkt definiert jeweils einen entfernten Rechner.
+
+:::info
+Informationen zum Erstellen und Verwalten von Anwendungen finden Sie unter [Anwendungen verwalten](./manage_apps.mdx).
+:::
+
+## Darstellung
+
+authentik zeigt eine Anwendung in der **Anwendungsübersicht** an, wenn der Benutzer Zugriff hat, die Anwendung eine unterstützte Start-URL besitzt und **In der Anwendungsübersicht ausblenden** deaktiviert ist. Benutzer haben standardmäßig Zugriff, wenn an die Anwendung keine Richtlinien gebunden sind.
+
+Informationen dazu, wie Sie eine Anwendung ausblenden, ohne zu ändern, wer darauf zugreifen kann, finden Sie unter [Anwendungen ausblenden](./manage_apps.mdx#hide-applications).
+
+Die folgenden Optionen können konfiguriert werden:
+
+- _Name_: Der Name, der auf der Anwendungskachel angezeigt wird
+- **Start URL** ist das Ziel, an das authentik Benutzer weiterleitet, wenn sie die Anwendung öffnen. Wenn Sie das Feld leer lassen, versucht authentik, die URL aus dem Provider zu ermitteln.
+
+    Verwenden Sie eine absolute `https://`- oder `http://`-URL. Wenn authentik und die Anwendung denselben Origin verwenden, können Sie auch einen Pfad verwenden, der mit einem einzelnen `/` beginnt, zum Beispiel `/grafana/`. Der Browser verwendet dann das Schema, den Hostnamen und den Port der authentik-Seite. Das funktioniert, wenn ein Reverse-Proxy beide Dienste bereitstellt, auch wenn Benutzer ihn unter unterschiedlichen Hostnamen erreichen.
+
+    Sie können in beiden Formen Platzhalter verwenden. Zum Beispiel ersetzt authentik `%(username)s` in `/grafana/%(username)s` durch den Anmeldenamen des angemeldeten Benutzers. Relative Start-URLs müssen nach der Ersetzung auf demselben Origin bleiben. Die verfügbaren Felder finden Sie im [User-API-Schema](https://api.goauthentik.io/reference/core-users-retrieve/).
+
+- _Symbol (URL)_: Konfigurieren Sie optional ein Symbol für die Anwendung. Sie können eine Datei aus der [Dateien](../../customize/files.mdx)-Bibliothek auswählen oder eine absolute URL eingeben.
+
+- _Herausgeber_: Text, der im ausklappbaren Kebab-Menü (⋮) der Anwendungskachel angezeigt wird
+- _Beschreibung_: Text, der im ausklappbaren Kebab-Menü (⋮) der Anwendungskachel angezeigt wird

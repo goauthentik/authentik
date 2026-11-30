@@ -1,0 +1,271 @@
+---
+title: OAuth-2.0-Provider
+---
+
+In authentik können Sie einen [OAuth-2.0](https://oauth.net/2/)-Provider [erstellen](./create-oauth2-provider.mdx), um Benutzer an einer zugehörigen Anwendung zu authentifizieren. Der Provider unterstützt sowohl OAuth 2.0 als auch OpenID Connect (OIDC).
+
+:::info OAuth2-Provider oder OAuth-Quelle?
+Diese Seite behandelt den **OAuth2-Provider**, bei dem authentik der OAuth-2.0- bzw. OpenID-Connect-Identity-Provider für eine Anwendung ist. Wenn sich Benutzer mit einem externen OAuth-Identity-Provider bei authentik anmelden sollen, verwenden Sie stattdessen die [OAuth-Quelle](../../../users-sources/sources/protocols/oauth/index.mdx).
+:::
+
+## authentik und OAuth 2.0
+
+Bevor Sie sich [OAuth 2.0 und OIDC genauer ansehen](#about-oauth-20-and-oidc), ist es wichtig zu verstehen, wie authentik mit diesen Protokollen arbeitet.
+
+authentik kann entweder als OpenID Provider (OP) oder als Relying Party (RP) agieren:
+
+- Um authentik als OP zu verwenden, erstellen Sie einen OAuth-2.0-Provider und verknüpfen Sie ihn mit einer Anwendung.
+- Um authentik als RP zu verwenden, konfigurieren Sie eine OAuth- oder OIDC-[Quelle](../../../users-sources/sources/index.mdx).
+
+authentik kann in derselben Bereitstellung sowohl als OP als auch als RP agieren.
+
+authentik unterstützt gängige OAuth-2.0- und OIDC-Flows und Grant-Typen, darunter Authorization Code, Client Credentials, Implicit, Hybrid, Device Code, Refresh Token und Token Exchange. authentik folgt der [OpenID-Connect-Spezifikation](https://openid.net/specs/openid-connect-core-1_0.html) und unterstützt PKCE, [GitHub-Kompatibilität](./github-compatibility.mdx) und Scope-Zuordnungen.
+
+Der OAuth-2.0-Provider von authentik unterstützt standardmäßige OAuth-2.0-Sicherheitsfunktionen, darunter sichere Speicherung von Zugangsdaten, konfigurierbare Signierung und Verschlüsselung, konfigurierbare Ablaufzeiten für Token und automatische Rotation von Refresh-Token.
+
+## Über OAuth 2.0 und OIDC {#about-oauth-20-and-oidc}
+
+OAuth 2.0 ist ein Autorisierungs-Framework, mit dem eine Anwendung eingeschränkten Zugriff auf geschützte Ressourcen erhalten kann. OpenID Connect ist ein auf OAuth 2.0 aufbauendes Authentifizierungsprotokoll, mit dem eine Anwendung die Identität eines Benutzers überprüfen und Informationen über ihn abrufen kann.
+
+In einem typischen Authorization-Code-Flow:
+
+1. Die RP bereitet eine Autorisierungsanfrage vor, die den Client identifiziert und den benötigten Zugriff angibt. Anschließend leitet die RP den Browser des Benutzers zum OP weiter.
+2. Der OP authentifiziert den Benutzer und fordert bei Bedarf dessen Zustimmung an.
+3. Der OP leitet den Browser des Benutzers mit einem Authorization Code zurück zur RP.
+4. Die RP sendet den Authorization Code an den Token-Endpunkt des OP und authentifiziert sich mit ihren Client-Zugangsdaten oder einer anderen unterstützten Methode zur Client-Authentifizierung.
+5. Der OP gibt ein Zugriffstoken und, sofern angefordert und erlaubt, ein Refresh-Token zurück.
+
+Das folgende Diagramm zeigt einen typischen Authorization-Code-Flow:
+
+```mermaid
+sequenceDiagram
+    participant user as User
+    participant rp as RP (Relying Party)
+    participant op as OP (OpenID Provider)
+
+    user->>rp: User accesses application
+    rp->>user: RP prepares authorization request and redirects user to OP
+    user->>op: User authentication and authorization occurs
+    op->>rp: Redirect back to the RP with an authorization code
+
+    rect
+        rp->>op: Exchange authorization code
+        op->>rp: RP receives access token and optional refresh token
+    end
+
+    rp->>user: User is logged in
+```
+
+## OAuth-2.0-Endpunkte und Bindings {#oauth-20-endpoints-and-bindings}
+
+| Endpunkt             | URL                                                                  |
+| -------------------- | -------------------------------------------------------------------- |
+| Authorization        | `/application/o/authorize/`                                          |
+| Token                | `/application/o/token/`                                              |
+| User Info            | `/application/o/userinfo/`                                           |
+| Token Revocation     | `/application/o/revoke/`                                             |
+| Token Introspection  | `/application/o/introspect/`                                         |
+| Device Authorization | `/application/o/device/`                                             |
+| End Session          | `/application/o/<application_slug>/end-session/`                     |
+| JWKS                 | `/application/o/<application_slug>/jwks/`                            |
+| OpenID Configuration | `/application/o/<application_slug>/.well-known/openid-configuration` |
+
+:::caution Reservierte Anwendungs-Slugs
+Aufgrund der Struktur der Endpunkte des OAuth-2.0-Providers können Sie keine Anwendungen mit den Slugs `authorize`, `token`, `device`, `userinfo`, `introspect` oder `revoke` erstellen. Diese Slugs kollidieren mit den globalen OAuth-2.0-Endpunkten.
+:::
+
+### Zugriff über Reverse-Proxy und Firewall
+
+OAuth-2.0- und OIDC-Clients greifen auf einige Endpunkte direkt vom Anwendungsserver aus zu, nicht über den Browser eines Benutzers. Stellen Sie sicher, dass Reverse-Proxys, Content Delivery Networks (CDNs), Web Application Firewalls und Bot-Schutzdienste diese Server-zu-Server-Anfragen zulassen. Interaktive Challenges auf Endpunkten wie dem OpenID-Configuration- und dem JWKS-Endpunkt können verhindern, dass Clients Token validieren, und wiederholte Authentifizierungs-Weiterleitungen verursachen.
+
+Wenn ein Endpunkt `403 Forbidden` zurückgibt, prüfen Sie die Protokolle des Proxys oder der Firewall. Zum Beispiel kann die [Browser Integrity Check](https://developers.cloudflare.com/waf/tools/browser-integrity-check/) von Cloudflare Clients mit nicht standardmäßigen User-Agents ablehnen. Konfigurieren Sie für den betroffenen Endpunkt eine eng gefasste Cloudflare-Konfigurationsregel oder eine benutzerdefinierte Skip-Regel. Deaktivieren Sie Sicherheitskontrollen nicht für die gesamte authentik-Bereitstellung.
+
+Der JWKS-Endpunkt ist absichtlich öffentlich zugänglich und enthält öffentliche Schlüssel, mit denen Clients Token verifizieren. Er gibt den privaten Signaturschlüssel nicht preis.
+
+### Provider-übergreifende Token-Introspection und -Widerrufung
+
+Die Endpunkte für Token Introspection und Token Revocation sind globale OAuth-2.0-Endpunkte, der Zugriff auf Token bleibt jedoch auf den jeweiligen Provider beschränkt. Ein vertraulicher Provider kann Token introspizieren, die er selbst ausgestellt hat. Sowohl öffentliche als auch vertrauliche Provider können ihre eigenen Token widerrufen.
+
+Damit der vertrauliche Provider B Token introspizieren oder widerrufen kann, die Provider A ausgestellt hat, öffnen Sie Provider A und fügen Sie Provider B unter **Federated OAuth2/OpenID Providers** hinzu. Authentifizieren Sie Introspection- und Revocation-Anfragen mit den Client-Zugangsdaten von Provider B. Diese Berechtigung ist gerichtet und gewährt Provider A keinen Zugriff auf die Token von Provider B.
+
+### Redirect-URIs
+
+Bei Verwendung eines OAuth-2.0-Providers in authentik muss der OP die von der RP übermittelte Redirect-URI validieren. Ein authentik-Administrator kann im Feld **URIs weiterleiten** des Providers eine Liste erlaubter Redirect-URIs konfigurieren.
+
+Wenn Sie das Feld **URIs weiterleiten** beim Erstellen eines Providers und einer Anwendung leer lassen, speichert authentik die Redirect-URI, die beim ersten Öffnen der Anwendung durch einen Benutzer verwendet wird.
+
+Für fortgeschrittene Anwendungsfälle kann ein authentik-Administrator anstelle exakter Redirect-URIs reguläre Ausdrücke verwenden. Anstatt zum Beispiel mehrere ähnliche Anwendungs-URLs einzeln aufzulisten, können Sie einen regulären Ausdruck erstellen, der alle abdeckt.
+
+Beachten Sie bei regulären Ausdrücken, dass ein Punkt (`.`) auf ein beliebiges einzelnes Zeichen passt. Um in einer URL einen literalen Punkt zu erfassen, maskieren Sie ihn als `\.`.
+
+### OAuth-2.0- und OpenID-Connect-Abmeldung
+
+Back-Channel-Logout ist ein Server-zu-Server-Benachrichtigungsmechanismus, mit dem ein Identity-Provider verbundene OAuth-2.0- oder OpenID-Connect-Clients benachrichtigen kann, wenn die Sitzung eines Benutzers endet.
+
+Weitere Informationen finden Sie unter [Front-Channel- und Back-Channel-Logout bei OAuth2/OpenID Connect](./frontchannel_and_backchannel_logout.mdx).
+
+## Ausstellermodus
+
+Die Einstellung **Ausstellermodus** (unter **Erweiterte Protokolleinstellungen**) legt fest, welchen Wert authentik für den Claim `iss` (Aussteller) in den von ihm signierten Token und für das Feld `issuer` im [OpenID-Connect-Discovery-Dokument](#oauth-20-endpoints-and-bindings) des Providers verwendet.
+
+| Modus (UI-Bezeichnung)                                                            | `iss`-Wert                                                    |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Jeder Anbieter hat einen anderen Aussteller, der auf dem Slug der Anwendung basiert.** (Standard) | `https://authentik.company/application/o/<application_slug>/` |
+| **Für alle Provider wird dieselbe Kennung verwendet**                             | `https://authentik.company/`                                  |
+
+Standardmäßig verwendet authentik den Modus pro Provider: Jeder Provider hat einen eindeutigen Aussteller, der von seinem Anwendungs-Slug abgeleitet ist. Dies ist die empfohlene Einstellung und entspricht der Struktur der Discovery- und JWKS-Endpunkte, da beide unter dem anwendungsspezifischen Pfad `/application/o/<application_slug>/` bereitgestellt werden.
+
+### Globaler Ausstellermodus
+
+Wenn Sie den Ausstellermodus auf **Für alle Provider wird dieselbe Kennung verwendet** setzen (intern als **global**-Modus bezeichnet), teilen sich alle OAuth-2.0-Provider, die mit diesem Modus konfiguriert sind, denselben Aussteller: die Root-URL der Instanz (`https://authentik.company/`).
+
+:::info Well-known-Speicherort
+Der globale Ausstellermodus stellt das Discovery-Dokument weiterhin unter `https://authentik.company/application/o/<application_slug>/.well-known/openid-configuration` bereit, nicht unter der Root-Aussteller-URL.
+:::
+
+## OAuth-2.0-Flows und Grant-Typen
+
+authentik unterstützt die folgenden allgemeinen OAuth-2.0- und OpenID-Connect-Flows:
+
+1. Webbasierte Anwendungsautorisierung
+2. Client Credentials
+3. Device Code
+4. Token Exchange
+
+Der [Refresh-Token](#refresh-token-grant)-Grant ermöglicht es einem Client, neue Zugriffstoken zu erhalten, ohne den ursprünglichen Autorisierungs-Flow zu wiederholen.
+
+Sie können festlegen, welche Grant-Typen für Ihren OAuth2-Provider verfügbar sind, wenn Sie den Provider [erstellen und konfigurieren](./create-oauth2-provider.mdx). Standardmäßig sind alle Typen ausgewählt.
+
+### 1. Webbasierte Anwendungsautorisierung
+
+Bei der webbasierten Anwendungsautorisierung authentifiziert sich typischerweise ein Benutzer an einer Anwendung. authentik unterstützt für diesen Anwendungsfall die folgenden Flows und Grant-Typen:
+
+- _Authorization Code_
+- _Implicit_ (veraltet)
+- _Hybrid_
+
+#### Authorization Code
+
+Der Authorization-Code-Flow ist für Anwendungen gedacht, die einen Authorization Code sicher am Token-Endpunkt einlösen können. Die Anwendung leitet den Benutzer zur Authentifizierung zum OP weiter und erhält über den Browser des Benutzers einen Authorization Code. Das Backend der Anwendung tauscht diesen Code anschließend gegen ein Zugriffstoken und, sofern angefordert und erlaubt, ein Refresh-Token ein.
+
+Vertrauliche Clients authentifizieren sich am Token-Endpunkt mit einer Client ID und einem Client Geheimnis oder einer anderen unterstützten Methode zur Client-Authentifizierung. Öffentliche Clients, die ein Client Geheimnis nicht sicher speichern können, sollten den Authorization-Code-Flow mit PKCE verwenden.
+
+Der Authorization Code kann nur einmal verwendet werden und läuft nach kurzer Zeit ab.
+
+Um ein Refresh-Token zu erhalten, muss der Client den Scope `offline_access` anfordern, und der Provider muss die Scope-Zuordnung `offline_access` enthalten.
+
+:::info
+Ab authentik 2024.2 erhalten Anwendungen standardmäßig nur ein Zugriffstoken. Um ein Refresh-Token zu erhalten, muss die Anwendung den Scope `offline_access` anfordern, und der authentik-Provider muss die Scope-Zuordnung `offline_access` enthalten.
+:::
+
+#### Implicit
+
+:::warning
+Die [Security Best Current Practice](https://datatracker.ietf.org/doc/html/rfc9700) für OAuth 2.0 rät von der Verwendung des Implicit-Grants ab. Browserbasierte Anwendungen sollten stattdessen den Authorization-Code-Flow mit PKCE verwenden.
+:::
+
+Der Implicit-Flow gibt Token direkt vom Authorization-Endpunkt zurück, ohne dass ein Authorization Code am Token-Endpunkt eingelöst wird. Er wurde für browserbasierte Anwendungen entwickelt, die Client-Zugangsdaten nicht sicher speichern konnten.
+
+Da Token über den Browserverlauf, Redirect-URIs und andere Browsermechanismen offengelegt werden können, gilt der Implicit-Flow als veralteter Flow und sollte nicht für neue Anwendungen verwendet werden.
+
+#### Hybrid
+
+Der OpenID-Connect-Hybrid-Flow kombiniert Elemente des Authorization-Code- und des Implicit-Flows. Er kann ein ID-Token direkt vom Authorization-Endpunkt zurückgeben und gleichzeitig einen Authorization Code bereitstellen, den die Anwendung am Token-Endpunkt gegen Zugriffs- und Refresh-Token einlöst.
+
+Dieser Flow kann nützlich sein, wenn eine Anwendung die Identität des Benutzers sofort überprüfen und zusätzliche Token sicher über eine Back-Channel-Anfrage beziehen muss.
+
+### 2. Client Credentials
+
+Der Client-Credentials-Flow wird typischerweise für Machine-to-Machine- oder Server-zu-Server-Authentifizierung verwendet, bei der kein Benutzer beteiligt ist. Beispielsweise könnte ein Webdienst Client Credentials verwenden, um sich beim Aufruf einer API zu authentifizieren.
+
+Weitere Informationen finden Sie unter [Machine-to-Machine-Authentifizierung](./machine_to_machine.mdx).
+
+### 3. Device Code
+
+Der Device-Code-Flow ist für Geräte gedacht, die nur eingeschränkte Eingabemöglichkeiten haben oder keinen geeigneten Browser besitzen. Zum Beispiel kann eine Fernseher-App einen Code anzeigen, den der Benutzer mit einem Smartphone oder Computer auf einer Website eingibt. Nachdem sich der Benutzer authentifiziert hat, erhält die Fernseher-App die Autorisierung.
+
+Weitere Informationen finden Sie unter [Device-Code-Flow](./device_code.mdx).
+
+### 4. Token Exchange
+
+Der Token-Exchange-Grant ermöglicht es einem Client, ein vorhandenes Token gegen ein neues Zugriffstoken einzutauschen. authentik unterstützt sowohl Impersonation als auch Delegation gemäß [RFC 8693](https://datatracker.ietf.org/doc/html/rfc8693).
+
+Bei der Delegation, auch als On-Behalf-Of-Token-Exchange (OBO) bekannt, identifiziert das ausgestellte Token sowohl den Benutzer als auch den authentik-Actor, der im Namen des Benutzers handelt.
+
+Konfigurationsanweisungen und Informationen zu den unterstützten Parametern finden Sie unter [Token Exchange](./token_exchange.mdx).
+
+:::info
+Delegation und On-Behalf-Of-Token-Exchange sind ab authentik 2026.8 verfügbar.
+:::
+
+### Refresh-Token-Grant {#refresh-token-grant}
+
+Der Refresh-Token-Grant ermöglicht es einem Client, ein neues Zugriffstoken zu erhalten, ohne dass sich der Benutzer erneut authentifizieren muss. Abhängig von der Konfiguration des Providers kann authentik das Refresh-Token bei dessen Verwendung außerdem rotieren.
+
+## Scope-Zuordnungen
+
+Scopes können über Scope-Zuordnungen konfiguriert werden, die eine Art von [Eigenschaftszuordnung](../property-mappings/index.mdx#scope-mappings-with-oauth2) sind.
+
+## Scope-Autorisierung
+
+Standardmäßig kann jeder Benutzer, der Zugriff auf eine Anwendung hat, jeden der am zugehörigen Provider konfigurierten Scopes anfordern. Ab authentik 2022.4 können Sie zusätzliche Scope-Prüfungen mit einer an die Anwendung gebundenen Expression-Richtlinie durchführen:
+
+```python
+# Additional fields are available in the context.
+# Use `ak_logger.debug(request.context)` to inspect them.
+
+if "my-admin-scope" in request.context["oauth_scopes"]:
+    return ak_is_group_member(request.user, name="my-admin-group")
+return True
+```
+
+## Standard-Scopes und spezielle Scopes
+
+Wenn ein Client bei Autorisierungsanfragen keine Scopes anfordert, behandelt authentik die Anfrage so, als wären alle konfigurierten Scopes angefordert worden. Abhängig vom konfigurierten Autorisierungs-Flow muss der Benutzer möglicherweise dennoch seine Zustimmung geben, und die Zustimmungsseite listet alle angeforderten Scopes auf.
+
+Dieses Verhalten gilt nicht für spezielle Scopes, da sie am Provider nicht konfigurierbar sind. Es gilt auch nicht für Token Exchange: Wenn `scope` in einer Token-Exchange-Anfrage weggelassen wird, hat das ausgestellte Token keine Scopes.
+
+### Standard-Scopes
+
+- `openid`: Kennzeichnet eine OAuth-2.0-Interaktion als OpenID-Connect-Anfrage. Dieser Scope fügt dem Token keine Daten hinzu.
+- `profile`: Enthält grundlegende Profilinformationen, etwa Anmeldename, Name und Gruppenmitgliedschaft des Benutzers.
+- `email`: Enthält die E-Mail-Adresse des Benutzers.
+- `entitlements`: Enthält Daten zu Anwendungsberechtigungen.
+- `offline_access`: Kennzeichnet, dass die Anwendung ein Refresh-Token anfordert.
+- `bound_key`: Fordert ein ID-Token an, das mit OpenID Connect Key Binding und Demonstrating Proof of Possession (DPoP) an einen vom Client gehaltenen Schlüssel gebunden ist. Konfiguration, Anforderungen an den Nachweis und ein Client-Beispiel finden Sie unter [OpenID Connect Key Binding](./key-binding.mdx).
+
+:::info Scope `bound_key`
+Der Scope `bound_key` wendet OpenID Connect Key Binding auf das ID-Token an. Er bindet das Zugriffstoken nicht an den Schlüssel des Clients.
+:::
+
+### authentik-Scopes
+
+- `goauthentik.io/api`: Gewährt im Namen des Benutzers Zugriff auf die authentik-API.
+- `goauthentik.io/oidc/dcr`: Erlaubt dem Client, neue OAuth-2.0-Clients über [Dynamic Client Registration](./dynamic-client-registration.mdx) zu registrieren.
+
+### GitHub-Kompatibilitäts-Scopes
+
+- `user`: Wird aus Kompatibilitätsgründen akzeptiert, gewährt aber keinen Zugriff auf Ressourcen.
+- `read:user`: Wird aus Kompatibilitätsgründen akzeptiert, gewährt aber keinen Zugriff auf Ressourcen.
+- `user:email`: Gewährt Lesezugriff auf `/user`, einschließlich der E-Mail-Adresse des Benutzers.
+- `read:org`: Gewährt Lesezugriff auf `/user/teams`, das die Gruppen des Benutzers als Teams auflistet.
+
+### Verifizierung des E-Mail-Scopes
+
+Einige Anwendungen verlangen, dass der Claim `email_verified` den Wert `True` hat. Vor authentik 2025.10 gab der Scope `email` für diesen Claim immer `True` zurück, obwohl authentik keine einzelne maßgebliche Quelle für die E-Mail-Verifizierung hat. Dadurch konnte eine nicht verifizierte Adresse als verifiziert ausgewiesen werden. Ab authentik 2025.10 ist der Standardwert des Claims `False`.
+
+Wie Sie den Claim mit einem vorhandenen Verifizierungsprozess oder einem authentik-Flow konfigurieren, erfahren Sie unter [E-Mail-Adressen verifizieren](./verify-email-address.mdx).
+
+## Signierung und Verschlüsselung
+
+Von authentik erstellte [JWTs](https://jwt.io/introduction) werden immer signiert.
+
+Wenn im Provider ein **Signaturschlüssel** ausgewählt ist, signiert authentik JWTs asymmetrisch mit dem privaten Schlüssel des ausgewählten Zertifikat-Schlüssel-Paars. Clients können die Signatur mit dem zugehörigen öffentlichen Schlüssel verifizieren. Der öffentliche Schlüssel des Signaturschlüssels ist über den auf der Provider-Seite aufgeführten JWKS-Endpunkt verfügbar.
+
+Wenn kein **Signaturschlüssel** ausgewählt ist, verwendet authentik `HS256` und das **Client Geheimnis** des Providers, um JWTs zu signieren. Dadurch wird über JWKS kein öffentlicher Signaturschlüssel veröffentlicht; wählen Sie ein Zertifikat-Schlüssel-Paar aus, um asymmetrische Signierung wie `RS256` zu verwenden.
+
+### Verschlüsselung
+
+authentik kann die von ihm ausgestellten JWTs auch verschlüsseln und so JSON-Web-Encryption-Token (JWE) erzeugen. Um die Verschlüsselung zu aktivieren, wählen Sie im Provider einen **Privater Schlüssel** aus.
+
+authentik verwendet den Schlüsselverschlüsselungsalgorithmus `RSA-OAEP-256` mit der Inhaltsverschlüsselungsmethode `A256CBC-HS512`.

@@ -1,0 +1,271 @@
+---
+title: Proveedor OAuth 2.0
+---
+
+En authentik puedes [crear](./create-oauth2-provider.mdx) un proveedor [OAuth 2.0](https://oauth.net/2/) para autenticar a los usuarios en una aplicación asociada. El proveedor admite tanto OAuth 2.0 como OpenID Connect (OIDC).
+
+:::info ¿Proveedor OAuth2 o fuente OAuth?
+Esta página trata del **proveedor OAuth2**, en el que authentik es el proveedor de identidad OAuth 2.0 u OpenID Connect de una aplicación. Para que los usuarios inicien sesión en authentik con un proveedor de identidad OAuth externo, usa en su lugar la [fuente OAuth](../../../users-sources/sources/protocols/oauth/index.mdx).
+:::
+
+## authentik y OAuth 2.0
+
+Antes de [profundizar en OAuth 2.0 y OIDC](#about-oauth-20-and-oidc), es importante entender cómo funciona authentik con estos protocolos.
+
+authentik puede actuar como OpenID Provider (OP) o como Relying Party (RP):
+
+- Para usar authentik como OP, crea un proveedor OAuth 2.0 y asócialo a una aplicación.
+- Para usar authentik como RP, configura una [fuente](../../../users-sources/sources/index.mdx) OAuth u OIDC.
+
+authentik puede actuar como OP y como RP en el mismo despliegue.
+
+authentik admite los flujos y tipos de concesión habituales de OAuth 2.0 y OIDC, incluidos código de autorización, credenciales de cliente, implícito, híbrido, código de dispositivo, token de actualización e intercambio de tokens. authentik sigue la [especificación OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html) y admite PKCE, [compatibilidad con GitHub](./github-compatibility.mdx) y asignaciones de ámbito.
+
+El proveedor OAuth 2.0 de authentik admite las funciones de seguridad estándar de OAuth 2.0, incluidos el almacenamiento seguro de credenciales, la firma y el cifrado configurables, los tiempos de expiración de tokens configurables y la rotación automática de tokens de actualización.
+
+## Acerca de OAuth 2.0 y OIDC {#about-oauth-20-and-oidc}
+
+OAuth 2.0 es un marco de autorización que permite a una aplicación obtener acceso limitado a recursos protegidos. OpenID Connect es un protocolo de autenticación basado en OAuth 2.0 que permite a una aplicación verificar la identidad de un usuario y obtener información sobre él.
+
+En un flujo de código de autorización típico:
+
+1. El RP prepara una solicitud de autorización que identifica al cliente y especifica el acceso que necesita. A continuación, el RP redirige el navegador del usuario al OP.
+2. El OP autentica al usuario y, cuando es necesario, solicita su consentimiento.
+3. El OP redirige el navegador del usuario de vuelta al RP con un código de autorización.
+4. El RP envía el código de autorización al endpoint de tokens del OP y se autentica con sus credenciales de cliente u otro método de autenticación de cliente admitido.
+5. El OP devuelve un token de acceso y, cuando se solicita y se permite, un token de actualización.
+
+El siguiente diagrama muestra un flujo de código de autorización típico:
+
+```mermaid
+sequenceDiagram
+    participant user as User
+    participant rp as RP (Relying Party)
+    participant op as OP (OpenID Provider)
+
+    user->>rp: User accesses application
+    rp->>user: RP prepares authorization request and redirects user to OP
+    user->>op: User authentication and authorization occurs
+    op->>rp: Redirect back to the RP with an authorization code
+
+    rect
+        rp->>op: Exchange authorization code
+        op->>rp: RP receives access token and optional refresh token
+    end
+
+    rp->>user: User is logged in
+```
+
+## Endpoints y enlaces de OAuth 2.0 {#oauth-20-endpoints-and-bindings}
+
+| Endpoint             | URL                                                                  |
+| -------------------- | -------------------------------------------------------------------- |
+| Autorización         | `/application/o/authorize/`                                          |
+| Token                | `/application/o/token/`                                              |
+| Info de usuario      | `/application/o/userinfo/`                                           |
+| Revocación de token  | `/application/o/revoke/`                                             |
+| Introspección de token | `/application/o/introspect/`                                         |
+| Autorización de dispositivo | `/application/o/device/`                                             |
+| Fin de sesión        | `/application/o/<application_slug>/end-session/`                     |
+| JWKS                 | `/application/o/<application_slug>/jwks/`                            |
+| Configuración de OpenID | `/application/o/<application_slug>/.well-known/openid-configuration` |
+
+:::caution Slugs de aplicación reservados
+Debido a cómo están estructurados los endpoints del proveedor OAuth 2.0, no puedes crear aplicaciones con los slugs `authorize`, `token`, `device`, `userinfo`, `introspect` o `revoke`. Estos slugs entran en conflicto con los endpoints globales de OAuth 2.0.
+:::
+
+### Acceso a través de proxy inverso y firewall
+
+Los clientes OAuth 2.0 y OIDC acceden a algunos endpoints directamente desde el servidor de la aplicación, en lugar de hacerlo a través del navegador del usuario. Asegúrate de que los proxies inversos, las redes de distribución de contenido (CDN), los firewalls de aplicaciones web y los servicios de protección contra bots permitan estas solicitudes de servidor a servidor. Los desafíos interactivos en endpoints como los de configuración de OpenID y JWKS pueden impedir que los clientes validen tokens y provocar redirecciones de autenticación repetidas.
+
+Si un endpoint devuelve `403 Forbidden`, revisa los registros del proxy o del firewall. Por ejemplo, [Browser Integrity Check](https://developers.cloudflare.com/waf/tools/browser-integrity-check/) de Cloudflare puede rechazar clientes que usan user agents no estándar. Configura una regla de configuración de Cloudflare o una regla de omisión personalizada con un alcance muy acotado para el endpoint afectado. No desactives los controles de seguridad de todo el despliegue de authentik.
+
+El endpoint JWKS es público a propósito y contiene las claves públicas que los clientes usan para verificar tokens. No expone la clave privada de firma.
+
+### Introspección y revocación de tokens entre proveedores
+
+Los endpoints de introspección y revocación de tokens son endpoints globales de OAuth 2.0, pero el acceso a los tokens sigue limitado por proveedor. Un proveedor confidencial puede introspeccionar los tokens que emitió. Tanto los proveedores públicos como los confidenciales pueden revocar sus propios tokens.
+
+Para permitir que el proveedor confidencial B introspeccione o revoque tokens emitidos por el proveedor A, abre el proveedor A y añade el proveedor B en **Federated OAuth2/OpenID Providers**. Autentica las solicitudes de introspección y revocación con las credenciales de cliente del proveedor B. Este permiso es direccional y no concede al proveedor A acceso a los tokens del proveedor B.
+
+### URI de redirección
+
+Al usar un proveedor OAuth 2.0 en authentik, el OP debe validar el URI de redirección proporcionado por el RP. Un administrador de authentik puede configurar una lista de URI de redirección permitidos en el campo **Redirigir los URI** del proveedor.
+
+Si dejas vacío el campo **Redirigir los URI** al crear un proveedor y una aplicación, authentik guarda el URI de redirección utilizado la primera vez que un usuario abre la aplicación.
+
+Para casos de uso avanzados, un administrador de authentik puede usar expresiones regulares en lugar de URI de redirección exactos. Por ejemplo, en vez de enumerar por separado varias URL de aplicación similares, puedes crear una expresión regular que coincida con todas ellas.
+
+Al usar expresiones regulares, recuerda que un punto (`.`) coincide con cualquier carácter. Para que coincida con un punto literal en una URL, escápalo como `\.`.
+
+### Cierre de sesión en OAuth 2.0 y OpenID Connect
+
+El cierre de sesión por canal secundario (back-channel) es un mecanismo de notificación de servidor a servidor que permite a un proveedor de identidad avisar a los clientes OAuth 2.0 u OpenID Connect conectados cuando termina la sesión de un usuario.
+
+Para más información, consulta [Cierre de sesión front-channel y back-channel en OAuth2/OpenID Connect](./frontchannel_and_backchannel_logout.mdx).
+
+## Modo emisor
+
+El ajuste **Modo emisor** (en **Configuración de protocolo avanzada**) controla el valor que authentik usa para la reclamación `iss` (emisor) de los tokens que firma y para el campo `issuer` del [documento de descubrimiento de OpenID Connect](#oauth-20-endpoints-and-bindings) del proveedor.
+
+| Modo (etiqueta de la UI)                                                          | Valor de `iss`                                                   |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Cada proveedor tiene un emisor diferente, según el slug de la aplicación.** (predeterminado) | `https://authentik.company/application/o/<application_slug>/` |
+| **Se usa el mismo identificador para todos los proveedores**                      | `https://authentik.company/`                                  |
+
+De forma predeterminada, authentik usa el modo por proveedor: cada proveedor tiene un emisor único derivado del slug de su aplicación. Es el ajuste recomendado y coincide con la estructura de los endpoints de descubrimiento y JWKS, ya que ambos se sirven bajo la ruta `/application/o/<application_slug>/` de cada aplicación.
+
+### Modo de emisor global
+
+Establecer el modo emisor en **Se usa el mismo identificador para todos los proveedores** (denominado internamente modo **global**) hace que todos los proveedores OAuth 2.0 configurados con este modo compartan el mismo emisor: la URL raíz de la instancia (`https://authentik.company/`).
+
+:::info Ubicación well-known
+El modo de emisor global sigue sirviendo el documento de descubrimiento en `https://authentik.company/application/o/<application_slug>/.well-known/openid-configuration`, no en la URL raíz del emisor.
+:::
+
+## Flujos y tipos de concesión de OAuth 2.0
+
+authentik admite los siguientes flujos generales de OAuth 2.0 y OpenID Connect:
+
+1. Autorización de aplicaciones web
+2. Credenciales de cliente
+3. Código de dispositivo
+4. Intercambio de tokens
+
+La concesión de [token de actualización](#refresh-token-grant) permite a un cliente obtener nuevos tokens de acceso sin repetir el flujo de autorización original.
+
+Puedes definir qué tipos de concesión están disponibles para tu proveedor OAuth2 cuando [creas y configuras el proveedor](./create-oauth2-provider.mdx). De forma predeterminada, todos los tipos están seleccionados.
+
+### 1. Autorización de aplicaciones web
+
+La autorización de aplicaciones web suele implicar que un usuario se autentique en una aplicación. authentik admite los siguientes flujos y tipos de concesión para este caso de uso:
+
+- _Código de autorización_
+- _Implícito_ (heredado)
+- _Híbrido_
+
+#### Código de autorización
+
+El flujo de código de autorización está pensado para aplicaciones que pueden intercambiar un código de autorización de forma segura en el endpoint de tokens. La aplicación redirige al usuario al OP para que se autentique y recibe un código de autorización a través del navegador del usuario. El backend de la aplicación intercambia después ese código por un token de acceso y, cuando se solicita y se permite, un token de actualización.
+
+Los clientes confidenciales se autentican en el endpoint de tokens con un ID de cliente y un secreto de cliente u otro método de autenticación de cliente admitido. Los clientes públicos, que no pueden almacenar un secreto de cliente de forma segura, deben usar el flujo de código de autorización con PKCE.
+
+El código de autorización solo puede usarse una vez y caduca al cabo de un breve periodo.
+
+Para recibir un token de actualización, el cliente debe solicitar el ámbito `offline_access` y el proveedor debe incluir la asignación de ámbito `offline_access`.
+
+:::info
+A partir de authentik 2024.2, las aplicaciones reciben únicamente un token de acceso de forma predeterminada. Para recibir un token de actualización, la aplicación debe solicitar el ámbito `offline_access` y el proveedor de authentik debe incluir la asignación de ámbito `offline_access`.
+:::
+
+#### Implícito
+
+:::warning
+Las [Security Best Current Practice](https://datatracker.ietf.org/doc/html/rfc9700) de OAuth 2.0 desaconsejan el uso de la concesión implícita. Las aplicaciones basadas en navegador deben usar en su lugar el flujo de código de autorización con PKCE.
+:::
+
+El flujo implícito devuelve los tokens directamente desde el endpoint de autorización, sin intercambiar un código de autorización en el endpoint de tokens. Se diseñó para aplicaciones basadas en navegador que no podían almacenar de forma segura las credenciales de cliente.
+
+Como los tokens pueden quedar expuestos a través del historial del navegador, los URI de redirección y otros mecanismos del navegador, el flujo implícito se considera un flujo heredado y no debe usarse en aplicaciones nuevas.
+
+#### Híbrido
+
+El flujo híbrido de OpenID Connect combina elementos de los flujos de código de autorización e implícito. Puede devolver un token de ID directamente desde el endpoint de autorización y, a la vez, proporcionar un código de autorización que la aplicación intercambia por tokens de acceso y de actualización en el endpoint de tokens.
+
+Este flujo puede ser útil cuando una aplicación necesita verificar la identidad del usuario de inmediato y, al mismo tiempo, obtener tokens adicionales de forma segura mediante una solicitud por canal secundario.
+
+### 2. Credenciales de cliente
+
+El flujo de credenciales de cliente se usa normalmente para la autenticación de máquina a máquina o de servidor a servidor, en la que no interviene ningún usuario. Por ejemplo, un servicio web puede usar credenciales de cliente para autenticarse al llamar a una API.
+
+Para más información, consulta [Autenticación máquina a máquina](./machine_to_machine.mdx).
+
+### 3. Código de dispositivo
+
+El flujo de código de dispositivo está pensado para dispositivos con capacidades de entrada limitadas o sin un navegador adecuado. Por ejemplo, una aplicación de televisión puede mostrar un código que el usuario introduce en un sitio web desde un teléfono o un ordenador. Cuando el usuario se autentica, la aplicación de televisión recibe la autorización.
+
+Para más información, consulta [Flujo de código de dispositivo](./device_code.mdx).
+
+### 4. Intercambio de tokens
+
+La concesión de intercambio de tokens permite a un cliente intercambiar un token existente por un nuevo token de acceso. authentik admite tanto la suplantación como la delegación, tal como define la [RFC 8693](https://datatracker.ietf.org/doc/html/rfc8693).
+
+Con la delegación, también conocida como intercambio de tokens on-behalf-of (OBO), el token emitido identifica tanto al usuario como al Actor de authentik que actúa en su nombre.
+
+Para ver las instrucciones de configuración y los parámetros admitidos, consulta [Intercambio de tokens](./token_exchange.mdx).
+
+:::info
+La delegación y el intercambio de tokens on-behalf-of están disponibles en authentik 2026.8 y posteriores.
+:::
+
+### Concesión de token de actualización {#refresh-token-grant}
+
+La concesión de token de actualización permite a un cliente obtener un nuevo token de acceso sin que el usuario tenga que autenticarse de nuevo. Según la configuración del proveedor, authentik también puede rotar el token de actualización cuando se usa.
+
+## Asignaciones de ámbito
+
+Los ámbitos se pueden configurar mediante asignaciones de ámbito, que son un tipo de [asignación de propiedades](../property-mappings/index.mdx#scope-mappings-with-oauth2).
+
+## Autorización de ámbitos
+
+De forma predeterminada, todo usuario con acceso a una aplicación puede solicitar cualquiera de los ámbitos configurados en su proveedor. A partir de authentik 2022.4, puedes realizar comprobaciones de ámbito adicionales con una política de expresión vinculada a la aplicación:
+
+```python
+# Additional fields are available in the context.
+# Use `ak_logger.debug(request.context)` to inspect them.
+
+if "my-admin-scope" in request.context["oauth_scopes"]:
+    return ak_is_group_member(request.user, name="my-admin-group")
+return True
+```
+
+## Ámbitos predeterminados y especiales
+
+En las solicitudes de autorización, cuando un cliente no solicita ningún ámbito, authentik trata la solicitud como si se hubieran solicitado todos los ámbitos configurados. Según el flujo de autorización configurado, es posible que el usuario aún tenga que dar su consentimiento, y la página de consentimiento enumera todos los ámbitos solicitados.
+
+Este comportamiento no se aplica a los ámbitos especiales, porque no se pueden configurar en el proveedor. Tampoco se aplica al intercambio de tokens: si se omite `scope` en una solicitud de intercambio de tokens, el token emitido no tiene ámbitos.
+
+### Ámbitos predeterminados
+
+- `openid`: indica que una interacción OAuth 2.0 es una solicitud de OpenID Connect. Este ámbito no añade datos al token.
+- `profile`: incluye información básica del perfil, como el nombre de usuario, el nombre y la pertenencia a grupos del usuario.
+- `email`: incluye la dirección de correo electrónico del usuario.
+- `entitlements`: incluye los datos de derechos de la aplicación.
+- `offline_access`: indica que la aplicación solicita un token de actualización.
+- `bound_key`: solicita un token de ID vinculado a una clave en poder del cliente mediante OpenID Connect Key Binding y Demonstrating Proof of Possession (DPoP). Consulta [Vinculación de claves de OpenID Connect](./key-binding.mdx) para ver la configuración, los requisitos de la prueba y un ejemplo de cliente.
+
+:::info Ámbito `bound_key`
+El ámbito `bound_key` aplica OpenID Connect Key Binding al token de ID. No vincula el token de acceso a la clave del cliente.
+:::
+
+### Ámbitos de authentik
+
+- `goauthentik.io/api`: concede acceso a la API de authentik en nombre del usuario.
+- `goauthentik.io/oidc/dcr`: permite al cliente registrar nuevos clientes OAuth 2.0 mediante [Dynamic Client Registration](./dynamic-client-registration.mdx).
+
+### Ámbitos de compatibilidad con GitHub
+
+- `user`: se acepta por compatibilidad, pero no concede acceso a ningún recurso.
+- `read:user`: se acepta por compatibilidad, pero no concede acceso a ningún recurso.
+- `user:email`: concede acceso de solo lectura a `/user`, incluida la dirección de correo electrónico del usuario.
+- `read:org`: concede acceso de solo lectura a `/user/teams`, que enumera los grupos del usuario como equipos.
+
+### Verificación del ámbito de correo electrónico
+
+Algunas aplicaciones exigen que la reclamación `email_verified` sea `True`. Antes de authentik 2025.10, el ámbito `email` siempre devolvía `True` para esta reclamación, aunque authentik no tiene una única fuente autorizada para la verificación del correo electrónico. Esto podía afirmar que una dirección sin verificar estaba verificada. A partir de authentik 2025.10, la reclamación es `False` de forma predeterminada.
+
+Para configurar la reclamación con un proceso de verificación existente o con un flujo de authentik, consulta [Verificar direcciones de correo electrónico](./verify-email-address.mdx).
+
+## Firma y cifrado
+
+Los [JWT](https://jwt.io/introduction) creados por authentik siempre están firmados.
+
+Cuando se selecciona una **Clave de firma** en el proveedor, authentik firma los JWT de forma asimétrica con la clave privada del par de certificado y clave seleccionado. Los clientes pueden verificar la firma con la clave pública correspondiente. La clave pública de la clave de firma está disponible a través del endpoint JWKS que figura en la página del proveedor.
+
+Cuando no se selecciona ninguna **Clave de firma**, authentik usa `HS256` y el **Client secret** del proveedor para firmar los JWT. Esto no publica una clave pública de firma a través de JWKS; selecciona un par de certificado y clave para usar firma asimétrica, como `RS256`.
+
+### Cifrado
+
+authentik también puede cifrar los JWT que emite y producir tokens JSON Web Encryption (JWE). Para habilitar el cifrado, selecciona una **Llave de Encriptación** en el proveedor.
+
+authentik usa el algoritmo de cifrado de claves `RSA-OAEP-256` con el método de cifrado de contenido `A256CBC-HS512`.

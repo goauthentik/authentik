@@ -1,0 +1,45 @@
+---
+title: Browser-Konfiguration für SPNEGO
+---
+
+Möglicherweise müssen Sie Ihren Webbrowser so konfigurieren, dass er SPNEGO zulässt. Nachfolgend finden Sie die Anleitungen für die gängigen Browser.
+
+## Firefox
+
+1.  Geben Sie in die Adressleiste von Firefox `about:config` ein, um die Liste der aktuellen Konfigurationsoptionen anzuzeigen.
+2.  Geben Sie im Feld **Filter** `negotiate` ein, um die Liste der Optionen einzuschränken.
+3.  Doppelklicken Sie auf den Eintrag `network.negotiate-auth.trusted-uris`, um das Dialogfeld **Enter string value** anzuzeigen.
+4.  Geben Sie den Namen der Domäne ein, gegen die Sie sich authentifizieren möchten. Zum Beispiel `.example.com`.
+
+Um die Verteilung dieser Konfiguration in Windows-Umgebungen zu automatisieren, verwenden Sie eine [Gruppenrichtlinie](https://support.mozilla.org/en-US/kb/customizing-firefox-using-group-policy-windows). Verwenden Sie auf Linux- oder macOS-Systemen [policies.json](https://support.mozilla.org/en-US/kb/customizing-firefox-using-policiesjson).
+
+## Chrome
+
+Dieser Abschnitt gilt nur für Chrome-Benutzer auf macOS- und Linux-Rechnern. Für Windows lesen Sie die Anleitung weiter unten.
+
+1. Stellen Sie sicher, dass das erforderliche Verzeichnis existiert, indem Sie Folgendes ausführen: `mkdir -p /etc/opt/chrome/policies/managed/`
+2. Erstellen Sie eine neue Datei `/etc/opt/chrome/policies/managed/mydomain.json`, deren Schreibrechte auf den Systemadministrator bzw. root beschränkt sind, und fügen Sie die folgende Zeile ein: `{ "AuthServerWhitelist": "*.example.com" }`.
+
+:::note Chromium-Verzeichnis
+Wenn Sie Chromium verwenden, nutzen Sie `/etc/chromium/policies/managed/` anstelle von `/etc/opt/chrome/policies/managed/`.
+:::
+
+Um die Verteilung dieser Konfiguration zu automatisieren, verwenden Sie eine [Gruppenrichtlinie](https://support.google.com/chrome/a/answer/187202).
+
+## Windows / Internet Explorer
+
+Melden Sie sich am Windows-Rechner mit einem Konto Ihres Kerberos-Realms (bzw. Ihrer administrativen Domäne) an.
+
+Öffnen Sie den Internet Explorer, klicken Sie auf **Tools** und dann auf **Internet Options**. Sie können **Internet Options** auch über die Systemsuche finden.
+
+1. Klicken Sie auf den Tab **Security**.
+2. Klicken Sie auf **Local intranet**.
+3. Klicken Sie auf **Sites**.
+4. Klicken Sie auf **Advanced**.
+5. Fügen Sie Ihre Domäne zur Liste hinzu.
+6. Klicken Sie auf den Tab **Security**.
+7. Klicken Sie auf **Local intranet**.
+8. Klicken Sie auf **Custom Level**.
+9. Wählen Sie **Automatic login only in Intranet zone**.
+
+Um die Verteilung dieser Konfiguration zu automatisieren, verwenden Sie eine [Gruppenrichtlinie](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/administration/how-to-configure-group-policy-preference-settings).

@@ -1,0 +1,192 @@
+---
+title: Proveedor SCIM
+sidebar_position: 11
+sidebar_label: "Proveedor SCIM"
+---
+
+SCIM (System for Cross-domain Identity Management) es un conjunto de API para aprovisionar usuarios y grupos. El proveedor SCIM de authentik es compatible con SCIM 2.0 y puede usarse para aprovisionar y sincronizar usuarios desde authentik hacia otras aplicaciones.
+
+:::info ¿Proveedor SCIM o fuente SCIM?
+Esta página trata del **proveedor SCIM**, que aprovisiona usuarios y grupos desde authentik hacia otras aplicaciones. Para que otros sistemas aprovisionen usuarios y grupos en authentik, usa en su lugar la [fuente SCIM](../../../users-sources/sources/protocols/scim/index.mdx) instead.
+:::
+
+Un proveedor SCIM requiere una URL base de SCIM para el endpoint y un token de autenticación. SCIM funciona mediante solicitudes HTTP, por lo que authentik debe poder acceder al endpoint especificado. Este endpoint suele terminar en `/v2`, que corresponde a la versión de SCIM compatible.
+
+Los proveedores SCIM de authentik siempre actúan como [proveedores de canal secundario](../../applications/manage_apps.mdx#backchannel-providers), que se usan además del proveedor principal que ofrece la autenticación SSO. Un proveedor de canal secundario se usa para una aplicación que requiere autenticación de backend, sincronización de directorios u otras necesidades adicionales de autenticación.
+
+Para ver las instrucciones de creación de un proveedor SCIM, consulta la documentación [Crear un proveedor SCIM](./create-scim-provider.mdx).
+
+## Modos de autenticación
+
+En authentik hay tres formas de autenticar las solicitudes SCIM:
+
+- **Static token** proporcionado por la aplicación. Es el modo de autenticación predeterminado.
+- Autenticación **Basic**, con un nombre de usuario y una contraseña proporcionados por la aplicación.
+- **OAuth token** que authentik obtiene de una fuente especificada y usa para autenticarse.
+
+### Static token
+
+Cuando el modo de autenticación es **Static token**, authentik envía el token proporcionado por la aplicación con las solicitudes SCIM salientes para autenticar cada solicitud.
+
+### Basic
+
+Cuando el modo de autenticación es **Basic**, authentik envía el nombre de usuario y la contraseña proporcionados por la aplicación como una cabecera `Authorization` de [HTTP Basic](https://www.rfc-editor.org/rfc/rfc7617) con cada solicitud SCIM saliente. Usa este modo para aplicaciones que no aceptan un token de portador.
+
+### OAuth token :ak-enterprise {#oauth-token}
+
+Cuando configuras un proveedor SCIM para usar OAuth como autenticación, authentik genera tokens de corta duración mediante un flujo OAuth y los envía al endpoint SCIM. Esto ofrece mayor seguridad y control que un token estático.
+
+authentik admite dos tipos de autenticación OAuth para SCIM:
+
+- **Silent OAuth**: el sistema obtiene o renueva los tokens de acceso automáticamente, sin ninguna interacción del administrador. Es el enfoque habitual para el aprovisionamiento SCIM continuo.
+
+- **Interactive OAuth**: durante la configuración, un administrador debe autorizar la conexión antes de que la integración SCIM pueda obtener su token inicial. Después, authentik almacena un token de actualización y el aprovisionamiento se ejecuta en segundo plano sin más interacción del administrador.
+
+También puedes añadir parámetros adicionales a la solicitud de token, como `grant_type`, `subject_token` o `client_assertion`.
+
+**Ejemplo**:
+
+- `grant_type: client_credentials`
+- `grant_type: password`
+
+:::info Se requiere una fuente OAuth
+Para usar la autenticación OAuth en tu aplicación, crea y conecta una [fuente OAuth](../../../users-sources/sources/protocols/oauth/).
+:::
+
+## Comportamiento de la sincronización
+
+Los datos SCIM se sincronizan de dos maneras:
+
+- Cuando se crea, modifica o elimina un usuario o grupo, ese cambio se envía a todos los proveedores SCIM.
+- Una vez por hora, todos los proveedores SCIM se sincronizan por completo.
+
+El proceso de sincronización se ejecuta en el worker de authentik. Para mejorar la escalabilidad, authentik inicia una tarea por cada lote de 100 usuarios o grupos, de modo que la carga de trabajo pueda repartirse entre varios workers.
+
+### Asignación de atributos
+
+La asignación de atributos de authentik a los usuarios SCIM se realiza mediante asignaciones de propiedades, como con otros proveedores. Las asignaciones predeterminadas para usuarios y grupos sirven para muchas configuraciones, pero puedes definir asignaciones personalizadas para añadir campos.
+
+Todas las asignaciones seleccionadas se aplican por orden de nombre y se combinan en profundidad sobre los datos finales del usuario. Las listas se combinan sin elementos duplicados; consulta [Asignaciones de propiedades de sincronización](../property-mappings/index.mdx#synchronization-property-mappings) para ver las reglas de combinación. Los datos finales se validan después con el esquema SCIM y, si no son válidos, la sincronización se detiene.
+
+:::warning Errores en las asignaciones de propiedades
+Las asignaciones de propiedades se evalúan por orden de nombre. Si una asignación de propiedades falla al evaluarse, authentik detiene la sincronización y no evalúa las asignaciones restantes.
+:::
+
+### Atributos y esquemas personalizados
+
+Para enviar atributos en una extensión de esquema SCIM personalizada, [crea o edita una asignación de propiedades de proveedor SCIM](../property-mappings/#create-a-custom-provider-property-mapping) y luego añádela a las **Asignaciones de propiedades de usuario** del proveedor SCIM.
+
+La asignación de propiedades debe devolver tanto el URN del esquema de extensión en `schemas` como el objeto de ese esquema. Por ejemplo, para enviar un número de teléfono de trabajo estándar y un atributo `github` personalizado a partir de los atributos de authentik de un usuario, usa el siguiente código:
+
+```python
+CUSTOM_SCHEMA = "urn:ietf:params:scim:schemas:extension:custom:2.0:User"
+
+return {
+    "schemas": [CUSTOM_SCHEMA],
+    "phoneNumbers": [
+        {
+            "primary": True,
+            "value": request.user.attributes.get("phone", ""),
+            "type": "work",
+        }
+    ],
+    CUSTOM_SCHEMA: {
+        "github": request.user.attributes.get("github", ""),
+    },
+}
+```
+
+Usa el URN del esquema y los nombres de campo que espera el servicio SCIM de destino. Si el servicio remoto solo admite un conjunto fijo de esquemas o filtra los atributos desconocidos en las respuestas, es posible que el atributo no aparezca aunque authentik lo envíe.
+
+#### Omitir objetos durante la sincronización
+
+Para excluir usuarios o grupos concretos de la sincronización SCIM, puedes crear una asignación de propiedades que lance la excepción `SkipObject`. Cuando esta excepción se lanza durante la evaluación de una asignación de propiedades, el objeto se omite y la sincronización continúa con el siguiente.
+
+Para más información, consulta [Omitir objetos durante la sincronización](../property-mappings/#skip-objects-during-synchronization).
+
+### Usuarios y grupos que ya existen en el sistema remoto
+
+Cuando el sistema remoto rechaza un usuario o grupo nuevo porque ya existe un objeto con los mismos valores únicos (estado HTTP `409 Conflict`), authentik vincula el objeto de authentik con el objeto remoto existente. Para encontrar ese objeto, el sistema remoto debe admitir el [filtrado](#remote-service-capabilities). authentik busca usuarios por `userName` y grupos por `displayName`, y solo vincula un objeto cuyo valor coincida, sin distinguir mayúsculas de minúsculas.
+
+Si authentik no puede vincular el objeto, por ejemplo porque el sistema remoto no admite el filtrado o notifica un conflicto cuando authentik actualiza un objeto, authentik omite ese usuario o grupo y continúa la sincronización con el siguiente. La tarea de sincronización registra una advertencia que nombra el objeto omitido e incluye la respuesta del sistema remoto. Puedes ver las tareas de sincronización y sus registros en la página del proveedor en la interfaz de administrador.
+
+Para resolver el conflicto, haz una de las siguientes acciones:
+
+- Elimina o cambia el nombre del objeto en conflicto en el sistema remoto.
+- Cambia las asignaciones de propiedades para que los valores que el sistema remoto exige que sean únicos, como `userName`, sean distintos de los del objeto existente.
+
+authentik intenta sincronizar el objeto de nuevo en la siguiente sincronización.
+
+## Filtrar el alcance de la sincronización
+
+Puedes limitar qué usuarios y grupos sincroniza un proveedor SCIM. El filtrado de usuarios y el de grupos se configuran por separado.
+
+### Filtrado de usuarios
+
+Los usuarios que se sincronizan mediante un proveedor SCIM se controlan con las políticas de acceso de la aplicación. Cuando un proveedor SCIM está configurado como proveedor de canal secundario de una aplicación, solo se sincronizan los usuarios vinculados a esa aplicación. Una configuración habitual es vincular un grupo a la aplicación SCIM para que todos los miembros de ese grupo se sincronicen con el endpoint SCIM de destino.
+
+Si no hay usuarios vinculados a la aplicación SCIM, el proveedor SCIM sincroniza todos los usuarios.
+
+Cuando un usuario deja de estar asignado a la aplicación, ya sea directamente o a través de un grupo, y se ejecuta una tarea de sincronización SCIM, ese usuario se desaprovisiona del endpoint SCIM de destino.
+
+Usa **Excluir cuentas de servicio** en los ajustes del proveedor SCIM cuando no quieras que se sincronicen las cuentas de servicio.
+
+### Grupos sincronizados
+
+**Synced groups** define qué grupos se sincronizan. No limitan qué usuarios se sincronizan.
+
+Si no hay grupos seleccionados en **Synced groups**, el proveedor SCIM sincroniza todos los grupos.
+
+Si hay grupos seleccionados, solo se sincronizan esos grupos.
+
+Cambiar **Synced groups** _no_ elimina los grupos ni las pertenencias que se sincronizaron anteriormente.
+
+## Modos de compatibilidad
+
+Los modos de compatibilidad ajustan el comportamiento de authentik para implementaciones SCIM específicas de cada proveedor.
+
+Los modos de compatibilidad disponibles son:
+
+- **Default**: implementación estándar de SCIM 2.0
+- **AWS**: desactiva las operaciones PATCH para la compatibilidad con AWS Identity Center
+- **Slack**: habilita la compatibilidad con el filtrado para la implementación SCIM de Slack
+- **Salesforce**: usa el endpoint no estándar `/ServiceProviderConfigs`
+- **GitLab**: omite el endpoint `ServiceProviderConfig` porque la implementación SCIM de GitLab no lo expone
+- **Webex**: usa el comportamiento específico del proveedor que requiere SCIM de Webex
+- **vCenter**: omite el endpoint `ServiceProviderConfig`, que no está implementado en VMware vCenter
+
+Para configurar un modo de compatibilidad, selecciona la opción adecuada en el campo **SCIM Compatibility Mode** al crear o editar un proveedor SCIM.
+
+## Capacidades del servicio remoto {#remote-service-capabilities}
+
+SCIM define varios ajustes opcionales que permiten a los clientes descubrir las funciones que admite un proveedor de servicios. En authentik, el endpoint [`ServiceProviderConfig`](https://datatracker.ietf.org/doc/html/rfc7644#section-4) ofrece compatibilidad con las siguientes opciones (si el proveedor de servicios las admite).
+
+:::note
+`ServiceProviderConfig` se almacena en caché durante 1 hora después de obtenerse. La caché se borra automáticamente cuando se actualiza el proveedor SCIM (por ejemplo, al cambiar el modo de compatibilidad).
+:::
+
+- Filtrado
+
+    Cuando el sistema remoto admite el [filtrado](https://datatracker.ietf.org/doc/html/rfc7644#section-3.4.2.2), authentik usa esa operación para hacer coincidir los usuarios y grupos remotos con los usuarios y grupos existentes de authentik.
+
+- Bulk
+
+    La configuración [`bulk`](https://datatracker.ietf.org/doc/html/rfc7644#section-3.7) permite a los clientes enviar grandes colecciones de operaciones sobre recursos en una sola solicitud. Si el sistema remoto define este atributo, authentik respetará el valor `maxOperations` para determinar el número máximo de operaciones individuales que un servidor puede procesar en una única solicitud bulk.
+
+- Actualizaciones Patch
+
+    Si el proveedor de servicios admite las [actualizaciones PATCH](https://datatracker.ietf.org/doc/html/rfc7644#section-3.5.2), authentik usará solicitudes PATCH para añadir o quitar miembros de grupos. Para el resto de actualizaciones, como las de usuarios y otras actualizaciones de grupos, se usan solicitudes PUT.
+
+### Uso junto con otros proveedores
+
+Muchas aplicaciones admiten SCIM junto con otro protocolo SSO, como OAuth/OIDC o SAML. Con la configuración predeterminada, los ID de usuario únicos en SCIM y en los demás protocolos son idénticos, lo que facilita que las aplicaciones vinculen los usuarios aprovisionados con los usuarios que inician sesión mediante SSO.
+
+Las aplicaciones pueden hacer coincidir a los usuarios por un ID único enviado por authentik llamado `externalId`, por su correo electrónico o por su nombre de usuario.
+
+#### OAuth/OIDC
+
+La configuración predeterminada del proveedor para la opción _Subject mode_ con el valor _Based on the User's hashed ID_ coincide con el `externalId` que se genera de forma predeterminada. Si se selecciona cualquier otro _Subject mode_, el atributo `externalId` se puede personalizar mediante las asignaciones SCIM.
+
+#### SAML
+
+La política NameID de SAML _urn:oasis:names:tc:SAML:2.0:nameid-format:persistent_ usa el mismo identificador de usuario único que el valor `externalId` predeterminado del proveedor SCIM. Si una aplicación SAML no envía una solicitud NameID, este valor también se usa como alternativa.

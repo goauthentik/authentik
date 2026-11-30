@@ -1,0 +1,64 @@
+---
+title: Header-Authentifizierung
+---
+
+## Authentifizierung senden
+
+### HTTP-Basic-Authentifizierung senden
+
+Proxy-Provider können HTTP-Basic-Zugangsdaten an die Upstream-Anwendung senden. Um dieses Verhalten zu nutzen, aktivieren Sie **HTTP-Basic Authentifizierung senden** im Proxy-Provider und konfigurieren Sie die Schlüssel der Attribute für Benutzer und Passwort.
+
+Wenn zum Beispiel **HTTP-Basic Benutzername Schlüssel** auf `app_username` und **HTTP-Basic Passwort Schlüssel** auf `app_password` gesetzt ist, legen Sie die folgenden Attribute an einem Benutzer oder an einer Gruppe fest, in der der Benutzer Mitglied ist:
+
+```yaml
+app_username: admin
+app_password: admin-password
+```
+
+Diese Zugangsdaten werden nur abgerufen, wenn sich der Benutzer am Proxy authentifiziert.
+
+Wenn der Benutzer kein passendes Attribut hat, verwendet authentik als Fallback die E-Mail-Adresse des Benutzers als Benutzernamen. Wenn das Passwort-Attribut nicht gefunden wird, ist das Passwort leer.
+
+## Authentifizierung empfangen
+
+Wenn **Header-Authentifizierung abfangen** aktiviert ist, fängt authentik standardmäßig den `Authorization`-Header ab. Wenn der Wert des `Authorization`-Headers ungültig ist, gibt authentik eine HTTP-`401`-Fehlerantwort zurück. Anfragen ohne `Authorization`-Header werden weiterhin zum Standard-Anmelde-Flow weitergeleitet.
+
+Wenn die Anwendung hinter dem Proxy den `Authorization`-Header benötigt, deaktivieren Sie **Header-Authentifizierung abfangen**. Ist diese Einstellung deaktiviert, versucht authentik weiterhin, den `Authorization`-Header zu interpretieren, und greift auf das Standardverhalten zurück, wenn der Header nicht interpretiert werden kann.
+
+### HTTP-Basic-Authentifizierung empfangen
+
+Proxy-Provider können HTTP-Basic-Zugangsdaten empfangen. Das Passwort muss ein App-Passwort sein, da die Zugangsdaten intern mit dem [OAuth2-Machine-to-Machine-Authentifizierungs-Flow](../oauth2/machine_to_machine.mdx) verwendet werden.
+
+Erstellen Sie ein [App-Passwort](../../../users-sources/user/user-interface.mdx#tokens-and-app-passwords) und senden Sie dann eine Anfrage mit Ihrem authentik-Anmeldenamen an die URL der geschützten Anwendung:
+
+```shell
+curl --user '<username>' https://app.company/api
+```
+
+Wenn curl nach einem Passwort fragt, geben Sie das generierte App-Passwort ein. Dadurch wird ein `Authorization: Basic ...`-Header gesendet. Das funktioniert mit Proxy- und Forward-Auth-Providern; bei Forward Auth muss der Reverse-Proxy den `Authorization`-Header an den Outpost weitergeben.
+
+**HTTP-Basic Authentifizierung senden** steuert die Zugangsdaten, die an die Upstream-Anwendung gesendet werden, und ist für den Empfang dieser Zugangsdaten nicht erforderlich. Sie müssen das App-Passwort weder in Benutzerattributen speichern noch eine Eigenschaftszuordnung erstellen.
+
+Die Zugriffskontrolle verwendet die Richtlinien, die an die aufgerufene Anwendung gebunden sind.
+
+Wenn die empfangenen Zugangsdaten ungültig sind, gibt authentik HTTP `401` zurück, sofern **Header-Authentifizierung abfangen** aktiviert ist, andernfalls startet es den Standard-Authentifizierungs-Flow. Wenn die Zugangsdaten korrekt sind, entfernt authentik den `Authorization`-Header, damit die Zugangsdaten nicht an die Anwendung hinter dem Proxy gesendet werden.
+
+:::danger
+Wir empfehlen dringend, dass der Client, der Anfragen mit HTTP-Basic-Authentifizierung sendet, die vom Outpost zurückgegebenen Cookies speichert. Andernfalls muss jede Anfrage einzeln authentifiziert werden, was die Last auf dem authentik-Server erhöht und die Leistung beeinträchtigt.
+:::
+
+Ab authentik 2023.2 verhält sich eine Anmeldung mit dem reservierten Benutzernamen `goauthentik.io/token` so, als wäre ein Bearer-Token verwendet worden. Es gelten dieselben Optionen wie unten beschrieben. Dadurch ist tokenbasierte Authentifizierung für Anwendungen möglich, die nur Basic-Authentifizierung unterstützen.
+
+### HTTP-Bearer-Authentifizierung empfangen
+
+Proxy-Provider können HTTP-Bearer-Zugangsdaten empfangen. Das Token muss ein für den Proxy-Provider ausgestelltes JWT sein. Die Dokumentation zum [OAuth2-Machine-to-Machine-Authentifizierungs-Flow](../oauth2/machine_to_machine.mdx) beschreibt dieses Verhalten anhand des `client_id`-Werts, der in der Admin-Oberfläche angezeigt wird. Sowohl statische als auch JWT-Authentifizierungsmethoden werden unterstützt.
+
+Ein App-Passwort oder ein authentik-API-Token kann nicht direkt als Bearer-Token an den Proxy-Provider gesendet werden. Tauschen Sie das App-Passwort zuerst gegen ein OAuth2-Zugriffstoken ein oder verwenden Sie HTTP-Basic-Authentifizierung wie oben beschrieben.
+
+Die Zugriffskontrolle verwendet die Richtlinien, die an die aufgerufene Anwendung gebunden sind.
+
+Wenn die empfangenen Zugangsdaten ungültig sind, gibt authentik HTTP `401` zurück, sofern **Header-Authentifizierung abfangen** aktiviert ist, andernfalls startet es den Standard-Authentifizierungs-Flow. Wenn die Zugangsdaten korrekt sind, entfernt authentik den `Authorization`-Header, damit die Zugangsdaten nicht an die Anwendung hinter dem Proxy gesendet werden.
+
+:::caution
+Wir empfehlen, dass der Client, der Anfragen mit HTTP-Bearer-Authentifizierung sendet, die vom Outpost zurückgegebenen Cookies speichert. Bei Bearer-Authentifizierung wirkt sich das weniger stark aus als bei Basic-Authentifizierung, dennoch wird jede Anfrage weiterhin beim authentik-Server verifiziert.
+:::
