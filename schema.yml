@@ -36915,6 +36915,7 @@ components:
       - authentik.enterprise.stages.authenticator_endpoint_gdtc
       - authentik.enterprise.stages.mtls
       - authentik.enterprise.stages.source
+      - authentik.enterprise.stages.webauthn_enrollment
       type: string
     AppleChallengeResponseRequest:
       type: object
@@ -41610,6 +41611,10 @@ components:
       - access_request_approved
       - access_request_denied
       - access_request_revoked
+      - webauthn_enrollment_started
+      - webauthn_enrollment_completed
+      - webauthn_enrollment_cancelled
+      - webauthn_enrollment_expired
       - custom_
       type: string
     EventMatcherPolicy:
