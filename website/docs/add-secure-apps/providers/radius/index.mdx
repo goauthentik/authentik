@@ -6,7 +6,7 @@ sidebar_label: "RADIUS Provider"
 
 import { HashSupport } from "./HashSupport";
 
-You can configure a RADIUS provider for applications that require RADIUS, such as VPN gateways and network access devices. Follow the [configuration walkthrough](./configure.mdx) to create an application and provider, deploy an outpost, and test authentication.
+You can configure a RADIUS provider for applications that require RADIUS, such as VPN gateways and network access devices. Refer to our documentation to learn how to [create a RADIUS provider](./create-radius-provider.mdx), deploy an outpost, and test authentication.
 
 :::info
 This provider requires the deployment of a [RADIUS outpost](../../outposts/index.mdx).
@@ -32,15 +32,47 @@ Authenticator validation supports Duo, TOTP, and static authenticators. SMS, ema
 
 ### Code-based MFA support
 
-For password and code-based MFA, enable **Code-based MFA Support** and submit the password followed by a semicolon and the code, such as `example-password;123456`. The setting controls how the outpost splits the password; the authentication flow determines whether MFA is required. See [MFA and semicolons](./configure.mdx#mfa-and-semicolons) for parsing rules and configuration details.
+To authenticate with a password and an MFA code, users submit the password followed by a semicolon and the code. The provider's **Code-based MFA Support** setting, which is enabled by default, controls how the outpost interprets the submitted PAP password. It does not add an MFA stage or require users to have an authenticator. Use an authenticator validation stage in the selected flow to enforce MFA.
 
-:::info Authenticator support
-The authenticator validation stage supports Duo, TOTP, and static authenticators in RADIUS flows. WebAuthn and SMS-based authenticators are not supported by the RADIUS outpost's flow executor.
+When the setting is enabled:
+
+- Submit `<password>;<code>` for TOTP or a static recovery code. For example, `example-password;123456` supplies `example-password` to the password stage and `123456` to the authenticator validation stage.
+- The outpost splits at the **last** semicolon, keeping earlier semicolons in the password. For example, `example;password;123456` supplies `example;password` as the password.
+- A value with no semicolon, or one that ends in a semicolon, is passed unchanged as the password and supplies no separate code. A trailing semicolon is not stripped.
+- Splitting does not depend on whether the user has an enrolled device, and the suffix is not checked for numeric content before splitting. A password such as `example;password` is therefore split even for a user without MFA and can fail password validation.
+
+When the setting is disabled, the entire value, including semicolons, is passed unchanged to the password stage. The same value is also available to the authenticator validation stage, which allows a deliberately configured code-only flow. Disabling this setting does not skip an authenticator validation stage.
+
+Duo uses a push challenge rather than an appended code. For password-and-Duo flows, you can disable code-based support to preserve literal semicolons in passwords. Allow enough time in the RADIUS client's timeout for the user to approve the push.
+
+## Client networks and provider selection
+
+The provider's **Client Networks** setting accepts comma-separated IPv4 or IPv6 CIDRs, such as `192.0.2.0/24, 2001:db8:1234::/64`. Use `/32` for one IPv4 address and `/128` for one IPv6 address. The default, `0.0.0.0/0, ::/0`, allows clients from every IPv4 and IPv6 network to reach authentication; it does not grant application access.
+
+The outpost matches the source IP of the incoming UDP packet. This is normally the VPN gateway, access point, or other RADIUS client, not the end user's workstation. The `NAS-IP-Address` and `Calling-Station-Id` attributes do not select the provider. If a NAT gateway, RADIUS proxy, container network, or Kubernetes service rewrites the source address, configure the address that the outpost actually sees. Clients sharing a translated source address cannot be distinguished by this setting.
+
+The Admin interface describes longest-prefix selection across the providers assigned to the outpost: a more specific network, such as `192.0.2.128/25`, should take precedence over `192.0.2.0/24`. The selected network supplies the shared secret used to process the packet, and the outpost then locates the provider by that secret. This is why providers on the same outpost need distinct secrets.
+
+:::warning Overlapping networks
+The current outpost implementation does not reliably apply the advertised longest-prefix rule. It compares address widths instead of prefix lengths, so overlapping networks of the same address family can select either provider. Use non-overlapping client networks and distinct shared secrets. Do not depend on provider order, identical CIDRs, or a catch-all provider as a fallback for a more specific provider.
 :::
+
+When no configured network matches, the outpost logs `No matching prefixes found` and drops the packet without a RADIUS response. The client normally reports a timeout, not `Access-Reject`. Check every provider on the outpost for a remaining catch-all network when testing this behavior.
+
+### Example with two networks
+
+Suppose one outpost serves office VPN gateways and lab network devices. Configure two application/provider pairs:
+
+- `Office RADIUS`, with provider `Office RADIUS provider`, **Client Networks** set to `192.0.2.0/24`, and a dedicated office shared secret.
+- `Lab RADIUS`, with provider `Lab RADIUS provider`, **Client Networks** set to `198.51.100.0/24`, and a different lab shared secret.
+
+Assign both applications to the same RADIUS outpost. They can use the same authentication flow or separate flows and application access policies.
+
+A request arriving from `192.0.2.10` uses the office provider and secret. A request from `198.51.100.20` uses the lab provider and secret. A request from `203.0.113.10` is dropped if no other provider on the outpost allows it. These are the client addresses as seen by the outpost, not the address of the outpost itself. Replace the example networks with your actual client networks.
 
 ## Protocol support
 
-The RADIUS provider supports PAP (Password Authentication Protocol) for password-based authentication. authentik Enterprise adds support for [EAP-TLS](#eap) for certificate-based authentication.
+The RADIUS provider supports PAP (Password Authentication Protocol) for password-based authentication. authentik Enterprise adds support for [EAP-TLS](#eap) for certificate-based authentication. CHAP, MS-CHAP, and MS-CHAPv2 password authentication are not supported.
 
 The matrix below shows which password hashes are compatible with each RADIUS authentication protocol. Hash compatibility alone does not mean that the RADIUS provider supports a protocol.
 
@@ -55,11 +87,11 @@ The matrix below shows which password hashes are compatible with each RADIUS aut
 EAP-TLS uses certificates to authenticate the server and client. Before configuring the provider, obtain a server certificate and private key, a certificate authority (CA) certificate for validating clients, and client certificates and private keys for the end-user devices. Certificate issuance and deployment are outside the scope of this document.
 
 1. Create an authentication flow with a [mutual TLS stage](../../flows-stages/stages/mtls/index.mdx) as its first stage.
-    - Set **Mode** to **Required**.
+    - Set **Mode** to **Certificate required**.
     - Under **Certificate authorities**, select the CA certificates that should be trusted to issue client certificates.
     - Configure **Certificate attribute** and **User attribute** so that the certificate identifies an existing authentik user.
 2. Add a user login stage after the mutual TLS stage to complete authentication.
-3. In the RADIUS provider, set **Authentication Flow** to this flow and select the server certificate under **Protocol settings** > **Certificate**. The certificate's private key must be available to the outpost.
+3. In the RADIUS provider, set **Authentication Flow** to this flow and select the server certificate under **Protocol settings** > **Certificate**. The certificate's private key must be available to the outpost. Only certificates with a [key algorithm supported for RADIUS](../../../sys-mgmt/certificates.mdx#supported-key-algorithms) can be selected. An ML-DSA certificate requires clients that support EAP-TLS with TLS 1.3.
 4. Configure the end-user devices to use their client certificates and validate the RADIUS server certificate, including the expected server name and trusted issuing CA.
 
 :::warning Limit trust for client certificates
@@ -88,7 +120,14 @@ Mappings run in name order and share the same `packet`. Each mapping can add att
 - Return a dictionary of attribute names and values. authentik adds the returned entries to `packet` after the mapping finishes.
 - Assign values to `packet` directly. A mapping that modifies `packet` in place does not need to return a value.
 
-If a mapping fails, authentik logs a configuration-error event and continues with the next mapping.
+Returning a dictionary, the `vendor_attribute()` helper, and the return value of `define_attribute()` require :ak-version[2026.11]. On earlier versions, assign values to `packet` directly, using the attribute's lookup name.
+
+How authentik handles a failure depends on where it occurs:
+
+- If the mapping's expression raises an error, including when it assigns an undefined attribute or an invalid value to `packet`, authentik logs a configuration-error event and continues with the next mapping.
+- If a returned dictionary contains an undefined attribute name or a value that does not match the attribute's type, the access check fails and the request is rejected. No configuration-error event is created.
+
+See [Troubleshoot a failed mapping](#troubleshoot-a-failed-mapping).
 
 ### Standard attributes
 
@@ -155,13 +194,13 @@ attribute = define_attribute(
 packet[attribute] = "shell:priv-lvl=15"
 ```
 
-You can register multiple attributes in one mapping. Each definition and value must be valid. If a mapping fails, authentik continues to evaluate later mappings, as described in [Troubleshoot a failed mapping](#troubleshoot-a-failed-mapping).
+You can register multiple attributes in one mapping. Each definition and value must be valid. See [Troubleshoot a failed mapping](#troubleshoot-a-failed-mapping) for how authentik handles a mapping that fails.
 
 Do not assign a vendor name to a standard RFC attribute. A nonempty `vendor_name` produces a vendor-specific attribute, even if `vendor_code` is `0`.
 
 ### Attribute value types
 
-Common dictionary types accept the following values. authentik uses the RADIUS library [pyrad](https://github.com/wichert/pyrad/blob/2.5.4/pyrad/tools.py) to encode them.
+Common dictionary types accept the following values. authentik uses the RADIUS library [pyrad](https://github.com/pyradius/pyrad/blob/2.6.0/pyrad/tools.py) to encode them.
 
 | Dictionary type | Example Python value | Notes                                                                                            |
 | --------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
@@ -170,19 +209,30 @@ Common dictionary types accept the following values. authentik uses the RADIUS l
 | `ipaddr`        | `"192.0.2.10"`       | Use an IPv4 address string for an IPv4 attribute.                                                |
 | `octets`        | `b"session-id"`      | Use bytes for an opaque value; see the encoding caveat below.                                    |
 
-For `octets`, pyrad treats strings containing only decimal digits as integers to encode, rather than literal text. For example, `"65"` becomes `b"A"`, while `b"65"` preserves the two ASCII digits. Values beginning with `0x`, including bytes beginning with `b"0x"`, are interpreted as hexadecimal. Inspect the decoded response when the exact byte representation matters.
+For `octets`, pyrad treats strings containing only decimal digits as integers to encode, rather than literal text. For example, `"65"` becomes `b"A"`, while `b"65"` preserves the two ASCII digits. Strings beginning with `0x` are interpreted as hexadecimal and must contain valid hexadecimal digits. Bytes beginning with `b"0x"` are interpreted as hexadecimal only when the remainder is valid hexadecimal; otherwise, they are used unchanged. Inspect the decoded response when the exact byte representation matters.
 
 ### Dynamic VLAN assignment
 
 The bundled dictionaries do not define `Tunnel-Type`, `Tunnel-Medium-Type`, or `Tunnel-Private-Group-Id`, so you cannot assign these attributes by name as in the standard-attribute example above. Their absence from the dictionaries does not tell you whether the underlying encoder can represent them.
 
-Dynamic VLAN configuration also requires the correct attribute types and tunnel-tag encoding. Do not substitute similarly named vendor-specific attributes for standard tunnel attributes unless the client explicitly expects them. See [#16879](https://github.com/goauthentik/authentik/issues/16879) and [#25324](https://github.com/goauthentik/authentik/issues/25324) for related discussion.
+Dynamic VLAN configuration also requires the correct attribute types and tunnel-tag encoding. Do not substitute similarly named vendor-specific attributes for standard tunnel attributes unless the client explicitly expects them. See [#16879](https://github.com/goauthentik/authentik/issues/16879) for related discussion.
 
 ### Troubleshoot a failed mapping
 
-:::warning Mapping errors do not deny access
-A mapping evaluation error creates a configuration-error event, but authentik continues to process the remaining mappings. The error does not discard attributes added by earlier successful mappings or change a successful authorization result. Do not rely on a mapping failure to deny access; use application bindings or authentication policies for access control.
+:::warning Do not use mapping errors to deny access
+An error raised while a mapping's expression runs creates a configuration-error event, but authentik continues to process the remaining mappings. The error does not discard attributes added by earlier successful mappings or change a successful authorization result.
+
+An undefined attribute name or an invalid value in a returned dictionary instead causes the access check to fail, and the request is rejected without a configuration-error event.
+
+Do not rely on either behavior to deny access; use application bindings or authentication policies for access control.
 :::
+
+If requests are rejected after you assign a mapping that returns a dictionary:
+
+1. Check each attribute name in the returned dictionary against the bundled dictionary or the name returned by `vendor_attribute()`.
+2. Confirm that each value matches the attribute's dictionary type.
+3. Check the authentik server logs for an error during the access check, and the outpost logs for a failed access check.
+4. Remove the mapping from the provider to confirm that authentication succeeds without it.
 
 If the expected attributes are missing:
 
