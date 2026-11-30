@@ -3,6 +3,7 @@ import "#components/ak-text-input";
 import "#elements/ak-dual-select/ak-dual-select-provider";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/Radio";
+import "#elements/LicenseNotice";
 import { aki } from "#common/api/client";
 
 import { DataProvision, DualSelectPair } from "#elements/ak-dual-select/types";
@@ -98,6 +99,21 @@ export class AuthenticatorWebAuthnStageForm extends BaseStageForm<AuthenticatorW
             </ak-form-element-horizontal>
             <ak-form-group open label="${msg("Stage-specific settings")}">
                 <div class="pf-c-form">
+                    <ak-form-element-horizontal
+                        label=${msg("Delegated enrollment timeout", { id: "webauthn.delegated-enrollment.timeout.label" })}
+                        required
+                        name="delegatedEnrollmentTimeout"
+                    >
+                        <input
+                            type="text"
+                            class="pf-c-form-control"
+                            value=${this.instance?.delegatedEnrollmentTimeout ?? "minutes=5"}
+                        />
+                        <p class="pf-c-form__helper-text">
+                            ${msg("How long a delegated enrollment may remain pending. For example, minutes=5. Changes apply to new attempts.", { id: "webauthn.delegated-enrollment.timeout.description" })}
+                        </p>
+                        <ak-license-notice></ak-license-notice>
+                    </ak-form-element-horizontal>
                     ${additionalAcceptedOriginsField(
                         "additionalAcceptedOrigins",
                         this.instance?.additionalAcceptedOrigins,

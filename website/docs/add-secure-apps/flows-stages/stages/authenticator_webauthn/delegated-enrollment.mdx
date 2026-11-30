@@ -1,0 +1,144 @@
+---
+title: Delegated WebAuthn enrollment
+description: Authorize an integration to enroll a WebAuthn credential for an existing user.
+authentik_enterprise: true
+---
+
+Delegated enrollment lets an authorized integration create a WebAuthn credential for another user. authentik issues credential-creation options, verifies the registration response, and stores a normal WebAuthn device for the user. The integration does not upload a private key or impersonate the user.
+
+## Prerequisites
+
+- An authentik Enterprise license. Without a valid license, attempts can't be started or completed; existing attempts can still be viewed and cancelled.
+- An existing, active target user.
+- A [WebAuthn authenticator setup stage](./index.mdx) with the required credential settings.
+- An enrollment client that can create a credential for the configured relying-party domain and return a WebAuthn registration response.
+- A [service account](../../../../users-sources/user/account-types/service-accounts.mdx) with an API token and the permissions described below.
+- An authentication flow that accepts WebAuthn credentials through the [Authenticator Validation stage](../authenticator_validate/index.mdx).
+
+## Configure the login domain and enrollment lifetime
+
+Configure the enrollment client to call authentik through the domain where the user
+will sign in. authentik derives the relying-party ID and primary origin from the
+request using the same helpers as interactive enrollment. Pending completion and
+begin retries must use that same domain and origin. Configure trusted proxies using
+authentik’s normal deployment settings; an internal service hostname is not a
+substitute for the login domain.
+
+In the selected WebAuthn setup stage, set **Delegated enrollment timeout**. The
+default is `minutes=5`. Use a positive duration in authentik’s timedelta format,
+such as `hours=1`; fractional seconds are supported. Changes apply to new attempts
+and do not extend an issued deadline. Choose a duration appropriate for the
+provisioning workflow, separate from shipping time or a browser prompt timeout.
+
+## Grant permissions to the service account
+
+Create a dedicated [role](../../../../users-sources/roles/manage_roles.mdx), assign it to the service account, and grant these global permissions using [permission management](../../../../users-sources/access-control/manage_permissions.mdx):
+
+| Permission in `authentik_stages_webauthn_enrollment` | Used for                      |
+| ---------------------------------------------------- | ----------------------------- |
+| `view_webauthnenrollment`                            | All enrollment operations     |
+| `add_webauthnenrollment`                             | Begin an attempt              |
+| `change_webauthnenrollment`                          | Complete or cancel an attempt |
+
+Grant `authentik_core.enroll_user_webauthn` for each user the service account may enroll. This permission is checked at both begin and completion, including successful retries. A global grant authorizes enrollment for otherwise accessible users, but only a superuser may enroll an authenticator for another superuser. This restriction is checked again at completion and on completed-response retries, including when the target becomes a superuser after the request begins. Viewing a user or having permission to create devices does not grant this authority.
+
+Grant `authentik_core.view_user` for the intended target users and `authentik_stages_authenticator_webauthn.view_authenticatorwebauthnstage` for the selected stage. Prefer object permissions when the account should not access every user or stage. Do not grant superuser access for this integration.
+
+[Create an API token](../../../../users-sources/user/account-types/service-accounts.mdx#create-an-api-token) belonging to that service account, rather than using its generated app password. Send the token in the `Authorization: Bearer <api_token>` header and keep it out of client-side browser code and logs. Replacing a token for the same account preserves completion ownership. Deleting the initiating account preserves its enrollment records and enrolled credentials. Another account with the required administrative permissions can inspect or cancel retained requests, but only a superuser can complete a request whose initiating account has been deleted. Completion still requires a valid deadline and current enrollment authority.
+
+[Custom permission checks](../../../../users-sources/access-control/custom_permissions.mdx), when enabled, also govern API access and target visibility. List, retrieve, and cancel use the native permission-filtered queryset. Global enrollment view/change grants can therefore allow administrators and service accounts to inspect or cancel attempts created by another account. Completion remains restricted to the initiating account or a superuser; object grants and custom list widening do not transfer completion ownership.
+
+Custom field-hiding rules apply to standard list and retrieve responses, including effective expiry status. authentik does not expose the `hidden_fields` hook for custom actions such as `begin`; use operation permissions to control access to creation options. Superusers retain authentik's exemption from custom permission checks.
+
+:::warning Enrollment authority
+An account that can enroll credentials for a user can provision a means of authenticating as that user. Protect the integration's token and its approval process accordingly. Policies attached to an interactive flow do not run merely because the API uses a stage from that flow.
+:::
+
+An issuer that loses enrollment authority can still inspect or cancel its own pending attempts if it retains the enrollment view/change permissions. Cancellation does not issue a credential.
+
+## Choose credential settings
+
+The selected stage supplies user verification, resident-key requirements, authenticator attachment, hints, and device-type restrictions. For discoverable credentials, choose the appropriate resident-key requirement. See the [stage settings](./index.mdx#configuration-options).
+
+Begin captures the creation options for that attempt. Completion checks the stage’s current device-type restrictions and requires user verification if either the issued options or the current stage requires it. Only algorithms offered at begin and still supported at completion are accepted. Caller authority, target-user access and stage availability are checked again. Interactive registration and delegated enrollment share option generation, verification and device naming.
+
+The stage’s current **Additional accepted origins** apply to both interactive and delegated registration. Add the enrollment client’s actual ceremony origin when it differs from the primary origin. Removing an origin prevents pending proofs from that origin from completing; adding one explicitly trusts it. Configure authentication origins separately on the Authenticator Validation stage when needed.
+
+This API does not run the stage's interactive flow, its maximum-registration-attempt counter, or its configuration flow. It requests direct attestation and verifies the response using authentik's WebAuthn verifier. Device-type restrictions are not a substitute for an independently established attestation trust policy.
+
+## Begin an attempt
+
+Send `POST /api/v3/authenticators/admin/webauthn-enrollments/begin/` with a JSON body:
+
+```json
+{
+    "user": 42,
+    "stage": "<stage_uuid>",
+    "idempotency_key": "<unique_request_key>"
+}
+```
+
+Replace `42` with the target user's numeric ID. The stage uses its UUID, not its name. Generate a nonempty request key for this attempt and retain it unchanged when retrying the same request.
+
+A successful response returns HTTP 201 with the attempt `pk`, `expires`, `origin`, `rp_id`, and `registration` creation options. Save the attempt ID and deadline. Repeating the same pending request with the same account and key returns the original options. Reusing the key with different parameters fails.
+
+Pass the returned creation options to your enrollment client. Browser WebAuthn clients must decode base64url binary fields before calling `navigator.credentials.create()`, or use a supported WebAuthn JSON conversion helper. This endpoint is not itself a browser enrollment page. The client must create the credential in the configured origin context; cross-origin iframe ceremonies are not supported.
+
+## Complete the attempt
+
+Send `POST /api/v3/authenticators/admin/webauthn-enrollments/<enrollment_id>/complete/` using the same initiating account:
+
+```json
+{
+    "response": {
+        "id": "<credential_id_base64url>",
+        "rawId": "<credential_id_base64url>",
+        "type": "public-key",
+        "response": {
+            "clientDataJSON": "<client_data_base64url>",
+            "attestationObject": "<attestation_object_base64url>"
+        },
+        "clientExtensionResults": {}
+    }
+}
+```
+
+Supply the actual credential response from the enrollment client. Do not construct substitute challenge, origin, signature, or attestation values.
+
+Successful completion returns HTTP 200 with `status` equal to `completed` and `device` identifying the user's WebAuthn device. If the response is lost, retry the identical completion payload. An authorized retry returns the existing result, including after the original deadline while the record is retained; it does not create another credential. A different completion payload or a revoked resulting device does not replay success.
+
+## Verify the result
+
+### Test authentication
+
+1. Read `GET /api/v3/authenticators/admin/webauthn-enrollments/<enrollment_id>/` and confirm the completed state and device ID.
+2. Start a fresh user login session for the configured domain and authenticate with the newly enrolled credential. Completion alone does not prove that the user's login flow accepts it.
+3. Confirm that an account without the required permissions cannot enroll for the target user, and that a different non-superuser account cannot complete the attempt.
+
+## Handle failures and cancellation
+
+Read attempt status before deciding whether to retry a failed transport request. Several attempts for one user can be pending and can complete in different orders; correlate each response with its own attempt ID.
+
+| Outcome                                        | Recovery                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `idempotency_conflict`                         | Restore the original begin parameters, or use a new request key for a genuinely new attempt.                 |
+| `credential_invalid`                           | Correct the credential response and retry before expiry; the invalid response does not consume the attempt.  |
+| `enrollment_expired` or `enrollment_cancelled` | Start a new attempt and create a response for its new challenge.                                             |
+| `enrollment_policy_unavailable`                | Restore an appropriate stage configuration or begin a new attempt; a missing stage is not silently replaced. |
+| `credential_exists`                            | Reconcile the existing device instead of importing the same credential again.                                |
+| `credential_revoked`                           | Do not replay the old credential to restore it. Use the approved recovery process.                           |
+| HTTP 403 or 404                                | Check current permissions, target visibility, initiating account, and attempt ID before retrying.            |
+
+Cancel a pending attempt with `POST /api/v3/authenticators/admin/webauthn-enrollments/<enrollment_id>/cancel/`. Cancellation does not revoke a completed device. Use existing device management to revoke it.
+
+Deleting the stage prevents pending completion but retains the attempt and any completed device. Deleting a device retains the attempt without a device reference. Deleting the target user deletes their related attempts and credentials. Deleting the initiating account preserves the attempts and credentials, without transferring ownership to another service account.
+
+## Record retention
+
+Enrollment records remain available for 30 days after the enrollment deadline, whether the attempt is pending, completed, or cancelled. During that period, authorized callers can look up an attempt's status and retry a completed response. The API's `expires` field is the deadline for completing enrollment, not the record cleanup date.
+
+After retention ends, list and detail requests no longer expose the record, and completion retries return HTTP 404. authentik's scheduled expired-model cleanup removes the record without deleting the enrolled credential. Cleanup is asynchronous. Until it runs, beginning with the same account and request key returns `enrollment_expired`; after removal, that key can identify a new attempt. Always use a new request key for a new enrollment.
+
+These records support status checks and retries. They are not a permanent audit archive. Enrollment audit events follow authentik's existing event retention policy.
+
+Enrollment emits the native event actions `webauthn_enrollment_started`, `webauthn_enrollment_completed`, `webauthn_enrollment_cancelled`, and `webauthn_enrollment_expired`. Expiry is recorded when an operation observes and persists it; this is not a scheduled expiry notification.
