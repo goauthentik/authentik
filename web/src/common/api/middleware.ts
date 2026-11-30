@@ -75,8 +75,15 @@ export class EventMiddleware implements Middleware {
 export class LocaleMiddleware implements Middleware {
     #locale: string;
 
+    /**
+     * The page's `?locale=` override, forwarded so the server doesn't answer
+     * in the user's saved locale instead.
+     */
+    #override: string | null;
+
     constructor(languageTag: Intl.UnicodeBCP47LocaleIdentifier) {
         this.#locale = formatAcceptLanguageHeader(languageTag);
+        this.#override = new URLSearchParams(self.location?.search).get("locale");
     }
 
     pre(context: RequestContext): Promise<FetchParams | void> {
@@ -84,6 +91,12 @@ export class LocaleMiddleware implements Middleware {
             ...context.init.headers,
             [AcceptLanguage]: this.#locale,
         };
+
+        if (this.#override) {
+            const url = new URL(context.url, self.location.origin);
+            url.searchParams.set("locale", this.#override);
+            context.url = url.toString();
+        }
 
         return Promise.resolve(context);
     }
