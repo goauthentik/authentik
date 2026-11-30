@@ -28,7 +28,7 @@ Single sign-on is only available for paid Wasabi accounts. The **SSO** settings 
 
 ## authentik configuration
 
-To support the integration of Wasabi with authentik, you need to create a SAML [property mapping](/docs/add-secure-apps/providers/property-mappings/), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) for the Wasabi SSO roles that users should receive.
+To support the integration of Wasabi with authentik, you need to create a SAML [property mapping](/docs/add-secure-apps/providers/property-mappings/), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and [application entitlements](/docs/add-secure-apps/applications/entitlements/) for the Wasabi SSO roles that users should receive.
 
 ### Create a role property mapping
 
@@ -78,7 +78,7 @@ Wasabi reads the user's roles from a SAML attribute named `groups` and matches e
 
 ### Create application entitlements
 
-Use [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) to represent the Wasabi SSO roles that this application should send.
+Use [application entitlements](/docs/add-secure-apps/applications/entitlements/) to represent the Wasabi SSO roles that this application should send.
 
 1. In the Admin interface, navigate to **Applications** > **Applications** and open the Wasabi application.
 2. Click the **Application entitlements** tab.

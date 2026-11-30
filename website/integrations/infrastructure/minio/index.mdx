@@ -33,7 +33,7 @@ This documentation lists only the settings that you need to change from their de
 
 <RedirectURI20265Note />
 
-To support the integration of MinIO with authentik, you need to create a [scope mapping](/docs/add-secure-apps/providers/oauth2/#scope-mappings), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) in authentik.
+To support the integration of MinIO with authentik, you need to create a [scope mapping](/docs/add-secure-apps/providers/oauth2/#scope-mappings), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and [application entitlements](/docs/add-secure-apps/applications/entitlements/) in authentik.
 
 ### Create a scope mapping
 
@@ -75,7 +75,7 @@ MinIO uses the `policy` claim to assign MinIO policies to OIDC users. Create a s
 
 ### Create application entitlements
 
-Use [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) to represent the MinIO policies that this application should assign.
+Use [application entitlements](/docs/add-secure-apps/applications/entitlements/) to represent the MinIO policies that this application should assign.
 
 1. Open the MinIO application that you just created in the authentik Admin interface.
 2. Click the **Application entitlements** tab.

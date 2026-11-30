@@ -29,7 +29,7 @@ Elastic Cloud SAML SSO requires an Enterprise subscription and at least one clai
 
 ## authentik configuration
 
-To support the integration of Elastic Cloud with authentik, create SAML [property mappings](/docs/add-secure-apps/providers/property-mappings/), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) for the role-mapping values that Elastic Cloud should receive.
+To support the integration of Elastic Cloud with authentik, create SAML [property mappings](/docs/add-secure-apps/providers/property-mappings/), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and [application entitlements](/docs/add-secure-apps/applications/entitlements/) for the role-mapping values that Elastic Cloud should receive.
 
 ### Create property mappings
 
@@ -93,7 +93,7 @@ You first need to create property mappings to provide the specific SAML attribut
 
 ### Create application entitlements for Elastic role mappings
 
-Use [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) to define the values that authentik sends in the `groups` SAML attribute for this Elastic Cloud application.
+Use [application entitlements](/docs/add-secure-apps/applications/entitlements/) to define the values that authentik sends in the `groups` SAML attribute for this Elastic Cloud application.
 
 1. Open the Elastic Cloud application that you just created in the authentik Admin interface.
 2. Click the **Application entitlements** tab.

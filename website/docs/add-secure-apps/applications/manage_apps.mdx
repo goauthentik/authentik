@@ -1,143 +1,190 @@
 ---
-title: Manage applications
+title: Create and manage applications
+sidebar_label: Manage applications
+sidebar_position: 2
+description: Create an application with its provider, configure how it appears on the Application Dashboard, and attach backchannel providers.
+tags:
+    - applications
 ---
 
-Managing the applications that your team uses involves several tasks, from initially adding the application and provider, to controlling access and visibility of the application, to providing access URLs.
+This page covers creating, configuring, and deleting [applications](./index.mdx). To control who can use an application, see [Control access](#use-bindings-to-control-access). To pass roles to the application, see [Application entitlements](./entitlements.mdx).
 
-### Create an application and provider pair
+## Create an application and provider pair
 
-To add an application to authentik and have it display on users' **Application Dashboard** page, follow these steps:
+The application wizard creates an application, its main provider, and its bindings in one step. If any part is invalid, authentik creates nothing, and the wizard shows which step to fix.
 
-1. Log in to authentik as an administrator and open the authentik Admin interface.
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Applications** > **Applications** and click **New Application**.
+3. On the **Application** step, enter the **Application Name**. authentik fills in the **Slug** from the name until you edit the slug yourself. Optionally set the **Group**, the **Policy engine mode**, and the fields under **UI Settings**. See [Application settings](#application-settings). Click **Next**.
+4. On the **Choose a Provider** step, select the provider type and click **Next**.
+5. On the **Configure Provider** step, configure the provider. Its name defaults to `Provider for <application_name>`. The settings depend on the provider type; see the documentation for [each provider](../providers/index.mdx). Click **Next**.
+6. Optionally, on the **Configure Bindings** step, click **Bind policy/group/user** to limit who can access the application. Select **Policy**, **Group**, or **User**, choose an existing policy, group, or user, configure the binding, and click **Save Binding**. The wizard cannot create a new policy. For what each binding setting does, see [Bind a policy, group, or user](../bindings/work-with-bindings.mdx#bind-a-policy-group-or-user). Click **Next**.
+7. On the **Review and Submit Application** step, check the summary and click **Create Application**.
 
-2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
+If the provider runs in an [outpost](../outposts/index.mdx), as Proxy, LDAP, RADIUS, and RAC providers do, the final screen reminds you to assign the provider to an outpost and links to **Go to Outposts**. Users cannot reach the application until an outpost serves the provider.
 
-:::info
-By default, if you click **New Application**, you are prompted to create the new application and a new provider. However, you can use the drop-down menu beside **New Application** to explicitly select either:
-
-    - **with New Provider...** to create the application and configure a new provider at the same time.
-    - **with Existing Provider...** if you have already created a provider separately, and now you want to create the application and connect it to the provider.
-
+:::warning
+If you skip the **Configure Bindings** step, every user can access the new application, unless you have turned off **Allow application access with no policies**. See [Applications with no bindings](../bindings/index.mdx#applications-with-no-bindings).
 :::
 
-3. In the **New application** box, define the application details, the provider type and configuration settings, and bindings for the application.
-    - **Application**: provide a name, an optional group for the type of application, the policy engine mode, and optional UI settings.
+### Create an application for an existing provider
 
-    - **Choose a Provider**: select the provider types for this application.
+If you created the provider first, attach it to a new application in one of these ways:
 
-    - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and any additional required configurations.
+- Navigate to **Applications** > **Applications**, open the menu next to **New Application**, and select **with Existing Provider...**. Fill in the form, select the provider in the **Provider** field, and click **Create Application**.
+- Open the provider under **Applications** > **Providers**. If no application uses it yet, **Assigned to application** shows a **New Application** button, which opens the same form with the provider filled in.
 
-    - **Configure Bindings**: optionally create a [binding](../bindings/index.mdx) between the application and a policy, group, or user. Application bindings control whether users can view and access the application from their **Application Dashboard** page. If you do not define any bindings, all users have access to the application. For more information, see [policy-driven authorization](#policy-driven-authorization), [application entitlements](#application-entitlements), and [hiding an application](#hide-applications).
+Do not use these for SCIM, Google Workspace, or Microsoft Entra ID providers, which belong in an application's **Backchannel Providers** field. See [Backchannel providers](#backchannel-providers).
 
-4. On the **Review and Submit Application** panel, review the configuration for the new application and its provider, and then click **Create Application**.
+The **Provider** field lists every provider. If you select one that is already the main provider of another application, authentik rejects the form with `Application with this provider already exists.` This form does not create bindings. Add them afterward on the application's **Policy / Group / User Bindings** tab.
 
-## Use bindings to control access
+## Application settings
 
-By default, all users can access applications when no bindings are defined on the application.
+To change an application's settings, open the application under **Applications** > **Applications** and click **Edit**. The edit form has the fields of the wizard's **Application** step, plus **Provider** and **Backchannel Providers**.
 
-You can bind policies, groups, and users to grant access to an application. When nothing is bound, everyone has access. Use a policy when access depends on runtime context, such as time of day, geographic region, request data, or user attributes.
+- **Application Name**: the name that users see on the **Application Dashboard** and on the login page when they log in to the application.
+- **Slug**: the application's identifier in URLs. See [Slug](#slug).
+- **Group**: a free-text label. The **Application Dashboard** shows applications with the same group together. See [Group](#group).
+- **Provider**: the main provider. See [Applications and providers](./index.mdx#applications-and-providers).
+- **Backchannel Providers**: see [Backchannel providers](#backchannel-providers).
+- **Policy engine mode**: how the application combines the results of its bindings. **ANY**, the default, lets a user in when any binding passes. **ALL** requires every binding to pass. See [Policy engine mode](../bindings/evaluation.mdx#policy-engine-mode).
 
-When multiple policies, groups, or users are attached, use **Policy engine mode** to configure how authentik evaluates the binding results:
+The fields under **UI settings** control only how the application appears to users. They do not change who can access it.
 
-- `All`: the user must pass every binding.
-- `Any`: the user must pass at least one binding.
+- **Launch URL**: where authentik sends users who open the application. See [Launch URLs](#launch-urls).
+- **Open in new tab**: open the launch URL in a new browser tab when users click the application on the **Application Dashboard**.
+- **Hide from Application Dashboard**: see [Hide an application](#hide-applications).
+- **Icon**: an uploaded file, a URL, or a Font Awesome icon written as `fa://fa-icon-name`. Use `%(theme)s` in the file name or URL to show a different icon in light and dark mode. See [Files](../../customize/files.mdx). Without an icon, the dashboard shows the first letter of the application's name.
+- **Publisher** and **Description**: shown in the menu of the application's card on the **Application Dashboard**, and next to the name in the list view. The card shows the first 50 words of the description. Users can also search for applications by these fields.
 
-The most common ways to control access to an application by using bindings are:
+### Slug
 
-1. [Create a policy binding](../bindings/work-with-bindings.mdx#bind-a-policy-group-or-user) that determines whether a user can access an application.
-2. [Bind a user or group to the application](#bind-a-user-or-group-to-an-application).
+The slug identifies the application in URLs. It must be unique, and it can contain only letters, numbers, underscores, and hyphens. authentik rejects the slugs `authorize`, `token`, `device`, `userinfo`, `introspect`, and `revoke`, because they clash with OAuth2/OIDC endpoints.
 
-### Policy-driven authorization
+Most providers build their URLs from the slug, for example:
 
-To use a [policy](../../customize/policies/index.mdx) to control which users or groups can access an application, click an application in the applications list, open the **Policy / Group / User Bindings** tab, and click **Create or bind...**. You can then create a new policy and bind it to the application, or select **Bind an existing policy** under **Bind Existing...**.
+| Provider           | Example URL                                                                                                                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OAuth2/OIDC        | `https://authentik.company/application/o/<slug>/`, the issuer and the base of the discovery, JWKS, and end-session URLs. With [global issuer mode](../providers/oauth2/index.mdx#global-issuer-mode), the issuer does not contain the slug. |
+| SAML               | `https://authentik.company/application/saml/<slug>/` and its `metadata/`                                                                                                                                                                    |
+| WS-Federation      | `https://authentik.company/application/wsfed/<slug>/`                                                                                                                                                                                       |
+| SSF                | `https://authentik.company/application/ssf/<slug>/stream/`                                                                                                                                                                                  |
+| Any, as a launcher | `https://authentik.company/application/launch/<slug>/`                                                                                                                                                                                      |
 
-### Bind a user or group to an application
+LDAP and RADIUS outposts also use the slug to check whether a user can access the application.
 
-You can bind a user or group to an application either when you create a new application and provider or later, after the application is created.
-
-#### When creating an application and provider
-
-Follow the instructions for [creating a new application and provider](#create-an-application-and-provider-pair). On the **Configure Bindings** step, click **Bind existing policy/group/user**. Select **Group** or **User**, choose the group or user to bind to the application, configure any additional binding settings, and then click **Save Binding**.
-
-#### Add binding to an existing application
-
-To bind a user or group to an existing application, click the application in the applications list, open the **Policy / Group / User Bindings** tab, and click **Create or bind...**. Under **Bind Existing...**, select **Bind a user** or **Bind a group**, choose the user or group to bind to the application, configure any additional binding settings, and then click **Create**.
-
-## Application entitlements
-
-<div className="badge-group">
-
-:ak-version[2024.12]
-
-</div>
-
-Application entitlements can be used through authentik to manage authorization _within an application_ (what areas of the app users or groups can access). Entitlements are scoped to a single application and can be bound to multiple users and/or groups (binding policies is not currently supported), giving them access to the entitlement. An application can either check for the name of the entitlement (via the `entitlements` scope), or via attributes stored in entitlements.
-
-An authentik admin can create an entitlement [in the Admin interface](#create-an-application-entitlement) or using the [authentik API](/api).
-
-Because entitlements exist within an application, names of entitlements must be unique within an application. This also means that entitlements are deleted when an application is deleted.
-
-### Use entitlements
-
-Entitlements to which a user has access can be retrieved using the `user.app_entitlements()` function in property mappings/policies. This function needs to be passed the specific application for which to get the entitlements. For example:
-
-```python
-entitlements = [entitlement.name for entitlement in request.user.app_entitlements(provider.application)]
-return {
-    "entitlements": entitlements,
-}
-```
-
-### Attributes
-
-Each entitlement can store attributes similar to user and group attributes. These attributes can be accessed in property mappings and passed to applications via `user.app_entitlements_attributes`. For example:
-
-```python
-attrs = request.user.app_entitlements_attributes(provider.application)
-return {
-    "my_attr": attrs.get("my_attr")
-}
-```
-
-### Create an application entitlement
-
-1. Open the Admin interface and navigate to **Applications** > **Applications**.
-2. Click the name of the application for which you want to create an entitlement.
-3. Click the **Application entitlements** tab at the top of the page, and then click **New Entitlement**. Provide a name for the entitlement, enter any optional **Attributes**, and then click **Create**.
-4. In the list, locate the entitlement to which you want to bind a user or group, and then click the caret (>) to expand the entitlement details.
-5. In the expanded area, click **Bind existing group/user**.
-6. In the binding modal, select **Group** or **User**, and then select the group or user.
-7. Optionally, configure additional settings for the binding, and then click **Create** to create the binding and close the box.
-
-## Hide applications
-
-To hide an application without modifying its policy settings or removing it, you can use the **Hide from Application Dashboard** option on the application. The application will no longer appear on the **Application Dashboard** page.
-
-Keep in mind that users still have access, so they can still authorize access when the login process is started from the application.
-
-:::info Hiding applications before 2026.5
-Before authentik 2026.5, an application was hidden by setting its **Launch URL** to `blank://blank`. Existing applications using that value are automatically migrated to using the **Hide from Application Dashboard** option upon upgrading.
+:::warning
+Changing the slug changes every one of these URLs. Applications that are configured with the old issuer, metadata, or endpoint URLs stop working until you update them.
 :::
+
+### Group
+
+The **Application Dashboard** groups applications whose **Group** fields match exactly, including capitalization. It sorts the groups alphabetically and shows applications without a group first. Within a group, applications are sorted by name.
 
 ## Launch URLs
 
-To give users direct links to applications, you can now use a URL like `https://authentik.company/application/launch/<slug>/`. If the user is already logged in, they will be redirected to the application automatically. Otherwise, they'll be sent to the authentication flow and, if successful, forwarded to the application.
+The launch URL is where authentik sends users who click the application on their **Application Dashboard**. It is also where the **Launch** button on the application's page in the Admin interface leads.
+
+### When the launch URL is empty
+
+If you leave **Launch URL** empty, authentik derives one from the main provider:
+
+| Main provider                                                | Launch URL                                                                                                                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OAuth2/OIDC                                                  | The first redirect URI without its path. For example, `https://grafana.company/login/generic_oauth` becomes `https://grafana.company`. A query string or fragment stays. |
+| Proxy                                                        | The provider's **External host**.                                                                                                                                        |
+| SAML                                                         | `/application/saml/<slug>/init/`, which starts an IdP-initiated login.                                                                                                   |
+| RAC                                                          | The dashboard opens a list of the provider's endpoints to connect to.                                                                                                    |
+| LDAP, RADIUS, SCIM, and other backchannel providers, or none | None. The application does not appear on the **Application Dashboard**.                                                                                                  |
+
+### Launch URL formats
+
+A launch URL can be:
+
+- an absolute URL that starts with `https://` or `http://`, such as `https://grafana.company/`.
+- a path that starts with a single `/`, such as `/grafana/`. The browser opens it on the host that the user reached authentik on. Use this when a reverse proxy serves authentik and the application under the same host name, even if users reach that proxy under several host names.
+
+authentik also accepts `ftp://`, `ftps://`, `ssh://`, and `sftp://` URLs, and the legacy `blank://` value, but the **Application Dashboard** does not show applications with these launch URLs.
+
+### Placeholders
+
+A launch URL can contain placeholders for the user's data, written as `%(<field>)s`. For example, `https://grafana.company/user/%(username)s` becomes `https://grafana.company/user/jdoe` for the user `jdoe`. You can use any field that the [user API](https://api.goauthentik.io/reference/core-users-retrieve/) returns, such as `username`, `email`, `name`, `pk`, or `uid`. Fields that hold a list or an object, such as `groups` or `attributes`, are inserted as Python text, such as `[]`.
+
+- authentik inserts the values into absolute URLs as they are, without URL encoding. In a path such as `/grafana/%(username)s`, it encodes characters that are not allowed in URLs, such as spaces.
+- If a placeholder names a field that does not exist, authentik uses the launch URL without filling in any placeholders.
+- A path must still be a path on the same host after authentik fills in the placeholders. If a value turns it into something else, for example a username that starts with `/`, the application has no launch URL for that user.
+- An existing `%` that is not part of a placeholder, such as `%20`, stays as it is.
+
+### Link directly to an application
+
+To give users a link that logs them in and opens an application, use `https://authentik.company/application/launch/<slug>/`:
+
+- A user who is already logged in to authentik is redirected to the application's launch URL.
+- Other users are sent to the main provider's **Authentication Flow**, or to the brand's default authentication flow if the provider has none. After they log in, authentik redirects them to the launch URL, with placeholders filled in for them.
+- If the application has no launch URL, the link returns a 404 error.
+
+The link works for hidden applications. It does not check the application's bindings: the provider checks them when the user logs in to the application.
+
+## Hide an application {#hide-applications}
+
+Turn on **Hide from Application Dashboard** to remove an application from every user's **Application Dashboard** without changing who can access it. Users who pass its bindings can still log in to a hidden application when they open the application itself or follow its [launch link](#link-directly-to-an-application). Hide applications that users never open from authentik, such as an API that only other software calls.
+
+To stop users from logging in to an application, change its [bindings](#use-bindings-to-control-access) instead.
+
+:::info Hiding applications before 2026.5
+Before authentik 2026.5, an application was hidden by setting its **Launch URL** to `blank://blank`. When you upgrade, authentik turns on **Hide from Application Dashboard** for these applications and clears their launch URL.
+:::
+
+## Control access {#use-bindings-to-control-access}
+
+An application's bindings decide who can see it on their **Application Dashboard** and log in to it through its providers. Bindings on the application also apply to its backchannel providers. An application with no bindings is open to every user by default. [About bindings](../bindings/index.mdx) explains what passing means for an application, and [Work with bindings](../bindings/work-with-bindings.mdx) has the steps.
+
+To check what a user gets, open the application's page and click **Check access**. See [Check a user's access](../bindings/work-with-bindings.mdx#check-a-users-access).
+
+### Bind a policy {#policy-driven-authorization}
+
+Bind a [policy](../../customize/policies/index.mdx) when access depends on more than who the user is, for example on their attributes, their network, or the time of day. Open the application's **Policy / Group / User Bindings** tab and click **Create or bind...**. You can create a new policy there, or bind an existing one.
+
+### Bind a user or group {#bind-a-user-or-group-to-an-application}
+
+Bind a group or a user when access depends only on who the user is. Open the application's **Policy / Group / User Bindings** tab, click **Create or bind...**, and select **Bind a group** or **Bind a user** under **Bind Existing...**. You can also bind users and groups on the **Configure Bindings** step of the application wizard.
+
+## Application entitlements
+
+Application entitlements are named permissions, such as `admin` or `editor`, that a provider sends to the application, so that the application can decide what each user can do inside it. They have their own tab on the application's page. See [Application entitlements](./entitlements.mdx).
 
 ## Backchannel providers
 
-Backchannel providers can augment the functionality of applications by using additional protocols. The main provider of an application provides the SSO protocol that is used for logging into the application. Then, additional backchannel providers can be used for protocols such as [SCIM](../providers/scim/index.mdx) and [LDAP](../providers/ldap/index.mdx) to provide directory syncing.
+A backchannel provider adds a second protocol to an application, next to the main provider that logs users in. The **Backchannel Providers** field offers these provider types:
 
-Note that any access restrictions that are configured on an application apply to all of its backchannel providers.
+- [LDAP](../providers/ldap/index.mdx), to let software look up and authenticate the application's users over LDAP.
+- [SCIM](../providers/scim/index.mdx), [Google Workspace](../providers/gws/index.mdx), and [Microsoft Entra ID](../providers/entra/index.mdx), to provision users and groups into the application.
+- [Shared Signals Framework (SSF)](../providers/ssf/index.mdx), to send security events to the application.
 
-To create a backchannel provider and then add it to an existing application, follow these instructions:
+A backchannel provider uses the bindings of its application:
 
-1. Log in to authentik as an administrator and open the authentik Admin interface.
-2. Navigate to **Applications** > **Providers** and click **Create**.
+- An LDAP provider lets a user bind only if they pass the application's bindings.
+- SCIM, Google Workspace, and Microsoft Entra ID providers sync only the users who pass the application's bindings. They sync all groups, unless the provider limits them.
 
-- **Choose a Provider Type**: The protocol for a backchannel provider must be [SCIM](../providers/scim/index.mdx), [LDAP](../providers/ldap/index.mdx), [Google Workspace (GWS)](../providers/gws/index.mdx), [Microsoft Entra ID](../providers/entra/index.mdx), or [Shared Signals Framework (SSF)](../providers/ssf/index.mdx).
-- **Configure the Provider**: Enter any required configurations.
+Attach SCIM, Google Workspace, and Microsoft Entra ID providers as backchannel providers.
 
-3. Click **Finish** to save the provider.
-4. Edit the application by going to **Applications** > **Applications**, and clicking the edit icon beside the application that you want to edit.
-5. In the **Backchannel Providers** field, click the Add icon (**+**), select the backchannel provider that you just created, and click **Add**.
-6. Click **Update**.
+An application can have several backchannel providers, but each backchannel provider belongs to only one application. Adding a backchannel provider to an application removes it from the application it belonged to before.
+
+To add a backchannel provider to an application:
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Applications** > **Providers**, click **New Provider**, and create the provider.
+3. Navigate to **Applications** > **Applications** and click the edit icon next to the application.
+4. In the **Backchannel Providers** field, click **+**, select the provider, and click **Confirm**.
+5. Click **Save Changes**.
+
+## Delete an application
+
+Navigate to **Applications** > **Applications**, select the application, and click **Delete**. The confirmation lists the objects that are deleted with it.
+
+Deleting an application also deletes:
+
+- its bindings and its [entitlements](./entitlements.mdx).
+- its backchannel providers.
+
+The main provider is not deleted. It stays under **Applications** > **Providers** without an application, and you can attach it to another application. Deleting a provider does not delete its application: the application stays, without a provider.
