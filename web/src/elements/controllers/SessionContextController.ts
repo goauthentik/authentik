@@ -4,7 +4,8 @@ import { applyThemeChoice, formatColorScheme } from "#common/theme";
 import { createUIConfig, DefaultUIConfig } from "#common/ui/config";
 import { applyLocaleChange } from "#common/ui/locale/persist";
 import { autoDetectLanguage } from "#common/ui/locale/utils";
-import { me } from "#common/users";
+import { isGuest, me } from "#common/users";
+import { WebsocketClient } from "#common/ws/WebSocketClient";
 
 import {
     CommandPaletteState,
@@ -77,6 +78,17 @@ export class SessionContextController extends ReactiveContextController<APIResul
     protected doRefresh(session: APIResult<SessionUser>): void {
         this.context.setValue(session);
         this.host.session = session;
+
+        if (
+            this.host.isConnected &&
+            isAPIResultReady(session) &&
+            session.user &&
+            !isGuest(session.user)
+        ) {
+            WebsocketClient.connect();
+        } else {
+            WebsocketClient.close();
+        }
 
         if (!isAPIResultReady(session)) return;
 
@@ -207,6 +219,7 @@ export class SessionContextController extends ReactiveContextController<APIResul
     }
 
     public override hostDisconnected() {
+        WebsocketClient.close();
         this.context.clearCallbacks();
         cancelAnimationFrame(this.#refreshCommandsFrameID);
 
