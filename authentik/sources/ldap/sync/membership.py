@@ -144,6 +144,16 @@ class GroupHierarchyLDAPSynchronizer(BaseMembershipLDAPSynchronizer):
     def name() -> str:
         return "group hierarchy"
 
+    @property
+    def membership_attribute(self) -> str:
+        """Name of the attribute to read group membership from.
+
+        `group_membership_field` may contain an extensible match rule, i.e.
+        `memberOf:1.2.840.113556.1.4.1941:`, which is only valid within a search filter and
+        can't be requested as an attribute. For the hierarchy we only want direct
+        parents/children anyways, so the plain attribute is what we need."""
+        return self._source.group_membership_field.split(":", 1)[0]
+
     def get_objects(self, **kwargs) -> Generator:
         if not self._source.sync_groups:
             self._task.info("Group syncing is disabled for this Source")
@@ -153,7 +163,7 @@ class GroupHierarchyLDAPSynchronizer(BaseMembershipLDAPSynchronizer):
             return iter(())
 
         attributes = [
-            self._source.group_membership_field,
+            self.membership_attribute,
             self._source.user_membership_attribute,
             self._source.object_uniqueness_field,
             LDAP_DISTINGUISHED_NAME,
@@ -185,7 +195,7 @@ class GroupHierarchyLDAPSynchronizer(BaseMembershipLDAPSynchronizer):
 
             # Deliberately WET
             if self._source.lookup_groups_from_user:
-                parents_from_source_raw = attributes.get(self._source.group_membership_field, [])
+                parents_from_source_raw = attributes.get(self.membership_attribute, [])
                 parents_from_source = Group.objects.filter(
                     **{
                         (
@@ -197,10 +207,10 @@ class GroupHierarchyLDAPSynchronizer(BaseMembershipLDAPSynchronizer):
                     groupsourceconnection__source=self._source
                 )
 
-                count = len(parents_from_source)
+                count += len(parents_from_source)
                 group.parents.set(parents_from_source.union(parents_not_from_source))
             else:
-                children_from_source_raw = attributes.get(self._source.group_membership_field, [])
+                children_from_source_raw = attributes.get(self.membership_attribute, [])
                 children_from_source = Group.objects.filter(
                     **{
                         (
@@ -212,7 +222,7 @@ class GroupHierarchyLDAPSynchronizer(BaseMembershipLDAPSynchronizer):
                     groupsourceconnection__source=self._source
                 )
 
-                count = len(children_from_source)
+                count += len(children_from_source)
                 group.children.set(children_from_source.union(children_not_from_source))
 
         self._logger.debug("Successfully updated group hierarchy")
