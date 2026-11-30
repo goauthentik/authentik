@@ -437,7 +437,7 @@ requires-dist = [
     { name = "django-postgres-extra", specifier = "==3.0.1" },
     { name = "django-prometheus", specifier = "==2.5.0" },
     { name = "django-storages", extras = ["s3"], specifier = "==1.14.6" },
-    { name = "djangoql", specifier = "==0.19.1" },
+    { name = "djangoql", specifier = "==0.19.2" },
     { name = "djangorestframework", specifier = "==3.18.3" },
     { name = "docker", specifier = "==7.2.0" },
     { name = "drf-spectacular", specifier = "==0.29.0" },
@@ -1464,14 +1464,14 @@ wheels = [
 
 [[package]]
 name = "djangoql"
-version = "0.19.1"
+version = "0.19.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ply" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9b/95/c4747b92a55e48abcfde05cc1309fe7223998f8fe3bb2e435bb16256738f/djangoql-0.19.1.tar.gz", hash = "sha256:bce09d52857857b22744f93241f16d5c62a1b118a7834e1c8afa14bebb964eee", size = 233831, upload-time = "2026-01-27T03:47:38.743Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/98/b7/d7ce1bd8c30abcffe49aab428a0c2c37927d2f0163e78b8c0a344a87ebee/djangoql-0.19.2.tar.gz", hash = "sha256:71569a4284cb42b6a76dc3026904b557e91a7231d7e117cd95b77c1a50a52d33", size = 234185, upload-time = "2026-11-26T04:04:50.728Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/59/86/4455346b3c3cd7e5abe74a9c6abc97ceda2d597e73dd9eb77bd3bd558086/djangoql-0.19.1-py2.py3-none-any.whl", hash = "sha256:70cf53218b15557ed02baaace1387de1caffb6809cdfb3c633e4fd4e53a36111", size = 218813, upload-time = "2026-01-27T03:47:36.522Z" },
+    { url = "https://files.pythonhosted.org/packages/67/df/ddafea81ef366254fa6a10937101d57126bc85deab5c2ed24363bd920953/djangoql-0.19.2-py2.py3-none-any.whl", hash = "sha256:6122b25b6b7f6d0551fa374e4e48a233884fcd04989d5ecbb2cf6a4a5778b470", size = 219128, upload-time = "2026-11-26T04:04:49.11Z" },
 ]
 
 [[package]]
