@@ -22,14 +22,14 @@ class TestDatabaseSchemaEditor(TestCase):
     def test_public_schema(self):
         """With the public schema, trigger SQL is executed unchanged"""
         with connection.schema_editor(collect_sql=True) as editor:
-            editor.execute(self.trigger.install_sql)
+            editor.execute(self.trigger.install_sql, params=None)
         self.assertEqual(editor.collected_sql, [self.trigger.install_sql])
 
     @CONFIG.patch("postgresql.default_schema", "authentik")
     def test_custom_schema(self):
         """With a custom schema, trigger SQL creates and calls the helper function in that schema"""
         with connection.schema_editor(collect_sql=True) as editor:
-            editor.execute(self.trigger.install_sql)
+            editor.execute(self.trigger.install_sql, params=None)
         sql = editor.collected_sql[0]
         self.assertNotIn('"public"._pgtrigger_should_ignore', sql)
         self.assertEqual(sql.count('"authentik"._pgtrigger_should_ignore'), 2)
@@ -49,9 +49,9 @@ class TestDatabaseSchemaEditor(TestCase):
                 self.assertRaisesMessage(ProgrammingError, "permission denied for schema public"),
                 transaction.atomic(),
             ):
-                cursor.execute(self.trigger.install_sql)
+                cursor.execute(self.trigger.install_sql, params=None)
             with connection.schema_editor() as editor:
-                editor.execute(self.trigger.install_sql)
+                editor.execute(self.trigger.install_sql, params=None)
             cursor.execute("INSERT INTO test_table VALUES (1)")
             cursor.execute(
                 "SELECT n.nspname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace "
