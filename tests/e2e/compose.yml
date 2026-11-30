@@ -72,7 +72,7 @@ services:
     image: ghcr.io/goauthentik/platform-ssh:26.04-ak-0.73.1@sha256:b44e3f2ec31d8c0b3ca95cd51f6210ea14270ea34acdb668ac5eeed4033ffd66
     profiles: [pin-only]
   traefik:
-    image: docker.io/library/traefik:v3.7
+    image: docker.io/library/traefik:v3.8
     profiles: [pin-only]
   nginx:
     image: docker.io/library/nginx:1.31
