@@ -56,7 +56,11 @@ class RefreshTokenTokenRequest(TokenRequest):
         try:
             token.start_family()
             RefreshToken.lock_family(token.family)
-            token.refresh_from_db(fields=["revoked", "rotated_at"])
+            token.refresh_from_db(fields=["revoked", "rotated_at", "expires", "expiring"])
+            if token.is_expired:
+                # Expired since it was loaded, e.g. while waiting for the lock. That's not reuse
+                self.logger.info("Refresh token expired during the request")
+                raise TokenError("invalid_grant")
             if not token.revoked:
                 if not rotate:
                     # The token stays valid, there's nothing to consume

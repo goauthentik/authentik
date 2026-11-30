@@ -1,7 +1,7 @@
 """Add refresh token families to access tokens.
 
-This is separate from 0039 so the access token table is only locked for this migration, not for
-the refresh token backfill in 0039. Access tokens are short-lived, existing ones are not
+This is separate from 0039 so the access token table is only locked for this migration, not
+while 0039 builds the refresh token indexes. Access tokens are short-lived, existing ones are not
 backfilled and expire without a family.
 """
 
