@@ -17,7 +17,24 @@ concurrency:
   cancel-in-progress: "${{ !startsWith(github.ref, 'refs/heads/version-') && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/next' }}"
 
 jobs:
+  changes:
+    runs-on: ubuntu-26.04
+    outputs:
+      api: ${{ fromJSON(steps.changes.outputs.matches).api }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+      - id: changes
+        uses: ./.github/actions/changes
+        with:
+          filters: |
+            api: website/api/* website/docusaurus-theme/* website/vendored/* website/package.json website/pnpm-lock.yaml website/pnpm-workspace.yaml website/tsconfig*.json website/oxlint.config.mts website/oxfmt.config.mts schema.yml package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc scripts/node/* packages/docusaurus-config/* packages/tsconfig/* packages/fonts/* packages/oxlint-config/* packages/oxfmt-config/* .github/workflows/ci-api-docs.yml
   lint:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
@@ -45,6 +62,8 @@ jobs:
       - name: Lint
         run: pnpm --dir website run ${{ matrix.command }}
   build:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-26.04
 
     steps:
