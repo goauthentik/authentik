@@ -1,192 +1,33 @@
 ---
-title: SCIM Provider
-sidebar_position: 11
-sidebar_label: "SCIM Provider"
+title: SCIM-Provider
 ---
 
-SCIM (System for Cross-domain Identity Management) ist eine Sammlung von APIs zum Provisionieren von Benutzern und Gruppen. Der SCIM-Provider in authentik unterstützt SCIM 2.0 und kann verwendet werden, um Benutzer aus authentik in andere Anwendungen zu provisionieren und zu synchronisieren.
-
-:::info SCIM-Provider oder SCIM-Quelle?
-Diese Seite behandelt den **SCIM-Provider**, der Benutzer und Gruppen aus authentik in andere Anwendungen provisioniert. Wenn andere Systeme Benutzer und Gruppen in authentik provisionieren sollen, verwenden Sie stattdessen die [SCIM-Quelle](../../../users-sources/sources/protocols/scim/index.mdx).
-:::
-
-Ein SCIM-Provider benötigt eine SCIM-Basis-URL für den Endpunkt und ein Authentifizierungs-Token. SCIM funktioniert über HTTP-Anfragen, daher muss authentik den angegebenen Endpunkt erreichen können. Dieser Endpunkt endet üblicherweise auf `/v2`, was der unterstützten SCIM-Version entspricht.
-
-SCIM-Provider in authentik dienen immer als [Backchannel-Provider](../../applications/manage_apps.mdx#backchannel-providers), die zusätzlich zum Haupt-Provider verwendet werden, der die SSO-Authentifizierung bereitstellt. Ein Backchannel-Provider wird für eine Anwendung verwendet, die Backend-Authentifizierung, Verzeichnissynchronisierung oder andere zusätzliche Authentifizierungsanforderungen hat.
-
-Eine Anleitung zum Erstellen eines SCIM-Providers finden Sie in der Dokumentation [SCIM-Provider erstellen](./create-scim-provider.mdx).
+Der SCIM-Provider provisioniert Benutzer und Gruppen aus authentik an einen externen SCIM-2.0-Endpunkt (endet üblicherweise auf `/v2`). Binden Sie ihn als [Backchannel-Provider](../../applications/manage_apps.mdx#backchannel-providers) an eine Anwendung. Um Benutzer aus einem externen System in authentik zu provisionieren, verwenden Sie stattdessen eine [SCIM-Quelle](../../../users-sources/sources/protocols/scim/index.mdx). Alle Details finden Sie in der [SCIM-Provider-Dokumentation](./index.mdx).
 
 ## Authentifizierungsmodi
 
-In authentik gibt es drei Möglichkeiten, SCIM-Anfragen zu authentifizieren:
+- **Statisches Token** (Standard): Sendet ein statisches Bearer-Token der Zielanwendung.
+- **Basic**: Sendet einen HTTP-Basic-`Authorization`-Header für Endpunkte, die keine Bearer-Token akzeptieren.
+- **OAuth-Token** (Enterprise): Bezieht kurzlebige Token über eine verbundene [OAuth-Quelle](../../../users-sources/sources/protocols/oauth/index.mdx) per **Silent OAuth** (automatisch) oder **Interactive OAuth** (erstmalige Autorisierung durch einen Administrator).
 
-- **Statisches Token**, das von der Anwendung bereitgestellt wird. Dies ist der Standard-Authentifizierungsmodus.
-- **Basic**-Authentifizierung mit einem Benutzernamen und einem Passwort, die von der Anwendung bereitgestellt werden.
-- **OAuth-Token**, das authentik von einer angegebenen Quelle abruft und zur Authentifizierung verwendet.
+## Synchronisierungsverhalten und Filterung
 
-### Statisches Token
+Änderungen an Benutzern und Gruppen werden sofort synchronisiert; zusätzlich läuft stündlich eine vollständige Synchronisierung in Worker-Batches zu je 100 Objekten.
 
-Wenn der Authentifizierungsmodus auf **Statische Token** gesetzt ist, sendet authentik das von der Anwendung bereitgestellte Token mit ausgehenden SCIM-Anfragen, um jede Anfrage zu authentifizieren.
+- **Benutzerfilterung**: Wird über die Richtlinien gesteuert, die an die zugeordnete Anwendung gebunden sind. Ohne gebundene Richtlinien werden alle Benutzer synchronisiert. Benutzer, die den Zugriff auf die Anwendung verlieren, werden bei der nächsten Synchronisierung deprovisioniert. Aktivieren Sie **Dienstkonten ausschließen**, um Dienstkonten auszuschließen.
+- **Synced groups**: Begrenzt die synchronisierten Gruppen, ohne die Benutzer einzuschränken. Leer lassen, um alle Gruppen zu synchronisieren. Das Ändern von **Synced groups** löscht keine zuvor synchronisierten Gruppen oder Mitgliedschaften.
+- **Bereits vorhandene entfernte Objekte (`409 Conflict`)**: Wenn das entfernte System Filterung unterstützt, verknüpft authentik vorhandene Benutzer anhand von `userName` und Gruppen anhand von `displayName` (ohne Beachtung der Groß-/Kleinschreibung). Andernfalls wird das Objekt übersprungen und eine Warnung in den Synchronisierungs-Tasks oben protokolliert.
 
-### Basic
+## Eigenschaftszuordnungen
 
-Wenn der Authentifizierungsmodus auf **Basic** gesetzt ist, sendet authentik den von der Anwendung bereitgestellten Benutzernamen und das Passwort als [HTTP-Basic](https://www.rfc-editor.org/rfc/rfc7617)-`Authorization`-Header mit jeder ausgehenden SCIM-Anfrage. Verwenden Sie diesen Modus für Anwendungen, die kein Bearer-Token akzeptieren.
-
-### OAuth-Token :ak-enterprise {#oauth-token}
-
-Wenn Sie einen SCIM-Provider für die Authentifizierung per OAuth konfigurieren, generiert authentik über einen OAuth-Flow kurzlebige Token und sendet sie an den SCIM-Endpunkt. Das bietet im Vergleich zu einem statischen Token mehr Sicherheit und Kontrolle.
-
-authentik unterstützt zwei Arten der SCIM-OAuth-Authentifizierung:
-
-- **Silent OAuth** – Das System bezieht oder erneuert Zugriffstoken automatisch, ohne Interaktion eines Administrators. Dies ist der typische Ansatz für die laufende SCIM-Provisionierung.
-
-- **Interactive OAuth** – Während der Einrichtung muss ein Administrator die Verbindung autorisieren, bevor die SCIM-Integration ihr erstes Token erhalten kann. authentik speichert anschließend ein Refresh-Token, und die Provisionierung läuft danach im Hintergrund ohne weitere Interaktion eines Administrators.
-
-Sie können außerdem zusätzliche Parameter für die Token-Anfrage hinzufügen, zum Beispiel `grant_type`, `subject_token` oder `client_assertion`.
-
-**Beispiel**:
-
-- `grant_type: client_credentials`
-- `grant_type: password`
-
-:::info OAuth-Quelle erforderlich
-Um die OAuth-Authentifizierung für Ihre Anwendung zu verwenden, erstellen Sie eine [OAuth-Quelle](../../../users-sources/sources/protocols/oauth/) und verbinden Sie sie.
-:::
-
-## Synchronisierungsverhalten
-
-SCIM-Daten werden auf zwei Arten synchronisiert:
-
-- Wenn ein Benutzer oder eine Gruppe erstellt, geändert oder gelöscht wird, wird diese Änderung an alle SCIM-Provider gesendet.
-- Einmal pro Stunde werden alle SCIM-Provider vollständig synchronisiert.
-
-Der Synchronisierungsprozess läuft im authentik-Worker. Um die Skalierbarkeit zu verbessern, startet authentik für jeweils 100 Benutzer oder Gruppen einen eigenen Task, sodass die Last auf mehrere Worker verteilt werden kann.
-
-### Attributzuordnung
-
-Die Zuordnung von Attributen aus authentik zu SCIM-Benutzern erfolgt wie bei anderen Providern über Eigenschaftszuordnungen. Die Standardzuordnungen für Benutzer und Gruppen funktionieren in vielen Konfigurationen, Sie können aber eigene Zuordnungen definieren, um Felder hinzuzufügen.
-
-Alle ausgewählten Zuordnungen werden in der Reihenfolge ihres Namens angewendet und tief mit den finalen Benutzerdaten zusammengeführt. Listen werden ohne doppelte Einträge kombiniert; die Regeln für das Zusammenführen finden Sie unter [Synchronisierungs-Eigenschaftszuordnungen](../property-mappings/index.mdx#synchronization-property-mappings). Die finalen Daten werden anschließend gegen das SCIM-Schema validiert, und wenn die Daten ungültig sind, wird die Synchronisierung gestoppt.
+Ausgewählte Zuordnungen werden alphabetisch nach Namen ausgeführt und vor der SCIM-Schemavalidierung tief in die ausgehende Nutzlast zusammengeführt. Regeln für das Zusammenführen und benutzerdefinierte Schema-Erweiterungen finden Sie unter [Synchronisierungs-Eigenschaftszuordnungen](../property-mappings/index.mdx#synchronization-property-mappings). Lösen Sie `SkipObject` in einer Zuordnung aus, um bestimmte Benutzer oder Gruppen auszuschließen ([Objekte bei der Synchronisierung überspringen](../property-mappings/index.mdx#skip-objects-during-synchronization)).
 
 :::warning Fehler in Eigenschaftszuordnungen
-Eigenschaftszuordnungen werden in der Reihenfolge ihres Namens ausgewertet. Wenn die Auswertung einer Eigenschaftszuordnung fehlschlägt, stoppt authentik die Synchronisierung und wertet die übrigen Zuordnungen nicht mehr aus.
+Wenn eine Eigenschaftszuordnung nicht ausgewertet werden kann, stoppt authentik die Synchronisierung und wertet die übrigen Zuordnungen nicht mehr aus.
 :::
 
-### Benutzerdefinierte Attribute und Schemas
+## Kompatibilität und Fähigkeiten
 
-Um Attribute in einer benutzerdefinierten SCIM-Schema-Erweiterung zu senden, [erstellen oder bearbeiten Sie eine Eigenschaftszuordnung für SCIM-Provider](../property-mappings/#create-a-custom-provider-property-mapping) und fügen Sie sie dann zu den **Benutzereigenschaftszuordnungen** des SCIM-Providers hinzu.
-
-Die Eigenschaftszuordnung muss sowohl die URN des Erweiterungsschemas in `schemas` als auch das Objekt für dieses Schema zurückgeben. Um zum Beispiel eine standardmäßige geschäftliche Telefonnummer und ein benutzerdefiniertes `github`-Attribut aus den authentik-Attributen eines Benutzers zu senden, verwenden Sie den folgenden Code:
-
-```python
-CUSTOM_SCHEMA = "urn:ietf:params:scim:schemas:extension:custom:2.0:User"
-
-return {
-    "schemas": [CUSTOM_SCHEMA],
-    "phoneNumbers": [
-        {
-            "primary": True,
-            "value": request.user.attributes.get("phone", ""),
-            "type": "work",
-        }
-    ],
-    CUSTOM_SCHEMA: {
-        "github": request.user.attributes.get("github", ""),
-    },
-}
-```
-
-Verwenden Sie die Schema-URN und die Feldnamen, die der Ziel-SCIM-Dienst erwartet. Wenn der entfernte Dienst nur eine feste Menge an Schemas unterstützt oder unbekannte Attribute aus Antworten herausfiltert, erscheint das Attribut möglicherweise nicht, selbst wenn authentik es sendet.
-
-#### Objekte bei der Synchronisierung überspringen
-
-Um bestimmte Benutzer oder Gruppen von der SCIM-Synchronisierung auszuschließen, können Sie eine Eigenschaftszuordnung erstellen, die die Exception `SkipObject` auslöst. Wird diese Exception bei der Auswertung einer Eigenschaftszuordnung ausgelöst, wird das Objekt übersprungen und die Synchronisierung mit dem nächsten Objekt fortgesetzt.
-
-Weitere Informationen finden Sie unter [Objekte bei der Synchronisierung überspringen](../property-mappings/#skip-objects-during-synchronization).
-
-### Benutzer und Gruppen, die im entfernten System bereits existieren
-
-Wenn das entfernte System einen neuen Benutzer oder eine neue Gruppe ablehnt, weil bereits ein Objekt mit denselben eindeutigen Werten existiert (HTTP-Status `409 Conflict`), verknüpft authentik das authentik-Objekt mit dem vorhandenen entfernten Objekt. Um dieses Objekt zu finden, muss das entfernte System [Filterung](#remote-service-capabilities) unterstützen. authentik sucht Benutzer anhand von `userName` und Gruppen anhand von `displayName` und verknüpft nur ein Objekt, dessen Wert übereinstimmt, wobei die Groß-/Kleinschreibung ignoriert wird.
-
-Wenn authentik das Objekt nicht verknüpfen kann, zum Beispiel weil das entfernte System keine Filterung unterstützt oder beim Aktualisieren eines Objekts einen Konflikt meldet, überspringt authentik diesen Benutzer bzw. diese Gruppe und setzt die Synchronisierung mit dem nächsten fort. Der Synchronisierungs-Task protokolliert eine Warnung, die das übersprungene Objekt nennt und die Antwort des entfernten Systems enthält. Die Synchronisierungs-Tasks und ihre Protokolle können Sie auf der Seite des Providers in der Admin-Oberfläche einsehen.
-
-Um den Konflikt zu beheben, gehen Sie auf eine der folgenden Arten vor:
-
-- Löschen oder benennen Sie das in Konflikt stehende Objekt im entfernten System um.
-- Ändern Sie die Eigenschaftszuordnungen so, dass sich die Werte, die das entfernte System als eindeutig verlangt, zum Beispiel `userName`, von denen des vorhandenen Objekts unterscheiden.
-
-authentik versucht, das Objekt bei der nächsten Synchronisierung erneut zu synchronisieren.
-
-## Synchronisierungsumfang filtern
-
-Sie können einschränken, welche Benutzer und Gruppen ein SCIM-Provider synchronisiert. Die Filterung von Benutzern und von Gruppen wird getrennt konfiguriert.
-
-### Benutzerfilterung
-
-Welche Benutzer über einen SCIM-Provider synchronisiert werden, wird über Richtlinien für den Anwendungszugriff gesteuert. Wenn ein SCIM-Provider als Backchannel-Provider für eine Anwendung konfiguriert ist, werden nur Benutzer synchronisiert, die an diese Anwendung gebunden sind. Eine übliche Konfiguration ist, eine Gruppe an die SCIM-Anwendung zu binden, sodass alle Mitglieder dieser Gruppe an den SCIM-Ziel-Endpunkt synchronisiert werden.
-
-Wenn keine Benutzer an die SCIM-Anwendung gebunden sind, synchronisiert der SCIM-Provider alle Benutzer.
-
-Wenn ein Benutzer der Anwendung nicht mehr zugewiesen ist – weder direkt noch über eine Gruppe – und ein SCIM-Synchronisierungs-Task läuft, wird dieser Benutzer vom SCIM-Ziel-Endpunkt deprovisioniert.
-
-Verwenden Sie **Dienstkonten ausschließen** in den Einstellungen des SCIM-Providers, wenn Dienstkonten nicht synchronisiert werden sollen.
-
-### Synchronisierte Gruppen
-
-**Synced groups** legen fest, welche Gruppen synchronisiert werden. Sie schränken nicht ein, welche Benutzer synchronisiert werden.
-
-Wenn unter **Synced groups** keine Gruppen ausgewählt sind, synchronisiert der SCIM-Provider alle Gruppen.
-
-Wenn Gruppen ausgewählt sind, werden nur diese Gruppen synchronisiert.
-
-Das Ändern von **Synced groups** entfernt _keine_ Gruppen oder Mitgliedschaften, die zuvor synchronisiert wurden.
-
-## Kompatibilitätsmodi
-
-Kompatibilitätsmodi passen das Verhalten von authentik an herstellerspezifische SCIM-Implementierungen an.
-
-Verfügbare Kompatibilitätsmodi sind:
-
-- **Default**: Standardmäßige SCIM-2.0-Implementierung
-- **AWS**: Deaktiviert PATCH-Operationen für die Kompatibilität mit AWS Identity Center
-- **Slack**: Aktiviert die Unterstützung für Filterung in der SCIM-Implementierung von Slack
-- **Salesforce**: Verwendet den nicht standardkonformen Endpunkt `/ServiceProviderConfigs`
-- **GitLab**: Überspringt den Endpunkt `ServiceProviderConfig`, da die SCIM-Implementierung von GitLab ihn nicht bereitstellt
-- **Webex**: Verwendet das herstellerspezifische Verhalten, das für Webex-SCIM erforderlich ist
-- **vCenter**: Überspringt den Endpunkt `ServiceProviderConfig`, der in VMware vCenter nicht implementiert ist
-
-Um einen Kompatibilitätsmodus zu konfigurieren, wählen Sie beim Erstellen oder Bearbeiten eines SCIM-Providers die passende Option im Feld **SCIM Compatibility Mode** aus.
-
-## Fähigkeiten des entfernten Dienstes {#remote-service-capabilities}
-
-SCIM definiert mehrere optionale Einstellungen, mit denen Clients die unterstützten Funktionen eines Service Providers ermitteln können. In authentik stellt der Endpunkt [`ServiceProviderConfig`](https://datatracker.ietf.org/doc/html/rfc7644#section-4) Unterstützung für die folgenden Optionen bereit (sofern der Service Provider die Option unterstützt).
-
-:::note
-Die `ServiceProviderConfig` wird nach dem Abruf für 1 Stunde zwischengespeichert. Der Cache wird automatisch geleert, wenn der SCIM-Provider aktualisiert wird (zum Beispiel beim Ändern des Kompatibilitätsmodus).
-:::
-
-- Filterung
-
-    Wenn das entfernte System [Filterung](https://datatracker.ietf.org/doc/html/rfc7644#section-3.4.2.2) unterstützt, verwendet authentik diese Operation, um entfernte Benutzer und Gruppen mit vorhandenen authentik-Benutzern und -Gruppen abzugleichen.
-
-- Bulk
-
-    Die Konfiguration [`bulk`](https://datatracker.ietf.org/doc/html/rfc7644#section-3.7) ermöglicht es Clients, große Mengen von Ressourcenoperationen in einer einzigen Anfrage zu senden. Wenn das entfernte System dieses Attribut setzt, berücksichtigt authentik den Wert `maxOperations`, um die maximale Anzahl einzelner Operationen zu bestimmen, die ein Server innerhalb einer einzelnen Bulk-Anfrage verarbeiten kann.
-
-- Patch-Updates
-
-    Wenn der Service Provider [PATCH-Updates](https://datatracker.ietf.org/doc/html/rfc7644#section-3.5.2) unterstützt, verwendet authentik Patch-Anfragen, um Mitglieder zu Gruppen hinzuzufügen bzw. daraus zu entfernen. Für alle anderen Updates, etwa Benutzer-Updates und andere Gruppen-Updates, werden PUT-Anfragen verwendet.
-
-### Verwendung zusammen mit anderen Providern
-
-Viele Anwendungen unterstützen SCIM zusammen mit einem weiteren SSO-Protokoll wie OAuth/OIDC oder SAML. Mit den Standardeinstellungen sind die eindeutigen Benutzer-IDs in SCIM und in anderen Protokollen identisch, was es Anwendungen erleichtert, provisionierte Benutzer mit Benutzern zu verknüpfen, die sich per SSO anmelden.
-
-Anwendungen können Benutzer entweder anhand einer von authentik gesendeten eindeutigen ID namens `externalId`, anhand ihrer E-Mail-Adresse oder anhand ihres Benutzernamens abgleichen.
-
-#### OAuth/OIDC
-
-Die Standardkonfiguration des Providers für die Option _Subject mode_ mit dem Wert _Based on the User's hashed ID_ entspricht der standardmäßig generierten `externalId`. Wenn ein anderer _Subject mode_ ausgewählt ist, kann das Attribut `externalId` über SCIM-Zuordnungen angepasst werden.
-
-#### SAML
-
-Die SAML-NameID-Richtlinie _urn:oasis:names:tc:SAML:2.0:nameid-format:persistent_ verwendet dieselbe eindeutige Benutzerkennung wie der Standardwert von `externalId`, den der SCIM-Provider verwendet. Wenn eine SAML-Anwendung keine NameID-Anfrage sendet, wird dieser Wert auch als Fallback verwendet.
+- **Compatibility Mode**: Passt das Verhalten an herstellerspezifische Implementierungen an (**Default**, **AWS**, **Slack**, **Salesforce**, **GitLab**, **Webex**, **vCenter**).
+- **Fähigkeiten des entfernten Dienstes**: authentik fragt `ServiceProviderConfig` ab, um Unterstützung für Filterung, Bulk-Anfragen (`maxOperations`) und Gruppen-`PATCH` zu erkennen. Ergebnisse werden 1 Stunde zwischengespeichert und beim Aktualisieren des Providers automatisch geleert.
+- **SSO-Benutzerabgleich**: Standardmäßig entspricht `externalId` dem OAuth/OIDC-Subject-Mode **Based on the User's hashed ID** sowie dem SAML-NameID-Format `persistent`, sodass Zielanwendungen provisionierte Benutzer mit SSO-Anmeldungen verknüpfen können.

@@ -2,44 +2,40 @@
 title: SPNEGO のブラウザー設定
 ---
 
-SPNEGO を許可するために、Web ブラウザーの設定が必要になる場合があります。以下に、主要なブラウザーごとの手順を示します。
+ブラウザーが Kerberos（SPNEGO）チケットを送信するには、対象ドメインを明示的に信頼するよう設定する必要があります。セットアップの詳細は [Kerberos ソースのドキュメント](./index.mdx)を参照してください。
 
 ## Firefox
 
-1.  Firefox のアドレスバーに `about:config` と入力し、現在の設定オプションの一覧を表示します。
-2.  **フィルター（Filter）** フィールドに `negotiate` と入力し、一覧を絞り込みます。
-3.  `network.negotiate-auth.trusted-uris` エントリーをダブルクリックして、**文字列値の入力（Enter string value）** ダイアログボックスを表示します。
-4.  認証対象のドメイン名を入力します。例：`.example.com`
+1. `about:config` を開き、`negotiate` で絞り込みます。
+2. `network.negotiate-auth.trusted-uris` を編集し、ドメインを入力します（例：`.example.com`）。
 
-Windows 環境でこの設定の展開を自動化するには、[グループポリシー](https://support.mozilla.org/en-US/kb/customizing-firefox-using-group-policy-windows)を使用します。Linux または macOS では、[policies.json](https://support.mozilla.org/en-US/kb/customizing-firefox-using-policiesjson) を使用します。
+展開を自動化するには、Windows では[グループポリシー](https://support.mozilla.org/en-US/kb/customizing-firefox-using-group-policy-windows)、Linux および macOS では [`policies.json`](https://support.mozilla.org/en-US/kb/customizing-firefox-using-policiesjson) を使用します。
 
-## Chrome
+## Chrome および Chromium（macOS と Linux）
 
-このセクションは、macOS および Linux 上の Chrome ユーザーにのみ適用されます。Windows については、以下の手順を参照してください。
+1. 管理対象ポリシー用のディレクトリを作成します。
 
-1. 次のコマンドを実行して、必要なディレクトリを作成します：`mkdir -p /etc/opt/chrome/policies/managed/`
-2. 書き込み権限をシステム管理者または root のみに制限した新しいファイル `/etc/opt/chrome/policies/managed/mydomain.json` を作成し、次の行を記述します：`{ "AuthServerWhitelist": "*.example.com" }`
+    ```shell
+    mkdir -p /etc/opt/chrome/policies/managed/
+    ```
 
-:::note Chromium のディレクトリ
-Chromium を使用している場合は、`/etc/opt/chrome/policies/managed/` の代わりに `/etc/chromium/policies/managed/` を使用してください。
-:::
+    Chromium の場合は `/etc/chromium/policies/managed/` を使用します。
 
-この設定の展開を自動化するには、[グループポリシー](https://support.google.com/chrome/a/answer/187202)を使用します。
+2. root またはシステム管理者のみが書き込み可能な `/etc/opt/chrome/policies/managed/mydomain.json` を作成します。
 
-## Windows / Internet Explorer
+    ```json
+    {
+        "AuthServerAllowlist": "*.example.com"
+    }
+    ```
 
-Kerberos レルム（または管理ドメイン）のアカウントを使用して、Windows マシンにログインします。
+展開を自動化するには、[Chrome エンタープライズポリシー](https://support.google.com/chrome/a/answer/187202)を使用します。
 
-Internet Explorer を開き、**ツール（Tools）** をクリックして、**インターネット オプション（Internet Options）** をクリックします。システム検索から **インターネット オプション** を探すこともできます。
+## Windows（Edge および Chrome）
 
-1. **セキュリティ（Security）** タブをクリックします。
-2. **ローカル イントラネット（Local intranet）** をクリックします。
-3. **サイト（Sites）** をクリックします。
-4. **詳細設定（Advanced）** をクリックします。
-5. 一覧にドメインを追加します。
-6. **セキュリティ** タブをクリックします。
-7. **ローカル イントラネット** をクリックします。
-8. **レベルのカスタマイズ（Custom Level）** をクリックします。
-9. **イントラネット ゾーンでのみ自動的にログオンする（Automatic login only in Intranet zone）** を選択します。
+Kerberos レルムのアカウントでログインし、Windows の検索またはコントロールパネルから**インターネット オプション（Internet Options）**を開きます。
 
-この設定の展開を自動化するには、[グループポリシー](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/administration/how-to-configure-group-policy-preference-settings)を使用します。
+1. **セキュリティ（Security）** → **ローカル イントラネット（Local intranet）** → **サイト（Sites）** → **詳細設定（Advanced）** を開き、ドメインを追加します。
+2. **セキュリティ（Security）** → **ローカル イントラネット（Local intranet）** → **レベルのカスタマイズ（Custom Level）** で、**イントラネット ゾーンでのみ自動的にログオンする（Automatic login only in Intranet zone）** を選択します。
+
+展開を自動化するには、[グループポリシー](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/administration/how-to-configure-group-policy-preference-settings)を使用します。

@@ -1,9 +1,9 @@
-En la pestaña **Advanced** del proxy host, añade la siguiente configuración. Elimina de este campo cualquier bloque `location /` existente; sustituye la location generada por Nginx Proxy Manager y sus reglas de Access List.
+En la pestaña **Advanced** del host de proxy, añade la siguiente configuración. Elimina cualquier bloque `location /` existente en este campo porque sustituye la ubicación generada por Nginx Proxy Manager y sus reglas de Access List.
 
 ```nginx
 # Increase buffer size for large headers
-# This is needed only if you get 'upstream sent too big header while reading response
-# header from upstream' error when trying to access an application protected by goauthentik
+# Needed only if you see 'upstream sent too big header while reading response
+# header from upstream' when accessing an application protected by authentik
 proxy_buffers 8 16k;
 proxy_buffer_size 32k;
 
@@ -45,7 +45,7 @@ location @goauthentik_proxy_signin {
 }
 ```
 
-En **Custom Locations**, añade o edita `/` con los mismos **Scheme**, **Forward Hostname / IP** y **Forward Port** que el proxy host. Haz clic en el icono de engranaje de la location y añade las siguientes directivas sin envolverlas en `location` ni incluir `proxy_pass`. Nginx Proxy Manager los genera, junto con las reglas de Access List.
+En **Custom Locations**, añade o edita `/` con el mismo **Scheme**, **Forward Hostname / IP** y **Forward Port** que el host de proxy. Abre el icono de engranaje de la ubicación y añade estas directivas sin un bloque `location` ni `proxy_pass` (Nginx Proxy Manager genera esos bloques junto con las reglas de Access List):
 
 ```nginx
 auth_request     /outpost.goauthentik.io/auth/nginx;
@@ -68,12 +68,12 @@ proxy_set_header X-authentik-email $authentik_email;
 proxy_set_header X-authentik-name $authentik_name;
 proxy_set_header X-authentik-uid $authentik_uid;
 
-# This section should be uncommented when the "Send HTTP Basic authentication" option
+# This section should be uncommented when the "Send HTTP-Basic Authentication" option
 # is enabled in the proxy provider
 # auth_request_set $authentik_auth $upstream_http_authorization;
 # proxy_set_header Authorization $authentik_auth;
 ```
 
-Aplica las mismas directivas de autenticación a cualquier otra custom location que haga proxy de rutas protegidas de la aplicación. Habilita **Websockets Support** en **Details** si tu aplicación lo necesita.
+Aplica las mismas directivas a cualquier otra ubicación personalizada que haga proxy de rutas protegidas y habilita **Websockets Support** en **Details** si tu aplicación lo necesita.
 
-Si usas una **Access List** basada en IP, mantén las custom locations configuradas para heredar la lista del host cuando esa opción esté disponible. Desactiva **Satisfy Any** y deja **Authorization** vacío en la lista para que se exijan tanto las reglas de IP como la autenticación de authentik. Tras guardar, comprueba que una IP denegada recibe `403 Forbidden` incluso con una sesión válida de authentik.
+Si usas una **Access List** basada en IP, mantén las ubicaciones personalizadas heredando la lista del host cuando esa opción esté disponible, desactiva **Satisfy Any** y deja **Authorization** vacío para que se apliquen tanto las reglas de IP como la autenticación de authentik. Después de guardar, comprueba que una IP denegada reciba `403 Forbidden` incluso con una sesión válida de authentik.

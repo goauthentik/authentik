@@ -1,4 +1,4 @@
-次の設定を使用します。
+次の Caddy 設定を使用します。
 
 ```apacheconf
 app.company {
@@ -16,7 +16,7 @@ app.company {
             # Add the 'authorization' header to the list if you need proxy providers which
             # send a custom HTTP-Basic Authentication header based on values from authentik
 
-            # optional, in this config trust all private ranges, should probably be set to the outposts IP
+            # optional, in this config trust all private ranges; set this to the outpost's IP
             trusted_proxies private_ranges
         }
 
@@ -26,7 +26,7 @@ app.company {
 }
 ```
 
-HTTPS でアップストリームへプロキシする場合は、正しく動作させるために、`Host` ヘッダーをアップストリームが期待する値に設定する必要があります。
+HTTPS 経由でアップストリームのアウトポストにプロキシする場合は、`Host` ヘッダーにアップストリームのホスト名を設定してください。
 
 ```conf
 reverse_proxy /outpost.goauthentik.io/* https://outpost.company {

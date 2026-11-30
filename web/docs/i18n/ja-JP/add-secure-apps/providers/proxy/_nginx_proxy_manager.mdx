@@ -1,9 +1,9 @@
-プロキシホストの **Advanced** タブに、次の設定を追加します。このフィールドに既存の `location /` ブロックがある場合は削除してください。この設定は、Nginx Proxy Manager が生成する location とそのアクセスリストのルールを置き換えます。
+プロキシホストの **Advanced** タブに次の設定を追加します。この欄に既存の `location /` ブロックがある場合は削除してください。Nginx Proxy Manager が生成するロケーションと Access List のルールが上書きされてしまいます。
 
 ```nginx
 # Increase buffer size for large headers
-# This is needed only if you get 'upstream sent too big header while reading response
-# header from upstream' error when trying to access an application protected by goauthentik
+# Needed only if you see 'upstream sent too big header while reading response
+# header from upstream' when accessing an application protected by authentik
 proxy_buffers 8 16k;
 proxy_buffer_size 32k;
 
@@ -45,7 +45,7 @@ location @goauthentik_proxy_signin {
 }
 ```
 
-**Custom Locations** で、プロキシホストと同じ **Scheme**、**Forward Hostname / IP**、**Forward Port** を指定して `/` を追加または編集します。location の歯車アイコンをクリックし、`location` ラッパーや `proxy_pass` を付けずに、次のディレクティブを追加します。これらとアクセスリストのルールは、Nginx Proxy Manager が生成します。
+**Custom Locations** で、プロキシホストと同じ **Scheme**、**Forward Hostname / IP**、**Forward Port** を指定して `/` を追加または編集します。ロケーションの歯車アイコンを開き、`location` ラッパーや `proxy_pass` を含めずに次のディレクティブを追加してください（Nginx Proxy Manager がそれらと Access List のルールを生成します）。
 
 ```nginx
 auth_request     /outpost.goauthentik.io/auth/nginx;
@@ -68,12 +68,12 @@ proxy_set_header X-authentik-email $authentik_email;
 proxy_set_header X-authentik-name $authentik_name;
 proxy_set_header X-authentik-uid $authentik_uid;
 
-# This section should be uncommented when the "Send HTTP Basic authentication" option
+# This section should be uncommented when the "Send HTTP-Basic Authentication" option
 # is enabled in the proxy provider
 # auth_request_set $authentik_auth $upstream_http_authorization;
 # proxy_set_header Authorization $authentik_auth;
 ```
 
-保護対象のアプリケーションパスをプロキシするほかのカスタム location にも、同じ認証ディレクティブを適用します。アプリケーションが必要とする場合は、**Details** で **Websockets Support** を有効にします。
+保護されたパスをプロキシする他のカスタムロケーションにも同じディレクティブを適用し、アプリケーションに必要な場合は **Details** で **Websockets Support** を有効にしてください。
 
-IP ベースの **Access List** を使用する場合は、そのオプションが利用できる箇所では、カスタム location がホストのリストを継承する設定のままにしてください。リストでは **Satisfy Any** を無効にし、**Authorization** を空のままにして、IP ルールと authentik 認証の両方が必須となるようにします。保存後、拒否された IP が、有効な authentik セッションを持っていても `403 Forbidden` を受け取ることを確認してください。
+IP ベースの **Access List** を使用している場合は、可能であればカスタムロケーションがホストのリストを継承する設定を維持し、**Satisfy Any** を無効にして **Authorization** を空のままにして、IP ルールと authentik 認証の両方が適用されるようにします。保存後、有効な authentik セッションがある場合でも拒否対象の IP が `403 Forbidden` を受け取ることを確認してください。

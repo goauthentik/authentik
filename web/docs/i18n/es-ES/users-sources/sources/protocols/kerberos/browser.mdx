@@ -2,44 +2,40 @@
 title: Configuración del navegador para SPNEGO
 ---
 
-Es posible que debas configurar tu navegador web para permitir SPNEGO. A continuación se incluyen las instrucciones para los navegadores principales.
+Los navegadores requieren configurar explícitamente la confianza en el dominio antes de enviar tickets Kerberos (SPNEGO). Consulta la [documentación de la fuente Kerberos](./index.mdx) para ver todos los detalles de configuración.
 
 ## Firefox
 
-1.  En la barra de direcciones de Firefox, escribe `about:config` para mostrar la lista de opciones de configuración actuales.
-2.  En el campo **Filter**, escribe `negotiate` para restringir la lista de opciones.
-3.  Haz doble clic en la entrada `network.negotiate-auth.trusted-uris` para mostrar el cuadro de diálogo **Enter string value**.
-4.  Introduce el nombre del dominio con el que quieres autenticarte. Por ejemplo, `.example.com`.
+1. Abre `about:config` y filtra por `negotiate`.
+2. Edita `network.negotiate-auth.trusted-uris` e introduce tu dominio (por ejemplo, `.example.com`).
 
-En entornos Windows, para automatizar el despliegue de esta configuración usa una [política de grupo](https://support.mozilla.org/en-US/kb/customizing-firefox-using-group-policy-windows). En sistemas Linux o macOS, usa [policies.json](https://support.mozilla.org/en-US/kb/customizing-firefox-using-policiesjson).
+Automatiza el despliegue con [políticas de grupo](https://support.mozilla.org/en-US/kb/customizing-firefox-using-group-policy-windows) en Windows o con [`policies.json`](https://support.mozilla.org/en-US/kb/customizing-firefox-using-policiesjson) en Linux y macOS.
 
-## Chrome
+## Chrome y Chromium (macOS y Linux)
 
-Esta sección se aplica solo a usuarios de Chrome en equipos macOS y Linux. Para Windows, consulta las instrucciones siguientes.
+1. Crea el directorio de políticas administradas:
 
-1. Asegúrate de tener el directorio necesario ejecutando: `mkdir -p /etc/opt/chrome/policies/managed/`
-2. Crea un nuevo archivo `/etc/opt/chrome/policies/managed/mydomain.json` con permisos de escritura limitados al administrador del sistema o a root, e incluye la siguiente línea: `{ "AuthServerWhitelist": "*.example.com" }`.
+    ```shell
+    mkdir -p /etc/opt/chrome/policies/managed/
+    ```
 
-:::note Directorio de Chromium
-Si usas Chromium, utiliza `/etc/chromium/policies/managed/` en lugar de `/etc/opt/chrome/policies/managed/`.
-:::
+    Para Chromium, usa `/etc/chromium/policies/managed/`.
 
-Para automatizar el despliegue de esta configuración usa una [política de grupo](https://support.google.com/chrome/a/answer/187202).
+2. Crea `/etc/opt/chrome/policies/managed/mydomain.json`, con permisos de escritura solo para root o el administrador del sistema:
 
-## Windows / Internet Explorer
+    ```json
+    {
+        "AuthServerAllowlist": "*.example.com"
+    }
+    ```
 
-Inicia sesión en el equipo Windows con una cuenta de tu realm de Kerberos (o dominio administrativo).
+Automatiza el despliegue con [políticas empresariales de Chrome](https://support.google.com/chrome/a/answer/187202).
 
-Abre Internet Explorer, haz clic en **Tools** y luego en **Internet Options**. También puedes encontrar **Internet Options** con la búsqueda del sistema.
+## Windows (Edge y Chrome)
 
-1. Haz clic en la pestaña **Security**.
-2. Haz clic en **Local intranet**.
-3. Haz clic en **Sites**.
-4. Haz clic en **Advanced**.
-5. Añade tu dominio a la lista.
-6. Haz clic en la **pestaña Security**.
-7. Haz clic en **Local intranet**.
-8. Haz clic en **Custom Level**.
-9. Selecciona **Automatic login only in Intranet zone**.
+Inicia sesión con una cuenta de tu realm de Kerberos y abre **Opciones de Internet** (**Internet Options**) desde la búsqueda de Windows o el Panel de control:
 
-Para automatizar el despliegue de esta configuración usa una [política de grupo](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/administration/how-to-configure-group-policy-preference-settings).
+1. Ve a **Seguridad** (**Security**) → **Intranet local** (**Local intranet**) → **Sitios** (**Sites**) → **Opciones avanzadas** (**Advanced**) y añade tu dominio.
+2. En **Seguridad** → **Intranet local** → **Nivel personalizado** (**Custom Level**), selecciona **Inicio de sesión automático solo en la zona de intranet** (**Automatic login only in Intranet zone**).
+
+Automatiza el despliegue con [políticas de grupo](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/administration/how-to-configure-group-policy-preference-settings).

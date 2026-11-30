@@ -1,4 +1,4 @@
-アウトポスト用の新しい ingress を作成します。
+認証リクエストとサインインフローを処理するアウトポスト用の Ingress を作成します。
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -21,19 +21,17 @@ spec:
                                 number: 9000
 ```
 
-この ingress は、認証リクエストとサインインフローを処理します。
-
-保護したい ingress に、次のアノテーションを追加します。
+保護したい Ingress に次のアノテーションを追加します。
 
 :::warning
-この設定では、[`allow-snippet-annotations`](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/configmap/#allow-snippet-annotations) を有効にする必要があります。たとえば、ingress-nginx のインストールで使用する helm の values で `controller.allowSnippetAnnotations` を `true` に設定します。
+この設定では [`allow-snippet-annotations`](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/configmap/#allow-snippet-annotations) を有効にする必要があります（例：`ingress-nginx` の Helm values で `controller.allowSnippetAnnotations` を `true` に設定）。
 :::
 
 ```yaml
 metadata:
     annotations:
-        # This should be the in-cluster DNS name for the authentik outpost service
-        # as when the external URL is specified here, nginx will overwrite some crucial headers
+        # This should be the in-cluster DNS name for the authentik outpost service,
+        # because nginx overwrites crucial headers when an external URL is used here
         nginx.ingress.kubernetes.io/auth-url: |-
             http://ak-outpost-example.authentik.svc.cluster.local:9000/outpost.goauthentik.io/auth/nginx
         # If you're using domain-level auth, use the authentication URL instead of the application URL

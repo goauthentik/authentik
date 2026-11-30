@@ -1,9 +1,9 @@
-Fügen Sie auf dem Tab **Advanced** des Proxy-Hosts die folgende Konfiguration hinzu. Entfernen Sie einen vorhandenen `location /`-Block aus diesem Feld; er ersetzt die von Nginx Proxy Manager generierte Location und deren Access-List-Regeln.
+Fügen Sie im Tab **Advanced** des Proxy-Hosts die folgende Konfiguration hinzu. Entfernen Sie jeden vorhandenen `location /`-Block aus diesem Feld, da er sonst die von Nginx Proxy Manager erzeugte Location und deren Access-List-Regeln überschreibt.
 
 ```nginx
 # Increase buffer size for large headers
-# This is needed only if you get 'upstream sent too big header while reading response
-# header from upstream' error when trying to access an application protected by goauthentik
+# Needed only if you see 'upstream sent too big header while reading response
+# header from upstream' when accessing an application protected by authentik
 proxy_buffers 8 16k;
 proxy_buffer_size 32k;
 
@@ -45,7 +45,7 @@ location @goauthentik_proxy_signin {
 }
 ```
 
-Fügen Sie unter **Custom Locations** `/` hinzu oder bearbeiten Sie den Eintrag mit denselben Werten für **Scheme**, **Forward Hostname / IP** und **Forward Port** wie beim Proxy-Host. Klicken Sie auf das Zahnradsymbol der Location und fügen Sie die folgenden Direktiven ohne `location`-Wrapper und ohne `proxy_pass` hinzu. Nginx Proxy Manager generiert diese sowie die Access-List-Regeln.
+Fügen Sie unter **Custom Locations** einen Eintrag für `/` mit demselben **Scheme**, **Forward Hostname / IP** und **Forward Port** wie beim Proxy-Host hinzu oder bearbeiten Sie ihn. Öffnen Sie das Zahnradsymbol der Location und fügen Sie diese Direktiven ohne `location`-Block und ohne `proxy_pass` ein (Nginx Proxy Manager erzeugt diese zusammen mit den Access-List-Regeln):
 
 ```nginx
 auth_request     /outpost.goauthentik.io/auth/nginx;
@@ -68,12 +68,12 @@ proxy_set_header X-authentik-email $authentik_email;
 proxy_set_header X-authentik-name $authentik_name;
 proxy_set_header X-authentik-uid $authentik_uid;
 
-# This section should be uncommented when the "Send HTTP Basic authentication" option
+# This section should be uncommented when the "Send HTTP-Basic Authentication" option
 # is enabled in the proxy provider
 # auth_request_set $authentik_auth $upstream_http_authorization;
 # proxy_set_header Authorization $authentik_auth;
 ```
 
-Wenden Sie dieselben Authentifizierungsdirektiven auf alle weiteren Custom Locations an, die geschützte Anwendungspfade weiterleiten. Aktivieren Sie **Websockets Support** unter **Details**, wenn Ihre Anwendung dies benötigt.
+Wenden Sie dieselben Direktiven auf alle weiteren Custom Locations an, die geschützte Pfade weiterleiten, und aktivieren Sie unter **Details** **Websockets Support**, falls Ihre Anwendung dies benötigt.
 
-Wenn Sie eine IP-basierte **Access List** verwenden, lassen Sie Custom Locations die Liste des Hosts erben, sofern diese Option verfügbar ist. Deaktivieren Sie **Satisfy Any** und lassen Sie **Authorization** in der Liste leer, damit sowohl die IP-Regeln als auch die authentik-Authentifizierung erforderlich sind. Prüfen Sie nach dem Speichern, dass eine gesperrte IP-Adresse auch mit einer gültigen authentik-Sitzung `403 Forbidden` erhält.
+Wenn Sie eine IP-basierte **Access List** verwenden, behalten Sie bei Custom Locations die Vererbung der Host-Liste bei (sofern verfügbar), deaktivieren Sie **Satisfy Any** und lassen Sie **Authorization** leer, damit sowohl die IP-Regeln als auch die authentik-Authentifizierung gelten. Prüfen Sie nach dem Speichern, ob eine gesperrte IP auch mit gültiger authentik-Sitzung `403 Forbidden` erhält.

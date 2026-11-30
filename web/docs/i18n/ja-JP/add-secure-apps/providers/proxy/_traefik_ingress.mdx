@@ -1,4 +1,4 @@
-ミドルウェアを作成します。
+Traefik Middleware を作成します。
 
 ```yaml
 apiVersion: traefik.io/v1alpha1
@@ -7,7 +7,7 @@ metadata:
     name: authentik
 spec:
     forwardAuth:
-        # This address should point to the cluster endpoint provided by the kubernetes service, not the Ingress.
+        # This address should point to the cluster endpoint provided by the Kubernetes service, not the Ingress.
         address: http://outpost.company:9000/outpost.goauthentik.io/auth/traefik
         trustForwardHeader: true
         authResponseHeaders:
@@ -29,14 +29,10 @@ spec:
 ```
 
 :::info
-Traefik はバージョン 3.0 でミドルウェア CRD の apiVersion を変更しました。それより古いバージョンでは、"apiVersion: traefik.containo.us/v1alpha1" に置き換えてください。
+Traefik v3 で Middleware CRD の `apiVersion` が `traefik.io/v1alpha1` に変更されました。Traefik v2 では `apiVersion: traefik.containo.us/v1alpha1` を使用してください。
 :::
 
-IngressRoute に次の設定を追加します。
-
-デフォルトでは、Traefik はミドルウェアの名前空間をまたぐ参照を許可していません。
-
-有効にするには、[Traefik の名前空間をまたぐ参照に関するドキュメント](https://doc.traefik.io/traefik/v2.4/providers/kubernetes-crd/#allowcrossnamespace)を参照してください。
+IngressRoute に次のルートを追加します（デフォルトでは Traefik は名前空間をまたぐ Middleware 参照をブロックします。有効化については [allowCrossNamespace](https://doc.traefik.io/traefik/providers/kubernetes-crd/#allowcrossnamespace) を参照してください）。
 
 ```yaml
 spec:

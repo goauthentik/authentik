@@ -1,4 +1,4 @@
-Erstellen Sie eine Middleware:
+Erstellen Sie eine Traefik-Middleware:
 
 ```yaml
 apiVersion: traefik.io/v1alpha1
@@ -7,7 +7,7 @@ metadata:
     name: authentik
 spec:
     forwardAuth:
-        # This address should point to the cluster endpoint provided by the kubernetes service, not the Ingress.
+        # This address should point to the cluster endpoint provided by the Kubernetes service, not the Ingress.
         address: http://outpost.company:9000/outpost.goauthentik.io/auth/traefik
         trustForwardHeader: true
         authResponseHeaders:
@@ -29,14 +29,10 @@ spec:
 ```
 
 :::info
-Traefik hat die apiVersion der Middleware-CRD in Version 3.0 geändert. Ersetzen Sie bei älteren Versionen den Wert durch „apiVersion: traefik.containo.us/v1alpha1“.
+Traefik v3 hat die `apiVersion` der Middleware-CRD auf `traefik.io/v1alpha1` geändert. Verwenden Sie für Traefik v2 `apiVersion: traefik.containo.us/v1alpha1`.
 :::
 
-Fügen Sie Ihrer IngressRoute die folgenden Einstellungen hinzu
-
-Standardmäßig erlaubt Traefik keine Namespace-übergreifenden Referenzen für Middlewares:
-
-Informationen zur Aktivierung finden Sie in der [Traefik-Dokumentation zu Namespace-übergreifenden Referenzen](https://doc.traefik.io/traefik/v2.4/providers/kubernetes-crd/#allowcrossnamespace).
+Fügen Sie Ihrer IngressRoute diese Routen hinzu (standardmäßig blockiert Traefik Namespace-übergreifende Middleware-Referenzen; siehe [allowCrossNamespace](https://doc.traefik.io/traefik/providers/kubernetes-crd/#allowcrossnamespace) zum Aktivieren):
 
 ```yaml
 spec:

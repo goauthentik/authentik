@@ -1,4 +1,4 @@
-Usa la siguiente configuración:
+Usa la siguiente configuración de Caddy:
 
 ```apacheconf
 app.company {
@@ -16,7 +16,7 @@ app.company {
             # Add the 'authorization' header to the list if you need proxy providers which
             # send a custom HTTP-Basic Authentication header based on values from authentik
 
-            # optional, in this config trust all private ranges, should probably be set to the outposts IP
+            # optional, in this config trust all private ranges; set this to the outpost's IP
             trusted_proxies private_ranges
         }
 
@@ -26,7 +26,7 @@ app.company {
 }
 ```
 
-Si intentas hacer proxy a un upstream por HTTPS, debes establecer la cabecera `Host` con el valor que este espera para que funcione correctamente.
+Al hacer proxy hacia un outpost upstream sobre HTTPS, establece la cabecera `Host` con el nombre de host upstream:
 
 ```conf
 reverse_proxy /outpost.goauthentik.io/* https://outpost.company {

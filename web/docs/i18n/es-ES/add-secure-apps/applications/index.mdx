@@ -1,36 +1,22 @@
 ---
 title: Aplicaciones
-sidebar_position: 1
 ---
 
-Las aplicaciones, tal como se definen en authentik, sirven para configurar y separar la autorización y el control de acceso, así como la apariencia, de una aplicación de software concreta en la página **Application Dashboard**.
+Las aplicaciones definen el control de acceso y la apariencia en **Application Dashboard** para un software en authentik. Los usuarios ven todas las aplicaciones a las que tienen permiso para acceder.
 
-Cuando un usuario inicia sesión en authentik, ve una lista de las aplicaciones para las que authentik está configurado para proporcionar autenticación y autorización (las aplicaciones que tiene permitido usar).
+Una aplicación suele emparejarse en relación 1 a 1 con un proveedor principal y también puede vincular [proveedores de canal secundario](./manage_apps.mdx#backchannel-providers) (como SCIM) para la sincronización de directorios o la autenticación de backend. [RAC (Remote Access Control)](../providers/rac/index.mdx) usa una sola aplicación y un solo proveedor con varios endpoints remotos.
 
-Las aplicaciones son la "otra mitad" de los proveedores. Normalmente existen en una relación 1 a 1: cada aplicación necesita un proveedor y cada proveedor puede usarse con una sola aplicación. Sin embargo, las aplicaciones pueden usar proveedores adicionales específicos para ampliar la funcionalidad del proveedor principal. Para más información, consulta [Proveedores de canal secundario](./manage_apps.mdx#backchannel-providers).
+## Visibilidad en el panel
 
-Además, la función [RAC (Remote Access Control)](../providers/rac/index.mdx) usa una única aplicación y un único proveedor, pero varios "endpoints". Un endpoint define cada máquina remota.
+Una aplicación aparece en **Application Dashboard** cuando el usuario tiene acceso (por defecto si no hay políticas vinculadas), hay una **URL de lanzamiento** compatible configurada o inferida a partir del proveedor y **Hide from Application Dashboard** está desactivado. Consulta [Ocultar aplicaciones](./manage_apps.mdx#hide-applications) para ocultar una entrada sin cambiar el acceso.
+
+## Ajustes de la interfaz
+
+- **Nombre de la aplicación**: nombre que se muestra en la tarjeta de la aplicación.
+- **URL de lanzamiento**: destino que se abre cuando un usuario hace clic en la tarjeta. Déjala vacía para inferirla a partir del proveedor. Acepta una URL absoluta `https://` o `http://`, o una ruta del mismo origen que empiece por `/` (como `/grafana/`). Admite marcadores de posición de usuario como `%(username)s` (consulta el [esquema de la API de usuarios](https://api.goauthentik.io/reference/core-users-retrieve/)); las URL relativas deben permanecer en el mismo origen tras la sustitución.
+- **Icono**: icono opcional para la tarjeta desde la biblioteca de [Archivos](../../customize/files.mdx) o mediante una URL absoluta.
+- **Editorial** y **Descripción**: se muestran en el menú de tres puntos (⋮) de la tarjeta de la aplicación.
 
 :::info
-Para obtener información sobre cómo crear y gestionar aplicaciones, consulta [Gestionar aplicaciones](./manage_apps.mdx).
+Para ver instrucciones paso a paso, consulta [Gestionar aplicaciones](./manage_apps.mdx) y la [documentación de Aplicaciones](./index.mdx).
 :::
-
-## Apariencia
-
-authentik muestra una aplicación en **Application Dashboard** cuando el usuario tiene acceso, la aplicación tiene una URL de lanzamiento compatible y **Hide from Application Dashboard** está desactivado. De forma predeterminada, los usuarios tienen acceso cuando la aplicación no tiene políticas vinculadas.
-
-Para saber cómo ocultar una aplicación sin cambiar quién puede acceder a ella, consulta [Ocultar aplicaciones](./manage_apps.mdx#hide-applications).
-
-Se pueden configurar las siguientes opciones:
-
-- _Nombre_: es el nombre que se muestra en la tarjeta de la aplicación
-- **URL de lanzamiento** es la dirección a la que authentik envía a los usuarios cuando abren la aplicación. Si la dejas vacía, authentik intenta determinar la URL a partir del proveedor.
-
-    Usa una URL absoluta `https://` o `http://`. Si authentik y la aplicación comparten origen, también puedes usar una ruta que empiece por una única `/`, como `/grafana/`. El navegador usa el esquema, el nombre de host y el puerto de la página de authentik. Esto funciona cuando un proxy inverso sirve ambos servicios, incluso si los usuarios acceden a él con nombres de host distintos.
-
-    Puedes incluir marcadores de posición en ambas formas. Por ejemplo, authentik sustituye `%(username)s` en `/grafana/%(username)s` por el nombre de usuario de quien ha iniciado sesión. Las URL de lanzamiento relativas deben seguir en el mismo origen después de la sustitución. Para ver los campos disponibles, consulta el [esquema de la API de usuarios](https://api.goauthentik.io/reference/core-users-retrieve/).
-
-- _Icon (URL)_: opcionalmente, configura un icono para la aplicación. Puedes seleccionar entre los archivos subidos a la biblioteca de [Archivos](../../customize/files.mdx) o introducir una URL absoluta.
-
-- _Editorial_: texto que se muestra en el menú de tres puntos desplegable de la tarjeta de la aplicación (⋮)
-- _Descripción_: texto que se muestra en el menú de tres puntos desplegable de la tarjeta de la aplicación (⋮)
