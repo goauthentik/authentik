@@ -307,3 +307,26 @@ class TestRefreshTokenConcurrency(TransactionTestCase):
         issued = loads(rotated.content.decode())["refresh_token"]
         self.assertEqual(self._refresh(header, issued).status_code, HTTPStatus.BAD_REQUEST)
         self._assert_family_revoked(token)
+
+    def test_revoke_racing_with_first_rotation(self):
+        """Revocation via RFC 7009 of a token issued before refresh token families existed,
+        while it is being rotated (and starts a family): the revocation includes the token the
+        rotation issues"""
+        provider, header = self._create_provider()
+        token = self._create_refresh_token(provider)
+        raw = token.token
+        RefreshToken.objects.filter(pk=token.pk).update(family=None)
+        rotated, revoked = self._race(
+            lambda: self._refresh(header, raw),
+            lambda: Client().post(
+                reverse("authentik_providers_oauth2:token-revoke"),
+                data={"token": raw},
+                HTTP_AUTHORIZATION=f"Basic {header}",
+            ),
+        )
+        self.assertEqual(rotated.status_code, HTTPStatus.OK, rotated.content)
+        self.assertEqual(revoked.status_code, HTTPStatus.OK, revoked.content)
+        issued = loads(rotated.content.decode())["refresh_token"]
+        self.assertEqual(self._refresh(header, issued).status_code, HTTPStatus.BAD_REQUEST)
+        self.assertFalse(RefreshToken.objects.exists())
+        self.assertFalse(AccessToken.objects.exists())
