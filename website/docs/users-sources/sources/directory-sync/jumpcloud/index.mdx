@@ -48,14 +48,16 @@ Only assigned users and groups are available over LDAP. Groups must contain at l
 
 ### Create the LDAP source in authentik
 
-The example below uses the US LDAP endpoint. For other regions, use the hostname listed in JumpCloud's Cloud LDAP documentation.
+The example below uses the US LDAP endpoint. For other regions, use the LDAP hostname listed in [JumpCloud Data Centers: Login URLs and Service Endpoints](https://jumpcloud.com/support/jumpcloud-data-centers-login-urls-and-service-endpoints).
 
 authentik uses one **Object uniqueness field** for both users and groups. This configuration uses `cn`, which must be unique among synchronized users and among synchronized groups. JumpCloud uses the user's full name for `cn`, so check for duplicate names before synchronizing. Changing a `cn` changes the object's identifier in authentik. Use SCIM if you cannot keep these names unique and stable.
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Directory** > **Federation and Social login**, click **New Source**, and select **LDAP Source**.
 3. Provide a name and slug. Disable **User password writeback**, because JumpCloud's LDAP service is read-only. Configure the following settings:
+
     - Under **Connection settings**:
+
         - **Server URI**: `ldaps://ldap.jumpcloud.com`
         - **Enable StartTLS**: Disabled
         - **Bind CN**: The LDAP DN shown in the binding user's JumpCloud details
@@ -63,6 +65,7 @@ authentik uses one **Object uniqueness field** for both users and groups. This c
         - **Base DN**: `ou=Users,o=<organization_id>,dc=jumpcloud,dc=com`, using the organization ID from JumpCloud
 
     - Under **LDAP Attribute mapping**:
+
         - **User Property Mappings**: Select only `authentik default OpenLDAP Mapping: uid`, `authentik default OpenLDAP Mapping: cn`, and `authentik default LDAP Mapping: mail`.
         - **Group Property Mappings**: Select only `authentik default OpenLDAP Mapping: cn`.
 
@@ -87,7 +90,7 @@ JumpCloud must be able to reach your authentik SCIM endpoint over HTTPS.
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Directory** > **Federation and Social login**, click **New Source**, and select **SCIM Source**.
 3. Provide a **Name**, set the **Slug** to `jumpcloud`, and click **Create**. The slug is used in the **SCIM Base URL** in the next step.
-4. Open the newly created source. Note the **SCIM Base URL** (`https://authentik.company/source/scim/jumpcloud/v2`), then use **Click to copy token** to copy the bearer token. Both are required in the next section.
+4. Open the newly created source. Note the **SCIM Base URL** (`https://authentik.company/source/scim/jumpcloud/v2`), then click **Copy token** to copy the bearer token. Both are required in the next section.
 
 ### Configure JumpCloud provisioning
 

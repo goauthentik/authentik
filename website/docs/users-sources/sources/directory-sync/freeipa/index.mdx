@@ -43,7 +43,7 @@ The following placeholders are used in this guide:
 5. By default, when an administrator resets a user's password in FreeIPA, the password expires after its first use, and the user must reset it again. This security feature ensures that password complexity and history policies are enforced. To prevent the additional password-change prompt after a reset through authentik, apply the following configuration to each FreeIPA server:
 
     ```
-    $ ldapmodify -x -D "cn=Directory Manager" -W -h ipa1.freeipa.company -p 389
+    $ ldapmodify -x -D "cn=Directory Manager" -W -H ldap://ipa1.freeipa.company:389
 
     dn: cn=ipa_pwd_extop,cn=plugins,cn=config
     changetype: modify
@@ -96,7 +96,7 @@ Under **Connection settings**, configure the following settings:
 | **Base DN**                             | `dc=freeipa,dc=company`                                        | Defines the search base.                                                                                                                                 |
 
 :::tip Multiple server URIs
-You can specify multiple server URIs separated by commas. For example, specify `ldaps://ipa1.freeipa.company,ldaps://ipa2.freeipa.company`. If you use a DNS record with multiple entries, authentik picks one at random on the first connection.
+You can specify multiple server URIs separated by commas. For example, specify `ldaps://ipa1.freeipa.company,ldaps://ipa2.freeipa.company`. authentik connects to a randomly selected available server from the list.
 :::
 
 ### 4. Configure LDAP attribute mappings

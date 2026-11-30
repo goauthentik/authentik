@@ -35,7 +35,7 @@ To create or edit an LDAP source, open the authentik Admin interface and navigat
 
 | Setting                                   | Description                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Server URI**                            | URI to your LDAP server or domain controller. You can specify multiple servers by separating URIs with a comma, such as `ldap://ldap1.company,ldap://ldap2.company`. When using a DNS entry with multiple records, authentik selects a random entry when first connecting.                                                                                   |
+| **Server URI**                            | URI to your LDAP server or domain controller. You can specify multiple servers by separating URIs with a comma, such as `ldap://ldap1.company,ldap://ldap2.company`. When multiple URIs are specified, authentik connects to a randomly selected available server from the list.                                                                             |
 | **Enable StartTLS**                       | Enable to upgrade a `ldap://` connection to TLS before binding. Leave disabled for LDAP without StartTLS or for LDAPS (`ldaps://`).                                                                                                                                                                                                                          |
 | **Use Server URI for SNI verification**   | Sends the hostname from **Server URI** as the TLS Server Name Indication (SNI). Enable when the LDAP server requires SNI. Required for servers using TLS 1.3+.                                                                                                                                                                                               |
 | **TLS Verification Certificate**          | Optionally, select a certificate/keypair containing the LDAP server CA chain to validate the remote certificate. Leave this field empty to skip certificate validation for LDAPS and StartTLS connections. Leaving it empty does not use the container or operating system trust store.                                                                      |
@@ -65,7 +65,7 @@ If the LDAP server rejects the TLS handshake, verify that **Server URI**, **Enab
 
 **User Property Mappings** and **Group Property Mappings** map LDAP attributes to authentik properties. For a new source, the Admin interface preselects the generic LDAP and Active Directory mappings. See [LDAP source property mappings](#ldap-source-property-mappings) for examples and built-in mappings.
 
-Select at least one user mapping when **Sync users** is enabled and at least one group mapping when **Sync groups** is enabled. Synchronization does not start if either required selection is empty.
+Select at least one user mapping when **Sync users** is enabled and at least one group mapping when **Sync groups** is enabled. authentik rejects saving the source if either required selection is empty.
 
 ### Additional settings
 
@@ -250,7 +250,7 @@ The **Update internal password on login** setting is disabled by default for new
 Consider the following before enabling local password updates:
 
 - A successful LDAP login overwrites any different password stored for that user in authentik.
-- Changing a password in LDAP does not immediately invalidate the stored authentik password. During user synchronization, authentik checks AD's `pwdLastSet` and FreeIPA's `krbLastPwdChange` when those attributes are present. Synchronization marks the local password as unusable for newly created users. It also marks the local password as unusable when the directory timestamp is at least as recent as the local password-change timestamp. Without these attributes, this synchronization check does not invalidate the local password.
+- Changing a password in LDAP does not immediately invalidate the stored authentik password. During user synchronization, authentik checks AD's `pwdLastSet` and FreeIPA's `krbLastPwdChange` when those attributes are present. Synchronization marks the local password as unusable for newly created users. It also marks the local password as unusable when the directory timestamp is more recent than the local password-change timestamp. Without these attributes, this synchronization check does not invalidate the local password.
 - Local-password authentication does not perform a live check of directory password policies or account status. Evaluate this behavior against your security requirements.
 
 ## Active Directory password complexity

@@ -20,7 +20,7 @@ To integrate Active Directory with authentik, create an Active Directory service
 
     ![Create an Active Directory service account](./01_user_create.png)
 
-4. Set the password for the service account. Ensure that the **Reset user password and force password change at next logon** option is not checked.
+4. Set the password for the service account. Ensure that the **User must change password at next logon** option is not checked.
 
     Use either of the following commands to generate the password:
 
@@ -93,7 +93,7 @@ Under **Connection settings**, configure the following settings:
 | **Base DN**                      | For example, `DC=ad,DC=company` | Defines the search base.                                                                                                                                                                 |
 
 :::tip Multiple server URIs
-You can specify multiple server URIs separated by commas. For example, specify `ldap://dc1.ad.company,ldap://dc2.ad.company`. If you use a DNS record with multiple entries, authentik picks one at random on the first connection.
+You can specify multiple server URIs separated by commas. For example, specify `ldap://dc1.ad.company,ldap://dc2.ad.company`. authentik connects to a randomly selected available server from the list.
 :::
 
 :::info Check TLS connectivity
