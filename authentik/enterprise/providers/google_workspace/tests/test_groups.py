@@ -9,7 +9,7 @@ from authentik.admin.models import SystemSettings
 from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application, Group, User
 from authentik.core.tests.utils import create_test_user
-from authentik.enterprise.providers.google_workspace.clients.test_http import MockHTTP
+from authentik.enterprise.providers.google_workspace.clients.test_http import BATCH_URI, MockHTTP
 from authentik.enterprise.providers.google_workspace.models import (
     GoogleWorkspaceProvider,
     GoogleWorkspaceProviderGroup,
@@ -276,7 +276,58 @@ class GoogleWorkspaceGroupTests(TestCase):
             ).first()
             self.assertIsNotNone(google_group)
             self.assertFalse(Event.objects.filter(action=EventAction.SYSTEM_EXCEPTION).exists())
-            self.assertEqual(len(http.requests()), 8)
+            # 7 requests + 1 batch request wrapping the member insert
+            self.assertEqual(len(http.requests()), 9)
+            self.assertEqual(http.requests()[-2][0], BATCH_URI)
+
+    def test_group_member_add_batch_conflict(self):
+        """Multiple members are added in a single batch, existing memberships are ignored"""
+        uid = generate_id()
+        ext_id = generate_id()
+        http = MockHTTP()
+        http.add_response(
+            f"https://admin.googleapis.com/admin/directory/v1/customer/my_customer/domains?key={self.api_key}&alt=json",
+            domains_list_v1_mock,
+        )
+        http.add_response(
+            f"https://admin.googleapis.com/admin/directory/v1/groups?key={self.api_key}&alt=json",
+            method="POST",
+            body={"id": ext_id},
+        )
+        http.add_response(
+            f"https://admin.googleapis.com/admin/directory/v1/users?key={self.api_key}&alt=json",
+            method="POST",
+            body={"primaryEmail": f"{uid}@goauthentik.io"},
+        )
+        http.add_response(
+            f"https://admin.googleapis.com/admin/directory/v1/users/{uid}%40goauthentik.io?key={self.api_key}&alt=json",
+            method="PUT",
+            body={"primaryEmail": f"{uid}@goauthentik.io"},
+        )
+        http.add_response(
+            f"https://admin.googleapis.com/admin/directory/v1/groups/{ext_id}/members?key={self.api_key}&alt=json",
+            method="POST",
+            body={"error": {"code": 409, "message": "Member already exists."}},
+            meta={"status": "409"},
+        )
+        with patch(
+            "authentik.enterprise.providers.google_workspace.models.GoogleWorkspaceProvider.google_credentials",
+            MagicMock(return_value={"developerKey": self.api_key, "http": http}),
+        ):
+            users = [create_test_user(), create_test_user()]
+            group = Group.objects.create(name=uid)
+            http._recorded_requests.clear()
+            group.users.add(*users)
+        batches = [req for req in http.requests() if req[0] == BATCH_URI]
+        self.assertEqual(len(batches), 1)
+        members = [req for req in http.requests() if "/members" in req[0]]
+        self.assertEqual(len(members), 2)
+        self.assertFalse(
+            Task.objects.filter(
+                _uid=f"{self.provider.name}:group:{group.pk}:m2m",
+                tasklogs__log_level__in=[TaskStatus.WARNING, TaskStatus.ERROR],
+            ).exists()
+        )
 
     def test_group_member_add_bad_request(self):
         """A membership change that Google Workspace rejects is reported with the group"""
@@ -368,7 +419,9 @@ class GoogleWorkspaceGroupTests(TestCase):
             group.users.remove(user)
 
             self.assertFalse(Event.objects.filter(action=EventAction.SYSTEM_EXCEPTION).exists())
-            self.assertEqual(len(http.requests()), 10)
+            # 10 requests + 2 batch requests wrapping the member insert/delete
+            self.assertEqual(len(http.requests()), 12)
+            self.assertEqual(http.requests()[-2][0], BATCH_URI)
 
     def test_group_member_remove_not_member(self):
         """Removing a user who isn't a member in Google Workspace anymore succeeds"""
