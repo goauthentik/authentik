@@ -9,8 +9,8 @@ from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.decorators import action
 from rest_framework.fields import (
     BooleanField,
+    CharField,
     FileField,
-    ReadOnlyField,
     SerializerMethodField,
 )
 from rest_framework.request import Request
@@ -49,7 +49,7 @@ class FlowUploadSerializer(PassiveSerializer):
 class FlowSerializer(ModelSerializer):
     """Flow Serializer"""
 
-    background_url = ReadOnlyField()
+    background_url = CharField(read_only=True, help_text="Get the URL to the background image")
     background_themed_urls = ThemedUrlsSerializer(read_only=True, allow_null=True)
 
     cache_count = SerializerMethodField()
