@@ -732,16 +732,13 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
 
 
 class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGrantModel):
-    """OAuth2 Refresh Token, opaque. Tokens are looked up by their hash, see `token`."""
+    """OAuth2 Refresh Token, opaque. Only a hash of the token is stored, see `token`."""
 
-    # Plaintext token column from before refresh tokens were hashed at rest. It is still written,
-    # as the previous authentik version looks tokens up by it: during a rolling upgrade or after
-    # a rollback, that version must be able to find tokens issued by this one, and must never
-    # find a token with no plaintext when it looks up a missing token (`token=None`). A future
-    # release will stop writing it, then remove it. Until then, it is also the lookup fallback
-    # for tokens issued by an older version, which have no hash.
+    # Plaintext token column from before refresh tokens were hashed at rest. It is never read,
+    # and only written to clear it: a migration cleared it, and rotation clears it for tokens
+    # issued by the previous authentik version, which still writes it (during a rolling upgrade
+    # or after a rollback). It will be removed in a future release.
     legacy_token = models.TextField(db_column="token", null=True, default=None)
-    # Tokens issued by an older version have no hash until they are next saved
     token_hash = models.TextField(null=True, default=None)
     # All refresh tokens rotated from the same authorization share a family, so that reuse of a
     # rotated token can revoke the whole chain (RFC 9700 Section 4.14.2). Tokens issued by an
@@ -762,6 +759,7 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
 
     class Meta:
         indexes = ExpiringModel.Meta.indexes + [
+            # Used by the previous version, see `legacy_token`
             HashIndex(fields=["legacy_token"]),
             HashIndex(fields=["token_hash"]),
             # Tokens issued by an older version have no family, only index the ones that do
@@ -779,33 +777,26 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
 
     def save(self, *args, **kwargs):
         if not self.token_hash:
-            if self.legacy_token:
-                # Issued by an older version, hash it so lookups don't need the fallback
-                self.token_hash = hash_refresh_token(self.legacy_token)
-            else:
-                self.token = generate_client_secret()
+            self.token = generate_client_secret()
         return super().save(*args, **kwargs)
 
     @property
     def token(self) -> str | None:
-        """The raw token value. Only set on a token created in this process (to return it to
-        the client), never on one loaded from the database, which is looked up by its hash."""
+        """The raw token value. Only its hash is stored, so this is only set on a token created
+        in this process (to return it to the client), never on one loaded from the database."""
         return self._raw_token
 
     @token.setter
     def token(self, value: str | None):
         self._raw_token = value
         self.token_hash = hash_refresh_token(value) if value else None
-        # Still written for the previous version, see `legacy_token`
-        self.legacy_token = value
 
     @staticmethod
     def token_query(raw: str | None) -> Q:
         """Query matching the refresh token with the raw value `raw`"""
         if not raw:
-            # Never fall through to `legacy_token=None`, which matches every hashed token
             return Q(pk__in=[])
-        return Q(token_hash=hash_refresh_token(raw)) | Q(legacy_token=raw)
+        return Q(token_hash=hash_refresh_token(raw))
 
     @staticmethod
     def lock_family(family: UUID) -> None:
@@ -834,17 +825,14 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
             )
 
     def start_family(self) -> None:
-        """Start a family for a token issued before refresh token families existed, and hash it.
+        """Start a family for a token issued before refresh token families existed.
         Concurrent requests presenting the same token may race here, so only the first one sets
         the family, and all of them use that one. Raises `DoesNotExist` when the token has been
         deleted."""
         if self.family:
             return
-        update: dict[str, Any] = {"family": uuid4()}
-        if not self.token_hash and self.legacy_token:
-            update["token_hash"] = hash_refresh_token(self.legacy_token)
-        RefreshToken.objects.filter(pk=self.pk, family__isnull=True).update(**update)
-        self.refresh_from_db(fields=["family", "token_hash"])
+        RefreshToken.objects.filter(pk=self.pk, family__isnull=True).update(family=uuid4())
+        self.refresh_from_db(fields=["family"])
 
     def consume(self, now: datetime) -> bool:
         """Rotate this token: mark it as revoked, keeping it so its reuse can be detected.
@@ -854,9 +842,9 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         changed by something which doesn't hold the lock (such as the previous version during a
         rolling upgrade). Then it returns False, and the request must be treated as reuse."""
         consumed = (
-            RefreshToken.objects.including_expired()
-            .filter(pk=self.pk, revoked=False)
-            .update(revoked=True, rotated_at=now)
+            RefreshToken.objects.including_expired().filter(pk=self.pk, revoked=False)
+            # Tokens issued by the previous version still have a plaintext, see `legacy_token`
+            .update(revoked=True, rotated_at=now, legacy_token=None)
             == 1
         )
         if consumed:
