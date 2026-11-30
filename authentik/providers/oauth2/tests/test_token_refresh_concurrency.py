@@ -1,13 +1,17 @@
 """Test concurrent refresh token rotation"""
 
 from base64 import b64encode
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from json import dumps, loads
 from threading import Barrier, Thread
+from threading import Event as ThreadEvent
+from time import monotonic, sleep
 from unittest.mock import patch
 
 from django.db import connection
+from django.http import HttpResponse
 from django.test import Client, TransactionTestCase
 from django.urls import reverse
 from django.utils.timezone import now
@@ -28,14 +32,15 @@ from authentik.providers.oauth2.models import (
     RefreshToken,
     ScopeMapping,
 )
+from authentik.providers.oauth2.views.token import TokenView
 
 CONCURRENT_REQUESTS = 8
 
 
 class TestRefreshTokenConcurrency(TransactionTestCase):
-    """Several requests presenting the same refresh token at the same time, each on its own
-    database connection. They all load the token while it is still active, and only then try to
-    consume it, which is when a read-then-write would issue a successor to each of them."""
+    """Requests racing on the same refresh token family, each on its own database connection:
+    several refreshes presenting the same token, and a refresh racing with the revocation of its
+    family."""
 
     @apply_blueprint("system/providers-oauth2.yaml")
     def setUp(self) -> None:
@@ -75,6 +80,81 @@ class TestRefreshTokenConcurrency(TransactionTestCase):
             expires=now() + timedelta(days=30),
         )
 
+    def _refresh(self, header: str, raw: str) -> HttpResponse:
+        return Client().post(
+            reverse("authentik_providers_oauth2:token"),
+            data={"grant_type": GRANT_TYPE_REFRESH_TOKEN, "refresh_token": raw},
+            HTTP_AUTHORIZATION=f"Basic {header}",
+        )
+
+    def _rotate(self, header: str, raw: str) -> str:
+        response = self._refresh(header, raw)
+        self.assertEqual(response.status_code, HTTPStatus.OK, response.content)
+        return loads(response.content.decode())["refresh_token"]
+
+    def _blocked_on_lock(self) -> bool:
+        """Whether another connection to the test database is waiting for a lock"""
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
+                "AND pid <> pg_backend_pid() AND wait_event_type = 'Lock'"
+            )
+            return cursor.fetchone()[0] > 0
+
+    def _race(
+        self, refresh: Callable[[], HttpResponse], interfere: Callable[[], HttpResponse]
+    ) -> tuple[HttpResponse, HttpResponse]:
+        """Run `refresh`, which must issue tokens, and hold its transaction open right after it
+        issued them. Meanwhile, run `interfere`, and let `refresh` commit once `interfere` is
+        either done or waiting for a lock (held by `refresh`)."""
+        issued = ThreadEvent()
+        release = ThreadEvent()
+        issue = TokenView._issue_refresh_response
+
+        def issue_and_hold(view: TokenView, *args, **kwargs):
+            result = issue(view, *args, **kwargs)
+            if not issued.is_set():
+                issued.set()
+                release.wait(30)
+            return result
+
+        results: dict[str, HttpResponse] = {}
+        errors: list[Exception] = []
+
+        def run(name: str, request: Callable[[], HttpResponse]):
+            try:
+                results[name] = request()
+            except Exception as exc:  # noqa: BLE001
+                errors.append(exc)
+            finally:
+                issued.set()
+                connection.close()
+
+        with patch.object(TokenView, "_issue_refresh_response", issue_and_hold):
+            refresh_thread = Thread(target=run, args=("refresh", refresh))
+            refresh_thread.start()
+            self.assertTrue(issued.wait(30))
+            interfere_thread = Thread(target=run, args=("interfere", interfere))
+            interfere_thread.start()
+            deadline = monotonic() + 10
+            while (
+                interfere_thread.is_alive()
+                and not self._blocked_on_lock()
+                and monotonic() < deadline
+            ):
+                sleep(0.01)
+            release.set()
+            refresh_thread.join(30)
+            interfere_thread.join(30)
+        self.assertEqual(errors, [])
+        return results["refresh"], results["interfere"]
+
+    def _assert_family_revoked(self, token: RefreshToken):
+        """No token of the family is usable anymore"""
+        self.assertFalse(RefreshToken.objects.filter(family=token.family, revoked=False).exists())
+        # Revoked access tokens must not exist, see `test_reuse_revokes_access_tokens`
+        self.assertFalse(AccessToken.objects.filter(family=token.family).exists())
+
     def _refresh_concurrently(self, header: str, raw: str) -> list[tuple[int, dict]]:
         """Send `CONCURRENT_REQUESTS` refresh requests for `raw` at once. Every request waits
         right before consuming the token until all of them have loaded it"""
@@ -86,7 +166,7 @@ class TestRefreshTokenConcurrency(TransactionTestCase):
             return consume(token, at)
 
         results: list[tuple[int, dict]] = []
-        errors: list[BaseException] = []
+        errors: list[Exception] = []
 
         def refresh():
             try:
@@ -99,7 +179,7 @@ class TestRefreshTokenConcurrency(TransactionTestCase):
                     HTTP_AUTHORIZATION=f"Basic {header}",
                 )
                 results.append((response.status_code, loads(response.content.decode())))
-            except BaseException as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001
                 errors.append(exc)
                 barrier.abort()
             finally:
@@ -171,3 +251,56 @@ class TestRefreshTokenConcurrency(TransactionTestCase):
         self.assertEqual(successors.count(), CONCURRENT_REQUESTS)
         self.assertFalse(successors.filter(revoked=True).exists())
         self.assertFalse(Event.objects.filter(action=EventAction.SUSPICIOUS_REQUEST).exists())
+
+    def test_reuse_racing_with_rotation(self):
+        """Reuse of a rotated token while its successor is being rotated: the family revocation
+        includes the token the rotation issues"""
+        provider, header = self._create_provider(
+            refresh_token_reuse_grace_period="seconds=0"  # nosec
+        )
+        token = self._create_refresh_token(provider)
+        active = self._rotate(header, token.token)
+        rotated, reused = self._race(
+            lambda: self._refresh(header, active), lambda: self._refresh(header, token.token)
+        )
+        self.assertEqual(rotated.status_code, HTTPStatus.OK, rotated.content)
+        self.assertEqual(reused.status_code, HTTPStatus.BAD_REQUEST, reused.content)
+        issued = loads(rotated.content.decode())["refresh_token"]
+        self.assertEqual(self._refresh(header, issued).status_code, HTTPStatus.BAD_REQUEST)
+        self._assert_family_revoked(token)
+
+    def test_reuse_racing_with_grace_period(self):
+        """Reuse of an older token while the most recently rotated token is used within the
+        grace period: the family revocation includes the token issued in the grace period"""
+        provider, header = self._create_provider()
+        token = self._create_refresh_token(provider)
+        rotated = self._rotate(header, token.token)
+        self._rotate(header, rotated)
+        retried, reused = self._race(
+            lambda: self._refresh(header, rotated), lambda: self._refresh(header, token.token)
+        )
+        self.assertEqual(retried.status_code, HTTPStatus.OK, retried.content)
+        self.assertEqual(reused.status_code, HTTPStatus.BAD_REQUEST, reused.content)
+        issued = loads(retried.content.decode())["refresh_token"]
+        self.assertEqual(self._refresh(header, issued).status_code, HTTPStatus.BAD_REQUEST)
+        self._assert_family_revoked(token)
+
+    def test_revoke_racing_with_rotation(self):
+        """Revocation via RFC 7009 while the token is being rotated: the revocation includes
+        the token the rotation issues"""
+        provider, header = self._create_provider()
+        token = self._create_refresh_token(provider)
+        raw = token.token
+        rotated, revoked = self._race(
+            lambda: self._refresh(header, raw),
+            lambda: Client().post(
+                reverse("authentik_providers_oauth2:token-revoke"),
+                data={"token": raw},
+                HTTP_AUTHORIZATION=f"Basic {header}",
+            ),
+        )
+        self.assertEqual(rotated.status_code, HTTPStatus.OK, rotated.content)
+        self.assertEqual(revoked.status_code, HTTPStatus.OK, revoked.content)
+        issued = loads(rotated.content.decode())["refresh_token"]
+        self.assertEqual(self._refresh(header, issued).status_code, HTTPStatus.BAD_REQUEST)
+        self._assert_family_revoked(token)

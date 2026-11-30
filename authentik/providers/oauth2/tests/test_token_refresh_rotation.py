@@ -3,7 +3,9 @@
 from base64 import b64encode
 from datetime import timedelta
 from json import dumps, loads
+from unittest.mock import patch
 
+from django.db import connection
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils.timezone import now
@@ -13,6 +15,7 @@ from authentik.blueprints.tests import apply_blueprint
 from authentik.common.oauth.constants import (
     GRANT_TYPE_AUTHORIZATION_CODE,
     GRANT_TYPE_REFRESH_TOKEN,
+    SCOPE_AUTHENTIK_API,
 )
 from authentik.core.models import Application, User
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow
@@ -31,6 +34,7 @@ from authentik.providers.oauth2.models import (
     hash_refresh_token,
 )
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
+from authentik.providers.oauth2.token.refresh_token import RefreshTokenTokenRequest
 
 
 class TestRefreshTokenRotation(OAuthTestCase):
@@ -59,6 +63,7 @@ class TestRefreshTokenRotation(OAuthTestCase):
                 managed__in=[
                     "goauthentik.io/providers/oauth2/scope-openid",
                     "goauthentik.io/providers/oauth2/scope-offline_access",
+                    "goauthentik.io/providers/oauth2/scope-authentik_api",
                 ]
             )
         )
@@ -101,14 +106,16 @@ class TestRefreshTokenRotation(OAuthTestCase):
     def _suspicious_events(self):
         return Event.objects.filter(action=EventAction.SUSPICIOUS_REQUEST)
 
-    def _exchange_code(self, provider: OAuth2Provider, header: str) -> dict:
+    def _exchange_code(
+        self, provider: OAuth2Provider, header: str, scope: str = "openid offline_access"
+    ) -> dict:
         """Run the authorization code grant with offline_access, returns the token response"""
         code = AuthorizationCode.objects.create(
             code=generate_id(),
             provider=provider,
             user=self.user,
             auth_time=now(),
-            _scope="openid offline_access",
+            _scope=scope,
         )
         response = self.client.post(
             reverse("authentik_providers_oauth2:token"),
@@ -128,25 +135,78 @@ class TestRefreshTokenRotation(OAuthTestCase):
             HTTP_AUTHORIZATION=f"Bearer {access_token}",
         )
 
+    def _revoke(self, header: str, token: str) -> HttpResponse:
+        """Revoke a token via RFC 7009"""
+        return self.client.post(
+            reverse("authentik_providers_oauth2:token-revoke"),
+            data={"token": token},
+            HTTP_AUTHORIZATION=f"Basic {header}",
+        )
+
+    def _introspect(self, header: str, token: str) -> dict:
+        response = self.client.post(
+            reverse("authentik_providers_oauth2:token-introspection"),
+            data={"token": token},
+            HTTP_AUTHORIZATION=f"Basic {header}",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        return loads(response.content.decode())
+
+    def _assert_access_token_valid(self, header: str, access_token: str):
+        self.assertEqual(self._userinfo(access_token).status_code, 200)
+        self.assertTrue(self._introspect(header, access_token)["active"])
+        response = self.client.get(
+            reverse("authentik_api:user-me"), HTTP_AUTHORIZATION=f"Bearer {access_token}"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def _assert_access_token_rejected(self, header: str, access_token: str):
+        """The access token is rejected by every endpoint which accepts access tokens"""
+        self.assertEqual(self._userinfo(access_token).status_code, 401)
+        self.assertFalse(self._introspect(header, access_token)["active"])
+        response = self.client.get(
+            reverse("authentik_api:user-me"), HTTP_AUTHORIZATION=f"Bearer {access_token}"
+        )
+        self.assertEqual(response.status_code, 403, response.content)
+        # Not every endpoint which accepts access tokens checks `revoked` (API authentication,
+        # DCR, the endpoint agent, JWT federation), so a revoked access token must not exist
+        self.assertFalse(AccessToken.objects.filter(token=access_token).exists())
+
     def test_new_provider_defaults(self):
         """New providers revoke the family on reuse"""
         provider, _ = self._create_refresh_token_provider()
         self.assertTrue(provider.refresh_token_revoke_family_on_reuse)
         self.assertEqual(provider.refresh_token_reuse_grace_period, "seconds=30")
 
-    def test_token_hashed_at_rest(self):
-        """Only the hash of a refresh token is stored"""
-        provider, header = self._create_refresh_token_provider()
-        token = self._create_refresh_token(provider)
-        new_token = self._rotate(header, token.token)
+    def test_token_hashed_and_plaintext_kept(self):
+        """Refresh tokens are stored hashed, and still in plaintext for older versions"""
+        provider, header = self._create_refresh_token_provider(
+            grant_types=[GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN]
+        )
+        issued = self._exchange_code(provider, header)["refresh_token"]
+        token = RefreshToken.objects.get(RefreshToken.token_query(issued))
+        new_token = self._rotate(header, issued)
         stored = RefreshToken.objects.get(revoked=False)
-        self.assertIsNone(stored.legacy_token)
-        self.assertIsNone(stored.token)
         self.assertEqual(stored.token_hash, hash_refresh_token(new_token))
         self.assertEqual(stored.family, token.family)
         token.refresh_from_db()
         self.assertTrue(token.revoked)
         self.assertIsNotNone(token.rotated_at)
+        # An older version (during a rolling upgrade, or after a rollback) looks tokens up by
+        # the plaintext column, so it must still be written: otherwise the older version can't
+        # refresh tokens issued by this one, and its lookups of a missing token
+        # (`token=None`, which is `token IS NULL`) would match every token issued by this one
+        with connection.cursor() as cursor:
+            for raw, pk in ((issued, token.pk), (new_token, stored.pk)):
+                cursor.execute(
+                    "SELECT id FROM authentik_providers_oauth2_refreshtoken WHERE token = %s",
+                    [raw],
+                )
+                self.assertEqual(cursor.fetchall(), [(pk,)])
+            cursor.execute(
+                "SELECT count(*) FROM authentik_providers_oauth2_refreshtoken WHERE token IS NULL"
+            )
+            self.assertEqual(cursor.fetchone(), (0,))
 
     def test_legacy_plaintext_token(self):
         """A token issued by an older version (plaintext only, no hash or family) still works,
@@ -183,33 +243,25 @@ class TestRefreshTokenRotation(OAuthTestCase):
 
     def test_reuse_revokes_access_tokens(self):
         """Reuse revokes the access tokens of the family too, from both the initial grant and
-        later refreshes, and leaves other families alone"""
+        later refreshes, everywhere they are accepted, and leaves other families alone"""
         provider, header = self._create_refresh_token_provider(
             grant_types=[GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN]
         )
-        initial = self._exchange_code(provider, header)
-        other = self._exchange_code(provider, header)
+        scope = f"openid offline_access {SCOPE_AUTHENTIK_API}"
+        initial = self._exchange_code(provider, header, scope)
+        other = self._exchange_code(provider, header, scope)
         refreshed = loads(self._refresh(header, initial["refresh_token"]).content.decode())
         family = RefreshToken.objects.get(RefreshToken.token_query(initial["refresh_token"])).family
         self.assertEqual(
             set(AccessToken.objects.filter(family=family).values_list("token", flat=True)),
             {initial["access_token"], refreshed["access_token"]},
         )
-        self.assertEqual(self._userinfo(refreshed["access_token"]).status_code, 200)
+        self._assert_access_token_valid(header, refreshed["access_token"])
         with freeze_time(now() + timedelta(minutes=1)):
             self.assertEqual(self._refresh(header, initial["refresh_token"]).status_code, 400)
             for access_token in (initial["access_token"], refreshed["access_token"]):
-                self.assertEqual(self._userinfo(access_token).status_code, 401)
-            self.assertTrue(
-                self._suspicious_events()
-                .filter(context__message="Revoked access token was used")
-                .exists()
-            )
-            self.assertEqual(self._userinfo(other["access_token"]).status_code, 200)
-        self.assertFalse(AccessToken.objects.filter(family=family, revoked=False).exists())
-        self.assertFalse(
-            AccessToken.objects.filter(token=other["access_token"], revoked=True).exists()
-        )
+                self._assert_access_token_rejected(header, access_token)
+            self._assert_access_token_valid(header, other["access_token"])
 
     def test_reuse_revokes_only_own_family(self):
         """Revoking a family leaves other families of the same user alone"""
@@ -353,3 +405,103 @@ class TestRefreshTokenRotation(OAuthTestCase):
         # Found by its hash from now on
         self._refresh(header, raw)
         self.assertEqual(RefreshToken.objects.get(token_hash=hash_refresh_token(raw)).pk, token.pk)
+
+    def test_refresh_without_rotation_after_family_revoked(self):
+        """A refresh which doesn't rotate the token, racing with the revocation of its family,
+        doesn't issue an access token once the revocation has committed"""
+        provider, header = self._create_refresh_token_provider(
+            refresh_token_threshold="days=1"  # nosec
+        )
+        token = self._create_refresh_token(provider)
+        token.start_family()
+        claim = RefreshTokenTokenRequest.claim
+
+        def revoke_then_claim(request: RefreshTokenTokenRequest, *args, **kwargs):
+            # Loaded while still active, revoked (and committed) by a concurrent request
+            RefreshToken.objects.get(pk=token.pk).revoke_family()
+            return claim(request, *args, **kwargs)
+
+        with patch.object(RefreshTokenTokenRequest, "claim", revoke_then_claim):
+            response = self._refresh(header, token.token)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+        self.assertFalse(AccessToken.objects.exists())
+
+    def test_revoke_endpoint_revokes_family(self):
+        """Revoking a refresh token via RFC 7009 revokes every token of its family, including
+        the tokens issued for retries within the grace period"""
+        provider, header = self._create_refresh_token_provider(
+            grant_types=[GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN]
+        )
+        initial = self._exchange_code(
+            provider, header, f"openid offline_access {SCOPE_AUTHENTIK_API}"
+        )
+        first = loads(self._refresh(header, initial["refresh_token"]).content.decode())
+        # e.g. the client didn't receive the response and retries
+        retried = loads(self._refresh(header, initial["refresh_token"]).content.decode())
+        other = self._exchange_code(provider, header)
+        self.assertEqual(self._revoke(header, retried["refresh_token"]).status_code, 200)
+        for refresh_token in (
+            initial["refresh_token"],
+            first["refresh_token"],
+            retried["refresh_token"],
+        ):
+            self.assertFalse(self._introspect(header, refresh_token)["active"])
+            response = self._refresh(header, refresh_token)
+            self.assertEqual(response.status_code, 400, response.content)
+            self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+        for response in (initial, first, retried):
+            self._assert_access_token_rejected(header, response["access_token"])
+        self._rotate(header, other["refresh_token"])
+
+    def test_revoke_endpoint_revokes_access_tokens(self):
+        """Revoking a refresh token via RFC 7009 revokes the access tokens issued with it
+        (RFC 7009 Section 2.1)"""
+        provider, header = self._create_refresh_token_provider(
+            grant_types=[GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN]
+        )
+        issued = self._exchange_code(
+            provider, header, f"openid offline_access {SCOPE_AUTHENTIK_API}"
+        )
+        self._assert_access_token_valid(header, issued["access_token"])
+        self.assertEqual(self._revoke(header, issued["refresh_token"]).status_code, 200)
+        self._assert_access_token_rejected(header, issued["access_token"])
+
+    def test_token_deleted_during_refresh(self):
+        """A token deleted while it is being refreshed (revoked via RFC 7009, its user or
+        session deleted) is rejected, rather than failing the request"""
+        provider, header = self._create_refresh_token_provider()
+        token = self._create_refresh_token(provider)
+        consume = RefreshToken.consume
+
+        def delete_then_consume(refresh_token: RefreshToken, *args, **kwargs):
+            RefreshToken.objects.filter(pk=refresh_token.pk).delete()
+            return consume(refresh_token, *args, **kwargs)
+
+        with patch.object(RefreshToken, "consume", delete_then_consume):
+            response = self._refresh(header, token.token)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+        self.assertFalse(AccessToken.objects.exists())
+        self.assertFalse(RefreshToken.objects.exists())
+
+    def test_legacy_token_deleted_during_refresh(self):
+        """A token issued by an older version, deleted while its family is being started, is
+        rejected, rather than failing the request"""
+        provider, header = self._create_refresh_token_provider()
+        token = self._create_refresh_token(provider)
+        raw = generate_id()
+        RefreshToken.objects.filter(pk=token.pk).update(
+            legacy_token=raw, token_hash=None, family=None
+        )
+        start_family = RefreshToken.start_family
+
+        def delete_then_start_family(refresh_token: RefreshToken, *args, **kwargs):
+            RefreshToken.objects.filter(pk=refresh_token.pk).delete()
+            return start_family(refresh_token, *args, **kwargs)
+
+        with patch.object(RefreshToken, "start_family", delete_then_start_family):
+            response = self._refresh(header, raw)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+        self.assertFalse(AccessToken.objects.exists())
