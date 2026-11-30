@@ -116,7 +116,7 @@ class TestKeyBindingDevice(OAuthTestCase):
         self.assertEqual(response.status_code, 400)
         body = loads(response.content.decode())
         self.assertEqual(body["error"], "invalid_dpop_proof")
-        self.assertEqual(body["error_description"], "DPoP proof c_s256 mismatch")
+        self.assertEqual(body["error_description"], "The DPoP proof is invalid")
 
     def test_device_missing_dpop_fails(self):
         """key bound scope but no DPoP header in device flow = invalid_request"""

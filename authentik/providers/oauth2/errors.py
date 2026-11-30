@@ -253,10 +253,10 @@ class TokenError(OAuth2Error):
         "invalid_dpop_proof": "The DPoP proof is invalid",
     }
 
-    def __init__(self, error: str, description: str | None = None):
+    def __init__(self, error: str):
         super().__init__()
         self.error = error
-        self.description = description or self.errors[error]
+        self.description = self.errors[error]
 
 
 class TokenExchangeError(TokenError):

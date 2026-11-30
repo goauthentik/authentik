@@ -190,7 +190,7 @@ class TestKeyBindingAuthCode(OAuthTestCase):
         self.assertEqual(response.status_code, 400)
         body = loads(response.content.decode())
         self.assertEqual(body["error"], "invalid_dpop_proof")
-        self.assertEqual(body["error_description"], "DPoP proof c_s256 mismatch")
+        self.assertEqual(body["error_description"], "The DPoP proof is invalid")
 
     def test_refresh_with_same_key_succeeds(self):
         """Refresh with matching DPoP key so new ID Token with same cnf"""
