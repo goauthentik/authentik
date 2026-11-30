@@ -407,8 +407,8 @@ class TestRefreshTokenRotation(OAuthTestCase):
         self.assertEqual(RefreshToken.objects.get(token_hash=hash_refresh_token(raw)).pk, token.pk)
 
     def test_refresh_without_rotation_after_family_revoked(self):
-        """A refresh which doesn't rotate the token, racing with the revocation of its family,
-        doesn't issue an access token once the revocation has committed"""
+        """A refresh which doesn't rotate the token doesn't issue an access token when the
+        family was revoked after the token was loaded"""
         provider, header = self._create_refresh_token_provider(
             refresh_token_threshold="days=1"  # nosec
         )
@@ -503,4 +503,23 @@ class TestRefreshTokenRotation(OAuthTestCase):
             response = self._refresh(header, raw)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+        self.assertFalse(AccessToken.objects.exists())
+
+    def test_token_expired_during_refresh(self):
+        """A token which expires while it is being refreshed (for example while waiting for its
+        family's lock) is rejected, without being treated as reuse"""
+        provider, header = self._create_refresh_token_provider()
+        token = self._create_refresh_token(provider)
+        claim = RefreshTokenTokenRequest.claim
+
+        def expire_then_claim(request: RefreshTokenTokenRequest, *args, **kwargs):
+            RefreshToken.objects.filter(pk=token.pk).update(expires=now() - timedelta(seconds=1))
+            return claim(request, *args, **kwargs)
+
+        with patch.object(RefreshTokenTokenRequest, "claim", expire_then_claim):
+            response = self._refresh(header, token.token)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+        self.assertFalse(self._suspicious_events().exists())
+        self.assertFalse(RefreshToken.objects.including_expired().filter(revoked=True).exists())
         self.assertFalse(AccessToken.objects.exists())
