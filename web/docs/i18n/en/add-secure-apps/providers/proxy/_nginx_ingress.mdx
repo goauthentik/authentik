@@ -1,4 +1,4 @@
-Create a new ingress for the outpost
+Create an Ingress for the outpost to handle authentication requests and the sign-in flow:
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -21,19 +21,17 @@ spec:
                                 number: 9000
 ```
 
-This ingress handles authentication requests, and the sign-in flow.
-
-Add these annotations to the ingress you want to protect
+Add these annotations to the Ingress that you want to protect:
 
 :::warning
-This configuration requires that you enable [`allow-snippet-annotations`](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/configmap/#allow-snippet-annotations), for example by setting `controller.allowSnippetAnnotations` to `true` in your helm values for the ingress-nginx installation.
+This configuration requires [`allow-snippet-annotations`](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/configmap/#allow-snippet-annotations) to be enabled, for example by setting `controller.allowSnippetAnnotations` to `true` in your `ingress-nginx` Helm values.
 :::
 
 ```yaml
 metadata:
     annotations:
-        # This should be the in-cluster DNS name for the authentik outpost service
-        # as when the external URL is specified here, nginx will overwrite some crucial headers
+        # This should be the in-cluster DNS name for the authentik outpost service,
+        # because nginx overwrites crucial headers when an external URL is used here
         nginx.ingress.kubernetes.io/auth-url: |-
             http://ak-outpost-example.authentik.svc.cluster.local:9000/outpost.goauthentik.io/auth/nginx
         # If you're using domain-level auth, use the authentication URL instead of the application URL

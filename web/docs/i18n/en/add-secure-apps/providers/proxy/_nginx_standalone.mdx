@@ -21,8 +21,8 @@ server {
     ssl_certificate_key     /etc/ssl/private/ssl-cert-snakeoil.key;
 
     # Increase buffer size for large headers
-    # This is needed only if you get 'upstream sent too big header while reading response
-    # header from upstream' error when trying to access an application protected by goauthentik
+    # Needed only if you see 'upstream sent too big header while reading response
+    # header from upstream' when accessing an application protected by authentik
     proxy_buffers 8 16k;
     proxy_buffer_size 32k;
 
@@ -58,7 +58,7 @@ server {
         proxy_set_header X-authentik-name $authentik_name;
         proxy_set_header X-authentik-uid $authentik_uid;
 
-        # This section should be uncommented when the "Send HTTP Basic authentication" option
+        # This section should be uncommented when the "Send HTTP-Basic Authentication" option
         # is enabled in the proxy provider
         # auth_request_set $authentik_auth $upstream_http_authorization;
         # proxy_set_header Authorization $authentik_auth;
