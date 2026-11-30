@@ -10,9 +10,11 @@
  * Do not edit the class manually.
  */
 
+import { mapValues } from "../runtime.js";
 import type { ContextualFlowInfo } from "./ContextualFlowInfo.js";
 import { ContextualFlowInfoFromJSON, ContextualFlowInfoToJSON } from "./ContextualFlowInfo.js";
 import type { ErrorDetail } from "./ErrorDetail.js";
+import { ErrorDetailFromJSON, ErrorDetailToJSON } from "./ErrorDetail.js";
 
 /**
  * Challenge shown to the user in identification stage
@@ -60,7 +62,12 @@ export function PlexAuthenticationChallengeFromJSONTyped(
         flowInfo:
             json["flow_info"] == null ? undefined : ContextualFlowInfoFromJSON(json["flow_info"]),
         component: json["component"] == null ? undefined : json["component"],
-        responseErrors: json["response_errors"] == null ? undefined : json["response_errors"],
+        responseErrors:
+            json["response_errors"] == null
+                ? undefined
+                : mapValues(json["response_errors"], (v0: any) =>
+                      v0 == null ? v0 : (v0 as Array<any>).map(ErrorDetailFromJSON),
+                  ),
         clientId: json["client_id"],
         slug: json["slug"],
     };
@@ -81,7 +88,12 @@ export function PlexAuthenticationChallengeToJSONTyped(
     return {
         flow_info: ContextualFlowInfoToJSON(value["flowInfo"]),
         component: value["component"],
-        response_errors: value["responseErrors"],
+        response_errors:
+            value["responseErrors"] == null
+                ? undefined
+                : mapValues(value["responseErrors"], (v0: any) =>
+                      v0 == null ? v0 : (v0 as Array<any>).map(ErrorDetailToJSON),
+                  ),
         client_id: value["clientId"],
         slug: value["slug"],
     };
