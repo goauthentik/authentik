@@ -45,9 +45,12 @@
 #region Customize
 /core/brands                                                /customize/brands/ 301!
 /customize/brands                                           /customize/branding/ 301!
-/customize/interfaces/admin/customization                   /customize/interfaces/admin/ 301!
-/customize/interfaces/flow/customization                    /customize/interfaces/flow/ 301!
-/customize/interfaces/user/customization                    /customize/interfaces/user/ 301!
+/customize/interfaces/admin/*                               /customize/interfaces/settings/ 301!
+/customize/interfaces/admin                                 /customize/interfaces/settings/ 301!
+/customize/interfaces/user/*                                /customize/interfaces/settings/ 301!
+/customize/interfaces/user                                  /customize/interfaces/settings/ 301!
+/customize/interfaces/flow/*                                /customize/interfaces/ 301!
+/customize/interfaces/flow                                  /customize/interfaces/ 301!
 /customize/policies/expression                             /customize/policies/types/expression/ 301!
 /customize/policies/expression/managing_flow_context_keys  /customize/policies/types/expression/flow-examples/ 301!
 /customize/policies/expression/source_switch               /customize/policies/types/expression/flow-examples/ 301!
