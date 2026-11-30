@@ -809,14 +809,19 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
 
     @staticmethod
     def lock_family(family: UUID) -> None:
-        """Lock the family `family` until the current transaction ends. Everything which issues
-        or revokes tokens of a family holds this lock while doing so.
+        """Lock the family `family` until the current transaction ends. Refreshing a token
+        (which may issue tokens of its family), revoking a family on reuse and revoking it via
+        RFC 7009 hold this lock while doing so.
 
         Revoking a family is an UPDATE of its tokens, and an UPDATE can't see a token inserted
         by a concurrent transaction which hasn't committed yet. Without the lock, a token issued
         concurrently (by a rotation, or within the reuse grace period) would escape the
         revocation. With it, the revocation waits until that token is committed, or the request
-        issuing it waits until the revocation is committed and then sees it."""
+        issuing it waits until the revocation is committed and then sees it.
+
+        Deleting tokens by user, session or expiry doesn't take the lock. A refresh racing with
+        such a deletion either fails because its token is gone, or issues tokens which the
+        deletion doesn't see."""
         if not connection.in_atomic_block:
             # Outside of a transaction the lock would be released immediately
             raise TransactionManagementError(
@@ -849,9 +854,9 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         changed by something which doesn't hold the lock (such as the previous version during a
         rolling upgrade). Then it returns False, and the request must be treated as reuse."""
         consumed = (
-            RefreshToken.objects.filter(pk=self.pk, revoked=False).update(
-                revoked=True, rotated_at=now
-            )
+            RefreshToken.objects.including_expired()
+            .filter(pk=self.pk, revoked=False)
+            .update(revoked=True, rotated_at=now)
             == 1
         )
         if consumed:
@@ -872,7 +877,8 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
             return False
         family = RefreshToken.objects.filter(family=OuterRef("family"))
         return (
-            RefreshToken.objects.filter(
+            RefreshToken.objects.including_expired()
+            .filter(
                 pk=self.pk,
                 revoked=True,
                 rotated_at__gt=rotated_after,
@@ -908,11 +914,16 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         """Delete all refresh and access tokens of this token's family, when it is revoked by
         the client (RFC 7009 Section 2.1). This includes the other tokens issued for retries
         within the reuse grace period, which the client may not know about."""
-        if not self.family:
-            # Issued by an older version, its access tokens aren't linked to it
-            self.delete()
-            return
         with transaction.atomic():
+            if not self.family:
+                # Issued before refresh token families existed. Start its family like a refresh
+                # does, so that a concurrent refresh of this token (which may already have
+                # started it, and be issuing tokens of it) is serialized with this through the
+                # family's lock
+                try:
+                    self.start_family()
+                except RefreshToken.DoesNotExist:
+                    return
             self.lock_family(self.family)
             AccessToken.objects.including_expired().filter(family=self.family).delete()
             RefreshToken.objects.including_expired().filter(family=self.family).delete()
