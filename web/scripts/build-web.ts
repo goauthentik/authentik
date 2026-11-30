@@ -72,7 +72,7 @@ const BASE_ESBUILD_PLUGINS: Plugin[] = [
     },
 
     mdxPlugin({
-        docsRoot: path.resolve(PackageRoot, "docs", "i18n", "en"),
+        i18nRoot: path.resolve(PackageRoot, "docs", "i18n"),
     }),
 ];
 

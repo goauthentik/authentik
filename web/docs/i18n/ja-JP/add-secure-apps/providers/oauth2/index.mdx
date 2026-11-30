@@ -1,0 +1,271 @@
+---
+title: OAuth 2.0 プロバイダー
+---
+
+authentik では、関連付けられたアプリケーションに対してユーザーを認証するために、[OAuth 2.0](https://oauth.net/2/) プロバイダーを[作成](./create-oauth2-provider.mdx)できます。このプロバイダーは、OAuth 2.0 と OpenID Connect（OIDC）の両方をサポートしています。
+
+:::info OAuth2 プロバイダーと OAuth ソースの違い
+このページでは **OAuth2 プロバイダー**について説明します。OAuth2 プロバイダーでは、authentik がアプリケーションに対する OAuth 2.0 または OpenID Connect の ID プロバイダーとして動作します。外部の OAuth ID プロバイダーを使用してユーザーが authentik にログインできるようにするには、代わりに [OAuth ソース](../../../users-sources/sources/protocols/oauth/index.mdx)を使用してください。
+:::
+
+## authentik と OAuth 2.0
+
+[OAuth 2.0 と OIDC について詳しく見る](#about-oauth-20-and-oidc)前に、authentik がこれらのプロトコルとどのように連携するかを理解しておくことが重要です。
+
+authentik は、OpenID Provider（OP）または Relying Party（RP）のどちらとしても動作できます。
+
+- authentik を OP として使用するには、OAuth 2.0 プロバイダーを作成し、アプリケーションに関連付けます。
+- authentik を RP として使用するには、OAuth または OIDC の[ソース](../../../users-sources/sources/index.mdx)を設定します。
+
+authentik は、同じデプロイメント内で OP と RP の両方として動作できます。
+
+authentik は、認可コード、クライアントクレデンシャル、インプリシット、ハイブリッド、デバイスコード、リフレッシュトークン、トークン交換など、一般的な OAuth 2.0 および OIDC のフローとグラントタイプをサポートしています。authentik は [OpenID Connect 仕様](https://openid.net/specs/openid-connect-core-1_0.html)に準拠しており、PKCE、[GitHub 互換性](./github-compatibility.mdx)、スコープマッピングをサポートしています。
+
+authentik の OAuth 2.0 プロバイダーは、クレデンシャルの安全な保管、設定可能な署名と暗号化、設定可能なトークンの有効期限、リフレッシュトークンの自動ローテーションなど、標準的な OAuth 2.0 のセキュリティ機能をサポートしています。
+
+## OAuth 2.0 と OIDC について {#about-oauth-20-and-oidc}
+
+OAuth 2.0 は、アプリケーションが保護されたリソースへの限定的なアクセス権を取得できるようにする認可フレームワークです。OpenID Connect は OAuth 2.0 上に構築された認証プロトコルで、アプリケーションがユーザーの本人確認を行い、そのユーザーに関する情報を取得できるようにします。
+
+一般的な認可コードフローは次のとおりです。
+
+1. RP は、クライアントを識別し、必要なアクセス権を指定した認可リクエストを準備します。その後、RP はユーザーのブラウザーを OP にリダイレクトします。
+2. OP はユーザーを認証し、必要に応じてユーザーの同意を求めます。
+3. OP は、認可コードを付けてユーザーのブラウザーを RP にリダイレクトして戻します。
+4. RP は認可コードを OP のトークンエンドポイントに送信し、クライアントクレデンシャルまたはその他のサポートされているクライアント認証方式を使用して認証します。
+5. OP はアクセストークンを返します。要求され、かつ許可されている場合は、リフレッシュトークンも返します。
+
+次の図は、一般的な認可コードフローを示しています。
+
+```mermaid
+sequenceDiagram
+    participant user as User
+    participant rp as RP (Relying Party)
+    participant op as OP (OpenID Provider)
+
+    user->>rp: User accesses application
+    rp->>user: RP prepares authorization request and redirects user to OP
+    user->>op: User authentication and authorization occurs
+    op->>rp: Redirect back to the RP with an authorization code
+
+    rect
+        rp->>op: Exchange authorization code
+        op->>rp: RP receives access token and optional refresh token
+    end
+
+    rp->>user: User is logged in
+```
+
+## OAuth 2.0 のエンドポイントとバインディング {#oauth-20-endpoints-and-bindings}
+
+| Endpoint             | URL                                                                  |
+| -------------------- | -------------------------------------------------------------------- |
+| Authorization        | `/application/o/authorize/`                                          |
+| Token                | `/application/o/token/`                                              |
+| User Info            | `/application/o/userinfo/`                                           |
+| Token Revocation     | `/application/o/revoke/`                                             |
+| Token Introspection  | `/application/o/introspect/`                                         |
+| Device Authorization | `/application/o/device/`                                             |
+| End Session          | `/application/o/<application_slug>/end-session/`                     |
+| JWKS                 | `/application/o/<application_slug>/jwks/`                            |
+| OpenID Configuration | `/application/o/<application_slug>/.well-known/openid-configuration` |
+
+:::caution 予約済みのアプリケーションスラッグ
+OAuth 2.0 プロバイダーのエンドポイントの構造上、スラッグが `authorize`、`token`、`device`、`userinfo`、`introspect`、`revoke` のアプリケーションは作成できません。これらのスラッグは、グローバルな OAuth 2.0 エンドポイントと競合します。
+:::
+
+### リバースプロキシとファイアウォールのアクセス
+
+OAuth 2.0 および OIDC クライアントは、一部のエンドポイントに、ユーザーのブラウザーを経由せず、アプリケーションサーバーから直接アクセスします。リバースプロキシ、コンテンツ配信ネットワーク（CDN）、Web アプリケーションファイアウォール、ボット対策サービスが、これらのサーバー間リクエストを許可していることを確認してください。OpenID 設定や JWKS エンドポイントなどでインタラクティブなチャレンジを行うと、クライアントがトークンを検証できなくなり、認証リダイレクトが繰り返し発生する原因になります。
+
+エンドポイントが `403 Forbidden` を返す場合は、プロキシまたはファイアウォールのログを確認してください。たとえば、Cloudflare の[ブラウザー整合性チェック（Browser Integrity Check）](https://developers.cloudflare.com/waf/tools/browser-integrity-check/)は、標準的でないユーザーエージェントを使用するクライアントを拒否することがあります。対象のエンドポイントに限定した Cloudflare の設定ルールまたはカスタムのスキップルールを設定してください。authentik のデプロイメント全体に対するセキュリティ制御を無効にしないでください。
+
+JWKS エンドポイントは意図的に一般公開されており、クライアントがトークンの検証に使用する公開鍵が含まれています。秘密の署名鍵は公開されません。
+
+### プロバイダー間のトークンイントロスペクションと失効
+
+トークンイントロスペクションエンドポイントとトークン失効エンドポイントはグローバルな OAuth 2.0 エンドポイントですが、トークンへのアクセスはプロバイダー単位に限定されます。コンフィデンシャルプロバイダーは、自身が発行したトークンをイントロスペクションできます。パブリックプロバイダーとコンフィデンシャルプロバイダーのどちらも、自身のトークンを失効させることができます。
+
+コンフィデンシャルプロバイダー B がプロバイダー A の発行したトークンをイントロスペクションまたは失効できるようにするには、プロバイダー A を開き、**連携 OAuth2/OpenID プロバイダー（Federated OAuth2/OpenID Providers）**にプロバイダー B を追加します。イントロスペクションおよび失効のリクエストは、プロバイダー B のクライアントクレデンシャルで認証してください。この権限は一方向であり、プロバイダー A にプロバイダー B のトークンへのアクセス権を与えるものではありません。
+
+### リダイレクト URI
+
+authentik で OAuth 2.0 プロバイダーを使用する場合、OP は RP から渡されたリダイレクト URI を検証する必要があります。authentik 管理者は、プロバイダーの**リダイレクト URI（Redirect URIs）**フィールドで、許可するリダイレクト URI のリストを設定できます。
+
+プロバイダーとアプリケーションの作成時に**リダイレクト URI**フィールドを空のままにすると、authentik は、ユーザーが最初にアプリケーションを開いたときに使用されたリダイレクト URI を保存します。
+
+高度なユースケースでは、authentik 管理者は、完全一致のリダイレクト URI の代わりに正規表現を使用できます。たとえば、似たようなアプリケーション URL を個別に列挙する代わりに、それらすべてに一致する正規表現を作成できます。
+
+正規表現を使用する場合、ピリオド（`.`）は任意の 1 文字に一致することに注意してください。URL 内の文字どおりのピリオドに一致させるには、`\.` とエスケープします。
+
+### OAuth 2.0 と OpenID Connect のログアウト
+
+バックチャネルログアウトは、ユーザーのセッションが終了したときに、ID プロバイダーが接続されている OAuth 2.0 または OpenID Connect クライアントに通知できるようにする、サーバー間の通知メカニズムです。
+
+詳細については、[OAuth2/OpenID Connect のフロントチャネルログアウトとバックチャネルログアウト](./frontchannel_and_backchannel_logout.mdx)を参照してください。
+
+## 発行者モード
+
+**発行者モード（Issuer mode）**設定（**詳細プロトコル設定（Advanced protocol settings）**内）は、authentik が署名するトークンの `iss`（発行者）クレームと、プロバイダーの [OpenID Connect ディスカバリードキュメント](#oauth-20-endpoints-and-bindings)の `issuer` フィールドに使用する値を制御します。
+
+| Mode (UI label)                                                                   | `iss` value                                                   |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Each provider has a different issuer, based on the application slug** (default) | `https://authentik.company/application/o/<application_slug>/` |
+| **Same identifier is used for all providers**                                     | `https://authentik.company/`                                  |
+
+デフォルトでは、authentik はプロバイダーごとのモードを使用します。すべてのプロバイダーが、アプリケーションスラッグから導出される固有の発行者を持ちます。これは推奨設定であり、ディスカバリーエンドポイントと JWKS エンドポイントの構造にも一致します。どちらもアプリケーションごとの `/application/o/<application_slug>/` パス配下で提供されるためです。
+
+### グローバル発行者モード
+
+発行者モードを **Same identifier is used for all providers**（内部的には**グローバル**モードと呼ばれます）に設定すると、このモードで構成されたすべての OAuth 2.0 プロバイダーが同じ発行者、つまりインスタンスのルート URL（`https://authentik.company/`）を共有します。
+
+:::info Well-known の場所
+グローバル発行者モードでも、ディスカバリードキュメントは、ルートの発行者 URL ではなく `https://authentik.company/application/o/<application_slug>/.well-known/openid-configuration` で提供されます。
+:::
+
+## OAuth 2.0 のフローとグラントタイプ
+
+authentik は、次の一般的な OAuth 2.0 および OpenID Connect のフローをサポートしています。
+
+1. Web ベースのアプリケーション認可
+2. クライアントクレデンシャル
+3. デバイスコード
+4. トークン交換
+
+[リフレッシュトークン](#refresh-token-grant)グラントを使用すると、クライアントは元の認可フローを繰り返すことなく、新しいアクセストークンを取得できます。
+
+OAuth2 プロバイダーで利用可能なグラントタイプは、[プロバイダーを作成および設定](./create-oauth2-provider.mdx)するときに定義できます。デフォルトでは、すべてのタイプが選択されています。
+
+### 1. Web ベースのアプリケーション認可
+
+Web ベースのアプリケーション認可では、通常、ユーザーがアプリケーションに対して認証を行います。authentik は、このユースケースに対して次のフローとグラントタイプをサポートしています。
+
+- _認可コード_
+- _インプリシット_（レガシー）
+- _ハイブリッド_
+
+#### 認可コード
+
+認可コードフローは、トークンエンドポイントで認可コードを安全に交換できるアプリケーション向けです。アプリケーションはユーザーを認証のために OP にリダイレクトし、ユーザーのブラウザーを通じて認可コードを受け取ります。その後、アプリケーションのバックエンドがそのコードをアクセストークンと交換します。要求され、かつ許可されている場合は、リフレッシュトークンも取得します。
+
+コンフィデンシャルクライアントは、クライアント ID とクライアントシークレット、またはその他のサポートされているクライアント認証方式を使用して、トークンエンドポイントに対して認証を行います。クライアントシークレットを安全に保管できないパブリッククライアントは、PKCE を併用した認可コードフローを使用する必要があります。
+
+認可コードは 1 回のみ使用でき、短時間で期限切れになります。
+
+リフレッシュトークンを受け取るには、クライアントが `offline_access` スコープを要求し、プロバイダーに `offline_access` スコープマッピングが含まれている必要があります。
+
+:::info
+authentik 2024.2 以降、アプリケーションはデフォルトではアクセストークンのみを受け取ります。リフレッシュトークンを受け取るには、アプリケーションが `offline_access` スコープを要求し、authentik プロバイダーに `offline_access` スコープマッピングが含まれている必要があります。
+:::
+
+#### インプリシット
+
+:::warning
+OAuth 2.0 の[セキュリティのベストカレントプラクティス（Security Best Current Practice）](https://datatracker.ietf.org/doc/html/rfc9700)では、インプリシットグラントを使用しないことが推奨されています。ブラウザーベースのアプリケーションでは、代わりに PKCE を併用した認可コードフローを使用してください。
+:::
+
+インプリシットフローは、トークンエンドポイントで認可コードを交換することなく、認可エンドポイントから直接トークンを返します。クライアントクレデンシャルを安全に保管できないブラウザーベースのアプリケーション向けに設計されたものです。
+
+トークンがブラウザーの履歴、リダイレクト URI、その他のブラウザーの仕組みを通じて漏洩する可能性があるため、インプリシットフローはレガシーなフローと見なされており、新しいアプリケーションでは使用しないでください。
+
+#### ハイブリッド
+
+OpenID Connect のハイブリッドフローは、認可コードフローとインプリシットフローの要素を組み合わせたものです。認可エンドポイントから ID トークンを直接返すことができ、同時に、アプリケーションがトークンエンドポイントでアクセストークンとリフレッシュトークンに交換する認可コードも提供します。
+
+このフローは、アプリケーションがユーザーの本人確認をすぐに行う必要があり、同時にバックチャネルのリクエストを通じて追加のトークンを安全に取得したい場合に役立ちます。
+
+### 2. クライアントクレデンシャル
+
+クライアントクレデンシャルフローは、通常、ユーザーが関与しないマシン間（M2M）またはサーバー間の認証に使用されます。たとえば、Web サービスが API を呼び出す際の認証にクライアントクレデンシャルを使用する場合があります。
+
+詳細については、[マシン間認証](./machine_to_machine.mdx)を参照してください。
+
+### 3. デバイスコード
+
+デバイスコードフローは、入力機能が限られているデバイスや、適切なブラウザーを持たないデバイス向けです。たとえば、テレビアプリケーションにコードを表示し、ユーザーがスマートフォンやコンピューターで Web サイトにそのコードを入力します。ユーザーが認証すると、テレビアプリケーションが認可を受け取ります。
+
+詳細については、[デバイスコードフロー](./device_code.mdx)を参照してください。
+
+### 4. トークン交換
+
+トークン交換グラントを使用すると、クライアントは既存のトークンを新しいアクセストークンと交換できます。authentik は、[RFC 8693](https://datatracker.ietf.org/doc/html/rfc8693) で定義されているインパーソネーション（impersonation）とデリゲーション（delegation）の両方をサポートしています。
+
+デリゲーション（オンビハーフオブ（OBO）トークン交換とも呼ばれます）では、発行されたトークンが、ユーザーと、そのユーザーの代理として動作する authentik の Actor の両方を識別します。
+
+設定手順とサポートされているパラメーターについては、[トークン交換](./token_exchange.mdx)を参照してください。
+
+:::info
+デリゲションとオンビハーフオブトークン交換は、authentik 2026.8 以降で利用できます。
+:::
+
+### リフレッシュトークングラント {#refresh-token-grant}
+
+リフレッシュトークングラントを使用すると、クライアントはユーザーに再認証を求めることなく、新しいアクセストークンを取得できます。プロバイダーの設定によっては、authentik はリフレッシュトークンの使用時にそのトークンをローテーションすることもできます。
+
+## スコープマッピング
+
+スコープはスコープマッピングを使用して設定できます。スコープマッピングは、[プロパティマッピング](../property-mappings/index.mdx#scope-mappings-with-oauth2)の一種です。
+
+## スコープの認可
+
+デフォルトでは、アプリケーションへのアクセス権を持つすべてのユーザーが、そのプロバイダーに設定されている任意のスコープを要求できます。authentik 2022.4 以降では、アプリケーションにバインドした式ポリシーを使用して、追加のスコープチェックを実行できます。
+
+```python
+# Additional fields are available in the context.
+# Use `ak_logger.debug(request.context)` to inspect them.
+
+if "my-admin-scope" in request.context["oauth_scopes"]:
+    return ak_is_group_member(request.user, name="my-admin-group")
+return True
+```
+
+## デフォルトスコープと特別なスコープ
+
+認可リクエストでクライアントがスコープを要求しなかった場合、authentik は、設定されているすべてのスコープが要求されたものとして扱います。設定されている認可フローによっては、ユーザーの同意が必要になることがあり、同意ページには要求されたすべてのスコープが一覧表示されます。
+
+この動作は、プロバイダーで設定できない特別なスコープには適用されません。また、トークン交換にも適用されません。トークン交換リクエストで `scope` が省略された場合、発行されるトークンにはスコープが含まれません。
+
+### デフォルトスコープ
+
+- `openid`: OAuth 2.0 のやり取りが OpenID Connect リクエストであることを示します。このスコープはトークンにデータを追加しません。
+- `profile`: ユーザーのユーザー名、氏名、グループメンバーシップなど、基本的なプロフィール情報を含めます。
+- `email`: ユーザーのメールアドレスを含めます。
+- `entitlements`: アプリケーションのエンタイトルメントデータを含めます。
+- `offline_access`: アプリケーションがリフレッシュトークンを要求していることを示します。
+- `bound_key`: OpenID Connect Key Binding と Demonstrating Proof of Possession（DPoP）を使用して、クライアントが保持する鍵にバインドされた ID トークンを要求します。設定、証明の要件、クライアントの例については、[OpenID Connect キーバインディング](./key-binding.mdx)を参照してください。
+
+:::info `bound_key` スコープ
+`bound_key` スコープは、OpenID Connect Key Binding を ID トークンに適用します。アクセストークンをクライアントの鍵にバインドすることはありません。
+:::
+
+### authentik スコープ
+
+- `goauthentik.io/api`: ユーザーに代わって authentik API へのアクセスを許可します。
+- `goauthentik.io/oidc/dcr`: クライアントが[動的クライアント登録](./dynamic-client-registration.mdx)を使用して新しい OAuth 2.0 クライアントを登録できるようにします。
+
+### GitHub 互換性スコープ
+
+- `user`: 互換性のために受け付けられますが、いかなるリソースへのアクセスも許可しません。
+- `read:user`: 互換性のために受け付けられますが、いかなるリソースへのアクセスも許可しません。
+- `user:email`: ユーザーのメールアドレスを含む `/user` への読み取り専用アクセスを許可します。
+- `read:org`: ユーザーのグループをチームとして一覧表示する `/user/teams` への読み取り専用アクセスを許可します。
+
+### メールスコープの検証
+
+一部のアプリケーションでは、`email_verified` クレームが `True` であることが求められます。authentik 2025.10 より前は、authentik にはメール検証の唯一の信頼できる情報源がないにもかかわらず、`email` スコープはこのクレームに対して常に `True` を返していました。このため、未検証のアドレスが検証済みであると主張してしまう可能性がありました。authentik 2025.10 以降、このクレームのデフォルト値は `False` です。
+
+既存の検証プロセスまたは authentik のフローを使用してこのクレームを設定するには、[メールアドレスを検証する](./verify-email-address.mdx)を参照してください。
+
+## 署名と暗号化
+
+authentik が作成する [JWT](https://jwt.io/introduction) は、常に署名されます。
+
+プロバイダーで**署名キー（Signing Key）**を選択すると、authentik は、選択した証明書キーペアの秘密鍵を使用して JWT に非対称署名を行います。クライアントは、対応する公開鍵を使用して署名を検証できます。署名キーの公開鍵は、プロバイダーページに記載されている JWKS エンドポイントから取得できます。
+
+**署名キー**が選択されていない場合、authentik は `HS256` とプロバイダーの**クライアントシークレット（Client secret）**を使用して JWT に署名します。この場合、JWKS を通じて公開署名鍵は公開されません。`RS256` などの非対称署名を使用するには、証明書キーペアを選択してください。
+
+### 暗号化
+
+authentik は、発行する JWT を暗号化して、JSON Web Encryption（JWE）トークンを生成することもできます。暗号化を有効にするには、プロバイダーで**暗号化キー（Encryption Key）**を選択します。
+
+authentik は、`RSA-OAEP-256` 鍵暗号化アルゴリズムと `A256CBC-HS512` コンテンツ暗号化方式を使用します。

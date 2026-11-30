@@ -1,0 +1,64 @@
+---
+title: ヘッダー認証
+---
+
+## 認証情報の送信
+
+### HTTP Basic 認証の送信
+
+プロキシプロバイダーは、HTTP Basic 認証の資格情報をアップストリームアプリケーションに送信できます。この動作を使用するには、プロキシプロバイダーで **Send HTTP-Basic Authentication** を有効にし、ユーザー名とパスワードの属性キーを設定します。
+
+たとえば、**HTTP-Basic Username Key** を `app_username`、**HTTP-Basic Password Key** を `app_password` に設定した場合は、ユーザー、またはそのユーザーが所属するグループに、次の属性を設定します。
+
+```yaml
+app_username: admin
+app_password: admin-password
+```
+
+これらの資格情報は、ユーザーがプロキシに対して認証するときにのみ取得されます。
+
+ユーザーに一致する属性がない場合、authentik はユーザーのメールアドレスをユーザー名として使用します。パスワードの属性が見つからない場合、パスワードは空になります。
+
+## 認証情報の受信
+
+デフォルトでは、**Intercept header authentication** が有効な場合、authentik は `Authorization` ヘッダーをインターセプトします。`Authorization` ヘッダーの値が無効な場合、authentik は HTTP `401` エラーレスポンスを返します。`Authorization` ヘッダーのないリクエストは、引き続き標準のログインフローにリダイレクトされます。
+
+プロキシ対象のアプリケーションが `Authorization` ヘッダーを必要とする場合は、**Intercept header authentication** を無効にします。この設定を無効にしても、authentik は `Authorization` ヘッダーの解釈を試み、解釈できない場合はデフォルトの動作にフォールバックします。
+
+### HTTP Basic 認証の受信
+
+プロキシプロバイダーは、HTTP Basic 認証の資格情報を受信できます。資格情報は内部的に [OAuth2 マシン間認証フロー](../oauth2/machine_to_machine.mdx)で使用されるため、パスワードにはアプリパスワードを使用する必要があります。
+
+[アプリパスワード](../../../users-sources/user/user-interface.mdx#tokens-and-app-passwords)を作成し、authentik のユーザー名を指定して、保護対象アプリケーションの URL にリクエストを送信します。
+
+```shell
+curl --user '<username>' https://app.company/api
+```
+
+curl がパスワードの入力を求めたら、生成したアプリパスワードを入力します。これにより `Authorization: Basic ...` ヘッダーが送信されます。この方法は、プロキシプロバイダーとフォワード認証プロバイダーの両方で動作します。フォワード認証の場合、リバースプロキシは `Authorization` ヘッダーをアウトポストに渡す必要があります。
+
+**Send HTTP-Basic Authentication** は、アップストリームアプリケーションに送信される資格情報を制御するもので、これらの資格情報を受信するために必要ではありません。アプリパスワードをユーザー属性に保存したり、プロパティマッピングを作成したりする必要はありません。
+
+アクセス制御には、アクセス先のアプリケーションにバインドされたポリシーが使用されます。
+
+受信した資格情報が無効な場合、**Intercept header authentication** が有効であれば authentik は HTTP `401` を返し、無効であれば標準の認証フローを開始します。資格情報が正しい場合、authentik は資格情報がプロキシ対象のアプリケーションに送信されないように、`Authorization` ヘッダーを削除します。
+
+:::danger
+HTTP Basic 認証でリクエストを送信するクライアントは、アウトポストが返す Cookie を保持することを強く推奨します。そうしないと、すべてのリクエストを個別に認証する必要があり、authentik サーバーの負荷が増加してパフォーマンスに影響します。
+:::
+
+authentik 2023.2 以降では、予約済みのユーザー名 `goauthentik.io/token` でログインすると、Bearer トークンを使用した場合と同様に動作します。以下で説明するものと同じオプションが適用されます。これにより、Basic 認証のみをサポートするアプリケーションでもトークンベースの認証を利用できます。
+
+### HTTP Bearer 認証の受信
+
+プロキシプロバイダーは、HTTP Bearer 認証の資格情報を受信できます。トークンは、そのプロキシプロバイダー向けに発行された JWT トークンである必要があります。この動作については、管理インターフェイスに表示される `client_id` の値を使用して、[OAuth2 マシン間認証フロー](../oauth2/machine_to_machine.mdx)のドキュメントで説明しています。静的認証と JWT 認証の両方の方式がサポートされています。
+
+アプリパスワードや authentik の API トークンを、Bearer トークンとしてプロキシプロバイダーに直接送信することはできません。先にアプリパスワードを OAuth2 アクセストークンに交換するか、上記の HTTP Basic 認証を使用してください。
+
+アクセス制御には、アクセス先のアプリケーションにバインドされたポリシーが使用されます。
+
+受信した資格情報が無効な場合、**Intercept header authentication** が有効であれば authentik は HTTP `401` を返し、無効であれば標準の認証フローを開始します。資格情報が正しい場合、authentik は資格情報がプロキシ対象のアプリケーションに送信されないように、`Authorization` ヘッダーを削除します。
+
+:::caution
+HTTP Bearer 認証でリクエストを送信するクライアントは、アウトポストが返す Cookie を保持することを推奨します。Bearer 認証では Basic 認証ほど影響は大きくありませんが、それでも各リクエストは authentik サーバーで検証されます。
+:::

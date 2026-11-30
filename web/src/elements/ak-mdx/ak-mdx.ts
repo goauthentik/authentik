@@ -7,7 +7,9 @@ import PFTable from "@patternfly/patternfly/components/Table/table.css";
 
 import { globalAK } from "#common/global";
 import { BrandedHTMLPolicy, CompiledMarkdownSanitizePolicy, sanitizeHTML } from "#common/purify";
+import { localization } from "#common/ui/locale/runtime";
 
+import { type LocalizedDocument, resolveLocalizedDocument } from "#elements/ak-mdx/locale";
 import { compileRuntimeMarkdown } from "#elements/ak-mdx/markdown";
 import Styles from "#elements/ak-mdx/styles.css";
 import { AKElement } from "#elements/Base";
@@ -50,15 +52,16 @@ export type Replacer = (input: string) => string;
  * Renders markdown into shadow DOM with no client-side JavaScript
  * evaluation. Two modes:
  *
- * - `url`: resolves to a JSON envelope produced by the build-time `mdx-plugin`. The envelope's
- *   `content` is already HTML.
+ * - `url`: a `~docs/...` import, or a JSON envelope URL produced by the build-time `mdx-plugin`. The
+ *   envelope's `content` is already HTML. For an import, the page's locale picks the envelope; the
+ *   locale is fixed for the page's lifetime, since switching it reloads the page.
  * - `content`: an admin-supplied markdown string. Compiled in-browser through a pure `unified` /
  *   remark / rehype pipeline (no `eval`, no `Function`), then sanitized via `BrandedHTMLPolicy`.
  */
 @customElement("ak-mdx")
 export class AKMDX extends AKElement {
-    @property({ type: String, reflect: true, useDefault: true })
-    public url: string | null = null;
+    @property({ attribute: false })
+    public url: string | LocalizedDocument | null = null;
 
     @property()
     public content?: string;
@@ -96,8 +99,13 @@ export class AKMDX extends AKElement {
      * (`<ak-alert>`, `<ak-md-a>`, `<ak-diagram>`) while stripping anything
      * a replacer could have injected.
      */
-    async #hydrateFromURL(url: string): Promise<SlottedTemplateResult> {
+    async #hydrateFromURL(source: string | LocalizedDocument): Promise<SlottedTemplateResult> {
         const { relBase } = globalAK().api;
+
+        const url =
+            typeof source === "string"
+                ? source
+                : resolveLocalizedDocument(source, localization.getLocale());
 
         const pathname =
             relBase +
