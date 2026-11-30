@@ -101,7 +101,14 @@ def delete_in_batches[T: Model](
             collector = LockingCollector(using=database, origin=queryset)
             collector.collect(queryset.model._base_manager.using(database).filter(pk__in=pks))
             _, counts = collector.delete()
-            deleted_total += counts.get(queryset.model._meta.label, 0)
+            deleted = counts.get(queryset.model._meta.label, 0)
+            # Locked rows that don't get deleted (a trigger, an inconsistent index) would be
+            # selected again forever. Raise to roll back this batch instead of looping.
+            if deleted == 0:
+                raise RuntimeError(
+                    f"Locked {len(pks)} {queryset.model._meta.label} rows but deleted none"
+                )
+            deleted_total += deleted
 
 
 def distinct_values(queryset: QuerySet, field: str) -> list:

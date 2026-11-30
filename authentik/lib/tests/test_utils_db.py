@@ -169,6 +169,28 @@ class TestDeleteInBatches(TransactionTestCase):
         )
         self.assertEqual(delete_in_batches(self.expired()), 2)
 
+    def test_no_progress_raises(self):
+        """A batch that locks rows but deletes none must not loop forever"""
+        self.create_entries(1)
+        table = CacheEntry._meta.db_table
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "CREATE FUNCTION batch_test_skip_delete() RETURNS trigger "
+                "LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$"
+            )
+            cursor.execute(
+                f'CREATE TRIGGER batch_test_skip_delete BEFORE DELETE ON "{table}" '
+                "FOR EACH ROW EXECUTE FUNCTION batch_test_skip_delete()"
+            )
+        try:
+            with self.assertRaisesMessage(RuntimeError, "deleted none"):
+                delete_in_batches(self.expired(), batch_size=1)
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute(f'DROP TRIGGER batch_test_skip_delete ON "{table}"')
+                cursor.execute("DROP FUNCTION batch_test_skip_delete()")
+        self.assertTrue(self.expired().exists())
+
     def delete_on_other_connection(self) -> int:
         """Close the thread-local connection even if the test fails."""
         try:
