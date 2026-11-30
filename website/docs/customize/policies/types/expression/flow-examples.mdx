@@ -1,0 +1,118 @@
+---
+title: Expression policy examples for flows
+sidebar_label: Flow examples
+sidebar_position: 2
+description: Expression policies that redirect a flow, send users to a source by email domain, keep logged-in users out of a flow, and limit source logins to email domains.
+tags:
+    - policy
+    - expression
+    - flows
+---
+
+These examples change how a flow runs. Unless an example says otherwise, bind the policy to a stage binding and leave **Evaluate when stage is run** on, so that the policy sees the current flow context. For how policies change a flow, see [Change a flow from an expression](./index.mdx#change-a-flow-from-an-expression). For binding steps, see [Bind a policy, group, or user](../../../../add-secure-apps/bindings/work-with-bindings.mdx#bind-a-policy-group-or-user).
+
+## Redirect the user to a URL
+
+This policy sends the user to another URL instead of the stage that it is bound to. Bind it to the stage that the redirect should replace. For example, to redirect after the identification stage of a flow that has an identification stage and a password stage, bind the policy to the password stage's binding.
+
+```python
+plan = request.context.get("flow_plan")
+if not plan:
+    return False
+plan.redirect("https://example.com")
+return False
+```
+
+Returning `False` skips the stage, so the redirect happens at once.
+
+## Choose where a redirect stage goes
+
+When the flow context key [`redirect_stage_target`](../../../../add-secure-apps/flows-stages/flow/context/index.mdx#redirect_stage_target-string) is set, a [redirect stage](../../../../add-secure-apps/flows-stages/stages/redirect/index.mdx) goes there instead of to its own target, whatever its mode. Set the key from a policy to choose the target while the flow runs. Use `ak-flow://<flow_slug>` to start another flow, or a URL. If no flow has that slug, the stage uses its own target.
+
+Bind this policy to the redirect stage's binding, or to any stage binding before it:
+
+```python
+context["flow_plan"].context["redirect_stage_target"] = "ak-flow://redirected-authentication-flow"
+return True
+```
+
+To remove the key again, so that the redirect stage uses its own setting:
+
+```python
+context["flow_plan"].context.pop("redirect_stage_target", None)
+return True
+```
+
+These policies return `True` so that the stage they are bound to still runs. A change to the flow context lasts only for the current run of the flow. Be careful with a policy that several flows use, because it changes every flow that it runs in.
+
+## Send users to a source based on their email domain
+
+This policy sends users to a different external identity provider, depending on the domain of their email address. Bind it to the stage binding right after the [identification stage](../../../../add-secure-apps/flows-stages/stages/identification/index.mdx), for example the password stage's binding.
+
+```python
+# Map email domains to source slugs.
+source_email_map = {
+    "foo.example.com": "entra-foo",
+    "bar.example.com": "entra-bar",
+}
+
+plan = request.context.get("flow_plan")
+if not plan or not request.user.is_authenticated:
+    return True
+
+domain = request.user.email.rpartition("@")[2].lower()
+source = source_email_map.get(domain)
+if not source:
+    # Not a mapped domain: continue with the next stage, such as the password stage.
+    return True
+
+# For a SAML source:
+plan.redirect(f"/source/saml/{source}/")
+# For an OAuth source, use this instead:
+# plan.redirect(f"/source/oauth/login/{source}/")
+return False
+```
+
+After the identification stage, `request.user` is the pending user. For a user who exists, the policy reads their stored email address, whatever identifier they entered. For a user who does not exist yet, turn on **Pretend user exists** on the identification stage, and do not add a password field to it. The pending user then holds the entered identifier as its email address. See [The user in a flow](../../index.mdx#the-user-in-a-flow).
+
+## Keep logged-in users out of a flow
+
+This policy denies a flow to users who are already logged in, such as an enrollment or recovery flow. Bind it to the flow itself, and set the flow's **Denied action** to **CONTINUE**. Logged-in users are then sent to the URL in the `next` query parameter, or to the default interface.
+
+```python
+return not request.http_request.user.is_authenticated
+```
+
+The policy checks `request.http_request.user`, the user who is logged in to the session. `request.user` would be the pending user when a flow starts with one, for example from a recovery link that an administrator created, and the policy would then wrongly deny that flow.
+
+## Allow only some email domains to log in or enroll through a source
+
+The default source flows each check one policy that is bound to the flow: `default-source-enrollment-if-sso` for enrollment, and `default-source-authentication-if-sso` for authentication. Both pass only when a [source](../../../../users-sources/sources/index.mdx) started the flow. To also limit the flows to email domains, edit the expression of each policy under **Customization** > **Policies**.
+
+For enrollment, the source passes the user's details in `prompt_data`. This expression also uses the email address as the new user's username:
+
+```python
+allowed_domains = ["example.org", "example.net", "example.com"]
+
+prompt_data = request.context.get("prompt_data", {})
+email = prompt_data.get("email") or ""
+if email.rpartition("@")[2].lower() not in allowed_domains:
+    ak_message("Enrollment denied for this email domain")
+    return False
+prompt_data["username"] = email
+return ak_is_sso_flow
+```
+
+For authentication, the source starts the flow with the connected user as the pending user, so `request.user` is that user:
+
+```python
+allowed_domains = ["example.org", "example.net", "example.com"]
+
+email = request.user.email if request.user.is_authenticated else ""
+if email.rpartition("@")[2].lower() not in allowed_domains:
+    ak_message("Authentication denied for this email domain")
+    return False
+return ak_is_sso_flow
+```
+
+The default flows and policies come from blueprints. An authentik upgrade that changes those blueprints can overwrite your edits. After an upgrade, check that the expressions still hold your changes. If you use different flows or policies for a source, adapt the example to the policy that is bound to those flows.

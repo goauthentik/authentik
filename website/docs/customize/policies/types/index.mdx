@@ -1,15 +1,35 @@
 ---
-title: Types of policies in authentik
+title: Policy types
+sidebar_position: 3
+description: Compare the built-in policy types by what they read, what they need, what they do when data is missing, and what side effects they have.
 tags:
     - policy
     - reference
-    - security
 ---
 
-import DocCardList from "@theme/DocCardList";
+Each policy type runs a different check. This page compares them. For when to use each type, see [Choose a policy type](../index.mdx#choose-a-policy-type). For the settings of one type, open its page.
 
-These pages describe the built-in policy objects you can create in authentik.
+## Compare policy types
 
-Use this section to browse the dedicated reference page for each policy type.
+| Type                                             | Reads                                                                                              | Works only with                                                                | When data is missing                                                                               | Side effects                                                                                                                    |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [Event Matcher](./event-matcher.mdx)             | The `event` in the context                                                                         | Notification rules, which provide the event                                    | Fails without an event.                                                                            | None.                                                                                                                           |
+| [Expression](./expression/index.mdx)             | Anything that the Python code reads                                                                | Anywhere                                                                       | The code decides. An error, such as a missing key, uses the binding's **Failure Result**.          | Whatever the code does.                                                                                                         |
+| [GeoIP](./geoip.mdx)                             | GeoIP and ASN data for the client IP, and the user's earlier login events                          | Places with an HTTP request, and configured GeoIP databases                    | A country or ASN check raises an error, which uses the **Failure Result**. A distance check fails. | None.                                                                                                                           |
+| [Password](./password.mdx)                       | The password in `prompt_data`, or in the top level of the context                                  | Prompt validation, or a stage binding after the prompt stage                   | Fails with the message `Password not set in context`.                                              | With **Check haveibeenpwned.com** on, sends the first five characters of the password's SHA-1 hash to `api.pwnedpasswords.com`. |
+| [Password Expiry](./password-expiry.mdx)         | The date of the user's last password change                                                        | A known user                                                                   | For a user who has never had a password, uses the date when the account was created.               | Unless set to deny only, makes an expired password unusable.                                                                    |
+| [Password Uniqueness](./password-uniqueness.mdx) | The password in `prompt_data`, or in the top level of the context, and the user's password history | Prompt validation, or a stage binding after the prompt stage, for a known user | Fails with the message `Password not set in context`.                                              | While the policy is in use, authentik keeps a history of each user's previous password hashes.                                  |
+| [Reputation](./reputation.mdx)                   | The reputation scores of the client IP and the username                                            | Places with an HTTP request                                                    | Needs an HTTP request.                                                                             | None.                                                                                                                           |
 
-<DocCardList />
+A policy that raises an error uses the **Failure Result** of its binding, which is fail by default. See [Failure result](../../../add-secure-apps/bindings/evaluation.mdx#failure-result). In a prompt stage's **Validation Policies**, an error always fails, and the error text is shown on the form. authentik records each error as a `policy_exception` event.
+
+For what each place provides, such as the user and the HTTP request, see [What a policy sees](../index.mdx#what-a-policy-sees).
+
+## Settings that every type has
+
+- **Name**: a name that is unique across all policies. Expressions use it to call the policy with `ak_call_policy`, and blueprints use it to find the policy.
+- **Execution logging**: record an event every time the policy runs. Off by default. See [Log policy executions](../manage-policies.mdx#log-policy-executions).
+
+## Removed policy types
+
+The Have I Been Pwned policy was removed in authentik 2023.1. Use a [Password policy](./password.mdx) with **Check haveibeenpwned.com** turned on instead.

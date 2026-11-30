@@ -39,7 +39,7 @@ Each stage then does one of three things:
 - It rejects the user's input, for example a wrong password. The stage binding's **Invalid response behavior** decides whether the user retries the stage or the flow restarts. A restarted flow gets a new plan that never comes from the cache.
 - It ends the flow with an error, for example a [deny stage](../stages/deny/index.mdx). The **Invalid response behavior** also applies here.
 
-Stages and policies can change the remaining plan while the flow runs. For example, an [Authenticator Validation stage](../stages/authenticator_validate/index.mdx) can insert a stage that sets up an MFA device, and an expression policy can insert a redirect. See [Example policy snippets](./snippets.mdx).
+Stages and policies can change the remaining plan while the flow runs. For example, an [Authenticator Validation stage](../stages/authenticator_validate/index.mdx) can insert a stage that sets up an MFA device, and an expression policy can insert a redirect. See [Example policy snippets](../../../customize/policies/types/expression/flow-examples.mdx).
 
 A plan that is already running is not affected by later changes to the configuration. If you change a stage's settings while a user is in the middle of a flow, that user still gets the settings that the plan was built with, until they finish the flow or start over.
 

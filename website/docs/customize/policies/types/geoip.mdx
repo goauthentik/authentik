@@ -1,61 +1,68 @@
 ---
-title: GeoIP Policy
+title: GeoIP policy
+sidebar_label: GeoIP
+sidebar_position: 3
+description: Allow requests by country or autonomous system, and detect logins that are far from, or impossibly fast after, a user's earlier logins.
 tags:
     - policy
     - geoip
     - security
 ---
 
-Use a GeoIP policy when you want to make access decisions based on where a request appears to come from.
+A GeoIP policy checks where a request comes from. It has two kinds of checks:
 
-For simple country or ASN matching, a GeoIP policy is usually easier to maintain than an [Expression policy](./expression/index.mdx).
+- Static rules pass when the client IP is in one of the countries or autonomous systems (ASNs) that you select.
+- Distance checks compare the location of the request with the locations of the user's earlier logins.
 
-## What it can do
+The policy reads the client's location from the [GeoIP and ASN databases](../../../sys-mgmt/ops/geoip.mdx), so it works only where there is an HTTP request and only when those databases are configured. For a single country or ASN, a GeoIP policy is easier to maintain than an [expression policy](./expression/index.mdx).
 
-A GeoIP policy can:
+## How the checks combine
 
-- allow or deny requests by country
-- allow or deny requests by ASN
-- compare the current login location to recent login events
-- detect impossible travel patterns
+- With no countries, no ASNs, and both distance checks off, the policy passes.
+- The static rules pass when any of them matches: the client IP is in one of the selected countries, or in one of the selected ASNs.
+- Each distance check that is on must also pass.
 
-:::info GeoIP Data
-GeoIP support is included in authentik. For advanced setup and database management, see [GeoIP operations](../../../sys-mgmt/ops/geoip.mdx).
-:::
+The policy passes only when the static rules and the distance checks both pass.
 
-## Country and ASN matching
+## Static rule settings
 
-Use the country and ASN fields when you want straightforward allow or deny logic based on:
+- **ASNs**: a comma-separated list of autonomous system numbers, such as `13335, 15169`.
+- **Countries**: the countries to allow. authentik compares the [ISO 3166-1](https://en.wikipedia.org/wiki/ISO_3166-1) code of each selected country with the client IP's country.
 
-- the client's country
-- the client's autonomous system number
-
-If either country or ASN matching is configured, the static part of the policy passes when any configured country or ASN match succeeds.
+If the database has no country for the client IP while **Countries** is set, or no ASN while **ASNs** is set, the policy raises an error. This happens for private IP addresses and when the database is missing. The binding's [**Failure Result**](../../../add-secure-apps/bindings/evaluation.mdx#failure-result) then decides, and authentik records a `policy_exception` event.
 
 ## Distance settings
 
-GeoIP policies can also compare the current login against recent login history.
+Distance checks compare the request with the user's most recent `login` events. They need a known user, so they run in a flow only after a stage has identified the user. See [The user in a flow](../index.mdx#the-user-in-a-flow).
 
-When distance checks are enabled, authentik evaluates the current login against the configured number of historical login events. If any comparison exceeds the allowed distance or fails the impossible-travel check, the policy fails.
+- **Check historical distance of logins**: fail when the request is too far from any recent login.
+- **Maximum distance**: how far from a recent login the request may be, in kilometers.
+- **Distance tolerance**: kilometers added to **Maximum distance**.
+- **Historical Login Count**: how many of the user's most recent `login` events to compare with.
+- **Check impossible travel**: fail when the user could not have traveled from a recent login to the request's location in the time between them. authentik allows 1,000 kilometers for every full hour since that login, and at least 1,000 kilometers.
+- **Impossible travel tolerance**: kilometers added to the distance that the impossible travel check allows.
 
-- **Maximum distance**: the maximum allowed distance between a previous login location and the current login location.
-- **Distance tolerance**: an additional tolerance, in kilometers, added to the maximum distance before the policy fails.
-- **Historical Login Count**: how many recent login events authentik should compare against.
-- **Check impossible travel**: enables an additional check based on travel speed between recent login events.
-- **Impossible travel tolerance**: an additional tolerance, in kilometers, added to the built-in impossible-travel allowance.
+The policy evaluates the recent logins from newest to oldest:
 
-## Create a GeoIP policy
+- If the user has no `login` events, the policy passes.
+- A login event without location data is skipped. Logins from private IP addresses have no location data.
+- The first login that is too far away, or impossibly far for the elapsed time, fails the policy, with the message `Distance from previous authentication is larger than threshold.` or `Distance is further than possible.`.
 
-1. Log in to authentik as an administrator and open the authentik Admin interface.
-2. Navigate to **Customization** > **Policies**.
-3. Click **New Policy** and select **GeoIP Policy**.
-4. Configure the country, ASN, and optional distance settings you need.
-5. Click **Create Policy**.
+For a visitor who is not logged in and has not been identified, the distance checks find no login events and pass.
 
-## Common use
+## Defaults
 
-GeoIP policies are often bound to:
+| Setting                                 | Default |
+| --------------------------------------- | ------- |
+| **Check historical distance of logins** | Off     |
+| **Maximum distance**                    | 100     |
+| **Distance tolerance**                  | 50      |
+| **Historical Login Count**              | 5       |
 
-- applications, to restrict access by network geography
-- stage bindings, to trigger additional checks only for risky requests
-- flows, when access to the whole flow should depend on request origin
+## Where to bind it
+
+- To restrict an application by country, bind the policy to the application.
+- To add a check only for requests from unexpected places, bind the policy with **Negate Result** on to the stage binding of an extra stage, such as an MFA validation stage. The stage then runs only when the policy fails. **Negate Result** does not flip an error, so also set **Failure Result** to **Pass**. Otherwise a request without location data, such as one from a private IP address, skips the stage.
+- For distance checks inside a flow, bind the policy to a stage binding after the identification stage, and leave **Evaluate when stage is run** on.
+
+Do not use **Evaluate when flow is planned** for a GeoIP policy. Leave **Evaluate when stage is run** on.

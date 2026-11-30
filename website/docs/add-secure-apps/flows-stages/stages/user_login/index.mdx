@@ -42,7 +42,7 @@ On every login, the stage records in `auth_method_args` the key `known_device`, 
 - the user already has a session from the same IP address, or
 - the browser sends a valid `authentik_device` cookie from this stage for the same user.
 
-The login event stores `auth_method_args`, so you can [alert on logins from unknown devices](../../../../sys-mgmt/events/notification_rule_expression_policies.mdx#trigger-alert-when-user-logs-in-from-unknown-device).
+The login event stores `auth_method_args`, so you can [alert on logins from unknown devices](../../../../customize/policies/types/expression/notification-examples.mdx#trigger-alert-when-user-logs-in-from-unknown-device).
 
 ### Session bindings
 

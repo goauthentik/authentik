@@ -15,7 +15,7 @@ The user enters one identifier. authentik searches every field that is selected 
 - **Email** matches the user's email address.
 - **UPN** matches the `upn` attribute of the user. An [LDAP source](../../../../users-sources/sources/protocols/ldap/index.mdx) usually sets this attribute.
 
-With **Case insensitive matching** on, which is the default, `Alice` and `alice` match the same user. If two users have usernames that differ only by case, only one of them matches. To prevent such usernames, see [Ensure unique usernames regardless of case](../../../../customize/policies/types/expression/unique_username.mdx).
+With **Case insensitive matching** on, which is the default, `Alice` and `alice` match the same user. If two users have usernames that differ only by case, only one of them matches. To prevent such usernames, see [Ensure unique usernames regardless of case](../../../../customize/policies/types/expression/prompt-examples.mdx#ensure-unique-usernames-regardless-of-case).
 
 The stage does not check whether the user is active. An inactive user is still identified, and a later stage, such as the Password or User Login stage, rejects them.
 

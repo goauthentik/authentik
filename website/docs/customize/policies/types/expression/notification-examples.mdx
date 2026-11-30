@@ -1,26 +1,48 @@
 ---
-title: Notification Rule Expression Policies
-
-sidebar_position: 6
+title: Expression policy examples for notification rules
+sidebar_label: Notification rule examples
+sidebar_position: 4
+description: Expression policies for notification rules that send welcome emails, create LDAP entries, alert on unknown devices and on applications without bindings, and update objects when events happen.
+tags:
+    - policy
+    - expression
+    - events
+    - notifications
 ---
 
-[Notification rules](./notifications.mdx) with [bound expression policies](./notifications.mdx#3-create-a-notification-rule-and-bind-it-to-the-policy) can match event context, update related objects, and send custom messages. The following examples show common event-driven automation patterns.
+A [notification rule](../../../../sys-mgmt/events/notifications.mdx) runs its bound policies for every new event. An expression policy on a rule can decide which events send notifications, and it can also act on the event itself, for example send an email or update an object.
+
+## How notification rule policies run
+
+- The event is in `request.context["event"]`. Its `action`, `app`, `client_ip`, `user`, and `context` attributes describe what happened. Model events, such as `model_created`, hold the changed object's `app`, `model_name`, and `pk` in `event.context["model"]`. See [Event actions](../../../../sys-mgmt/events/event-actions.mdx).
+- `request.user` is the user who caused the event, or the built-in `AnonymousUser` account if the event has no user.
+- There is no HTTP request. `ak_client_ip` is the event's client IP.
+- Policies run in a background worker, for every event and every rule. Check `event.action` first, so that the policy returns quickly for unrelated events.
+- The rule passes when any of its bindings passes. It then sends a notification through each of its transports, to the rule's group and, if **Send notification to event user** is on, to the event's user. A rule without transports sends nothing, but its policies still run.
+- A policy that only acts, such as one that sends an email, can return `False`, so that the rule sends no notification.
+- Results are never cached, so each event is checked fresh.
+
+Events that a policy bound to any notification rule causes as a `policy_execution` or `policy_exception` event never trigger notifications, which prevents loops. Events that the policy causes in other ways are not exempt, such as an event that it creates with `ak_create_event`, or the `email_sent` event of an email that it sends. Check the event's action so that the policy ignores them. Saving a model in a notification rule policy creates no model event, because authentik records model events only for changes made during an HTTP request.
+
+To bind a policy to a rule, see [Create a notification rule and bind it to the policy](../../../../sys-mgmt/events/notifications.mdx#3-create-a-notification-rule-and-bind-it-to-the-policy).
 
 ## Send a welcome email to newly created users
 
-This expression policy sends a welcome email to a user when their account is created through an enrollment flow, the Admin interface, the API, or a source sync (except LDAP). Instead of creating an administrator notification, it uses [`ak_send_email`](../../customize/policies/types/expression/reference.mdx) to email the new user directly.
+This expression policy sends a welcome email to a new user. Instead of creating a notification, it uses [`ak_send_email`](./reference.mdx#functions) to email the user directly.
+
+authentik records a `model_created` event for a user that is created during an HTTP request: in an enrollment flow, in the Admin interface, through the API, or through a source that logs users in or receives them over SCIM. Users that a background synchronization creates, such as an LDAP or Kerberos source sync, have no `model_created` event and get no email.
 
 ### Prerequisites
 
-authentik must be able to send email before you can use `ak_send_email`. Either configure the [global email settings](../../install-config/email.mdx), or set up an [Email stage](../../add-secure-apps/flows-stages/stages/email/index.mdx) and pass it to `ak_send_email` with the `stage` argument to use that stage's connection settings.
+authentik must be able to send email before you can use `ak_send_email`. Either configure the [global email settings](../../../../install-config/email.mdx), or set up an [Email stage](../../../../add-secure-apps/flows-stages/stages/email/index.mdx) and pass it to `ak_send_email` with the `stage` argument to use that stage's connection settings.
 
 ### Create the expression policy
 
 1. Log in as an administrator, open the authentik Admin interface, and navigate to **Customization** > **Policies**.
-2. Click **Create**, select **Expression Policy**, and click **Next**.
+2. Click **New Policy**, select **Expression Policy**, and click **Next**.
 3. Give the policy a name, such as `send-welcome-email`.
 4. Paste the expression below into the **Expression** field.
-5. Click **Finish**.
+5. Click **Create**.
 
 ```python
 from authentik.core.models import User
@@ -73,22 +95,22 @@ The policy only runs when it is bound to a notification rule that triggers on th
 1. Navigate to **Events** > **Notification Rules**.
 2. Click **New Notification Rule**.
 3. Give the rule a name, such as `welcome-email`.
-4. Leave **Send notification to event user** disabled, leave **Destination group** empty, and do not select a notification transport.
+4. Leave **Group** empty, leave **Send notification to event user** off, and do not select any **Transports**.
 5. Click **Create Notification Rule**.
 6. In the list of notification rules, click the arrow next to the new rule to expand the rule details.
 7. Click **Create or bind...**. Under **Bind Existing...**, select **Bind an existing policy**.
 8. In the **Create Binding** modal, select the `send-welcome-email` policy, and then click **Create**.
 
-This pattern does not require a destination group or transport on the rule. As noted in [Notification Rules](./notifications.mdx#3-create-a-notification-rule-and-bind-it-to-the-policy), bound policies are executed even when no destination is selected. Because this policy returns `False`, authentik does not create a notification object. The email is sent entirely by the `ak_send_email` call inside the policy.
+The rule needs no group or transport, because its policies run anyway. The `ak_send_email` call in the policy sends the email, and the policy returns `False`, so the rule sends no notification.
 
 Matching on `model_created` ensures that the email is only sent when the account is first created. Other changes to the user, such as a password reset, are recorded as `model_updated` and do not trigger this policy.
 
-To send a richer, branded message instead of plain text, replace the `body` argument with a `template` argument pointing to a [custom email template](../../add-secure-apps/flows-stages/stages/email/index.mdx#custom-templates), and pass any values the template needs through the `context` argument. See the [`ak_send_email` reference](../../customize/policies/types/expression/reference.mdx) for all available parameters.
+To send a richer, branded message instead of plain text, replace the `body` argument with a `template` argument pointing to a [custom email template](../../../../add-secure-apps/flows-stages/stages/email/index.mdx#custom-templates), and pass any values the template needs through the `context` argument. See the [`ak_send_email` reference](./reference.mdx#functions) for all available parameters.
 
 :::info
 To let the new user set their own password, point `login_url` at your recovery flow, for example `https://authentik.company/if/flow/default-recovery-flow/`. Replace `default-recovery-flow` with the slug of the flow you want to use. The user can then enter their email address and receive a password setup link. The flow must exist for the URL to work.
 
-For the built-in ways to send a set-password link, see [User credentials recovery](../../users-sources/user/user_basic_operations.mdx#user-credentials-recovery).
+For the built-in ways to send a set-password link, see [User credentials recovery](../../../../users-sources/user/user_basic_operations.mdx#user-credentials-recovery).
 :::
 
 ## Create LDAP users from authentik events
@@ -147,7 +169,7 @@ finally:
 return False
 ```
 
-[Bind the expression policy to a notification rule](./notifications.mdx#3-create-a-notification-rule-and-bind-it-to-the-policy). No notification destination or transport is needed; returning `False` suppresses the notification after the LDAP write. LDAP source sync does not emit `model_created` events for imported users.
+[Bind the expression policy to a notification rule](../../../../sys-mgmt/events/notifications.mdx#3-create-a-notification-rule-and-bind-it-to-the-policy). The rule needs no group or transport. The policy returns `False` after the LDAP write, so the rule sends no notification. LDAP source sync does not emit `model_created` events for imported users.
 
 ## Trigger alert when user logs in from unknown device
 
@@ -261,7 +283,7 @@ return True
 This expression policy runs when users are added to a group. It appends a timestamped entry to the group's `UserAddedHistory` attribute for each added user. This information is already available in the group's changelog, but the code can be used as a template for alerts or other event-driven updates.
 
 :::info
-This policy interacts with the `diff` event output. This field is only available with an enterprise license.
+This policy reads the event's `diff`, which authentik records only with an enterprise license. The `diff` holds the added users only when they are added from the group, for example on the group's **Users** tab. When a group is added from the user's side, the event is about the user, and this policy ignores it.
 :::
 
 ```python

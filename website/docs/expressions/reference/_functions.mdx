@@ -1,6 +1,6 @@
 ### `regex_match(value: Any, regex: str) -> bool`
 
-Check if `value` matches Regular Expression `regex`.
+Check whether the regular expression `regex` matches anywhere in `value`. To match the whole value, anchor the expression with `^` and `$`.
 
 Example:
 
@@ -10,12 +10,13 @@ return regex_match(request.user.username, '.*admin.*')
 
 ### `regex_replace(value: Any, regex: str, repl: str) -> str`
 
-Replace anything matching `regex` within `value` with `repl` and return it.
+Replace every match of `regex` within `value` with `repl` and return the result. `repl` can refer to groups in `regex`, such as `\1`.
 
 Example:
 
 ```python
-user_email_local = regex_replace(request.user.email, '(.+)@.+', '')
+user_email_local = regex_replace(request.user.email, r'(.+)@.+', r'\1')
+# "jane@example.com" becomes "jane"
 ```
 
 ### `list_flatten(value: list[Any] | Any) -> Optional[Any]`
@@ -48,16 +49,18 @@ result = ak_call_policy("test-policy-2", foo="bar")
 return result.passing
 ```
 
+The called policy runs on its own, without binding settings such as **Negate Result**.
+
 :::info Error handling
 If the called policy raises an exception, `ak_call_policy` does not propagate it. A failing `PolicyResult`
 is returned (`.passing` will be `False`), with the error message available in `.messages`.
 
-If no policy matches _name_, a `ValueError` is raised and the **calling** policy fails.
+If no policy matches _name_, a `ValueError` is raised, so the **calling** expression raises an error.
 :::
 
 ### `ak_is_group_member(user: User, **group_filters) -> bool`
 
-Check if `user` is member of a group matching `**group_filters`.
+Check if `user` is a member of a group matching `**group_filters`, either directly or through one of the group's child groups.
 
 Example:
 
@@ -81,16 +84,31 @@ other_user = ak_user_by(username="other_user")
 other_user = ak_user_by(attributes__<custom_attribute_name>="<value>")
 ```
 
+### `ak_obj_attr(obj: Model, attr_key: str, fallback: str | None = None) -> Any`
+
+Read the attribute `attr_key` from the `attributes` of `obj`, such as a user or a group. Use dots to read nested keys, such as `settings.locale`. If the attribute is not set, return `fallback`. If `fallback` is also the name of an attribute of `obj`, such as `"email"`, the value of that attribute is returned instead. For more, see [Object attributes](../../sys-mgmt/object-attributes.mdx).
+
+Example:
+
+```python
+locale = ak_obj_attr(request.user, "settings.locale", "en-US")
+```
+
 ### `ak_user_has_authenticator(user: User, device_type: Optional[str] = None) -> bool`
 
 Check if a user has any authenticator devices. Only fully validated devices are counted.
 
 Optionally, you can filter by a specific device type. The following options are valid:
 
-- `totp`
 - `duo`
+- `email`
+- `endpoint`
+- `sms`
 - `static`
+- `totp`
 - `webauthn`
+
+Passwords do not count as authenticator devices.
 
 Example:
 
@@ -247,6 +265,14 @@ ak_send_email(
     bcc=["audit@example.com", "compliance@example.com"]
 )
 ```
+
+### `slugify(value: str) -> str`
+
+Convert `value` to a slug, which contains only lowercase letters, digits, underscores, and hyphens. This is [Django's `slugify`](https://docs.djangoproject.com/en/stable/ref/utils/#django.utils.text.slugify).
+
+### `delete_none_values(dict_: dict) -> dict`
+
+Return a copy of `dict_` without the keys whose value is `None`.
 
 ## Comparing IP Addresses
 

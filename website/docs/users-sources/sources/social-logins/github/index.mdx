@@ -104,7 +104,7 @@ if not membership.get("active"):
 return True
 ```
 
-The policy reads the property mapping's result from the flow's `prompt_data`. Binding it to both flows covers new and returning users. For binding steps, see [Bind a policy to a flow](../../../../customize/policies/working_with_policies.mdx#bind-a-policy-to-a-flow).
+The policy reads the property mapping's result from the flow's `prompt_data`. Binding it to both flows covers new and returning users. For binding steps, see [Bind a policy to a flow](../../../../add-secure-apps/bindings/work-with-bindings.mdx#bind-a-policy-group-or-user).
 
 Flows use the **ANY** policy engine mode by default, so a flow passes when any one of its bound policies passes. The default source flows, `default-source-enrollment` and `default-source-authentication`, already bind a policy that passes on every source login, so in **ANY** mode the organization policy never denies a user. Edit each flow, and under **Behavior settings**, set **Policy engine mode** to **ALL**. See [policy bindings and evaluation](../../../../add-secure-apps/bindings/evaluation.mdx#policy-engine-mode) for details.
 
