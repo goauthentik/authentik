@@ -9,7 +9,7 @@ from functools import cached_property
 from hashlib import sha256
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse, urlunparse
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from cryptography.hazmat.primitives.asymmetric.ec import (
     SECP256R1,
@@ -25,8 +25,9 @@ from dacite import Config
 from dacite.core import from_dict
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import HashIndex
-from django.db import models
+from django.db import connection, models, transaction
 from django.db.models import Exists, F, OuterRef, Q
+from django.db.transaction import TransactionManagementError
 from django.http import HttpRequest
 from django.templatetags.static import static
 from django.urls import reverse
@@ -731,11 +732,14 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
 
 
 class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGrantModel):
-    """OAuth2 Refresh Token, opaque. Only a hash of the token is stored, see `token`."""
+    """OAuth2 Refresh Token, opaque. Tokens are looked up by their hash, see `token`."""
 
-    # Plaintext token column from before refresh tokens were hashed at rest. New tokens don't
-    # write it; it is only used as a lookup fallback for tokens issued by an older authentik
-    # version (for example during a rolling upgrade). It will be removed in a future release.
+    # Plaintext token column from before refresh tokens were hashed at rest. It is still written,
+    # as the previous authentik version looks tokens up by it: during a rolling upgrade or after
+    # a rollback, that version must be able to find tokens issued by this one, and must never
+    # find a token with no plaintext when it looks up a missing token (`token=None`). A future
+    # release will stop writing it, then remove it. Until then, it is also the lookup fallback
+    # for tokens issued by an older version, which have no hash.
     legacy_token = models.TextField(db_column="token", null=True, default=None)
     # Tokens issued by an older version have no hash until they are next saved
     token_hash = models.TextField(null=True, default=None)
@@ -784,14 +788,16 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
 
     @property
     def token(self) -> str | None:
-        """The raw token value. Only its hash is stored, so this is only set on a token created
-        in this process (to return it to the client), never on one loaded from the database."""
+        """The raw token value. Only set on a token created in this process (to return it to
+        the client), never on one loaded from the database, which is looked up by its hash."""
         return self._raw_token
 
     @token.setter
     def token(self, value: str | None):
         self._raw_token = value
         self.token_hash = hash_refresh_token(value) if value else None
+        # Still written for the previous version, see `legacy_token`
+        self.legacy_token = value
 
     @staticmethod
     def token_query(raw: str | None) -> Q:
@@ -801,10 +807,32 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
             return Q(pk__in=[])
         return Q(token_hash=hash_refresh_token(raw)) | Q(legacy_token=raw)
 
+    @staticmethod
+    def lock_family(family: UUID) -> None:
+        """Lock the family `family` until the current transaction ends. Everything which issues
+        or revokes tokens of a family holds this lock while doing so.
+
+        Revoking a family is an UPDATE of its tokens, and an UPDATE can't see a token inserted
+        by a concurrent transaction which hasn't committed yet. Without the lock, a token issued
+        concurrently (by a rotation, or within the reuse grace period) would escape the
+        revocation. With it, the revocation waits until that token is committed, or the request
+        issuing it waits until the revocation is committed and then sees it."""
+        if not connection.in_atomic_block:
+            # Outside of a transaction the lock would be released immediately
+            raise TransactionManagementError(
+                "Refresh token families can only be locked in a transaction"
+            )
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                [f"authentik_providers_oauth2.refreshtoken.family:{family}"],
+            )
+
     def start_family(self) -> None:
         """Start a family for a token issued before refresh token families existed, and hash it.
         Concurrent requests presenting the same token may race here, so only the first one sets
-        the family, and all of them use that one."""
+        the family, and all of them use that one. Raises `DoesNotExist` when the token has been
+        deleted."""
         if self.family:
             return
         update: dict[str, Any] = {"family": uuid4()}
@@ -816,10 +844,10 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
     def consume(self, now: datetime) -> bool:
         """Rotate this token: mark it as revoked, keeping it so its reuse can be detected.
 
-        This is a single conditional update, so of several requests presenting this token
-        concurrently, exactly one gets True and may issue a successor. The others get False and
-        must treat the request as reuse. When called inside a transaction, the row stays locked
-        until it commits, so a concurrent request blocks until the successor is visible."""
+        Called with the family locked (see `lock_family`). It is still a single conditional
+        update, so that it fails rather than issuing a second successor when the token was
+        changed by something which doesn't hold the lock (such as the previous version during a
+        rolling upgrade). Then it returns False, and the request must be treated as reuse."""
         consumed = (
             RefreshToken.objects.filter(pk=self.pk, revoked=False).update(
                 revoked=True, rotated_at=now
@@ -836,14 +864,9 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         because it is the most recently rotated token of a family which still has an active
         token, and it was rotated after `rotated_after`.
 
-        Like `consume`, this is a single conditional update (which doesn't change the row), so
-        the check is evaluated atomically and the row stays locked until the transaction issuing
-        the new token commits. The rotation time is kept, so that repeated reuse can't extend
-        the grace period.
-
-        This doesn't serialize with a concurrent family revocation, which doesn't touch this
-        (already revoked) row, so a token issued in the grace period could escape a revocation
-        committed between this check and the transaction's commit."""
+        Called with the family locked (see `lock_family`), so that the token issued within the
+        grace period can't escape a concurrent revocation of the family. The rotation time is
+        kept, so that repeated reuse can't extend the grace period."""
         if not self.family:
             # Never compare with `family=None`, which would match every token without a family
             return False
@@ -864,15 +887,35 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
             == 1
         )
 
-    def revoke_family(self):
-        """Revoke all refresh and access tokens of this token's family"""
+    def revoke_family(self) -> None:
+        """Revoke all refresh and access tokens of this token's family, when reuse of a rotated
+        token is detected. The refresh tokens are kept, so that their reuse is still detected."""
+        self.revoked = True
+        with transaction.atomic():
+            if not self.family:
+                # Never filter by `family=None`, which would match every token without a family
+                RefreshToken.objects.filter(pk=self.pk).update(revoked=True)
+                return
+            self.lock_family(self.family)
+            RefreshToken.objects.including_expired().filter(
+                family=self.family, revoked=False
+            ).update(revoked=True)
+            # Deleted rather than marked as revoked: not everything which accepts access tokens
+            # checks `revoked` (API authentication, DCR, the endpoint agent, JWT federation)
+            AccessToken.objects.including_expired().filter(family=self.family).delete()
+
+    def delete_family(self) -> None:
+        """Delete all refresh and access tokens of this token's family, when it is revoked by
+        the client (RFC 7009 Section 2.1). This includes the other tokens issued for retries
+        within the reuse grace period, which the client may not know about."""
         if not self.family:
-            # Never filter by `family=None`, which would match every token without a family
-            self.revoked = True
-            self.save()
+            # Issued by an older version, its access tokens aren't linked to it
+            self.delete()
             return
-        RefreshToken.objects.filter(family=self.family, revoked=False).update(revoked=True)
-        AccessToken.objects.filter(family=self.family, revoked=False).update(revoked=True)
+        with transaction.atomic():
+            self.lock_family(self.family)
+            AccessToken.objects.including_expired().filter(family=self.family).delete()
+            RefreshToken.objects.including_expired().filter(family=self.family).delete()
 
     @property
     def id_token(self) -> IDToken:

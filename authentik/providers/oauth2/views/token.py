@@ -201,9 +201,9 @@ class TokenView(View):
             refresh_token_threshold.total_seconds() == 0
             or (old_token.expires - now) < refresh_token_threshold
         )
-        # Consuming the old token and issuing the new ones happen in one transaction, so that a
-        # concurrent request presenting the same token waits for this one to commit and then
-        # sees the successor (or that nothing was issued)
+        # Consuming the old token and issuing the new ones happen in one transaction, which
+        # holds the family's lock, so that a concurrent request rotating or revoking the family
+        # waits for this one to commit and then sees the tokens it issued
         with transaction.atomic():
             if self.params.claim(now, rotate):
                 return self._issue_refresh_response(old_token, now, rotate)

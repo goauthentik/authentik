@@ -75,7 +75,10 @@ class TokenRevokeView(View):
         try:
             self.params = TokenRevocationParams.from_request(request)
 
-            self.params.token.delete()
+            if isinstance(self.params.token, RefreshToken):
+                self.params.token.delete_family()
+            else:
+                self.params.token.delete()
 
             return TokenResponse(data={}, status=200)
         except TokenRevocationError as exc:

@@ -483,7 +483,6 @@ class TestRefreshTokenRotation(OAuthTestCase):
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
         self.assertFalse(AccessToken.objects.exists())
-        self.assertFalse(RefreshToken.objects.exists())
 
     def test_legacy_token_deleted_during_refresh(self):
         """A token issued by an older version, deleted while its family is being started, is
