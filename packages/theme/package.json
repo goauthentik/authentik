@@ -130,7 +130,7 @@
         "@goauthentik/oxfmt-config": "link:../oxfmt-config",
         "@goauthentik/oxlint-config": "link:../oxlint-config",
         "@goauthentik/tsconfig": "link:../tsconfig",
-        "@styleframe/cli": "4.1.2",
+        "@styleframe/cli": "4.2.0",
         "@types/culori": "^4.0.1",
         "@types/node": "catalog:",
         "@typescript/native-preview": "7.0.0-dev.20260707.2",
