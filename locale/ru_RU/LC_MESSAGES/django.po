@@ -1811,11 +1811,11 @@ msgstr "Google Workspace Провайдеры"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filter"
-msgstr ""
+msgstr "Фильтр групп провайдера Google Workspace"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filters"
-msgstr ""
+msgstr "Фильтры групп провайдера Google Workspace"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Property Mappings Group"
@@ -1901,11 +1901,11 @@ msgstr "Microsoft Entra Провайдеры"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filter"
-msgstr ""
+msgstr "Фильтр групп провайдера Microsoft Entra"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filters"
-msgstr ""
+msgstr "Фильтры групп провайдера Microsoft Entra"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Property Mappings Group"
