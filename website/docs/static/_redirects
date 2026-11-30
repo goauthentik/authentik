@@ -19,7 +19,7 @@
 
 #region Applications
 /add-secure-apps/providers/azure-ad/                        /add-secure-apps/providers/entra/ 301!
-/add-secure-apps/flows-stages/flow/layouts                  /add-secure-apps/flows-stages/flow/executors/if-flow/ 301!
+/add-secure-apps/flows-stages/flow/layouts                  /add-secure-apps/flows-stages/flow/executors/ 301!
 /core/applications                                          /add-secure-apps/applications/ 301!
 /applications/*                                             /add-secure-apps/applications/:splat 301!
 /add-secure-apps/providers/gws/add-gws-provider/            /add-secure-apps/providers/gws/create-gws-provider/ 301!
@@ -90,8 +90,13 @@
 /flow/stages/*                                              /add-secure-apps/flows-stages/stages/:splat 301!
 /outposts/*                                                 /add-secure-apps/outposts/:splat 301!
 /add-secure-apps/flows-stages/flow/examples/default_flows   /add-secure-apps/flows-stages/flow/default-flows 301!
-/add-secure-apps/flows-stages/flow/examples/flows           /add-secure-apps/flows-stages/flow/flows 301!
+/add-secure-apps/flows-stages/flow/examples/flows           /add-secure-apps/flows-stages/flow/examples/ 301!
 /add-secure-apps/flows-stages/flow/examples/snippets        /add-secure-apps/flows-stages/flow/snippets 301!
+/add-secure-apps/flows-stages/flow/flows                    /add-secure-apps/flows-stages/flow/examples/ 301!
+/add-secure-apps/flows-stages/flow/executors/if-flow        /add-secure-apps/flows-stages/flow/executors/ 301!
+/add-secure-apps/flows-stages/flow/executors/sfe            /add-secure-apps/flows-stages/flow/executors/ 301!
+/add-secure-apps/flows-stages/flow/executors/headless       /add-secure-apps/flows-stages/flow/executors/ 301!
+/add-secure-apps/flows-stages/flow/executors/user-settings  /add-secure-apps/flows-stages/flow/executors/ 301!
 #endregion
 
 #region Sources

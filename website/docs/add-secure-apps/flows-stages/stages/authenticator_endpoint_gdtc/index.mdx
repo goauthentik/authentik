@@ -1,65 +1,41 @@
 ---
 title: Google Chrome Device Trust authenticator stage
-description: An overview of the deprecated Google Chrome Device Trust stage.
+description: The deprecated stage that verifies a Chrome browser with Chrome Enterprise Device Trust.
 authentik_enterprise: true
 support_level: deprecated
 ---
 
 :::warning Deprecated
-This stage is deprecated in favor of the [Google Chrome connector](../../../../endpoint-devices/device-compliance/connectors/google-chrome.mdx) used with the [Endpoint Devices](../../../../endpoint-devices/index.mdx) feature set.
+This stage is deprecated. For new setups, use the [Endpoint stage](../endpoint/index.mdx) with the [Google Chrome connector](../../../../endpoint-devices/device-compliance/connectors/google-chrome.mdx), which records the browser as a device in [Endpoint Devices](../../../../endpoint-devices/index.mdx) and makes it available to policies.
 :::
 
-The Google Chrome Device Trust Authenticator Stage verifies a Chrome browser by using the Chrome Verified Access API.
+The Google Chrome Device Trust authenticator stage asks the user's Chrome browser to prove, through Chrome Enterprise Device Trust and the Google [Chrome Verified Access API](https://developers.google.com/chrome/verified-access), that it runs on a managed device. Despite its name, the stage does not create an MFA device that the [Authenticator validation stage](../authenticator_validate/index.mdx) can use later.
 
-## About the Google Chrome Device Trust authenticator stage
+## How the stage works
 
-This stage validates Chrome Enterprise Device Trust signals from the user's browser. Unlike other authenticator setup stages, it does not enroll a reusable MFA device for later validation through the [Authenticator Validation stage](../authenticator_validate/index.mdx).
+1. The stage loads `https://authentik.company/endpoint/gdtc/chrome/` in a hidden frame, and shows "Verifying your browser...".
+2. Chrome adds its Device Trust headers to that request if Chrome Enterprise Device Trust is configured for this URL. authentik then gets a challenge from the Verified Access API, Chrome answers it, and authentik verifies the answer with the API.
+3. authentik stores the browser's device signals as an endpoint device of the pending user, and the flow continues. Later logins do not use this device.
 
-It was designed to integrate Chrome browsers and ChromeOS devices with authentik as the identity provider so access decisions could take device posture into account.
+The stage needs a pending user, so bind it after an [Identification stage](../identification/index.mdx) or another stage that sets one.
 
-Typical use cases included remote-work, contractor, and BYOD environments where access should depend on the state of the browser or device in addition to the user's identity.
+The stage has no optional mode. In a browser that does not answer the Device Trust challenge, such as a browser other than Chrome or an unmanaged Chrome, the stage does not complete and the user cannot continue. To run the stage only for some users, bind a policy to its stage binding. See [Bind a policy, group, or user](../../../bindings/work-with-bindings.mdx#bind-a-policy-group-or-user).
 
-## Configuration options
+If an earlier stage in the same flow already verified the browser, the stage is skipped.
 
-- **Credentials**: Google service-account JSON used to access the Chrome Verified Access API.
-- **Authenticator type name**: optional friendly name shown to the user in self-service settings.
-- **Configuration flow**: optional authenticated flow that exposes the stage in user settings.
+## Stage settings
 
-## Flow integration
+- **Stage Name**: the name of the stage.
+- **Credentials**: the JSON key file of a Google Cloud service account that can call the Chrome Verified Access API.
 
-Bind this stage directly into a flow where Chrome browser verification should happen.
+## Set up the stage
 
-Compared to the newer [Endpoint stage](../endpoint/index.mdx), this stage is Chrome-specific and relies on the legacy Device Trust integration path.
+1. In the Google Cloud console, create a project, enable the **Chrome Verified Access API**, create a service account, and create a JSON key for it.
+2. In the Google Admin console, under **Chrome browser** > **Connectors**, add a Device Trust connector with the URL `https://authentik.company/endpoint/gdtc/chrome/`, and apply it to the users or devices that should be verified.
+3. In authentik, create an **Endpoint Authenticator Google Device Trust Connector Stage**, which the stage list marks as deprecated, paste the JSON key into **Credentials**, and bind the stage to your flow after the stage that identifies the user.
 
-## Notes
+The [Google Chrome connector](../../../../endpoint-devices/device-compliance/connectors/google-chrome.mdx) documentation describes the Google-side steps in more detail.
 
-### Requirements
+## Flow context
 
-- Google Chrome is required.
-- A Google Cloud project with the Chrome Verified Access API enabled is required.
-- A service account with exported JSON credentials is required.
-- Chrome Enterprise Device Trust must be configured in the Google admin side to call back into authentik.
-
-This integration was commonly paired with context-aware access policies, for example only allowing access from devices that meet patching or compliance requirements.
-
-### Google setup outline
-
-The original Chrome Device Trust setup has four main steps:
-
-1. Create a Google Cloud project and enable the **Chrome Verified Access API**.
-2. Create a service account.
-3. Export a JSON key for that service account.
-4. Configure Chrome Enterprise Device Trust to call authentik at `/endpoint/gdtc/chrome/`.
-
-More concretely:
-
-1. Open the Google Cloud Console and create a new project.
-2. Enable the **Chrome Verified Access API** in that project.
-3. In **IAM** > **Service Accounts**, create a service account.
-4. Generate a JSON key from the service account's **Keys** tab.
-5. In the Google admin side, configure a new provider under **Chrome browser** > **Connectors** and point it at your authentik URL, for example `https://authentik.company/endpoint/gdtc/chrome/`.
-6. Paste the exported JSON key into the stage's **Credentials** field in authentik.
-
-### Why this stage is different
-
-This stage verifies the current Chrome browser directly and does not create a reusable MFA enrollment that is later selected by the Authenticator Validation stage. That difference is why the newer [Endpoint stage](../endpoint/index.mdx) is a better long-term replacement for most deployments.
+After a successful verification, the stage sets `auth_method` to `trusted_endpoint` unless an earlier stage already set it. It adds the Verified Access API response to the list in `auth_method_args["endpoints"]`, and sets `auth_method_args["known_device"]` to `true` unless it is already set. For other keys, see [Flow context](../../flow/context/index.mdx).

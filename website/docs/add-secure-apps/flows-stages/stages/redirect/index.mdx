@@ -1,29 +1,50 @@
 ---
 title: Redirect stage
-description: Redirect users to another flow or to a specified URL.
+description: Send the user to a URL or hand the current flow over to another flow.
 authentik_version: "2024.12"
 ---
 
-The Redirect stage sends the user to another flow or a static URL.
+The Redirect stage sends the user away from the current flow, either to a fixed URL or into another flow. In flow mode it can carry the current [flow context](../../flow/context/index.mdx) into the next flow, so you can split a long process into several flows, or branch into a different flow based on a policy.
 
-## About the redirect stage
+The Redirect stage is always the last stage that runs in its flow. The stages bound after it never run, so bind it at the end of the flow, or control who reaches it with policies on its stage binding. See [Bind a policy, group, or user](../../../bindings/work-with-bindings.mdx#bind-a-policy-group-or-user).
 
-This stage is most commonly used to branch from one flow into another while optionally preserving the current flow context.
+## How the stage behaves
 
-## Configuration options
+The stage picks its target in this order:
 
-- **Keep flow context**: preserve the current flow context when redirecting to another flow.
-- **Mode**: choose whether the target is a static URL or another flow.
-- **Static target**: URL used in static mode.
-- **Target Flow**: flow used in flow mode.
+1. If the flow context holds `redirect_stage_target`, the stage uses it. A value of the form `ak-flow://<flow_slug>` selects that flow. Any other value is used as a URL. If the slug names no existing flow, authentik ignores the value and falls back to the stage settings.
+2. Otherwise, the stage uses its **Mode** and the matching target setting.
 
-## Flow integration
+### Static mode
 
-Use this stage when the flow should hand off to another flow or redirect to a fixed destination.
+In static mode, the browser navigates to **Target URL**.
 
-In **flow** mode, the redirected flow can continue using the existing flow context if **Keep flow context** is enabled.
+### Flow mode
 
-## Notes
+In flow mode, the stage plans **Target Flow** right away and replaces the current flow's plan in the user's session with the new plan. The browser then opens the target flow, with the same query string as the current flow, so a `next` parameter carries over. The current flow ends at that point.
 
-- You can override the target dynamically from an expression policy by setting `redirect_stage_target` in the [flow context](../../flow/context/index.mdx#redirect_stage_target-string).
-- When **Keep flow context** is disabled, authentik clears the current flow context before handing off, except for the redirect marker used internally to track the redirect.
+When authentik plans the target flow:
+
+- It sets `is_redirected` in the new flow's context to the flow that contained the Redirect stage. A target flow whose **Authentication** setting is **Require being redirected from another flow** accepts only users who arrive this way.
+- With **Keep flow context** on, the new flow starts with the whole context of the current flow, such as `pending_user`, `prompt_data`, and `redirect`. The target flow's own policy bindings then evaluate the pending user. With it off, the new flow's context holds only `is_redirected`.
+- It does not use a cached plan for the target flow. See [Flow planner](../../flow/planner.mdx).
+- If the target flow's **Authentication** setting or its own policy bindings reject the user, the user sees an error and the flow does not continue.
+
+If **Target Flow** is deleted, the stage has no target. Users who reach it see an error until you set a new target.
+
+When the [Flow Inspector](../../flow/inspector.mdx) is open, the stage shows the target URL and waits for you to continue instead of redirecting right away.
+
+## Stage settings
+
+- **Stage Name**: the name of the stage.
+- **Mode**: **Static** sends the user to a URL. **Flow** hands the user over to another flow. The default is **Static**.
+- **Target URL**: shown in static mode. The URL to send the user to. Required in static mode.
+- **Target Flow**: shown in flow mode. The flow to send the user to. Required in flow mode.
+- **Keep flow context**: shown in flow mode. Carry the current flow context into the target flow. On by default.
+
+## Flow context
+
+The Redirect stage uses these [flow context](../../flow/context/index.mdx) keys:
+
+- `redirect_stage_target` (string): read. Overrides the stage's target, as described in [How the stage behaves](#how-the-stage-behaves). Set it from an expression policy that is bound to the Redirect stage's stage binding and evaluated when the stage is run. See [Managing flow context keys](../../../../customize/policies/types/expression/managing_flow_context_keys.mdx).
+- `is_redirected` (flow): written in flow mode, into the target flow's context. Holds the flow that contained the Redirect stage.

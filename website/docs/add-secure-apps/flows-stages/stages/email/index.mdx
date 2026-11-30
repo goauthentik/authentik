@@ -1,80 +1,74 @@
 ---
 title: Email stage
-description: Send verification, recovery, invitation, and other action emails from flows.
+description: Send a one-time link to verify a user's email address, recover an account, or log in without a password.
 ---
 
-The Email stage sends a verification or action email from within a flow.
+The Email stage sends the pending user an email with a one-time link and pauses the flow until the user opens that link. Use it to verify an email address during enrollment, to prove control of a mailbox during account recovery, or as a passwordless login factor.
 
-## About the email stage
+## How the stage works
 
-This stage is used for email verification, account recovery, invitations, and similar flow steps where authentik should send a tokenized link or message to a user.
+1. The stage needs a pending user, which an earlier stage such as an [Identification stage](../identification/index.mdx) or a [User Write stage](../user_write/index.mdx) sets. If the flow context has no `pending_user`, the stage shows "No pending user." and fails. It does not fall back to the logged-in user.
+2. authentik creates a flow token that holds a copy of the current flow plan, and sends an email that contains a link to the flow with that token. The user sees "Email sent." and a **Resend Email** button. Each click on **Resend Email** sends a new email with a new link.
+3. When the user opens the link, authentik restores the saved flow plan, in any browser. Before the flow continues, authentik asks the user to confirm with "Continue to confirm this email address." This extra step keeps email security scanners, which open links automatically, from using up the link.
+4. After the user confirms, authentik deletes the token, so the link works only once. Opening the link again starts the flow from the beginning, because the token no longer exists. "Link was already used, please request a new link." appears only in a second browser that opened the link before the first one confirmed it.
+5. The Email stage checks that the token belongs to the pending user, shows "Successfully verified Email.", activates the user if **Activate pending user on success** is on, and moves to the next stage.
 
-The email is normally sent to the current `pending_user`, but the target address can be overridden from flow context.
+Each link is valid for the **Token expiration** time plus one minute. authentik ignores an expired link, so the user must request a new email.
 
-When an email cannot be delivered immediately, authentik retries delivery through its background worker.
+The stage renders the email when it sends it, so the server needs access to the template. The worker delivers the email in the background and retries failed deliveries.
 
-## Configuration options
+### Recipient address
 
-- **Use global connection settings**: use authentik's global email configuration instead of stage-specific SMTP settings.
-- **SMTP Host**: SMTP server hostname for stage-specific delivery.
-- **SMTP Port**: SMTP server port.
-- **SMTP Username**: optional SMTP username.
-- **SMTP Password**: optional SMTP password.
-- **Use TLS**: enable STARTTLS for the SMTP connection.
-- **Use SSL**: enable SMTPS for the SMTP connection.
-- **Timeout**: SMTP connection timeout in seconds.
-- **From address**: sender address used for flow emails.
-- **Account Recovery Max Attempts**: maximum number of recovery emails allowed in the configured time window.
-- **Account Recovery Cache Timeout**: time window used for recovery-email rate limiting.
-- **Activate user on success**: set the identified user's `is_active` state to `True` after they return with a valid email token. In a recovery flow, this setting allows an inactive user to reactivate their account through email verification. Disable this setting if reactivation must remain an administrative action. Disabling it does not prevent the user from receiving a recovery email or changing their password.
-- **Token expiration**: how long the token in an email sent by this stage remains valid. This setting does not apply to recovery links that an administrator [creates or emails for a user](../../../../users-sources/user/user_basic_operations.mdx#recovery-link-validity).
-- **Subject**: subject line used for the email.
-- **Template**: template used to render the email body.
-
-## Flow integration
-
-Use this stage in recovery, enrollment, verification, or invitation flows where an email should be sent before the flow continues.
-
-By default, the message goes to the current `pending_user`. To override the destination, set `email` in the flow plan context before the stage runs:
-
-```python
-request.context["flow_plan"].context["email"] = "foo@bar.baz"
-return True
-```
-
-You can also source the address from prompt data or another user attribute:
+By default, the stage sends the email to the pending user's email address. To send it to another address, set the `email` key in the flow context before the stage runs, for example with an expression policy bound to the stage binding:
 
 ```python
 request.context["flow_plan"].context["email"] = request.context["prompt_data"]["email"]
 return True
 ```
 
-```python
-request.context["flow_plan"].context["email"] = request.context["pending_user"].attributes.get("otherEmail")
-return True
-```
-
-## Notes
-
 ### Rate limiting
 
-The recovery rate-limiting fields only affect recovery-style email sends. They limit how many recent attempts a user can trigger within the configured time window.
+**Account Recovery Max Attempts** and **Account Recovery Cache Timeout** limit how many emails the stage sends to one address.
 
-### Recovery and account enumeration
+authentik counts attempts per email address of the pending user, across all Email stages. The limit and the time window come from the stage that is currently running. When the limit is reached, the stage sends no email and shows "Too many account verification attempts. Please try again after `<n>` minutes."
 
-When an Identification stage does not find a user, it can create a placeholder user if **Pretend user exists** is enabled. In a recovery flow, the Email stage shows the same **Email sent.** challenge for this placeholder user without sending an email or creating a recovery token. This behavior prevents the recovery response from disclosing whether the identifier belongs to an account.
+### Users who do not exist and inactive users
 
-An existing inactive user is not a placeholder user. By default, the Email stage sends that user a recovery email and creates a recovery token. Deactivating an account prevents authentication, but it does not automatically prevent the user from recovering their account.
+When an [Identification stage](../identification/index.mdx) has **Pretend user exists** turned on and the identifier matches no account, the pending user is a placeholder that is not saved in the database. The Email stage then shows the same "Email sent." screen but sends no email and creates no token, so the response does not reveal whether the account exists.
 
-You can use a policy bound to a Deny stage to block inactive users before the Email stage. However, the denial response differs from the response for an unknown or active account and can disclose whether an account exists or is inactive. For configuration details and this security tradeoff, see [Block password recovery for inactive users](../deny/index.mdx#example-block-password-recovery-for-inactive-users).
+## Stage settings
 
-### Custom templates
+The form groups the settings under **Stage-specific settings** and, when **Use global connection settings** is off, **Connection settings**.
 
-You can provide custom email templates.
+| Setting                              | Default                  | Description                                                                                                                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Activate pending user on success** | On                       | Set the user to active after they open a valid link. In a recovery flow, this lets an inactive user reactivate their own account. Turn it off if only administrators should reactivate accounts. Turning it off does not stop the email or a later password change.                            |
+| **Use global connection settings**   | On                       | Send through the [global email settings](../../../../install-config/email.mdx). When on, the **Connection settings** group is hidden and ignored, including **From address**. The global `AUTHENTIK_EMAIL__FROM` setting is used instead.                                                      |
+| **Token expiration**                 | `minutes=30`             | How long each link is valid. Uses the `hours=1;minutes=2` duration format. This setting does not apply to recovery links that an administrator [creates or emails for a user](../../../../users-sources/user/user_basic_operations.mdx#recovery-link-validity).                                |
+| **Subject**                          | `authentik`              | The subject line of the email.                                                                                                                                                                                                                                                                 |
+| **Template**                         | **Password Reset**       | The template for the email body. **Password Reset** and **Account Confirmation** fit this stage. The list also shows **Email OTP**, **Event Notification**, and **Invitation**, which authentik uses elsewhere and which do not fit this stage, and any [custom templates](#custom-templates). |
+| **Account Recovery Max Attempts**    | `5`                      | The number of emails allowed per address within the time window. See [Rate limiting](#rate-limiting).                                                                                                                                                                                          |
+| **Account Recovery Cache Timeout**   | `minutes=5`              | The time window for **Account Recovery Max Attempts**.                                                                                                                                                                                                                                         |
+| **SMTP Host**                        | Empty                    | The SMTP server.                                                                                                                                                                                                                                                                               |
+| **SMTP Port**                        | `25`                     | The SMTP port.                                                                                                                                                                                                                                                                                 |
+| **SMTP Username**, **SMTP Password** | Empty                    | Credentials for the SMTP server, if it requires them.                                                                                                                                                                                                                                          |
+| **Use TLS**                          | On                       | Use STARTTLS.                                                                                                                                                                                                                                                                                  |
+| **Use SSL**                          | Off                      | Use implicit TLS (SMTPS). Turn on only one of **Use TLS** and **Use SSL**.                                                                                                                                                                                                                     |
+| **Timeout**                          | `30`                     | The SMTP connection timeout, in seconds.                                                                                                                                                                                                                                                       |
+| **From address**                     | `system@authentik.local` | The sender address.                                                                                                                                                                                                                                                                            |
 
-:::info
-You can also add a matching `.txt` file next to the `.html` file to send multipart text and HTML emails.
-:::
+## Flow context
+
+The stage reads and writes these [flow context](../../flow/context/index.mdx) keys:
+
+- `pending_user` (read): the user to send the email to. Required.
+- `email` (read): an address that overrides the user's email address.
+- `email_sent` (written): set to `true` after the first email is sent, so that reloading the page does not send another email.
+- `is_restored` (read): the flow token, set by authentik when the user opens the link.
+
+## Custom templates
+
+You can add your own email templates. authentik loads every `.html` file from `/templates` inside the container, including subdirectories, and lists each one under **Template** as **Custom Template: `<path>`**. If a file is not readable, authentik skips it and logs a warning.
 
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
@@ -86,11 +80,11 @@ values={[
 {label: 'Kubernetes', value: 'kubernetes'},
 ]}>
 <TabItem value="docker-compose">
-Place custom templates in the `custom-templates` directory next to your Compose file. The template becomes selectable in the Email stage configuration.
+The default Compose file mounts the `custom-templates` directory next to it at `/templates` in both the server and the worker container. Place your templates in that directory.
 
   </TabItem>
   <TabItem value="kubernetes">
-Create a ConfigMap with your email templates:
+Create a ConfigMap with your templates:
 
 ```yaml
 apiVersion: v1
@@ -100,95 +94,67 @@ metadata:
     namespace: authentik
 data:
     my-template.html: |
-        <tr>...
+        {% extends "email/base.html" %}
+        ...
 ```
 
-Then mount it into the worker container from your Helm values:
+Mount it at `/templates` in the server and worker containers with the chart's global values:
 
-```yaml
-volumes:
-    - name: email-templates
-      configMap:
-          name: authentik-templates
-volumeMounts:
-    - name: email-templates
-      mountPath: /templates
+```yaml title="values.yaml"
+global:
+    volumes:
+        - name: email-templates
+          configMap:
+              name: authentik-templates
+    volumeMounts:
+        - name: email-templates
+          mountPath: /templates
 ```
 
   </TabItem>
 </Tabs>
 
-If a custom template does not appear in the selector, check the worker logs.
+To send a plain-text part as well, add a file with the same name and a `.txt` extension next to the `.html` file. Without it, the email has only an HTML part.
 
 ### Template variables
 
-Templates are rendered with Django's templating engine. Common variables include:
+authentik renders templates with the Django template language and the pending user's locale. The Email stage provides these variables:
 
-- `url`: the full URL the user should open
-- `user`: the pending user
-- `expires`: when the token expires
+- `url`: the link that the user must open.
+- `user`: the pending user, for example `{{ user.username }}` or `{{ user.name }}`.
+- `expires`: the date and time when the link expires. Use Django's built-in `{{ expires|timeuntil }}` filter to show the remaining time.
+- `token`: the token key that the link contains.
 
-These templates are rendered with Django's templating engine, so you can also use standard template inheritance and translation tags.
+Custom templates can extend `email/base.html`, which provides the layout, the logo, and the `content` and `sub_content` blocks. Keep each `{% ... %}` tag on one line, because Django cannot parse a tag that wraps across lines.
 
-![](./custom_template.png)
-
-### Example template
-
-Templates can extend the base email template and use standard Django template tags. For example:
-
-:::info
-Each Django `{% ... %}` tag must stay on one line; a tag wrapped across lines won't parse.
-:::
+**Example**:
 
 <!-- prettier-ignore -->
-```html
-{# This comment is not rendered in the final email. #}
+```html title="custom-templates/verify-email.html"
 {% extends "email/base.html" %}
 {% load i18n %}
 {% load humanize %}
 
 {% block content %}
 <tr>
-    <td class="alert alert-success">
-        {% blocktrans with username=user.username %} Hi {{ username }},{% endblocktrans %}
-    </td>
+  <td align="center">
+    <h1>{% blocktrans with name=user.name %}Hi {{ name }},{% endblocktrans %}</h1>
+  </td>
 </tr>
 <tr>
-    <td class="content-wrap">
-        <table width="100%" cellpadding="0" cellspacing="0">
-            <tr>
-                <td class="content-block">
-                    {% blocktrans %}You recently requested to change your password for your authentik account. Use the button below to set a new password.{% endblocktrans %}
-                </td>
-            </tr>
-            <tr>
-                <td class="content-block">
-                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="btn btn-primary">
-                        <tbody>
-                            <tr>
-                                <td align="center">
-                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0">
-                                        <tbody>
-                                            <tr>
-                                                <td>
-                                                    <a id="confirm" href="{{ url }}" rel="noopener noreferrer" target="_blank">{% trans 'Reset Password' %}</a>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </td>
-            </tr>
-            <tr>
-                <td class="content-block">
-                    {% blocktrans with expires=expires|timeuntil %}If you did not request a password change, please ignore this email. The link above is valid for {{ expires }}.{% endblocktrans %}
-                </td>
-            </tr>
-        </table>
-    </td>
+  <td align="center" class="btn btn-primary">
+    <a id="confirm" href="{{ url }}" rel="noopener noreferrer" target="_blank">{% trans 'Verify my email address' %}</a>
+  </td>
+</tr>
+{% endblock %}
+
+{% block sub_content %}
+<tr>
+  <td align="center">
+    {% blocktrans with expires=expires|timeuntil %}This link is valid for {{ expires }}.{% endblocktrans %}
+  </td>
 </tr>
 {% endblock %}
 ```
+
+If a template has a syntax error, the stage fails and authentik records a `configuration_error` event with the message **Exception occurred while rendering E-mail template**.

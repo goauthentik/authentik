@@ -62,10 +62,10 @@ The [email stage](../../flows-stages/stages/email/index.mdx) sends a confirmatio
 
 For example, you can add the stage to:
 
-- A [two-stage enrollment flow](../../flows-stages/flow/flows.mdx#two-stage-enrollment) to confirm addresses during sign-up, after the user write stage.
-- A [two-factor login flow](../../flows-stages/flow/flows.mdx#two-factor-login) to confirm addresses for existing users, after password and MFA validation. Users receive a link each time they run this flow.
+- A [two-stage enrollment flow](../../flows-stages/flow/examples.mdx#two-stage-enrollment) to confirm addresses during sign-up, after the user write stage.
+- A [two-factor login flow](../../flows-stages/flow/examples.mdx#two-factor-login) to confirm addresses for existing users, after password and MFA validation. Users receive a link each time they run this flow.
 
-The [enrollment with email verification example](../../flows-stages/flow/flows.mdx#enrollment-with-email-verification) already includes an email stage but does not record a verification attribute. It creates users as inactive and enables **Activate pending user on success** so that they can log in after verification. Review this setting before using the example for existing accounts.
+The [enrollment with email verification example](../../flows-stages/flow/examples.mdx#enrollment-with-email-verification) already includes an email stage but does not record a verification attribute. It creates users as inactive and enables **Activate pending user on success** so that they can log in after verification. Review this setting before using the example for existing accounts.
 
 Keep the email stage mandatory and send to the user's saved email address. Do not override the destination with a different address. The stage continues only after the user follows the confirmation link and can send a new link when the flow runs again.
 

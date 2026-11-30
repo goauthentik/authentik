@@ -1,37 +1,49 @@
 ---
 title: Endpoint stage
-description: Check devices and make their information available to flows and policies.
+description: Identify the device that a user is on, through an Endpoint Devices connector, and make it available to policies.
+authentik_version: "2025.12.0"
 ---
 
-The Endpoint stage checks whether the current browser or device is known to authentik's Endpoint Devices system and injects device facts into flow context.
+The endpoint stage identifies the device that the user is on and stores it in the flow context as `device`. It uses a [connector](../../../../endpoint-devices/device-compliance/connectors/index.mdx) from [Endpoint Devices](../../../../endpoint-devices/index.mdx) to recognize the device. Later stages and policies can then decide based on the device and its facts, for example with a [device compliance policy](../../../../endpoint-devices/device-compliance/device-compliance-policy.mdx).
 
-## About the endpoint stage
+The stage only identifies the device. It does not check whether the device is compliant, and it does not check whether the device belongs to the user who is logging in. Add a policy for those checks.
 
-This stage integrates with [Endpoint Devices](../../../../endpoint-devices/index.mdx). It can associate the current session with a managed endpoint and make device facts available to policies and later stages.
+## How the stage works
 
-## Configuration options
+The stage hands the request to the selected connector. How the connector identifies the device depends on its type:
 
-- **Connector**: which endpoint connector should be used to gather device information.
-- **Mode**: whether endpoint verification is optional or required.
+| Connector                                                                                                         | How the device is identified                                                                                                                                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [authentik Agent](../../../../endpoint-devices/device-compliance/connectors/authentik-agent.mdx)                  | The [authentik browser extension](../../../../endpoint-devices/device-compliance/browser-extension.mdx) answers a challenge that is signed with the connector's **Challenge certificate**. When the authentik Agent itself runs the flow to log the user in to the device, the Agent proves the device directly, without the extension. |
+| [Fleet](../../../../endpoint-devices/device-compliance/connectors/fleetdm.mdx) :ak-enterprise                     | The browser presents a client certificate that Fleet issued. authentik validates it against the Fleet certificate authority that the connector manages. See [Fleet conditional access](../../../../endpoint-devices/device-compliance/fleet-conditional-access.mdx).                                                                    |
+| [Google Chrome](../../../../endpoint-devices/device-compliance/connectors/google-chrome.mdx) :ak-enterprise       | Chrome answers a Chrome Enterprise Device Trust challenge in a hidden frame. Other browsers cannot answer it.                                                                                                                                                                                                                           |
+| [Microsoft Intune](../../../../endpoint-devices/device-compliance/connectors/microsoft-intune.mdx) :ak-enterprise | The browser presents a client certificate that Intune deployed. authentik validates it against the certificate authorities on the connector, or, if the connector has none, the brand's client certificates. See [Intune conditional access](../../../../endpoint-devices/device-compliance/intune-conditional-access.mdx).             |
 
-## Supported connectors
+The Fleet and Intune connectors read the client certificate the same way as the [Mutual TLS stage](../mtls/index.mdx). Your reverse proxy or authentik must be configured to pass the certificate on, as [Reverse-proxy configuration](../mtls/index.mdx#reverse-proxy-configuration) describes.
 
-How the stage identifies the device depends on the selected connector:
+### Optional and required mode
 
-| Connector                                                                                          | How the device is identified                                                                                                                                                      |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [authentik Agent](../../../../endpoint-devices/device-compliance/connectors/authentik-agent.mdx)   | The [browser extension](../../../../endpoint-devices/device-compliance/browser-extension.mdx) answers a challenge through the authentik Agent.                                    |
-| [Fleet](../../../../endpoint-devices/device-compliance/connectors/fleetdm.mdx)                     | The browser presents a client certificate issued by Fleet. Refer to [Fleet conditional access](../../../../endpoint-devices/device-compliance/fleet-conditional-access.mdx).      |
-| [Google Chrome](../../../../endpoint-devices/device-compliance/connectors/google-chrome.mdx)       | Chrome answers a Chrome Enterprise Device Trust challenge.                                                                                                                        |
-| [Microsoft Intune](../../../../endpoint-devices/device-compliance/connectors/microsoft-intune.mdx) | The browser presents a client certificate deployed by Intune. Refer to [Intune conditional access](../../../../endpoint-devices/device-compliance/intune-conditional-access.mdx). |
+**Mode** decides what happens when the stage cannot identify a device. When the stage fails, the stage binding's **Invalid response behavior** decides whether the user sees the error or the flow restarts.
 
-## Flow integration
+| Situation                                                                     | **Device optional**                        | **Device required**                                                       |
+| ----------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------- |
+| The connector is disabled, or its type cannot identify devices in a flow.     | The stage is skipped.                      | The stage fails with "Invalid stage configuration".                       |
+| The browser extension or Chrome does not answer.                              | The flow continues without a device.       | The stage fails with "Invalid challenge response".                        |
+| Fleet or Intune: no valid client certificate.                                 | The flow continues without a device.       | The stage fails with "Certificate required but no certificate was given." |
+| Fleet or Intune: the certificate is valid, but no imported device matches it. | The flow continues, and `device` is empty. | The stage fails with **Failed to find device**.                           |
+| Fleet or Intune: no certificate authority is configured.                      | The stage is skipped.                      | The stage fails with **Unknown error**.                                   |
 
-Use this stage in authentication or authorization flows where device posture should influence access decisions.
+With the authentik Agent connector, the stage waits for the browser extension for the connector's **Challenge idle timeout**, and then continues without an answer.
 
-The device identified by this stage is added to the flow context as `device`. Its facts can then be consumed by policies or by later flow logic. Refer to [Device compliance policy](../../../../endpoint-devices/device-compliance/device-compliance-policy.mdx) for examples.
+## Stage settings
 
-## Notes
+- **Stage Name**: the name of the stage.
+- **Connector**: the connector that identifies the device.
+- **Mode**: `Device optional`, the default, continues the flow when no device is identified. `Device required` stops the flow instead. See [Optional and required mode](#optional-and-required-mode).
 
-- In **required** mode, the flow fails if the device cannot be verified.
-- In **optional** mode, authentik attempts verification and can continue without attaching a device if verification does not complete in time.
+## Flow context
+
+- `device`: the identified [device](../../../../endpoint-devices/index.mdx). Not set, or empty, when no device was identified.
+- `certificate`: set by the Fleet and Intune connectors. A dictionary that describes the client certificate, in the same format as the [Mutual TLS stage](../mtls/index.mdx#flow-context) writes.
+
+For other keys, see [Flow context](../../flow/context/index.mdx).

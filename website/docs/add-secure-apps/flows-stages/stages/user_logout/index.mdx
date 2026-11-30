@@ -1,33 +1,29 @@
 ---
 title: User logout stage
-description: End a user's session and optionally start Single Logout.
+description: End the user's authentik session and start Single Logout for the applications they used in it.
 ---
 
-The User Logout stage ends the user's authentik session and, if configured, initiates [Single Logout](../../../providers/single-logout/index.mdx).
+The User Logout stage ends the current authentik session. Before it does, it starts [Single Logout](../../../providers/single-logout/index.mdx) for the applications that the user logged in to during that session. The stage has no settings and shows nothing to the user.
 
-## About the user logout stage
+Bind it to [invalidation flows](../../flow/index.mdx) that should log the user out of authentik. The stage logs out whoever owns the current browser session; it does not use `pending_user`.
 
-This stage removes the current authentik session. When Single Logout is enabled for SAML or OIDC providers, authentik can also inject additional logout handling for those provider sessions.
+## What the stage does
 
-## Configuration options
+1. For the SAML, OIDC, and WS-Federation providers that the user logged in to during this session and that use front-channel logout, the stage adds logout steps to the flow, right after itself. These steps log the user out of each application in the browser, either in hidden iframes or, for SAML providers in native mode, by sending the browser to each application in turn.
+2. The stage ends the authentik session. Ending the session sends back-channel logout requests to the providers that use back-channel logout, and revokes the session's OAuth2 access tokens.
+3. The flow continues with the next stage, or finishes.
 
-This stage has no stage-specific configuration options.
+If the user is not logged in, the stage only clears the session, and no Single Logout runs.
 
-## Flow integration
+## Default invalidation flows
 
-The default flows use this stage differently:
+authentik ships two invalidation flows:
 
-- `default-invalidation-flow`: used when the user logs out directly from authentik. This flow includes the User Logout stage.
-- `default-provider-invalidation-flow`: the default flow used when a logout starts from an application. This flow does not include the User Logout stage.
+- `default-invalidation-flow` contains a User Logout stage. authentik uses it when a user logs out of authentik itself.
+- `default-provider-invalidation-flow` has no stages. Providers use it by default when a user logs out of a single application, so the authentik session stays active.
 
-If RP-initiated logout should also end the main authentik session, select `default-invalidation-flow` as the invalidation flow of the provider. For more information, see [Choose the logout behavior for a provider](../../../providers/single-logout/index.mdx#choose-the-logout-behavior-for-a-provider).
+To end the authentik session when a user logs out of an application, set the provider's invalidation flow to a flow that contains a User Logout stage, such as `default-invalidation-flow`. See [Choose the logout behavior for a provider](../../../providers/single-logout/index.mdx#choose-the-logout-behavior-for-a-provider).
 
-## Notes
+## Stage settings
 
-When this stage runs, authentik can inject additional logout stages for active provider sessions:
-
-- front-channel iframe logout stages
-- front-channel native logout stages
-- back-channel logout execution
-
-This enables automatic provider-specific logout without manually adding those stages to the flow.
+This stage has only a **Stage Name**.

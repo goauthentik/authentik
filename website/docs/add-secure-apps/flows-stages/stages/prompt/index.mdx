@@ -1,122 +1,122 @@
 ---
 title: Prompt stage
-description: Collect user input and store the submitted values in the flow context.
+description: Show a form to the user and store the submitted values in the flow context.
 ---
 
-The Prompt stage prompts the user to enter information. The submitted values are then stored in the flow context.
+The Prompt stage shows the user a form and stores the submitted values in the flow context under `prompt_data`. Use it to collect enrollment details, a new password in a recovery flow, profile changes in the user settings flow, or any other input that later stages and policies need.
 
-## About the prompt stage
+A Prompt stage does not change the user. To save the values on the user, bind a [User Write stage](../user_write/index.mdx) after it.
 
-Use this stage to collect user input, such as profile attributes, passwords, invitation tokens, file uploads, or approval choices.
+## How the stage works
 
-Submitted values are written to `prompt_data` in the flow context and can be consumed by later stages or policies.
+A Prompt stage is built from _prompts_, which are reusable field definitions. Each prompt has a **Field Key**, a **Type**, a **Label**, and optional placeholder, initial value, and help text. The same prompt can appear in several Prompt stages.
 
-## Configuration options
+When the stage runs, authentik:
 
-### Stage options
+1. Shows the stage's prompts, sorted by their **Order**, with placeholders, initial values, and choices filled in. See [Initial values, placeholders, and choices](#initial-values-placeholders-and-choices).
+2. Validates the submitted form: each field against its type, then the password match check, then the stage's **Validation Policies**. If anything fails, the form is shown again with the errors, unless the stage binding's **Invalid response behavior** restarts the flow.
+3. Merges the values into `prompt_data`, keyed by **Field Key**. Values from earlier Prompt stages in the same flow stay in `prompt_data` unless a later prompt uses the same **Field Key**.
 
-- **Fields**: the ordered set of prompt definitions included in the stage.
-- **Validation Policies**: optional policies evaluated after submission to validate the entered data.
-
-### Prompt field types
-
-Each prompt field can use one of these types:
-
-| Type                  | Description                                                          |
-| --------------------- | -------------------------------------------------------------------- |
-| Text                  | Arbitrary text input.                                                |
-| Text (read-only)      | Text displayed but not editable.                                     |
-| Text area             | Multiline text input.                                                |
-| Text area (read-only) | Multiline text displayed but not editable.                           |
-| Username              | Text input with username uniqueness checks.                          |
-| Email                 | Text input validated as an email address.                            |
-| Password              | Masked input. Multiple password fields in the same stage must match. |
-| Number                | Numeric input.                                                       |
-| Checkbox              | Boolean checkbox input.                                              |
-| Radio Button Group    | Single-choice selection rendered as radio buttons.                   |
-| Dropdown              | Single-choice selection rendered as a dropdown.                      |
-| Date                  | Date picker.                                                         |
-| Date-time             | Date and time picker.                                                |
-| File                  | File upload stored in flow context as a data URI.                    |
-| Separator             | Static separator element.                                            |
-| Hidden                | Hidden value inserted into the form submission.                      |
-| Static                | Static value displayed as-is.                                        |
-| authentik: Locale     | Locale selector populated from authentik-supported locales.          |
-
-### Prompt field attributes
-
-Each prompt field definition includes these core attributes:
-
-- **field_key**: key used to store the field value in `prompt_data`.
-- **label**: label shown to the user.
-- **required**: whether the field must be provided.
-- **placeholder**: placeholder text, or for choice fields, the available choices.
-- **initial value**: pre-filled value, or for choice fields, the default selected choice.
-- **order**: numeric ordering among the prompt fields.
-- **Interpret placeholder as expression**: evaluate the placeholder dynamically.
-- **Interpret initial value as expression**: evaluate the initial value dynamically.
-
-For **Radio Button Group** and **Dropdown**, the placeholder defines the valid choices. It can be a plain string, a list of values, or a list of objects with `label` and `value`.
-
-Some field types also have special behavior:
-
-- **Username** checks for uniqueness. The check is case-sensitive; to also reject usernames that differ only by case, see [Ensure unique usernames regardless of case](../../../../customize/policies/types/expression/unique_username.mdx).
-- **Password** fields within the same stage must all match.
-- **Hidden** and **Static** use their configured values without user editing.
-- **Radio Button Group** and **Dropdown** only allow values from the defined choice set.
-
-## Use prompt data to update a user
-
-The Prompt stage does not update the user. It stores each submitted value in `prompt_data` under the prompt's **Field Key**.
-
-To write a value to the user, bind a [User Write](../user_write/index.mdx) stage after the Prompt stage. The User Write stage stores the value on the user when the **Field Key** is a user property or starts with `attributes.`:
-
-| Field key                    | Result after the User Write stage                                      |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `username`                   | Sets the user's username.                                              |
-| `name`                       | Sets the user's display name.                                          |
-| `email`                      | Sets the user's email address.                                         |
-| `attributes.given_name`      | Adds or updates `given_name` in the user's **Attributes** dictionary.  |
-| `attributes.family_name`     | Adds or updates `family_name` in the user's **Attributes** dictionary. |
-| `attributes.department`      | Adds or updates `department` in the user's **Attributes** dictionary.  |
-| `attributes.settings.locale` | Adds or updates the nested value `settings.locale` in **Attributes**.  |
-
-A prompt with a **Field Key** such as `department` only adds the value to `prompt_data`, where policies and later stages can use it. The User Write stage does not store the value on the user because `department` is not a user property.
-
-To store the value as a custom attribute, set the prompt's **Field Key** to `attributes.department`.
-
-For a complete enrollment example, see [Collect custom user attributes during enrollment](../../flow/collect-user-attributes.mdx).
-
-## Flow integration
-
-Use this stage anywhere a flow needs user-provided input.
-
-Common follow-ups include:
-
-- A [User Write](../user_write/index.mdx) stage to store collected values
-- An [Email](../email/index.mdx) or [Invitation](../invitation/index.mdx) stage to act on collected data
-- Policy checks that read from `request.context["prompt_data"]`
-
-## Notes
-
-### Access submitted data
-
-Prompt values are stored in `prompt_data`:
+Later stages and policies read the values from the flow context:
 
 ```python
-request.context.get("prompt_data", {}).get("<field_key>")
+request.context["prompt_data"]["<field_key>"]
 ```
 
-### Dynamic choices and defaults
+## Create a prompt
 
-For choice fields, placeholder and initial value can be generated dynamically with expressions. The prompt context is available during evaluation.
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Flows and Stages** > **Prompts** and click **New Prompt**.
+3. Configure the [prompt settings](#prompt-settings). The form shows a preview of the field, including errors from expressions, while you edit it.
+4. Click **Create**.
+5. Add the prompt to a Prompt stage under **Fields**. When you edit an existing Prompt stage, you can also create a prompt from the stage form.
 
-Choice fields also support context overrides:
+## Prompt settings
 
-- `<field_key>__choices` overrides the available choices
-- `<field_key>` overrides the initial value
+| Setting                                   | Description                                                                                                                                                                                                                                                                            |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name**                                  | A unique name for the prompt, used to select it in Prompt stages.                                                                                                                                                                                                                      |
+| **Field Key**                             | The key under which the value is stored in `prompt_data`. A [User Write stage](../user_write/index.mdx) saves keys that match a user property, such as `username`, `name`, or `email`, and keys that start with `attributes.`, such as `attributes.department`. It ignores other keys. |
+| **Label**                                 | The text shown next to or above the field. Alerts use it as their title.                                                                                                                                                                                                               |
+| **Type**                                  | The kind of field. See [Field types](#field-types).                                                                                                                                                                                                                                    |
+| **Required**                              | Whether the user must fill in the field. Off by default. Some types ignore it; see [Field types](#field-types).                                                                                                                                                                        |
+| **Interpret placeholder as expression**   | Evaluate **Placeholder** as a Python expression. See [Initial values, placeholders, and choices](#initial-values-placeholders-and-choices).                                                                                                                                            |
+| **Placeholder**                           | Hint text shown in an empty field. For Radio Button Group and Dropdown, the list of choices instead. For Separator, the text shown on the line.                                                                                                                                        |
+| **Interpret initial value as expression** | Evaluate **Initial value** as a Python expression.                                                                                                                                                                                                                                     |
+| **Initial value**                         | The value that the field starts with. For Static, Hidden, read-only, and alert types, the fixed value of the field.                                                                                                                                                                    |
+| **Help text**                             | Text shown below the field. HTML is rendered.                                                                                                                                                                                                                                          |
+| **Order**                                 | The position of the field in the stage. Fields are shown from the lowest order to the highest.                                                                                                                                                                                         |
 
-For `Radio Button Group` and `Dropdown`, choices can be plain values or objects like:
+For a complete enrollment example that writes prompts to custom user attributes, see [Collect custom user attributes during enrollment](../../flow/collect-user-attributes.mdx).
+
+## Field types
+
+The **Type** list in the prompt form shows these types, each followed by a short description, for example `Text: Simple Text input`. The value column describes what the stage stores in `prompt_data`.
+
+| Type                                          | What the user sees                                                                           | Value stored                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text                                          | A single-line text input.                                                                    | The text as entered, including leading and trailing spaces.                                                                                                                                                                                                                                                                                                       |
+| Text Area                                     | A multiline text input.                                                                      | The text as entered.                                                                                                                                                                                                                                                                                                                                              |
+| Text (read-only)                              | A single-line input that cannot be edited.                                                   | The initial value. A submitted value is ignored. **Required** has no effect.                                                                                                                                                                                                                                                                                      |
+| Text Area (read-only)                         | A multiline input that cannot be edited.                                                     | The initial value. A submitted value is ignored. **Required** has no effect.                                                                                                                                                                                                                                                                                      |
+| Username                                      | A text input.                                                                                | The username. The stage rejects a username that another user already has with "Username is already taken." The check is case-sensitive, and the pending user's own username is allowed. To also reject usernames that differ only by case, see [Ensure unique usernames regardless of case](../../../../customize/policies/types/expression/unique_username.mdx). |
+| Email                                         | An email input.                                                                              | The address, which must be a valid email address.                                                                                                                                                                                                                                                                                                                 |
+| Password                                      | A masked input. It is never pre-filled.                                                      | The password. See [Password fields](#password-fields).                                                                                                                                                                                                                                                                                                            |
+| Password w/show button                        | A masked input with a button that reveals the text.                                          | The password. See [Password fields](#password-fields).                                                                                                                                                                                                                                                                                                            |
+| Number                                        | A number input.                                                                              | A whole number. Decimal values are rejected.                                                                                                                                                                                                                                                                                                                      |
+| Checkbox                                      | A checkbox. It starts checked when the initial value is not empty.                           | `true` when checked. When unchecked, the stage stores the field's initial value as a string, usually an empty string, not `false`. The server never requires a checkbox. With **Required** on, only the browser requires the user to check it.                                                                                                                    |
+| Radio Button Group (fixed choice)             | One radio button per choice.                                                                 | The `value` of the selected choice. Values that are not in the list of choices are rejected.                                                                                                                                                                                                                                                                      |
+| Dropdown (fixed choice)                       | A drop-down list of choices.                                                                 | The `value` of the selected choice. Values that are not in the list of choices are rejected.                                                                                                                                                                                                                                                                      |
+| Date                                          | A date picker.                                                                               | A date.                                                                                                                                                                                                                                                                                                                                                           |
+| Date Time                                     | A date and time picker.                                                                      | A date and time.                                                                                                                                                                                                                                                                                                                                                  |
+| File                                          | A file upload.                                                                               | The file content as a base64 `data:` URI.                                                                                                                                                                                                                                                                                                                         |
+| Separator                                     | A horizontal line, with the placeholder as its text.                                         | An empty string.                                                                                                                                                                                                                                                                                                                                                  |
+| Hidden                                        | Nothing.                                                                                     | The initial value. A submitted value is ignored.                                                                                                                                                                                                                                                                                                                  |
+| Static                                        | The initial value, rendered as HTML.                                                         | The initial value.                                                                                                                                                                                                                                                                                                                                                |
+| Alert (Info), Alert (Warning), Alert (Danger) | A styled alert box with the label as title and the initial value, rendered as HTML, as text. | The initial value.                                                                                                                                                                                                                                                                                                                                                |
+| authentik: Locale                             | A list of the languages that authentik supports.                                             | The selected locale code, or an empty value.                                                                                                                                                                                                                                                                                                                      |
+
+Static, Hidden, read-only, and alert fields always store their initial value, whatever the browser sends. Use them to add fixed values to `prompt_data` that the user cannot change.
+
+### Password fields
+
+If a Prompt stage has more than one password field, of type Password or Password w/show button, their values must match, or the stage shows "Passwords don't match."
+
+If an [LDAP source](../../../../users-sources/sources/protocols/ldap/index.mdx) has password sync turned on, the stage also checks each password against the Active Directory complexity rules of that source.
+
+To enforce password length or complexity, add a [password policy](../../../../customize/policies/types/password.mdx) to **Validation Policies**.
+
+## Initial values, placeholders, and choices
+
+Without expressions, the stage uses **Placeholder** and **Initial value** as plain text.
+
+With **Interpret placeholder as expression** or **Interpret initial value as expression** turned on, authentik evaluates the field as a Python expression, like a property mapping. The expression can use:
+
+- `user`: the pending user, or the logged-in user if no user is pending.
+- `request`: the policy request, with `request.http_request` for the HTTP request.
+- `prompt_context`: the current `prompt_data`, including values from earlier Prompt stages.
+
+If the expression fails, authentik logs a warning and uses the text of the field as is.
+
+### Values from the flow context
+
+The flow context overrides the prompt's own settings:
+
+- If `prompt_data` already holds a value for the prompt's **Field Key**, for example from an earlier stage, an [invitation](../invitation/index.mdx), or a policy, that value becomes the initial value. authentik never evaluates it as an expression.
+- For Radio Button Group and Dropdown, a `<field_key>__choices` key in `prompt_data` replaces the choices from **Placeholder**.
+
+For example, a policy bound to the stage binding of the Prompt stage can pre-fill a field and set its choices:
+
+```python
+prompt_data = request.context["flow_plan"].context.setdefault("prompt_data", {})
+prompt_data["department"] = "engineering"
+prompt_data["department__choices"] = ["engineering", "sales", "support"]
+return True
+```
+
+### Choices
+
+For Radio Button Group and Dropdown, **Placeholder** defines the choices. Turn on **Interpret placeholder as expression** and return a list. Each item is either a plain value, which is used as both label and value, or a dictionary with `label` and `value`:
 
 ```python
 return [
@@ -126,18 +126,44 @@ return [
 ]
 ```
 
-For fixed-choice fields, the default value must be one of the valid choices.
+Without an expression, the whole **Placeholder** text is a single choice.
 
-When prompt expressions are evaluated, they run in the same general expression environment used by authentik mappings and policies and also have access to `prompt_context`.
+The initial value of a choice field must be one of the choice values. If it is not, the first choice is selected.
 
-### Validation
+## Validation policies
 
-Additional validation can be done with validation policies bound directly to the Prompt stage. For example, to ensure two password fields match:
+**Validation Policies** on the stage check the submitted values before they are stored. They are a setting of the stage, not [bindings](../../../bindings/index.mdx):
+
+- All selected policies must pass. If one fails, the stage shows the policy messages as errors and the user can correct the form.
+- Messages from passing policies are shown to the user as information.
+- authentik evaluates them on every submission, without caching.
+- `request.context["prompt_data"]` holds only the values submitted to this stage, not values from earlier Prompt stages. The flow context is not available.
+- `request.user` is the pending user, or the logged-in user if no user is pending.
+
+**Example**:
+
+This validation policy rejects email addresses outside one domain:
 
 ```python
-if request.context["prompt_data"]["password"] == request.context["prompt_data"]["password_repeat"]:
+email = request.context["prompt_data"].get("email", "")
+if email.endswith("@example.com"):
     return True
-
-ak_message("Passwords don't match.")
+ak_message("Use your example.com email address.")
 return False
 ```
+
+## Stage settings
+
+| Setting                 | Description                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| **Fields**              | The prompts that the stage shows. Required. Their **Order** decides the order on the page.  |
+| **Validation Policies** | Policies that validate the submitted data. See [Validation policies](#validation-policies). |
+
+## Flow context
+
+The stage reads and writes `prompt_data` in the [flow context](../../flow/context/index.mdx#prompt_data-dictionary):
+
+- It reads `prompt_data` for initial values and `<field_key>__choices` overrides.
+- It writes the submitted values to `prompt_data`, merged with the values that are already there.
+
+The stage also reads `pending_user` as the `user` for expressions, validation policies, and the username check.

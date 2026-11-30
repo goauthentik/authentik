@@ -1,89 +1,100 @@
 ---
 title: Password stage
-description: Prompt users for a password and check it against configured sources.
+description: Ask the pending user for a password and check it against the built-in user database, app passwords, LDAP, or Kerberos.
 ---
 
-The Password stage prompts the current `pending_user` for a password and validates it against one or more configured backends.
+The Password stage asks the flow's `pending_user` for a password and checks it against one or more backends. Bind it after a stage that sets `pending_user`, usually an [Identification stage](../identification/index.mdx), and before an [Authenticator Validation stage](../authenticator_validate/index.mdx) or a [User Login stage](../user_login/index.mdx).
 
-## About the password stage
+To ask for the password on the same page as the username, select the Password stage in the Identification stage's **Password stage** setting instead of binding it to the flow. The embedded password check uses the same backends and lockout settings.
 
-Use this stage in authentication or password-change flows when a user should prove possession of a password.
+## How the stage checks a password
 
-The stage supports authentik's built-in password database, app passwords, LDAP-backed passwords, and Kerberos-backed passwords.
+The stage needs a `pending_user`. If the flow context has none when the user submits a password, the stage fails and the flow ends.
 
-## Configuration options
+authentik tries each backend that is selected in **Backends** and stops at the first that accepts the password:
 
-- **Backends**: select one or more password backends to test in order.
-    - **User database + standard password**
-    - **User database + app passwords**
-    - **User database + LDAP password**
-    - **User database + Kerberos password**
-- **Failed attempts before cancel**: how many failed password submissions are allowed before the flow is canceled. This only ends the flow; the user can restart the flow immediately.
-- **Failed attempts before lockout**: :ak-enterprise Lock password login after this many consecutive failed attempts, until an administrator unlocks it. LDAP and Kerberos users can be exempt as described below. Set this option to `0` to disable lockout.
-- **Last-attempt warning message**: :ak-enterprise Warning shown when the user has one attempt remaining. Leave this blank to show no warning.
-- **Lockout message**: :ak-enterprise Message shown when the user's password has been locked. Leave this blank to show a generic authentication error instead.
-- **Allow show password**: show a button that reveals the entered password.
-- **Configuration flow**: optional authenticated flow that lets users configure or change their password from user settings.
+- **User database + standard password**: the password stored in authentik.
+- **User database + app passwords**: one of the user's [app passwords](../../../../users-sources/user/user-interface.mdx#tokens-and-app-passwords). When you create a service account in the Admin interface, authentik also creates an app password for it.
+- **User database + LDAP password**: a bind against each enabled [LDAP source](../../../../users-sources/sources/protocols/ldap/index.mdx) in turn, until one accepts the password.
+- **User database + Kerberos password**: the [Kerberos source](../../../../users-sources/sources/protocols/kerberos/index.mdx) that the user is linked to.
+
+The built-in backends reject an inactive user as if the password were wrong. When a backend accepts the password, the stage replaces `pending_user` with the authenticated user and records the backend and the method in the flow context. See [Flow context](#flow-context).
+
+If the active [brand](../../../../customize/branding/index.mdx) has a recovery flow, the stage shows a **Forgot password?** link to it. This link always uses the brand's recovery flow, not the **Recovery flow** of an Identification stage.
+
+### Failed attempts
+
+Each wrong password lowers the user's [reputation](../../../../customize/policies/types/reputation.mdx) score. When the score has dropped by **Failed attempts before cancel** since the stage was first shown in this flow, the stage cancels the flow with an error. The user can start the flow again right away; canceling does not lock the password.
+
+If the stage binding's **Invalid response behavior** is `RESTART` or `RESTART_WITH_CONTEXT`, a wrong password restarts the flow immediately. Lockout still counts the attempt, but the user does not see the **Last-attempt warning message** or the **Lockout message**.
 
 ## Password lockout :ak-enterprise {#password-lockout}
 
-Set **Failed attempts before lockout** above `0` to lock password login after that many consecutive failed attempts. The count belongs to the user and persists across flows and sessions. Successful password validation or a password change clears the count.
+Set **Failed attempts before lockout** above `0` to lock password login after that many consecutive failed attempts, until an administrator unlocks it. The count belongs to the user, not to the flow, so it persists across flows and sessions. A successful password check or a password change resets the count to zero.
 
-Lockout applies in Password stages, including those embedded in an Identification stage. A locked password is rejected even when correct. App passwords submitted through these stages are also rejected. App passwords used outside these stages, such as for OAuth2 client credentials, are unaffected. Existing sessions and authentication methods that bypass password validation, such as [passwordless flows](#passwordless-patterns), are unaffected.
+While a password is locked:
 
-Service accounts and internal service accounts are exempt. When the corresponding backend is selected, lockout also exempts LDAP users if any LDAP source is enabled, and Kerberos users linked to an enabled Kerberos source. An external source outage can look like an incorrect password.
+- Password stages reject it even when it is correct, including Password stages embedded in an Identification stage. App passwords submitted through these stages are rejected too.
+- Existing sessions stay valid. Sign-ins that do not check a password, such as passkeys and [sources](../../../../users-sources/sources/index.mdx), still work.
 
-The default response is a generic authentication error. Optional **Last-attempt warning message** and **Lockout message** settings provide more detail. A lockout message is shown only after the flow reaches its configured attempt limit.
+These users are never locked automatically. An administrator can still lock LDAP and Kerberos users manually:
 
-Anyone who knows a username can trigger automatic lockout by submitting incorrect passwords. Consider adding a [CAPTCHA stage](../captcha/index.mdx) or [reputation policy](../../../../customize/policies/types/reputation.mdx) to limit abusive attempts.
+- Service accounts and internal service accounts.
+- Users with an LDAP distinguished name, when **User database + LDAP password** is selected and any LDAP source is enabled.
+- Users linked to an enabled Kerberos source, when **User database + Kerberos password** is selected.
+
+Because these passwords are checked by an external system, an outage of that system would otherwise lock users who typed the right password.
+
+By default, users see a generic authentication error. Set **Last-attempt warning message** to warn users when one attempt remains, and **Lockout message** to tell them that their password is locked. The lockout message appears when the attempt creates the lock.
+
+Anyone who knows a username can lock that user's password by submitting wrong passwords. To slow such attempts, add a [CAPTCHA stage](../captcha/index.mdx) or a [reputation policy](../../../../customize/policies/types/reputation.mdx).
+
+An Enterprise license is required to create locks, automatically or manually. Without a valid license, existing locks stay enforced and administrators can still unlock them.
 
 ### Lock or unlock a password
 
-In the Admin interface, go to **Directory > Users**, select a user, and click **Lock password login** or **Unlock password login**. Both actions require permission to view the user and reset their password, granted globally or for that user. The same permissions apply when targeting your own account.
+1. In the Admin interface, navigate to **Directory** > **Users** and click the user.
+2. Click **Lock password login** or **Unlock password login**.
 
-These actions are available for users with a password device, which authentik creates the first time a password is set. Deactivated users can also have their passwords locked. Changing or resetting a password clears its failure count but preserves its lock. Unlock password login separately to allow it again.
+Both actions require permission to view the user and to reset the user's password, either globally or for that user, including when you target your own account. They are available only for users who have a password device, which authentik creates the first time a password is set for the user. Service accounts cannot be locked. Inactive users can be locked.
 
-An Enterprise license is required to create new locks, automatically or manually. Existing locks remain enforced without a valid license, and unlocking remains available. Lock and unlock actions create `authenticator_locked` and `authenticator_unlocked` audit events. Their `authenticator` context identifies the device; filter on `authenticator.model_name` equal to `passworddevice` to select password locks.
+Changing or resetting a password resets its failure count but keeps the lock. Unlock the password separately.
+
+Each lock and unlock creates an `authenticator_locked` or `authenticator_unlocked` event. The event's `authenticator` context identifies the device. To find password locks, filter on `authenticator.model_name` equal to `passworddevice`. Automatic locks have the reason `failed_attempts`, and manual locks have the reason `administrator`.
 
 ### Manage locks through the API
 
-Use the user's `password_device` ID with `POST /api/v3/authenticators/password/{id}/lock/` or `POST /api/v3/authenticators/password/{id}/unlock/`. The ID is available from the users API and is `null` when the user has no password device. The same user permissions and license requirements apply as in the Admin interface.
+Send `POST /api/v3/authenticators/password/{id}/lock/` or `POST /api/v3/authenticators/password/{id}/unlock/`, where `{id}` is the user's `password_device` ID. The users API returns this ID, which is `null` when the user has no password device. The same permissions and license requirements apply as in the Admin interface.
 
-## Flow integration
+## Stage settings
 
-This stage is typically bound after an [Identification](../identification/index.mdx) stage and before an [Authenticator Validation](../authenticator_validate/index.mdx) or [User Login](../user_login/index.mdx) stage.
+Under **Stage-specific settings**:
 
-If the [Identification stage](../identification/index.mdx) has its **Password stage** option set, the password prompt is rendered as part of the identification step and the Password stage should not also be bound separately in the same flow.
+- **Backends**: the backends to check the password against. A new stage has all four selected.
+- **Configuration flow**: the flow that a logged-in user runs to change their password. A new stage uses `default-password-change`. If this is empty, the user settings page offers no way to change the password. When several Password stages have a configuration flow, the user settings page uses the first of them, sorted by name.
+- **Failed attempts before cancel**: how many wrong passwords cancel the flow. Default `5`. See [Failed attempts](#failed-attempts).
+- **Failed attempts before lockout** :ak-enterprise: how many consecutive wrong passwords lock the password. Default `0`, which never locks. Read-only without an Enterprise license.
+- **Last-attempt warning message** :ak-enterprise: shown when one attempt remains before lockout. Empty by default, which shows no warning.
+- **Lockout message** :ak-enterprise: shown when the password is locked. Empty by default, which shows a generic error.
+- **Allow Show Password**: show a button that reveals the typed password. Off by default.
 
-## Notes
+## Flow context
 
-:::tip
-Service accounts have automatically generated app passwords. Those can be viewed from the service account's user settings or from the admin interface.
-:::
+The stage reads `pending_user` and, after a successful check, writes these [flow context](../../flow/context/index.mdx) keys:
 
-### Passwordless patterns
+- `pending_user`: the authenticated user.
+- `user_backend`: the backend that accepted the password, for example `authentik.core.auth.InbuiltBackend`. The [User Login stage](../user_login/index.mdx) logs the user in with this backend.
+- `auth_method` and `auth_method_args`: how the user authenticated: `password`, `token` for an app password, `ldap`, or `kerberos`. These keys are set only if no earlier stage set them.
 
-There are two common ways to avoid prompting for a password:
+## Skip the password for some users
 
-- Use an [Authenticator Validation](../authenticator_validate/index.mdx#passwordless-authentication) stage with WebAuthn for a dedicated passwordless flow.
-- Conditionally skip the Password stage by binding a policy to its stage binding.
+You can keep a normal identification flow and skip the Password stage for users who sign in another way:
 
-If you want users to be able to pick a passkey from the browser's passkey/autofill UI without entering a username first, configure **Passkey autofill (WebAuthn conditional UI)** in the [Identification stage](../identification/index.mdx#passkey-autofill-webauthn-conditional-ui). This is separate from configuring a dedicated passwordless flow, and can be used alongside normal identification flows.
+- To let users sign in with a passkey from the browser's autofill list, configure [passkey autofill](../identification/index.mdx#passkey-autofill-webauthn-conditional-ui) on the Identification stage.
+- For a separate flow that signs users in with WebAuthn only, see [Passwordless authentication](../authenticator_validate/index.mdx#passwordless-authentication).
+- To skip the stage based on a condition, [bind a policy](../../../bindings/work-with-bindings.mdx#bind-a-policy-group-or-user) to the Password stage's stage binding, and keep **Evaluate when stage is run** on, because the policy depends on the identified user. See [Flow and stage binding timing](../../../bindings/index.mdx#flow-and-stage-binding-timing).
 
-### Dynamically skip a Password stage
-
-This setup keeps a normal identification flow, but skips the Password stage for users who already have a supported authenticator configured.
-
-To configure this setup:
-
-1. Log in to authentik as an administrator and open the authentik Admin interface.
-2. Navigate to **Customization** > **Policies** and create an [Expression Policy](../../../../customize/policies/types/expression/index.mdx).
-3. Configure the expression so that it returns `True` only when the Password stage should run. Use one of the expressions below, depending on the authenticator type.
-4. Navigate to **Flows and Stages** > **Flows** and open your authentication flow.
-5. Open the **Stage Bindings** tab, expand the Password stage binding, and bind the Expression Policy there. Do not bind it to the flow itself or directly to the stage object. For more background, see [Bind a policy to a stage binding](../../../../customize/policies/working_with_policies.mdx#bind-a-policy-to-a-stage-binding).
-6. On the Password stage binding, enable **Evaluate when stage is run**. Disable **Evaluate when flow is planned** unless the user is already known before the flow starts. See [Planning and stage policies](../../flow/planner.mdx#planning-and-stage-policies).
-
-#### WebAuthn
+For example, this expression policy runs the Password stage only for users who have no confirmed WebAuthn device:
 
 ```python
 from authentik.stages.authenticator_webauthn.models import WebAuthnDevice
@@ -95,30 +106,6 @@ if not pending_user:
 return not WebAuthnDevice.objects.filter(user=pending_user, confirmed=True).exists()
 ```
 
-Or for Duo:
+For Duo, use `DuoDevice` from `authentik.stages.authenticator_duo.models` instead. The policy returns whether the stage should run, so do not turn on **Negate Result**.
 
-```python
-from authentik.stages.authenticator_duo.models import DuoDevice
-
-pending_user = request.context.get("pending_user")
-if not pending_user:
-    return True
-
-return not DuoDevice.objects.filter(user=pending_user, confirmed=True).exists()
-```
-
-Because the expression already returns whether the Password stage should run, you do not need to enable **Negate Result** on the policy binding.
-
-If the Password stage binding has more than one policy attached, review its **Policy engine mode** carefully:
-
-- With only this policy attached, either mode works.
-- If multiple policies are attached, `all` requires every policy to pass before the Password stage runs.
-- If multiple policies are attached, `any` runs the Password stage when any bound policy passes.
-
-#### Default authentication flow
-
-The built-in `default-authentication-flow` already includes a policy binding on its Password stage, `default-authentication-flow-password-stage`, which controls whether the Password stage should appear.
-
-If you add a second policy to that same Password stage binding, set the stage binding's **Policy engine mode** to `all` so both the built-in policy and your Expression Policy must pass before the Password stage runs.
-
-Keep **Evaluate when stage is run** enabled on that binding. In the default blueprint, this is already configured.
+The Password stage binding in `default-authentication-flow` already has the policy `default-authentication-flow-password-stage`. It skips the Password stage when an earlier stage already authenticated the user, for example with a passkey. If you bind a second policy there, set the stage binding's **Policy engine mode** to `all`, so that the stage runs only when both policies pass.

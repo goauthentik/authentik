@@ -1,66 +1,59 @@
 ---
 title: Flow Inspector
-description: Inspect running flows and troubleshoot their stages, history, and context.
+description: Step through a flow and see its plan, its history, and its flow context at each stage.
 sidebar_position: 8
+tags:
+    - flows
+    - troubleshooting
 ---
 
-The Flow Inspector allows administrators to visually determine how custom flows work, inspect the current [flow context](./context/index.mdx) by stepping through the flow process and observing the Inspector with each step, and investigate issues. It shows details from the active [flow plan](./planner.mdx).
+The Flow Inspector is a panel next to a running flow. At each step it shows which stage comes next, which stages have run, and the current [flow context](./context/index.mdx). Use it to find out why a stage was skipped, why a policy denied a user, or which values a policy can read.
 
-As shown in the screenshot below, the Flow Inspector displays to the right, beside the selected flow (in this case, "Change Password"), with [information](#flow-inspector-details) about that specific flow and flow context.
-
-![](./flow-inspector.png)
-
-## Access the Flow Inspector
+![The Flow Inspector next to the Change password flow, showing the next stage and the plan history](./flow-inspector.png)
 
 :::warning
-Be aware that when running a flow with the Inspector enabled, the flow is still executed normally. This means that, for example, a [User write](../stages/user_write/index.mdx) stage _will_ write user data.
+A flow runs normally while you inspect it. A User Write stage changes the user, an Email stage sends an email, and a User Login stage logs you in as the identified user.
 :::
 
-The Inspector is accessible to users that have been granted the [permission](../../../users-sources/access-control/permissions.mdx) **Can inspect a Flow's execution**, either directly or through a role. Superusers can always inspect flow executions.
+## Who can use the Flow Inspector
 
-### Manually run a flow with the Inspector
+Users need the **Can inspect a Flow's execution** permission, either on the flow or globally, through a role. Superusers have it. See [Permissions](../../../users-sources/access-control/permissions.mdx).
 
-1. To access the Inspector, open the Admin interface and navigate to **Flows and Stages** > **Flows**.
+When authentik runs in debug mode, anyone can open the Inspector, including visitors who are not logged in. Use debug mode only for authentik development.
 
-2. Select the specific flow that you want to inspect by clicking its name in the list.
+## Open the Flow Inspector
 
-3. On the flow's detail page, on the left side under **Execute flow**, click **Use inspector**.
+1. In the Admin interface, navigate to **Flows and Stages** > **Flows** and click the name of the flow.
+2. Under **Execute flow**, click **Use inspector**.
 
-4. The selected flow launches in a new browser tab, with the Flow Inspector displayed to the right.
+The flow opens in a new tab with the Inspector next to it. authentik starts the flow with you as the [pending user](./context/index.mdx#pending_user-user-object) and builds a new plan instead of using a cached one, like **Current user** does. If the flow's **Authentication** setting or its policy bindings deny you, the new tab shows the error instead of the flow.
 
-### Additional ways to access the Flow Inspector
+You can also open the Inspector on any flow URL:
 
-Alternatively, a user with the correct permission can launch the Inspector by adding the query parameter `?inspector` to the URL after the URL opens on a flow.
+- Add `?inspector` or `?inspector=open` to the URL, for example `https://authentik.company/if/flow/default-authentication-flow/?inspector`. The Inspector opens next to the flow, and the flow runs like a normal visit, without a pending user.
+- When a user with the permission is sent to a flow, for example by an application, authentik adds `?inspector=available` to the URL. The flow then shows a button with a magnifying glass icon in its corner, which opens the panel.
 
-Users with permissions to access the Flow Inspector see a button in the top-right corner of the [default flow executor](./executors/if-flow.mdx) to open the Inspector.
+If you do not have the permission, the panel shows an error instead of the plan.
 
-When developing authentik with the debug mode enabled, the Inspector is enabled by default and can be accessed by both unauthenticated users and standard users. However, debug mode should only be used for the development of authentik. Unless you are a developer and need the more verbose error information, the best practice for using the Flow Inspector is to assign the permission, not use debug mode.
+The Inspector runs in your own browser session, and outside debug mode it requires you to be logged in. A flow that you inspect therefore sees you as the user of the request, which affects its policies and its **Authentication** setting. It cannot show a flow exactly as a visitor who is not logged in sees it.
 
-:::info Troubleshooting
+## What the Inspector shows
 
-- If the Flow Inspector does not launch and a "Bad request" error displays, this is likely either because you selected a flow that has a policy bound directly to it that prevents access (so the Inspector won't open because the flow can't be executed) or because you do not have [view permission](../../../users-sources/access-control/manage_permissions.mdx#view-permissions) on that specific flow.
-  :::
+The Inspector reloads after every stage.
 
-### Flow Inspector details
+- **Next stage**: the stage that comes after the one on screen, with its **Stage name**, its **Stage kind**, and, under **Stage object**, all its settings. When the flow is done, it shows "This flow is completed." A stage whose stage binding has **Evaluate when stage is run** turned on can still be skipped when its turn comes. See [Run the stages](./planner.mdx#run-the-stages).
 
-The following information is shown in the Inspector:
+- **Plan history**: the stages that have already run in this flow, the current stage, and the next stage. Stages that were skipped, or left out of the plan, do not appear. The history starts again whenever the flow starts again, and it is only recorded while a user with the permission runs the flow.
 
-#### Next stage
+- **Current plan context**: every key in the flow context. The Inspector does not hide secrets: if the user entered a password in a prompt stage, the password appears here.
 
-This is the currently planned next stage. Stages that are evaluated when they run can still be skipped before they are shown. For more information, see [Planning and stage policies](./planner.mdx#planning-and-stage-policies).
+- **Session ID**: a hash of the browser session's ID. If the session ID changes between steps, the browser lost its session cookie and the flow starts over. See [The plan and the browser session](./planner.mdx#the-plan-and-the-browser-session).
 
-The name and kind of the stage, as well as the unique ID, are shown.
+## Troubleshoot with the Inspector
 
-#### Plan history
-
-Here you can see an overview of which stages have run, which is currently active, and which is planned to come next.
-
-#### Current plan context
-
-This shows the current context. The fields depend on the active stage; after an identification stage, for example, you would see "pending_user" defined.
-
-This data is not cleaned, so if your flow involves inputting a password, it is shown here too.
-
-#### Session ID
-
-The unique ID for the currently used session. This can be used to debug issues with flows restarting/losing state.
+| What you see                                                     | What it means                                                                                                                                                                                                             |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A stage is missing from **Plan history** and never showed.       | Its stage binding's policies failed, either when the plan was built or right before the stage. Check its policy bindings, and the timing settings described in [Stage bindings](../../bindings/index.mdx#stage-bindings). |
+| A policy cannot find a value that an earlier stage collected.    | Look for the key in **Current plan context**. Values from a prompt stage are under `prompt_data`. If the key is there, check that the policy runs when the stage runs, not when the flow is planned.                      |
+| The flow starts over after a stage, and **Session ID** changes.  | The browser did not keep the session cookie. Check cookie settings and proxies between the browser and authentik.                                                                                                         |
+| The new tab shows "Flow not applicable to current user/request". | The flow's **Authentication** setting or its policy bindings deny you.                                                                                                                                                    |

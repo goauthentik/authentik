@@ -1,73 +1,47 @@
 ---
 title: Deny stage
-description: Stop a flow immediately and deny access to the user.
+description: Stop a flow and show the user an access denied message.
 ---
 
-The Deny stage stops the current flow immediately.
+The Deny stage ends the current flow with an access denied message. Every user who reaches the stage is denied, so you decide who reaches it with policies on its stage binding. A common pattern is to bind a policy that passes for the users who must not continue: they hit the Deny stage, and everyone else skips it.
 
-## About the deny stage
+To bind a policy, group, or user to the stage binding, see [Bind a policy, group, or user](../../../bindings/work-with-bindings.mdx#bind-a-policy-group-or-user).
 
-Use this stage when the flow should end with access denied, including cases where the user is not signed in yet and group-based permissions are not available.
+## How the stage behaves
 
-## Configuration options
+When the Deny stage runs, authentik cancels the flow, removes the flow plan from the user's session, and shows the deny message. The stages that come after the Deny stage do not run. If neither the stage nor the flow context sets a message, the user sees `Unknown error`.
 
-This stage has no stage-specific configuration options.
+The Deny stage denies access through the same path as any other stage that rejects a user, so the stage binding's **Invalid response behavior** applies to it:
 
-## Flow integration
+- With `RETRY`, the default, the user sees the deny message and the flow ends.
+- With `RESTART` or `RESTART_WITH_CONTEXT`, authentik restarts the flow instead of showing the message. If the same policies pass again, the user reaches the Deny stage again and the flow restarts in a loop. Leave the stage binding on `RETRY`.
 
-Bind this stage where a flow should stop after a policy or earlier stage determines that the user must not continue.
+## Choose when its policies are evaluated
 
-## Notes
+A decision to deny usually depends on data from earlier stages, such as the user that an identification stage found. On the stage binding, keep **Evaluate when stage is run** on, which is the default, and leave **Evaluate when flow is planned** off. See [Flow and stage binding timing](../../../bindings/index.mdx#flow-and-stage-binding-timing) and [Cached flow plans](../../../bindings/index.mdx#cached-flow-plans).
 
-:::caution
-To use this stage effectively, make sure **Evaluate when flow is planned** is disabled on the stage binding. See [Planning and stage policies](../../flow/planner.mdx#planning-and-stage-policies).
-:::
+## Stage settings
 
-If the binding is evaluated during flow planning, the denial can happen earlier than intended and skip the checks that were meant to decide whether the user should be denied.
+- **Stage Name**: the name of the stage.
+- **Deny message**: the message that the user sees when this stage runs. The `deny_message` key in the flow context overrides it.
 
-### Example: block a known IP range
+## Flow context
 
-One common use case is to bind a Deny stage to an expression policy that blocks requests from a specific IP range.
+The Deny stage reads one key from the [flow context](../../flow/context/index.mdx):
 
-For example:
+- `deny_message` (string): if set, authentik shows this message instead of the stage's **Deny message**. Set it from an expression policy, for example to explain why the user was denied. An empty string results in `Unknown error`.
 
-1. Create a Deny stage.
-2. Create an [Expression policy](../../../../customize/policies/types/expression/index.mdx) with logic such as:
+## Example: block a known IP range
 
-```python
-from ipaddress import ip_network
-
-return ak_client_ip in ip_network("203.0.113.0/24")
-```
-
-3. Bind that policy to the Deny stage in the flow.
-
-When the policy passes, the Deny stage runs and the flow stops immediately.
-
-### Example: Block password recovery for inactive users
-
-Account deactivation prevents authentication, but it does not automatically prevent recovery stages from sending email or changing a password. To stop inactive users before those actions occur:
-
-1. Add a Deny stage to the recovery flow after the Identification stage and before the Email stage.
-2. Create an [Expression policy](../../../../customize/policies/types/expression/index.mdx) with the following expression:
+1. Create a Deny stage, and bind it to the flow at the position where the check should happen.
+2. Create an [expression policy](../../../../customize/policies/types/expression/index.mdx) that passes for requests from the range:
 
     ```python
-    pending_user = request.context.get("pending_user")
+    from ipaddress import ip_network
 
-    return bool(
-        pending_user
-        and pending_user.pk
-        and not pending_user.is_active
-    )
+    return ak_client_ip in ip_network("203.0.113.0/24")
     ```
 
-3. Bind the policy to the Deny stage binding.
-4. On the Deny stage binding, disable **Evaluate when flow is planned** and enable **Evaluate when stage is run**. The policy must run after the Identification stage adds `pending_user` to the flow context.
+3. Bind the policy to the Deny stage's stage binding, and keep **Evaluate when stage is run** on.
 
-The Deny stage runs only when the identified user exists and is inactive. Active users and placeholder users that represent unknown identifiers skip the Deny stage.
-
-:::danger Account state disclosure
-The Deny stage produces a different response for an inactive account than the **Email sent.** challenge that the Email stage displays for unknown and active accounts. An attacker can use this difference to determine that an account exists or is inactive.
-
-Use this configuration only if disclosing account state is acceptable. A Deny stage cannot both stop recovery and preserve the Email stage's indistinguishable response.
-:::
+Requests from `203.0.113.0/24` reach the Deny stage and are denied. All other requests skip it.

@@ -1,0 +1,133 @@
+---
+title: Work with flows
+sidebar_position: 1.5
+description: Create, configure, test, import, export, and delete flows, with a reference for every flow setting.
+tags:
+    - flows
+---
+
+This page covers the tasks you do with flows in the Admin interface. For what flows are and how authentik chooses one, see [About flows](./index.mdx).
+
+## Create a flow
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Flows and Stages** > **Flows** and click **New Flow**.
+3. Enter a **Flow Name**, **Title**, and **Slug**, and select a **Designation** and an **Authentication** requirement. The other settings have working defaults. See [Flow settings](#flow-settings).
+4. Click **Create Flow**.
+5. Add stages to the flow. See [Bind a stage to a flow](../../bindings/work-with-bindings.mdx#bind-a-stage-to-a-flow).
+6. Optionally, limit who can start the flow by binding a policy, group, or user to it. See [Bind a policy, group, or user](../../bindings/work-with-bindings.mdx#bind-a-policy-group-or-user).
+7. Select the flow where authentik should use it, for example in a brand, a provider, a source, or a stage. See [Flow designations](./index.mdx#designations).
+
+A new flow has no stages. If you run it before you bind any, it finishes right away and redirects you.
+
+To start from an existing flow instead, [export](#export-a-flow) it, change the flow's slug and the names of its stages and policies in the file, and [import](#import-a-flow) the result. The export identifies flows by slug and stages and policies by name, so if you keep a name, the copy shares that object with the original flow.
+
+## Flow settings
+
+These settings appear in the flow form, in this order.
+
+- **Flow Name**: the name that the Admin interface shows in lists and selection fields. Users do not see it.
+
+- **Title**: the heading that users see on every stage of the flow, and the browser tab title. The title can contain two placeholders:
+
+    - `%(app)s` is the name of the application that the user is logging in to, when the flow runs on behalf of an application. Otherwise it is empty.
+    - `%(user)s` is the username of the [pending user](./context/index.mdx#pending_user-user-object). If an identification stage hides the matched user, it is the identifier that the user typed. Before a user is identified, it is the username of the logged-in user.
+
+    For example, the default authorization flows use the title `Redirecting to %(app)s`. If the title contains an invalid placeholder, authentik shows it unchanged.
+
+- **Slug**: the flow's identifier in URLs, such as `https://authentik.company/if/flow/<slug>/`. It must be unique and can contain only letters, numbers, underscores, and hyphens. Brands, providers, and stages store a reference to the flow itself, so changing the slug does not break them, but it does break bookmarks and links that contain the old URL.
+
+- **Designation**: what the flow is for. See [Flow designations](./index.mdx#designations).
+
+- **Authentication**: who can start the flow, checked before the flow's own policy bindings. If the check fails, the flow's **Denied action** applies.
+
+    - **No requirement**: anyone. This is the default.
+    - **Require authentication**: only users who are logged in.
+    - **Require no authentication**: only visitors who are not logged in. A logged-in user can still run the flow when the flow starts with that same user as the pending user, for example when the user logs in again through a source as the same account.
+    - **Require superuser**: only superusers.
+    - **Require being redirected from another flow**: only when a [redirect stage](../stages/redirect/index.mdx) in another flow started this flow in flow mode. Opening the flow URL directly fails.
+    - **Require Outpost (flow can only be executed from an outpost)**: only requests that an [outpost](../../outposts/index.mdx) makes, such as LDAP binds and RADIUS logins.
+    - **Require Flow token (flow can only be executed from a generated recovery link)**: only when the flow resumes from a flow token in its URL. Without a valid token, users see "This link is invalid or has expired. Please request a new one."
+
+### Behavior settings
+
+- **Compatibility mode**: off by default. When it is on, the flow page renders without the browser's Shadow DOM, which lets more password managers find and fill the login fields, especially on mobile devices. authentik ignores this setting whenever the flow URL contains the `inspector` parameter, which authentik adds when it sends a user who may use the [Flow Inspector](./inspector.mdx) to a flow.
+
+- **Denied action**: what users see when the **Authentication** setting or the flow's policy bindings deny them: `MESSAGE_CONTINUE`, the default, `MESSAGE`, or `CONTINUE`. See [Who can run a flow](./index.mdx#who-can-run-a-flow).
+
+- **Policy engine mode**: how the flow combines its own policy bindings. `ANY`, the default, lets a user start the flow when at least one binding passes. `ALL` requires every binding to pass. This setting does not affect the policy bindings of the flow's stage bindings, which each have their own mode. See [Policy bindings and evaluation](../../bindings/evaluation.mdx).
+
+### Appearance settings
+
+- **Layout**: where the flow card sits on the page: **Stacked**, the default, **Content left**, **Content right**, **Sidebar left**, **Sidebar right**, **Sidebar left (frame background)**, or **Sidebar right (frame background)**. The two frame background layouts show a web page next to the sidebar instead of an image. See [Layouts](./executors.mdx#layouts). Only the default web executor uses this setting.
+
+- **Background**: the background image of the flow page. If it is empty, the flow uses the brand's **Default flow background**. With a frame background layout, authentik loads this URL as a page in a frame instead. To use a different image in dark mode, see [File picker values](../../../customize/file-picker.mdx).
+
+## Test a flow
+
+Every flow has a URL: `https://authentik.company/if/flow/<slug>/`. To send the user to a specific page after the flow finishes, add a relative `next` URL, for example `?next=/if/user/`. authentik does not follow a `next` URL that points to another site: at the end of the flow, it shows "Invalid next URL" instead.
+
+You can also start a flow from the Admin interface. Navigate to **Flows and Stages** > **Flows** and click the name of the flow. The **Execute flow** section has three buttons:
+
+- **Normal** opens the flow in a new tab as a regular visit in your current browser session. The **Execute** icon in the flow list does the same.
+- **Current user** opens the flow as if a previous stage had already identified you: authentik builds a new plan with you as the [pending user](./context/index.mdx#pending_user-user-object) and does not use a [cached plan](./planner.mdx#plan-caching).
+- **Use inspector** does the same as **Current user** and opens the [Flow Inspector](./inspector.mdx) next to the flow.
+
+Because you are logged in, these buttons test a flow as you. With **Normal**, an authentication flow with **Require no authentication** does not show its stages: because it denies you, authentik sends you on to the `next` URL. A flow of another designation with that setting shows its denied action. **Current user** and **Use inspector** pass a **Require no authentication** check, because the flow starts with you as the pending user. To test what a visitor who is not logged in sees, open the flow URL in a private browser window.
+
+A flow runs for real when you test it. A [User Write stage](../stages/user_write/index.mdx) changes the user, and a [User Login stage](../stages/user_login/index.mdx) replaces your session if the flow identified another user.
+
+## Import a flow
+
+Flows are shared as [blueprints](../../../customize/blueprints/index.mdx). Importing a flow applies a blueprint file once.
+
+1. Navigate to **Flows and Stages** > **Flows** and click **Import**.
+2. Choose where the blueprint comes from:
+    - **File upload**: select a YAML file under **Blueprint**.
+    - **Local path**: select a blueprint that is stored on the authentik server, such as one of the bundled [example flows](./examples.mdx).
+3. Click **Import Flow Blueprint**.
+
+If the import fails, the form shows the result and the **Log messages** that explain why. authentik applies a blueprint in a single transaction, so a failed import changes nothing.
+
+Before you import, know what a blueprint can do:
+
+- A blueprint can contain any object, not only flows, such as users, groups, policies, and providers. Import only files that you trust, and read them first.
+- Objects in the file replace the settings of existing objects with the same identifiers. For example, an example flow with the slug `default-authentication-flow` changes your default authentication flow. Export a flow before you import a file that changes it.
+- Objects that are not in the file stay as they are. Importing a flow does not remove stage bindings that the file does not mention.
+- Importing creates no blueprint instance, so authentik does not apply the file again later. To keep a flow in sync with a file, [add the blueprint](../../../customize/blueprints/index.mdx) under **Customization** > **Blueprints** instead.
+
+To import, you need permission to add, change, and delete every type of object that the file contains.
+
+## Export a flow
+
+To export a flow, click the **Export** icon in the flow list, or open the flow and click **Export**. authentik downloads a blueprint named `<slug>.yaml` that contains:
+
+- The flow and its settings.
+- Every stage bound to the flow, and the stage bindings.
+- The policies bound to the flow and to its stage bindings, and the policy bindings themselves.
+- The prompts of every prompt stage in the flow, and the validation policies of those stages.
+
+The export does not contain other objects that these refer to, such as groups and users in policy bindings, sources, certificates, stages that a stage points to but that are not bound to the flow, and other flows, for example a stage's **Configuration flow**. These references are stored as primary keys, which match only on the instance that you exported from. Before you import the file into another instance, replace them, for example with a `!Find` tag. See [Blueprint file structure](../../../customize/blueprints/v1/structure.mdx) and [Tags](../../../customize/blueprints/v1/tags.mdx).
+
+To export a flow, you need the **Can export a Flow** permission on the flow, or permission to view flows, stages, stage bindings, policies, policy bindings, and prompts.
+
+## Edit a flow
+
+To change a flow's settings, click the edit icon in the flow list, or open the flow and click **Edit**. To change its stages or who can use it, open the flow and use the **Stage Bindings** and **Policy / Group / User Bindings** tabs.
+
+Saving a flow, a stage binding, or a stage clears the cached plans of the flows that use it. Users who are already in the middle of the flow keep their current plan, including the stage settings it was built with, until they finish or start over. Saving a policy or a policy binding does not clear cached plans. See [Plan caching](./planner.mdx#plan-caching).
+
+## Delete a flow
+
+1. Navigate to **Flows and Stages** > **Flows**.
+2. Select the flows that you want to delete and click **Delete**.
+3. Review the list of objects that use each flow, and what happens to each of them, and then confirm.
+
+Deleting a flow also deletes its stage bindings, but not the stages. Other objects that use the flow lose the reference, with these exceptions, which authentik deletes together with the flow:
+
+- Providers that use the flow as their **Authorization Flow**. This includes LDAP providers that use it as their **Bind Flow** and RADIUS providers that use it as their **Authentication Flow**.
+- SAML and Telegram sources that use the flow as their **Pre-authentication flow**.
+
+## Clear the flow cache
+
+authentik caches flow plans for a few minutes. To make every flow plan again from the current configuration, navigate to **Flows and Stages** > **Flows**, click **Clear cache**, and confirm. See [Plan caching](./planner.mdx#plan-caching).

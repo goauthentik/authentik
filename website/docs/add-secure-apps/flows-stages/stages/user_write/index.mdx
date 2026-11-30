@@ -1,37 +1,40 @@
 ---
 title: User write stage
-description: Create or update users with information collected during a flow.
+description: Create a user, or update the pending user, with the data collected in a flow.
 ---
 
-The User Write stage writes data from the current flow context into a user object.
+The User Write stage writes the values in the flow context's `prompt_data` to a user. It updates the flow's `pending_user`, or creates a new user when there is none and **User creation mode** allows it. The stage shows nothing to the user.
 
-## About the user write stage
+Bind it after the stages that collect data, usually a [Prompt stage](../prompt/index.mdx), in enrollment, recovery, and profile-update flows. In enrollment flows, bind a [User Login stage](../user_login/index.mdx) after it to log the new user in. For a complete example, see [Collect custom user attributes during enrollment](../../flow/collect-user-attributes.mdx).
 
-This stage updates the current `pending_user`, or creates a new user if the flow does not already have one and the configured creation mode allows it.
+## Which user the stage writes to
 
-It is commonly used in enrollment, recovery, and profile-update flows after a [Prompt stage](../prompt/index.mdx) has collected input into `prompt_data`.
+1. If the flow context has no `pending_user` but someone is logged in, the stage uses the logged-in user as `pending_user`.
+2. The stage then decides based on **User creation mode**:
+    - **Create users when required**, the default: update `pending_user`, or create a new user if there is none.
+    - **Never create users**: update `pending_user`. If there is none, the stage fails with "No user found and can't create new user."
+    - **Always create new users**: create a new user, even if `pending_user` is set, and replace `pending_user` with it.
 
-## Configuration options
+Because of the first step, an enrollment flow that a logged-in user runs updates that user's account instead of creating a new one. To prevent this, set the enrollment flow's **Authentication** setting to **Require no authentication**. See [Flow settings](../../flow/work-with-flows.mdx#flow-settings).
 
-- **User creation mode**: control whether the stage never creates users, creates them only when required, or always creates them.
-- **Create users as inactive**: mark newly created users as inactive.
-- **Create users group**: optionally add newly created users to a specific group.
-- **User type**: select the user type for newly created users: Internal, External, or Service Account.
-- **User path template**: optionally set the path new users will be created under. If left blank, the default path will be used.
+**Create users as inactive**, **User type**, **User path template**, and the `user_type` and `user_path` context keys apply only to users that the stage creates.
 
-## Data written to users
+## How prompt data is written
 
-The stage reads values from `prompt_data` in the [flow context](../../flow/context/index.mdx#prompt_data-dictionary). The key tells the stage where to store each value:
+The stage reads `prompt_data` from the [flow context](../../flow/context/index.mdx#prompt_data-dictionary). If `prompt_data` is missing, the stage fails with "No Pending data." Each key decides where its value goes:
 
-| Prompt data key            | Result on the user                              |
-| -------------------------- | ----------------------------------------------- |
-| `username`                 | Sets the built-in username.                     |
-| `name`                     | Sets the built-in display name.                 |
-| `email`                    | Sets the built-in email address.                |
-| `password`                 | Sets the user's password.                       |
-| `attributes`               | Merges a dictionary into the user's attributes. |
-| `attributes.<key>`         | Sets a custom user attribute.                   |
-| `attributes.<group>.<key>` | Sets a nested custom user attribute.            |
+| Key in `prompt_data`        | Result on the user                                                       |
+| --------------------------- | ------------------------------------------------------------------------ |
+| `username`                  | Sets the username.                                                       |
+| `name`                      | Sets the display name.                                                   |
+| `email`                     | Sets the email address.                                                  |
+| `password`                  | Sets the password.                                                       |
+| `attributes`                | Merges a dictionary into the user's attributes. Any other value fails.   |
+| `attributes.<key>`          | Sets one attribute. `attributes_<key>` works the same way.               |
+| `attributes.<key>.<subkey>` | Sets a nested attribute, and creates the parent dictionaries if needed.  |
+| `groups`, `id`, `pk`        | Ignored.                                                                 |
+| Any other field of the user | Sets that field, for example `path` or `type`.                           |
+| Anything else               | Ignored. The value stays in `prompt_data` for later stages and policies. |
 
 For example, prompt fields with the keys `attributes.given_name` and `attributes.family_name` produce these user attributes:
 
@@ -40,30 +43,57 @@ family_name: Roy
 given_name: Dominic
 ```
 
-Use `attributes.<key>` for custom attributes. The stage does not write other keys, such as `department`, to the user; their values remain in `prompt_data` until the flow ends, available to later stages and policies.
+A prompt field with the key `department` is not written to the user. Use `attributes.department` instead.
 
-For a complete configuration procedure, see [Collect custom user attributes during enrollment](../../flow/collect-user-attributes.mdx).
+When the flow runs for a [source](../../../../users-sources/sources/index.mdx), the stage also adds the source's name to the list in the user's `goauthentik.io/user/sources` attribute.
 
-## Flow integration
+An [Invitation stage](../invitation/index.mdx) copies the invitation's data into `prompt_data`, so the User Write stage writes it like submitted prompt values. See [Invitations](../../../../users-sources/user/invitations.mdx).
 
-Use this stage after one or more stages that populate flow context, usually an [Identification stage](../identification/index.mdx), [Prompt stage](../prompt/index.mdx), or [Email stage](../email/index.mdx).
+### Saving the user
 
-In enrollment flows, this stage is often followed by a [User Login](../user_login/index.mdx) stage so the newly created user is immediately signed in.
+- The stage fails without saving if the resulting username is empty.
+- If the data cannot be written, for example because the username is already taken, the stage fails with "Failed to update user. Please try again later."
+- If nothing changed and no password was submitted, the stage does not save the user, so no `model_updated` event is logged and no provider sync runs.
+- When the stage changes the password of the user who is logged in, the session stays logged in.
+- After a save, authentik logs a `user_write` event that contains the written data and whether the user was created.
 
-## Notes
+### Groups
 
-### Invitation data
+The stage adds the user to groups from two places:
 
-An [Invitation](../invitation/index.mdx) stage adds the invitation's built-in properties and custom attributes to `prompt_data`. The User Write stage stores an `attributes` dictionary or dotted keys such as `attributes.department` in the same way as submitted prompt values. For more information, see [Invitations](../../../../users-sources/user/invitations.mdx).
+- **Group**: the group selected in the stage settings. The stage adds newly created users to this group.
+- `groups`: a list of group objects in the flow context. Set it with an expression policy before the stage runs:
 
-### Dynamic groups
+    ```python
+    from authentik.core.models import Group
 
-To add users to dynamic groups, set `groups` in the flow plan context before this stage runs. The value must be a list of actual `Group` objects:
+    group, _ = Group.objects.get_or_create(name="some-group")
+    request.context["flow_plan"].context["groups"] = [group]
+    return True
+    ```
 
-```python
-from authentik.core.models import Group
+    The list must contain `Group` objects, not group names.
 
-group, _ = Group.objects.get_or_create(name="some-group")
-request.context["flow_plan"].context["groups"] = [group]
-return True
-```
+The stage never removes a user from a group.
+
+## Stage settings
+
+Under **Stage-specific settings**:
+
+- **User creation mode**: **Never create users**, **Create users when required** (default), or **Always create new users**. See [Which user the stage writes to](#which-user-the-stage-writes-to).
+- **Create users as inactive**: create new users as inactive, so they cannot log in until an administrator or a later flow activates them. On by default.
+- **User type**: the type of new users: **Internal** (default), **External**, or **Service account**.
+- **User path template**: the path for new users, for example `users/enrolled`. authentik uses the value as written. If empty, new users get the default path `users`.
+- **Group**: a group to add newly created users to. See [Groups](#groups).
+
+## Flow context
+
+The stage reads these [flow context](../../flow/context/index.mdx) keys:
+
+- `prompt_data`: the values to write. Required.
+- `pending_user`: the user to update. The stage sets it when it creates a user.
+- `groups`: a list of groups to add the user to.
+- `user_type`: overrides **User type** for new users. One of `internal`, `external`, or `service_account`. An invalid value falls back to the stage setting, and `internal_service_account` becomes `service_account`.
+- `user_path`: overrides **User path template** for new users.
+
+When the stage creates a user, it also sets `user_backend` to the built-in backend, so that a later [User Login stage](../user_login/index.mdx) can log the new user in.

@@ -1,0 +1,91 @@
+---
+title: Flow executors
+description: The four clients that run flows in authentik, which stages each one supports, and the layouts of the default executor.
+sidebar_position: 7
+tags:
+    - flows
+---
+
+A _flow executor_ is the client that shows a flow's stages to the user and sends their answers back to authentik. authentik has four executors. They all use the same [flow executor API](/api/flow-executor/), and you can use that API to build your own.
+
+| Executor                                 | Where it runs                                                   | Stages it supports                                                  |
+| ---------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [Default](#default-executor)             | `https://authentik.company/if/flow/<slug>/` in a modern browser | All stages.                                                         |
+| [Simplified](#simplified-executor)       | The same URL, in old browsers and embedded browser views        | Identification, Password, and Authenticator Validation.             |
+| [Headless](#headless-executor)           | LDAP and RADIUS outposts, which run flows without a browser     | Identification, Password, Authenticator Validation, and User Login. |
+| [User settings](#user-settings-executor) | The **User details** tab of the user settings                   | Prompt, plus stages that need no input, such as User Write.         |
+
+The executor only changes how stages are shown. Every executor runs the same [flow plan](./planner.mdx), with the same bindings and policies.
+
+## Default executor
+
+The default executor is the web interface for flows. It supports every stage, the [Flow Inspector](./inspector.mdx), localization, light and dark themes, and the brand's custom CSS.
+
+It renders the flow with the browser's Shadow DOM. Some password managers cannot fill fields inside a Shadow DOM, especially on mobile devices. If users report this, turn on the flow's **Compatibility mode**, which authentik ignores while the flow URL contains the `inspector` parameter. See [Flow settings](./work-with-flows.mdx#flow-settings).
+
+### Layouts
+
+The flow's **Layout** setting decides where the default executor places the flow card. Except for the frame background layouts, the background image is the flow's **Background**, or the brand's **Default flow background** if the flow has none.
+
+- **Stacked**, the default, centers the card on the background.
+
+    ![Flow card centered on the background](./layouts/stacked.png)
+
+- **Content left** and **Content right** put the card on one side and the brand logo on the other.
+
+    ![Flow card on the left, logo on the right](./layouts/content_left.png)
+
+    ![Flow card on the right, logo on the left](./layouts/content_right.png)
+
+- **Sidebar left** and **Sidebar right** show the flow in a full-height sidebar.
+
+    ![Flow in a sidebar on the left](./layouts/sidebar_left.png)
+
+    ![Flow in a sidebar on the right](./layouts/sidebar_right.png)
+
+- **Sidebar left (frame background)** and **Sidebar right (frame background)** show the flow in a sidebar and load the flow's **Background** URL as a web page in a frame next to it, instead of as a background image. Use them to show a page such as a news or status page beside the login form. Without a **Background**, the area next to the sidebar stays empty.
+
+## Simplified executor
+
+authentik sends some browsers to a simplified executor, because they cannot run the default one. The flow URL is the same. authentik picks the simplified executor for:
+
+- Internet Explorer.
+- Microsoft Edge 18 and older.
+- Safari before 16.4, and every browser on iOS or iPadOS before 16.4.
+- Chrome before version 123.
+- Microsoft Teams and Office on macOS, which sign in through an outdated embedded browser.
+
+To test the simplified executor in any browser, add `?sfe` to the flow URL.
+
+The simplified executor supports these stages:
+
+- [Identification](../stages/identification/index.mdx), with a username or email field and an optional password field. It does not show sources, passkey login, CAPTCHA, or the enrollment and recovery links.
+- [Password](../stages/password/index.mdx).
+- [Authenticator Validation](../stages/authenticator_validate/index.mdx), with TOTP codes, static recovery codes, and WebAuthn security keys. It does not support Duo, SMS, or email devices.
+
+It also handles redirects and the automatic form posts that SAML providers use. Any other stage shows "Unsupported stage" and stops the flow. The simplified executor has no localization, no themes, no custom CSS, and no Flow Inspector.
+
+## Headless executor
+
+The [LDAP](../../providers/ldap/index.mdx) and [RADIUS](../../providers/radius/index.mdx) outposts run a flow for every login, without a browser. They use the flow that the provider names: the **Bind Flow** of an LDAP provider, or the **Authentication Flow** of a RADIUS provider. The outpost answers each stage with the username and password from the login request:
+
+- [Identification](../stages/identification/index.mdx): the outpost sends the username, and the password if the stage has a password field.
+- [Password](../stages/password/index.mdx): the outpost sends the password.
+- [Authenticator Validation](../stages/authenticator_validate/index.mdx): the outpost sends a Duo push if the user has a Duo device. Otherwise it sends a TOTP or static code, which the user appends to their password, separated by a semicolon, for example `password;123456`. Code entry requires **Code-based MFA Support** on the provider.
+- [User Login](../stages/user_login/index.mdx): the outpost confirms the login.
+
+Any other stage that shows something to the user fails the login. Stages that need no input, such as User Write, work. A redirect at the end of the flow counts as a successful login.
+
+These flows run with the outpost's request, so a flow whose **Authentication** setting is **Require Outpost (flow can only be executed from an outpost)** works only here. The flow context contains the outpost under `outpost`. See [Flow context](./context/index.mdx#outpost-dictionary).
+
+## User settings executor
+
+The **User details** tab of the user settings runs the brand's **User settings flow** inside the page. The default user settings flow, `default-user-settings-flow`, has a Prompt stage for the user's details and a User Write stage that saves them.
+
+This executor shows only [Prompt stages](../stages/prompt/index.mdx). Stages that need no input, such as a [User Write stage](../stages/user_write/index.mdx), run as usual. If the flow reaches any other stage that shows something, the tab shows an **Open settings** button, which opens the flow in the default executor.
+
+When the flow finishes, the tab shows "Successfully updated details" and starts the flow again, so the form shows the saved values. If the brand has no user settings flow, the tab shows "No settings flow configured."
+
+If the brand also has an **Unenrollment flow**, the Prompt stage shows a **Delete account** button next to **Save**, which opens that flow.
+
+To change which fields users can edit, edit the prompts of the user settings flow, or create your own flow and select it as the brand's **User settings flow**. Each brand can use a different flow. See [Brands](../../../customize/branding/index.mdx).

@@ -1,29 +1,38 @@
 ---
 title: TOTP authenticator setup stage
-description: Set up time-based one-time password authenticators for users.
+description: Let users enroll a time-based one-time password (TOTP) app, such as Google Authenticator or Microsoft Authenticator.
 ---
 
-The TOTP Authenticator Setup stage enrolls a time-based one-time password authenticator for the user, such as Google Authenticator, Authy, 1Password, or similar authenticator apps.
+The TOTP Authenticator Setup stage enrolls a time-based one-time password (TOTP) authenticator for the user, such as Google Authenticator, Microsoft Authenticator, or a password manager that generates TOTP codes. Users then validate with it in an [Authenticator Validation stage](../authenticator_validate/index.mdx) that allows **TOTP Authenticators**.
 
-## About the TOTP authenticator setup stage
+authentik ships a flow that uses this stage, `default-authenticator-totp-setup`, which users reach from their user settings. You can also run the stage from an Authenticator Validation stage whose **Not configured action** forces users to configure an authenticator, or bind it to an enrollment flow.
 
-This stage creates a TOTP authenticator for the current user and presents a standard OTP configuration URL that authenticator apps can scan or import.
+## How the stage behaves
 
-The enrolled TOTP authenticator can then be used with the [Authenticator Validation stage](../authenticator_validate/index.mdx).
+The stage enrolls a device for the pending user, or for the logged-in user if no pending user is set. If the flow has neither, the stage is skipped without an error.
 
-## Configuration options
+1. authentik generates a random secret and shows it as a QR code, with buttons to copy the configuration URL or the secret.
+2. The user scans the code with their app and enters the code that the app shows.
+3. If the code matches, authentik saves the device as `TOTP Authenticator` and the flow continues. If it does not match, the user sees "Code does not match" and can try again.
 
-- **Digits**: choose whether generated codes use 6 or 8 digits.
-- **Authenticator type name**: optional friendly name shown to the user in self-service settings.
-- **Configuration flow**: optional authenticated flow that lets users enroll this authenticator from user settings.
+The configuration URL uses SHA-1 and a 30-second period, with the user's username as the account name and the **Title** from the brand's **Branding settings** as the issuer. If you run several authentik instances or brands with the same usernames, distinct brand titles keep the entries apart in users' apps.
 
-## Flow integration
+The unsaved device is kept in the user's session until the setup succeeds. If the user leaves and comes back in the same session, they see the same secret again.
 
-Use this stage in an enrollment or user-settings flow where the user can add a TOTP authenticator.
+During validation, authentik accepts the current code and the codes of one period before and after it, to allow for clock drift. Each code works only once.
 
-To require that authenticator during login, add an [Authenticator Validation stage](../authenticator_validate/index.mdx) to the authentication flow and allow the **TOTP** device class.
+## Stage settings
 
-## Notes
+- **Stage Name**: the unique name of the stage.
+- **Authenticator type name**: the name that users see for this authenticator type, for example in the **Enroll** menu of their MFA devices and when an Authenticator Validation stage lets them choose a setup stage. If empty, the **Enroll** menu shows `TOTP Authenticator Setup Stage`, and the validation stage shows the stage name.
 
-- Six-digit TOTP codes are the most widely compatible option.
-- During enrollment, authentik uses the active brand's title as the issuer shown in the TOTP app. If you operate multiple authentik instances with the same usernames, distinct brand titles help avoid confusion in authenticator apps.
+### Stage-specific settings
+
+- **Digits**: the length of the codes. **6 digits, widely compatible** works with every common app. **8 digits, not compatible with apps like Google Authenticator** is only for apps that support it. Defaults to 6 digits.
+- **Configuration flow**: a flow with the **Stage Configuration** designation that a logged-in user can run to enroll this authenticator from their user settings. If empty, the stage does not appear in the **Enroll** menu. See [Let users enroll from their settings](#let-users-enroll-from-their-settings).
+
+## Let users enroll from their settings
+
+When **Configuration flow** is set, the stage appears in the **Enroll** menu under **MFA Devices** in the user's settings. Choosing it runs the configuration flow with the logged-in user as the pending user. The flow must contain this stage. The default `default-authenticator-totp-setup` flow is set up this way.
+
+The same setting exists on every authenticator setup stage.
