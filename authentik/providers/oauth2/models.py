@@ -768,7 +768,7 @@ class OAuth2SessionLogin(InternallyManagedMixin, models.Model):
         cls.objects.update_or_create(
             session_id=token.session_id,
             provider=token.provider,
-            defaults={"iss": id_token.iss, "sub": id_token.sub},
+            defaults={"iss": id_token.iss, "sub": id_token.effective_sub},
         )
 
 
