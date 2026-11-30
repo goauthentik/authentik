@@ -57,7 +57,7 @@ An application with no bindings is open to every user by default. Bind at least 
 4. To use a stage that already exists, select **Bind existing stage** under **Existing Stage**. To create a stage, select its type under **New Stage** and configure it.
 5. Configure the stage binding:
     - **Order**: the stage's position in the flow. Stages run from the lowest order to the highest. Leave gaps, such as 10, 20, and 30, so that you can insert stages later.
-    - **Evaluate when flow is planned**: turn on to evaluate the stage binding's policies when authentik builds the flow plan. The plan is cached and shared by all visitors who are not logged in, so use this only for policies that do not depend on the request. See [Cached flow plans](./index.mdx#cached-flow-plans).
+    - **Evaluate when flow is planned**: turn on to evaluate the stage binding's policies when authentik builds the flow plan. The plan is cached, so use this only for policies that do not depend on the request or on data from earlier stages. See [Cached flow plans](./index.mdx#cached-flow-plans).
     - **Evaluate when stage is run**: leave on to evaluate the stage binding's policies right before the stage is shown. Keep this on for any policy that depends on the user or on data from earlier stages.
     - **Invalid response behavior**: what happens when the user submits an invalid response. `RETRY` is the usual choice.
     - **Policy engine mode**: how the stage binding combines its own policy bindings.
@@ -77,7 +77,7 @@ Use dry-run to find out what a new policy would decide before it can lock anyone
 
 You can also turn on **Dry-run** for bindings that you add in the application creation wizard.
 
-Dry-run is not a sandbox. An expression policy in dry-run mode still runs in full, including any network requests or changes it makes. Application entitlements ignore dry-run, so do not use it to test entitlement bindings. For the full behavior, see [Dry-run](./evaluation.mdx#dry-run).
+Dry-run is not a sandbox. An expression policy in dry-run mode still runs in full, including any network requests or changes it makes. For the full behavior, see [Dry-run](./evaluation.mdx#dry-run).
 
 ## Check a user's access
 
@@ -86,8 +86,6 @@ Before you change bindings on a live target, check what a user gets today:
 - For an application, open the application's page, click **Check access**, select a user, and click **Check**. authentik shows whether the user passes, the messages, and the policy log messages.
 - For a policy, navigate to **Customization** > **Policies**, click **Test** next to the policy, select a user, and optionally enter context as YAML. This tests the policy on its own, without a target or binding settings.
 - For a flow, run it in the [Flow Inspector](../flows-stages/flow/inspector.mdx) to see which stages are in the plan and what the flow context holds at each step.
-
-If a change to a policy does not take effect right away, authentik is probably reusing a cached result or a cached flow plan. See [Cached results](./evaluation.mdx#cached-results) for how to clear both.
 
 ## Manage bindings with blueprints
 
@@ -144,14 +142,11 @@ Each policy binding must set exactly one of `policy`, `group`, or `user`. Policy
 
 ## Troubleshoot bindings
 
-| Symptom                                                                                      | Likely cause                                                                   | Fix                                                                                                                                        |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Every user can open an application.                                                          | The application has no enabled bindings, or only dry-run bindings.             | Bind a group, user, or policy that is enforced, or turn off **Allow application access with no policies**.                                 |
-| A user gets access that one of the bindings should deny.                                     | The target uses `Any`, and another binding passes for that user.               | Set the target's **Policy engine mode** to `All`, or restructure the bindings.                                                             |
-| A group or user binding on an authentication or enrollment flow never passes.                | Flow bindings are evaluated before the user is identified.                     | Move the check to a stage binding after the identification stage, and leave **Evaluate when stage is run** on.                             |
-| A stage policy ignores data from an earlier stage.                                           | The stage binding evaluates its policies only when the flow is planned.        | Turn on **Evaluate when stage is run** on the stage binding.                                                                               |
-| A user can still log in through a source after you bound a policy to it.                     | Source bindings control only the **Connected services** list in user settings. | Restrict the source's authentication or enrollment flow instead.                                                                           |
-| A notification rule never sends anything.                                                    | The rule has no enabled bindings.                                              | Bind an [event matcher policy](../../customize/policies/types/event-matcher.mdx) or an expression policy to the rule.                      |
-| A change to a policy or a stage binding takes effect only after a few minutes.               | authentik reused a cached policy result or a cached flow plan.                 | Clear both caches. See [Cached results](./evaluation.mdx#cached-results).                                                                  |
-| A plan-time policy gives every anonymous visitor the same result, for example a GeoIP check. | All visitors who are not logged in share one cached flow plan.                 | Turn off **Evaluate when flow is planned** and use **Evaluate when stage is run**. See [Cached flow plans](./index.mdx#cached-flow-plans). |
-| A slow expression policy delays logins.                                                      | **Timeout** does not stop a running policy.                                    | Set timeouts on the external calls inside the expression.                                                                                  |
+| Symptom                                                                       | Likely cause                                                                   | Fix                                                                                                                   |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Every user can open an application.                                           | The application has no enabled bindings, or only dry-run bindings.             | Bind a group, user, or policy that is enforced, or turn off **Allow application access with no policies**.            |
+| A user gets access that one of the bindings should deny.                      | The target uses `Any`, and another binding passes for that user.               | Set the target's **Policy engine mode** to `All`, or restructure the bindings.                                        |
+| A group or user binding on an authentication or enrollment flow never passes. | Flow bindings are evaluated before the user is identified.                     | Move the check to a stage binding after the identification stage, and leave **Evaluate when stage is run** on.        |
+| A stage policy ignores data from an earlier stage.                            | The stage binding evaluates its policies only when the flow is planned.        | Turn on **Evaluate when stage is run** on the stage binding.                                                          |
+| A user can still log in through a source after you bound a policy to it.      | Source bindings control only the **Connected services** list in user settings. | Restrict the source's authentication or enrollment flow instead.                                                      |
+| A notification rule never sends anything.                                     | The rule has no enabled bindings.                                              | Bind an [event matcher policy](../../customize/policies/types/event-matcher.mdx) or an expression policy to the rule. |

@@ -47,7 +47,7 @@ These settings appear on every policy, group, and user binding, in the order tha
 
 ### Enabled
 
-Turn off **Enabled** to keep a binding without using it. authentik skips a disabled binding completely: it does not run its policy, record a dry-run result, or count it toward the default for no bindings. A target whose only bindings are disabled therefore behaves like a target with no bindings. [Dynamic client registration](../providers/oauth2/dynamic-client-registration.mdx) is the exception: it copies disabled bindings to new applications too, and it falls back to the parent application's bindings only when the configuration has no bindings at all.
+Turn off **Enabled** to keep a binding without using it. authentik skips a disabled binding completely: it does not run its policy, record a dry-run result, or count it toward the default for no bindings. A target whose only bindings are disabled therefore behaves like a target with no bindings.
 
 ### Dry-run :ak-version[2026.11] {#dry-run}
 
@@ -65,10 +65,7 @@ Dry-run also works for group and user bindings. authentik records whether the me
 
 Dry-run does not prevent side effects. An expression policy in dry-run mode can still send network requests, create events, or change data.
 
-Two targets do not support dry-run:
-
-- Device bindings do not offer the setting.
-- Application entitlements ignore it. A dry-run group or user binding on an entitlement grants the entitlement like an enforced one.
+Device bindings do not offer the **Dry-run** setting.
 
 To review the results, click **View dry-run results** in the binding's actions. This opens the Event Log filtered to that binding. The **Mode** column of a binding list shows **Dry-run** or **Enforced** for each binding.
 
@@ -91,13 +88,11 @@ In the binding form, a new binding defaults to one more than the highest order a
 
 ### Timeout
 
-**Timeout** is meant to limit how long a policy can run, in seconds. The default is 30.
-
-authentik runs policies inside the process that handles the request, and it does not stop a policy when the timeout passes. A slow policy delays the request for as long as it runs. Keep expression policies that call external systems fast, and set a timeout on each external call inside the expression.
+**Timeout** limits how long a policy can run, in seconds. The default is 30.
 
 ### Failure result
 
-**Failure Result** is the result that authentik uses when a policy raises an error. The default is fail, and **Negate Result** does not flip it. authentik also records most errors as a `policy_exception` event in the Event Log, for example an exception in an expression policy or a failed GeoIP lookup.
+**Failure Result** is the result that authentik uses when a policy raises an error. The default is fail, and **Negate Result** does not flip it. authentik also records the error as a `policy_exception` event in the Event Log.
 
 - Leave it on fail for bindings that protect access. An error then denies access instead of granting it.
 - Set it to pass only when the check is optional and availability matters more than enforcement for that check.
@@ -109,8 +104,6 @@ authentik runs policies inside the process that handles the request, and it does
 Some bindings expire. For example, when an administrator approves an [access request](../access-requests/index.mdx), authentik creates a user binding on the application that expires when the grant ends. The binding list shows the expiry in the **Expiring** column. You cannot set an expiry on a binding yourself.
 
 After its expiry, authentik ignores the binding as if it were deleted, and a cleanup task removes it later. If the expired binding was the target's last one, the target falls back to its default for no bindings, which for an application usually means that everyone passes.
-
-Application entitlements are the exception. They keep honoring an expired binding until the cleanup task deletes it, which runs every five minutes.
 
 ## Execution logging
 
@@ -135,7 +128,7 @@ The application list that users see on their **Application Dashboard** has its o
 
 Flow plans have a separate cache, which also holds the result of every stage binding that is evaluated when the flow is planned. See [Cached flow plans](./index.mdx#cached-flow-plans).
 
-After you change a policy, cached results can stay in use until they expire. To apply the change right away, clear both caches in the Admin interface: navigate to **Customization** > **Policies** and click **Clear cache**, then navigate to **Flows and Stages** > **Flows** and click **Clear cache**.
+To clear cached policy results, navigate to **Customization** > **Policies** in the Admin interface and click **Clear cache**. To clear cached flow plans, navigate to **Flows and Stages** > **Flows** and click **Clear cache**.
 
 ## Validate prompt data with policies
 
