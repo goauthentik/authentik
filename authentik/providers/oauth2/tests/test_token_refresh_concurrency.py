@@ -32,6 +32,7 @@ from authentik.providers.oauth2.models import (
     RefreshToken,
     ScopeMapping,
 )
+from authentik.providers.oauth2.token.refresh_token import RefreshTokenTokenRequest
 from authentik.providers.oauth2.views.token import TokenView
 
 CONCURRENT_REQUESTS = 8
@@ -157,13 +158,13 @@ class TestRefreshTokenConcurrency(TransactionTestCase):
 
     def _refresh_concurrently(self, header: str, raw: str) -> list[tuple[int, dict]]:
         """Send `CONCURRENT_REQUESTS` refresh requests for `raw` at once. Every request waits
-        right before consuming the token until all of them have loaded it"""
+        right before claiming the token until all of them have loaded it"""
         barrier = Barrier(CONCURRENT_REQUESTS, timeout=30)
-        consume = RefreshToken.consume
+        claim = RefreshTokenTokenRequest.claim
 
-        def consume_together(token: RefreshToken, at: datetime) -> bool:
+        def claim_together(request: RefreshTokenTokenRequest, at: datetime, rotate: bool) -> bool:
             barrier.wait()
-            return consume(token, at)
+            return claim(request, at, rotate)
 
         results: list[tuple[int, dict]] = []
         errors: list[Exception] = []
@@ -185,7 +186,9 @@ class TestRefreshTokenConcurrency(TransactionTestCase):
             finally:
                 connection.close()
 
-        with patch.object(RefreshToken, "consume", autospec=True, side_effect=consume_together):
+        with patch.object(
+            RefreshTokenTokenRequest, "claim", autospec=True, side_effect=claim_together
+        ):
             threads = [Thread(target=refresh) for _ in range(CONCURRENT_REQUESTS)]
             for thread in threads:
                 thread.start()

@@ -3,9 +3,13 @@
 This migration is written by hand, as the auto-generated version would be unsafe:
 
 - The plaintext `token` column is kept (as `legacy_token`, same column) instead of being
-  dropped, so existing tokens keep working, tokens issued by older versions during a rolling
-  upgrade can still be found, and rolling back the image keeps working. A future release will
-  hash the remaining tokens, then clear and drop it.
+  dropped, and new tokens still write it. The previous version looks tokens up by it, without
+  guarding against a missing token (`token=None`, which matches every row without a
+  plaintext). So during a rolling upgrade, or after rolling the image back, the previous
+  version finds the tokens issued by this one, and never matches one when it looks up a missing
+  token. It ignores the new columns, which are nullable and have no database default. It is
+  made nullable for a future release, which will stop writing it, hash and clear the remaining
+  tokens, and then drop it.
 - `family` is added without a default. Adding it with `default=uuid4` would put every existing
   token into the same family, so that any reuse would revoke all refresh tokens.
 

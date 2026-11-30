@@ -46,24 +46,30 @@ class RefreshTokenTokenRequest(TokenRequest):
         consume it so that a successor may be issued. Must be called in the same transaction
         which issues the new tokens.
 
-        Every path which allows a request to proceed is a single conditional update, never a
-        read followed by a write, so that concurrent requests presenting the same token can't
-        all pass the check: of those presenting an active token, exactly one consumes it, and
-        the others are handled like reuse of a rotated token (which they are)."""
+        The token was loaded before its family was locked, so it is loaded again under the
+        lock (see `RefreshToken.lock_family`): a concurrent rotation or revocation of the family
+        has either committed and is seen here, or waits until the tokens issued by this request
+        are committed. Of several requests presenting the same active token, exactly one
+        consumes it, and the others are handled like reuse of a rotated token (which they
+        are)."""
         token = self.refresh_token
-        if not token.revoked:
+        try:
             token.start_family()
-            if not rotate:
-                # The token stays valid, there's nothing to consume
-                return True
-            if token.consume(now):
-                return True
-            # Rotated by a concurrent request presenting the same token, which has committed
-            # (`consume` waited for its row lock), so the successor it issued is visible now
-            token.refresh_from_db()
-        # Reuse of a rotated token. The grace period hooks in here; it must stay a single
-        # conditional update (see `RefreshToken.claim_reuse_grace`) so that it can't race with
-        # rotation either.
+            RefreshToken.lock_family(token.family)
+            token.refresh_from_db(fields=["revoked", "rotated_at"])
+            if not token.revoked:
+                if not rotate:
+                    # The token stays valid, there's nothing to consume
+                    return True
+                if token.consume(now):
+                    return True
+                # Changed by something which doesn't hold the family's lock
+                token.refresh_from_db(fields=["revoked", "rotated_at"])
+        except RefreshToken.DoesNotExist:
+            # Deleted concurrently, e.g. revoked via RFC 7009, or its user was deactivated
+            self.logger.info("Refresh token was deleted")
+            raise TokenError("invalid_grant") from None
+        # Reuse of a rotated (or revoked) token
         return self.claim_reuse_grace(now)
 
     def claim_reuse_grace(self, now: datetime) -> bool:
