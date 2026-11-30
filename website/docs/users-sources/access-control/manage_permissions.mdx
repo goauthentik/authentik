@@ -1,90 +1,199 @@
 ---
-title: "Manage permissions"
-description: "Learn how to use global and object permissions in authentik."
-sidebar_position: 1
+title: Manage roles and permissions
+sidebar_position: 2
+description: Create roles, assign global and object permissions, give roles to users and groups, and delegate administration.
+tags:
+    - access-control
+    - rbac
+    - permissions
 ---
 
-For instructions on viewing and managing permissions, see the following topics. To learn more about the concepts and fundamentals of authentik permissions, refer to [About Permissions](./permissions.mdx).
+This page shows how to create roles, give them permissions, and assign them to users and groups. For how authentik combines roles, groups, and permissions, see [About access control](./index.mdx).
 
-To grant permissions automatically on newly created objects, see [Initial permissions](./initial_permissions.mdx). To define custom permissions and Python checks for API access, see [Custom permissions and permission checks](./custom_permissions.mdx).
+The usual setup is:
+
+1. [Create a role](#create-a-role) for a job, such as "Help desk".
+2. Give the role [global permissions](#assign-or-remove-permissions-for-a-specific-role) or [object permissions](#assign-object-permissions-to-a-role).
+3. [Assign the role to a group](#assign-a-role-to-a-group), and add the people who do that job to the group. You can also [assign the role to individual users](#assign-a-role-to-a-user).
+4. If the role's members work in the Admin interface, [give the role access to it](#assign-can-access-admin-interface-permissions).
+
+## Create a role
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Directory** > **Roles** and click **New Role**.
+3. Enter a **Role Name** and click **Create Role**.
+
+A new role has no permissions and no members.
+
+## Assign global permissions to a role {#assign-or-remove-permissions-for-a-specific-role}
+
+A global permission applies to every object of its type. See [Global permissions](./index.mdx#global-permissions).
+
+1. Navigate to **Directory** > **Roles** and click the name of the role.
+2. Open the **Permissions** tab, and then the **Assigned global permissions** tab.
+3. Click **Assign permission**.
+4. In the **Assign permission to role** dialog, click the **+** button next to **Permissions to add**.
+5. Select the permissions in the list. Use the search field to find them, for example by searching for `flow`. Click **Confirm**.
+6. Click **Assign**.
+
+To remove global permissions, select them on the **Assigned global permissions** tab and click **Delete**. The role keeps its object permissions.
+
+## Assign object permissions to a role
+
+An object permission applies to one object. See [Object permissions](./index.mdx#object-permissions). You assign object permissions from the object, not from the role.
+
+1. Open the object's permissions:
+    - For an object with its own page, such as a user, group, role, application, flow, provider, source, or outpost, click the object's name and open its **Permissions** tab.
+    - For an object without its own page, such as a stage or policy, click the lock icon in the object's row of the list.
+2. Click **Assign Role Object Permission**.
+3. Select the **Role**.
+4. Turn on each permission that the role should have on this object. **Can add** permissions are not listed, because they only exist globally.
+5. Click **Assign Role Object Permission**.
+
+To remove a role's object permissions on an object, select the role in the object's permissions list and click **Delete object permission**. This removes all of that role's object permissions on the object, and leaves the role's global permissions in place. To remove a single object permission, open the role's **Permissions** tab, then the **Assigned object permissions** tab, select the permission, and click **Delete**.
+
+## Assign a role to a user
+
+From the role:
+
+1. Navigate to **Directory** > **Roles** and click the name of the role.
+2. Open the **Users** tab.
+3. Click **Add Existing User**, click the **+** button, select the users, and click **Confirm**. Then click **Assign**. To create a user with the role in one step, click **Add New User** and select **New Role User...**.
+
+From the user:
+
+1. Navigate to **Directory** > **Users** and click the name of the user.
+2. Open the **Roles** tab and click **Add to existing role**.
+3. Click the **+** button, select the roles, and click **Confirm**. Then submit the dialog to add the user to the selected roles.
+
+To remove a role from a user, select the users on the role's **Users** tab, or the roles on the user's **Roles** tab, and click **Remove**.
+
+The role's **Users** tab lists only users who have the role directly. Users who get the role through a group are not listed. To see every role of a user, including roles from groups, open the user's **Roles** tab and then **All Roles**.
+
+## Assign a role to a group
+
+1. Navigate to **Directory** > **Groups** and click the edit icon next to the group.
+2. In **Roles**, move the roles from **Available Roles** to **Selected Roles**.
+3. Click **Save Changes**.
+
+Every member of the group and of its child groups gets the role. See [Group hierarchy](./groups.mdx#group-hierarchy).
+
+## Give access to the Admin interface {#assign-can-access-admin-interface-permissions}
+
+Users who are not superusers can open the Admin interface only if one of their roles has the global **Can access admin interface** permission. [Assign it to the role](#assign-or-remove-permissions-for-a-specific-role) like any other global permission.
+
+This permission only opens the Admin interface. It does not let the user see or change anything there. Give the role the permissions for the objects that its members manage as well. See [The Admin interface and the API](./index.mdx#api).
+
+## Required permissions
+
+To manage roles and permissions yourself without being a superuser, you need these permissions. Each can be global or on the specific role, except where noted.
+
+| Task                                                   | Required permissions                                                                             |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Create a role                                          | **Can add Role**, globally                                                                       |
+| Assign global or object permissions to a role          | **Can assign permissions to roles** on the role.                                                 |
+| Remove permissions from a role                         | **Can unassign permissions from roles** and **Can change Role** on the role                      |
+| Add a user to a role, or remove them, from either side | **Can change Role** on the role, and **Can view User** on the user                               |
+| Set a user's or a group's **Roles** field              | **Can change User** or **Can change Group**, and **Can change Role** globally when you add roles |
+| Delete a role                                          | **Can delete Role** on the role                                                                  |
+
+To find the role in the Admin interface, and to delete it, you also need **Can view Role** on it.
 
 ## View permissions
 
-You can view all permissions that are assigned to a user, group, role, flow, stage, or other objects.
+To see what a role can do, open the role's **Permissions** tab:
 
-### View permissions assigned for a specific role
+- **Assigned global permissions** lists the role's global permissions.
+- **Assigned object permissions** lists the role's object permissions, with the object that each one applies to. If the object no longer exists, authentik shows its ID instead of its name.
 
-To view permissions assigned for a specific role:
+To see who can act on an object, open the object's **Permissions** tab, or click the lock icon in its row. The list shows every role that has a global permission for the object's type or an object permission on this object. Each permission that the role has is labeled `global`, `object`, or `object + global`. Use **Sort and filter** to show only assigned permissions.
 
-1. In the Admin interface, navigate to **Directory** > **Roles**.
-2. Select a specific role by clicking on the name (this opens the details page).
-3. Click the **Permissions** tab at the top of the page.
-4. Select the **Assigned global permissions** sub-tab to see global permissions and the **Assigned object permissions** sub-tab to see the object permissions.
+The **Permissions** tab of a user or a group works the same way. It lists the roles that have permissions _on that user or group_, not the permissions that the user or the group's members have.
 
-### View permissions on objects with a detail page
+authentik has no page that lists all permissions of a user. To work them out, open the user's **Roles** tab, then **All Roles**, and check each role's permissions. A superuser has every permission.
 
-Here we'll use flows as an example for objects with a detail page.
+## Delete a role
 
-1. In the Admin interface, navigate to **Flows and Stages** > **Flows**.
-2. Click the name of the flow (this opens the details page).
-3. View the assigned permissions by clicking the **Permissions** tab at the top of the page.
-4. (Optionally) Hover over any checkmark to see whether that permission is granted by a global permission or an object permission.
+1. Navigate to **Directory** > **Roles**.
+2. Select the roles and click **Delete**. The confirmation lists the objects that use each role.
+3. Click **Delete** to confirm.
 
-### View permissions for objects without a detail page
+Deleting a role removes its permissions from every user and group that had it, and deletes the [initial permissions](./initial_permissions.mdx) that use the role.
 
-Here we'll use stages as an example for objects without a detail page.
+## Manage roles and permissions with blueprints
 
-1. In the Admin interface, navigate to **Flows and Stages** > **Stages**.
-2. On the row for the specific stage whose permissions you want to view, click the **lock icon**.
-3. View the assigned permissions in the **Update Permissions** window.
-4. (Optionally) Hover over any checkmark to see whether that permission is granted by a global permission or an object permission.
+[Blueprints](../../customize/blueprints/index.mdx) can create roles and assign permissions:
 
-## Manage permissions
+- The `permissions` attribute of an `authentik_rbac.role` entry assigns global permissions. authentik adds the listed permissions to the role. It does not remove permissions that are missing from the list.
+- The `permissions` field of any entry assigns object permissions on that entry's object, to a role or to a user's managed role.
+- The `roles` attribute of an `authentik_core.group` entry assigns roles to the group.
 
-You can assign or remove permissions to a user, role, group, flow, stage, or other objects.
+The following blueprint creates a role that can view and edit one flow, and assigns the role to a group:
 
-### Assign or remove permissions for a specific role
+```yaml title="flow-editors.yaml"
+version: 1
+metadata:
+    name: Example - flow editors
+entries:
+    - model: authentik_rbac.role
+      id: flow-editors-role
+      identifiers:
+          name: flow-editors
+      attrs:
+          permissions:
+              - authentik_rbac.access_admin_interface
 
-To assign or remove _object_ permissions for a specific role:
+    - model: authentik_core.group
+      identifiers:
+          name: flow-editors
+      attrs:
+          roles:
+              - !KeyOf flow-editors-role
 
-1. In the Admin interface, navigate to **Directory** > **Roles**.
-2. Select a specific role by clicking on the role's name.
-3. Click the **Permissions** tab, and then click **Permissions on this object**.
-4. To assign permissions that another _role_ has on this specific role:
-    1. Click **Assign Object Permission**.
-    2. In the **Role** drop-down, select the role object.
-    3. Use the toggles to set which permissions on that selected role object you want to grant to the specific role.
-    4. Click **Assign** to save your settings and close the box.
-5. To remove permissions that another _role_ has on this specific role:
-    1. Select the role you'd like to remove object permissions from.
-    2. Click **Delete Object Permission**.
+    - model: authentik_flows.flow
+      identifiers:
+          slug: default-authentication-flow
+      permissions:
+          - permission: authentik_flows.view_flow
+            role: !KeyOf flow-editors-role
+          - permission: authentik_flows.change_flow
+            role: !KeyOf flow-editors-role
+```
 
-To assign or remove _global_ permissions for a role:
+For the field reference, see [`authentik_rbac.role`](../../customize/blueprints/v1/models.mdx#authentik_rbacrole) and [blueprint file structure](../../customize/blueprints/v1/structure.mdx).
 
-1. In the Admin interface, navigate to **Directory** > **Roles**.
-2. Select a specific role by clicking on the role's name.
-3. Click the **Permissions** tab at the top of the page.
-4. Click **Assigned global permissions** to the left.
-5. To assign a permission:
-    1. In the **Assign permissions** area, click **Assign permission**.
-    2. In the **Assign permission to role** dialog, click the plus sign (**+**), and then select each permission that you want to assign.
-    3. Click **Add**, and then click **Assign**.
-6. To remove permissions that another _role_ has on this specific role:
-    1. Select the permission(s) you'd like to remove.
-    2. Click **Delete Object Permission**.
+## Examples
 
-### Assign `Can access admin interface` permissions
+These examples list the permissions for common delegated tasks. Assign them to a role, and assign the role to a group of the people who do the task. Each example also needs the global **Can access admin interface** permission if those people work in the Admin interface.
 
-You can use a role to grant regular users, who are not superusers nor Admins, the right to view the Admin interface. This can be useful in scenarios where you have a team who needs to be able to create certain objects (flows, other users, etc) but who should not have _full_ access to the Admin interface.
+### Help desk: reset passwords
 
-To assign the `Can access admin interface` permission to a role:
+- **Can view User**, globally.
+- **Reset Password**, globally. This allows setting a password and creating recovery links.
+- To send recovery emails, also **Can view Email Stage** on the email stage that sends them.
 
-1. In the Admin interface, navigate to **Directory** > **Roles**.
-2. Select a specific role by clicking on the role's name.
-3. Click the **Permissions** tab at the top of the page.
-4. Click **Assigned global permissions** to the left.
-5. In the **Assigned global permissions** area, click **Assign permission**.
-6. In the **Assign permission to role** box, click the plus sign (**+**), enter `admin` in the Search field and click the search icon.
-7. Select the returned permission, click **Add**, and then click **Assign** to save your changes and close the box.
+### Manage the members of one group
 
-Be aware that any rights beyond viewing the Admin interface will need to be assigned as well; for example, if you want a non-administrator user to be able to create flows in the Admin interface, you need to grant those global permissions to add flows.
+On the group:
+
+- **Can view Group**, to find the group in the Admin interface.
+- **Add user to group** and **Remove user from group**.
+
+Also **Can view User**, globally or on the users that may be added. Users that the role cannot view cannot be added or removed.
+
+If the group or one of its parent groups has **Superuser Privileges**, adding members also requires **Enable superuser status** on the group. Only grant this to people whom you trust to create superusers.
+
+### Read-only administrators
+
+Add the users to the `authentik Read-only` group, which authentik creates by default. Its role has **Can access admin interface** and the **Can view** permission of every model that [blueprints](../../customize/blueprints/index.mdx) can manage. It does not include:
+
+- **Can view** for models that authentik manages internally, such as sessions and tasks, and the system permissions other than **Can access admin interface**, such as **Can view system settings**.
+- Permissions that reveal secrets, such as **View token's key** and **View Certificate-Key pair's private key**.
+
+### A team that builds its own flows
+
+Give the team's role the global **Can add Flow** permission, and use [initial permissions](./initial_permissions.mdx) so that the role can view, change, and delete the flows that its members create. Each stage type is a separate model with its own permissions, such as **Can add Identification Stage**, so add the permissions for the stage types that the team uses, and for **Flow Stage Binding** to bind stages to flows.
+
+### Search the full LDAP directory
+
+Give the role **Search full LDAP directory** as an object permission on the LDAP provider. See [LDAP provider searching](../../add-secure-apps/providers/ldap/index.mdx#searching).

@@ -1,16 +1,160 @@
 ---
-title: Access control
-sidebar_position: 4
+title: About access control
+sidebar_label: Access control
+sidebar_position: 2
+description: How users get permissions in authentik through roles, groups, and superuser status, and what the API enforces.
+tags:
+    - access-control
+    - rbac
+    - permissions
 ---
 
-import DocCardList from "@theme/DocCardList";
+Access control decides what a user can do inside authentik: which objects they can see, create, change, and delete in the Admin interface and through the API. authentik uses role-based access control (RBAC). Permissions belong to roles, and users get roles directly or through their groups.
 
-To comply with important regulations such as PCI-DSS, HIPAA, SOC 2, and GDPR, it's necessary to have the ability to control which users have access to specific areas of the system, what [permissions](./permissions.mdx) they have globally and on certain objects, and a way to monitor [events](../../sys-mgmt/events/index.mdx) related to user activity.
+Access control does not decide which applications a user can log in to. That is the job of [bindings](../../add-secure-apps/bindings/index.mdx) on the application.
 
-In authentik, we provide role-based access control (RBAC), an industry standard for managing access control. By carefully designing roles with appropriate permissions, and then assigning those roles to groups, RBAC provides a fine-tuned approach to controlling user access.
+To set up permissions, see [Manage roles and permissions](./manage_permissions.mdx). For the permissions that are not plain view, add, change, and delete permissions, see the [Permission reference](./permission_reference.mdx).
 
-RBAC is a way of ensuring the well-known [principle of least privilege](https://en.wikipedia.org/wiki/Principle_of_least_privilege) whereby "every module (such as a process, a user, or a program, depending on the subject) must be able to access only the information and resources that are necessary for its legitimate purpose."
+## How users get permissions {#fundamentals-of-authentik-permissions}
 
-To learn more about access control with authentik, refer to these topics:
+A permission allows one action on one type of object, such as **Can change Flow** (`authentik_flows.change_flow`). Most models have four default permissions, **Can view**, **Can add**, **Can change**, and **Can delete**, and some models have more. See the [Permission reference](./permission_reference.mdx).
 
-<DocCardList />
+Only roles hold permissions. You cannot assign a permission directly to a user or to a group. A user holds a role in two ways:
+
+- The role is assigned to the user.
+- The role is assigned to a group that the user is a member of, either directly or through a group below it in the [group hierarchy](#group-hierarchy).
+
+A user's permissions are all the permissions of all their roles combined. Permissions only add up: authentik has no permission that denies something another role allows. A user with no roles has no permissions, except for what every user can do with their own account, such as changing their own settings.
+
+```mermaid
+flowchart LR
+    user[User] -- member of --> group[Group]
+    group -- child of --> parent[Parent group]
+    user -- assigned --> r1[Role]
+    group -- assigned --> r2[Role]
+    parent -- assigned --> r3[Role]
+    r1 --> perms[Permissions]
+    r2 --> perms
+    r3 --> perms
+```
+
+Two more things can give a user access:
+
+- A member of a superuser group has every permission. See [Superusers](#superusers).
+- [Permission checks](./custom_permissions.mdx#permission-checks), if you enable them, can allow or deny API requests differently from what the user's roles allow.
+
+Some objects belong to a user, such as their tokens, MFA devices, sessions, notifications, and consents. A user can view, change, and delete the objects that they own without any permission.
+
+Inactive users have no permissions at all, including inactive superusers.
+
+## Group hierarchy
+
+A group can have one or more parent groups. A member of a group is also a member of every group above it: its parents, their parents, and so on. This is the same rule that [group bindings](../../add-secure-apps/bindings/index.mdx#policy-bindings) use, and permissions follow it in the same direction:
+
+- A role assigned to a parent group applies to the members of all its child groups, at every depth.
+- A role assigned to a child group does not apply to members who belong only to the parent.
+- A parent group with superuser status makes the members of all its child groups superusers.
+
+For example, the group `Accounting` has the parent `Back office`, which has the parent `Employees`. A member of `Accounting` gets the roles of all three groups. A member of `Employees` gets only the roles of `Employees`.
+
+See [Groups](./groups.mdx) for how to build a hierarchy and what else it affects.
+
+## Global and object permissions
+
+A role holds each permission either globally or on one object. A user has a permission on an object if any of their roles holds it globally or on that object.
+
+### Global permissions
+
+A global permission applies to every object of the type, including objects that are created later. For example, a role with the global **Can change Flow** permission can change every flow.
+
+Some permissions only exist globally:
+
+- **Can add** permissions, because the object does not exist yet when someone creates it.
+- System permissions, such as **Can access admin interface**, which do not belong to any object.
+- Cache permissions, such as **Clear Flow's cache metrics**, which act on all objects of a type at once.
+
+### Object permissions
+
+An object permission applies to one object only. For example, a role with **Can change Flow** on the `default-authentication-flow` flow can change that flow and no other.
+
+Object permissions are stored on the role. When you delete an object, its object permissions stay in the database until a daily background task removes them.
+
+### Permissions on newly created objects
+
+authentik does not give anyone permissions on an object because they created it. A user with only the global **Can add Flow** permission can create a flow, but they cannot see it, change it, or delete it afterward. To give a role permissions on the objects that its members create, use [initial permissions](./initial_permissions.mdx).
+
+## Superusers
+
+A user is a superuser if they are a member of a group with **Superuser Privileges** turned on, directly or through a child group. A superuser:
+
+- has every permission, global and on every object, including custom permissions.
+- is not affected by [permission checks](./custom_permissions.mdx#permission-checks).
+- can use flows whose **Authentication** setting is **Require superuser**. See [flow configuration options](../../add-secure-apps/flows-stages/flow/work-with-flows.mdx#flow-settings).
+- sees error details and policy results on error and access denied pages, which other users see only with the `goauthentik.io/user/debug` [attribute](../user/user_ref.mdx#attributes).
+- can check application access for another user and see the policy log in the result.
+
+Only groups grant superuser status. A role cannot, even if it holds every permission.
+
+Changing who is a superuser requires extra permissions: **Enable superuser status** to turn the setting on for a group, add a member to a superuser group, or add a superuser group as a parent. See [Superuser groups](./groups.mdx#superuser-groups).
+
+A new installation creates the superuser group `authentik Admins` with the default administrator `akadmin` as its member.
+
+## The Admin interface and the API {#api}
+
+Everything the Admin interface shows and changes goes through the authentik API, and the API checks permissions on every request. The Admin interface itself does not grant or limit access.
+
+The **Can access admin interface** permission only lets a user open the Admin interface. The API does not check it. A user with this permission but nothing else can open the Admin interface, but most pages are empty or show an error. A user with permissions but without this permission cannot open the Admin interface, but can still use those permissions through the API, for example with an API token.
+
+Only internal users can open the Admin interface and the User interface. External users and service accounts are sent to the brand's default application, or see an access denied page if the brand has none.
+
+API tokens act with the permissions of the user who owns the token.
+
+### What the API checks
+
+Most API endpoints check permissions like this:
+
+| Request                             | Required permission                                                                                                                                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| List objects                        | **Can view** globally returns every object. Otherwise, the list contains the objects that the user has **Can view** on. A user without **Can view** on any object of the type gets a `403 Forbidden` error. |
+| Retrieve one object                 | **Can view** on that object, globally or as an object permission.                                                                                                                                           |
+| Create an object                    | **Can add**, globally.                                                                                                                                                                                      |
+| Update an object                    | **Can view** and **Can change** on that object.                                                                                                                                                             |
+| Delete an object                    | **Can view** and **Can delete** on that object.                                                                                                                                                             |
+| Other actions, such as set password | The permission that the action names. Some actions also need **Can view** on the object, and some do not. See the [Permission reference](./permission_reference.mdx).                                       |
+
+Retrieving, updating, and deleting an object all need **Can view** on it, because authentik looks the object up among the objects that the user can view. Without **Can view** on it, the request fails:
+
+- with `403 Forbidden` if the user cannot view any object of the type.
+- with `404 Not Found` if the user can view other objects of the type, but not this one.
+
+A role that can change a flow but not view it therefore cannot change it.
+
+Some endpoints work differently:
+
+- On endpoints for objects that belong to a user, such as tokens, a user without the global **Can view** permission can see only their own objects. Object permissions on other users' objects have no effect there.
+- Some objects can be created without **Can add**: every user can create their own tokens, and users can create [access requests](../../add-secure-apps/access-requests/index.mdx) and, with **Add an agent user (self-service)**, their own agent accounts.
+- Some endpoints check a single permission, for example the system settings, which require **Can view system settings** to read and **Can edit system settings** to change.
+- Some endpoints are open to every authenticated user, for example the endpoint for the current user's own details and the list of all available permissions.
+
+Some fields need more than **Can change** when you set them. For example, assigning roles needs the global **Can change Role** permission, and turning on **Superuser Privileges** for a group needs **Enable superuser status**. These rules are listed with each object in the [Permission reference](./permission_reference.mdx).
+
+## Managed roles
+
+authentik creates some roles itself, to give a single user or group permissions that it needs. Their names start with `ak-managed-role--`. For example, when a user who is not a superuser creates a token, authentik gives their managed role **View token's key** on that token. Blueprints that set `permissions` on a user also use the user's managed role.
+
+The **Roles** list hides managed roles by default. To see them, set the **Managed** filter to **All**. Do not edit managed roles: authentik can change them at any time.
+
+When you upgrade to authentik 2025.12 or later, permissions that were assigned directly to users move to a role named `ak-migrated-role--user-<user_id>`, which is assigned to that user. These are ordinary roles that you can rename, edit, or delete.
+
+## Permissions that can grant more permissions {#sensitive-permissions}
+
+Some permissions let the user who holds them get more permissions, up to superuser. Grant them only to accounts that you trust with that level of access:
+
+- **Can change Role** on a role lets the holder add any user that they can view to the role, including themselves.
+- Permissions to create or change objects that run Python code on the server, such as [expression policies](../../customize/policies/types/expression/index.mdx), property mappings, and [permission checks](./custom_permissions.mdx#permission-checks), are equivalent to superuser access. So are permissions to create or change [blueprints](../../customize/blueprints/index.mdx), which can create any object.
+
+Where you can, assign these permissions on specific objects instead of globally.
+
+## Audit changes
+
+authentik records an event in the [Event Log](../../sys-mgmt/events/index.mdx) when someone assigns or removes permissions on a role, and when users, groups, and roles change. Review these events to see who changed access and when.

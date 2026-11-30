@@ -1,0 +1,163 @@
+---
+title: Groups
+sidebar_position: 1
+description: Create groups, build a group hierarchy, manage members and superuser groups, and use group properties in expressions.
+tags:
+    - access-control
+    - groups
+---
+
+A group is a set of users. authentik uses groups to:
+
+- give [roles](./manage_permissions.mdx) to all members at once.
+- control who can use an application, a flow, or another target, with [group bindings](../../add-secure-apps/bindings/index.mdx).
+- make members superusers, with a [superuser group](#superuser-groups).
+- give members shared [attributes](#attributes).
+- send group memberships to applications, for example in an OAuth2 claim or a SAML attribute.
+
+For how groups fit together with roles and permissions, see [About access control](./index.mdx).
+
+## Group hierarchy
+
+A group can have any number of parent groups. A member of a group is also a member of every group above it: its parents, their parents, and so on. Membership never flows the other way: a member of a parent group is not a member of its child groups.
+
+The hierarchy affects everything that checks membership:
+
+- A [group binding](../../add-secure-apps/bindings/index.mdx#policy-bindings) to a parent group matches the members of all its child groups.
+- A role assigned to a parent group applies to the members of all its child groups. A group's **Roles** tab shows these inherited roles.
+- A parent group with **Superuser Privileges** makes the members of all its child groups superusers.
+- [Attributes](#attributes) of parent groups are merged into the attributes of their members.
+- In expressions, `user.all_groups()` and `ak_is_group_member()` include parent groups, while `user.groups` holds only the groups that the user was added to.
+
+The default OAuth2 and SAML property mappings send only the groups that the user was added to, not their parent groups. To send parent groups too, write a property mapping that uses `user.all_groups()`. See [property mappings](../../add-secure-apps/providers/property-mappings/index.mdx).
+
+The **Users** tab of a group lists only its own members, not the members of its child groups.
+
+## Superuser groups
+
+When **Superuser Privileges** is on for a group, every member of the group and of its child groups is a superuser. Superusers have every permission. See [Superusers](./index.mdx#superusers).
+
+Because superuser status grants everything, changing it needs extra permissions on top of **Can add Group** or **Can change Group**:
+
+| Change                                                                                                     | Required permission                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create a group with **Superuser Privileges** on                                                            | **Enable superuser status**, globally                                                                                                             |
+| Turn on **Superuser Privileges** for an existing group                                                     | **Enable superuser status**, globally or on that group                                                                                            |
+| Turn off **Superuser Privileges**                                                                          | **Disable superuser status**, globally or on that group                                                                                           |
+| Add a member to a group that has **Superuser Privileges**, or that has a parent group with it at any level | **Enable superuser status**, globally or on that group. Setting a user's groups through the `groups` field of the users API requires it globally. |
+| Add a parent group that has **Superuser Privileges**, or that has a parent group with it at any level      | **Enable superuser status**, globally or on the group that you edit. When you create a group, globally.                                           |
+
+Removing a member from a superuser group needs no extra permission.
+
+When you add users to a superuser group from its **Users** tab, the Admin interface warns that the added users will have superuser access.
+
+## Attributes
+
+Each group can store attributes, such as settings or data that policies and property mappings read. A user's merged attributes, available as `user.group_attributes()` in expressions, combine these sources in this order:
+
+1. The attributes of the current brand.
+2. The attributes of every group that the user is a member of, including parent groups, sorted by group name.
+3. The user's own attributes.
+
+Later sources take precedence. Dictionaries are merged key by key, lists are combined, and any other value is replaced. Groups are applied in alphabetical order of their names, not by their place in the hierarchy. If a parent group named `Staff` and a child group named `Accounting` set the same key, the value from `Staff` wins.
+
+For the attributes that authentik itself reads, see the [user reference](../user/user_ref.mdx#attributes).
+
+## Create a group
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Directory** > **Groups** and click **New Group**.
+3. Configure the group:
+    - **Group Name**: a unique name.
+    - **Superuser Privileges**: turn on to make every member a superuser. See [Superuser groups](#superuser-groups).
+    - **Parents**: the groups that this group belongs to. Members of this group become members of the parent groups and get their roles.
+    - **Roles**: the roles that every member gets. Assigning roles requires the global **Can change Role** permission.
+    - **Attributes**: under **Advanced settings**, custom attributes in YAML or JSON.
+4. Click **Create Group**.
+
+Then [add members](#add-and-remove-members) to the group.
+
+## Add and remove members
+
+You can add users from the group or from the user.
+
+From the group:
+
+1. Navigate to **Directory** > **Groups** and click the name of the group.
+2. Open the **Users** tab.
+3. Click **Add Existing User**, click the **+** button, select the users, and click **Confirm**. Then click **Assign**. To create a user and add it to the group in one step, click **Add New User** and select **New Group User...** or **New Service Account...**.
+
+From the user:
+
+1. Navigate to **Directory** > **Users** and click the name of the user.
+2. Open the **Groups** tab and click **Add to existing group**.
+3. Click the **+** button, select the groups, and click **Confirm**. Then click **Add Group**.
+
+To remove members, select them on the group's **Users** tab and click **Remove**.
+
+Adding a member requires **Add user to group** on the group, and removing one requires **Remove user from group** on the group. Either permission can be global or on the group. The user that you add or remove must be visible to you: you need **Can view User** on that user. Adding a member to a superuser group also requires **Enable superuser status**. See [Superuser groups](#superuser-groups).
+
+## Edit a group {#modify-a-group}
+
+1. Navigate to **Directory** > **Groups**.
+2. Click the edit icon next to the group, or click the group's name and then click **Edit** on the **Overview** tab.
+3. Change the settings and click **Save Changes**.
+
+Editing a group requires **Can view Group** and **Can change Group** on the group. Some fields need more:
+
+- Adding roles in the **Roles** field requires the global **Can change Role** permission. Removing roles does not.
+- Turning **Superuser Privileges** on or off, or adding a superuser parent group, needs the permissions in [Superuser groups](#superuser-groups).
+
+## View a group's roles and permissions
+
+On a group's page:
+
+- The **Roles** tab lists the group's roles. **Assigned Roles** shows the roles in the group's own **Roles** field. **All Roles** also shows the roles inherited from parent groups, marked **Inherited**.
+- The **Permissions** tab lists the roles that have permissions _on this group_, such as who can rename it or add members to it. It does not show the permissions that the group's members have.
+
+## Delete a group
+
+1. Navigate to **Directory** > **Groups**.
+2. Select the groups that you want to delete and click **Delete**. The confirmation lists the objects that use each group.
+3. Click **Delete** to confirm.
+
+When you delete a group, its members lose the roles and the superuser status that they had through it, and its child groups no longer inherit from it. authentik also deletes every binding to the group.
+
+:::warning
+If a group binding was the only binding on an application, deleting the group leaves the application with no bindings. By default, an application with no bindings is open to every user. See [Applications with no bindings](../../add-secure-apps/bindings/index.mdx#applications-with-no-bindings).
+:::
+
+## Advanced queries for groups {#advanced-queries}
+
+You can use AKQL to filter the group list in **Directory** > **Groups**. For the group fields, operators, examples, and keyboard shortcuts, see the [AKQL reference](../../sys-mgmt/akql.mdx).
+
+## Group properties in expressions {#object-properties}
+
+[Policies](../../customize/policies/index.mdx) and [property mappings](../../add-secure-apps/providers/property-mappings/index.mdx) can read these properties of a group object:
+
+- `name`: the group's name.
+- `group_uuid`: the group's unique ID, also available as `pk`.
+- `is_superuser`: whether the group's own **Superuser Privileges** setting is on. This is `False` for a group whose superuser status comes from a parent group.
+- `parents`: the group's direct parent groups.
+- `children`: the group's direct child groups.
+- `users`: the group's own members, without the members of child groups.
+- `roles`: the roles assigned to this group directly.
+- `all_roles()`: the roles of this group and of all groups above it.
+- `is_member(user)`: whether `user` is a member of this group, directly or through a child group.
+- `attributes`: the group's own attributes. See [Attributes](#attributes).
+
+**Example**:
+
+```python title="Get the members of a group by name"
+from authentik.core.models import Group
+
+Group.objects.get(name="Accounting").users.all()
+```
+
+```python title="Get all roles of a group, including inherited roles"
+group.all_roles()
+```
+
+```python title="Check whether the current user is a member, including through child groups"
+return ak_is_group_member(request.user, name="Accounting")
+```

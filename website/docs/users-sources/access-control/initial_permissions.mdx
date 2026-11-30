@@ -1,61 +1,53 @@
 ---
-title: "Initial permissions"
-description: "Set permissions for object creation."
+title: Initial permissions
+description: Give a role permissions on the objects that its members create.
 authentik_version: "2025.4.0"
 authentik_preview: true
-sidebar_position: 2
+sidebar_position: 3
+tags:
+    - access-control
+    - permissions
 ---
 
-Initial permissions automatically assigns [object-level permissions](./permissions.mdx#object-permissions) between a newly created object and its creator.
+authentik does not give anyone permissions on an object because they created it. A user who can create flows, but not view them, cannot see a flow right after creating it. Initial permissions fill this gap: they give a role object permissions on each new object that a member of the role creates.
 
-The purpose of initial permissions is to assign a specific role a set of pre-selected permissions that are required for users of that role to accomplish their tasks.
+An initial permissions object has a role and a set of permissions. When a user who holds the role creates an object, authentik assigns the permissions for that object's type to the role, as object permissions on the new object.
 
-An authentik administrator creates an initial permissions object (a set of selected permissions) and then associates it with a role - when an object is created by a user of that role, the specified permissions are granted for that role on that object.
+## How initial permissions apply
 
-You can include [custom permissions](./custom_permissions.mdx#create-a-custom-permission) in an initial permissions set. A permission check must define how those permissions affect API access.
+- The permissions go to the role, not to the user. Every member of the role gets them on the new object, so a team can manage each other's objects.
+- The role can come from anywhere: assigned to the user, to one of their groups, or to a parent of one of their groups.
+- Only permissions for the type of the new object apply. An initial permissions object with **Can view Flow** and **Can view Brand** gives **Can view Flow** on a new flow, **Can view Brand** on a new brand, and nothing on a new user. Each stage, policy, provider, and source type is its own model with its own permissions, such as **Can view Identification Stage**.
+- authentik applies initial permissions to every object that is created while it handles a request from a logged-in user, whether the request comes from the Admin interface, the API, or a flow. Objects that the worker creates in the background, for example when it applies a blueprint instance, get none.
+- Initial permissions apply only to new objects. Changing an initial permissions object does not change the permissions on objects that already exist.
+- If a user holds several roles with initial permissions, each role gets its own permissions on the new object.
 
-## Common use cases
+Initial permissions do not let anyone create objects. Users still need the global **Can add** permission for the object type. They can include [custom permissions](./custom_permissions.mdx#create-a-custom-permission).
 
-Imagine you have a new team tasked with creating [flows](../../add-secure-apps/flows-stages/flow/index.mdx) and [stages](../../add-secure-apps/flows-stages/stages/index.mdx). These team members need the ability to view and manage all the flow and stage objects created by other team members. However, they should not have permissions to perform any other actions within the Admin interface.
+## Create initial permissions
 
-In the example use case above, the specific objects that the users create and manage could be any object. For example, you might have a team responsible for creating new users and managing those user objects, but any other user object.
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Customization** > **Initial Permissions** and click **New Initial Permissions**.
+3. Configure the initial permissions:
+    - **Initial Permission Name**: a name that describes the purpose, such as `Flow builders: own flows`.
+    - **Role**: the role that gets the permissions. Initial permissions apply when a member of this role creates an object.
+    - **Permissions**: move the permissions that the role should get on new objects from **Available Permissions** to **Selected Permissions**.
+4. Click **Create Initial Permissions**.
 
-## High-level workflow
+## Example: a team that manages the flows it creates
 
-The fundamental steps to implement initial permissions are as follows:
+This example lets members of a `Flow builders` group create flows and manage every flow that the team creates, without access to other flows.
 
-1. Create a role. Initial permissions will be assigned whenever a user with this role creates a new object.
-2. Create a group, and assign the new role to it, and add any members that you want to use the initial permissions set. You can also create new users later, and add them to the group.
-3. Create an initial permissions object, and add all needed permissions to it.
-4. Optionally, create additional users and add them to the group to which the role is assigned.
+1. [Create a role](./manage_permissions.mdx#create-a-role) named `Flow builders`.
+2. [Assign these global permissions](./manage_permissions.mdx#assign-or-remove-permissions-for-a-specific-role) to the role:
+    - **Can access admin interface**
+    - **Can add Flow**
+3. [Create a group](./groups.mdx#create-a-group) named `Flow builders`, select the `Flow builders` role in its **Roles** field, and [add the team members](./groups.mdx#add-and-remove-members).
+4. [Create initial permissions](#create-initial-permissions) with the role `Flow builders` and these permissions:
+    - **Can view Flow**
+    - **Can change Flow**
+    - **Can delete Flow**
 
-Because the new initial permissions object is coupled with the role (and that role is assigned to a group), the initial permissions object is applied automatically to any new objects (users or flows or any object) that the member user creates.
+When any team member creates a flow, the `Flow builders` role gets view, change, and delete permissions on it, so every team member can see and manage it. Flows that were created before, or by people outside the role, stay invisible to the team.
 
-:::info
-Typically, initial permissions are assigned to non-super-user, non-administrator roles. In this scenario, the administrator needs to verify that the user has the `Can access Admin interface` permission (which allows the user to access the Admin interface). For details, see Step 5 below.
-
-Be aware that any rights beyond viewing the Admin interface will need to be assigned as well; for example, if you want a non-administrator user to be able to create flows in the Admin interface, you need to grant those global permissions to add flows.
-:::
-
-## Create and implement initial permissions
-
-To create a new set of initial permissions and apply them to a role, follow these steps:
-
-1. Log in to authentik as an administrator and open the authentik Admin interface.
-
-2. [Create a new role](../roles/manage_roles.mdx): navigate to **Directory** > **Roles** and click **Create**.
-
-3. [Create a new group](../groups/manage_groups.mdx): navigate to **Directory** > **Groups** and click **Create**. After creating the group:
-    - [assign the new role to the group](../groups/manage_groups.mdx#assign-a-role-to-a-group)
-    - [add any members](../user/user_basic_operations.mdx#add-a-user-to-a-group) that require the initial permissions. You can add already existing users, or [create new users](../user/user_basic_operations.mdx#create-a-user).
-
-4. Create an initial permissions object: navigate to **Customization** > **Initial Permissions** and click **Create**. Configure the following settings:
-    - **Name**: Provide a descriptive name for the new initial permissions object.
-
-    - **Role**: Select the role to which you want to apply initial permissions. When a member of a group with this assigned role creates an object, initial permissions will be applied for that role to that object.
-
-    - **Permissions**: select all permissions to add to the initial permissions object.
-
-5. To ensure that the role to which you assign the initial permissions _also_ has access to the Admin interface, check to see if the users also need [the global permission `Can access admin interface`](./manage_permissions.mdx#assign-can-access-admin-interface-permissions). Furthermore, verify that the user(s) has the global permissions to add specific objects.
-
-6. Optionally, create new users and add them to the group. Each new user added to the group will automatically have the set of permissions included within the initial permissions object.
+To build complete flows, the team also needs permissions for the stages and stage bindings that they use. See the [examples](./manage_permissions.mdx#examples).

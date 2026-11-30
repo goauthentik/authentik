@@ -1,14 +1,17 @@
 ---
-title: "Custom permissions and permission checks"
-description: "Define your own custom permissions and use Python checks to control access to authentik's API."
+title: Custom permissions and permission checks
+description: Define your own permissions and use Python checks to control access to the authentik API.
 authentik_version: "2026.11"
 authentik_preview: true
-sidebar_position: 3
+sidebar_position: 4
+tags:
+    - access-control
+    - permissions
 ---
 
-Custom permissions and permission checks extend [role-based access control (RBAC)](./index.mdx) when built-in permissions do not provide the access rules that you need:
+Custom permissions and permission checks extend [role-based access control](./index.mdx) when the built-in permissions do not provide the access rules that you need:
 
-- A [custom permission](#custom-permissions) is a permission that you define for an authentik model, such as a user or group. You assign it to [roles](../roles/index.mdx) like any built-in permission. Creating or assigning a custom permission does not grant access by itself. Use a permission check to define what a custom permission allows.
+- A [custom permission](#custom-permissions) is a permission that you define for an authentik model, such as a user or group. You assign it to [roles](./manage_permissions.mdx) like any built-in permission. Creating or assigning a custom permission does not grant access by itself. Use a permission check to define what a custom permission allows.
 - A [permission check](#permission-checks) is Python code that defines access rules for one or more API endpoints. For example, a check can hide the `salary` attribute returned by `core/users:retrieve` unless the user has the `custom_read_salary` permission.
 
 ## Custom permissions
@@ -17,14 +20,16 @@ Create custom permissions for specific tasks, such as reading a user's salary.
 
 ### Create a custom permission
 
-1. In the Admin interface, navigate to **Customization** > **Custom Permissions** and click **Create**.
+1. In the Admin interface, navigate to **Customization** > **Custom Permissions** and click **New Custom Permission**.
 2. Configure the following fields:
     - **Model**: Select the model that the permission applies to. For instance-wide permissions, select `authentik_rbac.systempermission`.
     - **Codename**: Enter `custom_` followed by one or more lowercase letters, digits, or underscores, such as `custom_read_salary`.
     - **Name**: Enter a descriptive name for the permission.
-3. Save the permission, then [assign it to a role](./manage_permissions.mdx). You can assign it globally, assign it on individual objects of its model, or include it in [initial permissions](./initial_permissions.mdx).
+3. Click **Create Custom Permission**, then assign the permission to a role [globally](./manage_permissions.mdx#assign-or-remove-permissions-for-a-specific-role) or [on individual objects of its model](./manage_permissions.mdx#assign-object-permissions-to-a-role), or include it in [initial permissions](./initial_permissions.mdx).
 
 Creating, renaming, and deleting custom permissions require the corresponding **Can add Custom permission**, **Can change Custom permission**, and **Can delete Custom permission** permissions. You can change a permission's name, but not its codename or model. Deleting a custom permission also removes its assignments.
+
+Expression policies and other expressions can also check a custom permission, for example with `request.user.has_perm("authentik_core.custom_read_salary")`. This works whether or not permission checks are enabled.
 
 ## Permission checks
 
@@ -37,12 +42,12 @@ Permission checks execute Python code on the server and can override access cont
 :::
 
 1. In the Admin interface, navigate to **System** > **Settings**, enable **Custom permissions** in the **Flags** section, and save the settings. Checks do not run while this setting is disabled.
-2. Navigate to **Customization** > **Permission Checks** and click **Create**.
+2. Navigate to **Customization** > **Permission Checks** and click **New Permission Check**.
 3. Configure the following fields:
     - **Name**: Enter a descriptive name for the check.
-    - **Endpoints**: Select the API endpoints that the check applies to. Endpoints are named `<path>:<action>`, such as `core/users:list` or `core/groups:add_user`, and each entry lists the functions that the endpoint supports. Each endpoint can be bound to only one check.
+    - **Endpoints**: Move the API endpoints that the check applies to from **Available** to **Bound**. Endpoints are named `<path>:<action>`, such as `core/users:list` or `core/groups:add_user`, and each entry lists the functions that the endpoint supports. Each endpoint can be bound to only one check.
     - **Expression**: Enter Python code defining one or more of the [check functions](#permission-check-functions). See the [examples](#examples) below.
-4. Save the check and test it with a non-superuser account. Superusers bypass all permission checks.
+4. Click **Create Permission Check**, and test the check with an account that is not a superuser. Superusers bypass all permission checks.
 
 :::warning Review checks after upgrades
 An authentik upgrade can rename or remove endpoints, or change the functions that they support. A check stops running on bound endpoints that no longer exist, and a function stops running on endpoints that no longer support it. This happens silently and includes functions that restrict access, so after an upgrade a check might no longer deny, narrow, or hide what it did before.
