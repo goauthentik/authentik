@@ -181,30 +181,29 @@ class TestEnrollmentRetention(APITestCase):
             reverse("authentik_api:admin-webauthnenrollment-detail", kwargs={"pk": pk})
         )
 
-    def test_completed_result_is_retained_for_30_days_after_deadline(self):
+    def test_completed_result_is_kept_after_retention_window(self):
+        """Completed records are permanent provenance for the enrolled credential."""
         self.client.force_authenticate(self.admin)
         begun = self.begin()
         _, response = self.credential_response(begun)
         completed = self.complete(begun.data["pk"], response)
         self.assertEqual(completed.status_code, 200)
+        record = WebAuthnEnrollment.objects.get(pk=begun.data["pk"])
+        self.assertFalse(record.expiring)
+        self.assertEqual(record.requested_by, self.admin)
         deadline = datetime.fromisoformat(begun.data["expires"].replace("Z", "+00:00"))
-        with self.clock(deadline + timedelta(days=30) - timedelta(seconds=1)):
+        with self.clock(deadline + timedelta(days=365)):
             clean_expired_models.send()
+            detail = self.detail(begun.data["pk"])
+            self.assertEqual(detail.status_code, 200)
+            self.assertEqual(detail.data["status"], "completed")
+            self.assertEqual(detail.data["device"], completed.data["device"])
             self.assertEqual(self.complete(begun.data["pk"], response).status_code, 200)
-        with self.clock(deadline + timedelta(days=30, seconds=1)):
-            clean_expired_models.send()
-            self.assertFalse(
-                WebAuthnEnrollment.objects.including_expired().filter(pk=begun.data["pk"]).exists()
+            listed = self.client.get(
+                reverse("authentik_api:admin-webauthnenrollment-list"),
+                {"device": completed.data["device"]},
             )
-            self.assertEqual(self.detail(begun.data["pk"]).status_code, 404)
-            self.assertEqual(self.complete(begun.data["pk"], response).status_code, 404)
-            device = self.client.get(
-                reverse(
-                    "authentik_api:admin-webauthndevice-detail",
-                    kwargs={"pk": completed.data["device"]},
-                )
-            )
-            self.assertEqual(device.status_code, 200)
+            self.assertEqual([row["pk"] for row in listed.data["results"]], [begun.data["pk"]])
 
     def test_retention_cutoff_hides_records_before_worker_cleanup(self):
         self.client.force_authenticate(self.admin)

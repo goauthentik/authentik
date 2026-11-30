@@ -363,7 +363,12 @@ class WebAuthnEnrollmentViewSet(
             record.status = WebAuthnEnrollment.Status.COMPLETED
             record.completed, record.device = now(), device
             record.response_digest = digest
-            record.save(update_fields=["status", "completed", "device", "response_digest"])
+            # Keep completed records as a permanent record of which credentials were enrolled
+            # by delegation, by whom and when; only unfinished attempts are cleaned up.
+            record.expiring = False
+            record.save(
+                update_fields=["status", "completed", "device", "response_digest", "expiring"]
+            )
             self._audit(EventAction.WEBAUTHN_ENROLLMENT_COMPLETED, record)
         return Response(self.get_serializer(record).data)
 

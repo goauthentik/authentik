@@ -105,7 +105,7 @@ Send `POST /api/v3/authenticators/admin/webauthn-enrollments/<enrollment_id>/com
 
 Supply the actual credential response from the enrollment client. Do not construct substitute challenge, origin, signature, or attestation values.
 
-Successful completion returns HTTP 200 with `status` equal to `completed` and `device` identifying the user's WebAuthn device. If the response is lost, retry the identical completion payload. An authorized retry returns the existing result, including after the original deadline while the record is retained; it does not create another credential. A different completion payload or a revoked resulting device does not replay success.
+Successful completion returns HTTP 200 with `status` equal to `completed` and `device` identifying the user's WebAuthn device. If the response is lost, retry the identical completion payload. An authorized retry returns the existing result, including after the original deadline; it does not create another credential. A different completion payload or a revoked resulting device does not replay success.
 
 ## Verify the result
 
@@ -135,10 +135,8 @@ Deleting the stage prevents pending completion but retains the attempt and any c
 
 ## Record retention
 
-Enrollment records remain available for 30 days after the enrollment deadline, whether the attempt is pending, completed, or cancelled. During that period, authorized callers can look up an attempt's status and retry a completed response. The API's `expires` field is the deadline for completing enrollment, not the record cleanup date.
+Completed enrollment records are kept permanently. They record which WebAuthn devices were enrolled by delegation, which account requested each one, and when. To find the enrollment for a device, list enrollments filtered by `device`. Deleting the device keeps the record without a device reference; deleting the target user deletes the record.
 
-After retention ends, list and detail requests no longer expose the record, and completion retries return HTTP 404. authentik's scheduled expired-model cleanup removes the record without deleting the enrolled credential. Cleanup is asynchronous. Until it runs, beginning with the same account and request key returns `enrollment_expired`; after removal, that key can identify a new attempt. Always use a new request key for a new enrollment.
-
-These records support status checks and retries. They are not a permanent audit archive. Enrollment audit events follow authentik's existing event retention policy.
+Pending, cancelled, and expired records remain available for 30 days after the enrollment deadline. The API's `expires` field is the deadline for completing enrollment, not the record cleanup date. After retention ends, list and detail requests no longer expose the record. authentik's scheduled expired-model cleanup removes it asynchronously. Until cleanup runs, beginning with the same account and request key returns `enrollment_expired`; after removal, that key can identify a new attempt. Always use a new request key for a new enrollment.
 
 Enrollment emits the native event actions `webauthn_enrollment_started`, `webauthn_enrollment_completed`, `webauthn_enrollment_cancelled`, and `webauthn_enrollment_expired`. Expiry is recorded when an operation observes and persists it; this is not a scheduled expiry notification.
