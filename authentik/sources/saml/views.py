@@ -1,6 +1,5 @@
 """saml sp views"""
 
-from typing import cast
 from urllib.parse import parse_qsl, urlparse, urlunparse
 
 from django.contrib.auth import logout
@@ -53,7 +52,7 @@ class AutosubmitStageView(ChallengeStageView):
 
     def get_challenge(self, *args, **kwargs) -> Challenge:
         # The executor always has a plan while running a stage
-        plan = cast(FlowPlan, self.executor.plan)
+        plan = self.plan
         return AutosubmitChallenge(
             data={
                 "component": "ak-stage-autosubmit",

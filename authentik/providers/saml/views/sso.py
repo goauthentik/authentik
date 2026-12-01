@@ -146,8 +146,7 @@ class SAMLSSOView(PolicyAccessView):
             request,
             authorization_flow,
             next=self.get_resume_url(),
-            # to_redirect() takes stage view classes, its annotation says instances
-            allowed_silent_types=(  # ty: ignore[invalid-argument-type]
+            allowed_silent_types=(
                 [SAMLFlowFinalView]
                 if self.provider.sp_binding in [SAMLBindings.POST, SAMLBindings.REDIRECT]
                 # Under continuous login, other tabs hold whenever the authorization flow has
