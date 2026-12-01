@@ -1,5 +1,5 @@
 import "#elements/AppIcon";
-import "#user/LibraryApplication/RACLaunchEndpointModal";
+import "#user/LibraryApplication/RACLaunchDeviceModal";
 import "#elements/buttons/Dropdown";
 import "#elements/Divider";
 import { truncateWords } from "#common/strings";
@@ -101,7 +101,7 @@ export const CardMenu: LitFC<CardMenuProps> = ({
                               href=${editURL.toString()}
                               class="pf-c-dropdown__menu-item"
                           >
-                              <i class="fas fa-edit" role="img"></i>
+                              <i class="fas fa-edit" aria-hidden="true"></i>
                               &nbsp;${msg(str`Edit application...`)}</a
                           >
                       </li>`
