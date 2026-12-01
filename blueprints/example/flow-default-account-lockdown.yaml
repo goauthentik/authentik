@@ -49,7 +49,7 @@ entries:
                   "<li><strong>Invalidate your password</strong> - Your password will be set to a random value "
                   "and cannot be recovered</li>"
                   "<li><strong>Deactivate your account</strong> - Your account will be disabled</li>"
-                  "<li><strong>Terminate all your sessions</strong> - You will be logged out everywhere</li>"
+                  "<li><strong>Terminate all your sessions</strong> - You will be signed out everywhere</li>"
                   "<li><strong>Revoke all your tokens</strong> - All your API, app password, recovery, "
                   "verification, and OAuth2 tokens and grants will be revoked</li>"
                   "</ul>"
@@ -266,7 +266,7 @@ entries:
         initial_value: |
           return (
               "<h1>Your account has been locked</h1>"
-              "<p>You have been logged out of all sessions and your password has been invalidated.</p>"
+              "<p>You have been signed out of all sessions and your password has been invalidated.</p>"
               "<p>To regain access to your account, please contact your IT administrator or security team.</p>"
           )
         initial_value_expression: true
