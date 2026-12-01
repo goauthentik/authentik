@@ -193,9 +193,9 @@ class SLOView(LoginRequiredMixin, View):
         if not source.enabled:
             raise Http404
         logout(request)
-        # TODO(ty): slo_url is optional; when it is unset, redirect(None) raises TypeError
-        # (HTTP 500) after the user has already been logged out.
-        return redirect(source.slo_url)  # ty: ignore[invalid-argument-type]
+        if not source.slo_url:
+            return redirect("authentik_core:root-redirect")
+        return redirect(source.slo_url)
 
 
 class MetadataView(View):

@@ -15,9 +15,6 @@ from authentik.sources.oauth.types.registry import SourceType, registry
 from authentik.sources.oauth.views.redirect import OAuthRedirect
 
 if TYPE_CHECKING:
-    from msgraph.generated.models.directory_object_collection_response import (
-        DirectoryObjectCollectionResponse,
-    )
     from msgraph.generated.models.entity import Entity
 
 LOGGER = get_logger()
@@ -97,9 +94,10 @@ class EntraIDClient(UserprofileHeaderAuthClient):
             groups = []
             request = client.me.member_of
             while request:
-                # TODO(ty): the SDK returns None for an empty response body, which would raise
-                # AttributeError below (not caught by get_profile_info)
-                page = cast("DirectoryObjectCollectionResponse", await request.get(config))
+                page = await request.get(config)
+                # The SDK returns None for an empty response body
+                if page is None:
+                    break
                 groups.extend(page.value or [])
                 request = (
                     client.me.member_of.with_url(page.odata_next_link)

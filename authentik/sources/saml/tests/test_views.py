@@ -3,11 +3,14 @@
 from base64 import b64encode
 from unittest.mock import MagicMock, patch
 
+from defusedxml.lxml import fromstring
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from freezegun import freeze_time
+from lxml.etree import tostring  # nosec
 
-from authentik.core.tests.utils import create_test_flow
+from authentik.common.saml.constants import NS_SAML_ASSERTION
+from authentik.core.tests.utils import create_test_admin_user, create_test_flow
 from authentik.flows.planner import PLAN_CONTEXT_REDIRECT, FlowPlan
 from authentik.flows.views.executor import SESSION_KEY_PLAN
 from authentik.lib.generators import generate_id
@@ -58,6 +61,33 @@ class TestViews(TestCase):
         )
         plan: FlowPlan = self.client.session.get(SESSION_KEY_PLAN)
         self.assertIsNotNone(plan)
+
+    @freeze_time("2022-10-14T14:15:00")
+    def test_no_assertion(self):
+        """A response without an assertion returns a 400, not an unhandled error"""
+        root = fromstring(load_fixture("fixtures/response_success.xml").encode())
+        root.remove(root.find(f"{{{NS_SAML_ASSERTION}}}Assertion"))
+        response = self.client.post(
+            reverse(
+                "authentik_sources_saml:acs",
+                kwargs={
+                    "source_slug": self.source.slug,
+                },
+            ),
+            data={"SAMLResponse": b64encode(tostring(root)).decode()},
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_slo_without_url(self):
+        """SLO without an IdP SLO URL logs out and redirects to authentik"""
+        self.client.force_login(create_test_admin_user())
+        response = self.client.get(
+            reverse("authentik_sources_saml:slo", kwargs={"source_slug": self.source.slug})
+        )
+        self.assertRedirects(
+            response, reverse("authentik_core:root-redirect"), fetch_redirect_response=False
+        )
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     @freeze_time("2022-10-14T15:00:00")
     def test_expired_assertion(self):
