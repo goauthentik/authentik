@@ -189,27 +189,30 @@ export function multiTabCoordinationEnabled(): boolean {
  *
  * Only one tab may leave for a source at a time, since the source only accepts the response to the
  * most recent request. The other tabs wait on the identification stage, and the tab that signs in
- * resumes them once it completes the flow.
+ * resumes them once it completes the flow. A sign-in that never completes, such as one whose tab
+ * was closed, stops holding the other tabs after {@link Broadcast.SignInWaitMS}.
  *
- * @returns Whether this tab should start the sign-in.
+ * @returns How long to wait before claiming again, or zero if this tab should start the sign-in.
  */
-export async function multiTabClaimSignIn(): Promise<boolean> {
+export async function multiTabClaimSignIn(): Promise<number> {
     if (!multiTabCoordinationEnabled()) {
-        return true;
+        return 0;
     }
 
     return navigator.locks.request(SignInLockName, async () => {
         // Discovery also gives a pending announcement from the previous holder time to arrive.
         await Broadcast.shared.discoverTabs();
 
-        if (Broadcast.shared.awaitingSignIn) {
-            logger.debug("Another tab is signing in, waiting for it");
+        const remaining = Broadcast.shared.signInWaitRemaining();
 
-            return false;
+        if (remaining > 0) {
+            logger.debug("Another tab is signing in, waiting for it", remaining);
+
+            return remaining;
         }
 
         Broadcast.shared.announceSignIn();
 
-        return true;
+        return 0;
     });
 }
