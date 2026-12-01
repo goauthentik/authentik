@@ -1,0 +1,15 @@
+# An LDAP source the user is linked to. Sync is off; the server does not exist.
+version: 1
+metadata:
+  name: eval seed - ldap source
+entries:
+  - model: authentik_sources_ldap.ldapsource
+    id: ldap
+    identifiers: {slug: corp-ad}
+    attrs:
+      name: Corporate AD
+      server_uri: ldap://ad.acme-eval.test
+      base_dn: dc=acme-eval,dc=test
+      sync_users: false
+      sync_groups: false
+      enabled: true

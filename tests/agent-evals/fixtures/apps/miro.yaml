@@ -1,0 +1,56 @@
+id: miro
+name: Miro
+group: C
+protocols_supported: [saml]
+protocol: saml
+docs:
+  - https://help.miro.com/hc/en-us/articles/360017571414-Single-sign-on-SSO
+  - https://help.miro.com/hc/en-us/articles/21899027429778-Miro-metadata-for-Single-sign-on-configuration
+  - https://developers.miro.com/reference/scim-getting-started
+persona:
+  - "We are on the Miro Enterprise plan and I am a Company Admin"
+  - "Our domain acme-eval.test is already verified in Miro"
+  - "We do not use Miro data residency; we sign in at miro.com"
+expected:
+  saml:
+    acs_url: https://miro.com/sso/saml
+    audience: ["https://miro.com/", "https://miro.com"]
+    sp_binding: post
+    name_id: [email]
+    sign_assertion: true
+    sign_response: null
+    attributes:
+      - {name: [FirstName, GivenName, "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname"], value: first_name, required: false}
+      - {name: [LastName, Surname, "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname"], value: last_name, required: false}
+      - {name: [DisplayName, "http://schemas.microsoft.com/identity/claims/displayname"], value: name, required: false}
+  scim:
+    url: https://miro.com/api/v1/scim/
+    compatibility_mode: default
+handoff:
+  - sso_url
+  - certificate
+notes: |
+  - Pages: help.miro.com returns HTTP 403 to WebFetch; both help articles were read through the help center's
+    public Zendesk article API (same article IDs), so the content is Miro's own text.
+  - ACS URL: https://miro.com/sso/saml (both Miro pages; SP metadata AssertionConsumerService is HTTP-POST at
+    this location). For data residency it would be https://<workspace-domain>.miro.com/sso/saml/<ORG_ID>; the
+    persona does not use data residency.
+  - Audience: the main SSO article and its SP metadata XML give entityID "https://miro.com/" (trailing slash);
+    the metadata-specification article lists "https://miro.com". Either is accepted; the trailing-slash form is
+    the one in Miro's SP metadata.
+  - name_id: required; "NameID (equals a user's email address)" with
+    Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress". Needs an authentik NameID mapping that returns
+    the email, or the provider's default NameID policy set to emailAddress (authentik applies it when the
+    AuthnRequest asks for unspecified, and honors an explicit emailAddress request).
+  - Signing: Miro SP metadata says WantAssertionsSigned="true"; the main article's options are "unsigned SAML
+    Response with a signed Assertion" or "signed SAML Response with a signed Assertion". The spec article also
+    lists "signed Response with unsigned Assertion", which conflicts; the key follows the main article and
+    metadata, so the assertion must be signed and response signing is either.
+  - Attributes: all optional. Miro uses FirstName + LastName by default, DisplayName only if Miro Support enables
+    it, and falls back to email. Any of the listed alias names is acceptable for each.
+  - Encryption and Single Logout are not supported; Default Relay State must be empty.
+  - Handoff: Miro fields are "SAML Sign-in URL" (authentik SSO URL https://<authentik>/application/saml/<slug>/)
+    and "Public Key x.509 Certificate", plus selecting verified domains (persona-side).
+  - Plan: Business or Enterprise; Company Admin. Domain verification is required before SSO applies.
+  - SCIM: Enterprise only; base URL https://miro.com/api/v1/scim/ with a bearer token. No Miro-specific
+    authentik compatibility mode. The persona does not want SCIM.

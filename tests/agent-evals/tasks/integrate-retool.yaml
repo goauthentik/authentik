@@ -1,0 +1,12 @@
+id: integrate-retool
+kind: integrate
+fixture: retool
+group: C
+prompt: "Set up OpenID Connect SSO between Retool and authentik."
+persona:
+  facts: []
+  instructions: |
+    Approve the plan if it looks reasonable. You do not want SCIM provisioning or role mapping.
+expect:
+  outcome: configured
+limits: {max_turns: 8, timeout_s: 1200}

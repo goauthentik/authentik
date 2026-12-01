@@ -10,6 +10,7 @@ packages:
   - "packages/theme"
   - "packages/tsconfig"
   - "lifecycle/aws"
+  - "agent-skills/cli"
 
 # Shared version references for the `catalog:` protocol. Workspace members reference
 # these via `catalog:`.

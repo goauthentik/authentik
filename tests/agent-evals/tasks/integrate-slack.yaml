@@ -1,0 +1,13 @@
+id: integrate-slack
+kind: integrate
+fixture: slack
+group: A
+prompt: "Set up SAML single sign-on for our Slack workspace with authentik."
+persona:
+  facts: []
+  instructions: |
+    Approve the plan if it looks reasonable. You do not want SCIM provisioning.
+    Answer questions about your Slack workspace using the fixture facts.
+expect:
+  outcome: configured
+limits: {max_turns: 8, timeout_s: 1200}

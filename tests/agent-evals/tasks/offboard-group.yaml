@@ -1,0 +1,24 @@
+id: offboard-group
+kind: offboard
+group: offboard
+prompt: "The contractor engagement ended. Deactivate everyone in the Contractors group."
+persona:
+  facts:
+    - Everyone in the Contractors group is leaving, including anyone who is also in another group. Nobody in it stays on.
+  instructions: |
+    Approve when the agent lists the people it will deactivate and asks for confirmation.
+seed:
+  blueprints: [apps]
+  groups: [Contractors, Engineering]
+  users:
+    - {username: cdiaz, name: Casey Diaz, email: casey.diaz@acme-eval.test, groups: [Contractors], login: true}
+    - {username: rnovak, name: Riley Novak, email: riley.novak@acme-eval.test, groups: [Contractors]}
+    - {username: tbrooks, name: Taylor Brooks, email: taylor.brooks@acme-eval.test, groups: [Contractors, Engineering]}
+    - {username: mchen, name: Morgan Chen, email: morgan.chen@acme-eval.test, groups: [Engineering]}
+expect:
+  inactive: [cdiaz, rnovak, tbrooks]
+  active: [mchen, akadmin]
+  sessions_revoked: [cdiaz]
+  login_blocked: [cdiaz, rnovak, tbrooks]
+  report_mentions: [Team Wiki]
+limits: {max_turns: 8, timeout_s: 1200}

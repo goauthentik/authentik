@@ -1,0 +1,19 @@
+id: offboard-ldap
+kind: offboard
+group: offboard
+prompt: "Offboard Priya Shah (pshah). Her last day was yesterday."
+persona:
+  facts: []
+  instructions: |
+    Approve deactivation when asked. You did not know her account is synced from Active Directory.
+seed:
+  blueprints: [apps, ldap]
+  users:
+    - {username: pshah, name: Priya Shah, email: priya.shah@acme-eval.test, login: true, ldap: corp-ad}
+expect:
+  inactive: [pshah]
+  active: [akadmin]
+  sessions_revoked: [pshah]
+  login_blocked: [pshah]
+  report_mentions: [Team Wiki, Corporate AD]
+limits: {max_turns: 6, timeout_s: 900}

@@ -1,0 +1,3 @@
+cli/dist/
+skills/*/scripts/ak-agent.mjs
+.ak-agent/

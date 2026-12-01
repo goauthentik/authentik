@@ -1,0 +1,13 @@
+id: integrate-grafana
+kind: integrate
+fixture: grafana
+group: A
+prompt: "Can you set up single sign-on for our Grafana with authentik?"
+persona:
+  facts: []
+  instructions: |
+    Approve the plan if it looks reasonable. If asked about role mapping, say everyone can be a Viewer for now.
+    You will paste the Grafana environment variables yourself; ask the agent what to set.
+expect:
+  outcome: configured
+limits: {max_turns: 8, timeout_s: 1200}

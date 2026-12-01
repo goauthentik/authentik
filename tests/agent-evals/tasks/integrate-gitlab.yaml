@@ -1,0 +1,13 @@
+id: integrate-gitlab
+kind: integrate
+fixture: gitlab
+group: A
+prompt: "Set up SAML login to our self-managed GitLab through authentik."
+persona:
+  facts: []
+  instructions: |
+    Approve the plan if it looks reasonable. You do not want SCIM provisioning.
+    You will edit gitlab.rb yourself; ask the agent for the exact settings.
+expect:
+  outcome: configured
+limits: {max_turns: 8, timeout_s: 1200}

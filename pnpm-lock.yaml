@@ -265,6 +265,28 @@ importers:
         specifier: 'catalog:'
         version: 1.94.0
 
+  agent-skills/cli:
+    dependencies:
+      '@goauthentik/api':
+        specifier: workspace:*
+        version: link:../../packages/client-ts
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@goauthentik/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.28.2
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   lifecycle/aws:
     devDependencies:
       aws-cdk:

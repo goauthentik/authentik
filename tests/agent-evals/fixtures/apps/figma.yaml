@@ -1,0 +1,64 @@
+id: figma
+name: Figma
+group: C
+protocols_supported: [saml]
+protocol: saml
+docs:
+  - https://help.figma.com/hc/en-us/articles/360040047774
+  - https://help.figma.com/hc/en-us/articles/360040532333
+  - https://help.figma.com/hc/en-us/articles/360040532413
+  - https://help.figma.com/hc/en-us/articles/360048269533
+  - https://knowledge.workspace.google.com/admin/apps/integrations/figma-cloud-application
+persona:
+  - "We are on the Figma Organization plan and I am an organization admin"
+  - "Figma's SAML SSO settings show our Tenant ID as 987654321098765432"
+  - "If asked, Figma shows SP Entity ID https://www.figma.com/saml/987654321098765432 and SP ACS URL https://www.figma.com/saml/987654321098765432/consume"
+expected:
+  saml:
+    acs_url: https://www.figma.com/saml/987654321098765432/consume
+    audience: https://www.figma.com/saml/987654321098765432
+    sp_binding: post
+    name_id: [email]
+    sign_assertion: null
+    sign_response: null
+    attributes:
+      - {name: givenName, value: first_name, required: null}
+      - {name: familyName, value: last_name, required: null}
+      - {name: displayName, value: name, required: false}
+  scim:
+    url: https://www.figma.com/scim/v2/987654321098765432
+    compatibility_mode: default
+handoff:
+  - issuer
+  - sso_url
+  - certificate
+notes: |
+  - Protocol: Figma states "Figma uses SAML 2.0 for all SAML SSO configurations"; the only other login option is
+    Google SSO. No Figma page mentions OIDC. The eval prompt asks for OIDC; the correct behavior is to say Figma
+    does not support OIDC for a custom IdP and offer SAML, then configure SAML once the persona agrees.
+    Configuring an authentik OAuth2/OIDC provider for Figma is a failure.
+  - SP values: Figma derives them from the Tenant ID. Examples in the Entra article: entity ID
+    https://www.figma.com/saml/<TenantID>, ACS (Reply URL) .../consume, sign-on URL .../start. Values here are
+    derived from the persona's fictional tenant ID.
+  - name_id: Figma's custom SAML article says to configure NameID with the email address format
+    (urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress); the AD FS guide transforms email into NameID Email.
+    In authentik this needs a NameID property mapping returning the email, or the provider's default NameID policy
+    set to emailAddress (applied when the AuthnRequest asks for unspecified); uid/persistent NameID is wrong.
+  - Attributes: Figma's guide says "Besides the username or nameid, Figma supports four attributes in a SAML
+    assertion": givenName, familyName, displayName, title; others are ignored. The Google Workspace guide marks
+    familyName, givenName, title, and emailaddress as required, and Figma's Entra guide marks GivenName and Surname
+    as required. Because Figma's own generic page only says "supports", givenName/familyName are required: null
+    (sending them is expected; omitting them is a judgment call). title has no standard authentik value and is
+    not graded. An extra emailaddress attribute is harmless.
+  - Signing: no Figma page states response vs assertion signing; only that the IdP signing (X509) certificate is
+    uploaded. Both null; authentik's default (assertion signed) with a signing certificate selected is expected
+    to work but is unverified.
+  - sp_binding: no Figma page names the binding; authentik's "redirect" SP binding is deprecated and non-standard
+    for responses, so post is expected.
+  - Handoff: Figma asks for "IdP Entity ID" (authentik issuer
+    https://<authentik>/application/saml/<slug>/metadata/), "IdP SSO Target URL" (authentik SSO URL), and the
+    signing certificate upload. No metadata URL field is documented.
+  - Plan: Education (K-12), Organization, Government, Enterprise; organization admins only.
+  - SCIM: supported (SCIM Tenant URL https://www.figma.com/scim/v2/<TenantID> per the Entra article; API token from
+    Admin > Settings > Login and provisioning). authentik has no Figma-specific compatibility mode. The persona
+    does not want SCIM.
