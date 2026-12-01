@@ -123,7 +123,7 @@ class Migration(migrations.Migration):
                     "password_login_update_internal_password",
                     models.BooleanField(
                         default=False,
-                        help_text="If enabled, the authentik-stored password will be updated upon login with the Kerberos password backend",
+                        help_text="If enabled, the authentik-stored password will be updated upon sign-in with the Kerberos password backend",
                     ),
                 ),
             ],

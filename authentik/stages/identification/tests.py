@@ -242,7 +242,7 @@ class TestIdentificationStage(APIFlowTestCase):
             self.flow,
             component="ak-stage-identification",
             password_fields=True,
-            primary_action="Log in",
+            primary_action="Sign in",
             response_errors={
                 "non_field_errors": [{"code": "invalid", "string": "Failed to authenticate."}]
             },
@@ -316,7 +316,7 @@ class TestIdentificationStage(APIFlowTestCase):
             self.flow,
             component="ak-stage-identification",
             password_fields=True,
-            primary_action="Log in",
+            primary_action="Sign in",
             response_errors={
                 "non_field_errors": [{"code": "invalid", "string": "Failed to authenticate."}]
             },
@@ -443,7 +443,7 @@ class TestIdentificationStage(APIFlowTestCase):
             self.flow,
             component="ak-stage-identification",
             password_fields=False,
-            primary_action="Log in",
+            primary_action="Sign in",
             response_errors={
                 "non_field_errors": [{"code": "invalid", "string": "Failed to authenticate."}]
             },
@@ -499,7 +499,7 @@ class TestIdentificationStage(APIFlowTestCase):
             self.flow,
             component="ak-stage-identification",
             password_fields=False,
-            primary_action="Log in",
+            primary_action="Sign in",
             response_errors={
                 "non_field_errors": [
                     {
@@ -571,7 +571,7 @@ class TestIdentificationStage(APIFlowTestCase):
             self.flow,
             component="ak-stage-identification",
             password_fields=False,
-            primary_action="Log in",
+            primary_action="Sign in",
             response_errors={
                 "non_field_errors": [{"code": "invalid", "string": "Failed to authenticate."}]
             },
@@ -629,7 +629,7 @@ class TestIdentificationStage(APIFlowTestCase):
                 kwargs={"flow_slug": flow.slug},
             ),
             show_source_labels=False,
-            primary_action="Log in",
+            primary_action="Sign in",
             sources=[
                 {
                     "icon_url": "/static/authentik/sources/default/light.svg",
@@ -672,7 +672,7 @@ class TestIdentificationStage(APIFlowTestCase):
                 kwargs={"flow_slug": flow.slug},
             ),
             show_source_labels=False,
-            primary_action="Log in",
+            primary_action="Sign in",
             sources=[
                 {
                     "challenge": {

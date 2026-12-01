@@ -54,8 +54,8 @@ export interface PatchedSAMLSourceRequest {
     slug?: string;
     enabled?: boolean;
     /**
-     * When enabled, this source will be displayed as a prominent button on the login page, instead
-     * of a small icon.
+     * When enabled, this source will be displayed as a prominent button on the sign-in page,
+     * instead of a small icon.
      */
     promoted?: boolean;
     /**
@@ -123,7 +123,7 @@ export interface PatchedSAMLSourceRequest {
     signatureAlgorithm?: SignatureAlgorithmEnum;
     /**
      * Time offset when temporary users should be deleted. This only applies if your IDP uses the
-     * NameID Format 'transient', and the user doesn't log out manually. (Format:
+     * NameID Format 'transient', and the user doesn't sign out manually. (Format:
      * hours=1;minutes=2;seconds=3).
      */
     temporaryUserDeleteAfter?: string;

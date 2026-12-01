@@ -844,7 +844,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
         )
         self.assertEqual(
             detail,
-            "Cannot log in with EdDSA (Ed25519) security key: the key type is not available in "
+            "Cannot sign in with EdDSA (Ed25519) security key: the key type is not available in "
             "the current OpenSSL configuration",
         )
 
@@ -856,7 +856,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
         )
         self.assertEqual(
             detail,
-            "Cannot log in with ML-DSA-44 security key: the key type is not available in the "
+            "Cannot sign in with ML-DSA-44 security key: the key type is not available in the "
             "current OpenSSL configuration",
         )
 

@@ -15,7 +15,7 @@ class Migration(migrations.Migration):
             name="promoted",
             field=models.BooleanField(
                 default=False,
-                help_text="When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.",
+                help_text="When enabled, this source will be displayed as a prominent button on the sign-in page, instead of a small icon.",
             ),
         ),
     ]

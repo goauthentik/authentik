@@ -117,7 +117,7 @@ class TestProviderProxyForward(SeleniumTestCase):
         session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
-        self.assertIn("You've logged out of", title)
+        self.assertIn("You've signed out of", title)
 
     @skip("Flaky test")
     @retry()
@@ -157,7 +157,7 @@ class TestProviderProxyForward(SeleniumTestCase):
         session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
-        self.assertIn("You've logged out of", title)
+        self.assertIn("You've signed out of", title)
 
     @retry()
     def test_envoy(self):
@@ -198,7 +198,7 @@ class TestProviderProxyForward(SeleniumTestCase):
         session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
-        self.assertIn("You've logged out of", title)
+        self.assertIn("You've signed out of", title)
 
     @retry()
     def test_caddy(self):
@@ -239,4 +239,4 @@ class TestProviderProxyForward(SeleniumTestCase):
         session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
-        self.assertIn("You've logged out of", title)
+        self.assertIn("You've signed out of", title)

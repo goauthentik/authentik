@@ -121,7 +121,7 @@ class TestProviderProxy(SeleniumTestCase):
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
 
         self.assertIn(
-            "You've logged out of",
+            "You've signed out of",
             title,
             f"Logout title mismatch at {self.driver.current_url}: {title}",
         )
@@ -207,7 +207,7 @@ class TestProviderProxy(SeleniumTestCase):
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
 
         self.assertIn(
-            "You've logged out of",
+            "You've signed out of",
             title,
             f"Logout title mismatch at {self.driver.current_url}: {title}",
         )

@@ -60,7 +60,7 @@ class TestFlowInspector(APITestCase):
                 "flow_designation": "authentication",
                 "passkey_challenge": None,
                 "password_fields": False,
-                "primary_action": "Log in",
+                "primary_action": "Sign in",
                 "sources": [],
                 "show_source_labels": False,
                 "pending_user_identifier": None,

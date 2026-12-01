@@ -13,7 +13,7 @@ class Migration(migrations.Migration):
             model_name="userloginstage",
             name="terminate_other_sessions",
             field=models.BooleanField(
-                default=False, help_text="Terminate all other sessions of the user logging in."
+                default=False, help_text="Terminate all other sessions of the user signing in."
             ),
         ),
     ]
