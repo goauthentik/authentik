@@ -81,7 +81,9 @@ class DbConnectionMiddleware(Middleware):
 
 
 class TaskStateBeforeMiddleware(Middleware):
-    def before_process_message(self, broker: PostgresBroker, message: Message[Any]) -> None:  # type: ignore[override]
+    def before_process_message(  # ty: ignore[incompatible-method-override]
+        self, broker: PostgresBroker, message: Message[Any]
+    ) -> None:
         broker.query_set.filter(
             message_id=message.message_id,
             queue_name=message.queue_name,
@@ -92,7 +94,9 @@ class TaskStateBeforeMiddleware(Middleware):
 
 
 class TaskStateAfterMiddleware(Middleware):
-    def before_process_message(self, broker: PostgresBroker, message: MessageProxy) -> None:  # type: ignore[override]
+    def before_process_message(  # ty: ignore[incompatible-method-override]
+        self, broker: PostgresBroker, message: MessageProxy
+    ) -> None:
         broker.query_set.filter(
             message_id=message.message_id,
             queue_name=message.queue_name,
@@ -101,7 +105,9 @@ class TaskStateAfterMiddleware(Middleware):
             state=TaskState.RUNNING,
         )
 
-    def after_skip_message(self, broker: PostgresBroker, message: MessageProxy) -> None:  # type: ignore[override]
+    def after_skip_message(  # ty: ignore[incompatible-method-override]
+        self, broker: PostgresBroker, message: MessageProxy
+    ) -> None:
         broker.query_set.filter(
             message_id=message.message_id,
             queue_name=message.queue_name,
@@ -110,9 +116,9 @@ class TaskStateAfterMiddleware(Middleware):
             state=TaskState.POSTPROCESS,
         )
 
-    def after_process_message(
+    def after_process_message(  # ty: ignore[incompatible-method-override]
         self,
-        broker: PostgresBroker,  # type: ignore[override]
+        broker: PostgresBroker,
         message: MessageProxy,
         *,
         result: Any | None = None,
@@ -123,7 +129,8 @@ class TaskStateAfterMiddleware(Middleware):
 
 class FullyQualifiedActorName(Middleware):
     def before_declare_actor(self, broker: Broker, actor: Actor[Any, Any]) -> None:
-        actor.actor_name = f"{actor.fn.__module__}.{actor.fn.__name__}"
+        name = actor.fn.__name__  # ty: ignore[missing-attribute]
+        actor.actor_name = f"{actor.fn.__module__}.{name}"
 
 
 class CurrentTaskNotFound(Exception):
@@ -210,7 +217,7 @@ class _MetricsHandler(BaseHTTPRequestHandler):
         )
 
         registry = CollectorRegistry()
-        multiprocess.MultiProcessCollector(registry)  # type: ignore[no-untyped-call]
+        multiprocess.MultiProcessCollector(registry)
         output = generate_latest(registry)
         self.send_response(200)
         self.send_header("Content-Type", CONTENT_TYPE_LATEST)
@@ -324,7 +331,7 @@ class MetricsMiddleware(Middleware):
         from prometheus_client import multiprocess
 
         # TODO: worker_id
-        multiprocess.mark_process_dead(os.getpid())  # type: ignore[no-untyped-call]
+        multiprocess.mark_process_dead(os.getpid())
 
     def _make_labels(self, message: MessageProxy | Message[Any]) -> list[str]:
         return [message.queue_name, message.actor_name]

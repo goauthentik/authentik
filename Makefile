@@ -97,7 +97,7 @@ lint-locales:  ## Reports translation files and generated locale lists that drif
 lint-check-types:  ## Type-check the repository's Node.js scripts.
 	pnpm run build:types
 
-lint: ci-lint-bandit ci-lint-mypy ci-lint-cargo-deny ci-lint-cargo-machete  ## Check Python (bandit, mypy), Go (golangci) and Rust dependencies (cargo deny, machete)
+lint: ci-lint-bandit ci-lint-ty ci-lint-cargo-deny ci-lint-cargo-machete  ## Check Python (bandit, ty), Go (golangci) and Rust dependencies (cargo deny, machete)
 	golangci-lint run -v --config .github/golangci.yml
 
 core-install:
@@ -351,8 +351,8 @@ ci--meta-debug:
 	$(CARGO) --version || echo "No rust installed"
 	node --version || echo "No node installed"
 
-ci-lint-mypy: ci--meta-debug
-	$(UV) run mypy --strict $(PY_SOURCES)
+ci-lint-ty: ci--meta-debug
+	$(UV) run ty check $(PY_SOURCES)
 
 ci-lint-black: ci--meta-debug
 	$(UV) run black --check $(PY_SOURCES)
