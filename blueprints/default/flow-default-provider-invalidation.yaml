@@ -4,8 +4,8 @@ metadata:
 entries:
 - attrs:
     designation: invalidation
-    name: Logged out of application
-    title: You've logged out of %(app)s.
+    name: Signed out of application
+    title: You've signed out of %(app)s.
     authentication: none
   identifiers:
     slug: default-provider-invalidation-flow
