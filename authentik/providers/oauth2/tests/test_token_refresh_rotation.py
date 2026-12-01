@@ -178,8 +178,8 @@ class TestRefreshTokenRotation(OAuthTestCase):
         self.assertTrue(provider.refresh_token_revoke_family_on_reuse)
         self.assertEqual(provider.refresh_token_reuse_grace_period, "seconds=30")
 
-    def test_token_hashed_and_plaintext_kept(self):
-        """Refresh tokens are stored hashed, and still in plaintext for older versions"""
+    def test_token_hashed_at_rest(self):
+        """Only the hash of a refresh token is stored"""
         provider, header = self._create_refresh_token_provider(
             grant_types=[GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN]
         )
@@ -192,35 +192,24 @@ class TestRefreshTokenRotation(OAuthTestCase):
         token.refresh_from_db()
         self.assertTrue(token.revoked)
         self.assertIsNotNone(token.rotated_at)
-        # An older version (during a rolling upgrade, or after a rollback) looks tokens up by
-        # the plaintext column, so it must still be written: otherwise the older version can't
-        # refresh tokens issued by this one, and its lookups of a missing token
-        # (`token=None`, which is `token IS NULL`) would match every token issued by this one
+        self.assertIsNone(stored.token)
         with connection.cursor() as cursor:
-            for raw, pk in ((issued, token.pk), (new_token, stored.pk)):
-                cursor.execute(
-                    "SELECT id FROM authentik_providers_oauth2_refreshtoken WHERE token = %s",
-                    [raw],
-                )
-                self.assertEqual(cursor.fetchall(), [(pk,)])
             cursor.execute(
-                "SELECT count(*) FROM authentik_providers_oauth2_refreshtoken WHERE token IS NULL"
+                "SELECT count(*) FROM authentik_providers_oauth2_refreshtoken "
+                "WHERE token IS NOT NULL"
             )
             self.assertEqual(cursor.fetchone(), (0,))
 
-    def test_legacy_plaintext_token(self):
-        """A token issued by an older version (plaintext only, no hash or family) still works,
-        is hashed when saved and starts a family"""
+    def test_token_without_family(self):
+        """A token issued before refresh token families existed (and hashed by a migration)
+        still works and starts a family"""
         provider, header = self._create_refresh_token_provider()
         token = self._create_refresh_token(provider)
-        raw = generate_id()
-        RefreshToken.objects.filter(pk=token.pk).update(
-            legacy_token=raw, token_hash=None, family=None
-        )
+        raw = token.token
+        RefreshToken.objects.filter(pk=token.pk).update(family=None)
         new_token = self._rotate(header, raw)
         token.refresh_from_db()
         self.assertTrue(token.revoked)
-        self.assertEqual(token.token_hash, hash_refresh_token(raw))
         self.assertIsNotNone(token.family)
         new = RefreshToken.objects.get(RefreshToken.token_query(new_token))
         self.assertEqual(new.family, token.family)
@@ -380,31 +369,23 @@ class TestRefreshTokenRotation(OAuthTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(RefreshToken.objects.all()), [other])
 
-    def test_legacy_token_refreshed_without_rotation(self):
-        """A token issued by an older version (existing tokens aren't backfilled by the
-        migration) is hashed and starts a family when it is first refreshed, even when it isn't
-        rotated, and the access token issued from it joins that family"""
+    def test_token_without_family_refreshed_without_rotation(self):
+        """A token issued before refresh token families existed starts a family when it is
+        first refreshed, even when it isn't rotated, and the access token issued from it joins
+        that family"""
         provider, header = self._create_refresh_token_provider(
             refresh_token_threshold="seconds=1"  # nosec
         )
         token = self._create_refresh_token(provider)
-        raw = generate_id()
-        RefreshToken.objects.filter(pk=token.pk).update(
-            legacy_token=raw, token_hash=None, family=None
-        )
+        raw = token.token
+        RefreshToken.objects.filter(pk=token.pk).update(family=None)
         response = self._refresh(header, raw)
         self.assertEqual(response.status_code, 200, response.content)
         self.assertNotIn("refresh_token", loads(response.content.decode()))
         token.refresh_from_db()
         self.assertFalse(token.revoked)
-        self.assertEqual(token.token_hash, hash_refresh_token(raw))
         self.assertIsNotNone(token.family)
-        # The plaintext is kept until a future release
-        self.assertEqual(token.legacy_token, raw)
         self.assertEqual(AccessToken.objects.get().family, token.family)
-        # Found by its hash from now on
-        self._refresh(header, raw)
-        self.assertEqual(RefreshToken.objects.get(token_hash=hash_refresh_token(raw)).pk, token.pk)
 
     def test_refresh_without_rotation_after_family_revoked(self):
         """A refresh which doesn't rotate the token doesn't issue an access token when the
@@ -484,15 +465,13 @@ class TestRefreshTokenRotation(OAuthTestCase):
         self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
         self.assertFalse(AccessToken.objects.exists())
 
-    def test_legacy_token_deleted_during_refresh(self):
-        """A token issued by an older version, deleted while its family is being started, is
-        rejected, rather than failing the request"""
+    def test_token_without_family_deleted_during_refresh(self):
+        """A token issued before refresh token families existed, deleted while its family is
+        being started, is rejected, rather than failing the request"""
         provider, header = self._create_refresh_token_provider()
         token = self._create_refresh_token(provider)
-        raw = generate_id()
-        RefreshToken.objects.filter(pk=token.pk).update(
-            legacy_token=raw, token_hash=None, family=None
-        )
+        raw = token.token
+        RefreshToken.objects.filter(pk=token.pk).update(family=None)
         start_family = RefreshToken.start_family
 
         def delete_then_start_family(refresh_token: RefreshToken, *args, **kwargs):
@@ -523,3 +502,16 @@ class TestRefreshTokenRotation(OAuthTestCase):
         self.assertFalse(self._suspicious_events().exists())
         self.assertFalse(RefreshToken.objects.including_expired().filter(revoked=True).exists())
         self.assertFalse(AccessToken.objects.exists())
+
+    def test_rotation_clears_plaintext(self):
+        """Rotating a token issued by the previous version, which still writes the plaintext,
+        clears it"""
+        provider, header = self._create_refresh_token_provider()
+        token = self._create_refresh_token(provider)
+        raw = token.token
+        RefreshToken.objects.filter(pk=token.pk).update(legacy_token=raw)
+        self._rotate(header, raw)
+        token.refresh_from_db()
+        self.assertTrue(token.revoked)
+        self.assertIsNone(token.legacy_token)
+        self.assertFalse(RefreshToken.objects.filter(legacy_token__isnull=False).exists())
