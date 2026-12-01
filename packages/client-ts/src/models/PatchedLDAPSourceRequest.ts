@@ -45,8 +45,8 @@ export interface PatchedLDAPSourceRequest {
     slug?: string;
     enabled?: boolean;
     /**
-     * When enabled, this source will be displayed as a prominent button on the login page, instead
-     * of a small icon.
+     * When enabled, this source will be displayed as a prominent button on the sign-in page,
+     * instead of a small icon.
      */
     promoted?: boolean;
     /**
@@ -113,7 +113,7 @@ export interface PatchedLDAPSourceRequest {
      */
     objectUniquenessField?: string;
     /**
-     * Update internal authentik password when login succeeds with LDAP
+     * Update internal authentik password when sign-in succeeds with LDAP
      */
     passwordLoginUpdateInternalPassword?: boolean;
     syncUsers?: boolean;

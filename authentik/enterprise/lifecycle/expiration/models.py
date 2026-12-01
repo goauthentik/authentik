@@ -58,7 +58,7 @@ def default_user_types() -> list[str]:
 
 
 class ActivityBasis(models.TextChoices):
-    LAST_LOGIN = "last_login", _("Last login")
+    LAST_LOGIN = "last_login", _("Last sign-in")
     SUCCESSFUL_EVENTS = "successful_events", _("Last activity")
 
 
@@ -73,7 +73,7 @@ class UserExpirationRule(SerializerModel, PolicyBindingModel):
     activity_basis = models.TextField(
         choices=ActivityBasis.choices,
         default=ActivityBasis.SUCCESSFUL_EVENTS,
-        help_text=_("Measure inactivity from the last login or successful user activity."),
+        help_text=_("Measure inactivity from the last sign-in or successful user activity."),
     )
     group = models.ForeignKey(
         "authentik_core.Group",

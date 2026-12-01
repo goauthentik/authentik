@@ -7069,7 +7069,7 @@
                         "successful_events"
                     ],
                     "title": "Activity basis",
-                    "description": "Measure inactivity from the last login or successful user activity."
+                    "description": "Measure inactivity from the last sign-in or successful user activity."
                 },
                 "group": {
                     "type": "string",
@@ -12298,7 +12298,7 @@
                 "promoted": {
                     "type": "boolean",
                     "title": "Promoted",
-                    "description": "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon."
+                    "description": "When enabled, this source will be displayed as a prominent button on the sign-in page, instead of a small icon."
                 },
                 "authentication_flow": {
                     "type": "string",
@@ -12435,7 +12435,7 @@
                 "password_login_update_internal_password": {
                     "type": "boolean",
                     "title": "Password login update internal password",
-                    "description": "If enabled, the authentik-stored password will be updated upon login with the Kerberos password backend"
+                    "description": "If enabled, the authentik-stored password will be updated upon sign-in with the Kerberos password backend"
                 },
                 "sync_outgoing_trigger_mode": {
                     "type": "string",
@@ -12633,7 +12633,7 @@
                 "promoted": {
                     "type": "boolean",
                     "title": "Promoted",
-                    "description": "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon."
+                    "description": "When enabled, this source will be displayed as a prominent button on the sign-in page, instead of a small icon."
                 },
                 "authentication_flow": {
                     "type": "string",
@@ -12782,7 +12782,7 @@
                 "password_login_update_internal_password": {
                     "type": "boolean",
                     "title": "Password login update internal password",
-                    "description": "Update internal authentik password when login succeeds with LDAP"
+                    "description": "Update internal authentik password when sign-in succeeds with LDAP"
                 },
                 "sync_users": {
                     "type": "boolean",
@@ -13013,7 +13013,7 @@
                 "promoted": {
                     "type": "boolean",
                     "title": "Promoted",
-                    "description": "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon."
+                    "description": "When enabled, this source will be displayed as a prominent button on the sign-in page, instead of a small icon."
                 },
                 "authentication_flow": {
                     "type": "string",
@@ -13378,7 +13378,7 @@
                 "promoted": {
                     "type": "boolean",
                     "title": "Promoted",
-                    "description": "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon."
+                    "description": "When enabled, this source will be displayed as a prominent button on the sign-in page, instead of a small icon."
                 },
                 "authentication_flow": {
                     "type": "string",
@@ -13665,7 +13665,7 @@
                 "promoted": {
                     "type": "boolean",
                     "title": "Promoted",
-                    "description": "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon."
+                    "description": "When enabled, this source will be displayed as a prominent button on the sign-in page, instead of a small icon."
                 },
                 "authentication_flow": {
                     "type": "string",
@@ -13832,7 +13832,7 @@
                     "type": "string",
                     "minLength": 1,
                     "title": "Delete temporary users after",
-                    "description": "Time offset when temporary users should be deleted. This only applies if your IDP uses the NameID Format 'transient', and the user doesn't log out manually. (Format: hours=1;minutes=2;seconds=3)."
+                    "description": "Time offset when temporary users should be deleted. This only applies if your IDP uses the NameID Format 'transient', and the user doesn't sign out manually. (Format: hours=1;minutes=2;seconds=3)."
                 },
                 "encryption_kp": {
                     "type": "string",
@@ -14154,7 +14154,7 @@
                 "promoted": {
                     "type": "boolean",
                     "title": "Promoted",
-                    "description": "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon."
+                    "description": "When enabled, this source will be displayed as a prominent button on the sign-in page, instead of a small icon."
                 },
                 "authentication_flow": {
                     "type": "string",
@@ -16147,7 +16147,7 @@
                 "terminate_other_sessions": {
                     "type": "boolean",
                     "title": "Terminate other sessions",
-                    "description": "Terminate all other sessions of the user logging in."
+                    "description": "Terminate all other sessions of the user signing in."
                 },
                 "remember_me_offset": {
                     "type": "string",
@@ -16181,7 +16181,7 @@
                     "type": "string",
                     "minLength": 1,
                     "title": "Remember device",
-                    "description": "When set to a non-zero value, authentik will save a cookie with a longer expiry,to remember the device the user is logging in from. (Format: hours=-1;minutes=-2;seconds=-3)"
+                    "description": "When set to a non-zero value, authentik will save a cookie with a longer expiry,to remember the device the user is signing in from. (Format: hours=-1;minutes=-2;seconds=-3)"
                 }
             },
             "required": []
@@ -16269,7 +16269,7 @@
                 "create_users_as_inactive": {
                     "type": "boolean",
                     "title": "Create users as inactive",
-                    "description": "When set, newly created users are inactive and cannot login."
+                    "description": "When set, newly created users are inactive and cannot sign in."
                 },
                 "create_users_group": {
                     "type": "string",

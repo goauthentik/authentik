@@ -37,7 +37,7 @@ export interface UserExpirationRule {
     name: string;
     enabled?: boolean;
     /**
-     * Measure inactivity from the last login or successful user activity.
+     * Measure inactivity from the last sign-in or successful user activity.
      */
     activityBasis?: ActivityBasisEnum;
     /**

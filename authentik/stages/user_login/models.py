@@ -52,7 +52,7 @@ class UserLoginStage(Stage):
         help_text=_("Bind sessions created by this stage to the configured GeoIP location"),
     )
     terminate_other_sessions = models.BooleanField(
-        default=False, help_text=_("Terminate all other sessions of the user logging in.")
+        default=False, help_text=_("Terminate all other sessions of the user signing in.")
     )
     remember_me_offset = models.TextField(
         default="seconds=0",
@@ -68,7 +68,7 @@ class UserLoginStage(Stage):
         validators=[timedelta_string_validator],
         help_text=_(
             "When set to a non-zero value, authentik will save a cookie with a longer expiry,"
-            "to remember the device the user is logging in from. "
+            "to remember the device the user is signing in from. "
             "(Format: hours=-1;minutes=-2;seconds=-3)"
         ),
     )

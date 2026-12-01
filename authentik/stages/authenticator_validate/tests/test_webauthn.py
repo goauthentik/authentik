@@ -851,7 +851,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             COSEAlgorithmIdentifier.EDDSA, "Ed25519PublicKey", fips_enabled=True
         )
         self.assertEqual(
-            detail, "Cannot log in with EdDSA (Ed25519) security key while FIPS mode is enabled"
+            detail, "Cannot sign in with EdDSA (Ed25519) security key while FIPS mode is enabled"
         )
 
     @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
@@ -863,7 +863,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
         )
         self.assertEqual(
             detail,
-            "Cannot log in with ML-DSA-44 security key: the key type is not available in the "
+            "Cannot sign in with ML-DSA-44 security key: the key type is not available in the "
             "current OpenSSL configuration",
         )
 
