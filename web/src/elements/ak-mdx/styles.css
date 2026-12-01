@@ -10,11 +10,11 @@
  */
 ak-alert {
     display: block;
-    margin-block-start: var(--pf-global--spacer--md);
-}
+    margin-block: var(--pf-global--spacer--md);
 
-ak-alert + p {
-    margin-block-start: var(--pf-global--spacer--md);
+    &::part(container) {
+        --pf-c-alert--BoxShadow: var(--pf-global--BoxShadow--sm);
+    }
 }
 
 a {
