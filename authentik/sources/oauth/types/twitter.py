@@ -25,7 +25,7 @@ class TwitterOAuthCallback(OAuthCallback):
 
     client_class = UserprofileHeaderAuthClient
 
-    def get_user_id(self, info: dict[str, str]) -> str:
+    def get_user_id(self, info: dict[str, Any]) -> str:
         return info.get("data", {}).get("id", "")
 
 

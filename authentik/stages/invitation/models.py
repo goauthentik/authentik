@@ -72,7 +72,7 @@ class Invitation(SerializerModel, ExpiringModel):
     )
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return InvitationSerializer
 
     def __str__(self):

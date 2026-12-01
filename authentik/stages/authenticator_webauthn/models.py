@@ -1,12 +1,13 @@
 """WebAuthn stage"""
 
+from typing import cast
+
 from cryptography.x509 import Certificate, load_pem_x509_certificate
 from django.contrib.auth import get_user_model
 from django.contrib.postgres.fields.array import ArrayField
 from django.db import models
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
-from django.views import View
 from rest_framework.serializers import BaseSerializer, Serializer
 from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
 from webauthn.helpers.structs import PublicKeyCredentialDescriptor
@@ -16,6 +17,8 @@ from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.stages.authenticator.models import Device
 from authentik.stages.authenticator_webauthn.utils import validate_webauthn_origin
+lazy from authentik.core.models import User
+lazy from authentik.flows.stage import StageView
 lazy from authentik.stages.authenticator_webauthn.api.device_types import (
     WebAuthnDeviceTypeSerializer,
 )
@@ -123,12 +126,16 @@ class AuthenticatorWebAuthnStage(ConfigurableStage, FriendlyNamedStage, Stage):
 
     max_attempts = models.PositiveIntegerField(default=0)
 
-    additional_accepted_origins = ArrayField(
-        models.TextField(validators=[validate_webauthn_origin]),
-        default=list,
-        db_default=[],
-        blank=True,
-        help_text=_("Additional trusted origins for WebAuthn registration. Matched exactly."),
+    # django-types' ArrayField overloads lack `db_default`
+    additional_accepted_origins = cast(
+        "ArrayField[list[str]]",
+        ArrayField(  # ty: ignore[no-matching-overload]
+            models.TextField(validators=[validate_webauthn_origin]),
+            default=list,
+            db_default=[],
+            blank=True,
+            help_text=_("Additional trusted origins for WebAuthn registration. Matched exactly."),
+        ),
     )
 
     @property
@@ -136,7 +143,7 @@ class AuthenticatorWebAuthnStage(ConfigurableStage, FriendlyNamedStage, Stage):
         return AuthenticatorWebAuthnStageSerializer
 
     @property
-    def view(self) -> type[View]:
+    def view(self) -> type[StageView]:
         return AuthenticatorWebAuthnStageView
 
     @property
@@ -162,7 +169,11 @@ class AuthenticatorWebAuthnStage(ConfigurableStage, FriendlyNamedStage, Stage):
 class WebAuthnDevice(SerializerModel, Device):
     """WebAuthn Device for a single user"""
 
-    user = models.ForeignKey(get_user_model(), on_delete=models.CASCADE)
+    # get_user_model() is typed as AbstractUser, it returns authentik's User
+    user: models.ForeignKey[User] = models.ForeignKey(  # ty: ignore[invalid-assignment]
+        get_user_model(),
+        on_delete=models.CASCADE,
+    )
 
     name = models.TextField(max_length=200)
     credential_id = models.TextField(unique=True)
@@ -198,7 +209,7 @@ class WebAuthnDevice(SerializerModel, Device):
         self.save()
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return WebAuthnDeviceSerializer
 
     def __str__(self):
@@ -218,7 +229,7 @@ class WebAuthnDeviceType(InternallyManagedMixin, SerializerModel):
     icon = models.TextField(null=True)
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return WebAuthnDeviceTypeSerializer
 
     class Meta:

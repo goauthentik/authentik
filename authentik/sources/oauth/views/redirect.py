@@ -37,7 +37,7 @@ class OAuthRedirect(OAuthClientMixin, RedirectView):
         """Check if we're running in a flow and if we have a pending user, use that
         as login_hint"""
         params = {}
-        plan: FlowPlan = self.request.session.get(SESSION_KEY_PLAN, None)
+        plan: FlowPlan | None = self.request.session.get(SESSION_KEY_PLAN, None)
         if not plan:
             return params
         if user := plan.context.get(PLAN_CONTEXT_PENDING_USER):

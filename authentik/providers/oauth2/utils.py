@@ -4,6 +4,7 @@ import re
 import uuid
 from base64 import b64decode, urlsafe_b64encode
 from binascii import Error
+from collections.abc import Sequence
 from hashlib import sha256
 from hmac import compare_digest
 from typing import Any
@@ -44,7 +45,7 @@ class TokenResponse(JsonResponse):
 def cors_allow(
     request: HttpRequest,
     response: HttpResponse,
-    allowed_origins: list[RedirectURI | str],
+    allowed_origins: Sequence[RedirectURI | str],
 ):
     """Add headers to permit CORS requests from allowed_origins, with or without credentials,
     with any headers.
@@ -99,7 +100,7 @@ def cors_allow(
 
     # From the CORS spec: The string "*" cannot be used for a resource that supports credentials.
     response["Access-Control-Allow-Origin"] = origin
-    patch_vary_headers(response, ["Origin"])
+    patch_vary_headers(response, ("Origin",))
     response["Access-Control-Allow-Credentials"] = "true"
 
     if request.method == "OPTIONS":

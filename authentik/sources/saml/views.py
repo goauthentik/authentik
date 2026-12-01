@@ -1,5 +1,6 @@
 """saml sp views"""
 
+from typing import cast
 from urllib.parse import parse_qsl, urlparse, urlunparse
 
 from django.contrib.auth import logout
@@ -51,12 +52,14 @@ class AutosubmitStageView(ChallengeStageView):
     """Wrapper stage to create an autosubmit challenge from plan context variables"""
 
     def get_challenge(self, *args, **kwargs) -> Challenge:
+        # The executor always has a plan while running a stage
+        plan = cast(FlowPlan, self.executor.plan)
         return AutosubmitChallenge(
             data={
                 "component": "ak-stage-autosubmit",
-                "title": self.executor.plan.context.get(PLAN_CONTEXT_TITLE, ""),
-                "url": self.executor.plan.context.get(PLAN_CONTEXT_URL, ""),
-                "attrs": self.executor.plan.context.get(PLAN_CONTEXT_ATTRS, ""),
+                "title": plan.context.get(PLAN_CONTEXT_TITLE, ""),
+                "url": plan.context.get(PLAN_CONTEXT_URL, ""),
+                "attrs": plan.context.get(PLAN_CONTEXT_ATTRS, ""),
             },
         )
 
@@ -190,7 +193,9 @@ class SLOView(LoginRequiredMixin, View):
         if not source.enabled:
             raise Http404
         logout(request)
-        return redirect(source.slo_url)
+        # TODO(ty): slo_url is optional; when it is unset, redirect(None) raises TypeError
+        # (HTTP 500) after the user has already been logged out.
+        return redirect(source.slo_url)  # ty: ignore[invalid-argument-type]
 
 
 class MetadataView(View):

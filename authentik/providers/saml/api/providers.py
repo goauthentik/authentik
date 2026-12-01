@@ -6,6 +6,7 @@ from hashlib import sha256
 from http import HTTPStatus
 from json import dumps
 from threading import Lock
+from typing import cast
 from xml.etree.ElementTree import ParseError  # nosec
 
 from defusedxml.ElementTree import fromstring
@@ -39,7 +40,7 @@ from authentik.common.saml.constants import (
 from authentik.core.api.providers import ProviderSerializer
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import PassiveSerializer, PropertyMappingPreviewSerializer
-from authentik.core.models import Provider
+from authentik.core.models import Provider, User
 from authentik.crypto.validators import XML_SIGNING_KEY_TYPES, KeyTypeValidator
 from authentik.flows.models import Flow, FlowDesignation
 from authentik.providers.saml.models import SAMLLogoutMethods, SAMLProvider
@@ -50,6 +51,12 @@ from authentik.providers.saml.processors.metadata_parser import ServiceProviderM
 from authentik.rbac.decorators import permission_required
 
 LOGGER = get_logger()
+
+# Raised by the reverse one-to-one `Provider.application` when no application is linked.
+# ty only sees the bare `application: Application` annotation, not Django's descriptor.
+ProviderApplicationDoesNotExist = (
+    Provider.application.RelatedObjectDoesNotExist  # ty: ignore[missing-attribute]
+)
 
 METADATA_CACHE_MAXSIZE = 256
 _METADATA_CACHE: OrderedDict[str, str] = OrderedDict()
@@ -161,7 +168,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except Provider.application.RelatedObjectDoesNotExist:
+        except ProviderApplicationDoesNotExist:
             return request.build_absolute_uri(
                 reverse(
                     "authentik_api:samlprovider-metadata",
@@ -186,7 +193,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except Provider.application.RelatedObjectDoesNotExist:
+        except ProviderApplicationDoesNotExist:
             return DEFAULT_ISSUER
 
     def get_url_unified(self, instance: SAMLProvider) -> str:
@@ -201,7 +208,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except Provider.application.RelatedObjectDoesNotExist:
+        except ProviderApplicationDoesNotExist:
             return "-"
 
     def get_url_unified_init(self, instance: SAMLProvider) -> str:
@@ -216,7 +223,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except Provider.application.RelatedObjectDoesNotExist:
+        except ProviderApplicationDoesNotExist:
             return "-"
 
     def get_url_sso_post(self, instance: SAMLProvider) -> str:
@@ -231,7 +238,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except Provider.application.RelatedObjectDoesNotExist:
+        except ProviderApplicationDoesNotExist:
             return "-"
 
     def get_url_sso_redirect(self, instance: SAMLProvider) -> str:
@@ -246,7 +253,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except Provider.application.RelatedObjectDoesNotExist:
+        except ProviderApplicationDoesNotExist:
             return "-"
 
     def get_url_sso_init(self, instance: SAMLProvider) -> str:
@@ -261,7 +268,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except Provider.application.RelatedObjectDoesNotExist:
+        except ProviderApplicationDoesNotExist:
             return "-"
 
     def get_url_slo_post(self, instance: SAMLProvider) -> str:
@@ -276,7 +283,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except Provider.application.RelatedObjectDoesNotExist:
+        except ProviderApplicationDoesNotExist:
             return "-"
 
     def get_url_slo_redirect(self, instance: SAMLProvider) -> str:
@@ -291,7 +298,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except Provider.application.RelatedObjectDoesNotExist:
+        except ProviderApplicationDoesNotExist:
             return "-"
 
     def validate(self, attrs: dict):
@@ -474,7 +481,7 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
             response["ETag"] = etag
             response["Cache-Control"] = "private, no-cache"
             return response
-        except Provider.application.RelatedObjectDoesNotExist:
+        except ProviderApplicationDoesNotExist:
             raise Http404 from None
 
     @permission_required(
@@ -539,7 +546,8 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
     def preview_user(self, request: Request, pk: int) -> Response:
         """Preview user data for provider"""
         provider: SAMLProvider = self.get_object()
-        for_user = request.user
+        # Authenticated endpoint (permission_required), so this is always an authentik User
+        for_user = cast(User, request.user)
         if "for_user" in request.query_params:
             try:
                 for_user = (

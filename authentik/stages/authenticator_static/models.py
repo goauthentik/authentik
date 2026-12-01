@@ -3,22 +3,27 @@
 from base64 import b32encode
 from os import urandom
 from re import compile as re_compile
+from typing import TYPE_CHECKING  # noqa: TID251
 
 from django.core.validators import MaxValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.core.types import UserSettingSerializer
 from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import SerializerModel
 from authentik.stages.authenticator.models import Device, ThrottlingMixin
+lazy from authentik.flows.stage import StageView
 lazy from authentik.stages.authenticator_static.api import (
     AuthenticatorStaticStageSerializer,
     StaticDeviceSerializer,
 )
 lazy from authentik.stages.authenticator_static.stage import AuthenticatorStaticStageView
+
+# `RelatedManager` only exists in django-types, so a lazy import of it can never resolve.
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
 
 # Tokens are displayed in hyphenated groups and are often typed by hand, so separators
 # are accepted on input. Generated tokens are alphanumeric, so removing these never
@@ -37,7 +42,7 @@ class AuthenticatorStaticStage(ConfigurableStage, FriendlyNamedStage, Stage):
         return AuthenticatorStaticStageSerializer
 
     @property
-    def view(self) -> type[View]:
+    def view(self) -> type[StageView]:
         return AuthenticatorStaticStageView
 
     @property
@@ -77,6 +82,8 @@ class StaticDevice(SerializerModel, ThrottlingMixin, Device):
         The RelatedManager for our tokens.
 
     """
+
+    token_set: RelatedManager[StaticToken]
 
     @property
     def serializer(self) -> type[BaseSerializer]:
