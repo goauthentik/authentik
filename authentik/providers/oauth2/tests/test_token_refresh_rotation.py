@@ -298,6 +298,24 @@ class TestRefreshTokenRotation(OAuthTestCase):
         with freeze_time(now() + timedelta(seconds=40)):
             self.assertEqual(self._refresh(header, token.token).status_code, 400)
 
+    def test_rotation_time_after_lock_wait(self):
+        """The rotation time is taken once the family's lock is held, so that waiting for the
+        lock doesn't shorten the grace period"""
+        provider, header = self._create_refresh_token_provider()
+        token = self._create_refresh_token(provider)
+        lock_family = RefreshToken.lock_family
+        with freeze_time(now()) as frozen:
+            started = now()
+
+            def wait_then_lock_family(*args, **kwargs):
+                frozen.tick(timedelta(seconds=10))
+                return lock_family(*args, **kwargs)
+
+            with patch.object(RefreshToken, "lock_family", wait_then_lock_family):
+                self._rotate(header, token.token)
+        token.refresh_from_db()
+        self.assertEqual(token.rotated_at, started + timedelta(seconds=10))
+
     def test_reuse_grace_period_only_most_recent(self):
         """The grace period only applies to the most recently rotated token"""
         provider, header = self._create_refresh_token_provider()
@@ -504,6 +522,95 @@ class TestRefreshTokenRotation(OAuthTestCase):
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
         self.assertFalse(AccessToken.objects.exists())
+
+    def _legacy_token_expiring_on_start_family(self) -> tuple[str, str, list, list]:
+        """Set up a token issued by an older version, which expires after it is looked up (when
+        its family is started), alongside unrelated tokens without a family. Returns the basic
+        auth header, the token, and the unrelated refresh and access tokens"""
+        other_provider, _ = self._create_refresh_token_provider()
+        provider, header = self._create_refresh_token_provider(
+            grant_types=[GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN]
+        )
+        token = self._create_refresh_token(provider)
+        other_tokens = [
+            self._create_refresh_token(provider, create_test_admin_user()),
+            self._create_refresh_token(other_provider),
+        ]
+        raw = generate_id()
+        RefreshToken.objects.filter(pk=token.pk).update(
+            legacy_token=raw, token_hash=None, family=None
+        )
+        RefreshToken.objects.filter(pk__in=[t.pk for t in other_tokens]).update(family=None)
+        # Issued without offline_access, so it has no family
+        self._exchange_code(provider, header, "openid")
+        other_access_tokens = list(AccessToken.objects.all())
+        self.assertEqual(len(other_access_tokens), 1)
+        self.assertIsNone(other_access_tokens[0].family)
+        return header, raw, other_tokens, other_access_tokens
+
+    def _expire_on_start_family(self):
+        """Patch `start_family` to expire the token first"""
+        start_family = RefreshToken.start_family
+
+        def expire_then_start_family(refresh_token: RefreshToken, *args, **kwargs):
+            RefreshToken.objects.filter(pk=refresh_token.pk).update(
+                expires=now() - timedelta(seconds=1)
+            )
+            return start_family(refresh_token, *args, **kwargs)
+
+        return patch.object(RefreshToken, "start_family", expire_then_start_family)
+
+    def _assert_unrelated_tokens_kept(self, refresh_tokens: list, access_tokens: list):
+        self.assertEqual(
+            set(
+                RefreshToken.objects.including_expired()
+                .filter(pk__in=[t.pk for t in refresh_tokens], revoked=False)
+                .values_list("pk", flat=True)
+            ),
+            {t.pk for t in refresh_tokens},
+        )
+        self.assertEqual(
+            AccessToken.objects.filter(pk__in=[t.pk for t in access_tokens]).count(),
+            len(access_tokens),
+        )
+
+    def test_revoke_endpoint_legacy_token_expired_during_revocation(self):
+        """A token issued by an older version, which expires while it is being revoked via
+        RFC 7009, doesn't delete the other tokens without a family"""
+        header, raw, other_tokens, other_access_tokens = (
+            self._legacy_token_expiring_on_start_family()
+        )
+        with (
+            self._expire_on_start_family(),
+            patch.object(
+                RefreshToken, "lock_family", wraps=RefreshToken.lock_family
+            ) as lock_family,
+        ):
+            self.assertEqual(self._revoke(header, raw).status_code, 200)
+        self._assert_unrelated_tokens_kept(other_tokens, other_access_tokens)
+        for call in lock_family.call_args_list:
+            self.assertIsNotNone(call.args[0])
+
+    def test_legacy_token_expired_during_refresh(self):
+        """A token issued by an older version, which expires while its family is being started,
+        is rejected without touching the other tokens without a family"""
+        header, raw, other_tokens, other_access_tokens = (
+            self._legacy_token_expiring_on_start_family()
+        )
+        with (
+            self._expire_on_start_family(),
+            patch.object(
+                RefreshToken, "lock_family", wraps=RefreshToken.lock_family
+            ) as lock_family,
+        ):
+            response = self._refresh(header, raw)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+        self.assertFalse(self._suspicious_events().exists())
+        self._assert_unrelated_tokens_kept(other_tokens, other_access_tokens)
+        self.assertEqual(AccessToken.objects.count(), len(other_access_tokens))
+        for call in lock_family.call_args_list:
+            self.assertIsNotNone(call.args[0])
 
     def test_token_expired_during_refresh(self):
         """A token which expires while it is being refreshed (for example while waiting for its
