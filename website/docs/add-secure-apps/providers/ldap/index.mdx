@@ -7,6 +7,10 @@ sidebar_label: "LDAP Provider"
 
 The LDAP provider allows you to integrate with Service Providers using LDAP. It supports secure connections via LDAPS, code-based MFA authentication, basic LDAP schema compatibility, and can also be integrated with [SSSD](/integrations/infrastructure/sssd/) for authentication on Linux-based systems.
 
+:::info LDAP provider or LDAP source?
+This page covers the **LDAP provider**, which lets applications search and authenticate authentik users over LDAP. To import users and groups into authentik from an existing LDAP server, such as Active Directory or FreeIPA, use the [LDAP source](../../../users-sources/sources/protocols/ldap/index.mdx) instead.
+:::
+
 Refer to our documentation to learn how to [create an LDAP provider](./create-ldap-provider.mdx).
 
 ## LDAP directory
@@ -117,6 +121,8 @@ In this mode, the outpost will always execute the configured flow when a new bin
 #### Cached bind
 
 This mode uses the same logic as direct bind, however the result is cached for the entered credentials, and saved in memory for the standard session duration. Sessions are saved independently, meaning that revoking sessions does _not_ remove them from the outpost, and neither will changing a users credentials.
+
+To cache binds, the [User Login stage](../../flows-stages/stages/user_login/index.mdx) in the provider's **Bind Flow** must set a non-zero **Session duration**. When **Session duration** is `seconds=0` (the default browser session), the session cookie has no expiration timestamp, so binds are not cached.
 
 ## Searching
 
