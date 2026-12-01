@@ -15,7 +15,7 @@ import { ReactiveController } from "lit";
  *   challenge before the host updates, if certain conditions from the first challenge are strictly
  *   met.
  *   With continuous login enabled, only one tab redirects at a time. The others stay on this stage
- *   until the redirecting tab signs in and resumes them.
+ *   until the redirecting tab signs in and resumes them, or until its sign-in goes stale.
  */
 export class AutoRedirect implements ReactiveController {
     #claimedChallenge: IdentificationChallenge | null = null;
@@ -56,11 +56,23 @@ export class AutoRedirect implements ReactiveController {
 
         this.#claimedChallenge = challenge;
 
-        multiTabClaimSignIn().then((claimed) => {
-            if (claimed && this.host.challenge === challenge) {
-                redirect();
+        const claim = async () => {
+            const wait = await multiTabClaimSignIn();
+
+            if (this.host.challenge !== challenge) {
+                return;
             }
-        });
+
+            if (wait === 0) {
+                redirect();
+
+                return;
+            }
+
+            window.setTimeout(claim, wait);
+        };
+
+        claim();
     }
 }
 

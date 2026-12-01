@@ -167,4 +167,69 @@ test.describe("Continuous login", () => {
             }
         });
     });
+
+    test("lets another tab sign in once the first sign-in goes stale", async ({
+        baseURL,
+        context,
+    }) => {
+        const tabs = await test.step("Open three tabs on the source flow at once", async () => {
+            let opened: Page[] = [];
+
+            await expect(async () => {
+                await Promise.all(opened.map((tab) => tab.close()));
+
+                opened = await Promise.all([0, 1, 2].map(() => context.newPage()));
+
+                // Controlled clocks let the test skip the sign-in wait instead of sleeping.
+                await Promise.all(opened.map((tab) => tab.clock.install()));
+
+                const responses = await Promise.all(
+                    opened.map((tab) => tab.goto(SOURCE_FLOW_WITH_NEXT)),
+                );
+
+                for (const response of responses) {
+                    expect(await response?.text()).toMatch(/"flows_continuous_login":\s*true/);
+                }
+            }, "Every tab renders with continuous login enabled").toPass({ timeout: 35_000 });
+
+            return opened;
+        });
+
+        const isAway = (tab: Page) => !tab.url().startsWith(baseURL!);
+
+        const remaining = await test.step("Close the tab that left for the source", async () => {
+            await expect
+                .poll(() => tabs.filter(isAway).length, { message: "One tab leaves" })
+                .toBe(1);
+
+            const [away] = tabs.filter(isAway);
+
+            await away.close();
+
+            return tabs.filter((tab) => tab !== away);
+        });
+
+        await test.step("One waiting tab leaves once the wait runs out", async () => {
+            for (const tab of remaining) {
+                await expect(
+                    tab.locator(IDENTIFICATION_STAGE),
+                    "Waiting tab stays on the identification stage",
+                ).toBeVisible();
+            }
+
+            // Past the five-minute `Broadcast.SignInWaitMS`.
+            await Promise.all(remaining.map((tab) => tab.clock.fastForward("05:30")));
+
+            await expect
+                .poll(() => remaining.filter(isAway).length, { message: "One tab leaves" })
+                .toBe(1);
+
+            const [waiting] = remaining.filter((tab) => !isAway(tab));
+
+            await expect(
+                waiting.locator(IDENTIFICATION_STAGE),
+                "The other tab keeps waiting",
+            ).toBeVisible();
+        });
+    });
 });
