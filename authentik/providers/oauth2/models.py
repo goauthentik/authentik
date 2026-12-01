@@ -822,6 +822,9 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         Deleting tokens by user, session or expiry doesn't take the lock. A refresh racing with
         such a deletion either fails because its token is gone, or issues tokens which the
         deletion doesn't see."""
+        if not family:
+            # Every token without a family would share this lock
+            raise ValueError("Tokens without a family can't be locked")
         if not connection.in_atomic_block:
             # Outside of a transaction the lock would be released immediately
             raise TransactionManagementError(
@@ -837,13 +840,19 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         """Start a family for a token issued before refresh token families existed, and hash it.
         Concurrent requests presenting the same token may race here, so only the first one sets
         the family, and all of them use that one. Raises `DoesNotExist` when the token has been
-        deleted."""
+        deleted.
+
+        Includes expired tokens, so that a token which expired since it was loaded still gets
+        its family: `refresh_from_db` would load it anyway, and a caller filtering by its unset
+        family would match every token without a family."""
         if self.family:
             return
         update: dict[str, Any] = {"family": uuid4()}
         if not self.token_hash and self.legacy_token:
             update["token_hash"] = hash_refresh_token(self.legacy_token)
-        RefreshToken.objects.filter(pk=self.pk, family__isnull=True).update(**update)
+        RefreshToken.objects.including_expired().filter(pk=self.pk, family__isnull=True).update(
+            **update
+        )
         self.refresh_from_db(fields=["family", "token_hash"])
 
     def consume(self, now: datetime) -> bool:
@@ -924,6 +933,9 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
                     self.start_family()
                 except RefreshToken.DoesNotExist:
                     return
+            if not self.family:
+                # Never filter by `family=None`, which would match every token without a family
+                return
             self.lock_family(self.family)
             AccessToken.objects.including_expired().filter(family=self.family).delete()
             RefreshToken.objects.including_expired().filter(family=self.family).delete()

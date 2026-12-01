@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import NoReturn
 
 from django.http import HttpRequest
+from django.utils import timezone
 
 from authentik.events.models import Event, EventAction
 from authentik.lib.utils.time import timedelta_from_string
@@ -55,6 +56,9 @@ class RefreshTokenTokenRequest(TokenRequest):
         token = self.refresh_token
         try:
             token.start_family()
+            if not token.family:
+                # Never treat the token as part of the tokens without a family
+                raise TokenError("invalid_grant")
             RefreshToken.lock_family(token.family)
             token.refresh_from_db(fields=["revoked", "rotated_at", "expires", "expiring"])
             if token.is_expired:
@@ -65,7 +69,9 @@ class RefreshTokenTokenRequest(TokenRequest):
                 if not rotate:
                     # The token stays valid, there's nothing to consume
                     return True
-                if token.consume(now):
+                # Rotated now rather than when the request started, so that waiting for the
+                # lock doesn't shorten the grace period
+                if token.consume(timezone.now()):
                     return True
                 # Changed by something which doesn't hold the family's lock
                 token.refresh_from_db(fields=["revoked", "rotated_at"])
