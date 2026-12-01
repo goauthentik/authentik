@@ -63,6 +63,7 @@ class SAMLSSOView(PolicyAccessView):
         Stage policies can depend on the user who is about to authenticate, so they cannot be
         evaluated accurately here. An entirely empty flow is the only flow known to be safe.
         """
+        # TODO: Revisit once #27280 lands, which holds tabs behind a single auto-redirecting source.
         return FlowStageBinding.objects.filter(target=self.provider.authorization_flow).exists()
 
     def check_saml_request(self) -> HttpRequest | None:
