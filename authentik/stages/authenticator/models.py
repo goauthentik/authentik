@@ -106,7 +106,8 @@ class Device(CreatedUpdatedModel):
         """
         A stable device identifier for forms and APIs.
         """
-        return f"{self.model_label()}/{self.id}"
+        # Concrete subclasses use the default AutoField `id`
+        return f"{self.model_label()}/{self.id}"  # ty: ignore[missing-attribute]
 
     @classmethod
     def model_label(cls):
@@ -180,7 +181,8 @@ class Device(CreatedUpdatedModel):
         """
         return None
 
-    generate_challenge.stub = True
+    # Function attribute marker, checked with hasattr() in `is_interactive`
+    generate_challenge.stub = True  # ty: ignore[missing-attribute]
 
     def verify_is_allowed(self):
         """
@@ -358,7 +360,8 @@ class ThrottlingMixin(models.Model):
                     },
                 )
 
-        return super().verify_is_allowed()
+        # Mixin, `verify_is_allowed` is resolved from `Device` via the concrete class's MRO
+        return super().verify_is_allowed()  # ty: ignore[missing-attribute]
 
     def throttle_reset(self, commit=True):
         """

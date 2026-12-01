@@ -5,7 +5,7 @@ from urllib.parse import quote, urlencode
 
 import xmlsec
 from lxml import etree
-from lxml.etree import Element, SubElement
+from lxml.etree import Element, SubElement, _Element
 
 from authentik.common.saml.constants import (
     DEFAULT_ISSUER,
@@ -26,7 +26,7 @@ class LogoutResponseProcessor:
     """Generate a SAML LogoutResponse"""
 
     provider: SAMLProvider
-    logout_request: LogoutRequest
+    logout_request: LogoutRequest | None
     destination: str | None
     relay_state: str | None
     issuer: str | None
@@ -36,7 +36,7 @@ class LogoutResponseProcessor:
     def __init__(  # noqa: PLR0913
         self,
         provider: SAMLProvider,
-        logout_request: LogoutRequest,
+        logout_request: LogoutRequest | None,
         destination: str | None = None,
         relay_state: str | None = None,
         issuer: str | None = None,
@@ -57,13 +57,13 @@ class LogoutResponseProcessor:
             return self.provider.issuer_override
         return DEFAULT_ISSUER
 
-    def get_issuer(self) -> Element:
+    def get_issuer(self) -> _Element:
         """Get Issuer element"""
         issuer = Element(f"{{{NS_SAML_ASSERTION}}}Issuer")
         issuer.text = self._get_issuer_value()
         return issuer
 
-    def build(self, status: str = "Success") -> Element:
+    def build(self, status: str = "Success") -> _Element:
         """Build a SAML LogoutResponse as etree Element"""
         response = Element(f"{{{NS_SAML_PROTOCOL}}}LogoutResponse", nsmap=NS_MAP)
         response.attrib["Version"] = "2.0"
@@ -135,7 +135,7 @@ class LogoutResponseProcessor:
         separator = "&" if "?" in self.destination else "?"
         return f"{self.destination}{separator}{urlencode(params)}"
 
-    def _add_signature(self, element: Element):
+    def _add_signature(self, element: _Element):
         """Add signature placeholder to element"""
         sign_algorithm_transform = SIGN_ALGORITHM_TRANSFORM_MAP.get(
             self.provider.signature_algorithm, xmlsec.constants.TransformRsaSha1
@@ -148,7 +148,7 @@ class LogoutResponseProcessor:
         )
         element.insert(1, signature)  # Insert after Issuer
 
-    def _sign_response(self, response: Element):
+    def _sign_response(self, response: _Element):
         """Sign the response element"""
         digest_algorithm_transform = DIGEST_ALGORITHM_TRANSLATION_MAP.get(
             self.provider.digest_algorithm, xmlsec.constants.TransformSha1
@@ -156,6 +156,11 @@ class LogoutResponseProcessor:
 
         xmlsec.tree.add_ids(response, ["ID"])
         signature_node = xmlsec.tree.find_node(response, xmlsec.constants.NodeSignature)
+        if signature_node is None:
+            raise ValueError("Cannot sign without a signature template on the element.")
+        signing_kp = self.provider.signing_kp
+        if signing_kp is None:
+            raise ValueError("Cannot sign without a signing keypair.")
 
         ref = xmlsec.template.add_reference(
             signature_node,
@@ -169,11 +174,11 @@ class LogoutResponseProcessor:
 
         ctx = xmlsec.SignatureContext()
         ctx.key = xmlsec.Key.from_memory(
-            self.provider.signing_kp.key_data,  # Use key_data for the private key
+            signing_kp.key_data,  # Use key_data for the private key
             xmlsec.constants.KeyDataFormatPem,
         )
         ctx.key.load_cert_from_memory(
-            self.provider.signing_kp.certificate_data, xmlsec.constants.KeyDataFormatPem
+            signing_kp.certificate_data, xmlsec.constants.KeyDataFormatPem
         )
         ctx.sign(signature_node)
 
@@ -196,8 +201,11 @@ class LogoutResponseProcessor:
             self.provider.signature_algorithm, xmlsec.constants.TransformRsaSha256
         )
 
+        signing_kp = self.provider.signing_kp
+        if signing_kp is None:
+            raise ValueError("Cannot sign without a signing keypair.")
         key = xmlsec.Key.from_memory(
-            self.provider.signing_kp.key_data,
+            signing_kp.key_data,
             xmlsec.constants.KeyDataFormatPem,
             None,
         )

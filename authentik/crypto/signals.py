@@ -3,6 +3,7 @@
 from binascii import hexlify
 from datetime import datetime
 from ssl import CertificateError
+from typing import TypedDict, cast
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.x509 import Certificate
@@ -23,22 +24,30 @@ from authentik.root.monitoring import monitoring_set
 LOGGER = get_logger()
 
 
-def extract_certificate_metadata(certificate: Certificate) -> dict[str, str | datetime]:
-    """Extract all metadata fields from a certificate."""
-    metadata = {}
+class CertificateMetadata(TypedDict):
+    """Metadata fields extracted from a certificate"""
 
+    key_type: str | None
+    cert_expiry: datetime
+    cert_subject: str
+    fingerprint_sha256: str
+    fingerprint_sha1: str
+
+
+def extract_certificate_metadata(certificate: Certificate) -> CertificateMetadata:
+    """Extract all metadata fields from a certificate."""
     try:
-        metadata["key_type"] = detect_key_type(certificate)
-        metadata["cert_expiry"] = certificate.not_valid_after_utc
-        metadata["cert_subject"] = certificate.subject.rfc4514_string()
-        metadata["fingerprint_sha256"] = fingerprint_sha256(certificate)
-        metadata["fingerprint_sha1"] = hexlify(
-            certificate.fingerprint(hashes.SHA1()), ":"  # nosec
-        ).decode("utf-8")
+        return CertificateMetadata(
+            key_type=detect_key_type(certificate),
+            cert_expiry=certificate.not_valid_after_utc,
+            cert_subject=certificate.subject.rfc4514_string(),
+            fingerprint_sha256=fingerprint_sha256(certificate),
+            fingerprint_sha1=hexlify(certificate.fingerprint(hashes.SHA1()), ":").decode(  # nosec
+                "utf-8"
+            ),
+        )
     except (ValueError, TypeError, AttributeError) as exc:
         raise CertificateError(f"Invalid certificate metadata: {exc}") from exc
-
-    return metadata
 
 
 @receiver(pre_save, sender="authentik_crypto.CertificateKeyPair")
@@ -84,6 +93,8 @@ def monitoring_set_certificates(sender, **kwargs):
     for kp in CertificateKeyPair.objects.filter(cert_expiry__isnull=False).only(
         "kp_uuid", "name", "cert_expiry"
     ):
+        # Filtered on `cert_expiry__isnull=False` above
+        cert_expiry = cast(datetime, kp.cert_expiry)
         GAUGE_CERTIFICATE_EXPIRY.labels(name=kp.name, kp_uuid=str(kp.kp_uuid)).set(
-            kp.cert_expiry.timestamp()
+            cert_expiry.timestamp()
         )

@@ -1,5 +1,7 @@
 """Crypto API Views"""
 
+from typing import cast
+
 from cryptography.exceptions import InternalError, UnsupportedAlgorithm
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
@@ -34,7 +36,7 @@ from structlog.stdlib import get_logger
 from authentik.api.validation import validate
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import ModelSerializer, PassiveSerializer
-from authentik.core.models import UserTypes
+from authentik.core.models import User, UserTypes
 from authentik.crypto.apps import MANAGED_KEY
 from authentik.crypto.builder import (
     CertificateBuilder,
@@ -283,10 +285,11 @@ class CertificateKeyPairViewSet(UsedByMixin, ModelViewSet):
         responses={200: CertificateDataSerializer(many=False)},
     )
     @action(detail=True, pagination_class=None, permission_classes=[IsAuthenticated])
-    def view_certificate(self, request: Request, pk: str) -> Response:
+    def view_certificate(self, request: Request, pk: str) -> Response | HttpResponse:
         """Return certificate-key pairs certificate and log access"""
         certificate: CertificateKeyPair = self.get_object()
-        if request.user.type != UserTypes.INTERNAL_SERVICE_ACCOUNT:
+        # IsAuthenticated guarantees an authentik User
+        if cast(User, request.user).type != UserTypes.INTERNAL_SERVICE_ACCOUNT:
             Event.new(  # noqa # nosec
                 EventAction.SECRET_VIEW,
                 secret=certificate,
@@ -315,10 +318,11 @@ class CertificateKeyPairViewSet(UsedByMixin, ModelViewSet):
         responses={200: CertificateDataSerializer(many=False)},
     )
     @action(detail=True, pagination_class=None, permission_classes=[IsAuthenticated])
-    def view_private_key(self, request: Request, pk: str) -> Response:
+    def view_private_key(self, request: Request, pk: str) -> Response | HttpResponse:
         """Return certificate-key pairs private key and log access"""
         certificate: CertificateKeyPair = self.get_object()
-        if request.user.type != UserTypes.INTERNAL_SERVICE_ACCOUNT:
+        # IsAuthenticated guarantees an authentik User
+        if cast(User, request.user).type != UserTypes.INTERNAL_SERVICE_ACCOUNT:
             Event.new(  # noqa # nosec
                 EventAction.SECRET_VIEW,
                 secret=certificate,

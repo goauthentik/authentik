@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from functools import cached_property
 from hashlib import sha256
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlparse, urlunparse
 from uuid import UUID, uuid4
 
@@ -73,6 +73,8 @@ from authentik.policies.models import PolicyBindingModel
 from authentik.sources.oauth.models import OAuthSource
 
 if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
+
     from authentik.providers.oauth2.id_token import IDToken
 
 LOGGER = get_logger()
@@ -204,6 +206,9 @@ class JWTAlgorithms(models.TextChoices):
 class ScopeMapping(PropertyMapping):
     """Map an OAuth Scope to users properties"""
 
+    # Reverse relation of Provider.property_mappings
+    provider_set: RelatedManager[Provider]
+
     expression_allowed_types = [dict]
 
     scope_name = models.TextField(help_text=_("Scope used by the client"))
@@ -235,6 +240,9 @@ class ScopeMapping(PropertyMapping):
 
 class OAuth2Provider(WebfingerProvider, Provider):
     """OAuth2 Provider for generic OAuth and OpenID Connect Applications."""
+
+    # Reverse relation of OAuth2DynamicClientRegistration.provider
+    dcr_configuration: OAuth2DynamicClientRegistration
 
     client_type = models.CharField(
         max_length=30,
@@ -397,7 +405,8 @@ class OAuth2Provider(WebfingerProvider, Provider):
             return self.client_secret, JWTAlgorithms.HS256
         key: CertificateKeyPair = self.signing_key
         private_key = key.private_key
-        return private_key, JWTAlgorithms.from_private_key(private_key)
+        # from_private_key() raises ValueError when there is no private key
+        return cast(PrivateKeyTypes, private_key), JWTAlgorithms.from_private_key(private_key)
 
     @cached_property
     def jwt_alg(self) -> str:
@@ -418,7 +427,8 @@ class OAuth2Provider(WebfingerProvider, Provider):
                 },
             )
             return request.build_absolute_uri(url)
-        except Provider.application.RelatedObjectDoesNotExist:
+        # django-types does not know the descriptor's RelatedObjectDoesNotExist
+        except Provider.application.RelatedObjectDoesNotExist:  # ty: ignore[missing-attribute]
             return None
 
     @property
@@ -505,22 +515,31 @@ class OAuth2Provider(WebfingerProvider, Provider):
         if jwt_type is not None:
             headers["typ"] = jwt_type
         key, alg = self.jwt_key
-        encoded = encode(payload, key, algorithm=alg, headers=headers)
+        encoded = encode(
+            payload,
+            # PyJWT's key types omit the ML-DSA keys registered by authentik.lib.jwt_mldsa
+            key,  # ty: ignore[invalid-argument-type]
+            algorithm=alg,
+            headers=headers,
+        )
         if self.encryption_key:
             return self.encrypt(encoded)
         return encoded
 
     def encrypt(self, raw: str) -> str:
         """Encrypt JWT"""
-        key = JWK.from_pem(self.encryption_key.certificate_data.encode())
+        # Only called by encode() when an encryption key is set
+        encryption_key = cast(CertificateKeyPair, self.encryption_key)
+        key = JWK.from_pem(encryption_key.certificate_data.encode())
         jwe = JWE(
             raw,
             json_encode(
-                {
+                # json_encode() serializes any JSON value, the stubs only allow str | bytes
+                {  # ty: ignore[invalid-argument-type]
                     "alg": "RSA-OAEP-256",
                     "enc": "A256CBC-HS512",
                     "typ": "JWE",
-                    "kid": self.encryption_key.kid,
+                    "kid": encryption_key.kid,
                 }
             ),
         )
@@ -657,7 +676,7 @@ class AuthorizationCode(InternallyManagedMixin, SerializerModel, ExpiringModel, 
         return f"Authorization code for {self.provider_id} for user {self.user_id}"
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.providers.oauth2.api.tokens import ExpiringBaseGrantModelSerializer
 
         return ExpiringBaseGrantModelSerializer
@@ -725,7 +744,7 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
         )
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.providers.oauth2.api.tokens import TokenModelSerializer
 
         return TokenModelSerializer
@@ -953,7 +972,7 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         self._id_token = json.dumps(asdict(value))
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.providers.oauth2.api.tokens import TokenModelSerializer
 
         return TokenModelSerializer

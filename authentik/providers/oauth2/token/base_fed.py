@@ -132,7 +132,9 @@ class FederatedTokenRequest(TokenRequest):
                 verification_key = _key if isinstance(_key, str) else _key.public_key()
                 token = decode(
                     assertion,
-                    verification_key,
+                    # PyJWT's key types omit the ML-DSA keys registered by
+                    # authentik.lib.jwt_mldsa
+                    verification_key,  # ty: ignore[invalid-argument-type]
                     algorithms=[_alg],
                     options={
                         "verify_aud": False,
@@ -145,7 +147,8 @@ class FederatedTokenRequest(TokenRequest):
                     "failed to verify JWT", exc=exc, provider=federated_token.provider.name
                 )
 
-        if not token:
+        # provider is always set together with token
+        if not token or provider is None:
             return None
         self.logger.info("successfully verified JWT with provider", provider=provider.name)
         return FederatedParty(parsed_token=token, party=provider, user=resolved_user)
@@ -158,7 +161,7 @@ class FederatedTokenRequest(TokenRequest):
             raise ValueError("create_user_from_jwt can only be called with source as party")
         with audit_ignore():
             # Run the JWT payload through the core mapping engine
-            mapped = SourceMapper(party.party).build_object_properties(
+            mapped: dict[str, Any] = SourceMapper(party.party).build_object_properties(
                 User, request=request, info=party.parsed_token, oauth_userinfo=party.parsed_token
             )
 

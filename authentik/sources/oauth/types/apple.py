@@ -38,7 +38,7 @@ class AppleChallengeResponse(ChallengeResponse):
 class AppleOAuthClient(OpenIDConnectClient):
     """Apple OAuth2 client"""
 
-    def get_access_token_args(self, callback: str, code: str) -> dict[str, Any]:
+    def get_access_token_args(self, callback: str | None, code: str | None) -> dict[str, Any]:
         args = super().get_access_token_args(callback, code)
         args["client_id"] = self.get_client_id()
         args["client_secret"] = self.get_client_secret()

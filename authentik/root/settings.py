@@ -516,7 +516,8 @@ STORAGES = {
 # as the maximum for a URL to redirect to, mostly for running on Windows.
 # However, our URLs can easily exceed that with OAuth/SAML Query parameters or hash values.
 # 8192 should cover most cases.
-utils_http.MAX_URL_LENGTH = utils_http.MAX_URL_LENGTH * 4
+# django-types predates `MAX_URL_LENGTH`
+utils_http.MAX_URL_LENGTH = utils_http.MAX_URL_LENGTH * 4  # ty: ignore[missing-attribute]
 
 structlog_configure()
 LOGGING = get_logger_config()

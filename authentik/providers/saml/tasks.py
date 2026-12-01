@@ -22,7 +22,7 @@ def send_saml_logout_request(
     name_id: str,
     name_id_format: str,
     session_index: str,
-    issuer: str,
+    issuer: str | None,
 ):
     """Send SAML LogoutRequest to a Service Provider using session data"""
     provider = SAMLProvider.objects.filter(pk=provider_pk).first()

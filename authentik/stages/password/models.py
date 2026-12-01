@@ -1,7 +1,7 @@
 """password stage models"""
 
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.postgres.fields import ArrayField
@@ -9,7 +9,6 @@ from django.db import models, transaction
 from django.http import HttpRequest
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
-from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.core.models import User
@@ -23,6 +22,9 @@ from authentik.stages.password import (
     BACKEND_KERBEROS,
     BACKEND_LDAP,
 )
+
+if TYPE_CHECKING:
+    from authentik.flows.stage import StageView
 
 
 def get_authentication_backends():
@@ -98,7 +100,7 @@ class PasswordStage(ConfigurableStage, Stage):
         return PasswordStageSerializer
 
     @property
-    def view(self) -> type[View]:
+    def view(self) -> type[StageView]:
         from authentik.stages.password.stage import PasswordStageView
 
         return PasswordStageView
@@ -189,7 +191,8 @@ class PasswordDevice(Device):
                 device.password_change_date = password_change_date
                 update_fields.append("password_change_date")
             device.save(update_fields=update_fields)
-            user.password_device = device
+            # Reverse one-to-one accessor, not declared on User
+            user.password_device = device  # ty: ignore[missing-attribute]
             # Saving the user dispatches outgoing sync and invalidates cached policy results.
             user.save(update_fields=["last_updated"])
 
@@ -201,7 +204,8 @@ class PasswordDevice(Device):
             device, _ = cls.objects.update_or_create(
                 user=user, defaults=defaults, create_defaults={"name": "Password", **defaults}
             )
-            user.password_device = device
+            # Reverse one-to-one accessor, not declared on User
+            user.password_device = device  # ty: ignore[missing-attribute]
             # Saving the user dispatches outgoing sync and invalidates cached policy results.
             user.save(update_fields=["last_updated"])
 

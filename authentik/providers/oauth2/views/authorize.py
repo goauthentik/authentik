@@ -6,7 +6,7 @@ from datetime import timedelta
 from json import JSONDecodeError, dumps, loads
 from re import error as RegexError
 from re import fullmatch
-from typing import Any
+from typing import Any, Literal, cast
 from urllib.parse import parse_qs, quote, urlencode, urlparse, urlsplit, urlunparse, urlunsplit
 from uuid import uuid4
 
@@ -43,7 +43,12 @@ from authentik.flows.challenge import (
 )
 from authentik.flows.exceptions import FlowNonApplicableException
 from authentik.flows.models import Flow, in_memory_stage
-from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_SSO, FlowPlanner
+from authentik.flows.planner import (
+    PLAN_CONTEXT_APPLICATION,
+    PLAN_CONTEXT_SSO,
+    FlowPlan,
+    FlowPlanner,
+)
 from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER, StageView
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.lib.views import bad_request_message
@@ -91,7 +96,8 @@ class OAuthAuthorizationParams:
     client_id: str
     redirect_uri: str
     response_type: str
-    response_mode: str | None
+    # False when the client did not request a response mode
+    response_mode: str | Literal[False] | None
     scope: set[str]
     state: str | None
     nonce: str | None
@@ -150,24 +156,23 @@ class OAuthAuthorizationParams:
         )
 
     def __post_init__(self, github_compat=False, raw_max_age=None):
-        self.provider: OAuth2Provider = OAuth2Provider.objects.filter(
-            client_id=self.client_id
-        ).first()
-        if not self.provider:
+        provider = OAuth2Provider.objects.filter(client_id=self.client_id).first()
+        if not provider:
             LOGGER.warning("Invalid client identifier", client_id=self.client_id)
             raise ClientIdError(client_id=self.client_id)
+        self.provider = provider
         self.check_redirect_uri()
         if self.request:
             # We don't support request objects, but the error must still be returned to the
             # client using the response mode and type it requested - which, may only be present
             # inside the request object. So we parse just enough to handle this
             self.resolve_routing_from_request_object()
-            self.grant_type = self.resolve_grant_type()
+            self.grant_type = self.resolve_grant_type() or ""
             self.set_default_response_mode()
             raise AuthorizeError(
                 self.redirect_uri,
                 error="request_not_supported",
-                grant_type=self.grant_type or "",
+                grant_type=self.grant_type,
                 state=self.state,
                 response_mode=self.response_mode,
             )
@@ -219,9 +224,9 @@ class OAuthAuthorizationParams:
     def check_grant(self):
         """Check grant"""
         # Determine which flow to use.
-        self.grant_type = self.resolve_grant_type()
+        grant_type = self.resolve_grant_type()
         # Grant type validation.
-        if not self.grant_type:
+        if not grant_type:
             LOGGER.warning("Invalid response type", type=self.response_type)
             raise AuthorizeError(
                 redirect_uri=self.redirect_uri,
@@ -230,6 +235,7 @@ class OAuthAuthorizationParams:
                 state=self.state,
                 response_mode=self.response_mode,
             )
+        self.grant_type = grant_type
 
         if self.grant_type not in self.provider.grant_types:
             LOGGER.warning("Invalid grant_type for provider", grant_type=self.grant_type)
@@ -517,7 +523,9 @@ class AuthorizationFlowInitView(PolicyAccessView):
                         "Activating language from oidc ui_locales", locale=selected_language
                     )
                     break
-            translation.activate(selected_language)
+            if selected_language:
+                # activate() is a no-op without a language
+                translation.activate(selected_language)
         response = super().dispatch(request, *args, **kwargs)
         if selected_language:
             response.set_cookie(
@@ -532,10 +540,12 @@ class AuthorizationFlowInitView(PolicyAccessView):
             )
             if isinstance(response, HttpResponseRedirect):
                 parsed_url = urlparse(response.url)
-                args = parse_qs(parsed_url.query, keep_blank_values=True)
-                args["locale"] = selected_language
+                query: dict[str, str | list[str]] = dict(
+                    parse_qs(parsed_url.query, keep_blank_values=True)
+                )
+                query["locale"] = selected_language
                 response["Location"] = urlunparse(
-                    parsed_url._replace(query=urlencode(args, quote_via=quote, doseq=True))
+                    parsed_url._replace(query=urlencode(query, quote_via=quote, doseq=True))
                 )
         return response
 
@@ -584,8 +594,13 @@ class AuthorizationFlowInitView(PolicyAccessView):
         scope_descriptions = UserInfoView().get_scope_descriptions(
             self.params.scope, self.params.provider
         )
+        # Set by resolve_provider_application()
+        provider = cast(OAuth2Provider, self.provider)
+        application = cast(Application, self.application)
+        # Required for OAuth2 providers by the provider API serializer
+        authorization_flow = cast(Flow, provider.authorization_flow)
         # Regardless, we start the planner and return to it
-        planner = FlowPlanner(self.provider.authorization_flow)
+        planner = FlowPlanner(authorization_flow)
         planner.allow_empty_flows = True
         try:
             plan = planner.plan(
@@ -597,7 +612,7 @@ class AuthorizationFlowInitView(PolicyAccessView):
                     PLAN_CONTEXT_PARAMS: self.params,
                     # Consent related params
                     PLAN_CONTEXT_CONSENT_HEADER: _("You're about to sign into %(application)s.")
-                    % {"application": self.application.name},
+                    % {"application": application.name},
                     PLAN_CONTEXT_CONSENT_PERMISSIONS: scope_descriptions,
                 },
             )
@@ -618,10 +633,11 @@ class AuthorizationFlowInitView(PolicyAccessView):
 
         return plan.to_redirect(
             self.request,
-            self.provider.authorization_flow,
+            authorization_flow,
             # We can only skip the flow executor and directly go to the final redirect URL if
             #  we can submit the data to the RP via URL
-            allowed_silent_types=(
+            # FlowPlan.to_redirect annotates this as list[StageView], it takes stage classes
+            allowed_silent_types=(  # ty: ignore[invalid-argument-type]
                 [OAuthFulfillmentStage]
                 if self.params.response_mode in [ResponseMode.QUERY, ResponseMode.FRAGMENT]
                 else []
@@ -651,10 +667,12 @@ class OAuthFulfillmentStage(StageView):
                 for k, v in parse_qs(parsed.query, keep_blank_values=True).items()
             )
 
+            # The executor always has a plan while a stage runs
+            plan = cast(FlowPlan, self.executor.plan)
             challenge = AutosubmitChallenge(
                 data={
                     "component": "ak-stage-autosubmit",
-                    "title": self.executor.plan.context.get(
+                    "title": plan.context.get(
                         PLAN_CONTEXT_TITLE,
                         _("Redirecting to {app}...").format(app=self.application.name),
                     ),
@@ -677,11 +695,13 @@ class OAuthFulfillmentStage(StageView):
 
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
         """final Stage of an OAuth2 Flow"""
-        if PLAN_CONTEXT_PARAMS not in self.executor.plan.context:
+        # The executor always has a plan while a stage runs
+        plan = cast(FlowPlan, self.executor.plan)
+        if PLAN_CONTEXT_PARAMS not in plan.context:
             LOGGER.warning("Got to fulfillment stage with no pending context")
             return HttpResponseBadRequest()
-        self.params: OAuthAuthorizationParams = self.executor.plan.context.pop(PLAN_CONTEXT_PARAMS)
-        self.application: Application = self.executor.plan.context.pop(PLAN_CONTEXT_APPLICATION)
+        self.params = plan.context.pop(PLAN_CONTEXT_PARAMS)
+        self.application = plan.context.pop(PLAN_CONTEXT_APPLICATION)
         self.provider = get_object_or_404(OAuth2Provider, pk=self.application.provider_id)
         try:
             # At this point we don't need to check permissions anymore
@@ -696,7 +716,7 @@ class OAuthFulfillmentStage(StageView):
             Event.new(
                 EventAction.AUTHORIZE_APPLICATION,
                 authorized_application=self.application,
-                flow=self.executor.plan.flow_pk,
+                flow=plan.flow_pk,
                 scopes=" ".join(self.params.scope),
             ).from_http(self.request)
             return self.redirect(self.create_response_uri())
@@ -725,8 +745,10 @@ class OAuthFulfillmentStage(StageView):
                 code.save()
 
             if self.params.response_mode == ResponseMode.QUERY:
-                query_params = parse_qs(uri.query)
-                query_params["code"] = code.code
+                query_params: dict[str, str | list[str]] = dict(parse_qs(uri.query))
+                # TODO(ty): `code` is None when an implicit response_type is combined with an
+                # explicit response_mode=query, which raises AttributeError here
+                query_params["code"] = code.code  # ty: ignore[missing-union-attribute]
                 if self.params.state is not None:
                     query_params["state"] = self.params.state
 
@@ -736,7 +758,8 @@ class OAuthFulfillmentStage(StageView):
             if self.params.response_mode == ResponseMode.FRAGMENT:
                 query_fragment = {}
                 if self.params.grant_type in [GrantType.AUTHORIZATION_CODE]:
-                    query_fragment["code"] = code.code
+                    # Created above for the authorization code grant
+                    query_fragment["code"] = cast(AuthorizationCode, code).code
                     if self.params.state is not None:
                         query_fragment["state"] = self.params.state
                 else:
@@ -751,7 +774,8 @@ class OAuthFulfillmentStage(StageView):
             if self.params.response_mode == ResponseMode.FORM_POST:
                 post_params = {}
                 if self.params.grant_type in [GrantType.AUTHORIZATION_CODE]:
-                    post_params["code"] = code.code
+                    # Created above for the authorization code grant
+                    post_params["code"] = cast(AuthorizationCode, code).code
                     if self.params.state is not None:
                         post_params["state"] = self.params.state
                 else:
@@ -795,7 +819,8 @@ class OAuthFulfillmentStage(StageView):
             ResponseTypes.CODE_ID_TOKEN,
             ResponseTypes.CODE_ID_TOKEN_TOKEN,
         ]:
-            id_token.c_hash = code.c_hash
+            # These response types imply the hybrid grant, for which a code is created
+            id_token.c_hash = cast(AuthorizationCode, code).c_hash
         token.id_token = id_token
 
         # Check if response_type must include access_token in the response.
@@ -823,7 +848,7 @@ class OAuthFulfillmentStage(StageView):
 
         # Code parameter must be present if it's Hybrid Flow.
         if self.params.grant_type == GrantType.HYBRID:
-            query_fragment["code"] = code.code
+            query_fragment["code"] = cast(AuthorizationCode, code).code
 
         query_fragment["token_type"] = TOKEN_TYPE
         query_fragment["expires_in"] = int(

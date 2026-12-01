@@ -56,7 +56,7 @@ class Migration(migrations.Migration):
                     models.PositiveSmallIntegerField(
                         default=6,
                         help_text="The number of digits to expect in a token.",
-                        choices=[(6, 6), (8, 8)],
+                        choices=[(6, 6), (8, 8)],  # ty: ignore[invalid-argument-type]
                     ),
                 ),
                 (

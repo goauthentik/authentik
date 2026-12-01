@@ -1,6 +1,7 @@
 """install ID"""
 
 from functools import lru_cache
+from typing import cast
 from uuid import uuid4
 
 from psycopg import connect
@@ -26,7 +27,8 @@ def get_install_id() -> str:
         return str(uuid4())
     with connection.cursor() as cursor:
         cursor.execute(QUERY)
-        return cursor.fetchone()[0]
+        # The install ID row is created by a migration and never removed
+        return cast(tuple[str], cursor.fetchone())[0]
 
 
 @lru_cache
@@ -46,4 +48,4 @@ def get_install_id_raw():
     )
     cursor = conn.cursor()
     cursor.execute(QUERY)
-    return cursor.fetchone()[0]
+    return cast(tuple[str], cursor.fetchone())[0]

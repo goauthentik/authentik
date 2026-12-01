@@ -125,7 +125,7 @@ class SystemSettings(InternallyManagedMixin, SerializerModel):
         super().save(*args, **kwargs)
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.admin.api.settings import SettingsSerializer
 
         return SettingsSerializer

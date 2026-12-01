@@ -1,6 +1,6 @@
 """OAuth Client models"""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from django.db import models
 from django.http.request import HttpRequest
@@ -112,12 +112,14 @@ class OAuthSource(NonCreatableType, Source):
         # When listing source types, this property might be retrieved from an abstract
         # model. In that case we can't check self.provider_type or self.icon_url
         # and as such we attempt to find the correct provider type based on the mode name
-        if self.Meta.abstract:
+        # Meta.abstract is set by TypesMixin.types(), Django resets it to False otherwise
+        if self.Meta.abstract:  # ty: ignore[missing-attribute]
             from authentik.sources.oauth.types.registry import registry
 
-            provider_type = registry.find_type(
-                self._meta.model_name.replace(OAuthSource._meta.model_name, "")
-            )
+            # model_name is always set on (abstract) model classes
+            model_name = cast(str, self._meta.model_name)
+            base_model_name = cast(str, OAuthSource._meta.model_name)
+            provider_type = registry.find_type(model_name.replace(base_model_name, ""))
             return provider_type().icon_url()
         icon = super().icon_url
         if not icon:

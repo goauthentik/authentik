@@ -1,6 +1,6 @@
 """Validation stage challenge checking"""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from urllib.parse import urlencode
 
 from cryptography.exceptions import InternalError, UnsupportedAlgorithm
@@ -27,7 +27,7 @@ from authentik.core.models import Application, User
 from authentik.core.signals import login_failed
 from authentik.events.middleware import audit_ignore
 from authentik.events.models import Event, EventAction
-from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
+from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, FlowPlan
 from authentik.flows.stage import StageView
 from authentik.lib.utils.email import mask_email
 from authentik.lib.utils.time import timedelta_from_string
@@ -76,15 +76,14 @@ def get_webauthn_challenge_without_user(
 ) -> dict:
     """Same as `get_webauthn_challenge`, but allows any client device. We can then later check
     who the device belongs to."""
+    plan = cast(FlowPlan, stage_view.executor.plan)
     authentication_options = generate_authentication_options(
         rp_id=get_rp_id(stage_view.request),
-        challenge=stage_view.executor.plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
+        challenge=plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
         allow_credentials=[],
         user_verification=UserVerificationRequirement(stage.webauthn_user_verification),
     )
-    stage_view.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = (
-        authentication_options.challenge
-    )
+    plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = authentication_options.challenge
 
     options_dict = options_to_json_dict(authentication_options)
     if stage.webauthn_hints:
@@ -106,16 +105,15 @@ def get_webauthn_challenge(
             user_device: WebAuthnDevice
             allowed_credentials.append(user_device.descriptor)
 
+    plan = cast(FlowPlan, stage_view.executor.plan)
     authentication_options = generate_authentication_options(
         rp_id=get_rp_id(stage_view.request),
-        challenge=stage_view.executor.plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
+        challenge=plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
         allow_credentials=allowed_credentials,
         user_verification=UserVerificationRequirement(stage.webauthn_user_verification),
     )
 
-    stage_view.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = (
-        authentication_options.challenge
-    )
+    plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = authentication_options.challenge
 
     options_dict = options_to_json_dict(authentication_options)
     if stage.webauthn_hints:
@@ -123,7 +121,7 @@ def get_webauthn_challenge(
     return options_dict
 
 
-def select_challenge(request: HttpRequest, device: Device):
+def select_challenge(request: HttpRequest, device: Device | None):
     """Callback when the user selected a challenge in the frontend."""
     if isinstance(device, SMSDevice):
         select_challenge_sms(request, device)
@@ -134,12 +132,13 @@ def select_challenge(request: HttpRequest, device: Device):
 def select_challenge_sms(request: HttpRequest, device: SMSDevice):
     """Send SMS"""
     device.generate_token()
-    device.stage.send(request, device.token, device)
+    # generate_token() always sets a token
+    device.stage.send(request, cast(str, device.token), device)
 
 
 def select_challenge_email(request: HttpRequest, device: EmailDevice):
     """Send Email"""
-    valid_secs: int = timedelta_from_string(device.stage.token_expiry).total_seconds()
+    valid_secs: float = timedelta_from_string(device.stage.token_expiry).total_seconds()
     device.generate_token(valid_secs=valid_secs)
     device.stage.send(request, device)
 
@@ -152,7 +151,7 @@ def validate_challenge_code(
     TOTP and static challenges represent all of the user's devices of that class,
     while email and SMS challenges are bound to a specific device.
     """
-    stage = stage_view.executor.current_stage
+    stage = cast(AuthenticatorValidateStage, stage_view.executor.current_stage)
     class_wide_challenges = {
         challenge["device_class"]
         for challenge in challenges
@@ -218,8 +217,12 @@ def validate_challenge_webauthn(
 ) -> Device:
     """Validate WebAuthn Challenge"""
     request = stage_view.request
-    challenge = stage_view.executor.plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE)
-    stage = stage or stage_view.executor.current_stage
+    plan = cast(FlowPlan, stage_view.executor.plan)
+    challenge = plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE)
+    # TODO(ty): the fallback assumes the current stage is an AuthenticatorValidateStage. The
+    # identification stage passes its `webauthn_stage`, which is None when not configured, so
+    # a posted passkey there falls back to the IdentificationStage and raises AttributeError.
+    stage = stage or cast(AuthenticatorValidateStage, stage_view.executor.current_stage)
 
     if "MinuteMaid" in request.META.get("HTTP_USER_AGENT", ""):
         # Workaround for Android sign-in, when signing into Google Workspace on android while
@@ -253,14 +256,17 @@ def validate_challenge_webauthn(
     ):
         raise ValidationError(
             _("Invalid device type. Contact your {brand} administrator for help.").format(
-                brand=stage_view.request.brand.branding_title
+                # `brand` is set by BrandMiddleware
+                brand=stage_view.request.brand.branding_title  # ty: ignore[missing-attribute]
             ),
             "invalid",
         )
     try:
         authentication_verification = verify_authentication_response(
             credential=credential,
-            expected_challenge=challenge,
+            # A missing challenge (None) fails closed: py_webauthn compares it to the client's
+            # challenge bytes and raises InvalidAuthenticationResponse
+            expected_challenge=challenge,  # ty: ignore[invalid-argument-type]
             expected_rp_id=get_rp_id(request),
             expected_origin=get_expected_origins(
                 request, stage.webauthn_additional_accepted_origins
@@ -322,7 +328,7 @@ def validate_challenge_webauthn(
 
     # Challenges are single-use. The generators reuse a pending challenge until an assertion
     # verifies, so consume it here for every caller before accepting another assertion.
-    stage_view.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
+    plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
     with audit_ignore():
         device.set_sign_count(authentication_verification.new_sign_count)
     return device
@@ -340,8 +346,9 @@ def validate_challenge_duo(device_pk: int, stage_view: StageView, user: User) ->
     pushinfo = {
         str(_("Domain")): stage_view.request.get_host(),
     }
-    if PLAN_CONTEXT_APPLICATION in stage_view.executor.plan.context:
-        pushinfo[str(_("Application"))] = stage_view.executor.plan.context.get(
+    plan = cast(FlowPlan, stage_view.executor.plan)
+    if PLAN_CONTEXT_APPLICATION in plan.context:
+        pushinfo[str(_("Application"))] = plan.context.get(
             PLAN_CONTEXT_APPLICATION, Application()
         ).name
 
@@ -351,7 +358,8 @@ def validate_challenge_duo(device_pk: int, stage_view: StageView, user: User) ->
             user_id=device.duo_user_id,
             ipaddr=ClientIPMiddleware.get_client_ip(stage_view.request),
             type=_("{brand_name} Login request").format(
-                brand_name=stage_view.request.brand.branding_title
+                # `brand` is set by BrandMiddleware
+                brand_name=stage_view.request.brand.branding_title  # ty: ignore[missing-attribute]
             ),
             display_username=user.username,
             device="auto",

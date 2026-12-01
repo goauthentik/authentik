@@ -3,17 +3,22 @@
 from base64 import b32encode
 from os import urandom
 from re import compile as re_compile
+from typing import TYPE_CHECKING
 
 from django.core.validators import MaxValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.core.types import UserSettingSerializer
 from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import SerializerModel
 from authentik.stages.authenticator.models import Device, ThrottlingMixin
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
+
+    from authentik.flows.stage import StageView
 
 # Tokens are displayed in hyphenated groups and are often typed by hand, so separators
 # are accepted on input. Generated tokens are alphanumeric, so removing these never
@@ -34,7 +39,7 @@ class AuthenticatorStaticStage(ConfigurableStage, FriendlyNamedStage, Stage):
         return AuthenticatorStaticStageSerializer
 
     @property
-    def view(self) -> type[View]:
+    def view(self) -> type[StageView]:
         from authentik.stages.authenticator_static.stage import AuthenticatorStaticStageView
 
         return AuthenticatorStaticStageView
@@ -76,6 +81,8 @@ class StaticDevice(SerializerModel, ThrottlingMixin, Device):
         The RelatedManager for our tokens.
 
     """
+
+    token_set: RelatedManager[StaticToken]
 
     @property
     def serializer(self) -> type[BaseSerializer]:

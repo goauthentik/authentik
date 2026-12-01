@@ -296,7 +296,8 @@ class SAMLProvider(Provider):
                 "authentik_providers_saml:init",
                 kwargs={"application_slug": self.application.slug},
             )
-        except Provider.application.RelatedObjectDoesNotExist:
+        # Django's reverse one-to-one descriptor exception, unknown to ty (bare annotation)
+        except Provider.application.RelatedObjectDoesNotExist:  # ty: ignore[missing-attribute]
             return None
 
     @property

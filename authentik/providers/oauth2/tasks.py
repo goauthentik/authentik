@@ -18,7 +18,7 @@ def send_backchannel_logout_request(
     iss: str,
     sub: str | None = None,
     session_key: str | None = None,
-) -> bool:
+) -> bool | None:
     """Send a back-channel logout request to the registered client
 
     Args:
@@ -28,7 +28,8 @@ def send_backchannel_logout_request(
         session_key: The authentik session key to hash and include in the logout token
 
     Returns:
-        bool: True if the request was sent successfully, False otherwise
+        bool | None: True if the request was sent successfully, None if it was skipped
+        (unknown provider, provider not configured for back-channel logout)
     """
     self = CurrentTask.get_task()
     LOGGER.debug("Sending back-channel logout request", provider_pk=provider_pk, sub=sub)

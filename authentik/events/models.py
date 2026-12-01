@@ -808,7 +808,7 @@ class NotificationWebhookMapping(PropertyMapping):
         return "ak-property-mapping-notification-form"
 
     @property
-    def serializer(self) -> type[type[Serializer]]:
+    def serializer(self) -> type[Serializer]:
         from authentik.events.api.notification_mappings import (
             NotificationWebhookMappingSerializer,
         )

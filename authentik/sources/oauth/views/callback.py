@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 from json import JSONDecodeError
-from typing import Any
+from typing import Any, cast
 
 from django.conf import settings
 from django.contrib import messages
@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 from django.views.generic import View
 from structlog.stdlib import get_logger
 
+from authentik.core.models import UserSourceConnection
 from authentik.core.sources.flow_manager import SourceFlowManager
 from authentik.events.models import Event, EventAction
 from authentik.sources.oauth.clients.base import BaseOAuthClient
@@ -61,8 +62,10 @@ class OAuthCallback(OAuthClientMixin, View):
         return res
 
     def redirect_flow_manager(self, client: BaseOAuthClient) -> HttpResponse:
+        # dispatch() only calls this after checking that self.token is set
+        token = cast(dict[str, Any], self.token)
         try:
-            raw_info = client.get_profile_info(self.token)
+            raw_info = client.get_profile_info(token)
             if raw_info is None:
                 raise ValueError("Could not retrieve profile.")
         except JSONDecodeError as exc:
@@ -82,7 +85,7 @@ class OAuthCallback(OAuthClientMixin, View):
             user_info={
                 "info": raw_info,
                 "client": client,
-                "token": self.token,
+                "token": token,
             },
             policy_context={
                 "oauth_userinfo": raw_info,
@@ -90,9 +93,9 @@ class OAuthCallback(OAuthClientMixin, View):
         )
         return sfm.get_flow(
             raw_info=raw_info,
-            access_token=self.token.get("access_token"),
-            refresh_token=self.token.get("refresh_token"),
-            expires=self.token.get("expires_in"),
+            access_token=token.get("access_token"),
+            refresh_token=token.get("refresh_token"),
+            expires=token.get("expires_in"),
         )
 
     def get_callback_url(self, source: OAuthSource) -> str:
@@ -127,13 +130,15 @@ class OAuthSourceFlowManager(SourceFlowManager):
 
     def update_user_connection(
         self,
-        connection: UserOAuthSourceConnection,
+        connection: UserSourceConnection,
         access_token: str | None = None,
         refresh_token: str | None = None,
         expires_in: int | None = None,
         **_,
     ) -> UserOAuthSourceConnection:
         """Set the access_token and refresh_token on the connection"""
+        # SourceFlowManager only creates connections of user_connection_type
+        connection = cast(UserOAuthSourceConnection, connection)
         connection.access_token = access_token
         connection.refresh_token = refresh_token
         connection.expires = now() + timedelta(seconds=expires_in) if expires_in else now()
