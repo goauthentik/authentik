@@ -22,12 +22,13 @@ from webauthn.helpers.exceptions import UnsupportedPublicKey, WebAuthnException
 from webauthn.helpers.options_to_json_dict import options_to_json_dict
 from webauthn.helpers.structs import PublicKeyCredentialType, UserVerificationRequirement
 
+from authentik.brands.utils import get_request_brand
 from authentik.core.api.utils import JSONDictField, PassiveSerializer
 from authentik.core.models import Application, User
 from authentik.core.signals import login_failed
 from authentik.events.middleware import audit_ignore
 from authentik.events.models import Event, EventAction
-from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, FlowPlan
+from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
 from authentik.flows.stage import StageView
 from authentik.lib.utils.email import mask_email
 from authentik.lib.utils.time import timedelta_from_string
@@ -76,7 +77,7 @@ def get_webauthn_challenge_without_user(
 ) -> dict:
     """Same as `get_webauthn_challenge`, but allows any client device. We can then later check
     who the device belongs to."""
-    plan = cast(FlowPlan, stage_view.executor.plan)
+    plan = stage_view.plan
     authentication_options = generate_authentication_options(
         rp_id=get_rp_id(stage_view.request),
         challenge=plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
@@ -105,7 +106,7 @@ def get_webauthn_challenge(
             user_device: WebAuthnDevice
             allowed_credentials.append(user_device.descriptor)
 
-    plan = cast(FlowPlan, stage_view.executor.plan)
+    plan = stage_view.plan
     authentication_options = generate_authentication_options(
         rp_id=get_rp_id(stage_view.request),
         challenge=plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
@@ -217,7 +218,7 @@ def validate_challenge_webauthn(
 ) -> Device:
     """Validate WebAuthn Challenge"""
     request = stage_view.request
-    plan = cast(FlowPlan, stage_view.executor.plan)
+    plan = stage_view.plan
     challenge = plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE)
     # Without an explicit stage, this is called from the AuthenticatorValidateStage itself
     stage = stage or cast(AuthenticatorValidateStage, stage_view.executor.current_stage)
@@ -254,8 +255,7 @@ def validate_challenge_webauthn(
     ):
         raise ValidationError(
             _("Invalid device type. Contact your {brand} administrator for help.").format(
-                # `brand` is set by BrandMiddleware
-                brand=stage_view.request.brand.branding_title  # ty: ignore[missing-attribute]
+                brand=get_request_brand(stage_view.request).branding_title
             ),
             "invalid",
         )
@@ -344,7 +344,7 @@ def validate_challenge_duo(device_pk: int, stage_view: StageView, user: User) ->
     pushinfo = {
         str(_("Domain")): stage_view.request.get_host(),
     }
-    plan = cast(FlowPlan, stage_view.executor.plan)
+    plan = stage_view.plan
     if PLAN_CONTEXT_APPLICATION in plan.context:
         pushinfo[str(_("Application"))] = plan.context.get(
             PLAN_CONTEXT_APPLICATION, Application()
@@ -356,8 +356,7 @@ def validate_challenge_duo(device_pk: int, stage_view: StageView, user: User) ->
             user_id=device.duo_user_id,
             ipaddr=ClientIPMiddleware.get_client_ip(stage_view.request),
             type=_("{brand_name} Login request").format(
-                # `brand` is set by BrandMiddleware
-                brand_name=stage_view.request.brand.branding_title  # ty: ignore[missing-attribute]
+                brand_name=get_request_brand(stage_view.request).branding_title
             ),
             display_username=user.username,
             device="auto",

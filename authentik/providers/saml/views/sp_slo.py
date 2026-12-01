@@ -12,6 +12,7 @@ from django.views.decorators.csrf import csrf_exempt
 from structlog.stdlib import get_logger
 
 from authentik.brands.models import Brand
+from authentik.brands.utils import get_request_brand
 from authentik.common.saml.exceptions import CannotHandleAssertion
 from authentik.common.saml.parsers.logout_request import LogoutRequest, LogoutRequestParser
 from authentik.common.saml.parsers.logout_response import LogoutResponseParser
@@ -89,7 +90,7 @@ class SPInitiatedSLOView(PolicyAccessView):
         self.application = get_object_or_404(Application, slug=self.kwargs["application_slug"])
         self.provider = get_object_or_404(SAMLProvider, pk=self.application.provider_id)
         # Set on every request by BrandMiddleware
-        brand: Brand = self.request.brand  # ty: ignore[missing-attribute]
+        brand: Brand = get_request_brand(self.request)
         flow = self.provider.invalidation_flow or brand.flow_invalidation
         if not flow:
             raise Http404

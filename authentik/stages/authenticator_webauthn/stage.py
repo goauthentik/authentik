@@ -32,6 +32,7 @@ from webauthn.registration.verify_registration_response import (
     verify_registration_response,
 )
 
+from authentik.brands.utils import get_request_brand
 from authentik.core.api.utils import JSONDictField
 from authentik.core.models import User
 from authentik.crypto.models import fingerprint_sha256
@@ -40,7 +41,6 @@ from authentik.flows.challenge import (
     ChallengeResponse,
     WithUserInfoChallenge,
 )
-from authentik.flows.planner import FlowPlan
 from authentik.flows.stage import ChallengeStageView
 from authentik.stages.authenticator_webauthn.algorithms import supported_pub_key_algs
 from authentik.stages.authenticator_webauthn.models import (
@@ -82,9 +82,7 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
         """Validate webauthn challenge response"""
         # Set by get_response_instance(), the plan exists while a stage is executing
         stage_view = cast(AuthenticatorWebAuthnStageView, self.stage)
-        challenge = cast(FlowPlan, stage_view.executor.plan).context[
-            PLAN_CONTEXT_WEBAUTHN_CHALLENGE
-        ]
+        challenge = stage_view.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE]
         stage = cast(AuthenticatorWebAuthnStage, stage_view.executor.current_stage)
 
         try:
@@ -136,8 +134,7 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
         if allowed_aaguids.exists():
             invalid_error = ValidationError(
                 _("Invalid device type. Contact your {brand} administrator for help.").format(
-                    # `brand` is set by BrandMiddleware
-                    brand=stage_view.request.brand.branding_title  # ty: ignore[missing-attribute]
+                    brand=get_request_brand(stage_view.request).branding_title
                 )
             )
             # If there are any restrictions set and we didn't get an aaguid, invalid
@@ -163,7 +160,7 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
 
     def get_challenge(self, *args, **kwargs) -> Challenge:
         stage = cast(AuthenticatorWebAuthnStage, self.executor.current_stage)
-        plan = cast(FlowPlan, self.executor.plan)
+        plan = self.plan
         plan.context.setdefault(PLAN_CONTEXT_WEBAUTHN_ATTEMPT, 0)
         # clear flow variables prior to starting a new registration
         plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
@@ -205,7 +202,7 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
 
         registration_options: PublicKeyCredentialCreationOptions = generate_registration_options(
             rp_id=rp_id,
-            rp_name=self.request.brand.branding_title,  # ty: ignore[missing-attribute]
+            rp_name=get_request_brand(self.request).branding_title,
             user_id=user.uid.encode("utf-8"),
             user_name=user.username,
             user_display_name=user.name,
@@ -235,7 +232,7 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
 
     def challenge_invalid(self, response):
         stage = cast(AuthenticatorWebAuthnStage, self.executor.current_stage)
-        plan = cast(FlowPlan, self.executor.plan)
+        plan = self.plan
         plan.context.setdefault(PLAN_CONTEXT_WEBAUTHN_ATTEMPT, 0)
         plan.context[PLAN_CONTEXT_WEBAUTHN_ATTEMPT] += 1
         if (
@@ -244,8 +241,7 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
         ):
             return self.executor.stage_invalid(
                 _("Exceeded maximum attempts. Contact your {brand} administrator for help.").format(
-                    # `brand` is set by BrandMiddleware
-                    brand=self.request.brand.branding_title  # ty: ignore[missing-attribute]
+                    brand=get_request_brand(self.request).branding_title
                 )
             )
         return super().challenge_invalid(response)
@@ -273,5 +269,5 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
         )
         # The registration challenge has been answered. Remove it, as the authenticator validation
         # stage uses the same key and keeps a pending challenge until it's answered
-        cast(FlowPlan, self.executor.plan).context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
+        self.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
         return self.executor.stage_ok()
