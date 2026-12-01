@@ -59,8 +59,11 @@ export class PasswordStageForm extends WithLicenseSummary(BaseStageForm<Password
                               id: "password-stage.lockout-threshold.enterprise.description",
                           })
                         : msg(
-                              "Lock password login after this many consecutive failed attempts, until an administrator unlocks it. LDAP users are exempt while any LDAP source is enabled; Kerberos users are exempt when linked to an enabled source. The corresponding backend must be selected. Set to 0 to never lock.",
-                              { id: "password-stage.lockout-threshold.description" },
+                              "Lock password sign-in after this many consecutive failed attempts, until an administrator unlocks it. LDAP users are exempt while any LDAP source is enabled; Kerberos users are exempt when linked to an enabled source. The corresponding backend must be selected. Set to 0 to never lock.",
+                              {
+                                  id: "password-stage.lockout-threshold.description",
+                                  desc: "Help text for the failed-attempt limit before password sign-in locks.",
+                              },
                           )
                 }
             ></ak-number-input>

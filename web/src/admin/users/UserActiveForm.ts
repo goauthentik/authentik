@@ -105,7 +105,10 @@ export function ToggleUserActivationButton(
 
     const tooltip = user.isActive
         ? msg("Lock the user out of this system")
-        : msg("Allow the user to log in and use this system");
+        : msg("Allow the user to sign in and use this system", {
+              id: "auth.user.active.help",
+              desc: "Help text for the user's active status toggle.",
+          });
 
     return html`<button
         class="pf-c-button pf-m-warning ${className}"

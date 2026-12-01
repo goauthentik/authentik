@@ -111,7 +111,11 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                 label=${msg("Promoted")}
                 ?checked=${this.instance?.promoted ?? false}
                 help=${msg(
-                    "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.",
+                    "When enabled, this source will be displayed as a prominent button on the sign-in page, instead of a small icon.",
+                    {
+                        id: "auth.sources.promoted.help",
+                        desc: "Help text for showing a source as a large button on the sign-in page.",
+                    },
                 )}
             ></ak-switch-input>
             <ak-form-element-horizontal
@@ -392,7 +396,11 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                         />
                         <p class="pf-c-form__helper-text">
                             ${msg(
-                                "Time offset when temporary users should be deleted. This only applies if your IDP uses the NameID Format 'transient', and the user doesn't log out manually.",
+                                "Time offset when temporary users should be deleted. This only applies if your IDP uses the NameID Format 'transient', and the user doesn't sign out manually.",
+                                {
+                                    id: "auth.sources.saml.temporary-user-delete.help",
+                                    desc: "Help text for when transient SAML users are deleted.",
+                                },
                             )}
                         </p>
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>

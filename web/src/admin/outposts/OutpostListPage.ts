@@ -103,7 +103,10 @@ export class OutpostListPage extends TablePage<Outpost> {
                               )}
                           </ak-label>`
                         : html`<ak-label status="success" compact>
-                              ${msg(str`Logging in via ${item.config.authentik_host}.`)}
+                              ${msg(str`Signing in via ${item.config.authentik_host}.`, {
+                                  id: "auth.outpost.signing-in-via",
+                                  desc: "Status label on an outpost row naming the authentik domain users sign in through.",
+                              })}
                           </ak-label>`
                 }</a
             >`,

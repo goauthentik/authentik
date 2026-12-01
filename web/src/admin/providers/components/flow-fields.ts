@@ -58,7 +58,10 @@ export const AKAuthenticationFlowField: LitFC<ProviderFlowFieldProps> = ({
 export const AKInvalidationFlowField: LitFC<ProviderFlowFieldProps> = ({
     label = msg("Invalidation Flow"),
     placeholder = msg("Select an invalidation flow..."),
-    help = msg("Flow used when logging out of this provider."),
+    help = msg("Flow used when signing out of this provider.", {
+        id: "auth.provider.invalidation-flow.help",
+        desc: "Help text for a provider's sign-out (invalidation) flow.",
+    }),
     defaultFlowSlug = "default-provider-invalidation-flow",
     required = true,
     flowType = FlowDesignationEnum.Invalidation,

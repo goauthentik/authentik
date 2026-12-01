@@ -34,7 +34,16 @@ export class TopApplicationsTable extends Table<EventTopPerUser> {
         return createPaginatedResponse(data);
     }
 
-    protected columns: TableColumn[] = [[msg("Application")], [msg("Logins")], [""]];
+    protected columns: TableColumn[] = [
+        [msg("Application")],
+        [
+            msg("Sign-ins", {
+                id: "auth.metrics.sign-ins.label",
+                desc: "Column or legend label counting successful user sign-ins.",
+            }),
+        ],
+        [""],
+    ];
 
     protected row(item: EventTopPerUser): RowType[] {
         return [

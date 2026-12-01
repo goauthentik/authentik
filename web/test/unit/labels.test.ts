@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 describe("actionToLabel", () => {
     it("returns the translated label for a known action", () => {
-        expect(actionToLabel(EventActions.Login)).toBe("Login");
+        expect(actionToLabel(EventActions.Login)).toBe("Sign-in");
     });
 
     it("returns a prefixed custom action unchanged", () => {

@@ -293,7 +293,11 @@ export class OutpostViewPage extends AKElement {
                             ? html`
                                   <h3>
                                       ${msg(
-                                          "If your authentik_host setting does not match the URL you want to login with, add this setting.",
+                                          "If your authentik_host setting does not match the URL you want to sign in with, add this setting.",
+                                          {
+                                              id: "auth.outpost.browser-host.help",
+                                              desc: "Help text for the outpost setting that overrides the URL users sign in with.",
+                                          },
                                       )}
                                   </h3>
                                   <div class="pf-c-form__group">

@@ -284,7 +284,11 @@ export function renderForm({
                     inputmode="url"
                     placeholder=${msg("https://...")}
                     .help=${msg(
-                        "URI to send logout notifications to when users log out. Required for OpenID Connect Logout functionality.",
+                        "URI to send logout notifications to when users sign out. Required for OpenID Connect Logout functionality.",
+                        {
+                            id: "auth.provider.oauth2.logout-uri.help",
+                            desc: "Help text for the OIDC logout URI. 'Logout' is the protocol term and stays as is.",
+                        },
                     )}
                     @input=${(ev: Event) => {
                         const target = ev.target as HTMLInputElement;

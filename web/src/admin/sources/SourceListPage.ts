@@ -30,7 +30,10 @@ export class SourceListPage extends TablePage<Source> {
         id: "sources.verbose-name-plural.label",
     });
 
-    public override pageTitle = msg("Federation and Social login");
+    public override pageTitle = msg("Federation and social sign-in", {
+        id: "auth.sources.navigation.label",
+        desc: "Navigation and page title for identity sources such as social and enterprise sign-in.",
+    });
     public override pageDescription = msg(
         "Sources of identities, which can either be synced into authentik's database, or can be used by users to authenticate and enroll themselves.",
     );

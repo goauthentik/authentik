@@ -30,7 +30,11 @@ export class ReputationListPage extends TablePage<Reputation> {
 
     public override pageTitle = msg("Reputation scores");
     public override pageDescription = msg(
-        "Reputation for IP and user identifiers. Scores are decreased for each failed login and increased for each successful login.",
+        "Reputation for IP and user identifiers. Scores are decreased for each failed sign-in and increased for each successful sign-in.",
+        {
+            id: "auth.policy.reputation.list.description",
+            desc: "Page description explaining how reputation scores change with sign-ins.",
+        },
     );
     public override pageIcon = "fa fa-ban";
     public override order = "identifier";

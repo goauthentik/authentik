@@ -103,13 +103,17 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                 ?checked=${this.instance?.promoted ?? false}
                 label=${msg("Promoted")}
                 help=${msg(
-                    "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.",
+                    "When enabled, this source will be displayed as a prominent button on the sign-in page, instead of a small icon.",
+                    {
+                        id: "auth.sources.promoted.help",
+                        desc: "Help text for showing a source as a large button on the sign-in page.",
+                    },
                 )}
             ></ak-switch-input>
             <ak-switch-input
                 name="passwordLoginUpdateInternalPassword"
                 ?checked=${this.instance?.passwordLoginUpdateInternalPassword ?? false}
-                label=${msg("Update internal password on login")}
+                label=${msg("Update internal password on sign-in", { id: "auth.sources.update-password.label", desc: "Source option that refreshes the stored password when a user signs in." })}
                 help=${msg(
                     "When the user logs in to authentik using this source password backend, update their credentials in authentik.",
                 )}

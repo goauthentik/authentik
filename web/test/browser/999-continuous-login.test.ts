@@ -12,7 +12,7 @@
 import { expect, test } from "#e2e";
 import { setInstanceFlag } from "#e2e/utils/settings";
 
-const CONTINUOUS_LOGIN_FLAG = "Continuous Login";
+const CONTINUOUS_LOGIN_FLAG = "Continuous sign-in";
 
 const FLOW_PATHNAME = "/if/flow/default-authentication-flow/";
 // Post-login destination shared by both tabs. Same-origin, so the follower resumes through

@@ -51,7 +51,7 @@ describe("ak-event-info", () => {
         ["configurationWarning", ["Warning! Brains!"]],
         ["configurationError", ["Error! Missing Brains!"]],
         ["updateAvailable", ["New version available", "666.6.6"]],
-        ["loginFailed", ["Attempted to log in as j-random-hacker"]],
+        ["loginFailed", ["Attempted to sign in as j-random-hacker"]],
         ["logout", ["No additional data available."]],
         ["propertyMappingException", ["Exception", "Expression", "request.user.name"]],
         ["policyException", ["Binding", "require-brains", "Policy failed to execute"]],
