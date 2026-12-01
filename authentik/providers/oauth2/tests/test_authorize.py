@@ -247,6 +247,51 @@ class TestAuthorize(OAuthTestCase):
             OAuthAuthorizationParams.from_request(request)
         self.assertEqual(cm.exception.error, "unsupported_response_type")
 
+    def test_implicit_query_response_mode(self):
+        """Implicit grants can't return tokens in the query string"""
+        OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id="test",
+            authorization_flow=create_test_flow(),
+            grant_types=[GrantType.IMPLICIT],
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid/Foo")],
+        )
+        with self.assertRaises(AuthorizeError) as cm:
+            request = self.factory.get(
+                "/",
+                data={
+                    "response_type": "id_token",
+                    "response_mode": "query",
+                    "client_id": "test",
+                    "redirect_uri": "http://local.invalid/Foo",
+                    "scope": "openid",
+                    "nonce": generate_id(),
+                },
+            )
+            OAuthAuthorizationParams.from_request(request)
+        self.assertEqual(cm.exception.error, "invalid_request")
+
+    def test_no_authorization_flow(self):
+        """A provider without an authorization flow returns a clean error"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id="test",
+            authorization_flow=None,
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid/Foo")],
+        )
+        Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
+        self.client.force_login(create_test_admin_user())
+        response = self.client.get(
+            reverse("authentik_providers_oauth2:authorize"),
+            data={
+                "response_type": "code",
+                "client_id": "test",
+                "redirect_uri": "http://local.invalid/Foo",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_invalid_client_id(self):
         """Test invalid client ID"""
         with self.assertRaises(ClientIdError):
