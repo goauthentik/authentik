@@ -101,9 +101,28 @@ class TestAuthenticatorWebAuthnStage(APIFlowTestCase):
                     "requireResidentKey": False,
                     "userVerification": "preferred",
                 },
-                "attestation": "direct",
+                "attestation": "none",
             },
         )
+
+    def test_registration_options_restricted_device_type(self):
+        """Test registration options request attestation when device types are restricted"""
+        webauthn_mds_import.send(force=True)
+        self.stage.device_type_restrictions.set(
+            WebAuthnDeviceType.objects.filter(description="YubiKey 5 Series")
+        )
+        plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+        session = self.client.session
+        session[SESSION_KEY_PLAN] = plan
+        session.save()
+
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["registration"]["attestation"], "direct")
 
     def test_register(self):
         """Test registration"""

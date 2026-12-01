@@ -116,6 +116,8 @@ The **Prevent duplicate devices** option was removed in 2026.8. It compared atte
 
 **Device type restrictions** are an allowlist for WebAuthn registration. When no device types are selected, authentik allows any WebAuthn authenticator that the browser and authenticator can register. When one or more device types are selected, authentik only allows registration when the authenticator returns an AAGUID that matches one of the selected entries.
 
+authentik requests direct attestation only when device type restrictions are set. Otherwise it requests no attestation, so registration does not depend on parsing the authenticator's attestation certificate, which fails for some authenticators. Without attestation, a browser may replace the AAGUID with zeros, and the device is then not named after its device type.
+
 The available device-type entries are populated from the [FIDO Alliance Metadata Service](https://fidoalliance.org/metadata/) data and additional AAGUID metadata bundled with the authentik release. This lets you restrict enrollment to specific hardware families or passkey providers listed in that metadata.
 
 If you select specific device types, newly added metadata entries are not allowed automatically. Review this allowlist after authentik upgrades if your compliance policy should include newly recognized authenticators.

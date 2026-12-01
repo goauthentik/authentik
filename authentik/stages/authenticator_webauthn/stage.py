@@ -195,6 +195,15 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
             .values_list("credential_id", flat=True)
         ]
 
+        # Attestation is only needed to check device type restrictions. Requesting it otherwise
+        # makes registration depend on parsing the authenticator's attestation certificate,
+        # which fails for some authenticators, such as Samsung Pass
+        attestation = (
+            AttestationConveyancePreference.DIRECT
+            if stage.device_type_restrictions.exists()
+            else AttestationConveyancePreference.NONE
+        )
+
         registration_options: PublicKeyCredentialCreationOptions = generate_registration_options(
             rp_id=rp_id,
             rp_name=self.request.brand.branding_title,
@@ -206,7 +215,7 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
                 user_verification=UserVerificationRequirement(str(stage.user_verification)),
                 authenticator_attachment=authenticator_attachment,
             ),
-            attestation=AttestationConveyancePreference.DIRECT,
+            attestation=attestation,
             exclude_credentials=exclude_credentials,
             hints=hints,
             supported_pub_key_algs=supported_pub_key_algs(),
