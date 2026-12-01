@@ -57,7 +57,7 @@ dependencies = [
   "opentelemetry-instrumentation-threading==0.66b2",
   "opentelemetry-propagator-b3==1.45.2",
   "opentelemetry-sdk==1.45.2",
-  "packaging==26.3",
+  "packaging==26.4",
   "paramiko==5.0.1",
   "psycopg[c,pool]==3.3.9",
   "pydantic-scim==0.0.8",
