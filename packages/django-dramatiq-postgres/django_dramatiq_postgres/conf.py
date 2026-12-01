@@ -97,7 +97,7 @@ class Conf:
             "modules_callback": None,
             **self.conf.get("autodiscovery", {}),
         }
-        if not autodiscovery["enabled"] and not autodiscovery["modules_callback"]:
+        if not autodiscovery["enabled"] and not autodiscovery.get("modules_callback"):
             raise ImproperlyConfigured(
                 "One of DRAMATIQ.autodiscovery.enabled or "
                 "DRAMATIQ.autodiscovery.modules_callback must be configured."
