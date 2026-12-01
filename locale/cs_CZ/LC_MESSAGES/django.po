@@ -690,7 +690,7 @@ msgstr "Interní jméno zdroje, používané v URL."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 "Pokud je povoleno, bude tento zdroj zobrazen jako výrazné tlačítko na "
 "přihlašovací stránce namísto malé ikony."
@@ -1383,7 +1383,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1391,7 +1391,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2117,7 +2117,7 @@ msgstr ""
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -3499,12 +3499,11 @@ msgstr ""
 
 #: authentik/providers/oauth2/tasks.py
 msgid "Send a back-channel logout request to the registered client"
-msgstr ""
-"Odeslat registrovanému klientovi odhlašovací požadavek přes back-channel "
+msgstr "Odeslat registrovanému klientovi odhlašovací požadavek přes back-channel"
 
 #: authentik/providers/oauth2/tasks.py
 msgid "Handle backchannel logout notifications dispatched via signal"
-msgstr "Zpracovávat upozornění o back-channel odhlášení odbavené přes signály"
+msgstr "Zpracovávat upozornění o back-channel odhlášení odeslaná přes signál"
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
 msgid "Redirecting..."
@@ -3796,12 +3795,7 @@ msgid ""
 "browser tab to send post requests and redirect to providers. Back-channel "
 "sends logout requests directly from the server without user interaction "
 "(requires POST SLS binding)."
-msgstr ""
-"Odhlašovací metoda. Front-channel načte všechna odhlašovací URL najednou do "
-"skrytých iframe. Front-channel používá aktivní záložku prohlížeče k odeslání"
-" požadavků typu POST a přesměrování na poskytovatele. Back-channel posílá "
-"odhlašovacíí požadavky přímo ze serveru bez uživatelské interakce (vyžaduje "
-"vazbu POST SLS)."
+msgstr "Odhlašovací metoda. Front-channel iframe načte všechna odhlašovací URL najednou do skrytých iframe. Front-channel native používá aktivní záložku prohlížeče k odeslání požadavků typu POST a přesměrování na poskytovatele. Back-channel posílá odhlašovací požadavky přímo ze serveru bez uživatelské interakce (vyžaduje vazbu POST SLS)."
 
 #: authentik/providers/saml/models.py
 msgid "NameID Property Mapping"
@@ -4421,7 +4415,7 @@ msgstr "Mezipaměť přihlašovacích údajů pro SPNEGO ve formátu TYPE:residu
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 "Pokud je zapnuto, uložené heslo v authentiku se po přihlášení aktualizuje "
@@ -4586,7 +4580,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Pole, které obsahuje jedinečný identifikátor."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr ""
 "Aktualizovat interní heslo authentiku, když přihlášení přes LDAP uspěje."
 
@@ -5053,7 +5047,7 @@ msgstr "Smazat dočasné uživatele po"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "Doba, po jejímž uplynutí se smažou dočasní uživatelé. Uplatní se jen tehdy, "
@@ -5453,7 +5447,7 @@ msgstr "Doména"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6028,8 +6022,8 @@ msgid "Failed to authenticate."
 msgstr "Ověření se nezdařilo."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
-msgstr "Přihlásit"
+msgid "Sign in"
+msgstr "Přihlásit se"
 
 #: authentik/stages/invitation/models.py
 msgid ""
@@ -6306,7 +6300,7 @@ msgid "Bind sessions created by this stage to the configured GeoIP location"
 msgstr ""
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
+msgid "Terminate all other sessions of the user signing in."
 msgstr ""
 
 #: authentik/stages/user_login/models.py
@@ -6319,7 +6313,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 
@@ -6332,7 +6326,7 @@ msgid "User Login Stages"
 msgstr ""
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr ""
 
 #: authentik/stages/user_login/stage.py
@@ -6352,7 +6346,7 @@ msgid "User Logout Stages"
 msgstr ""
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 
 #: authentik/stages/user_write/models.py

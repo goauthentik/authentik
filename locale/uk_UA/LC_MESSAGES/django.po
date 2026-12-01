@@ -713,7 +713,7 @@ msgstr "Внутрішня назва джерела, що використов�
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 "Коли ввімкнено, це джерело відображатиметься як помітна кнопка на сторінці "
 "входу замість маленької іконки."
@@ -891,9 +891,7 @@ msgstr "Поведінку політики не можна змінити пі�
 
 #: authentik/core/sources/flow_manager.py
 msgid "New users can't enroll while adding a user."
-msgstr ""
-"Нові користувачі не можуть пройти реєстрацію пристрою під час додавання "
-"користувача."
+msgstr "Нові користувачі не можуть зареєструватися під час додавання користувача."
 
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
@@ -1420,7 +1418,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1428,7 +1426,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2166,7 +2164,7 @@ msgstr "Надіслати сповіщення про перевірку зап
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 "Обов'язкові дії мають посилатися на наявні потоки, які може запустити "
@@ -4526,7 +4524,7 @@ msgstr "Кеш облікових даних для використання в 
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 "Якщо ввімкнено, пароль, збережений в authentik, оновлюватиметься під час "
@@ -4695,7 +4693,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Поле, що містить унікальний ідентифікатор."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr "Оновлювати внутрішній пароль authentik, коли вхід через LDAP успішний"
 
 #: authentik/sources/ldap/models.py
@@ -5170,7 +5168,7 @@ msgstr "Видаляти тимчасових користувачів післ�
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "Зсув часу, після якого тимчасові користувачі мають бути видалені. "
@@ -5581,7 +5579,7 @@ msgstr "Домен"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr "Запит на вхід до {brand_name}"
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6180,7 +6178,7 @@ msgid "Failed to authenticate."
 msgstr "Не вдалося автентифікувати."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "Увійти"
 
 #: authentik/stages/invitation/models.py
@@ -6488,7 +6486,7 @@ msgstr ""
 "Прив'язати сеанси, створені цим етапом, до налаштованого розташування GeoIP"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
+msgid "Terminate all other sessions of the user signing in."
 msgstr "Завершити всі інші сеанси користувача, який входить."
 
 #: authentik/stages/user_login/models.py
@@ -6505,7 +6503,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 "Якщо встановлено ненульове значення, authentik збереже cookie із довшим "
@@ -6521,7 +6519,7 @@ msgid "User Login Stages"
 msgstr "Етапи входу користувача"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "Немає користувача в очікуванні для входу."
 
 #: authentik/stages/user_login/stage.py
@@ -6542,7 +6540,7 @@ msgid "User Logout Stages"
 msgstr "Етапи виходу користувача"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "Якщо задано, новостворені користувачі будуть неактивними й не зможуть "
 "входити."

@@ -682,10 +682,8 @@ msgstr "Internt kildenavn, brukt i URL-er."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
-msgstr ""
-"Når aktivert, vil denne kilden vises som en fremtredende knapp på "
-"innloggingssiden i stedet for et lite ikon."
+"sign-in page, instead of a small icon."
+msgstr "Når aktivert, vises denne kilden som en fremtredende knapp på påloggingssiden i stedet for et lite ikon."
 
 #: authentik/core/models.py
 msgid "Flow to use when authenticating existing users."
@@ -1377,7 +1375,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1385,7 +1383,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2118,7 +2116,7 @@ msgstr ""
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -2932,9 +2930,7 @@ msgstr "Policybindinger"
 msgid ""
 "When this option is enabled, all executions of this policy will be logged. "
 "By default, only execution errors are logged."
-msgstr ""
-"Når dette alternativet er aktivert, logges alle kjøringer av denne policyen. "
-"Som standard logges kun kjøringsfeil."
+msgstr "Når dette alternativet er aktivert, logges alle kjøringer av denne policyen. Som standard logges kun kjøringsfeil."
 
 #: authentik/policies/models.py
 msgid "Policy"
@@ -3970,7 +3966,7 @@ msgstr ""
 
 #: authentik/providers/saml/models.py
 msgid "Default relay_state value for IDP-initiated logins"
-msgstr "Standard relay_state-verdi for IdP-initierte pålogginger"
+msgstr "Standard relay_state-verdi for IdP-initierte innlogginger"
 
 #: authentik/providers/saml/models.py
 msgid ""
@@ -4432,11 +4428,9 @@ msgstr "Påloggingsbuffer som skal brukes for SPNEGO i formatet type:residual"
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
-msgstr ""
-"Hvis aktivert, vil det authentik-lagrede passordet bli oppdatert ved "
-"pålogging med Kerberos-passordbakenden"
+msgstr "Hvis aktivert, oppdateres passordet lagret i authentik ved pålogging med Kerberos-passordbakenden"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
@@ -4598,7 +4592,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Felt som inneholder en unik identifikator."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr "Oppdater internt authentik-passord når pålogging med LDAP lykkes"
 
 #: authentik/sources/ldap/models.py
@@ -5028,7 +5022,7 @@ msgstr "SSO-URL"
 
 #: authentik/sources/saml/models.py
 msgid "URL that the initial Login request is sent to."
-msgstr "URL som den første påloggingsforespørselen sendes til."
+msgstr "URL som den første innloggingsforespørselen sendes til."
 
 #: authentik/sources/saml/models.py
 msgid "SLO URL"
@@ -5066,12 +5060,9 @@ msgstr "Slett midlertidige brukere etter"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"Tidsforskyvning for når midlertidige brukere skal slettes. Dette gjelder "
-"bare hvis din IdP bruker NameID-formatet 'transient', og brukeren ikke "
-"logger ut manuelt. (Format: hours=1;minutes=2;seconds=3)."
+msgstr "Tidsforskyvning for når midlertidige brukere skal slettes. Dette gjelder bare hvis din IdP bruker NameID-formatet 'transient', og brukeren ikke logger av manuelt. (Format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/sources/saml/models.py
 msgid "Keypair used to sign outgoing Responses going to the Identity Provider."
@@ -5467,7 +5458,7 @@ msgstr "Domene"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6077,8 +6068,8 @@ msgid "Failed to authenticate."
 msgstr "Klarte ikke å autentisere."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
-msgstr "Logg inn"
+msgid "Sign in"
+msgstr "Logg på"
 
 #: authentik/stages/invitation/models.py
 msgid ""
@@ -6367,8 +6358,8 @@ msgstr ""
 "Knytt økter opprettet av dette trinnet til den konfigurerte GeoIP-lokasjonen"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
-msgstr "Avslutt alle andre økter for brukeren som logger inn."
+msgid "Terminate all other sessions of the user signing in."
+msgstr "Avslutt alle andre økter for brukeren som logger på."
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -6383,12 +6374,9 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
-msgstr ""
-"Når satt til en verdi ulik null, vil authentik lagre en informasjonskapsel "
-"med lengre utløpstid for å huske enheten brukeren logger inn fra. (Format: "
-"hours=-1;minutes=-2;seconds=-3)"
+msgstr "Når satt til en verdi ulik null, lagrer authentik en informasjonskapsel med lengre utløpstid for å huske enheten brukeren logger på fra. (Format: hours=-1;minutes=-2;seconds=-3)"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
@@ -6399,8 +6387,8 @@ msgid "User Login Stages"
 msgstr "Trinn for brukerinnlogging"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
-msgstr "Ingen ventende bruker å logge inn."
+msgid "No pending user to sign in."
+msgstr "Ingen ventende bruker å logge på."
 
 #: authentik/stages/user_login/stage.py
 msgid "The selected session is no longer available. Please try again."
@@ -6419,9 +6407,8 @@ msgid "User Logout Stages"
 msgstr "Trinn for brukerutlogging"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
-msgstr ""
-"Når angitt, er nylig opprettede brukere inaktive og kan ikke logge inn."
+msgid "When set, newly created users are inactive and cannot sign in."
+msgstr "Når angitt, er nylig opprettede brukere inaktive og kan ikke logge på."
 
 #: authentik/stages/user_write/models.py
 msgid "Optionally add newly created users to this group."

@@ -638,9 +638,7 @@ msgstr ""
 msgid ""
 "Use the user's email address, but deny enrollment when the email address "
 "already exists."
-msgstr ""
-"Použiť používateľovu emailovú adresu, ale zakázať zápis ak je emailová "
-"adresa už použitá."
+msgstr "Použiť e-mailovú adresu používateľa, ale zamietnuť registráciu, ak e-mailová adresa už existuje."
 
 #: authentik/core/models.py
 msgid ""
@@ -679,7 +677,7 @@ msgstr "Interný názov zdroja, použitý v URL adresách."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 "Keď je povolené, tento zdroj bude zobrazený ako výrazné tlačidlo na "
 "prihlasovacej stránke namiesto malej ikonky."
@@ -1376,7 +1374,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1384,7 +1382,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2121,7 +2119,7 @@ msgstr ""
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -3822,11 +3820,7 @@ msgid ""
 "browser tab to send post requests and redirect to providers. Back-channel "
 "sends logout requests directly from the server without user interaction "
 "(requires POST SLS binding)."
-msgstr ""
-"Metóda na odhlásenie. Predný kanál iframe načíta všetky URL odhlásenia "
-"súčasne v skrytých iframes. Predný kanál natívny používa aktívnu kartu "
-"prehliadača. Spätný kanál odosiela požiadavky na odhlásenie priamo zo "
-"servera."
+msgstr "Metóda na odhlásenie. Front-channel iframe načíta všetky URL odhlásenia súčasne v skrytých iframe. Front-channel native používa aktívnu kartu prehliadača na odosielanie POST požiadaviek a presmerovanie na poskytovateľov. Back-channel odosiela požiadavky na odhlásenie priamo zo servera bez interakcie používateľa (vyžaduje väzbu POST SLS)."
 
 #: authentik/providers/saml/models.py
 msgid "NameID Property Mapping"
@@ -4454,7 +4448,7 @@ msgstr ""
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 "Ak je povolené, heslo uložené v authentik bude aktualizované pri prihlásení "
@@ -4619,7 +4613,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Pole, ktoré obsahuje jedinečný identifikátor."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr "Aktualizovať interné heslo authentik keď prihlásenie cez LDAP uspeje"
 
 #: authentik/sources/ldap/models.py
@@ -5088,7 +5082,7 @@ msgstr "Odstrániť dočasných používateľov po"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "Časový posun kedy sa majú odstrániť dočasní používatelia. Platí iba ak váš "
@@ -5381,9 +5375,7 @@ msgid ""
 "When enabled, the Phone number is only used during enrollment to verify the "
 "users authenticity. Only a hash of the phone number is saved to ensure it is"
 " not reused in the future."
-msgstr ""
-"Keď je povolené, telefónne číslo sa používa iba počas registrácie na "
-"overenie pravosti používateľa. Uloží sa iba hash telefónneho čísla."
+msgstr "Keď je povolené, telefónne číslo sa používa iba počas registrácie na overenie pravosti používateľa. Uloží sa iba hash telefónneho čísla, aby ho v budúcnosti nebolo možné znova použiť."
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "Optionally modify the payload being sent to custom providers."
@@ -5491,7 +5483,7 @@ msgstr "Doména"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6079,8 +6071,8 @@ msgid "Failed to authenticate."
 msgstr "Autentifikácia zlyhala."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
-msgstr "Prihlásenie"
+msgid "Sign in"
+msgstr "Prihlásiť sa"
 
 #: authentik/stages/invitation/models.py
 msgid ""
@@ -6375,8 +6367,8 @@ msgid "Bind sessions created by this stage to the configured GeoIP location"
 msgstr "Viazať relácie vytvorené touto fázou na nakonfigurovanú GeoIP polohu"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
-msgstr "Ukončiť ostatné relácie prihlasovaného používateľa."
+msgid "Terminate all other sessions of the user signing in."
+msgstr "Ukončiť ostatné relácie používateľa, ktorý sa prihlasuje."
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -6391,7 +6383,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 "Keď je nastavené na nenulovú hodnotu, authentik uloží cookie s dlhšou "
@@ -6407,7 +6399,7 @@ msgid "User Login Stages"
 msgstr "Fázy prihlásenia používateľa"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "Žiadny čakajúci používateľ na prihlásenie."
 
 #: authentik/stages/user_login/stage.py
@@ -6427,7 +6419,7 @@ msgid "User Logout Stages"
 msgstr "Fázy odhlásenia používateľa"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "Keď je nastavené, novo vytvorení používatelia sú neaktívni a nemôžu sa "
 "prihlásiť."

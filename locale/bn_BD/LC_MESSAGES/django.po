@@ -696,10 +696,8 @@ msgstr "ইন্টারনাল সোর্স নাম, URL-এ ব্য
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
-msgstr ""
-"সক্রিয় করা থাকলে, এই সোর্সটি লগইন পৃষ্ঠায় একটি ছোট আইকনের পরিবর্তে একটি "
-"প্রকট বাটন হিসেবে প্রদর্শিত হবে।"
+"sign-in page, instead of a small icon."
+msgstr "সক্রিয় করা থাকলে, এই সোর্সটি সাইন-ইন পৃষ্ঠায় একটি ছোট আইকনের পরিবর্তে একটি প্রকট বাটন হিসেবে প্রদর্শিত হবে।"
 
 #: authentik/core/models.py
 msgid "Flow to use when authenticating existing users."
@@ -1391,7 +1389,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1399,7 +1397,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2145,7 +2143,7 @@ msgstr "অ্যাক্সেস-রিকোয়েস্ট পর্য�
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -4493,11 +4491,9 @@ msgstr "SPNEGO-এর জন্য ব্যবহারের ক্রেড�
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
-msgstr ""
-"সক্রিয় করা থাকলে, Kerberos পাসওয়ার্ড ব্যাকএন্ড দিয়ে লগইন করার সময় "
-"authentik-এ সংরক্ষিত পাসওয়ার্ড আপডেট করা হবে"
+msgstr "সক্রিয় করা থাকলে, Kerberos পাসওয়ার্ড ব্যাকএন্ড দিয়ে সাইন ইন করার সময় authentik-এ সংরক্ষিত পাসওয়ার্ড আপডেট করা হবে"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
@@ -4660,8 +4656,8 @@ msgid "Field which contains a unique Identifier."
 msgstr "যে ফিল্ডে একটি ইউনিক আইডেন্টিফায়ার থাকে।"
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
-msgstr "LDAP দিয়ে লগইন সফল হলে ইন্টারনাল authentik পাসওয়ার্ড আপডেট করুন"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
+msgstr "LDAP দিয়ে সাইন-ইন সফল হলে ইন্টারনাল authentik পাসওয়ার্ড আপডেট করুন"
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -5131,12 +5127,9 @@ msgstr "যার পরে অস্থায়ী ব্যবহারকা
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"অস্থায়ী ব্যবহারকারী কখন মুছে ফেলা উচিত তার টাইম অফসেট। এটি শুধুমাত্র তখনই "
-"প্রযোজ্য যখন আপনার IDP 'transient' NameID ফরম্যাট ব্যবহার করে, এবং "
-"ব্যবহারকারী নিজে থেকে লগআউট করেন না। (ফরম্যাট: hours=1;minutes=2;seconds=3)।"
+msgstr "অস্থায়ী ব্যবহারকারী কখন মুছে ফেলা উচিত তার টাইম অফসেট। এটি শুধুমাত্র তখনই প্রযোজ্য যখন আপনার IDP 'transient' NameID ফরম্যাট ব্যবহার করে, এবং ব্যবহারকারী নিজে থেকে সাইন আউট করেন না। (ফরম্যাট: hours=1;minutes=2;seconds=3)।"
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5538,7 +5531,7 @@ msgstr "ডোমেইন"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6130,8 +6123,8 @@ msgid "Failed to authenticate."
 msgstr "প্রমাণীকরণ ব্যর্থ হয়েছে।"
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
-msgstr "লগইন করুন"
+msgid "Sign in"
+msgstr "সাইন ইন করুন"
 
 #: authentik/stages/invitation/models.py
 msgid ""
@@ -6424,8 +6417,8 @@ msgstr ""
 "এই স্টেজ দ্বারা তৈরি সেশনগুলোকে কনফিগার করা GeoIP অবস্থানের সাথে বাইন্ড করুন"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
-msgstr "লগইন করা ব্যবহারকারীর অন্য সমস্ত সেশন সমাপ্ত করুন।"
+msgid "Terminate all other sessions of the user signing in."
+msgstr "যে ব্যবহারকারী সাইন ইন করছেন তার অন্য সমস্ত সেশন সমাপ্ত করুন।"
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -6440,12 +6433,9 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
-msgstr ""
-"শূন্য নয় এমন মান সেট করা থাকলে, ব্যবহারকারী যে ডিভাইস থেকে লগইন করছেন তা "
-"মনে রাখতে authentik একটি দীর্ঘ মেয়াদের কুকি সংরক্ষণ করবে। (ফরম্যাট: "
-"hours=-1;minutes=-2;seconds=-3)"
+msgstr "শূন্য নয় এমন মান সেট করা থাকলে, ব্যবহারকারী যে ডিভাইস থেকে সাইন ইন করছেন তা মনে রাখতে authentik একটি দীর্ঘ মেয়াদের কুকি সংরক্ষণ করবে। (ফরম্যাট: hours=-1;minutes=-2;seconds=-3)"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
@@ -6456,8 +6446,8 @@ msgid "User Login Stages"
 msgstr "ইউজার লগইন স্টেজসমূহ"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
-msgstr "লগইন করার জন্য কোনো অপেক্ষমাণ ব্যবহারকারী নেই।"
+msgid "No pending user to sign in."
+msgstr "সাইন ইন করার জন্য কোনো অপেক্ষমাণ ব্যবহারকারী নেই।"
 
 #: authentik/stages/user_login/stage.py
 msgid "The selected session is no longer available. Please try again."
@@ -6476,10 +6466,8 @@ msgid "User Logout Stages"
 msgstr "ইউজার লগআউট স্টেজসমূহ"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
-msgstr ""
-"সেট করা থাকলে, নতুন তৈরি হওয়া ব্যবহারকারীরা নিষ্ক্রিয় থাকবেন এবং লগইন করতে"
-" পারবেন না।"
+msgid "When set, newly created users are inactive and cannot sign in."
+msgstr "সেট করা থাকলে, নতুন তৈরি হওয়া ব্যবহারকারীরা নিষ্ক্রিয় থাকবেন এবং সাইন ইন করতে পারবেন না।"
 
 #: authentik/stages/user_write/models.py
 msgid "Optionally add newly created users to this group."

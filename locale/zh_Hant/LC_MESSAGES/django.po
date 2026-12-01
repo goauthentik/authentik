@@ -360,7 +360,7 @@ msgstr "用於網址的內部來源名稱。"
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 
 #: authentik/core/models.py
@@ -2596,7 +2596,7 @@ msgstr ""
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 
@@ -2725,8 +2725,8 @@ msgid "Field which contains a unique Identifier."
 msgstr "包含唯一識別碼的欄位。"
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
-msgstr "使用 LDAP 登錄成功後更新內部 authentik 密碼"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
+msgstr "使用 LDAP 登入成功後更新內部 authentik 密碼"
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -3154,7 +3154,7 @@ msgstr "在以下狀況後刪除臨時使用者："
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "刪除臨時使用者的時間偏移量。這僅適用於您的身份提供者使用 NameID "
@@ -3882,7 +3882,7 @@ msgid "Failed to authenticate."
 msgstr ""
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "登入"
 
 #: authentik/stages/identification/stage.py
@@ -4109,8 +4109,8 @@ msgid "Bind sessions created by this stage to the configured GeoIP location"
 msgstr ""
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
-msgstr "終止所有已登入的使用者連線。"
+msgid "Terminate all other sessions of the user signing in."
+msgstr "終止正在登入之使用者的所有其他工作階段。"
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -4124,7 +4124,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 
@@ -4137,7 +4137,7 @@ msgid "User Login Stages"
 msgstr "使用者登入階段"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "無待登入的使用者。"
 
 #: authentik/stages/user_logout/models.py
@@ -4149,7 +4149,7 @@ msgid "User Logout Stages"
 msgstr "使用者登出階段"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr "設定時，新建立的使用者會是非活躍狀態，無法登入。"
 
 #: authentik/stages/user_write/models.py

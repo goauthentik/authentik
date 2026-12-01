@@ -717,7 +717,7 @@ msgstr "Nom interne de la source, utilisé dans les URLs."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 "Lorsque cette option est activée, cette source s'affichera sous la forme "
 "d'un bouton bien visible sur la page de connexion, plutôt qu'une petite "
@@ -1417,7 +1417,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr "Dernière connexion"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1425,7 +1425,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2166,7 +2166,7 @@ msgstr ""
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -4541,7 +4541,7 @@ msgstr "Credentials cache pour SPNEGO de la forme TYPE:residual"
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 "Si activé, le mot de passe stocké par authentik sera mis à jour à la "
@@ -4707,10 +4707,8 @@ msgid "Field which contains a unique Identifier."
 msgstr "Champ qui contient un identifiant unique."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
-msgstr ""
-"Mettre à jour le mot de passe interne à authentik lorsque la connexion avec "
-"LDAP réussi"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
+msgstr "Mettre à jour le mot de passe interne à authentik lorsque la connexion avec LDAP réussit"
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -5151,7 +5149,7 @@ msgstr "URL SLO"
 
 #: authentik/sources/saml/models.py
 msgid "Optional URL if your IDP supports Single-Logout."
-msgstr "URL optionnel si votre IDP supporte la déconnection unique."
+msgstr "URL facultative si votre IdP prend en charge la déconnexion unique (Single Logout)."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5183,7 +5181,7 @@ msgstr "Supprimer les utilisateurs temporaires après"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "Délai de suppression des utilisateurs temporaires. Ceci s'applique "
@@ -5592,7 +5590,7 @@ msgstr "Domaine"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6187,7 +6185,7 @@ msgid "Failed to authenticate."
 msgstr "Échec d'authentification."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "Se connecter"
 
 #: authentik/stages/invitation/models.py
@@ -6484,7 +6482,7 @@ msgstr ""
 "Sessions liées créées par cette étape à la localisation GeoIP configurée"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
+msgid "Terminate all other sessions of the user signing in."
 msgstr ""
 "Mettre fin à toutes les autres sessions de l'utilisateur qui se connecte."
 
@@ -6502,7 +6500,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 "Si cette valeur est différente de zéro, authentik enregistrera un cookie "
@@ -6511,14 +6509,14 @@ msgstr ""
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
-msgstr "Étape de connexion utlisateur"
+msgstr "Étape de connexion utilisateur"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stages"
 msgstr "Étapes de connexion utilisateur"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "Pas d'utilisateurs en attente à connecter."
 
 #: authentik/stages/user_login/stage.py
@@ -6531,14 +6529,14 @@ msgstr ""
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stage"
-msgstr "Étape de déconnexion utlisateur"
+msgstr "Étape de déconnexion utilisateur"
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stages"
 msgstr "Étapes de déconnexion d'utilisateur"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "Si défini, les nouveaux utilisateurs seront inactifs et ne pourront pas se "
 "connecter."
