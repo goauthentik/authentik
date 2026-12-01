@@ -94,6 +94,16 @@ class SimpleFlowExecutor {
         } else {
             finalData = data;
         }
+<<<<<<< HEAD
+=======
+
+        // The API schema uses `component` to tell the challenge responses apart, so send it as the
+        // default flow executor does.
+        if (this.challenge?.component) {
+            finalData.component = this.challenge.component;
+        }
+
+>>>>>>> 97e08256b (web/flows/sfe: send the challenge component when submitting (#27559))
         $.ajax({
             type: "POST",
             url: this.apiURL,
