@@ -270,7 +270,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
             </div>
             <div class="pf-c-card pf-l-grid__item pf-m-12-col pf-m-8-col-on-xl pf-m-8-col-on-2xl">
                 <div class="pf-c-card__title">
-                    ${msg("Logins over the last week (per 8 hours)")}
+                    ${msg("Sign-ins over the last week (per 8 hours)", { id: "auth.metrics.sign-ins-weekly.label", desc: "Chart title for sign-ins in 8-hour buckets over the last week." })}
                 </div>
                 <div class="pf-c-card__body">
                     ${

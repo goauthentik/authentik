@@ -313,7 +313,11 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                 label=${msg("Promoted")}
                 ?checked=${this.instance?.promoted ?? false}
                 help=${msg(
-                    "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.",
+                    "When enabled, this source will be displayed as a prominent button on the sign-in page, instead of a small icon.",
+                    {
+                        id: "auth.sources.promoted.help",
+                        desc: "Help text for showing a source as a large button on the sign-in page.",
+                    },
                 )}
             ></ak-switch-input>
             <ak-form-element-horizontal

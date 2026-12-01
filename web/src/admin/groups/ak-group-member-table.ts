@@ -69,7 +69,13 @@ export class GroupMemberSelectTable extends Table<User> {
     protected columns: TableColumn[] = [
         [msg("Name"), "username"],
         [msg("Active"), "is_active"],
-        [msg("Last login"), "last_login"],
+        [
+            msg("Last sign-in", {
+                id: "auth.user.last-sign-in.label",
+                desc: "Column or field label for the date a user last signed in.",
+            }),
+            "last_login",
+        ],
     ];
 
     renderToolbarAfter() {

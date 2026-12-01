@@ -75,10 +75,14 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
                 <div class="pf-c-form">
                     <ak-switch-input
                         name="checkHistoryDistance"
-                        label=${msg("Check historical distance of logins")}
+                        label=${msg("Check historical distance of sign-ins", { id: "auth.policy.geoip.history-check.label", desc: "GeoIP policy option comparing a request with the user's previous sign-in locations." })}
                         ?checked=${this.instance?.checkHistoryDistance ?? false}
                         help=${msg(
-                            "When this option enabled, the GeoIP data of the policy request is compared to the specified number of historical logins.",
+                            "When this option enabled, the GeoIP data of the policy request is compared to the specified number of historical sign-ins.",
+                            {
+                                id: "auth.policy.geoip.history-check.help",
+                                desc: "Help text for the GeoIP historical sign-in comparison.",
+                            },
                         )}
                     >
                     </ak-switch-input>
@@ -94,7 +98,11 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
                         />
                         <p class="pf-c-form__helper-text">
                             ${msg(
-                                "Maximum distance a login attempt is allowed from in kilometers.",
+                                "Maximum distance a sign-in attempt is allowed from in kilometers.",
+                                {
+                                    id: "auth.policy.geoip.distance.help",
+                                    desc: "Help text for the maximum distance between sign-in locations.",
+                                },
                             )}
                         </p>
                     </ak-form-element-horizontal>
@@ -113,7 +121,7 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
-                        label=${msg("Historical Login Count")}
+                        label=${msg("Historical sign-in count", { id: "auth.policy.geoip.history-count.label", desc: "GeoIP policy field: how many previous sign-ins to compare against." })}
                         name="historyLoginCount"
                     >
                         <input
@@ -123,7 +131,7 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
                             class="pf-c-form-control"
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg("Amount of previous login events to check against.")}
+                            ${msg("Amount of previous sign-in events to check against.", { id: "auth.policy.geoip.history-count.help", desc: "Help text for the number of previous sign-ins to compare." })}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-switch-input
@@ -131,7 +139,11 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
                         label=${msg("Check impossible travel")}
                         ?checked=${this.instance?.checkImpossibleTravel ?? true}
                         help=${msg(
-                            "When this option enabled, the GeoIP data of the policy request is compared to the specified number of historical logins and if the travel would have been possible in the amount of time since the previous event.",
+                            "When this option enabled, the GeoIP data of the policy request is compared to the specified number of historical sign-ins and if the travel would have been possible in the amount of time since the previous event.",
+                            {
+                                id: "auth.policy.geoip.impossible-travel.help",
+                                desc: "Help text for the GeoIP impossible-travel check.",
+                            },
                         )}
                     >
                     </ak-switch-input>

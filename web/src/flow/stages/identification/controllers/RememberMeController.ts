@@ -283,7 +283,11 @@ export class RememberMeController implements ReactiveController {
             class="pf-c-switch remember-me-switch"
             for="authentik-remember-me"
             aria-description=${msg(
-                "When enabled, your username will be remembered on this device for future logins.",
+                "When enabled, your username will be remembered on this device for future sign-ins.",
+                {
+                    id: "auth.flow.remember-me.help",
+                    desc: "Help text for remembering the username on this device.",
+                },
             )}
         >
             <input

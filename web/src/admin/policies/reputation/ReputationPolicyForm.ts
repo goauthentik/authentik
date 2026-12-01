@@ -36,8 +36,12 @@ export class ReputationPolicyForm extends BasePolicyForm<ReputationPolicy> {
             </span>
             <span>
                 ${msg(
-                    `Invalid login attempts will decrease the score for the client's IP, and the
-username they are attempting to login as, by one.`,
+                    `Invalid sign-in attempts will decrease the score for the client's IP, and the
+username they are attempting to sign in as, by one.`,
+                    {
+                        id: "auth.policy.reputation.form.description",
+                        desc: "Form description explaining how failed sign-ins lower reputation scores.",
+                    },
                 )}
             </span>
             <span>

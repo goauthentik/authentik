@@ -3,11 +3,18 @@ import { EventActions } from "@goauthentik/api";
 import { msg } from "@lit/localize";
 
 const EventActionLabelRecord: { [key in EventActions]?: string } = {
-    [EventActions.Login]: msg("Login", { id: "events.map.kind.login.label" }),
-    [EventActions.LoginFailed]: msg("Failed login", {
-        id: "events.map.kind.login-failed.label",
+    [EventActions.Login]: msg("Sign-in", {
+        id: "events.map.kind.login.label",
+        desc: "Event type: a user signed in.",
     }),
-    [EventActions.Logout]: msg("Logout", { id: "events.map.kind.logout.label" }),
+    [EventActions.LoginFailed]: msg("Failed sign-in", {
+        id: "events.map.kind.login-failed.label",
+        desc: "Event type: a sign-in attempt failed.",
+    }),
+    [EventActions.Logout]: msg("Sign-out", {
+        id: "events.map.kind.logout.label",
+        desc: "Event type: a user signed out.",
+    }),
     [EventActions.AuthorizeApplication]: msg("Authorize Application", {
         id: "events.map.kind.authorize-application.label",
     }),

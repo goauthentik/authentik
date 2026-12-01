@@ -51,7 +51,7 @@ export const initAdminSidebarEntries = (): readonly SidebarEntry[] => [
         ["/identity/roles", msg("Roles"), ["role-view"]],
         ["/identity/agents", msg("Agents"), {enterprise:true}],
         ["/identity/object-attributes", msg("Object attributes")],
-        ["/core/sources", msg("Federation and Social login"), ["source-view"]],
+        ["/core/sources", msg("Federation and social sign-in", { id: "auth.sources.navigation.label", desc: "Navigation and page title for identity sources such as social and enterprise sign-in." }), ["source-view"]],
         ["/core/tokens", msg("Tokens and App passwords")],
         ["/flow/stages/invitations", msg("Invitations")]]
     ],

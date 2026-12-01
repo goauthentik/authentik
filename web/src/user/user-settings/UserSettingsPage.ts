@@ -230,7 +230,11 @@ export class UserSettingsPage extends WithLicenseSummary(WithSession(AKElement))
                         <div class="pf-c-card">
                             <div class="pf-c-card__title">
                                 ${msg(
-                                    "Connect your user account to the services listed below, to allow you to login using the service instead of traditional credentials.",
+                                    "Connect your user account to the services listed below, to allow you to sign in using the service instead of traditional credentials.",
+                                    {
+                                        id: "auth.user.settings.connections.description",
+                                        desc: "Intro for linking external accounts the user can sign in with.",
+                                    },
                                 )}
                             </div>
                             <ak-user-settings-source

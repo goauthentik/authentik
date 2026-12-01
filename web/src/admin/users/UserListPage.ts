@@ -205,7 +205,13 @@ export class UserListPage extends WithLicenseSummary(
         ["", null, msg("Avatar")],
         [msg("Name"), "username"],
         [msg("Active"), "is_active"],
-        [msg("Last login"), "last_login"],
+        [
+            msg("Last sign-in", {
+                id: "auth.user.last-sign-in.label",
+                desc: "Column or field label for the date a user last signed in.",
+            }),
+            "last_login",
+        ],
         [msg("Type"), "type"],
         [msg("Actions"), null, msg("Row Actions")],
     ];
@@ -254,7 +260,11 @@ export class UserListPage extends WithLicenseSummary(
                                   </div>
                                   <h4 class="pf-c-alert__title">
                                       ${msg(
-                                          str`Warning: You are about to delete user ${shouldShowWarning.username}, but you are currently logged in as this user. Proceed at your own risk.`,
+                                          str`Warning: You are about to delete user ${shouldShowWarning.username}, but you are currently signed in as this user. Proceed at your own risk.`,
+                                          {
+                                              id: "auth.user.delete-self.list-warning",
+                                              desc: "Warning shown when an admin deletes the account they are signed in as.",
+                                          },
                                       )}
                                   </h4>
                               </div>

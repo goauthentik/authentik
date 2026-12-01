@@ -135,7 +135,7 @@ export class TokenForm extends ModelForm<Token, string> {
                         {
                             label: msg("App password."),
                             value: IntentEnum.AppPassword,
-                            description: html`${msg("Used to login using a flow executor")}`,
+                            description: html`${msg("Used to sign in using a flow executor", { id: "auth.tokens.intent.app-password.description", desc: "Description of the app password token intent." })}`,
                         },
                     ]}
                     .value=${this.instance?.intent}

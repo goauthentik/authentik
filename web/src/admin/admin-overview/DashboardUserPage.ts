@@ -59,10 +59,12 @@ export class DashboardUserPage extends AKElement {
                     <div
                         class="pf-l-grid__item pf-m-12-col pf-m-6-col-on-xl pf-m-6-col-on-2xl big-graph-container"
                     >
-                        <ak-aggregate-card label=${msg("Logins per day in the last month")}>
+                        <ak-aggregate-card
+                            label=${msg("Sign-ins per day in the last month", { id: "auth.metrics.sign-ins-per-day.label", desc: "Dashboard card title charting daily sign-ins over the last month." })}
+                        >
                             <ak-charts-admin-model-per-day
                                 action=${EventActions.Login}
-                                label=${msg("Logins")}
+                                label=${msg("Sign-ins", { id: "auth.metrics.sign-ins.label", desc: "Column or legend label counting successful user sign-ins." })}
                             >
                             </ak-charts-admin-model-per-day>
                         </ak-aggregate-card>
@@ -70,10 +72,12 @@ export class DashboardUserPage extends AKElement {
                     <div
                         class="pf-l-grid__item pf-m-12-col pf-m-6-col-on-xl pf-m-6-col-on-2xl big-graph-container"
                     >
-                        <ak-aggregate-card label=${msg("Failed Logins per day in the last month")}>
+                        <ak-aggregate-card
+                            label=${msg("Failed sign-ins per day in the last month", { id: "auth.metrics.sign-ins-failed-per-day.label", desc: "Dashboard card title charting daily failed sign-ins over the last month." })}
+                        >
                             <ak-charts-admin-model-per-day
                                 action=${EventActions.LoginFailed}
-                                label=${msg("Failed logins")}
+                                label=${msg("Failed sign-ins", { id: "auth.metrics.sign-ins-failed.label", desc: "Chart series label for failed user sign-in attempts." })}
                             >
                             </ak-charts-admin-model-per-day>
                         </ak-aggregate-card>

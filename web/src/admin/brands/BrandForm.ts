@@ -287,7 +287,11 @@ export class BrandForm extends ModelForm<Brand, string> {
 
                         <p class="pf-c-form__helper-text">
                             ${msg(
-                                "Flow used to logout. If left empty, the first applicable flow sorted by the slug is used.",
+                                "Flow used to sign out. If left empty, the first applicable flow sorted by the slug is used.",
+                                {
+                                    id: "auth.brand.invalidation-flow.help",
+                                    desc: "Help text for the brand's sign-out (invalidation) flow.",
+                                },
                             )}
                         </p>
                     </ak-form-element-horizontal>

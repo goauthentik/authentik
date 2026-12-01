@@ -252,7 +252,13 @@ export class RelatedUserList extends WithBrandConfig(WithCapabilitiesConfig(Tabl
     protected columns: TableColumn[] = [
         [msg("Name"), "username"],
         [msg("Active"), "is_active"],
-        [msg("Last login"), "last_login"],
+        [
+            msg("Last sign-in", {
+                id: "auth.user.last-sign-in.label",
+                desc: "Column or field label for the date a user last signed in.",
+            }),
+            "last_login",
+        ],
         [msg("Actions"), null, msg("Row Actions")],
     ];
 

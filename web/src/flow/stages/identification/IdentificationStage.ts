@@ -389,7 +389,9 @@ export class IdentificationStage extends BaseStage<
     }
 
     protected renderPrelude(prelude: string) {
-        return html`<p>${msg(str`Log in to continue to ${prelude}.`)}</p>`;
+        return html`<p>
+            ${msg(str`Sign in to continue to ${prelude}.`, { id: "auth.flow.identification.continue-to", desc: "Prompt on the sign-in page naming the application the user is signing in to." })}
+        </p>`;
     }
 
     protected renderPasswordlessUrl(url: string) {
@@ -449,7 +451,9 @@ export class IdentificationStage extends BaseStage<
             name="login-sources"
             class="ak-c-fieldset pf-c-form__group"
         >
-            <legend class="sr-only">${msg("Login sources")}</legend>
+            <legend class="sr-only">
+                ${msg("Sign-in sources", { id: "auth.flow.identification.sources.label", desc: "Screen-reader label for the list of external sign-in options." })}
+            </legend>
             ${repeat(
                 [...sources].sort(compareLoginSource),
                 (source, idx) => source.name + idx,

@@ -185,8 +185,11 @@ export class UserInfoCard extends AKElement {
                     user.pk === this.currentUserPk
                         ? html`<ak-label slot="notice" status="warning">
                               ${msg(
-                                  str`Warning: You are about to delete user ${user.username}, but you are currently logged in as this user. Proceed at your own risk.`,
-                                  { id: "users.delete.self-warning.description" },
+                                  str`Warning: You are about to delete user ${user.username}, but you are currently signed in as this user. Proceed at your own risk.`,
+                                  {
+                                      id: "users.delete.self-warning.description",
+                                      desc: "Warning shown when an admin deletes the account they are signed in as.",
+                                  },
                               )}
                           </ak-label>`
                         : nothing
@@ -341,7 +344,13 @@ export class UserInfoCard extends AKElement {
                     [msg("Username"), user.username],
                     [msg("Name"), user.name || this.renderEmpty()],
                     [msg("Email"), user.email || this.renderEmpty()],
-                    [msg("Last login"), this.renderDate(user.lastLogin)],
+                    [
+                        msg("Last sign-in", {
+                            id: "auth.user.last-sign-in.label",
+                            desc: "Column or field label for the date a user last signed in.",
+                        }),
+                        this.renderDate(user.lastLogin),
+                    ],
                     [msg("Last password change"), this.renderDate(user.passwordChangeDate)],
                     [
                         msg("Active"),

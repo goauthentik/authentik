@@ -49,7 +49,7 @@ export const Default: Story = {
 export const WithLabel: Story = {
     parameters: describe("Slotted content becomes the label, and names the `<time>` element."),
     render: () =>
-        container(html`<ak-timestamp .timestamp=${ago(3 * DAY)}>Last login</ak-timestamp>`),
+        container(html`<ak-timestamp .timestamp=${ago(3 * DAY)}>Last sign-in</ak-timestamp>`),
 };
 
 export const WithDateTime: Story = {
