@@ -413,9 +413,7 @@ msgstr ""
 
 #: authentik/core/models.py
 msgid "Use the group name, but deny enrollment when the name already exists."
-msgstr ""
-"Gebruik de groepsnaam, maar voer geen registratie uit wanneer de naam al "
-"bestaat."
+msgstr "Gebruik de groepsnaam, maar weiger inschrijving als de naam al bestaat."
 
 #: authentik/core/models.py
 msgid "Source's display Name."
@@ -428,7 +426,7 @@ msgstr "Interne naam van de bron, gebruikt in URL's."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 
 #: authentik/core/models.py
@@ -2851,7 +2849,7 @@ msgstr ""
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 
@@ -2983,7 +2981,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Veld dat een unieke identificatie bevat."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr ""
 
 #: authentik/sources/ldap/models.py
@@ -3445,12 +3443,9 @@ msgstr "Verwijder tijdelijke gebruikers na"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"Tijdverschil wanneer tijdelijke gebruikers moeten worden verwijderd. Dit is "
-"alleen van toepassing als uw IDP de NameID-indeling 'tijdelijk' gebruikt en "
-"de gebruiker niet handmatig uitlogt. (Formaat: uren=1;minuten=2;seconden=3)."
+msgstr "Tijdverschil wanneer tijdelijke gebruikers moeten worden verwijderd. Dit is alleen van toepassing als uw IDP de NameID-indeling 'transient' gebruikt en de gebruiker zich niet handmatig afmeldt. (Formaat: hours=1;minutes=2;seconds=3)."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -4218,8 +4213,8 @@ msgid "Failed to authenticate."
 msgstr ""
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
-msgstr "Inloggen"
+msgid "Sign in"
+msgstr "Aanmelden"
 
 #: authentik/stages/identification/stage.py
 msgid "Continue"
@@ -4475,8 +4470,8 @@ msgstr ""
 "Koppel door deze stap gemaakte sessies aan de ingestelde GeoIP lokatie"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
-msgstr "Beëindig alle andere sessies van de gebruiker die inlogt."
+msgid "Terminate all other sessions of the user signing in."
+msgstr "Beëindig alle andere sessies van de gebruiker die zich aanmeldt."
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -4492,7 +4487,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 
@@ -4505,8 +4500,8 @@ msgid "User Login Stages"
 msgstr "Inlogstadia voor gebruikers"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
-msgstr "Geen in behandeling zijnde gebruiker om in te loggen."
+msgid "No pending user to sign in."
+msgstr "Geen wachtende gebruiker om aan te melden."
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stage"
@@ -4517,10 +4512,8 @@ msgid "User Logout Stages"
 msgstr "Gebruikersafmeldingsfasen"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
-msgstr ""
-"Wanneer ingesteld, zijn nieuw aangemaakte gebruikers inactief en kunnen ze "
-"niet inloggen."
+msgid "When set, newly created users are inactive and cannot sign in."
+msgstr "Wanneer ingesteld, zijn nieuw aangemaakte gebruikers inactief en kunnen ze zich niet aanmelden."
 
 #: authentik/stages/user_write/models.py
 msgid "Optionally add newly created users to this group."

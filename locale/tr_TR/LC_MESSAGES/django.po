@@ -512,7 +512,7 @@ msgstr "URL'lerde kullanılan iç kaynak adı."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 
 #: authentik/core/models.py
@@ -3212,11 +3212,9 @@ msgstr "SPNEGO için kullanılacak kimlik bilgisi önbelleği form türü:artık
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
-msgstr ""
-"Etkinleştirilirse, Kerberos parola arka ucu ile oturum açıldığında kimlik "
-"doğrulaması için saklanan parola güncellenir"
+msgstr "Etkinleştirilirse, Kerberos parola arka ucu ile oturum açıldığında authentik'te saklanan parola güncellenir"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
@@ -3353,7 +3351,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Benzersiz bir Tanımlayıcı içeren alan."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr ""
 "LDAP ile oturum açma başarılı olduğunda dahili authentik parolasını "
 "güncelleme"
@@ -3824,12 +3822,9 @@ msgstr "Geçici kullanıcıları sonra sil"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"Geçici kullanıcıların silinmesi gerektiğinde zaman uzaklığı. Bu yalnızca "
-"IDP'niz NameID Biçimi 'geçici' kullanıyorsa ve kullanıcı el ile oturumu "
-"kapatmazsa geçerlidir. (Biçim: saat=1; dakika=2; saniye/= 3)."
+msgstr "Geçici kullanıcıların silinmesi gereken zaman farkı. Bu yalnızca IDP'niz NameID Biçimi 'transient' kullanıyorsa ve kullanıcı oturumu el ile kapatmazsa geçerlidir. (Biçim: hours=1;minutes=2;seconds=3)."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -4661,7 +4656,7 @@ msgid "Failed to authenticate."
 msgstr ""
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "Oturum aç"
 
 #: authentik/stages/identification/stage.py
@@ -4918,7 +4913,7 @@ msgstr ""
 "bağlayın"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
+msgid "Terminate all other sessions of the user signing in."
 msgstr "Oturum açan kullanıcının diğer tüm oturumlarını sonlandırın."
 
 #: authentik/stages/user_login/models.py
@@ -4934,7 +4929,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 
@@ -4947,7 +4942,7 @@ msgid "User Login Stages"
 msgstr "Kullanıcı Oturum Açma Aşamaları"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "Oturum açmak için bekleyen kullanıcı yok."
 
 #: authentik/stages/user_logout/models.py
@@ -4956,10 +4951,10 @@ msgstr "Kullanıcı Oturumu Kapatma Aşaması"
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stages"
-msgstr "Kullanıcı Oturumu Kapama Aşamaları"
+msgstr "Kullanıcı Oturumu Kapatma Aşamaları"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "Ayarlandığında, yeni oluşturulan kullanıcılar etkin değildir ve oturum "
 "açamaz."

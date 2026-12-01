@@ -713,7 +713,7 @@ msgstr "Internt källnamn, används i URL:er."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 "När alternativet är aktiverat visas denna källa som en framträdande knapp på"
 " inloggningssidan i stället för som en liten ikon."
@@ -1421,7 +1421,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr "Varningsperioden måste vara kortare än inaktivitetslängden."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr "Senaste inloggning"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1429,7 +1429,7 @@ msgid "Last activity"
 msgstr "Senaste aktivitet"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 "Mät inaktivitet utifrån den senaste inloggningen eller lyckade "
 "användaraktiviteten."
@@ -2210,7 +2210,7 @@ msgstr "Skicka en avisering om granskning av åtkomstbegäran."
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 "Obligatoriska åtgärder måste hänvisa till befintliga flöden som en inloggad "
@@ -3551,7 +3551,7 @@ msgstr "OAuth2-uppdateringstoken"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Session Login"
-msgstr "OAuth2-sessionslogin"
+msgstr "OAuth2-sessionsinloggning"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Session Logins"
@@ -4598,7 +4598,7 @@ msgstr "Autentiseringscache för SPNEGO med formatet type:residual."
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 "När alternativet är aktiverat uppdateras lösenordet som lagras i authentik "
@@ -4767,7 +4767,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Fält som innehåller en unik identifierare."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr "Uppdatera authentiks interna lösenord när inloggning med LDAP lyckas"
 
 #: authentik/sources/ldap/models.py
@@ -5240,7 +5240,7 @@ msgstr "Ta bort tillfälliga användare efter"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "Tidsintervall efter vilket tillfälliga användare ska tas bort. Detta gäller "
@@ -5653,7 +5653,7 @@ msgstr "Domän"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr "Inloggningsbegäran för {brand_name}"
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6243,7 +6243,7 @@ msgid "Failed to authenticate."
 msgstr "Autentiseringen misslyckades."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "Logga in"
 
 #: authentik/stages/invitation/models.py
@@ -6555,7 +6555,7 @@ msgstr ""
 "platsen."
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
+msgid "Terminate all other sessions of the user signing in."
 msgstr "Avsluta alla andra sessioner för användaren som loggar in."
 
 #: authentik/stages/user_login/models.py
@@ -6571,7 +6571,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 "Om ett värde skilt från 0 anges sparar authentik en kaka med längre "
@@ -6587,7 +6587,7 @@ msgid "User Login Stages"
 msgstr "Användarinloggningsfaser"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "Det finns ingen väntande användare att logga in."
 
 #: authentik/stages/user_login/stage.py
@@ -6607,7 +6607,7 @@ msgid "User Logout Stages"
 msgstr "Användarutloggningsfaser"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "Om alternativet aktiveras är nya användare inaktiva och kan inte logga in."
 
