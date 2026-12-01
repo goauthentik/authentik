@@ -54,6 +54,14 @@ class TestRACViews(APITestCase):
         final_response = self.client.get(next_url)
         self.assertEqual(final_response.status_code, 200)
 
+    def test_no_authorization_flow(self):
+        """A provider without an authorization flow returns a clean error"""
+        self.provider.authorization_flow = None
+        self.provider.save()
+        self.client.force_login(self.user)
+        response = self.client.get(self.start_url())
+        self.assertEqual(response.status_code, 400)
+
     def test_authorized_once(self):
         """A launch authorizes a single connection, and requesting the challenge again
         does not add another one to the audit log"""

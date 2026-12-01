@@ -1,6 +1,6 @@
 """authentik SAML IDP Views"""
 
-from typing import Any, cast
+from typing import Any
 
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
@@ -16,7 +16,7 @@ from authentik.events.models import Event, EventAction
 from authentik.events.signals import get_login_event
 from authentik.flows.apps import ContinuousLogin
 from authentik.flows.exceptions import FlowNonApplicableException
-from authentik.flows.models import Flow, FlowStageBinding, in_memory_stage
+from authentik.flows.models import FlowStageBinding, in_memory_stage
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_SSO, FlowPlanner
 from authentik.flows.views.executor import SESSION_KEY_POST
 from authentik.lib.utils.errors import exception_to_dict
@@ -119,10 +119,12 @@ class SAMLSSOView(PolicyAccessView):
             reauth_response = self.check_force_authn(request)
             if reauth_response:
                 return reauth_response
+        authorization_flow = self.provider.authorization_flow
+        if not authorization_flow:
+            return bad_request_message(
+                request, _("This provider has no authorization flow configured.")
+            )
         # Regardless, we start the planner and return to it
-        # TODO(ty): authorization_flow is nullable on the model (the API requires it); a
-        # provider without one fails here with an AttributeError instead of a clean error
-        authorization_flow = cast(Flow, self.provider.authorization_flow)
         planner = FlowPlanner(authorization_flow)
         planner.allow_empty_flows = True
         try:

@@ -18,6 +18,7 @@ from authentik.flows.models import in_memory_stage
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, FlowPlanner
 from authentik.flows.stage import RedirectStage
 from authentik.lib.utils.time import timedelta_from_string
+from authentik.lib.views import bad_request_message
 from authentik.policies.engine import PolicyEngine
 from authentik.policies.views import PolicyAccessView
 from authentik.providers.rac.models import ConnectionToken, RACProvider, available_protocols
@@ -51,7 +52,12 @@ class RACStartView(PolicyAccessView):
 
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
         """Start flow planner for RAC provider"""
-        planner = FlowPlanner(self.provider.authorization_flow)
+        authorization_flow = self.provider.authorization_flow
+        if not authorization_flow:
+            return bad_request_message(
+                request, _("This provider has no authorization flow configured.")
+            )
+        planner = FlowPlanner(authorization_flow)
         planner.allow_empty_flows = True
         try:
             plan = planner.plan(
@@ -74,7 +80,7 @@ class RACStartView(PolicyAccessView):
                 provider=self.provider,
             )
         )
-        return plan.to_redirect(request, self.provider.authorization_flow)
+        return plan.to_redirect(request, authorization_flow)
 
 
 class RACInterface(InterfaceView):
