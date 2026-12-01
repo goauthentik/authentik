@@ -70,20 +70,23 @@ export async function resolveUser(ctx: Context, query: string): Promise<User> {
     if (!query) throw new CliError("A user (username, email or ID) is required");
     if (/^\d+$/.test(query)) return ctx.core.coreUsersRetrieve({ id: Number(query) });
     for (const filter of [{ username: query }, { email: query }, { search: query }]) {
-        const res = await ctx.core.coreUsersList({ ...filter, pageSize: 20 });
+        const res = await ctx.core.coreUsersList({ ...filter, includeGroups: true, pageSize: 20 });
         const [only] = res.results;
         if (res.results.length === 1 && only) return only;
         if (res.results.length > 1) {
+            const groupsOf = (u: User) => (u.groupsObj ?? []).map((g) => g.name);
             ctx.record.data = {
                 ambiguous: res.results.map((u) => ({
                     pk: u.pk,
                     username: u.username,
                     email: u.email,
+                    is_active: Boolean(u.isActive),
+                    groups: groupsOf(u),
                 })),
             };
             const lines = res.results.map(
                 (u) =>
-                    `- ${u.pk}: ${u.username} (${u.name}, ${u.email || "no email"}, ${u.isActive ? "active" : "inactive"})`,
+                    `- ${u.pk}: ${u.username} (${u.name}, ${u.email || "no email"}, ${u.isActive ? "active" : "inactive"}, groups: ${groupsOf(u).join(", ") || "none"})`,
             );
             throw new CliError(
                 `"${query}" matches ${res.results.length} users. Ask the user which one they mean, then use the ID:\n${lines.join("\n")}`,
@@ -125,14 +128,14 @@ async function appImpact(ctx: Context, app: Application): Promise<AppImpact> {
         const p = await ctx.providers.providersOauth2Retrieve({ id: provider.pk });
         if (p.logoutUri && p.logoutMethod === "backchannel") {
             if (downstream === "residual") downstream = "logged_out_backchannel";
-            details.push(`OIDC back-channel logout to ${p.logoutUri}`);
+            details.push(`OIDC back-channel logout is configured (${p.logoutUri})`);
         }
     }
     if (provider?.metaModelName === "authentik_providers_saml.samlprovider") {
         const p = await ctx.providers.providersSamlRetrieve({ id: provider.pk });
         if (p.slsUrl && p.logoutMethod === "backchannel") {
             if (downstream === "residual") downstream = "logged_out_backchannel";
-            details.push(`SAML back-channel logout to ${p.slsUrl}`);
+            details.push(`SAML back-channel logout is configured (${p.slsUrl})`);
         }
     }
     if (downstream === "logged_out_backchannel") {

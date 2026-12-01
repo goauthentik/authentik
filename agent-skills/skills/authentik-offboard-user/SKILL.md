@@ -59,9 +59,11 @@ needs one.
 Run `ak-agent user impact "<the name, username or email the admin gave>"`.
 
 - Exit code 4 means several users match. Ask which one, with one option per
-  candidate labelled by name and username, and the email, status and groups in
-  its description. Never pick for them, even if one looks likelier, and don't
-  mark any candidate as recommended.
+  candidate labelled by name and username, and the email, status and groups
+  (all in the CLI's list of matches) in its description. Add a last option,
+  "None of these", for stopping or giving another identifier. Never pick for
+  them, even if one looks likelier, and don't mark any candidate as
+  recommended.
 - No match: say so and ask for another identifier.
 - After the admin picks, use the numeric ID from then on.
 
@@ -74,7 +76,9 @@ Summarize the `user impact` output for the admin:
 - Applications, grouped by what happens to each:
   - **Disabled downstream**: a SCIM, Google Workspace or Entra sync will
     disable the account there.
-  - **Logged out**: back-channel logout ends the app session.
+  - **Logged out**: back-channel logout is configured, so authentik asks the
+    app to end its session. Say it is configured, not that it was sent or
+    succeeded: the CLI can't see the app's side.
   - **Blocked by authentik**: access goes through an authentik outpost.
   - **Manual follow-up**: the app keeps its own session or account.
 - Warnings, such as a user synced from LDAP or Active Directory: the account
