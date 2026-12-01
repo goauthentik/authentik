@@ -1,6 +1,6 @@
 services:
   chromium:
-    image: ghcr.io/goauthentik/selenium:156.0-ak-0.73.1@sha256:b2a4de03a21772fdf0d96da076efeab3350081ae9d19a72bbbe372d590395f17
+    image: ghcr.io/goauthentik/selenium:156.0-ak-0.74.0
     shm_size: 2g
     network_mode: host
     restart: always
@@ -12,6 +12,11 @@ services:
       - selenium
     environment:
       VIDEO_READY_PORT: 9912
+      # On some CI runners the node's heartbeats never arrive over the event bus, and
+      # the grid marks the node DOWN after 4x the heartbeat period (60s by default),
+      # failing every session with "No nodes support the capabilities in the request".
+      # Standalone runs the node in-process, so push that window past the job timeout.
+      SE_OPTS: "--heartbeat-period 3600"
   mailpit:
     image: docker.io/axllent/mailpit:v1.34.0
     ports:
@@ -67,7 +72,7 @@ services:
     image: ghcr.io/goauthentik/platform-ssh:26.04-ak-0.73.1@sha256:b44e3f2ec31d8c0b3ca95cd51f6210ea14270ea34acdb668ac5eeed4033ffd66
     profiles: [pin-only]
   traefik:
-    image: docker.io/library/traefik:v3.7
+    image: docker.io/library/traefik:v3.8
     profiles: [pin-only]
   nginx:
     image: docker.io/library/nginx:1.31
