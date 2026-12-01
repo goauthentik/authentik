@@ -4,7 +4,8 @@ from typing import Any
 
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, reverse
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.views import View
 from guardian.shortcuts import get_anonymous_user
 from structlog.stdlib import get_logger
@@ -22,6 +23,7 @@ from authentik.common.oauth.constants import (
     SCOPE_OPENID,
 )
 from authentik.core.expression.exceptions import PropertyMappingExpressionException
+from authentik.core.models import Provider
 from authentik.providers.oauth2.dpop import DPOP_SUPPORTED_ALGS
 from authentik.providers.oauth2.models import (
     OAuth2DynamicClientRegistration,
@@ -35,7 +37,7 @@ from authentik.providers.oauth2.utils import cors_allow
 LOGGER = get_logger()
 
 
-def claims_cache_key(provider: OAuth2Provider) -> str:
+def claims_cache_key(provider: Provider) -> str:
     return f"authentik/providers/oauth2/provider_info/claims/{provider.pk}"
 
 

@@ -8,7 +8,6 @@ from urllib.parse import quote, urlencode
 from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.core.types import UserSettingSerializer
@@ -17,6 +16,7 @@ from authentik.lib.models import SerializerModel
 from authentik.stages.authenticator.models import Device, ThrottlingMixin
 from authentik.stages.authenticator.oath import TOTP
 from authentik.stages.authenticator.util import hex_validator, random_hex
+lazy from authentik.flows.stage import StageView
 lazy from authentik.stages.authenticator_totp.api import (
     AuthenticatorTOTPStageSerializer,
     TOTPDeviceSerializer,
@@ -34,14 +34,15 @@ class TOTPDigits(models.TextChoices):
 class AuthenticatorTOTPStage(ConfigurableStage, FriendlyNamedStage, Stage):
     """Setup Time-based OTP authentication for the user."""
 
-    digits = models.IntegerField(choices=TOTPDigits.choices)
+    # TOTPDigits values are str ("6"/"8") on an IntegerField; they are stored as int
+    digits = models.IntegerField(choices=TOTPDigits.choices)  # ty: ignore[invalid-argument-type]
 
     @property
     def serializer(self) -> type[BaseSerializer]:
         return AuthenticatorTOTPStageSerializer
 
     @property
-    def view(self) -> type[View]:
+    def view(self) -> type[StageView]:
         return AuthenticatorTOTPStageView
 
     @property
@@ -133,7 +134,8 @@ class TOTPDevice(SerializerModel, ThrottlingMixin, Device):
         default=0, help_text="The Unix time at which to begin counting steps."
     )
     digits = models.PositiveSmallIntegerField(
-        choices=[(6, 6), (8, 8)],
+        # Labels are ints, the stubs expect str
+        choices=[(6, 6), (8, 8)],  # ty: ignore[invalid-argument-type]
         default=6,
         help_text="The number of digits to expect in a token.",
     )

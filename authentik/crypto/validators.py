@@ -52,7 +52,7 @@ class KeyTypeValidator:
     returning a validation error."""
 
     allowed: list[KeyType]
-    message = _("Key type {key_type} is not supported. Supported key types are: {allowed}.")
+    message: str = _("Key type {key_type} is not supported. Supported key types are: {allowed}.")
     unknown_message = _(
         "Unable to determine the key type of this certificate. "
         "Supported key types are: {allowed}."

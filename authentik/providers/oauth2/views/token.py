@@ -3,7 +3,7 @@
 from base64 import b64encode
 from copy import copy
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from django.db import transaction
@@ -27,7 +27,7 @@ from authentik.common.oauth.constants import (
     TOKEN_TYPE_URI_SAML2,
 )
 from authentik.core.middleware import CTX_AUTH_VIA
-from authentik.core.models import UserActivity
+from authentik.core.models import User, UserActivity
 from authentik.events.signals import get_login_event
 from authentik.lib.tracing import active_tracer
 from authentik.lib.utils.time import timedelta_from_string
@@ -43,13 +43,19 @@ from authentik.providers.oauth2.models import (
     OAuth2SessionLogin,
     RefreshToken,
 )
+from authentik.providers.oauth2.token.authorization_code import AuthorizationCodeTokenRequest
 from authentik.providers.oauth2.token.base import TokenRequest
+from authentik.providers.oauth2.token.base_fed import FederatedTokenRequest
+from authentik.providers.oauth2.token.device_code import DeviceCodeTokenRequest
+from authentik.providers.oauth2.token.refresh_token import RefreshTokenTokenRequest
 from authentik.providers.oauth2.token.router import parse_token_request
+from authentik.providers.oauth2.token.token_exchange import TokenExchangeTokenRequest
 from authentik.providers.oauth2.utils import (
     TokenResponse,
     cors_allow,
     extract_client_auth,
 )
+from authentik.providers.saml.models import SAMLProvider
 from authentik.providers.saml.processors.assertion import AssertionProcessor
 from authentik.providers.saml.processors.authn_request_parser import AuthNRequest
 
@@ -112,37 +118,42 @@ class TokenView(View):
 
     def _get_id_token_jwt_type(self) -> str | None:
         """Return dpop+id_token if key binding is active, else None"""
-        if self.params.dpop_jwk is not None:
+        if cast(TokenRequest, self.params).dpop_jwk is not None:
             return JWT_TYPE_DPOP_ID_TOKEN
         return None
 
     def _add_cnf_to_id_token(self, id_token: IDToken) -> None:
         """Add cnf claim to ID Token when key binding is active"""
-        if self.params.dpop_jwk is not None:
-            id_token.cnf = {"jwk": self.params.dpop_jwk}
+        params = cast(TokenRequest, self.params)
+        if params.dpop_jwk is not None:
+            id_token.cnf = {"jwk": params.dpop_jwk}
 
     def create_code_response(self) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc6749#section-4.1"""
+        # Set by post() before dispatching to this grant
+        provider = cast(OAuth2Provider, self.provider)
+        params = cast(AuthorizationCodeTokenRequest, self.params)
+        code = params.authorization_code
         now = timezone.now()
-        access_token_expiry = now + timedelta_from_string(self.provider.access_token_validity)
+        access_token_expiry = now + timedelta_from_string(provider.access_token_validity)
         # Shared by the access and refresh token, so both are revoked when reuse is detected
-        family = uuid4() if SCOPE_OFFLINE_ACCESS in self.params.authorization_code.scope else None
+        family = uuid4() if SCOPE_OFFLINE_ACCESS in code.scope else None
         access_token = AccessToken(
-            provider=self.provider,
-            user=self.params.authorization_code.user,
+            provider=provider,
+            user=code.user,
             expires=access_token_expiry,
             # Keep same scopes as previous token
-            scope=self.params.authorization_code.scope,
-            auth_time=self.params.authorization_code.auth_time,
-            session=self.params.authorization_code.session,
+            scope=code.scope,
+            auth_time=code.auth_time,
+            session=code.session,
             family=family,
         )
         access_id_token = IDToken.new(
-            self.provider,
+            provider,
             access_token,
             self.request,
         )
-        access_id_token.nonce = self.params.authorization_code.nonce
+        access_id_token.nonce = code.nonce
         self._add_cnf_to_id_token(access_id_token)
         access_token.id_token = access_id_token
         access_token.save()
@@ -154,29 +165,29 @@ class TokenView(View):
             "token_type": TOKEN_TYPE,
             "scope": " ".join(access_token.scope),
             "expires_in": int(
-                timedelta_from_string(self.provider.access_token_validity).total_seconds()
+                timedelta_from_string(provider.access_token_validity).total_seconds()
             ),
-            "id_token": access_token.id_token.to_jwt(self.provider, jwt_type=id_token_jwt_type),
+            "id_token": access_token.id_token.to_jwt(provider, jwt_type=id_token_jwt_type),
         }
 
-        if SCOPE_OFFLINE_ACCESS in self.params.authorization_code.scope:
-            refresh_token_expiry = now + timedelta_from_string(self.provider.refresh_token_validity)
+        if SCOPE_OFFLINE_ACCESS in code.scope:
+            refresh_token_expiry = now + timedelta_from_string(provider.refresh_token_validity)
             refresh_token = RefreshToken(
-                user=self.params.authorization_code.user,
-                scope=self.params.authorization_code.scope,
+                user=code.user,
+                scope=code.scope,
                 expires=refresh_token_expiry,
-                provider=self.provider,
-                auth_time=self.params.authorization_code.auth_time,
-                session=self.params.authorization_code.session,
-                dpop_jkt=self.params.authorization_code.dpop_jkt,
+                provider=provider,
+                auth_time=code.auth_time,
+                session=code.session,
+                dpop_jkt=code.dpop_jkt,
                 family=family,
             )
             id_token = IDToken.new(
-                self.provider,
+                provider,
                 refresh_token,
                 self.request,
             )
-            id_token.nonce = self.params.authorization_code.nonce
+            id_token.nonce = code.nonce
             id_token.at_hash = access_token.at_hash
             self._add_cnf_to_id_token(id_token)
             refresh_token.id_token = id_token
@@ -184,40 +195,45 @@ class TokenView(View):
             response["refresh_token"] = refresh_token.token
 
         # Delete old code
-        self.params.authorization_code.delete()
+        code.delete()
         return response
 
     def create_refresh_response(self) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc6749#section-6"""
-        unauthorized_scopes = set(self.params.scope) - set(self.params.refresh_token.scope)
+        # Set by post() before dispatching to this grant
+        provider = cast(OAuth2Provider, self.provider)
+        params = cast(RefreshTokenTokenRequest, self.params)
+        unauthorized_scopes = set(params.scope) - set(params.refresh_token.scope)
         if unauthorized_scopes:
             raise TokenError("invalid_scope")
-        if SCOPE_OFFLINE_ACCESS not in self.params.scope:
+        if SCOPE_OFFLINE_ACCESS not in params.scope:
             raise TokenError("invalid_scope")
-        old_token = self.params.refresh_token
+        old_token = params.refresh_token
         now = timezone.now()
-        refresh_token_threshold = timedelta_from_string(self.provider.refresh_token_threshold)
+        refresh_token_threshold = timedelta_from_string(provider.refresh_token_threshold)
         rotate = (
             refresh_token_threshold.total_seconds() == 0
-            or (old_token.expires - now) < refresh_token_threshold
+            # Refresh tokens are always issued with an expiry
+            or (cast(datetime, old_token.expires) - now) < refresh_token_threshold
         )
         # Consuming the old token and issuing the new ones happen in one transaction, which
         # holds the family's lock, so that a concurrent request rotating or revoking the family
         # waits for this one to commit and then sees the tokens it issued
         with transaction.atomic():
-            if self.params.claim(now, rotate):
+            if params.claim(now, rotate):
                 return self._issue_refresh_response(old_token, now, rotate)
         # Outside of the transaction, so that the family revocation is kept
-        self.params.reject_reuse(self.request)
+        params.reject_reuse(self.request)
 
     def _issue_refresh_response(
         self, old_token: RefreshToken, now: datetime, rotate: bool
     ) -> dict[str, Any]:
         """Issue a new access token, and a new refresh token if `rotate` is set, for a refresh
         token which has been claimed"""
-        access_token_expiry = now + timedelta_from_string(self.provider.access_token_validity)
+        provider = cast(OAuth2Provider, self.provider)
+        access_token_expiry = now + timedelta_from_string(provider.access_token_validity)
         access_token = AccessToken(
-            provider=self.provider,
+            provider=provider,
             user=old_token.user,
             expires=access_token_expiry,
             # Keep same scopes as previous token
@@ -227,7 +243,7 @@ class TokenView(View):
             family=old_token.family,
         )
         access_id_token = IDToken.new(
-            self.provider,
+            provider,
             access_token,
             self.request,
         )
@@ -242,25 +258,25 @@ class TokenView(View):
             "token_type": TOKEN_TYPE,
             "scope": " ".join(access_token.scope),
             "expires_in": int(
-                timedelta_from_string(self.provider.access_token_validity).total_seconds()
+                timedelta_from_string(provider.access_token_validity).total_seconds()
             ),
-            "id_token": access_token.id_token.to_jwt(self.provider, jwt_type=id_token_jwt_type),
+            "id_token": access_token.id_token.to_jwt(provider, jwt_type=id_token_jwt_type),
         }
 
         if rotate:
-            refresh_token_expiry = now + timedelta_from_string(self.provider.refresh_token_validity)
+            refresh_token_expiry = now + timedelta_from_string(provider.refresh_token_validity)
             refresh_token = RefreshToken(
                 user=old_token.user,
                 scope=old_token.scope,
                 expires=refresh_token_expiry,
-                provider=self.provider,
+                provider=provider,
                 auth_time=old_token.auth_time,
                 session=old_token.session,
                 dpop_jkt=old_token.dpop_jkt,
                 family=old_token.family,
             )
             id_token = IDToken.new(
-                self.provider,
+                provider,
                 refresh_token,
                 self.request,
             )
@@ -274,7 +290,7 @@ class TokenView(View):
 
         # Refreshes come from the client without a browser session, so check the session
         # the token was issued from. During impersonation it belongs to the admin.
-        token = self.params.refresh_token
+        token = cast(RefreshTokenTokenRequest, self.params).refresh_token
         if token.session is None or token.session.user_id == token.user_id:
             UserActivity.objects.record(token.user_id, now)
 
@@ -282,17 +298,20 @@ class TokenView(View):
 
     def create_client_credentials_response(self) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc6749#section-4.4"""
+        # Set by post() before dispatching to this grant
+        provider = cast(OAuth2Provider, self.provider)
+        params = cast(FederatedTokenRequest, self.params)
         now = timezone.now()
-        access_token_expiry = now + timedelta_from_string(self.provider.access_token_validity)
+        access_token_expiry = now + timedelta_from_string(provider.access_token_validity)
         access_token = AccessToken(
-            provider=self.provider,
-            user=self.params.user,
+            provider=provider,
+            user=params.user,
             expires=access_token_expiry,
-            scope=self.params.scope,
+            scope=params.scope,
             auth_time=now,
         )
         access_token.id_token = IDToken.new(
-            self.provider,
+            provider,
             access_token,
             self.request,
         )
@@ -302,31 +321,35 @@ class TokenView(View):
             "token_type": TOKEN_TYPE,
             "scope": " ".join(access_token.scope),
             "expires_in": int(
-                timedelta_from_string(self.provider.access_token_validity).total_seconds()
+                timedelta_from_string(provider.access_token_validity).total_seconds()
             ),
-            "id_token": access_token.id_token.to_jwt(self.provider),
+            "id_token": access_token.id_token.to_jwt(provider),
         }
 
     def create_device_code_response(self) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc8628"""
-        if not self.params.device_code.user:
+        # Set by post() before dispatching to this grant
+        provider = cast(OAuth2Provider, self.provider)
+        params = cast(DeviceCodeTokenRequest, self.params)
+        device_code = params.device_code
+        if not device_code.user:
             raise DeviceCodeError("authorization_pending")
         now = timezone.now()
-        access_token_expiry = now + timedelta_from_string(self.provider.access_token_validity)
-        auth_event = get_login_event(self.params.device_code.session)
+        access_token_expiry = now + timedelta_from_string(provider.access_token_validity)
+        auth_event = get_login_event(device_code.session)
         # Shared by the access and refresh token, so both are revoked when reuse is detected
-        family = uuid4() if SCOPE_OFFLINE_ACCESS in self.params.device_code.scope else None
+        family = uuid4() if SCOPE_OFFLINE_ACCESS in device_code.scope else None
         access_token = AccessToken(
-            provider=self.provider,
-            user=self.params.device_code.user,
+            provider=provider,
+            user=device_code.user,
             expires=access_token_expiry,
-            scope=self.params.device_code.scope,
+            scope=device_code.scope,
             auth_time=auth_event.created if auth_event else now,
-            session=self.params.device_code.session,
+            session=device_code.session,
             family=family,
         )
         access_id_token = IDToken.new(
-            self.provider,
+            provider,
             access_token,
             self.request,
         )
@@ -341,24 +364,24 @@ class TokenView(View):
             "token_type": TOKEN_TYPE,
             "scope": " ".join(access_token.scope),
             "expires_in": int(
-                timedelta_from_string(self.provider.access_token_validity).total_seconds()
+                timedelta_from_string(provider.access_token_validity).total_seconds()
             ),
-            "id_token": access_token.id_token.to_jwt(self.provider, jwt_type=id_token_jwt_type),
+            "id_token": access_token.id_token.to_jwt(provider, jwt_type=id_token_jwt_type),
         }
 
-        if SCOPE_OFFLINE_ACCESS in self.params.device_code.scope:
-            refresh_token_expiry = now + timedelta_from_string(self.provider.refresh_token_validity)
+        if SCOPE_OFFLINE_ACCESS in device_code.scope:
+            refresh_token_expiry = now + timedelta_from_string(provider.refresh_token_validity)
             refresh_token = RefreshToken(
-                user=self.params.device_code.user,
-                scope=self.params.device_code.scope,
+                user=device_code.user,
+                scope=device_code.scope,
                 expires=refresh_token_expiry,
-                provider=self.provider,
+                provider=provider,
                 auth_time=auth_event.created if auth_event else now,
-                dpop_jkt=self.params.device_code.dpop_jkt,
+                dpop_jkt=device_code.dpop_jkt,
                 family=family,
             )
             id_token = IDToken.new(
-                self.provider,
+                provider,
                 refresh_token,
                 self.request,
             )
@@ -369,16 +392,19 @@ class TokenView(View):
             response["refresh_token"] = refresh_token.token
 
         # Delete device code
-        self.params.device_code.delete()
+        device_code.delete()
         return response
 
     def create_saml_token_exchange_response(self) -> dict[str, Any]:
         """IdP-initiated SAML Response for the federated SAML provider, base64-encoded
         like the SAMLResponse form field, so it can be passed on as-is
         (e.g. to AWS STS AssumeRoleWithSAML)."""
-        provider = self.params.saml_provider
+        # Set by post() before dispatching to this grant, and checked by
+        # create_token_exchange_response()
+        params = cast(TokenExchangeTokenRequest, self.params)
+        provider = cast(SAMLProvider, params.saml_provider)
         request = copy(self.request)
-        request.user = self.params.user
+        request.user = cast(User, params.user)
         response = AssertionProcessor(provider, request, AuthNRequest()).build_response()
         return {
             "access_token": b64encode(response.encode()).decode(),
@@ -392,25 +418,27 @@ class TokenView(View):
 
     def create_token_exchange_response(self) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc8693#section-2.2.1"""
-        if self.params.saml_provider:
+        # Set by post() before dispatching to this grant
+        params = cast(TokenExchangeTokenRequest, self.params)
+        if params.saml_provider:
             return self.create_saml_token_exchange_response()
         # Issued on the `audience` target, else on the client's own provider
-        provider = self.params.token_provider
+        provider = params.token_provider
         now = timezone.now()
         access_token_expiry = now + timedelta_from_string(provider.access_token_validity)
         access_token = AccessToken(
             provider=provider,
-            user=self.params.user,
-            actor=self.params.actor,
+            user=params.user,
+            actor=params.actor,
             expires=access_token_expiry,
-            scope=self.params.scope,
+            scope=params.scope,
             auth_time=now,
         )
         access_token.id_token = IDToken.new(
             provider,
             access_token,
             self.request,
-            act=self.params.prior_act,
+            act=params.prior_act,
         )
         access_token.save()
 
@@ -418,7 +446,7 @@ class TokenView(View):
             "access_token": access_token.token,
             # Access tokens are themselves JWTs, so the issued token satisfies either
             # identifier the client may have requested.
-            "issued_token_type": self.params.requested_token_type,
+            "issued_token_type": params.requested_token_type,
             "token_type": TOKEN_TYPE,
             "scope": " ".join(access_token.scope),
             "expires_in": int(

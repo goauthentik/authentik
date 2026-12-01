@@ -1,5 +1,7 @@
 """authentik SAML IDP Views"""
 
+from typing import Any, cast
+
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
@@ -14,7 +16,7 @@ from authentik.events.models import Event, EventAction
 from authentik.events.signals import get_login_event
 from authentik.flows.apps import ContinuousLogin
 from authentik.flows.exceptions import FlowNonApplicableException
-from authentik.flows.models import FlowStageBinding, in_memory_stage
+from authentik.flows.models import Flow, FlowStageBinding, in_memory_stage
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_SSO, FlowPlanner
 from authentik.flows.views.executor import SESSION_KEY_POST
 from authentik.lib.utils.errors import exception_to_dict
@@ -47,15 +49,18 @@ class SAMLSSOView(PolicyAccessView):
     """SAML SSO Base View, which plans a flow and injects our final stage.
     Calls get/post handler."""
 
+    # Narrowed from PolicyAccessView: always set by resolve_provider_application(),
+    # which runs in dispatch() before any handler
+    provider: SAMLProvider  # ty: ignore[incompatible-mutable-override]
+    application: Application  # ty: ignore[incompatible-mutable-override]
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.plan_context = {}
 
     def resolve_provider_application(self):
         self.application = get_object_or_404(Application, slug=self.kwargs["application_slug"])
-        self.provider: SAMLProvider = get_object_or_404(
-            SAMLProvider, pk=self.application.provider_id
-        )
+        self.provider = get_object_or_404(SAMLProvider, pk=self.application.provider_id)
 
     def continuous_login_hold_required(self) -> bool:
         """Conservatively hold tabs when authorization may require the flow executor.
@@ -66,14 +71,14 @@ class SAMLSSOView(PolicyAccessView):
         # TODO: Revisit once #27280 lands, which holds tabs behind a single auto-redirecting source.
         return FlowStageBinding.objects.filter(target=self.provider.authorization_flow).exists()
 
-    def check_saml_request(self) -> HttpRequest | None:
+    def check_saml_request(self) -> HttpResponse | None:
         """Handler to verify the SAML Request. Must be implemented by a subclass"""
         raise NotImplementedError
 
     def saml_request_error(self, exc: CannotHandleAssertion) -> HttpResponse:
         """Record the full error for administrators and show the user only the safe message"""
         message = str(exc)
-        context = {}
+        context: dict[str, Any] = {}
         if isinstance(exc.detail, Exception):
             context["exception"] = exception_to_dict(exc.detail)
         elif exc.detail:
@@ -115,7 +120,10 @@ class SAMLSSOView(PolicyAccessView):
             if reauth_response:
                 return reauth_response
         # Regardless, we start the planner and return to it
-        planner = FlowPlanner(self.provider.authorization_flow)
+        # TODO(ty): authorization_flow is nullable on the model (the API requires it); a
+        # provider without one fails here with an AttributeError instead of a clean error
+        authorization_flow = cast(Flow, self.provider.authorization_flow)
+        planner = FlowPlanner(authorization_flow)
         planner.allow_empty_flows = True
         try:
             plan = planner.plan(
@@ -134,9 +142,10 @@ class SAMLSSOView(PolicyAccessView):
         plan.append_stage(in_memory_stage(SAMLFlowFinalView))
         return plan.to_redirect(
             request,
-            self.provider.authorization_flow,
+            authorization_flow,
             next=self.get_resume_url(),
-            allowed_silent_types=(
+            # to_redirect() takes stage view classes, its annotation says instances
+            allowed_silent_types=(  # ty: ignore[invalid-argument-type]
                 [SAMLFlowFinalView]
                 if self.provider.sp_binding in [SAMLBindings.POST, SAMLBindings.REDIRECT]
                 # Under continuous login, other tabs hold whenever the authorization flow has
@@ -176,7 +185,7 @@ class SAMLSSOBindingRedirectView(SAMLSSOView):
     def get_resume_url(self) -> str | None:
         return self.request.get_full_path()
 
-    def check_saml_request(self) -> HttpRequest | None:
+    def check_saml_request(self) -> HttpResponse | None:
         """Handle REDIRECT bindings"""
         if REQUEST_KEY_SAML_REQUEST not in self.request.GET:
             LOGGER.info("SAML payload missing")
@@ -200,7 +209,7 @@ class SAMLSSOBindingRedirectView(SAMLSSOView):
 class SAMLSSOBindingPOSTView(SAMLSSOView):
     """SAML Handler for SSO/POST bindings"""
 
-    def check_saml_request(self) -> HttpRequest | None:
+    def check_saml_request(self) -> HttpResponse | None:
         """Handle POST bindings"""
         payload = self.request.POST
         # Restore the post body from the session
@@ -226,7 +235,7 @@ class SAMLSSOBindingPOSTView(SAMLSSOView):
 class SAMLSSOBindingInitView(SAMLSSOView):
     """SAML Handler for for IdP Initiated login flows"""
 
-    def check_saml_request(self) -> HttpRequest | None:
+    def check_saml_request(self) -> HttpResponse | None:
         """Create SAML Response from scratch"""
         LOGGER.debug("No SAML Request, using IdP-initiated flow.")
         auth_n_request = AuthNRequestParser(self.provider).idp_initiated()

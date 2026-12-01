@@ -188,7 +188,7 @@ class CertificateKeyPair(SerializerModel, ManagedModel, CreatedUpdatedModel):
     _public_key: PublicKeyTypes | None = None
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return CertificateKeyPairSerializer
 
     @property

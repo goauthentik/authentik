@@ -58,7 +58,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     """database backend which supports rotating credentials"""
 
     validation_class = DatabaseValidation
-    SchemaEditorClass = DatabaseSchemaEditor
+    # django-types types `SchemaEditorClass` as an instance rather than a class
+    SchemaEditorClass = DatabaseSchemaEditor  # ty: ignore[invalid-assignment]
 
     @property
     def schema_name(self) -> str:
