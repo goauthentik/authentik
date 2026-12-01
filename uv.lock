@@ -1048,14 +1048,14 @@ wheels = [
 
 [[package]]
 name = "cron-converter"
-version = "2.0.2"
+version = "2.0.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "python-dateutil" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ba/da/4966883d9eedaddcb0a5c5c1e73654c9731130d9a97f9a9a03dd5e3371b0/cron_converter-2.0.2.tar.gz", hash = "sha256:7c60785af5fc104bced2fdb2a16664d4eb232a4ab10c0df9b97e4f125cb6869e", size = 17404, upload-time = "2026-09-30T18:10:05.137Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/dc/de/de899bb9e6db0d39198f16745c60e5d87d626e685a92804bd43fccef429a/cron_converter-2.0.3.tar.gz", hash = "sha256:be900efcd4f8e89728d232c8b5726c9a7562099f93a03541028e6bd28948ebaf", size = 17580, upload-time = "2026-11-24T22:43:26.436Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fa/08/2155630b4a1e87bc53a441804a781adcfbfcdd2176af3370bf3d5e0589d9/cron_converter-2.0.2-py3-none-any.whl", hash = "sha256:81993220ff9f18f998efdfe84bd6558edc96d56f831c17e9bf830c32d7793daa", size = 15525, upload-time = "2026-09-30T18:10:03.449Z" },
+    { url = "https://files.pythonhosted.org/packages/ed/b6/c09f00ca4fb8a3fb927f1505e964e356d9b304101a922bba616539f1d985/cron_converter-2.0.3-py3-none-any.whl", hash = "sha256:457f46924b8b11bfa9c9cd347e3f89b10560e63e9ecb39df436b27d0c5677d9b", size = 15728, upload-time = "2026-11-24T22:43:25.42Z" },
 ]
 
 [[package]]
