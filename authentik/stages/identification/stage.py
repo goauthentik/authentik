@@ -156,6 +156,9 @@ class IdentificationChallengeResponse(ChallengeResponse):
         current_stage: IdentificationStage = IdentificationStage.objects.get(
             pk=self.stage.executor.current_stage.pk
         )
+        # Passkeys are only offered when a WebAuthn stage is configured
+        if not current_stage.webauthn_stage:
+            raise ValidationError(_("Invalid device"), "invalid")
         return validate_challenge_webauthn(
             passkey, self.stage, self.stage.get_pending_user(), current_stage.webauthn_stage
         )
