@@ -1,0 +1,481 @@
+---
+title: Extract tenants into separate authentik instances
+description: Move each additional tenant of an authentik 2026.8 installation into its own instance before you upgrade to authentik 2026.11.
+---
+
+import TabItem from "@theme/TabItem";
+import Tabs from "@theme/Tabs";
+
+authentik 2026.11 removes [multi-tenancy](https://version-2026-8.goauthentik.io/sys-mgmt/tenancy/). If your installation has tenants besides the default one, the upgrade to 2026.11 stops before it changes anything, and it keeps stopping until those tenants are gone from the database.
+
+This guide moves each additional tenant into a separate authentik instance while you're still on 2026.8. The tenant's users keep their passwords and stay logged in. Applications receive the same user IDs as before, so they won't notice the move.
+
+If you never set `AUTHENTIK_TENANTS__ENABLED=true`, you don't have additional tenants and can [upgrade](../install-config/upgrade.mdx) as usual.
+
+## How tenants are stored
+
+Every tenant has its own PostgreSQL schema, which is a complete set of authentik's tables inside the shared database. The default tenant uses the `public` schema, and additional tenants get a schema whose name starts with `t_`. This guide uses `t_customers` as an example: a tenant for customer accounts, kept apart from the staff accounts in the default tenant.
+
+A few tables exist only in `public` and hold rows for every tenant. Among other things, they contain each tenant's [system settings](./settings.mdx) and the domains that route requests to it. Uploaded files are separated by schema name too, so the icons and other files of `t_customers` are in `/data/media/t_customers`.
+
+Additional tenants also have their own install ID, which is their tenant UUID. Licenses are bound to the install ID, and authentik derives user IDs from it, for example the `sub` claim that OAuth2 providers send by default.
+
+A standalone instance only has the `public` schema, the `/data/media/public` folder, and one install ID. To extract a tenant, you give it a copy of the database where its schema has been renamed to `public`, and where its settings and install ID have replaced the default tenant's. Its files move to `/data/media/public`. The original instance keeps the default tenant.
+
+```mermaid
+flowchart LR
+    db[("Multi-tenant database<br/>public: default tenant<br/>t_customers: Customers")]
+    db -->|keep public| orig[("Original instance<br/>public: default tenant")]
+    db -->|copy, keep t_customers| new[("New instance<br/>public: Customers")]
+```
+
+## Before you begin
+
+- Upgrade to the latest authentik 2026.8 release first, if you haven't already.
+- You need to be able to run `docker compose` commands, or `kubectl` and `helm` on Kubernetes, and to change the DNS records or reverse proxy configuration of each tenant's domains.
+- Every extracted tenant needs a full authentik deployment with its own PostgreSQL database and file storage. With [S3](./ops/storage-s3/index.mdx), every instance needs its own bucket, because all instances write their files to the same paths.
+- You need disk space for a dump of the whole database, plus one copy of the database per additional tenant.
+- All tenants are offline from step 2 until you start the instances again. Most of that time goes into dumping and restoring the database. The script itself takes a few seconds.
+
+:::info Licenses
+An extracted tenant keeps its install ID, so its license keys stay valid in the new instance.
+:::
+
+## Overview
+
+When you're done, every instance has a single tenant. The original keeps the default tenant, and each additional tenant runs in a new instance of its own.
+
+1. Note your tenants.
+2. Stop authentik and back up the database.
+3. Create a new instance.
+4. Copy the database and files to the new instance.
+5. Start the new instance and check it.
+6. Remove the additional tenants from the original instance.
+7. Point each tenant's domains to its new instance.
+8. Upgrade every instance to 2026.11.
+
+With several additional tenants, go through steps 3 to 5 once per tenant before you continue with step 6.
+
+Nothing is deleted from the original database before step 6. If something goes wrong before then, stop the new instances and start the original instance again.
+
+The commands extract a tenant with the schema name `t_customers` and assume the following layout. Replace the names with yours.
+
+```text
+~/authentik/            # original instance: compose.yml, .env, data/
+~/authentik-customers/  # new instance for t_customers
+~/authentik.sql         # database dump from step 2
+~/extract_tenants.sql   # the script from the next section
+```
+
+They also use the default PostgreSQL user and database name, `authentik`. If you changed these, for example with `PG_USER` or `PG_DB` in `.env`, adjust the commands.
+
+## Save the script
+
+`extract_tenants.sql` keeps one tenant in a database and deletes all the others. You tell it which tenant to keep with `-v tenant=...`:
+
+- On each copy of the database in step 4, pass the tenant's schema name. The script renames that schema to `public`, moves the shared tables into it, and keeps the tenant's settings and install ID.
+- On the original database in step 6, pass `public`. The script then keeps the default tenant.
+
+The script also deletes the other tenants' queued background tasks, so they can't end up running in the wrong instance. All changes up to the final cleanup run in one transaction, and if anything fails before that, PostgreSQL rolls back the whole script.
+
+Multi-tenancy was always an alpha feature and never stabilized, so this script is provided as extra help. You'll probably need to adapt it to your own infrastructure.
+
+Save the script as `~/extract_tenants.sql`:
+
+```sql title="extract_tenants.sql"
+-- extract_tenants.sql: keeps one tenant in this database and deletes all others.
+--
+--   psql -v tenant=public          keeps the default tenant
+--   psql -v tenant=<schema_name>   makes that tenant the default tenant
+\set ON_ERROR_STOP on
+\set QUIET on
+SET client_min_messages = warning;
+BEGIN;
+-- Fails with "no rows returned" if there's no such tenant.
+SELECT tenant_uuid FROM authentik_tenants_tenant WHERE schema_name = :'tenant' \gset
+
+-- The other tenants have rows in the shared tables too, queued tasks included.
+DELETE FROM authentik_tasks_tasklog WHERE task_id IN (SELECT message_id FROM authentik_tasks_task WHERE tenant_id <> :'tenant_uuid');
+DELETE FROM authentik_tasks_taskdependency WHERE task_id IN (SELECT message_id FROM authentik_tasks_task WHERE tenant_id <> :'tenant_uuid');
+DELETE FROM authentik_tasks_task WHERE tenant_id <> :'tenant_uuid';
+DELETE FROM authentik_tenants_domain;
+DELETE FROM authentik_tenants_tenant WHERE tenant_uuid <> :'tenant_uuid';
+-- PostgreSQL can't alter tables while foreign key checks are pending.
+SET CONSTRAINTS ALL IMMEDIATE;
+
+SELECT :'tenant' <> 'public' AS extract \gset
+\if :extract
+-- The tenant's schema becomes the public schema, and the shared tables and
+-- their trigger functions move into it.
+ALTER SCHEMA public RENAME TO old_public;
+ALTER SCHEMA :"tenant" RENAME TO public;
+SELECT format('ALTER TABLE old_public.%I SET SCHEMA public', tablename) FROM pg_tables
+  WHERE schemaname = 'old_public' AND tablename NOT IN (SELECT tablename FROM pg_tables WHERE schemaname = 'public') \gexec
+SELECT format('ALTER FUNCTION %s SET SCHEMA public', oid::regprocedure) FROM pg_proc
+  WHERE pronamespace = 'old_public'::regnamespace AND proname LIKE '%pgtrigger%'
+  AND proname NOT IN (SELECT proname FROM pg_proc WHERE pronamespace = 'public'::regnamespace) \gexec
+-- Foreign keys of the shared tables still point at the old schema.
+SELECT format('ALTER TABLE %s DROP CONSTRAINT %I, ADD CONSTRAINT %I %s', conrelid::regclass, conname, conname,
+  replace(pg_get_constraintdef(oid), 'old_public.', 'public.')) FROM pg_constraint
+  WHERE contype = 'f' AND conrelid::regclass::text NOT LIKE 'old_public.%' AND confrelid::regclass::text LIKE 'old_public.%' \gexec
+-- Keep the tenant's system settings and install ID. User IDs are derived from
+-- the install ID, and licenses are bound to it.
+UPDATE authentik_tenants_tenant SET schema_name = 'public';
+UPDATE authentik_install_id SET id = :'tenant_uuid';
+\endif
+COMMIT;
+
+DROP SCHEMA IF EXISTS old_public CASCADE;
+SELECT format('DROP SCHEMA %I CASCADE', nspname) FROM pg_namespace WHERE nspname LIKE 't\_%' \gexec
+SELECT schema_name AS kept_tenant, name, (SELECT id FROM authentik_install_id) AS install_id FROM authentik_tenants_tenant;
+```
+
+## 1. Note your tenants
+
+List the tenants with their UUIDs and domains.
+
+<Tabs
+  groupId="deployment"
+  defaultValue="docker"
+  values={[
+    { label: "Docker", value: "docker" },
+    { label: "Kubernetes", value: "kubernetes" },
+  ]}
+>
+  <TabItem value="docker">
+
+In the original instance's directory, run:
+
+```shell
+cd ~/authentik
+docker compose exec postgresql psql -U authentik -d authentik -c "SELECT t.schema_name, t.name, t.tenant_uuid, string_agg(d.domain, ', ') AS domains FROM authentik_tenants_tenant t LEFT JOIN authentik_tenants_domain d ON d.tenant_id = t.tenant_uuid GROUP BY t.tenant_uuid ORDER BY t.schema_name;"
+```
+
+  </TabItem>
+  <TabItem value="kubernetes">
+
+The Kubernetes commands in this guide run `psql` and `pg_dump` on your computer, so install the PostgreSQL client tools in the same major version as your server or newer. For the database that the Helm chart installs, forward its port in a separate terminal:
+
+```shell
+kubectl port-forward svc/authentik-postgresql 5432:5432
+```
+
+For an external database, use its host instead of `localhost`. Then run:
+
+```shell
+psql -h localhost -U authentik -d authentik -c "SELECT t.schema_name, t.name, t.tenant_uuid, string_agg(d.domain, ', ') AS domains FROM authentik_tenants_tenant t LEFT JOIN authentik_tenants_domain d ON d.tenant_id = t.tenant_uuid GROUP BY t.tenant_uuid ORDER BY t.schema_name;"
+```
+
+  </TabItem>
+</Tabs>
+
+The output looks like this:
+
+```text
+ schema_name |   name    |             tenant_uuid              |           domains
+-------------+-----------+--------------------------------------+-----------------------------
+ public      | Default   | 16f706ef-389f-421d-be3a-c8e9113e628f |
+ t_customers | Customers | 04aa9106-0250-4ed4-80a0-dd96b8544495 | customers.authentik.company
+(2 rows)
+```
+
+Note the schema name, tenant UUID, and domains of every additional tenant. You pass the schema name to the script in step 4 and compare the UUID with the script's output. In step 7, you point the domains to the new instance.
+
+## 2. Stop authentik and back up the database
+
+Stop the server and worker so that nothing changes during the extraction, and dump the database. The dump has all tenants in it, so it's also your backup.
+
+<Tabs
+  groupId="deployment"
+  defaultValue="docker"
+  values={[
+    { label: "Docker", value: "docker" },
+    { label: "Kubernetes", value: "kubernetes" },
+  ]}
+>
+  <TabItem value="docker">
+
+```shell
+cd ~/authentik
+docker compose stop server worker
+docker compose exec -T postgresql pg_dump -U authentik -d authentik > ../authentik.sql
+```
+
+PostgreSQL keeps running for the next steps.
+
+  </TabItem>
+  <TabItem value="kubernetes">
+
+```shell
+kubectl scale deployment authentik-server authentik-worker --replicas 0
+pg_dump -h localhost -U authentik -d authentik > ~/authentik.sql
+```
+
+  </TabItem>
+</Tabs>
+
+We recommend that you also back up your files, as described in [Backup and restore](./ops/backup-restore.mdx).
+
+## 3. Create a new instance
+
+Set up the new instance, but only start its database for now. If authentik itself started, it would set up the empty database as a fresh installation, and you couldn't restore the dump into it anymore.
+
+<Tabs
+  groupId="deployment"
+  defaultValue="docker"
+  values={[
+    { label: "Docker", value: "docker" },
+    { label: "Kubernetes", value: "kubernetes" },
+  ]}
+>
+  <TabItem value="docker">
+
+1. Create a directory for the new instance and copy the original's configuration into it:
+
+    ```shell
+    mkdir ~/authentik-customers
+    cp ~/authentik/compose.yml ~/authentik/.env ~/authentik-customers/
+    ```
+
+    Also copy the `certs` and `custom-templates` folders if you use them, and anything else that you mount into the containers. Docker Compose names volumes after the directory, so the new instance gets its own database volume.
+
+2. In `~/authentik-customers/.env`:
+    - Leave `AUTHENTIK_SECRET_KEY` unchanged. The sessions and other signed values in the copied database depend on it.
+    - Delete `AUTHENTIK_TENANTS__ENABLED` and `AUTHENTIK_TENANTS__API_KEY`.
+    - If `AUTHENTIK_WEB__BASE_URL` is set, change it to the tenant's URL, for example `https://customers.authentik.company`.
+    - If both instances run on the same host, set `COMPOSE_PORT_HTTP` and `COMPOSE_PORT_HTTPS` to free ports, such as `9001` and `9444`. Each further instance needs another pair.
+    - If you use S3, set `AUTHENTIK_STORAGE__S3__BUCKET_NAME` to the new instance's bucket.
+
+3. Start the database:
+
+    ```shell
+    cd ~/authentik-customers
+    docker compose up -d --wait postgresql
+    ```
+
+  </TabItem>
+  <TabItem value="kubernetes">
+
+1. Copy `values.yaml` to `values-customers.yaml`, and change the copy:
+    - Leave `authentik.secret_key` unchanged. The sessions and other signed values in the copied database depend on it.
+    - Configure a separate PostgreSQL database.
+    - Remove the tenancy settings, `AUTHENTIK_TENANTS__ENABLED` and `AUTHENTIK_TENANTS__API_KEY`, or `authentik.tenants`.
+    - Set `server.replicas` and `worker.replicas` to `0`.
+    - Use the tenant's domains in the ingress or Gateway API routes.
+    - If you use S3, set the new instance's bucket.
+
+2. Install the new instance as a separate Helm release:
+
+    ```shell
+    helm install authentik-customers authentik/authentik --namespace authentik-customers --create-namespace -f values-customers.yaml
+    ```
+
+3. In another terminal, forward the new database to a different local port:
+
+    ```shell
+    kubectl --namespace authentik-customers port-forward svc/authentik-customers-postgresql 5433:5432
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 4. Copy the database and files to the new instance
+
+<Tabs
+  groupId="deployment"
+  defaultValue="docker"
+  values={[
+    { label: "Docker", value: "docker" },
+    { label: "Kubernetes", value: "kubernetes" },
+  ]}
+>
+  <TabItem value="docker">
+
+1. In the new instance's directory, restore the dump. The command prints nothing if it succeeds.
+
+    ```shell
+    docker compose exec -T postgresql psql -U authentik -d authentik -v ON_ERROR_STOP=1 -q -o /dev/null < ../authentik.sql
+    ```
+
+2. Run the script with the tenant's schema name:
+
+    ```shell
+    docker compose exec -T postgresql psql -U authentik -d authentik -v tenant=t_customers < ../extract_tenants.sql
+    ```
+
+3. If you store files on disk, copy the tenant's folder to `data/media/public`:
+
+    ```shell
+    mkdir -p data/media
+    cp -a ../authentik/data/media/t_customers data/media/public
+    ```
+
+    If the tenant has [data exports](./data-exports.mdx), copy `../authentik/data/reports/t_customers` to `data/reports/public` the same way.
+
+  </TabItem>
+  <TabItem value="kubernetes">
+
+1. Restore the dump. The command prints nothing if it succeeds.
+
+    ```shell
+    psql -h localhost -p 5433 -U authentik -d authentik -v ON_ERROR_STOP=1 -q -o /dev/null < ~/authentik.sql
+    ```
+
+2. Run the script with the tenant's schema name:
+
+    ```shell
+    psql -h localhost -p 5433 -U authentik -d authentik -v tenant=t_customers < ~/extract_tenants.sql
+    ```
+
+3. If you store files on a persistent volume, copy `media/t_customers` from the original instance's volume to `media/public` on the new one, for example with `kubectl cp`. If the tenant has [data exports](./data-exports.mdx), do the same for `reports/t_customers`.
+
+  </TabItem>
+</Tabs>
+
+At the end, the script prints the tenant that's left in the database:
+
+```text
+ kept_tenant |   name    |              install_id
+-------------+-----------+--------------------------------------
+ public      | Customers | 04aa9106-0250-4ed4-80a0-dd96b8544495
+(1 row)
+```
+
+`install_id` should match the tenant UUID that you noted in step 1.
+
+If you use S3, copy the tenant's files to the new bucket, for example with the AWS CLI:
+
+```shell
+aws s3 sync s3://<original_bucket>/media/t_customers/ s3://<new_bucket>/media/public/
+aws s3 sync s3://<original_bucket>/reports/t_customers/ s3://<new_bucket>/reports/public/
+```
+
+## 5. Start the new instance and check it
+
+<Tabs
+  groupId="deployment"
+  defaultValue="docker"
+  values={[
+    { label: "Docker", value: "docker" },
+    { label: "Kubernetes", value: "kubernetes" },
+  ]}
+>
+  <TabItem value="docker">
+
+In the new instance's directory, run:
+
+```shell
+docker compose up -d
+```
+
+  </TabItem>
+  <TabItem value="kubernetes">
+
+In `values-customers.yaml`, set `server.replicas` and `worker.replicas` back to the values of the original instance, and apply the change:
+
+```shell
+helm upgrade authentik-customers authentik/authentik --namespace authentik-customers -f values-customers.yaml
+```
+
+  </TabItem>
+</Tabs>
+
+Open the new instance in a browser, for example at `http://<server>:9001`, and log in to the Admin interface with one of the tenant's administrator accounts. Then check a few pages:
+
+- **Directory** > **Users** lists the tenant's users.
+- **System** > **Settings** shows the tenant's settings. **Base URL** has to be the tenant's URL, because [authentik 2026.11 requires it](./settings.mdx#base-url).
+- **Enterprise** > **Licenses** shows the tenant UUID from step 1 as **Your Install ID**, along with the tenant's licenses if it has any.
+
+## 6. Remove the additional tenants from the original instance
+
+:::danger
+This step deletes every additional tenant from the original database for good, so check all new instances first. Until you delete the dump from step 2, it still contains everything.
+:::
+
+<Tabs
+  groupId="deployment"
+  defaultValue="docker"
+  values={[
+    { label: "Docker", value: "docker" },
+    { label: "Kubernetes", value: "kubernetes" },
+  ]}
+>
+  <TabItem value="docker">
+
+1. Keep only the default tenant in the original database:
+
+    ```shell
+    cd ~/authentik
+    docker compose exec -T postgresql psql -U authentik -d authentik -v tenant=public < ../extract_tenants.sql
+    ```
+
+2. Delete `AUTHENTIK_TENANTS__ENABLED` and `AUTHENTIK_TENANTS__API_KEY` from `.env`.
+
+3. Start everything again:
+
+    ```shell
+    docker compose up -d
+    ```
+
+  </TabItem>
+  <TabItem value="kubernetes">
+
+1. Keep only the default tenant in the original database:
+
+    ```shell
+    psql -h localhost -U authentik -d authentik -v tenant=public < ~/extract_tenants.sql
+    ```
+
+2. Remove the tenancy settings from `values.yaml` and apply it, which also brings the server and worker back:
+
+    ```shell
+    helm upgrade authentik authentik/authentik -f values.yaml
+    ```
+
+  </TabItem>
+</Tabs>
+
+The script prints the default tenant and the original install ID, which stays the same:
+
+```text
+ kept_tenant |  name   |              install_id
+-------------+---------+--------------------------------------
+ public      | Default | e8689b90-72de-4451-a628-613b20e47509
+(1 row)
+```
+
+When everything works, delete the files that you don't need anymore: the additional tenants' folders in the original instance's `media` and `reports` folders or S3 bucket, and `~/authentik.sql`. The dump contains the data of every tenant, password hashes included.
+
+## 7. Point each tenant's domains to its new instance
+
+Update the DNS records or reverse proxy rules of the domains from step 1 so that they lead to the tenant's new instance.
+
+Applications and outposts use the same URLs as before, so you don't need to reconfigure them. Outposts reconnect on their own, and users who were logged in stay logged in.
+
+## 8. Upgrade every instance to 2026.11
+
+Upgrade each instance as described in the [2026.11 release notes](../releases/2026/v2026.11/index.mdx#upgrading). None of the databases contains additional tenants anymore, so the upgrade's tenant check passes.
+
+## Troubleshooting
+
+### The upgrade to 2026.11 stops with "Multi-tenancy has been removed"
+
+The full message looks like this:
+
+```text
+Multi-tenancy has been removed, but this install still has additional tenant schemas: t_customers. Their data will not be migrated and will no longer be reachable. Set AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL=true to continue anyway.
+```
+
+The database still contains an additional tenant. On the original instance, do step 6. On a new instance, run the script as described in step 4.
+
+### psql stops with `no rows returned for \gset`
+
+There's no tenant with the schema name that you passed in `tenant=`. You also get this error if you run the script twice on the same database. Either way, the script hasn't changed anything. Check the schema names from step 1 and run it again.
+
+### psql stops with `must be owner of schema public`
+
+The PostgreSQL user doesn't own the database, which is common with managed database services. Run the script as the user that owns the database.
+
+### The new instance uses the default tenant's URL
+
+If the tenant's **Base URL** setting was empty, authentik fills it in from `AUTHENTIK_WEB__BASE_URL`, which can still point to the default tenant. In the new instance, navigate to **System** > **Settings** and set **Base URL** to the tenant's URL.
