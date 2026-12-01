@@ -4,7 +4,7 @@ from copy import copy
 from re import compile
 from re import error as RegexError
 
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.types import OpenApiTypes
@@ -22,6 +22,11 @@ from authentik.core.api.providers import ProviderSerializer
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import PassiveSerializer, PropertyMappingPreviewSerializer
 from authentik.core.models import Provider
+from authentik.crypto.validators import (
+    JWE_ENCRYPTION_KEY_TYPES,
+    JWT_SIGNING_KEY_TYPES,
+    KeyTypeValidator,
+)
 from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import (
     AccessToken,
@@ -67,7 +72,7 @@ class OAuth2ProviderSerializer(ProviderSerializer):
                     compile(url)
                 except RegexError:
                     raise ValidationError(
-                        _("Invalid Regex Pattern: {url}".format(url=url))
+                        _("Invalid Regex Pattern: {url}").format(url=url)
                     ) from None
         return data
 
@@ -95,7 +100,12 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             "jwt_federation_sources",
             "jwt_federation_providers",
         ]
-        extra_kwargs = ProviderSerializer.Meta.extra_kwargs
+        secret_fields = ["client_secret"]
+        extra_kwargs = {
+            **ProviderSerializer.Meta.extra_write_kwargs,
+            "signing_key": {"validators": [KeyTypeValidator(*JWT_SIGNING_KEY_TYPES)]},
+            "encryption_key": {"validators": [KeyTypeValidator(*JWE_ENCRYPTION_KEY_TYPES)]},
+        }
 
 
 class OAuth2ProviderSetupURLs(PassiveSerializer):
@@ -114,7 +124,9 @@ class OAuth2ProviderSetupURLs(PassiveSerializer):
 class OAuth2ProviderViewSet(UsedByMixin, ModelViewSet):
     """OAuth2Provider Viewset"""
 
-    queryset = OAuth2Provider.objects.all()
+    queryset = OAuth2Provider.objects.select_related(
+        "application", "backchannel_application"
+    ).prefetch_related("property_mappings", "jwt_federation_sources", "jwt_federation_providers")
     serializer_class = OAuth2ProviderSerializer
     filterset_fields = [
         "name",
@@ -185,16 +197,12 @@ class OAuth2ProviderViewSet(UsedByMixin, ModelViewSet):
                     kwargs={"application_slug": provider.application.slug},
                 )
             )
-            try:
-                data["dcr_registration"] = request.build_absolute_uri(
-                    reverse(
-                        "authentik_enterprise_providers_oauth2:dynamic-client-registration",
-                        kwargs={"application_slug": provider.application.slug},
-                    )
+            data["dcr_registration"] = request.build_absolute_uri(
+                reverse(
+                    "authentik_providers_oauth2:dynamic-client-registration",
+                    kwargs={"application_slug": provider.application.slug},
                 )
-            except NoReverseMatch:
-                # No reverse match if enterprise is not available
-                data["dcr_registration"] = None
+            )
         except Provider.application.RelatedObjectDoesNotExist:
             pass
         return Response(data)

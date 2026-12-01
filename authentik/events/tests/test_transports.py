@@ -10,6 +10,7 @@ from django.urls import reverse
 from requests_mock import Mocker
 
 from authentik import authentik_full_version
+from authentik.admin.utils import get_system_settings
 from authentik.core.tests.utils import create_test_admin_user
 from authentik.crypto.models import CertificateKeyPair
 from authentik.events.api.notification_transports import NotificationTransportSerializer
@@ -23,7 +24,6 @@ from authentik.events.models import (
 )
 from authentik.lib.generators import generate_id
 from authentik.stages.email.models import get_template_choices
-from authentik.tenants.utils import get_current_tenant
 
 
 class TestEventTransports(TestCase):
@@ -41,9 +41,9 @@ class TestEventTransports(TestCase):
         )
 
     def set_base_url(self, value: str):
-        tenant = get_current_tenant()
-        tenant.base_url = value
-        tenant.save()
+        settings = get_system_settings()
+        settings.base_url = value
+        settings.save()
 
     def notification_with_hyperlink(self, hyperlink: str) -> Notification:
         event = Event.new("foo", "testing", hyperlink=hyperlink, hyperlink_label="Open").set_user(
@@ -140,6 +140,24 @@ class TestEventTransports(TestCase):
                 {"email": self.user.email, "pk": self.user.pk, "username": self.user.username},
             )
 
+    def test_transport_webhook_redirect(self):
+        """Test webhook transport doesn't follow redirects"""
+        transport: NotificationTransport = NotificationTransport.objects.create(
+            name=generate_id(),
+            mode=TransportMode.WEBHOOK,
+            webhook_url="http://localhost:1234/test",
+        )
+        with Mocker() as mocker:
+            mocker.post(
+                "http://localhost:1234/test",
+                status_code=302,
+                headers={"Location": "http://localhost:1234/redirect"},
+            )
+            mocker.get("http://localhost:1234/redirect")
+            transport.send(self.notification)
+            self.assertEqual(mocker.call_count, 1)
+            self.assertEqual(mocker.request_history[0].method, "POST")
+
     def test_transport_webhook_slack_mapping(self):
         """Test webhook transport with custom mapping"""
         mapping_body = NotificationWebhookMapping.objects.create(
@@ -205,6 +223,24 @@ class TestEventTransports(TestCase):
                     ],
                 },
             )
+
+    def test_transport_webhook_slack_redirect(self):
+        """Test webhook transport (slack) doesn't follow redirects"""
+        transport: NotificationTransport = NotificationTransport.objects.create(
+            name=generate_id(),
+            mode=TransportMode.WEBHOOK_SLACK,
+            webhook_url="http://localhost:1234/test",
+        )
+        with Mocker() as mocker:
+            mocker.post(
+                "http://localhost:1234/test",
+                status_code=302,
+                headers={"Location": "http://localhost:1234/redirect"},
+            )
+            mocker.get("http://localhost:1234/redirect")
+            transport.send(self.notification)
+            self.assertEqual(mocker.call_count, 1)
+            self.assertEqual(mocker.request_history[0].method, "POST")
 
     def test_transport_email(self):
         """Test email transport"""

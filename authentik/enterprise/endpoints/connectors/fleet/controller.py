@@ -69,9 +69,9 @@ class FleetController(BaseController[DBC]):
                         "page": page,
                         # Small page size as Fleet's API response, with the populate fields below
                         # can be quite large and eat a lot of memory
-                        "per_page": 5,
+                        "per_page": 1,
                         "device_mapping": "true",
-                        "populate_software": "true",
+                        "populate_software": "without_vulnerability_details",
                         "populate_users": "true",
                         "populate_policies": "true",
                     },
@@ -127,8 +127,8 @@ class FleetController(BaseController[DBC]):
             self.logger.warning("Failed to sync conditional access CA", exc=exc)
         for host in self._paginate_hosts():
             serial = host["hardware_serial"]
-            device, _ = Device.objects.get_or_create(
-                identifier=serial, defaults={"name": host["hostname"], "expiring": False}
+            device = Device.get_or_create(
+                identifier=serial, name=host["hostname"], defaults={"expiring": False}
             )
             connection, _ = DeviceConnection.objects.update_or_create(
                 device=device,
@@ -239,7 +239,7 @@ class FleetController(BaseController[DBC]):
                 for x in (host.get("software") or [])
             ],
             "vendor": {
-                "fleetdm.com": {
+                self.vendor_identifier(): {
                     "policies": [
                         delete_none_values({"name": policy["name"], "status": policy["response"]})
                         for policy in (host.get("policies") or [])

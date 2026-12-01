@@ -6,7 +6,6 @@ from urllib.parse import urlparse
 from django.http import HttpRequest
 from django.urls import reverse
 from guardian.shortcuts import get_anonymous_user
-from sentry_sdk import start_span
 from structlog.stdlib import BoundLogger, get_logger
 
 from authentik.common.oauth.constants import (
@@ -21,6 +20,7 @@ from authentik.core.models import (
     Application,
 )
 from authentik.events.models import Event, EventAction
+from authentik.lib.tracing import active_tracer
 from authentik.policies.engine import PolicyEngine
 from authentik.providers.oauth2.dpop import DPoPError, DPoPValidator
 from authentik.providers.oauth2.errors import TokenError
@@ -46,6 +46,7 @@ class TokenRequest:
     dpop_jwk: dict | None = None
 
     provider: OAuth2Provider
+    audience_provider: OAuth2Provider | None = None
     logger: BoundLogger
 
     def __init__(self, provider: OAuth2Provider, client_id: str, client_secret: str):
@@ -53,6 +54,11 @@ class TokenRequest:
         self.logger = get_logger().bind(provider=provider.name)
         self.client_id = client_id
         self.client_secret = client_secret
+
+    @property
+    def token_provider(self) -> OAuth2Provider:
+        """Provider the issued token is for: the `audience` target, else the client's own."""
+        return self.audience_provider or self.provider
 
     def parse(self, request: HttpRequest) -> None:
         self.redirect_uri = request.POST.get("redirect_uri", "")
@@ -88,11 +94,17 @@ class TokenRequest:
                     client_id=self.provider.client_id,
                 )
                 raise TokenError("invalid_client").with_cause("invalid_secret")
+        # Resolved before scopes, so they're clamped to the target provider's mappings
+        self.resolve_audience(request)
         self.check_scopes()
+
+    def resolve_audience(self, request: HttpRequest) -> None:
+        """Resolve the provider the issued token is for. Only token exchange supports
+        targeting a provider other than the client's own."""
 
     def check_scopes(self):
         allowed_scope_names = set(
-            ScopeMapping.objects.filter(provider__in=[self.provider]).values_list(
+            ScopeMapping.objects.filter(provider__in=[self.token_provider]).values_list(
                 "scope_name", flat=True
             )
         )
@@ -106,7 +118,7 @@ class TokenRequest:
             self.scope = self.scope.intersection(allowed_scope_names)
 
     def check_policy_access(self, app: Application, request: HttpRequest, **kwargs):
-        with start_span(
+        with active_tracer().start_span(
             op="authentik.providers.oauth2.token.policy",
         ):
             user = self.user if self.user else get_anonymous_user()
@@ -162,7 +174,7 @@ class TokenRequest:
             )
         except DPoPError as exc:
             self.logger.warning("DPoP validation failed", flow_name=flow_name, exc=str(exc))
-            raise TokenError("invalid_request") from exc
+            raise TokenError("invalid_dpop_proof") from exc
 
     def check_redirect_uri(self, request: HttpRequest):
         allowed_redirect_urls = self.provider.authorization_redirect_uris

@@ -189,7 +189,7 @@ A preference for reduced motion doesn't necessarily mean eliminating all motion.
 
 ### Localization (`html[lang]`)
 
-The authentik interface supports [multiple languages and regional settings](../../developer-docs/translation.md). Depending on the detected locale and your instance's localization settings, the interface may adjust text direction (left-to-right or right-to-left), date formats, and other locale-specific elements.
+The authentik interface supports [multiple languages and regional settings](../../developer-docs/translation.mdx). Depending on the detected locale and your instance's localization settings, the interface may adjust text direction (left-to-right or right-to-left), date formats, and other locale-specific elements.
 
 Your custom CSS can accommodate these variations using the `[lang]` attribute selector:
 
@@ -239,6 +239,18 @@ ak-flow-executor::part(locale-select) {
     display: none;
 }
 ```
+
+### Style source icons on the login page
+
+The icons of sources on the login page are exposed as the `challenge-source-icon` part.
+
+```css
+ak-flow-executor::part(challenge-source-icon) {
+    border-radius: 50%;
+}
+```
+
+For icons that need a different version in dark mode, use [`%(theme)s` in the source's **Icon** field](../file-picker.mdx#source-icons-in-light-and-dark-themes) rather than a CSS filter.
 
 ## Troubleshooting
 
