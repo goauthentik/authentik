@@ -6,16 +6,15 @@
 # Translators:
 # Marc Schmitt, 2026
 # i p, 2026
-# Oleksandr Byba, 2026
 # 
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 00:12+0000\n"
+"POT-Creation-Date: 2026-11-23 00:10+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
-"Last-Translator: Oleksandr Byba, 2026\n"
+"Last-Translator: i p, 2026\n"
 "Language-Team: Ukrainian (Ukraine) (https://app.transifex.com/authentik/teams/119923/uk_UA/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -386,7 +385,7 @@ msgstr "Не вдалося перевірити підпис"
 msgid ""
 "The ACS URL in the request does not match the ACS URL configured on the "
 "provider."
-msgstr "ACS URL у запиті не збігається з ACS URL, налаштованим у провайдері."
+msgstr ""
 
 #: authentik/common/saml/parsers/logout_response.py
 msgid "Cannot decode SAML response."
@@ -1349,11 +1348,11 @@ msgstr ""
 
 #: authentik/enterprise/endpoints/connectors/fleet/models.py
 msgid "Fleet Connector"
-msgstr "Конектор Fleet"
+msgstr "Конектор флоту"
 
 #: authentik/enterprise/endpoints/connectors/fleet/models.py
 msgid "Fleet Connectors"
-msgstr "Конектори Fleet"
+msgstr "Конектори флоту"
 
 #: authentik/enterprise/endpoints/connectors/google_chrome/models.py
 msgid "Google Device Trust Connector"
@@ -1398,90 +1397,78 @@ msgstr "Центри сертифікації конектора Microsoft Intun
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Select at least one user type."
-msgstr "Виберіть принаймні один тип користувача."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Internal service accounts cannot be expired."
 msgstr ""
-"Внутрішні сервісні облікові записи не можна відключати за неактивністю."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Inactivity duration must be positive."
-msgstr "Тривалість неактивності має бути додатною."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be positive."
-msgstr "Період попередження має бути додатним."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "A warning period is required for notifications."
-msgstr "Для сповіщень потрібен період попередження."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be shorter than the inactivity duration."
-msgstr "Період попередження має бути коротшим за тривалість неактивності."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last login"
-msgstr "Останній вхід"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last activity"
-msgstr "Остання активність"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Measure inactivity from the last login or successful user activity."
 msgstr ""
-"Відлічувати неактивність від останнього входу або останньої успішної дії "
-"користувача."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Only expire members of this group (including descendant groups). Leave empty"
 " to apply to every user."
 msgstr ""
-"Відключати лише членів цієї групи (включно з дочірніми групами). Залиште "
-"порожнім, щоб застосувати до всіх користувачів."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Only expire users of these types. Service accounts are excluded by default."
 msgstr ""
-"Відключати лише користувачів цих типів. Сервісні облікові записи типово "
-"виключено."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "How long a user may be inactive before they are expired."
 msgstr ""
-"Скільки часу користувач може бути неактивним, перш ніж його буде відключено."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Schedule the offboarding and notify the user this long before they expire. "
 "Leave empty to expire users without warning."
 msgstr ""
-"Запланувати відключення й повідомити користувача за стільки часу до нього. "
-"Залиште порожнім, щоб відключати користувачів без попередження."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Select which transports should be used to warn the user. If none are "
 "selected, the notification will only be shown in the authentik UI."
 msgstr ""
-"Виберіть транспорти для попередження користувача. Якщо жодного не вибрано, "
-"сповіщення показуватиметься лише в інтерфейсі authentik."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Never expire members of a superuser group."
-msgstr "Ніколи не відключати членів групи суперкористувачів."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule"
-msgstr "Правило відключення неактивних користувачів"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rules"
-msgstr "Правила відключення неактивних користувачів"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 #, python-format
@@ -1489,25 +1476,22 @@ msgid ""
 "User %(username)s will be offboarded (%(action)s) on %(scheduled_at)s due to"
 " inactivity"
 msgstr ""
-"Користувача %(username)s буде відключено (%(action)s) %(scheduled_at)s через"
-" неактивність"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transport"
-msgstr "Транспорт сповіщень правила відключення неактивних користувачів"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transports"
-msgstr "Транспорти сповіщень правил відключення неактивних користувачів"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply all enabled user expiration rules."
 msgstr ""
-"Застосувати всі ввімкнені правила відключення неактивних користувачів."
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply user expiration rule."
-msgstr "Застосувати правило відключення неактивних користувачів."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/offboarding/actions.py
 #, python-format
@@ -1776,14 +1760,6 @@ msgstr "Групи провайдера Google Workspace"
 #: authentik/enterprise/providers/google_workspace/models.py
 #: authentik/enterprise/providers/microsoft_entra/models.py
 #: authentik/providers/scim/models.py
-msgid "Group filters used to define sync-scope for groups."
-msgstr ""
-"Фільтри груп, що використовуються для визначення області синхронізації для "
-"груп."
-
-#: authentik/enterprise/providers/google_workspace/models.py
-#: authentik/enterprise/providers/microsoft_entra/models.py
-#: authentik/providers/scim/models.py
 msgid "Property mappings used for group creation/updating."
 msgstr ""
 "Зіставлення властивостей, що використовуються для створення/оновлення груп."
@@ -1795,14 +1771,6 @@ msgstr "Провайдер Google Workspace"
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Providers"
 msgstr "Провайдери Google Workspace"
-
-#: authentik/enterprise/providers/google_workspace/models.py
-msgid "Google Workspace Provider Group Filter"
-msgstr "Фільтр груп провайдера Google Workspace"
-
-#: authentik/enterprise/providers/google_workspace/models.py
-msgid "Google Workspace Provider Group Filters"
-msgstr "Фільтри груп провайдера Google Workspace"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Property Mappings Group"
@@ -1886,14 +1854,6 @@ msgstr "Провайдер Microsoft Entra"
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Providers"
 msgstr "Провайдери Microsoft Entra"
-
-#: authentik/enterprise/providers/microsoft_entra/models.py
-msgid "Microsoft Entra Provider Group Filter"
-msgstr "Фільтр груп провайдера Microsoft Entra"
-
-#: authentik/enterprise/providers/microsoft_entra/models.py
-msgid "Microsoft Entra Provider Group Filters"
-msgstr "Фільтри груп провайдера Microsoft Entra"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Property Mappings Group"
@@ -4102,9 +4062,6 @@ msgid ""
 "AuthnRequest is ignored and an existing session is used. When disabled, "
 "ForceAuthn requires the user to re-authenticate."
 msgstr ""
-"Якщо увімкнено, атрибут ForceAuthn, встановлений постачальником послуг в "
-"AuthnRequest, ігнорується й використовується наявний сеанс. Якщо вимкнено, "
-"ForceAuthn вимагає від користувача повторної автентифікації."
 
 #: authentik/providers/saml/models.py
 msgid ""
@@ -4180,8 +4137,6 @@ msgid ""
 "ACS URL of {request_acs_url} doesn't match Provider ACS URL of "
 "{provider_acs_url}."
 msgstr ""
-"ACS URL {request_acs_url} не збігається з ACS URL провайдера "
-"{provider_acs_url}."
 
 #: authentik/providers/saml/views/flows.py
 msgid "Invalid sp_binding specified"
@@ -4237,6 +4192,12 @@ msgstr "Webex"
 #: authentik/providers/scim/models.py
 msgid "vCenter"
 msgstr "vCenter"
+
+#: authentik/providers/scim/models.py
+msgid "Group filters used to define sync-scope for groups."
+msgstr ""
+"Фільтри груп, що використовуються для визначення області синхронізації для "
+"груп."
 
 #: authentik/providers/scim/models.py
 msgid "Base URL to SCIM requests, usually ends in /v2"
@@ -5673,7 +5634,6 @@ msgstr "Вимагати підтвердження користувача дл�
 msgid ""
 "Additional trusted origins for WebAuthn authentication. Matched exactly."
 msgstr ""
-"Додаткові довірені джерела для автентифікації WebAuthn. Порівнюються точно."
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validation Stage"
@@ -5706,7 +5666,6 @@ msgstr "Не налаштовано жодного (дозволеного) ав
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "Additional trusted origins for WebAuthn registration. Matched exactly."
 msgstr ""
-"Додаткові довірені джерела для реєстрації WebAuthn. Порівнюються точно."
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Authenticator Setup Stage"
@@ -5759,8 +5718,6 @@ msgid ""
 "Enter a non-empty origin without whitespace or wildcards. The value 'null' "
 "is not allowed."
 msgstr ""
-"Введіть непорожнє джерело без пробілів і символів підстановки. Значення "
-"'null' не допускається."
 
 #: authentik/stages/captcha/models.py
 msgid "Form encoded"
@@ -6384,14 +6341,6 @@ msgid ""
 msgstr ""
 "Пароль: приховане поле; кілька полів цього типу в одному запиті мають бути "
 "ідентичними."
-
-#: authentik/stages/prompt/models.py
-msgid ""
-"Password with show button: Masked input w/show button, multiple inputs of "
-"this type on the same prompt need to be identical."
-msgstr ""
-"Пароль із кнопкою показу: приховане введення з кнопкою показу; кілька "
-"введень цього типу в одному запиті мають бути ідентичними."
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a group of radio buttons."
