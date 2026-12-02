@@ -803,6 +803,7 @@ export interface CoreUsersListRequest {
     email?: string;
     groupsByName?: Array<string>;
     groupsByPk?: Array<string>;
+    includeAvatar?: boolean;
     includeGroups?: boolean;
     includeRoles?: boolean;
     isActive?: boolean;
@@ -5767,6 +5768,10 @@ export class CoreApi extends runtime.BaseAPI {
 
         if (requestParameters["groupsByPk"] != null) {
             queryParameters["groups_by_pk"] = requestParameters["groupsByPk"];
+        }
+
+        if (requestParameters["includeAvatar"] != null) {
+            queryParameters["include_avatar"] = requestParameters["includeAvatar"];
         }
 
         if (requestParameters["includeGroups"] != null) {

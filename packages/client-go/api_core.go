@@ -631,6 +631,7 @@ type ApiCoreUsersListRequest struct {
 	email           *string
 	groupsByName    *[]string
 	groupsByPk      *[]string
+	includeAvatar   *bool
 	includeGroups   *bool
 	includeRoles    *bool
 	isActive        *bool
@@ -683,6 +684,11 @@ func (r ApiCoreUsersListRequest) GroupsByName(groupsByName []string) ApiCoreUser
 
 func (r ApiCoreUsersListRequest) GroupsByPk(groupsByPk []string) ApiCoreUsersListRequest {
 	r.groupsByPk = &groupsByPk
+	return r
+}
+
+func (r ApiCoreUsersListRequest) IncludeAvatar(includeAvatar bool) ApiCoreUsersListRequest {
+	r.includeAvatar = &includeAvatar
 	return r
 }
 
@@ -879,6 +885,13 @@ func (a *CoreAPIService) CoreUsersListExecute(r ApiCoreUsersListRequest) (*Pagin
 		} else {
 			parameterAddToHeaderOrQuery(localVarQueryParams, "groups_by_pk", t, "form", "multi")
 		}
+	}
+	if r.includeAvatar != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "include_avatar", r.includeAvatar, "form", "")
+	} else {
+		var defaultValue bool = true
+		parameterAddToHeaderOrQuery(localVarQueryParams, "include_avatar", defaultValue, "form", "")
+		r.includeAvatar = &defaultValue
 	}
 	if r.includeGroups != nil {
 		parameterAddToHeaderOrQuery(localVarQueryParams, "include_groups", r.includeGroups, "form", "")

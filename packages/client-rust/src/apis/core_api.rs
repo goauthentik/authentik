@@ -395,6 +395,7 @@ pub async fn core_users_list(
     email: Option<&str>,
     groups_by_name: Option<Vec<String>>,
     groups_by_pk: Option<Vec<uuid::Uuid>>,
+    include_avatar: Option<bool>,
     include_groups: Option<bool>,
     include_roles: Option<bool>,
     is_active: Option<bool>,
@@ -426,6 +427,7 @@ pub async fn core_users_list(
     let p_query_email = email;
     let p_query_groups_by_name = groups_by_name;
     let p_query_groups_by_pk = groups_by_pk;
+    let p_query_include_avatar = include_avatar;
     let p_query_include_groups = include_groups;
     let p_query_include_roles = include_roles;
     let p_query_is_active = is_active;
@@ -502,6 +504,9 @@ pub async fn core_users_list(
                     .to_string(),
             )]),
         };
+    }
+    if let Some(ref param_value) = p_query_include_avatar {
+        req_builder = req_builder.query(&[("include_avatar", &param_value.to_string())]);
     }
     if let Some(ref param_value) = p_query_include_groups {
         req_builder = req_builder.query(&[("include_groups", &param_value.to_string())]);

@@ -54,6 +54,20 @@ class TestUsersAvatars(APITestCase):
         body = loads(response.content.decode())
         self.assertIn("gravatar", body["user"]["avatar"])
 
+    def test_avatars_list_without_avatar(self):
+        """Test that listing users with include_avatar=false does not ask the avatar host"""
+        cache.clear()
+        self.set_avatar_mode("gravatar,initials")
+        self.client.force_login(self.admin)
+        with Mocker() as mocker:
+            response = self.client.get(
+                reverse("authentik_api:user-list"), {"include_avatar": "false"}
+            )
+            self.assertEqual(mocker.call_count, 0)
+        self.assertEqual(response.status_code, 200)
+        for user in loads(response.content.decode())["results"]:
+            self.assertEqual(user["avatar"], "/static/dist/assets/images/user_default.png")
+
     def test_avatars_initials(self):
         """Test avatars initials"""
         self.set_avatar_mode("initials")

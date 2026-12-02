@@ -98,7 +98,7 @@ from authentik.flows.exceptions import FlowNonApplicableException
 from authentik.flows.models import FlowToken
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlanner
 from authentik.flows.views.executor import QS_KEY_TOKEN
-from authentik.lib.avatars import get_avatar
+from authentik.lib.avatars import DEFAULT_AVATAR, get_avatar
 from authentik.lib.utils.reflection import ConditionalInheritance
 from authentik.lib.utils.time import timedelta_from_string, timedelta_string_validator
 from authentik.lib.validators import (
@@ -194,6 +194,15 @@ class UserSerializer(
             return True
         return str(request.query_params.get("include_roles", "true")).lower() == "true"
 
+    @property
+    def _should_include_avatar(self) -> bool:
+        # Working out an avatar can ask an external host about each user, so callers that
+        # don't show avatars can turn it off and get the default avatar instead.
+        request: Request = self.context.get("request", None)
+        if not request:
+            return True
+        return str(request.query_params.get("include_avatar", "true")).lower() == "true"
+
     @extend_schema_field(BooleanField)
     def get_is_superuser(self, instance: User) -> bool:
         """Use annotation if available to avoid N+1 query"""
@@ -259,6 +268,8 @@ class UserSerializer(
 
     def get_avatar(self, user: User) -> str:
         """User's avatar, either a http/https URL or a data URI"""
+        if not self._should_include_avatar:
+            return DEFAULT_AVATAR
         return get_avatar(user, self.context.get("request"))
 
     def validate_path(self, path: str) -> str:
@@ -704,6 +715,7 @@ class UserViewSet(
         parameters=[
             OpenApiParameter("include_groups", bool, default=True),
             OpenApiParameter("include_roles", bool, default=True),
+            OpenApiParameter("include_avatar", bool, default=True),
         ]
     )
     def list(self, request, *args, **kwargs):

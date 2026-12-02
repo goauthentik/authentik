@@ -62,7 +62,7 @@ func NewMemorySearcher(si server.LDAPServerInstance, existing search.Searcher) *
 }
 
 func (ms *MemorySearcher) fetch() {
-	users, usersErr := ak.Paginator(ms.si.GetAPIClient().CoreAPI.CoreUsersList(context.TODO()).IncludeGroups(true), ak.PaginatorOptions{
+	users, usersErr := ak.Paginator(ms.si.GetAPIClient().CoreAPI.CoreUsersList(context.TODO()).IncludeGroups(true).IncludeAvatar(false), ak.PaginatorOptions{
 		PageSize: config.Get().LDAP.PageSize,
 		Logger:   ms.log,
 	})

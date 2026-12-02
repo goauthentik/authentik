@@ -4703,6 +4703,11 @@ paths:
         explode: true
         style: form
       - in: query
+        name: include_avatar
+        schema:
+          type: boolean
+          default: true
+      - in: query
         name: include_groups
         schema:
           type: boolean
