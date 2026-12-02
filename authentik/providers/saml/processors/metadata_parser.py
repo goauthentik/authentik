@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import xmlsec
 from cryptography.hazmat.backends import default_backend
 from cryptography.x509 import InvalidVersion, load_pem_x509_certificate
+from django.db.models import QuerySet
 from lxml import etree  # nosec
 from structlog.stdlib import get_logger
 
@@ -13,7 +14,9 @@ from authentik.common.saml.constants import (
     NS_MAP,
     NS_SAML_METADATA,
 )
+from authentik.crypto.apps import MANAGED_KEY
 from authentik.crypto.models import CertificateKeyPair, format_cert
+from authentik.crypto.validators import XML_SIGNING_KEY_TYPES
 from authentik.flows.models import Flow
 from authentik.lib.xml import lxml_from_string
 from authentik.providers.saml.models import SAMLBindings, SAMLPropertyMapping, SAMLProvider
@@ -49,10 +52,17 @@ class ServiceProviderMetadata:
     sls_location: str | None = None
 
     def to_provider(
-        self, name: str, authorization_flow: Flow, invalidation_flow: Flow
+        self,
+        name: str,
+        authorization_flow: Flow,
+        invalidation_flow: Flow,
+        signing_keypairs: QuerySet[CertificateKeyPair] | None = None,
     ) -> SAMLProvider:
         """Create a SAMLProvider instance from the details. `name` is required,
-        as depending on the metadata CertificateKeypairs might have to be created."""
+        as depending on the metadata CertificateKeypairs might have to be created.
+
+        `signing_keypairs` limits which keypairs may be picked to sign assertions, so callers
+        acting on behalf of a user can restrict it to the keypairs that user can access."""
         provider = SAMLProvider.objects.create(
             name=name, authorization_flow=authorization_flow, invalidation_flow=invalidation_flow
         )
@@ -76,7 +86,17 @@ class ServiceProviderMetadata:
             if self.encryption_algorithm:
                 provider.encryption_algorithm = self.encryption_algorithm
         if self.assertion_signed:
-            provider.signing_kp = CertificateKeyPair.objects.exclude(key_data__iexact="").first()
+            if signing_keypairs is None:
+                signing_keypairs = CertificateKeyPair.objects.all()
+            # Pick deterministically (oldest first) among keypairs that can sign XML, rather
+            # than whichever row the database happens to return first.
+            provider.signing_kp = (
+                signing_keypairs.exclude(key_data__iexact="")
+                .exclude(managed=MANAGED_KEY)
+                .filter(key_type__in=XML_SIGNING_KEY_TYPES)
+                .order_by("created", "pk")
+                .first()
+            )
         # Set all auto-generated Property-mappings as defaults
         # They should provide a sane default for most applications:
         provider.property_mappings.set(SAMLPropertyMapping.objects.exclude(managed__isnull=True))
@@ -170,12 +190,19 @@ class ServiceProviderMetadataParser:
         return binding, location
 
     def check_signature(self, root: etree.Element, keypair: CertificateKeyPair):
-        """If Metadata is signed, check validity of signature"""
+        """If Metadata is signed, check validity of signature.
+
+        The signature is verified against the signing certificate from the same document,
+        so this only checks that the metadata is internally consistent (not corrupted or
+        partially edited). It does not establish who published the metadata; anyone can
+        sign their own metadata with their own key."""
         xmlsec.tree.add_ids(root, ["ID"])
         signature_nodes = root.xpath("/md:EntityDescriptor/ds:Signature", namespaces=NS_MAP)
-        if len(signature_nodes) != 1:
+        if len(signature_nodes) < 1:
             # No Signature
             return
+        if len(signature_nodes) > 1:
+            raise ValueError("Metadata contains more than one signature")
 
         signature_node = signature_nodes[0]
 

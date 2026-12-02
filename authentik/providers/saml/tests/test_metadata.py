@@ -1,6 +1,7 @@
 """Test Service-Provider Metadata Parser"""
 
 from base64 import b64decode
+from copy import deepcopy
 
 import xmlsec
 from cryptography.x509 import load_der_x509_certificate
@@ -18,6 +19,7 @@ from authentik.common.saml.constants import (
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_cert, create_test_flow
 from authentik.crypto.builder import PrivateKeyAlg
+from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.generators import generate_id
 from authentik.lib.tests.utils import load_fixture
 from authentik.lib.xml import lxml_from_string
@@ -208,6 +210,45 @@ class TestServiceProviderMetadataParser(TestCase):
             ServiceProviderMetadataParser().parse(
                 load_fixture("fixtures/cert.xml").replace("/apps/user_saml", "")
             )
+
+    def test_multiple_signatures(self):
+        """Test Metadata with more than one top-level signature is rejected"""
+        root = lxml_from_string(load_fixture("fixtures/cert.xml").encode())
+        signature = root.xpath("/md:EntityDescriptor/ds:Signature", namespaces=NS_MAP)[0]
+        root.append(deepcopy(signature))
+        with self.assertRaisesMessage(ValueError, "more than one signature"):
+            ServiceProviderMetadataParser().parse(etree.tostring(root).decode())
+
+    def test_signing_kp_selection(self):
+        """Test the assertion signing keypair is picked deterministically among
+        the given keypairs that can sign XML"""
+        ed25519 = create_test_cert(PrivateKeyAlg.ED25519)
+        rsa = create_test_cert(PrivateKeyAlg.RSA)
+        ecdsa = create_test_cert(PrivateKeyAlg.ECDSA)
+        metadata = ServiceProviderMetadataParser().parse(load_fixture("fixtures/cert.xml"))
+        provider = metadata.to_provider(
+            generate_id(),
+            self.flow,
+            self.flow,
+            signing_keypairs=CertificateKeyPair.objects.filter(
+                pk__in=[ed25519.pk, ecdsa.pk, rsa.pk]
+            ),
+        )
+        self.assertEqual(provider.signing_kp, rsa)
+
+    def test_signing_kp_selection_restricted(self):
+        """Test no assertion signing keypair is picked when none of the given keypairs
+        can sign XML"""
+        ed25519 = create_test_cert(PrivateKeyAlg.ED25519)
+        create_test_cert(PrivateKeyAlg.RSA)
+        metadata = ServiceProviderMetadataParser().parse(load_fixture("fixtures/cert.xml"))
+        provider = metadata.to_provider(
+            generate_id(),
+            self.flow,
+            self.flow,
+            signing_keypairs=CertificateKeyPair.objects.filter(pk=ed25519.pk),
+        )
+        self.assertIsNone(provider.signing_kp)
 
     def test_signature_rsa(self):
         """Test signature validation (RSA)"""
