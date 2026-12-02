@@ -1,9 +1,10 @@
 """flow planner tests"""
 
+from pickle import dumps, loads  # nosec
 from unittest.mock import MagicMock, Mock, PropertyMock, patch
 
 from django.core.cache import cache
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponseBadRequest, QueryDict
 from django.shortcuts import redirect
 from django.test import TestCase
 from django.urls import reverse
@@ -28,10 +29,12 @@ from authentik.flows.planner import (
     PLAN_CONTEXT_IS_REDIRECTED,
     PLAN_CONTEXT_IS_RESTORED,
     PLAN_CONTEXT_PENDING_USER,
+    FlowPlan,
     FlowPlanner,
     cache_key,
 )
 from authentik.flows.stage import StageView
+from authentik.flows.views.executor import SESSION_KEY_GET, SESSION_KEY_PLAN
 from authentik.lib.generators import generate_id
 from authentik.outposts.apps import MANAGED_OUTPOST
 from authentik.outposts.models import Outpost
@@ -180,6 +183,18 @@ class TestFlowPlanner(TestCase):
         self.assertEqual(CACHE_MOCK.set.call_count, 1)  # Ensure nothing is written to cache
         self.assertEqual(CACHE_MOCK.get.call_count, 2)  # Get is called twice
 
+    def test_planner_stage_cached_on_binding(self):
+        """Test that the plan carries subclassed stages, so the executor doesn't re-query them"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        stage = DummyStage.objects.create(name=generate_id())
+        FlowStageBinding.objects.create(target=flow, stage=stage, order=0)
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        plan = loads(dumps(FlowPlanner(flow).plan(request)))  # nosec
+        with self.assertNumQueries(0):
+            self.assertIsInstance(plan.bindings[0].stage, DummyStage)
+
     def test_planner_default_context(self):
         """Test planner with default_context"""
         flow = create_test_flow()
@@ -196,6 +211,26 @@ class TestFlowPlanner(TestCase):
         planner.plan(request, default_context={PLAN_CONTEXT_PENDING_USER: user})
         key = cache_key(flow, user)
         self.assertTrue(cache.get(key) is not None)
+
+    def test_dry_run_policy_does_not_block_plan(self):
+        """A failing dry-run policy does not block flow planning."""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        stage_binding = FlowStageBinding.objects.create(
+            target=flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        policy = DummyPolicy.objects.create(
+            name=generate_id(), result=False, wait_min=0, wait_max=1
+        )
+        PolicyBinding.objects.create(target=flow, policy=policy, order=0, dry_run=True)
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+
+        plan = FlowPlanner(flow).plan(request)
+
+        self.assertEqual(plan.bindings, [stage_binding])
 
     def test_planner_marker_reevaluate(self):
         """Test that the planner creates the proper marker"""
@@ -292,6 +327,40 @@ class TestFlowPlanner(TestCase):
             plan.to_redirect(request, flow, allowed_silent_types=[TStageView]).url,
             "https://authentik.company",
         )
+
+    def test_to_redirect_skip_keeps_session_plan(self):
+        """Direct execution leaves the session's flow state to the flow that owns it, even when
+        the direct stage completes or cancels its plan."""
+        flow = create_test_flow()
+        flow.authentication = FlowAuthenticationRequirement.NONE
+        other_plan = FlowPlan(flow_pk=create_test_flow().pk.hex)
+        other_get = QueryDict("next=%2Fother%2F")
+
+        for completion in ["stage_ok", "cancel"]:
+            with self.subTest(completion=completion):
+                request = self.request_factory.get(
+                    reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+                )
+                request.session[SESSION_KEY_PLAN] = other_plan
+                request.session[SESSION_KEY_GET] = other_get
+                planner = FlowPlanner(flow)
+                planner.allow_empty_flows = True
+                plan = planner.plan(request)
+
+                class TStageView(StageView):
+                    completion_method = completion
+
+                    def dispatch(self, request: HttpRequest, *args, **kwargs):
+                        getattr(self.executor, self.completion_method)()
+                        return HttpResponseBadRequest()
+
+                plan.append_stage(in_memory_stage(TStageView))
+
+                response = plan.to_redirect(request, flow, allowed_silent_types=[TStageView])
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIs(request.session[SESSION_KEY_PLAN], other_plan)
+                self.assertEqual(request.session[SESSION_KEY_GET], other_get)
 
     def test_to_redirect_skip_stage(self):
         """Test to_redirect and skipping the flow executor

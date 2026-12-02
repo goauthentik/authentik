@@ -3,7 +3,7 @@ import { EVENT_REFRESH } from "#common/constants";
 import { PFSize } from "#common/enums";
 import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
 
-import { AggregateCard } from "#elements/cards/AggregateCard";
+import { AggregateCard, StatusTone } from "#elements/cards/AggregateCard";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { msg } from "@lit/localize";
@@ -13,6 +13,7 @@ import { state } from "lit/decorators.js";
 export interface AdminStatus {
     icon: string;
     message?: SlottedTemplateResult;
+    tone: StatusTone;
 }
 
 /**
@@ -36,6 +37,8 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
     // Abstract methods to be implemented by subclasses
     abstract getPrimaryValue(): Promise<T>;
     abstract getStatus(value: T): Promise<AdminStatus>;
+
+    override tone: StatusTone = "neutral";
 
     constructor() {
         super();
@@ -63,6 +66,7 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
             })
             .catch(async (error: unknown) => {
                 this.status = undefined;
+                this.tone = "danger";
                 this.error = await parseAPIResponseError(error);
             });
     }
@@ -80,10 +84,12 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
             this.getStatus(this.value)
                 .then((status) => {
                     this.status = status;
+                    this.tone = status.tone;
                     this.error = undefined;
                 })
                 .catch(async (error: unknown) => {
                     this.status = undefined;
+                    this.tone = "danger";
                     this.error = await parseAPIResponseError(error);
                 });
 
@@ -127,12 +133,12 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
      * @returns TemplateResult for error display
      */
     private renderError(error: string): SlottedTemplateResult {
-        return html`
-            <h2 role="alert" aria-live="assertive">
+        return html`<div class="status-container">
+            <h2 class="status-heading" role="alert" aria-live="assertive">
                 <i aria-hidden="true" class="fa fa-times"></i>${msg("Failed to fetch")}
             </h2>
             <p class="subtext">${error}</p>
-        `;
+        </div>`;
     }
 
     /**
@@ -141,7 +147,9 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
      * @returns TemplateResult for loading spinner
      */
     private renderLoading(): SlottedTemplateResult {
-        return html`<ak-spinner size="${PFSize.Large}"></ak-spinner>`;
+        return html`<div class="status-container">
+            <ak-spinner size=${PFSize.Large}></ak-spinner>
+        </div>`;
     }
 
     /**

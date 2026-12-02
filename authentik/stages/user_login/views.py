@@ -53,6 +53,7 @@ def set_dbsc_reg_header(request: HttpRequest, response: HttpResponse):
     )
     return response
 
+
 def validate_dbsc_challenge(request: HttpRequest) -> dict[str, Any]:
     """Validate Device-bound session credentials"""
     response = request.headers.get(HEADER_DBSC_RESPONSE)
@@ -70,9 +71,7 @@ def validate_dbsc_challenge(request: HttpRequest) -> dict[str, Any]:
     if decoded["header"]["typ"] != "dbsc+jwt":
         LOGGER.warning("DBSC JWT with incorrect typ")
         raise ValueError()
-    if not compare_digest(
-        request.session[SESSION_KEY_DBSC_CHALLENGE], decoded["payload"]["jti"]
-    ):
+    if not compare_digest(request.session[SESSION_KEY_DBSC_CHALLENGE], decoded["payload"]["jti"]):
         LOGGER.warning("DBSC challenge mismatch")
         raise ValueError()
     return decoded

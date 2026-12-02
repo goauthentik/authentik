@@ -29,11 +29,9 @@ const BrandAssets = [
     ["icon.png", "img/icon.png"],
     ["icon.svg", "img/icon.svg"],
     ["social.png", "img/social.png"],
-    // cspell:disable-next-line
-    ["icon_left_brand.svg", "img/icon_left_brand_colour.svg"],
+    ["icon_left_brand.svg", "img/icon_left_brand_color.svg"],
     ["icon_left_brand_white.svg", "img/icon_left_brand.svg"],
-    // cspell:disable-next-line
-    ["icon_top_brand.svg", "img/icon_top_brand_colour.svg"],
+    ["icon_top_brand.svg", "img/icon_top_brand_color.svg"],
     ["icon_top_brand_white.svg", "img/icon_top_brand.svg"],
 ];
 
@@ -64,14 +62,21 @@ export default function brandAssets(
      * @type {ReadonlyArray<AssetEntry>}
      */
     const resolvedEntries = [
-        ...BrandAssets.map(([source, destination]) => /** @type {AssetEntry} */ ([
-            require.resolve(`${SourcePackage}/${source}`),
-            resolve(rootStaticDirectory, destination),
-        ])),
-        ...Array.from(additionalAssets, ([source, destination]) => /** @type {AssetEntry} */ ([
-            siteRequire.resolve(source),
-            resolve(packageStaticDirectory, destination),
-        ])),
+        ...BrandAssets.map(
+            ([source, destination]) =>
+                /** @type {AssetEntry} */ ([
+                    require.resolve(`${SourcePackage}/${source}`),
+                    resolve(rootStaticDirectory, destination),
+                ]),
+        ),
+        ...Array.from(
+            additionalAssets,
+            ([source, destination]) =>
+                /** @type {AssetEntry} */ ([
+                    siteRequire.resolve(source),
+                    resolve(packageStaticDirectory, destination),
+                ]),
+        ),
     ];
 
     const loadContent = async () => {
