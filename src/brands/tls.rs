@@ -148,7 +148,7 @@ pub(crate) async fn make_cert_managers() -> Result<(BrandCertResolver, RootCertS
                         }
                     }
                     Err(err) => {
-                        warn!(%brand_uuid, ?err, "skipping unparseable client trust certificate");
+                        warn!(%brand_uuid, ?err, "skipping unparsable client trust certificate");
                     }
                 }
             }
