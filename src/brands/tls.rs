@@ -45,9 +45,6 @@ impl BrandCertResolver {
 }
 
 /// Build a rustls [`CertifiedKey`] from a brand's PEM certificate chain and private key.
-///
-/// Returns an error (rather than propagating out of the reload) so a single unloadable
-/// certificate can be skipped without affecting other brands.
 fn certified_key(certificate_data: &str, key_data: &str) -> Result<Arc<CertifiedKey>> {
     let cert_chain = CertificateDer::pem_reader_iter(certificate_data.as_bytes())
         .collect::<Result<Vec<_>, _>>()?;
