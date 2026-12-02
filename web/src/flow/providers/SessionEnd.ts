@@ -25,15 +25,26 @@ export class SessionEnd extends WithBrandConfig(BaseStage<SessionEndChallenge, u
     getText(challenge: SessionEndChallenge) {
         if (challenge.overviewUrl && challenge.invalidationFlowUrl) {
             return msg(
-                str`You've logged out of ${challenge.applicationName}. You can go back to the overview to launch another application, or log out of your ${this.brandingTitle} account.`,
+                str`You've signed out of ${challenge.applicationName}. You can go back to the overview to launch another application, or sign out of your ${this.brandingTitle} account.`,
+                {
+                    id: "auth.flow.session-end.with-overview",
+                    desc: "Shown after signing out of one application, with a link back to the overview.",
+                },
             );
         } else if (challenge.invalidationFlowUrl) {
             return msg(
-                str`You've logged out of ${challenge.applicationName}. You can log out of your ${this.brandingTitle} account.`,
+                str`You've signed out of ${challenge.applicationName}. You can sign out of your ${this.brandingTitle} account.`,
+                {
+                    id: "auth.flow.session-end.without-overview",
+                    desc: "Shown after signing out of one application when the overview is unavailable.",
+                },
             );
         }
 
-        return msg(str`You've logged out of ${challenge.applicationName}.`);
+        return msg(str`You've signed out of ${challenge.applicationName}.`, {
+            id: "auth.flow.session-end.title",
+            desc: "Heading shown after signing out of one application.",
+        });
     }
 
     protected render(): SlottedTemplateResult {
@@ -63,7 +74,7 @@ export class SessionEnd extends WithBrandConfig(BaseStage<SessionEndChallenge, u
                                   class="pf-c-button pf-m-secondary"
                                   id="logout"
                               >
-                                  ${msg(str`Log out of ${challenge.brandName}`)}
+                                  ${msg(str`Sign out of ${challenge.brandName}`, { id: "auth.flow.session-end.sign-out-brand", desc: "Button that also signs the user out of their authentik account." })}
                               </a>
                           `
                         : nothing

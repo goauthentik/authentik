@@ -688,7 +688,7 @@ msgstr "Lähteen sisäinen nimi, käytetään URLeissa."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 "Kun käytössä, lähde näytetään silmiinpistävänä nappina kirjautumissivulla, "
 "pienen kuvakkeen sijaan."
@@ -1380,15 +1380,15 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
-msgstr "Viimeeksi kirjautunut"
+msgid "Last sign-in"
+msgstr "Viimeisin kirjautuminen"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2115,7 +2115,7 @@ msgstr ""
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -4452,7 +4452,7 @@ msgstr ""
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 "Jos tämä on käytössä, authentikiin tallennettu salasana päivitetään "
@@ -4618,7 +4618,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Kenttä, joka sisältää yksilöllisen tunnisteen."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr ""
 "Päivitä authentikin sisäinen salasana onnistuneen LDAP-kirjautumisen "
 "yhteydessä"
@@ -5091,12 +5091,9 @@ msgstr "Poista tilapäiset käyttäjät tämän ajan jälkeen:"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"Viive, jonka jälkeen tilapäiset käyttäjät poistetaan. Tämä tehdään vain, jos"
-" IDP käyttää NameID:n muotoa 'transient', eikä käyttäjä kirjaudu ulos "
-"automaattisesti. (Muoto: hours=1;minutes=2;seconds=3)."
+msgstr "Viive, jonka jälkeen tilapäiset käyttäjät poistetaan. Tämä tehdään vain, jos IDP käyttää NameID:n muotoa 'transient', eikä käyttäjä kirjaudu ulos manuaalisesti. (Muoto: hours=1;minutes=2;seconds=3)."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5496,7 +5493,7 @@ msgstr "Verkkotunnus"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6076,7 +6073,7 @@ msgid "Failed to authenticate."
 msgstr "Todentaminen epäonnistui."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "Kirjaudu sisään"
 
 #: authentik/stages/invitation/models.py
@@ -6371,7 +6368,7 @@ msgid "Bind sessions created by this stage to the configured GeoIP location"
 msgstr "Sido tässä vaiheessa luodut istunnot määriteltyyn GeoIP-sijaintiin"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
+msgid "Terminate all other sessions of the user signing in."
 msgstr "Päätä kaikki muut käyttäjän istunnot kirjautumisen yhteydessä."
 
 #: authentik/stages/user_login/models.py
@@ -6387,12 +6384,9 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
-msgstr ""
-"Kun tähän on asetettu nollasta poikkeava arvo, authentik tallentaa evästeen "
-"pidemmällä vanhenemisajalla käyttäjän kirjautumiseen käyttämän laitteen "
-"muistamiseksi. (Muoto: hours=1,minutes=2,seconds=3)"
+msgstr "Kun tähän on asetettu nollasta poikkeava arvo, authentik tallentaa evästeen pidemmällä vanhenemisajalla käyttäjän kirjautumiseen käyttämän laitteen muistamiseksi. (Muoto: hours=-1;minutes=-2;seconds=-3)"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
@@ -6403,8 +6397,8 @@ msgid "User Login Stages"
 msgstr "Käyttäjän kirjautumisvaiheet"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
-msgstr "Ei keskeneräistä käyttäjän sisäänkirjautumista."
+msgid "No pending user to sign in."
+msgstr "Ei kirjautumista odottavaa käyttäjää."
 
 #: authentik/stages/user_login/stage.py
 msgid "The selected session is no longer available. Please try again."
@@ -6423,7 +6417,7 @@ msgid "User Logout Stages"
 msgstr "Käyttäjän uloskirjautumisvaiheet"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "Kun tämä on käytössä, uudet käyttäjät eivät ole aktiivisia eivätkä he pysty "
 "kirjautumaan sisään."

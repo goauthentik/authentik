@@ -297,9 +297,7 @@ msgstr ""
 msgid ""
 "When set, external users will be redirected to this application after "
 "authenticating."
-msgstr ""
-"Ja iestatīts, ārējie lietotāji pēc pieteikšanās tiks novirzīti uz šo "
-"lietotni."
+msgstr "Ja iestatīts, ārējie lietotāji pēc pierakstīšanās tiks novirzīti uz šo lietotni."
 
 #: authentik/brands/models.py
 msgid "Web Certificate used by the authentik Core webserver."
@@ -577,9 +575,7 @@ msgstr "Skatīt lietotnes, kurām lietotājam ir piekļuve"
 msgid ""
 "Flow used for authentication when the associated application is accessed by "
 "an un-authenticated user."
-msgstr ""
-"Plūsma, ko izmanto pieteikšanās veikšanai, kad saistītajai lietotnei "
-"piekļūst lietotājs, kurš nav pieteicies."
+msgstr "Plūsma, ko izmanto pierakstīšanās veikšanai, kad saistītajai lietotnei piekļūst lietotājs, kurš nav pierakstījies."
 
 #: authentik/core/models.py
 msgid "Flow used when authorizing this provider."
@@ -691,14 +687,12 @@ msgstr "Avota iekšējais nosaukums, ko izmanto URL."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
-msgstr ""
-"Ja iespējots, šis avots pieteikšanās lapā tiks rādīts kā izcelta poga, nevis"
-" maza ikona."
+"sign-in page, instead of a small icon."
+msgstr "Ja iespējots, šis avots pierakstīšanās lapā tiks rādīts kā izcelta poga, nevis maza ikona."
 
 #: authentik/core/models.py
 msgid "Flow to use when authenticating existing users."
-msgstr "Plūsma, ar ko piesakās esošie lietotāji."
+msgstr "Plūsma, ar ko pierakstās esošie lietotāji."
 
 #: authentik/core/models.py
 msgid "Flow to use when enrolling new users."
@@ -708,8 +702,7 @@ msgstr "Plūsma, ar ko reģistrējas jauni lietotāji."
 msgid ""
 "How the source determines if an existing user should be authenticated or a "
 "new user enrolled."
-msgstr ""
-"Kā avots nosaka, vai ļaut pieteikties esošam lietotājam vai reģistrēt jaunu."
+msgstr "Kā avots nosaka, vai ļaut pierakstīties esošam lietotājam vai reģistrēt jaunu."
 
 #: authentik/core/models.py
 msgid ""
@@ -874,9 +867,7 @@ msgstr "Pievienojot lietotāju, jauni lietotāji nevar reģistrēties."
 msgid ""
 "Request to authenticate with {source} has been denied. Please authenticate "
 "with the source you've previously signed up with."
-msgstr ""
-"Pieprasījums pieteikties ar {source} ir noraidīts. Lūdzu, piesakieties ar "
-"avotu, ar kuru iepriekš reģistrējāties."
+msgstr "Pieprasījums pierakstīties ar {source} ir noraidīts. Lūdzu, pierakstieties ar avotu, ar kuru iepriekš reģistrējāties."
 
 #: authentik/core/sources/flow_manager.py
 msgid "Configured flow does not exist."
@@ -885,7 +876,7 @@ msgstr "Iestatītā plūsma nepastāv."
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
 msgid "Successfully authenticated with {source}!"
-msgstr "Veiksmīgi pieteicāties ar {source}!"
+msgstr "Veiksmīgi pierakstījāties ar {source}!"
 
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
@@ -960,7 +951,7 @@ msgstr "Darbina authentik"
 #: authentik/providers/saml/views/sso.py
 #, python-format
 msgid "You're about to sign into %(application)s."
-msgstr "Jūs grasāties pieteikties lietotnē %(application)s."
+msgstr "Jūs grasāties pierakstīties lietotnē %(application)s."
 
 #: authentik/core/views/interface.py
 msgid "Interface can only be accessed by internal users."
@@ -1156,11 +1147,11 @@ msgstr "Reģistrēšanās marķieri"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Device authentication token"
-msgstr "Ierīces pieteikšanās marķieris"
+msgstr "Ierīces pierakstīšanās marķieris"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Device authentication tokens"
-msgstr "Ierīces pieteikšanās marķieri"
+msgstr "Ierīces pierakstīšanās marķieri"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Apple Nonce"
@@ -1392,7 +1383,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1400,7 +1391,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2143,7 +2134,7 @@ msgstr "Nosūtīt paziņojumu par piekļuves pieprasījuma pārskatīšanu."
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -2205,9 +2196,7 @@ msgstr ""
 msgid ""
 "Flow to redirect users to after self-service lockdown. This flow should not "
 "require authentication since the user's session is deleted."
-msgstr ""
-"Plūsma, uz kuru novirzīt lietotājus pēc pašapkalpošanās bloķēšanas. Šai "
-"plūsmai nevajadzētu prasīt pieteikšanos, jo lietotāja sesija tiek dzēsta."
+msgstr "Plūsma, uz kuru novirzīt lietotājus pēc pašapkalpošanās bloķēšanas. Šai plūsmai nevajadzētu prasīt pierakstīšanos, jo lietotāja sesija tiek dzēsta."
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Account Lockdown Stage"
@@ -2490,8 +2479,7 @@ msgstr ""
 #: authentik/flows/apps.py
 msgid ""
 "Upon successful authentication, re-start authentication in other open tabs."
-msgstr ""
-"Pēc veiksmīgas pieteikšanās atsākt pieteikšanos citās atvērtajās cilnēs."
+msgstr "Pēc veiksmīgas pierakstīšanās atsākt pierakstīšanos citās atvērtajās cilnēs."
 
 #: authentik/flows/exceptions.py
 msgid "Flow does not apply to current user."
@@ -2514,9 +2502,7 @@ msgstr "Rāda kā virsrakstu plūsmas lapās."
 msgid ""
 "Decides what this Flow is used for. For example, the Authentication flow is "
 "redirect to when an un-authenticated user visits authentik."
-msgstr ""
-"Nosaka, kam šo plūsmu izmanto. Piemēram, uz autentifikācijas plūsmu novirza "
-"lietotāju, kas atver authentik, nebūdams pieteicies."
+msgstr "Nosaka, kam šo plūsmu izmanto. Piemēram, uz autentifikācijas plūsmu novirza lietotāju, kas atver authentik, nebūdams pierakstījies."
 
 #: authentik/flows/models.py
 msgid "Background shown during execution"
@@ -2596,9 +2582,7 @@ msgstr "Plūsmas posmu piesaistes"
 msgid ""
 "Flow used by an authenticated user to configure this Stage. If empty, user "
 "will not be able to configure this stage."
-msgstr ""
-"Plūsma, kurā pieteicies lietotājs iestata šo posmu. Ja tukšs, lietotājs "
-"nevarēs iestatīt šo posmu."
+msgstr "Plūsma, kurā pierakstījies lietotājs iestata šo posmu. Ja tukšs, lietotājs nevarēs iestatīt šo posmu."
 
 #: authentik/flows/models.py
 msgid "Flow Token"
@@ -2909,7 +2893,7 @@ msgstr "Klienta IP nav atļautā valstī."
 
 #: authentik/policies/geoip/models.py
 msgid "Distance from previous authentication is larger than threshold."
-msgstr "Attālums no iepriekšējās pieteikšanās vietas pārsniedz slieksni."
+msgstr "Attālums no iepriekšējās pierakstīšanās vietas pārsniedz slieksni."
 
 #: authentik/policies/geoip/models.py
 msgid "Distance is further than possible."
@@ -3885,10 +3869,7 @@ msgid ""
 "Configure how the AuthnContextClassRef value will be created. When left "
 "empty, the AuthnContextClassRef will be set based on which authentication "
 "methods the user used to authenticate."
-msgstr ""
-"Iestatiet, kā veidot AuthnContextClassRef vērtību. Ja atstāts tukšs, "
-"AuthnContextClassRef iestata atkarībā no tā, ar kādām autentifikācijas "
-"metodēm lietotājs pieteicās."
+msgstr "Iestatiet, kā veidot AuthnContextClassRef vērtību. Ja atstāts tukšs, AuthnContextClassRef iestata atkarībā no tā, ar kādām autentifikācijas metodēm lietotājs pierakstījās."
 
 #: authentik/providers/saml/models.py
 msgid ""
@@ -4486,11 +4467,9 @@ msgstr "SPNEGO izmantojamā akreditācijas datu kešatmiņa formā type:residual
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
-msgstr ""
-"Ja iespējots, pēc pieteikšanās ar Kerberos paroles aizmugursistēmu tiks "
-"atjaunināta authentik saglabātā parole"
+msgstr "Ja iespējots, pēc pierakstīšanās ar Kerberos paroles aizmugursistēmu tiks atjaunināta authentik saglabātā parole"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
@@ -4653,9 +4632,8 @@ msgid "Field which contains a unique Identifier."
 msgstr "Lauks, kurā ir unikāls identifikators."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
-msgstr ""
-"Atjaunināt iekšējo authentik paroli, kad pieteikšanās ar LDAP ir veiksmīga"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
+msgstr "Atjaunināt iekšējo authentik paroli, kad pierakstīšanās ar LDAP ir veiksmīga"
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -5005,7 +4983,7 @@ msgstr ""
 
 #: authentik/sources/plex/models.py
 msgid "Allow friends to authenticate, even if you don't share a server."
-msgstr "Ļaut draugiem pieteikties, pat ja jums nav kopīga servera."
+msgstr "Ļaut draugiem pierakstīties, pat ja jums nav kopīga servera."
 
 #: authentik/sources/plex/models.py
 msgid "Plex token used to check friends"
@@ -5104,9 +5082,7 @@ msgstr ""
 msgid ""
 "When enabled, the IdP will re-authenticate the user even if a session "
 "exists."
-msgstr ""
-"Ja iespējots, IdP lūgs lietotājam pieteikties atkārtoti, pat ja sesija jau "
-"ir."
+msgstr "Ja iespējots, IdP lūgs lietotājam pierakstīties atkārtoti, pat ja sesija jau ir."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5121,12 +5097,9 @@ msgstr "Dzēst pagaidu lietotājus pēc"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"Laika nobīde, pēc kuras dzēš pagaidu lietotājus. Attiecas tikai uz "
-"gadījumiem, kad jūsu IdP izmanto NameID formātu 'transient' un lietotājs "
-"pats neatsakās. (Formāts: hours=1;minutes=2;seconds=3)."
+msgstr "Laika nobīde, pēc kuras dzēš pagaidu lietotājus. Attiecas tikai uz gadījumiem, kad jūsu IdP izmanto NameID formātu 'transient' un lietotājs pats neizrakstās. (Formāts: hours=1;minutes=2;seconds=3)."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5429,7 +5402,7 @@ msgstr ""
 #: authentik/stages/authenticator_sms/models.py
 #, python-brace-format
 msgid "Use this code to authenticate in authentik: {token}"
-msgstr "Izmantojiet šo kodu, lai pieteiktos authentik: {token}"
+msgstr "Izmantojiet šo kodu, lai pierakstītos authentik: {token}"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Authenticator Setup Stage"
@@ -5529,7 +5502,7 @@ msgstr ""
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -5564,7 +5537,7 @@ msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Device classes which can be used to authenticate"
-msgstr "Ierīču klases, ar kurām var pieteikties"
+msgstr "Ierīču klases, ar kurām var pierakstīties"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid ""
@@ -6115,11 +6088,11 @@ msgstr "Nav sniegti identifikācijas dati."
 
 #: authentik/stages/identification/stage.py
 msgid "Failed to authenticate."
-msgstr "Neizdevās pieteikties."
+msgstr "Neizdevās pierakstīties."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
-msgstr "Pieteikties"
+msgid "Sign in"
+msgstr "Pierakstīties"
 
 #: authentik/stages/invitation/models.py
 msgid ""
@@ -6411,8 +6384,8 @@ msgstr ""
 "Piesaistīt šī posma izveidotās sesijas norādītajai GeoIP atrašanās vietai"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
-msgstr "Pārtraukt visas pārējās tā lietotāja sesijas, kurš piesakās."
+msgid "Terminate all other sessions of the user signing in."
+msgstr "Pārtraukt visas pārējās tā lietotāja sesijas, kurš pierakstās."
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -6427,12 +6400,9 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
-msgstr ""
-"Ja iestatīta vērtība, kas nav nulle, authentik saglabās sīkdatni ar ilgāku "
-"derīguma termiņu, lai atcerētos ierīci, no kuras lietotājs piesakās. "
-"(Formāts: hours=-1;minutes=-2;seconds=-3)"
+msgstr "Ja iestatīta vērtība, kas nav nulle, authentik saglabās sīkdatni ar ilgāku derīguma termiņu, lai atcerētos ierīci, no kuras lietotājs pierakstās. (Formāts: hours=-1;minutes=-2;seconds=-3)"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
@@ -6443,8 +6413,8 @@ msgid "User Login Stages"
 msgstr "Lietotāja pieteikšanās posmi"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
-msgstr "Nav gaidoša lietotāja, ko pieteikt."
+msgid "No pending user to sign in."
+msgstr "Nav gaidoša lietotāja, ko pierakstīt."
 
 #: authentik/stages/user_login/stage.py
 msgid "The selected session is no longer available. Please try again."
@@ -6463,9 +6433,8 @@ msgid "User Logout Stages"
 msgstr "Lietotāja atteikšanās posmi"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
-msgstr ""
-"Ja iestatīts, jaunizveidotie lietotāji ir neaktīvi un nevar pieteikties."
+msgid "When set, newly created users are inactive and cannot sign in."
+msgstr "Ja iestatīts, jaunizveidotie lietotāji ir neaktīvi un nevar pierakstīties."
 
 #: authentik/stages/user_write/models.py
 msgid "Optionally add newly created users to this group."

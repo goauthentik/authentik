@@ -136,7 +136,7 @@ class LDAPSource(IncomingSyncSource):
 
     password_login_update_internal_password = models.BooleanField(
         default=False,
-        help_text=_("Update internal authentik password when login succeeds with LDAP"),
+        help_text=_("Update internal authentik password when sign-in succeeds with LDAP"),
     )
 
     sync_users = models.BooleanField(default=True)

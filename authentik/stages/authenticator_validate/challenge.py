@@ -289,10 +289,10 @@ def validate_challenge_webauthn(
             key_type = credential_key_type(base64url_to_bytes(device.public_key))
             fips_enabled = backend._fips_enabled
             if fips_enabled:
-                detail = f"Cannot log in with {key_type} security key while FIPS mode is enabled"
+                detail = f"Cannot sign in with {key_type} security key while FIPS mode is enabled"
             else:
                 detail = (
-                    f"Cannot log in with {key_type} security key: the key type is not available "
+                    f"Cannot sign in with {key_type} security key: the key type is not available "
                     "in the current OpenSSL configuration"
                 )
             LOGGER.warning(
@@ -350,7 +350,7 @@ def validate_challenge_duo(device_pk: int, stage_view: StageView, user: User) ->
             "auto",
             user_id=device.duo_user_id,
             ipaddr=ClientIPMiddleware.get_client_ip(stage_view.request),
-            type=_("{brand_name} Login request").format(
+            type=_("{brand_name} sign-in request").format(
                 brand_name=stage_view.request.brand.branding_title
             ),
             display_username=user.username,

@@ -312,7 +312,7 @@ export class AdminSettingsForm extends Form<SettingsRequest> {
                     <ak-switch-input
                         name="flags.flowsContinuousLogin"
                         ?checked=${settings?.flags.flowsContinuousLogin ?? false}
-                        label=${msg("Continuous Login")}
+                        label=${msg("Continuous sign-in", { id: "auth.settings.continuous-sign-in.label", desc: "Admin setting that keeps users signed in across browser tabs." })}
                         help=${msg(
                             "Upon successful authentication, re-start authentication in other open tabs.",
                         )}

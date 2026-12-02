@@ -646,9 +646,7 @@ msgstr ""
 msgid ""
 "Use the user's email address, but deny enrollment when the email address "
 "already exists."
-msgstr ""
-"Koristite korisnikovu e-mail adresu, ali odbijte prijavu ako ta e-mail "
-"adresa već postoji."
+msgstr "Koristite korisnikovu e-mail adresu, ali odbijte upis ako ta e-mail adresa već postoji."
 
 #: authentik/core/models.py
 msgid ""
@@ -662,7 +660,7 @@ msgstr ""
 msgid ""
 "Use the user's username, but deny enrollment when the username already "
 "exists."
-msgstr "Koristite korisničko ime, ali odbijte prijavu ako to ime već postoji."
+msgstr "Koristite korisničko ime, ali odbijte upis ako to ime već postoji."
 
 #: authentik/core/models.py
 msgid ""
@@ -687,7 +685,7 @@ msgstr "Interno ime izvora, korišteno u URL-ovima."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 "Kada je omogućeno, ovaj će izvor biti prikazan kao istaknuti gumb na "
 "stranici za prijavu, umjesto kao mala ikona."
@@ -1383,7 +1381,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1391,7 +1389,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2126,7 +2124,7 @@ msgstr "Pošalji obavijest o pregledu zahtjeva za pristup."
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -3834,12 +3832,7 @@ msgid ""
 "browser tab to send post requests and redirect to providers. Back-channel "
 "sends logout requests directly from the server without user interaction "
 "(requires POST SLS binding)."
-msgstr ""
-"Metoda za odjavu. Front-channel iframe učitava sve URL-ove za odjavu "
-"istovremeno u skrivenim iframeovima. Front-channel native koristi vašu "
-"aktivnu karticu preglednika za slanje zahtjeva za objave i preusmjeravanje "
-"pružateljima usluga. Back-channel šalje zahtjeve za odjavu izravno sa "
-"servera bez interakcije korisnika (zahtijeva POST SLS vezu)."
+msgstr "Metoda za odjavu. Front-channel iframe učitava sve URL-ove za odjavu istovremeno u skrivenim iframeovima. Front-channel native koristi vašu aktivnu karticu preglednika za slanje POST zahtjeva i preusmjeravanje pružateljima usluga. Back-channel šalje zahtjeve za odjavu izravno sa servera bez interakcije korisnika (zahtijeva POST SLS vezu)."
 
 #: authentik/providers/saml/models.py
 msgid "NameID Property Mapping"
@@ -4467,11 +4460,9 @@ msgstr ""
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
-msgstr ""
-"Ako je omogućena, lozinka pohranjena u authentiku bit će ažurirana prilikom "
-"prijave pomoću Kerberos pristupne lozinke"
+msgstr "Ako je omogućeno, lozinka pohranjena u authentiku bit će ažurirana prilikom prijave putem Kerberos pozadinskog sustava za lozinke"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
@@ -4633,7 +4624,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Polje koje sadrži jedinstveni identifikator."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr "Ažurirajte internu authentik lozinku kada prijava uspije s LDAP-om"
 
 #: authentik/sources/ldap/models.py
@@ -5072,7 +5063,7 @@ msgstr "SLO URL"
 
 #: authentik/sources/saml/models.py
 msgid "Optional URL if your IDP supports Single-Logout."
-msgstr "Opcionalni URL ako vaš IDP podržava jednokratnu odjavu."
+msgstr "Opcionalni URL ako vaš IDP podržava Single Logout."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5103,12 +5094,9 @@ msgstr "Izbrišite privremene korisnike nakon"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"Vremenski pomak kada privremeni korisnici trebaju biti izbrisani. Ovo "
-"vrijedi samo ako vaš IDP koristi NameID format 'transient', a korisnik se ne"
-" odjavljuje ručno. (Format: sati=1; minute=2; sekunde=3)."
+msgstr "Vremenski pomak kada privremeni korisnici trebaju biti izbrisani. Ovo vrijedi samo ako vaš IDP koristi NameID format 'transient', a korisnik se ne odjavljuje ručno. (Format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5278,7 +5266,7 @@ msgstr ""
 
 #: authentik/stages/authenticator_duo/stage.py
 msgid "Failed to enroll with Duo. Please contact an administrator."
-msgstr "Nisam se upisao u Duo. Molimo kontaktirajte administratora."
+msgstr "Upis u Duo nije uspio. Obratite se administratoru."
 
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/email/models.py
@@ -5510,7 +5498,7 @@ msgstr "Domena"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6105,8 +6093,8 @@ msgid "Failed to authenticate."
 msgstr "Nije uspjelo autentificirati."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
-msgstr "Prijava"
+msgid "Sign in"
+msgstr "Prijavi se"
 
 #: authentik/stages/invitation/models.py
 msgid ""
@@ -6404,8 +6392,8 @@ msgid "Bind sessions created by this stage to the configured GeoIP location"
 msgstr "Veži sesije stvorene ovom fazom na konfiguriranu GeoIP lokaciju"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
-msgstr "Prekinite sve ostale sesije prijave korisnika."
+msgid "Terminate all other sessions of the user signing in."
+msgstr "Prekini sve ostale sesije korisnika koji se prijavljuje."
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -6420,12 +6408,9 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
-msgstr ""
-"Kada se postavi na nenultu vrijednost, authentik će spremiti kolačić s dužim"
-" rokom trajanja kako bi zapamtio uređaj s kojeg se korisnik prijavljuje. "
-"(Format: sati=-1; minute=-2; sekunde=-3)"
+msgstr "Kada se postavi na nenultu vrijednost, authentik će spremiti kolačić s dužim rokom trajanja kako bi zapamtio uređaj s kojeg se korisnik prijavljuje. (Format: hours=-1;minutes=-2;seconds=-3)"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
@@ -6433,10 +6418,10 @@ msgstr "Faza prijave korisnika"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stages"
-msgstr "Stupnjevi korisničke prijave"
+msgstr "Faze prijave korisnika"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "Nema korisnika na čekanju za prijavu."
 
 #: authentik/stages/user_login/stage.py
@@ -6456,7 +6441,7 @@ msgid "User Logout Stages"
 msgstr "Faze odjave korisnika"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "Kada je postavljeno, novokreirani korisnici su neaktivni i ne mogu se "
 "prijaviti."

@@ -308,7 +308,7 @@ class IdentificationStageView(ChallengeStageView):
     def get_primary_action(self) -> str:
         """Get the primary action label for this stage"""
         if self.executor.flow.designation == FlowDesignation.AUTHENTICATION:
-            return _("Log in")
+            return _("Sign in")
         return _("Continue")
 
     def get_passkey_challenge(self) -> dict | None:

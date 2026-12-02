@@ -665,9 +665,7 @@ msgstr ""
 msgid ""
 "Use the user's email address, but deny enrollment when the email address "
 "already exists."
-msgstr ""
-"Használja a felhasználó e-mail címét, de tagadja meg a feliratkozást, ha az "
-"e-mail cím már létezik."
+msgstr "A felhasználó e-mail-címének használata, de a regisztráció elutasítása, ha az e-mail-cím már létezik."
 
 #: authentik/core/models.py
 msgid ""
@@ -681,9 +679,7 @@ msgstr ""
 msgid ""
 "Use the user's username, but deny enrollment when the username already "
 "exists."
-msgstr ""
-"Használja a felhasználó felhasználónevét, de tagadja meg a beliratkozást, ha"
-" az e-mail cím már létezik."
+msgstr "A felhasználó felhasználónevének használata, de a regisztráció elutasítása, ha a felhasználónév már létezik."
 
 #: authentik/core/models.py
 msgid ""
@@ -695,9 +691,7 @@ msgstr ""
 
 #: authentik/core/models.py
 msgid "Use the group name, but deny enrollment when the name already exists."
-msgstr ""
-"Használja a csoportnevet, de tagadma meg a beiratkozást, ha a név már "
-"létezik."
+msgstr "A csoportnév használata, de a regisztráció elutasítása, ha a név már létezik."
 
 #: authentik/core/models.py
 msgid "Source's display Name."
@@ -710,10 +704,8 @@ msgstr "URL-ekben használt belső forrás név."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
-msgstr ""
-"Ha engedélyezve van, ez a forrás jelenik meg a bejelentkezési oldalon egy "
-"jellemző gombként, helyette kis ikonként."
+"sign-in page, instead of a small icon."
+msgstr "Ha engedélyezve van, ez a forrás kis ikon helyett kiemelt gombként jelenik meg a bejelentkezési oldalon."
 
 #: authentik/core/models.py
 msgid "Flow to use when authenticating existing users."
@@ -722,15 +714,13 @@ msgstr ""
 
 #: authentik/core/models.py
 msgid "Flow to use when enrolling new users."
-msgstr "Az a folyamat, amit felhasználó beiratkozásánál használunk."
+msgstr "Az új felhasználók regisztrációjakor használt folyamat."
 
 #: authentik/core/models.py
 msgid ""
 "How the source determines if an existing user should be authenticated or a "
 "new user enrolled."
-msgstr ""
-"Ahogy a forrás eldönti, hogy egy létező felhasználót kell bejelentkeztetni, "
-"vagy egy újat beiratkoztatni."
+msgstr "Ahogy a forrás eldönti, hogy egy meglévő felhasználót kell hitelesíteni, vagy egy új felhasználót regisztrálni."
 
 #: authentik/core/models.py
 msgid ""
@@ -917,7 +907,7 @@ msgstr "Sikeres összekapcsolás a {source} forrással."
 
 #: authentik/core/sources/flow_manager.py
 msgid "Source is not configured for enrollment."
-msgstr "A forrás nincs konfigurálva a feliratkozáshoz."
+msgstr "A forrás nincs konfigurálva regisztrációhoz."
 
 #: authentik/core/sources/matcher.py
 msgid "Missing property"
@@ -1169,7 +1159,7 @@ msgstr "Regisztrációs Token"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Enrollment Tokens"
-msgstr "Regisztrációs Tokens"
+msgstr "Regisztrációs tokenek"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Device authentication token"
@@ -1411,7 +1401,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1419,7 +1409,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2158,7 +2148,7 @@ msgstr ""
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -4053,8 +4043,7 @@ msgstr ""
 
 #: authentik/providers/saml/models.py
 msgid "Default relay_state value for IDP-initiated logins"
-msgstr ""
-"Alapértelmezett relay_state érték IDP által kedzeményezett bejelentkezésre."
+msgstr "Alapértelmezett relay_state érték IDP által kezdeményezett bejelentkezésekhez"
 
 #: authentik/providers/saml/models.py
 msgid ""
@@ -4533,7 +4522,7 @@ msgstr ""
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 "Ha engedélyezve van, a bejelentkezéskor frissíti az authentik-beli tárolt "
@@ -4699,9 +4688,8 @@ msgid "Field which contains a unique Identifier."
 msgstr "Egyedi azonosítót tartalmazó mező."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
-msgstr ""
-"A bejelentkezés sikeres LDAP-val után frissíti a belső authentik jelszót"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
+msgstr "A belső authentik jelszó frissítése sikeres LDAP-bejelentkezéskor"
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -5138,7 +5126,7 @@ msgstr "SSO URL"
 
 #: authentik/sources/saml/models.py
 msgid "URL that the initial Login request is sent to."
-msgstr "Az első Login kérést elküldő URL-cím."
+msgstr "Az URL, amelyre az első Login kérés el lesz küldve."
 
 #: authentik/sources/saml/models.py
 msgid "SLO URL"
@@ -5177,12 +5165,9 @@ msgstr "Tímid temporáris felhasználók törlése után"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"A temporáris felhasználók törlésének időtartama. Ez csak akkor érvényes, ha "
-"az IDP a 'transient' NameID Formátumot használja és a felhasználó nem "
-"jelentkezik ki manuálisan. (Formátum: óra=1;perc=2;másodperc=3)."
+msgstr "Az ideiglenes felhasználók törlésének időtartama. Ez csak akkor érvényes, ha az IDP a 'transient' NameID formátumot használja, és a felhasználó nem jelentkezik ki manuálisan. (Formátum: hours=1;minutes=2;seconds=3)."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5472,10 +5457,7 @@ msgid ""
 "When enabled, the Phone number is only used during enrollment to verify the "
 "users authenticity. Only a hash of the phone number is saved to ensure it is"
 " not reused in the future."
-msgstr ""
-"A bekapcsolás esetén a Telefonszám csak az engedélyezés során szolgál a "
-"felhasználó igazságosságának ellenőrzésére. Csak egy hash-je van elmentve, "
-"hogy biztosítsuk, hogy nem lesz további használatra."
+msgstr "Ha engedélyezve van, a telefonszámot csak a regisztráció során használjuk a felhasználó hitelességének ellenőrzésére. Csak a telefonszám hash-ét mentjük el, hogy biztosítsuk, hogy a jövőben ne lehessen újra felhasználni."
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "Optionally modify the payload being sent to custom providers."
@@ -5586,7 +5568,7 @@ msgstr "Domaín"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6185,7 +6167,7 @@ msgid "Failed to authenticate."
 msgstr "A hitelesítés sikertelen."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "Bejelentkezés"
 
 #: authentik/stages/invitation/models.py
@@ -6494,9 +6476,8 @@ msgstr ""
 " GeoIP helyhez"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
-msgstr ""
-"Véglegesítsen minden másik munkamenetet a bejelentkező felhasználóval."
+msgid "Terminate all other sessions of the user signing in."
+msgstr "A bejelentkező felhasználó összes többi munkamenetének megszüntetése."
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -6512,12 +6493,9 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
-msgstr ""
-"Ha nem nulla értékre van beállítva, az authentik egy hosszabb élettartamú "
-"sütível menti el a felhasználó által használt eszközt. (Formátum: "
-"óra=-1;perc=-2;mp=-3)"
+msgstr "Ha nem nulla értékre van beállítva, az authentik egy hosszabb élettartamú sütit ment el, hogy megjegyezze az eszközt, amelyről a felhasználó bejelentkezik. (Formátum: hours=-1;minutes=-2;seconds=-3)"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
@@ -6528,7 +6506,7 @@ msgid "User Login Stages"
 msgstr "Felhasználói bejelentkezési fázisok"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "Nincs várakozó felhasználó a bejelentkezéshez."
 
 #: authentik/stages/user_login/stage.py
@@ -6548,7 +6526,7 @@ msgid "User Logout Stages"
 msgstr "Felhasználó kijelentkezési szakaszok"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "Ha be van állítva, az újonnan létrehozott felhasználók inaktívak és nem "
 "jelentkezhetnek be."

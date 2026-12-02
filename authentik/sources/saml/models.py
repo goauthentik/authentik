@@ -142,7 +142,7 @@ class SAMLSource(Source):
         validators=[timedelta_string_validator],
         help_text=_(
             "Time offset when temporary users should be deleted. This only applies if your IDP "
-            "uses the NameID Format 'transient', and the user doesn't log out manually. "
+            "uses the NameID Format 'transient', and the user doesn't sign out manually. "
             "(Format: hours=1;minutes=2;seconds=3)."
         ),
     )

@@ -187,10 +187,12 @@ describe("ak-timestamp: rendering", () => {
     });
 
     it("projects slotted content into the label part", async () => {
-        const element = await mount({ label: "Last login" });
+        const element = await mount({ label: "Last sign-in" });
         const slot = part(element, "label")!.querySelector("slot")!;
 
-        expect(slot.assignedNodes().map((node) => node.textContent)).toStrictEqual(["Last login"]);
+        expect(slot.assignedNodes().map((node) => node.textContent)).toStrictEqual([
+            "Last sign-in",
+        ]);
     });
 
     it("updates when the timestamp changes", async () => {

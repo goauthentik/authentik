@@ -693,10 +693,8 @@ msgstr "Internt kildenavn, bruges i URL'er."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
-msgstr ""
-"Når dette er aktiveret, vises denne kilde som en fremtrædende knap på login-"
-"siden i stedet for som et lille ikon."
+"sign-in page, instead of a small icon."
+msgstr "Når dette er aktiveret, vises denne kilde som en fremtrædende knap på loginsiden i stedet for som et lille ikon."
 
 #: authentik/core/models.py
 msgid "Flow to use when authenticating existing users."
@@ -1392,7 +1390,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1400,7 +1398,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2143,7 +2141,7 @@ msgstr "Send notifikation om gennemgang af adgangsanmodning."
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -4471,7 +4469,7 @@ msgstr ""
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 "Når dette er aktiveret, opdateres den adgangskode, der er gemt i authentik, "
@@ -4638,7 +4636,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Felt der indeholder en unik identifikator."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr "Opdatér den interne authentik-adgangskode, når login med LDAP lykkes"
 
 #: authentik/sources/ldap/models.py
@@ -5107,7 +5105,7 @@ msgstr "Slet midlertidige brugere efter"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "Tidsforskydning for hvornår midlertidige brugere skal slettes. Dette gælder "
@@ -5512,7 +5510,7 @@ msgstr "Domæne"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6104,7 +6102,7 @@ msgid "Failed to authenticate."
 msgstr "Godkendelsen mislykkedes."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "Log ind"
 
 #: authentik/stages/invitation/models.py
@@ -6397,7 +6395,7 @@ msgstr ""
 "Bind sessioner oprettet af dette trin til den konfigurerede GeoIP-placering"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
+msgid "Terminate all other sessions of the user signing in."
 msgstr "Afslut alle andre sessioner for den bruger der logger ind."
 
 #: authentik/stages/user_login/models.py
@@ -6413,7 +6411,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 "Når der angives en værdi forskellig fra nul, gemmer authentik en cookie med "
@@ -6429,7 +6427,7 @@ msgid "User Login Stages"
 msgstr "Trin for brugerlogin"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "Ingen ventende bruger at logge ind."
 
 #: authentik/stages/user_login/stage.py
@@ -6449,7 +6447,7 @@ msgid "User Logout Stages"
 msgstr "Trin for brugerlogout"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "Når dette er angivet, er nyoprettede brugere inaktive og kan ikke logge ind."
 

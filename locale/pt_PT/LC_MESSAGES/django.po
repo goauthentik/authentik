@@ -684,7 +684,7 @@ msgstr "Nome interno da fonte, usado em URLs."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 
 #: authentik/core/models.py
@@ -1374,7 +1374,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1382,7 +1382,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2095,7 +2095,7 @@ msgstr ""
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -3230,7 +3230,7 @@ msgstr "URIs de redirecionamento"
 
 #: authentik/providers/oauth2/models.py
 msgid "Logout URI"
-msgstr "URL de logout"
+msgstr "URI de logout"
 
 #: authentik/providers/oauth2/models.py
 msgid "Logout Method"
@@ -3787,13 +3787,7 @@ msgid ""
 "browser tab to send post requests and redirect to providers. Back-channel "
 "sends logout requests directly from the server without user interaction "
 "(requires POST SLS binding)."
-msgstr ""
-"Método a ser usado para o logout. O Front-channel iframe carrega todos os "
-"URLs de logout simultaneamente em iframes ocultos. O Front-channel native "
-"usa a aba ativa do seu navegador para enviar requisições POST e redirecionar"
-" para os provedores. O Back-channel envia as requisições de logout "
-"diretamente do servidor, sem interação do utilizador (requer POST SLS "
-"binding)."
+msgstr "Método a utilizar para o logout. O Front-channel iframe carrega todos os URLs de logout simultaneamente em iframes ocultos. O Front-channel native utiliza o separador ativo do seu navegador para enviar pedidos POST e redirecionar para os fornecedores. O Back-channel envia os pedidos de logout diretamente a partir do servidor, sem interação do utilizador (requer POST SLS binding)."
 
 #: authentik/providers/saml/models.py
 msgid "NameID Property Mapping"
@@ -4417,7 +4411,7 @@ msgstr "Cache de credenciais a utilizar para SPNEGO na forma TYPE:residual"
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 "Se ativado, a palavra-passe armazenada no authentik será atualizada no "
@@ -4586,7 +4580,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "Campo que contém um identificador único."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr ""
 "Atualizar a palavra-passe interna do authentik quando o início de sessão com"
 " LDAP for bem sucedido."
@@ -5050,7 +5044,7 @@ msgstr "Eliminar utilizadores temporários após"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "Desfasamento temporal para eliminação de utilizadores temporários. Aplica-se"
@@ -5454,7 +5448,7 @@ msgstr "Domínio"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6039,7 +6033,7 @@ msgid "Failed to authenticate."
 msgstr "Falha na autenticação"
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "Iniciar sessão"
 
 #: authentik/stages/invitation/models.py
@@ -6335,8 +6329,8 @@ msgstr ""
 "Associar as sessões criadas por esta fase à localização GeoIP configurada"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
-msgstr "Termina todas as outras sessões do utilizador com sessão iniciada."
+msgid "Terminate all other sessions of the user signing in."
+msgstr "Terminar todas as outras sessões do utilizador que inicia sessão."
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -6351,7 +6345,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 
@@ -6364,7 +6358,7 @@ msgid "User Login Stages"
 msgstr "Etapas do início de sessão do utilizador"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "Nenhum utilizador pendente para iniciar sessão."
 
 #: authentik/stages/user_login/stage.py
@@ -6384,10 +6378,8 @@ msgid "User Logout Stages"
 msgstr "Etapas de fim de sessão do utilizador"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
-msgstr ""
-"Quando definido, os utilizadores recém-criados ficam inactivos e não podem "
-"iniciar sessão."
+msgid "When set, newly created users are inactive and cannot sign in."
+msgstr "Quando definido, os utilizadores recém-criados ficam inativos e não podem iniciar sessão."
 
 #: authentik/stages/user_write/models.py
 msgid "Optionally add newly created users to this group."

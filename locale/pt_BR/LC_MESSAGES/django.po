@@ -688,10 +688,8 @@ msgstr "Nome da fonte interna, usado em URLs."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
-msgstr ""
-"Quando ativada, essa fonte será exibida como um botão em destaque na página "
-"de login, em vez de um pequeno ícone."
+"sign-in page, instead of a small icon."
+msgstr "Quando ativada, essa fonte será exibida como um botão em destaque na página de acesso, em vez de um pequeno ícone."
 
 #: authentik/core/models.py
 msgid "Flow to use when authenticating existing users."
@@ -1382,15 +1380,15 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
-msgstr "Último Login"
+msgid "Last sign-in"
+msgstr "Último acesso"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2117,7 +2115,7 @@ msgstr ""
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -3786,9 +3784,7 @@ msgstr "URLs SLS"
 
 #: authentik/providers/saml/models.py
 msgid "Single Logout Service URL where the logout response should be sent."
-msgstr ""
-"Único URL de Serviço de Logout para onde a resposta de logout deveria ser "
-"enviada."
+msgstr "URL do Single Logout Service para onde a resposta de logout deve ser enviada."
 
 #: authentik/providers/saml/models.py
 msgid "SLS Binding"
@@ -4442,11 +4438,9 @@ msgstr "Cache de credenciais a ser usado para SPNEGO no formato type:residual"
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
-msgstr ""
-"Se ativado, a senha armazenada no authentik será atualizada ao fazer login "
-"usando o backend de senha Kerberos"
+msgstr "Se ativado, a senha armazenada no authentik será atualizada ao entrar usando o backend de senha Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
@@ -4608,9 +4602,8 @@ msgid "Field which contains a unique Identifier."
 msgstr "Campo que contém um Identificador único."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
-msgstr ""
-"Atualizar senha interna do authentik quando login for bem-sucedido via LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
+msgstr "Atualizar senha interna do authentik quando o acesso for bem-sucedido via LDAP"
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -5078,13 +5071,9 @@ msgstr "Excluir usuários temporários após"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"Deslocamento de tempo quando os usuários temporários devem ser excluídos. "
-"Isso só se aplica se o seu IDP usar o Formato NameID 'transitório' e o "
-"usuário não fizer logout manualmente. (Formato: "
-"horas=1;minutos=2;segundos=3)."
+msgstr "Deslocamento de tempo após o qual os usuários temporários devem ser excluídos. Isso só se aplica se o seu IDP usar o formato NameID 'transient' e o usuário não sair manualmente. (Formato: hours=1;minutes=2;seconds=3)."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5483,7 +5472,7 @@ msgstr "Domínio"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6021,8 +6010,8 @@ msgstr ""
 "usuários recorrentes vão direto para a senha."
 
 #: authentik/stages/identification/models.py
-msgid "Optional enrollment flow, which is linked at the bottom of the page."
-msgstr "Optional enrollment flow, which is linked at the bottom of the page."
+msgid "Fluxo de inscrição opcional, que é vinculado no fim da página."
+msgstr "Fluxo de inscrição opcional, que é vinculado no fim da página."
 
 #: authentik/stages/identification/models.py
 msgid "Optional recovery flow, which is linked at the bottom of the page."
@@ -6064,8 +6053,8 @@ msgid "Failed to authenticate."
 msgstr "Falha na autenticação."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
-msgstr "Conecte-se"
+msgid "Sign in"
+msgstr "Entrar"
 
 #: authentik/stages/invitation/models.py
 msgid ""
@@ -6358,8 +6347,8 @@ msgstr ""
 "Vincular sessões criadas por esta etapa à localização GeoIP configurada."
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
-msgstr "Finalizar todas as outras sessões do usuário logado"
+msgid "Terminate all other sessions of the user signing in."
+msgstr "Finalizar todas as outras sessões do usuário que está entrando."
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -6374,12 +6363,9 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
-msgstr ""
-"Quando definido com valor diferente de zero, o authentik salvará um cookie "
-"com validade maior para lembrar o dispositivo do usuário. (Formato: "
-"hours=-1;minutes=-2;seconds=-3)"
+msgstr "Quando definido com valor diferente de zero, o authentik salvará um cookie com validade maior para lembrar o dispositivo a partir do qual o usuário está entrando. (Formato: hours=-1;minutes=-2;seconds=-3)"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
@@ -6390,8 +6376,8 @@ msgid "User Login Stages"
 msgstr "Estágios de login do usuário"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
-msgstr "Nenhum usuário pendente para fazer login."
+msgid "No pending user to sign in."
+msgstr "Nenhum usuário pendente para entrar."
 
 #: authentik/stages/user_login/stage.py
 msgid "The selected session is no longer available. Please try again."
@@ -6403,17 +6389,15 @@ msgstr ""
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stage"
-msgstr "Estágio de logoff do usuário"
+msgstr "Estágio de logout do usuário"
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stages"
-msgstr "Estágios de logoff do usuário"
+msgstr "Estágios de logout do usuário"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
-msgstr ""
-"Quando definido, os usuários recém-criados ficam inativos e não podem fazer "
-"login."
+msgid "When set, newly created users are inactive and cannot sign in."
+msgstr "Quando definido, os usuários recém-criados ficam inativos e não podem entrar."
 
 #: authentik/stages/user_write/models.py
 msgid "Optionally add newly created users to this group."

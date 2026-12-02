@@ -654,7 +654,7 @@ msgstr "URL에 사용되는 내부 소스 이름입니다."
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr "활성화하면 이 소스가 로그인 페이지에 작은 아이콘 대신 눈에 띄는 버튼으로 표시됩니다."
 
 #: authentik/core/models.py
@@ -1339,7 +1339,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1347,7 +1347,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2057,7 +2057,7 @@ msgstr "접근 요청 검토 알림을 전송합니다."
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr "필수 작업은 인증 또는 무효화 플로우가 아닌, 로그인한 사용자가 실행할 수 있는 기존 플로우를 참조해야 합니다."
 
@@ -4251,7 +4251,7 @@ msgstr "SPNEGO에 사용할 type:residual 형식의 자격 증명 캐시"
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr "활성화하면 Kerberos 비밀번호 백엔드로 로그인할 때 authentik에 저장된 비밀번호가 업데이트됩니다"
 
@@ -4413,7 +4413,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "고유 식별자를 포함하는 필드입니다."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr "LDAP으로 로그인에 성공하면 authentik 내부 비밀번호를 업데이트합니다"
 
 #: authentik/sources/ldap/models.py
@@ -4866,7 +4866,7 @@ msgstr "임시 사용자 삭제 시점"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "임시 사용자를 삭제할 시간 오프셋입니다. IdP가 NameID 형식 'transient'를 사용하고 사용자가 직접 로그아웃하지 않은 "
@@ -5258,7 +5258,7 @@ msgstr "도메인"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr "{brand_name} 로그인 요청"
 
 #: authentik/stages/authenticator_validate/models.py
@@ -5822,7 +5822,7 @@ msgid "Failed to authenticate."
 msgstr "인증하지 못했습니다."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "로그인"
 
 #: authentik/stages/invitation/models.py
@@ -6101,7 +6101,7 @@ msgid "Bind sessions created by this stage to the configured GeoIP location"
 msgstr "이 스테이지에서 생성된 세션을 구성된 GeoIP 위치에 바인딩합니다"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
+msgid "Terminate all other sessions of the user signing in."
 msgstr "로그인하는 사용자의 다른 모든 세션을 종료합니다."
 
 #: authentik/stages/user_login/models.py
@@ -6116,7 +6116,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 "0이 아닌 값으로 설정하면 authentik은 사용자가 로그인하는 기기를 기억하기 위해 만료 기간이 더 긴 쿠키를 저장합니다. (형식: "
@@ -6131,7 +6131,7 @@ msgid "User Login Stages"
 msgstr "사용자 로그인 스테이지"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "로그인할 대기 중인 사용자가 없습니다."
 
 #: authentik/stages/user_login/stage.py
@@ -6151,7 +6151,7 @@ msgid "User Logout Stages"
 msgstr "사용자 로그아웃 스테이지"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr "설정하면 새로 생성된 사용자는 비활성 상태가 되어 로그인할 수 없습니다."
 
 #: authentik/stages/user_write/models.py

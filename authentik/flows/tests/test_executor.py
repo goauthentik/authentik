@@ -692,7 +692,7 @@ class TestFlowExecutor(APIFlowTestCase):
             flow,
             component="ak-stage-identification",
             password_fields=False,
-            primary_action="Log in",
+            primary_action="Sign in",
             sources=[],
             show_source_labels=False,
             user_fields=[UserFields.E_MAIL],

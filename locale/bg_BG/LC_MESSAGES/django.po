@@ -690,10 +690,8 @@ msgstr "Вътрешно име на източник, използвано в U
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
-msgstr ""
-"Когато е активирано, този източник ще бъде показан като забележим бутон на "
-"страницата за вход, вместо като малка икона."
+"sign-in page, instead of a small icon."
+msgstr "Когато е активирано, този източник ще бъде показан като забележим бутон на страницата за влизане, вместо като малка икона."
 
 #: authentik/core/models.py
 msgid "Flow to use when authenticating existing users."
@@ -1387,7 +1385,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1395,7 +1393,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2127,7 +2125,7 @@ msgstr ""
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -4460,11 +4458,9 @@ msgstr "Credential cache за използване за SPNEGO във форма
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
-msgstr ""
-"Ако е активирано, съхраняваната в authentik парола ще бъде обновена при вход"
-" с Kerberos backend за пароли"
+msgstr "Ако е активирано, съхраняваната в authentik парола ще бъде обновена при влизане с Kerberos backend за пароли"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
@@ -4626,8 +4622,8 @@ msgid "Field which contains a unique Identifier."
 msgstr "Поле, което съдържа уникален идентификатор."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
-msgstr "Обнови вътрешната authentik парола при успешен вход с LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
+msgstr "Обнови вътрешната authentik парола при успешно влизане с LDAP"
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -5098,7 +5094,7 @@ msgstr "Изтрий временните потребители след"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "Изместване на времето, когато временните потребители трябва да бъдат "
@@ -5502,7 +5498,7 @@ msgstr "Домейн"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -6104,8 +6100,8 @@ msgid "Failed to authenticate."
 msgstr "Неуспешна автентикация."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
-msgstr "Вход"
+msgid "Sign in"
+msgstr "Влизане"
 
 #: authentik/stages/invitation/models.py
 msgid ""
@@ -6403,7 +6399,7 @@ msgstr ""
 "местоположение"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
+msgid "Terminate all other sessions of the user signing in."
 msgstr "Прекрати всички други сесии на влизащия потребител."
 
 #: authentik/stages/user_login/models.py
@@ -6419,7 +6415,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 "Когато е зададено на ненулева стойност, authentik ще запази бисквитка с по-"
@@ -6435,8 +6431,8 @@ msgid "User Login Stages"
 msgstr "Стъпки за вход на потребител"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
-msgstr "Няма чакащ потребител за вход."
+msgid "No pending user to sign in."
+msgstr "Няма чакащ потребител за влизане."
 
 #: authentik/stages/user_login/stage.py
 msgid "The selected session is no longer available. Please try again."
@@ -6455,7 +6451,7 @@ msgid "User Logout Stages"
 msgstr "Стъпки за изход на потребител"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "Когато е зададено, новосъздадените потребители са неактивни и не могат да "
 "влизат."

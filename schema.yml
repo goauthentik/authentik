@@ -44359,7 +44359,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -44462,7 +44462,7 @@ components:
         password_login_update_internal_password:
           type: boolean
           description: If enabled, the authentik-stored password will be updated upon
-            login with the Kerberos password backend
+            sign-in with the Kerberos password backend
         sync_outgoing_trigger_mode:
           allOf:
           - $ref: '#/components/schemas/SyncOutgoingTriggerModeEnum'
@@ -44565,7 +44565,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -44653,7 +44653,7 @@ components:
         password_login_update_internal_password:
           type: boolean
           description: If enabled, the authentik-stored password will be updated upon
-            login with the Kerberos password backend
+            sign-in with the Kerberos password backend
         sync_outgoing_trigger_mode:
           allOf:
           - $ref: '#/components/schemas/SyncOutgoingTriggerModeEnum'
@@ -45047,7 +45047,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -45166,7 +45166,7 @@ components:
           description: Field which contains a unique Identifier.
         password_login_update_internal_password:
           type: boolean
-          description: Update internal authentik password when login succeeds with
+          description: Update internal authentik password when sign-in succeeds with
             LDAP
         sync_users:
           type: boolean
@@ -45304,7 +45304,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -45401,7 +45401,7 @@ components:
           description: Field which contains a unique Identifier.
         password_login_update_internal_password:
           type: boolean
-          description: Update internal authentik password when login succeeds with
+          description: Update internal authentik password when sign-in succeeds with
             LDAP
         sync_users:
           type: boolean
@@ -47519,7 +47519,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -47735,7 +47735,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -52738,7 +52738,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -52826,7 +52826,7 @@ components:
         password_login_update_internal_password:
           type: boolean
           description: If enabled, the authentik-stored password will be updated upon
-            login with the Kerberos password backend
+            sign-in with the Kerberos password backend
         sync_outgoing_trigger_mode:
           allOf:
           - $ref: '#/components/schemas/SyncOutgoingTriggerModeEnum'
@@ -52949,7 +52949,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -53046,7 +53046,7 @@ components:
           description: Field which contains a unique Identifier.
         password_login_update_internal_password:
           type: boolean
-          description: Update internal authentik password when login succeeds with
+          description: Update internal authentik password when sign-in succeeds with
             LDAP
         sync_users:
           type: boolean
@@ -53552,7 +53552,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -53878,7 +53878,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -54575,7 +54575,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -54669,7 +54669,7 @@ components:
           title: Delete temporary users after
           description: 'Time offset when temporary users should be deleted. This only
             applies if your IDP uses the NameID Format ''transient'', and the user
-            doesn''t log out manually. (Format: hours=1;minutes=2;seconds=3).'
+            doesn''t sign out manually. (Format: hours=1;minutes=2;seconds=3).'
         encryption_kp:
           type: string
           format: uuid
@@ -55104,7 +55104,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -55229,7 +55229,8 @@ components:
         activity_basis:
           allOf:
           - $ref: '#/components/schemas/ActivityBasisEnum'
-          description: Measure inactivity from the last login or successful user activity.
+          description: Measure inactivity from the last sign-in or successful user
+            activity.
         group:
           type: string
           format: uuid
@@ -55304,7 +55305,7 @@ components:
             the sessions lasts until the browser is closed. (Format: hours=-1;minutes=-2;seconds=-3)'
         terminate_other_sessions:
           type: boolean
-          description: Terminate all other sessions of the user logging in.
+          description: Terminate all other sessions of the user signing in.
         remember_me_offset:
           type: string
           minLength: 1
@@ -55324,7 +55325,7 @@ components:
           type: string
           minLength: 1
           description: 'When set to a non-zero value, authentik will save a cookie
-            with a longer expiry,to remember the device the user is logging in from.
+            with a longer expiry,to remember the device the user is signing in from.
             (Format: hours=-1;minutes=-2;seconds=-3)'
     PatchedUserLogoutStageRequest:
       type: object
@@ -55448,7 +55449,8 @@ components:
           $ref: '#/components/schemas/UserCreationModeEnum'
         create_users_as_inactive:
           type: boolean
-          description: When set, newly created users are inactive and cannot login.
+          description: When set, newly created users are inactive and cannot sign
+            in.
         create_users_group:
           type: string
           format: uuid
@@ -55728,7 +55730,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -55910,7 +55912,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -58853,7 +58855,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -58982,7 +58984,7 @@ components:
           title: Delete temporary users after
           description: 'Time offset when temporary users should be deleted. This only
             applies if your IDP uses the NameID Format ''transient'', and the user
-            doesn''t log out manually. (Format: hours=1;minutes=2;seconds=3).'
+            doesn''t sign out manually. (Format: hours=1;minutes=2;seconds=3).'
         encryption_kp:
           type: string
           format: uuid
@@ -59094,7 +59096,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -59188,7 +59190,7 @@ components:
           title: Delete temporary users after
           description: 'Time offset when temporary users should be deleted. This only
             applies if your IDP uses the NameID Format ''transient'', and the user
-            doesn''t log out manually. (Format: hours=1;minutes=2;seconds=3).'
+            doesn''t sign out manually. (Format: hours=1;minutes=2;seconds=3).'
         encryption_kp:
           type: string
           format: uuid
@@ -60588,7 +60590,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -61315,7 +61317,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -61489,7 +61491,7 @@ components:
         promoted:
           type: boolean
           description: When enabled, this source will be displayed as a prominent
-            button on the login page, instead of a small icon.
+            button on the sign-in page, instead of a small icon.
         authentication_flow:
           type: string
           format: uuid
@@ -62182,7 +62184,8 @@ components:
         activity_basis:
           allOf:
           - $ref: '#/components/schemas/ActivityBasisEnum'
-          description: Measure inactivity from the last login or successful user activity.
+          description: Measure inactivity from the last sign-in or successful user
+            activity.
         group:
           type: string
           format: uuid
@@ -62362,7 +62365,8 @@ components:
         activity_basis:
           allOf:
           - $ref: '#/components/schemas/ActivityBasisEnum'
-          description: Measure inactivity from the last login or successful user activity.
+          description: Measure inactivity from the last sign-in or successful user
+            activity.
         group:
           type: string
           format: uuid
@@ -62603,7 +62607,7 @@ components:
             the sessions lasts until the browser is closed. (Format: hours=-1;minutes=-2;seconds=-3)'
         terminate_other_sessions:
           type: boolean
-          description: Terminate all other sessions of the user logging in.
+          description: Terminate all other sessions of the user signing in.
         remember_me_offset:
           type: string
           description: 'Offset the session will be extended by when the user picks
@@ -62621,7 +62625,7 @@ components:
         remember_device:
           type: string
           description: 'When set to a non-zero value, authentik will save a cookie
-            with a longer expiry,to remember the device the user is logging in from.
+            with a longer expiry,to remember the device the user is signing in from.
             (Format: hours=-1;minutes=-2;seconds=-3)'
       required:
       - component
@@ -62645,7 +62649,7 @@ components:
             the sessions lasts until the browser is closed. (Format: hours=-1;minutes=-2;seconds=-3)'
         terminate_other_sessions:
           type: boolean
-          description: Terminate all other sessions of the user logging in.
+          description: Terminate all other sessions of the user signing in.
         remember_me_offset:
           type: string
           minLength: 1
@@ -62665,7 +62669,7 @@ components:
           type: string
           minLength: 1
           description: 'When set to a non-zero value, authentik will save a cookie
-            with a longer expiry,to remember the device the user is logging in from.
+            with a longer expiry,to remember the device the user is signing in from.
             (Format: hours=-1;minutes=-2;seconds=-3)'
       required:
       - name
@@ -63411,7 +63415,8 @@ components:
           $ref: '#/components/schemas/UserCreationModeEnum'
         create_users_as_inactive:
           type: boolean
-          description: When set, newly created users are inactive and cannot login.
+          description: When set, newly created users are inactive and cannot sign
+            in.
         create_users_group:
           type: string
           format: uuid
@@ -63440,7 +63445,8 @@ components:
           $ref: '#/components/schemas/UserCreationModeEnum'
         create_users_as_inactive:
           type: boolean
-          description: When set, newly created users are inactive and cannot login.
+          description: When set, newly created users are inactive and cannot sign
+            in.
         create_users_group:
           type: string
           format: uuid

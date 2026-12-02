@@ -79,7 +79,7 @@ export class PlexLoginInit extends BaseStage<
                         window.open(this.authUrl, "_blank");
                     }}
                 >
-                    ${msg("Open login")}
+                    ${msg("Open sign-in", { id: "auth.flow.plex.open-sign-in", desc: "Button that opens the Plex sign-in window." })}
                 </button>
             </form>
         </ak-flow-card>`;

@@ -49,7 +49,7 @@ export interface UserLoginStage {
      */
     sessionDuration?: string;
     /**
-     * Terminate all other sessions of the user logging in.
+     * Terminate all other sessions of the user signing in.
      */
     terminateOtherSessions?: boolean;
     /**
@@ -68,7 +68,7 @@ export interface UserLoginStage {
     geoipBinding?: GeoipBindingEnum;
     /**
      * When set to a non-zero value, authentik will save a cookie with a longer expiry,to remember
-     * the device the user is logging in from. (Format: hours=-1;minutes=-2;seconds=-3)
+     * the device the user is signing in from. (Format: hours=-1;minutes=-2;seconds=-3)
      */
     rememberDevice?: string;
 }

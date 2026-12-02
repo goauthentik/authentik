@@ -987,7 +987,7 @@ class Source(ManagedModel, SerializerModel, PolicyBindingModel):
         default=False,
         help_text=_(
             "When enabled, this source will be displayed as a prominent button on the "
-            "login page, instead of a small icon."
+            "sign-in page, instead of a small icon."
         ),
     )
     user_property_mappings = models.ManyToManyField(

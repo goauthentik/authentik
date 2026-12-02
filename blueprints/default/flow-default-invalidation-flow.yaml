@@ -4,7 +4,7 @@ metadata:
 entries:
 - attrs:
     designation: invalidation
-    name: Logout
+    name: Sign out
     title: Signing out...
     authentication: none
   identifiers:

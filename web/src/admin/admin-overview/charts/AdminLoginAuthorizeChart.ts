@@ -59,7 +59,10 @@ function weekOverWeek(
 
 @customElement("ak-charts-admin-login-authorization")
 export class AdminLoginAuthorizeChart extends ChartCardWithStats {
-    public override label = msg("Logins and authorizations over the last week (per 8 hours)");
+    public override label = msg("Sign-ins and authorizations over the last week (per 8 hours)", {
+        id: "auth.metrics.sign-ins-authorizations-weekly.label",
+        desc: "Dashboard chart title comparing sign-ins and application authorizations in 8-hour buckets.",
+    });
 
     async apiRequest(): Promise<EventVolume[]> {
         return aki(EventsApi).eventsEventsVolumeList({
@@ -77,11 +80,17 @@ export class AdminLoginAuthorizeChart extends ChartCardWithStats {
     getStats(data: EventVolume[]): ChartCardStat[] {
         return [
             {
-                label: msg("Successful logins"),
+                label: msg("Successful sign-ins", {
+                    id: "auth.metrics.sign-ins-successful.label",
+                    desc: "Chart series label for successful user sign-ins.",
+                }),
                 ...weekOverWeek(data, [EventActions.Login], "up-good"),
             },
             {
-                label: msg("Failed logins"),
+                label: msg("Failed sign-ins", {
+                    id: "auth.metrics.sign-ins-failed.label",
+                    desc: "Chart series label for failed user sign-in attempts.",
+                }),
                 ...weekOverWeek(data, [EventActions.LoginFailed], "up-bad"),
             },
             {
@@ -111,7 +120,10 @@ export class AdminLoginAuthorizeChart extends ChartCardWithStats {
         });
 
         optsMap.set(EventActions.Login, {
-            label: msg("Successful Logins"),
+            label: msg("Successful sign-ins", {
+                id: "auth.metrics.sign-ins-successful.label",
+                desc: "Chart series label for successful user sign-ins.",
+            }),
             spanGaps: true,
             fill: "origin",
             cubicInterpolationMode: "monotone",
@@ -119,7 +131,10 @@ export class AdminLoginAuthorizeChart extends ChartCardWithStats {
         });
 
         optsMap.set(EventActions.LoginFailed, {
-            label: msg("Failed Logins"),
+            label: msg("Failed sign-ins", {
+                id: "auth.metrics.sign-ins-failed.label",
+                desc: "Chart series label for failed user sign-in attempts.",
+            }),
             spanGaps: true,
             fill: "origin",
             cubicInterpolationMode: "monotone",

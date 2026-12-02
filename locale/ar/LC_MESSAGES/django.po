@@ -668,7 +668,7 @@ msgstr "الاسم الداخلي للمصدر، يُستخدم في عناوي�
 #: authentik/core/models.py
 msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
-"login page, instead of a small icon."
+"sign-in page, instead of a small icon."
 msgstr ""
 "عند التفعيل، سيُعرض هذا المصدر كزر بارز في صفحة تسجيل الدخول بدلاً من أيقونة "
 "صغيرة."
@@ -1358,7 +1358,7 @@ msgid "Warning period must be shorter than the inactivity duration."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Last login"
+msgid "Last sign-in"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1366,7 +1366,7 @@ msgid "Last activity"
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
-msgid "Measure inactivity from the last login or successful user activity."
+msgid "Measure inactivity from the last sign-in or successful user activity."
 msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -2079,7 +2079,7 @@ msgstr ""
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
-"Required actions must reference existing flows that a logged-in user can "
+"Required actions must reference existing flows that a signed-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
 
@@ -4333,7 +4333,7 @@ msgstr "ذاكرة تخزين بيانات الاعتماد لاستخدامها
 
 #: authentik/sources/kerberos/models.py
 msgid ""
-"If enabled, the authentik-stored password will be updated upon login with "
+"If enabled, the authentik-stored password will be updated upon sign-in with "
 "the Kerberos password backend"
 msgstr ""
 "عند التفعيل، ستُحدَّث كلمة المرور المخزنة في authentik عند تسجيل الدخول بواجهة "
@@ -4497,7 +4497,7 @@ msgid "Field which contains a unique Identifier."
 msgstr "الحقل الذي يحتوي على مُعرِّف فريد."
 
 #: authentik/sources/ldap/models.py
-msgid "Update internal authentik password when login succeeds with LDAP"
+msgid "Update internal authentik password when sign-in succeeds with LDAP"
 msgstr "تحديث كلمة مرور authentik الداخلية عند نجاح تسجيل الدخول عبر LDAP"
 
 #: authentik/sources/ldap/models.py
@@ -4954,7 +4954,7 @@ msgstr "حذف المستخدمين المؤقتين بعد"
 #: authentik/sources/saml/models.py
 msgid ""
 "Time offset when temporary users should be deleted. This only applies if "
-"your IDP uses the NameID Format 'transient', and the user doesn't log out "
+"your IDP uses the NameID Format 'transient', and the user doesn't sign out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 "الإزاحة الزمنية لحذف المستخدمين المؤقتين. ينطبق هذا فقط إذا كان IDP يستخدم "
@@ -5350,7 +5350,7 @@ msgstr "نطاق"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
-msgid "{brand_name} Login request"
+msgid "{brand_name} sign-in request"
 msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
@@ -5942,7 +5942,7 @@ msgid "Failed to authenticate."
 msgstr "فشلت المصادقة."
 
 #: authentik/stages/identification/stage.py
-msgid "Log in"
+msgid "Sign in"
 msgstr "تسجيل الدخول"
 
 #: authentik/stages/invitation/models.py
@@ -6225,7 +6225,7 @@ msgid "Bind sessions created by this stage to the configured GeoIP location"
 msgstr "ربط الجلسات التي أنشأتها هذه المرحلة بموقع GeoIP المُعيَّن"
 
 #: authentik/stages/user_login/models.py
-msgid "Terminate all other sessions of the user logging in."
+msgid "Terminate all other sessions of the user signing in."
 msgstr "إنهاء جميع الجلسات الأخرى للمستخدم الذي يُسجِّل الدخول."
 
 #: authentik/stages/user_login/models.py
@@ -6241,7 +6241,7 @@ msgstr ""
 #: authentik/stages/user_login/models.py
 msgid ""
 "When set to a non-zero value, authentik will save a cookie with a longer "
-"expiry,to remember the device the user is logging in from. (Format: "
+"expiry,to remember the device the user is signing in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
 "عند تعيين قيمة غير صفرية، سيحفظ authentik ملف تعريف ارتباط بصلاحية أطول "
@@ -6257,7 +6257,7 @@ msgid "User Login Stages"
 msgstr "مراحل تسجيل دخول المستخدم"
 
 #: authentik/stages/user_login/stage.py
-msgid "No Pending user to login."
+msgid "No pending user to sign in."
 msgstr "لا يوجد مستخدم معلَّق لتسجيل الدخول."
 
 #: authentik/stages/user_login/stage.py
@@ -6277,7 +6277,7 @@ msgid "User Logout Stages"
 msgstr "مراحل تسجيل خروج المستخدم"
 
 #: authentik/stages/user_write/models.py
-msgid "When set, newly created users are inactive and cannot login."
+msgid "When set, newly created users are inactive and cannot sign in."
 msgstr ""
 "عند التعيين، المستخدمون المُنشأون حديثاً غير نشطين ولا يمكنهم تسجيل الدخول."
 

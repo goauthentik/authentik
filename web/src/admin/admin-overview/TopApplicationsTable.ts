@@ -47,7 +47,9 @@ export class TopApplicationsTable extends AKElement {
             <thead>
                 <tr>
                     <th scope="col">${msg("Application")}</th>
-                    <th scope="col">${msg("Logins")}</th>
+                    <th scope="col">
+                        ${msg("Sign-ins", { id: "auth.metrics.sign-ins.label", desc: "Column or legend label counting successful user sign-ins." })}
+                    </th>
                     <th scope="col"></th>
                 </tr>
             </thead>

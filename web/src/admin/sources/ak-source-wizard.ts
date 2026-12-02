@@ -22,7 +22,7 @@ import { msg } from "@lit/localize";
 import { customElement } from "@lit/reactive-element/decorators/custom-element.js";
 import { html } from "lit";
 
-// Source types that render a button on the login page.
+// Source types that render a button on the sign-in page.
 const loginButtonSourceModels = [
     "oauthsource",
     "samlsource",
@@ -67,8 +67,9 @@ export class AKSourceWizard extends CreateWizard {
             super.renderForms(),
             html`<ak-source-wizard-page-login-stages
                 slot="login-stages"
-                headline=${msg("Show on login page", {
+                headline=${msg("Show on sign-in page", {
                     id: "source.wizard.login-stages.label",
+                    desc: "Wizard step title for showing a source on the sign-in page.",
                 })}
             ></ak-source-wizard-page-login-stages>`,
         ];

@@ -32,9 +32,18 @@ export function formatIntentLabel(intent: IntentEnum | string | null | undefined
 }
 
 export const EventActionLabelRecord: Record<EventActions, string> = {
-    [EventActions.Login]: msg("Login"),
-    [EventActions.LoginFailed]: msg("Failed login"),
-    [EventActions.Logout]: msg("Logout"),
+    [EventActions.Login]: msg("Sign-in", {
+        id: "auth.events.action.sign-in.label",
+        desc: "Event action: a user signed in.",
+    }),
+    [EventActions.LoginFailed]: msg("Failed sign-in", {
+        id: "auth.events.action.sign-in-failed.label",
+        desc: "Event action: a sign-in attempt failed.",
+    }),
+    [EventActions.Logout]: msg("Sign-out", {
+        id: "auth.events.action.sign-out.label",
+        desc: "Event action: a user signed out.",
+    }),
     [EventActions.UserWrite]: msg("User was written to"),
     [EventActions.UserOffboarded]: msg("User was offboarded"),
     [EventActions.UserExpirationWarning]: msg("User will be offboarded due to inactivity", {

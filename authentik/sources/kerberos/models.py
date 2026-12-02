@@ -107,7 +107,7 @@ class KerberosSource(IncomingSyncSource):
         default=False,
         help_text=_(
             "If enabled, the authentik-stored password will be updated upon "
-            "login with the Kerberos password backend"
+            "sign-in with the Kerberos password backend"
         ),
     )
 

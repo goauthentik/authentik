@@ -28,7 +28,7 @@ export interface PatchedUserWriteStageRequest {
     name?: string;
     userCreationMode?: UserCreationModeEnum;
     /**
-     * When set, newly created users are inactive and cannot login.
+     * When set, newly created users are inactive and cannot sign in.
      */
     createUsersAsInactive?: boolean;
     /**

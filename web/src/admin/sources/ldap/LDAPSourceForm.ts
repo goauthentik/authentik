@@ -100,7 +100,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
             ></ak-switch-input>
             <ak-switch-input
                 name=${this.field("passwordLoginUpdateInternalPassword")}
-                label=${msg("Update internal password on login")}
+                label=${msg("Update internal password on sign-in", { id: "auth.sources.update-password.label", desc: "Source option that refreshes the stored password when a user signs in." })}
                 ?checked=${this.instance?.passwordLoginUpdateInternalPassword ?? false}
                 help=${msg(
                     "When the user logs in to authentik using this source password backend, update their credentials in authentik.",
@@ -116,7 +116,11 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                 label=${msg("User password writeback")}
                 ?checked=${this.instance?.syncUsersPassword ?? true}
                 help=${msg(
-                    "Login password is synced from LDAP into authentik automatically. Enable this option only to write password changes in authentik back to LDAP.",
+                    "Sign-in password is synced from LDAP into authentik automatically. Enable this option only to write password changes in authentik back to LDAP.",
+                    {
+                        id: "auth.sources.ldap.password-sync.help",
+                        desc: "Help text for LDAP password write-back.",
+                    },
                 )}
             ></ak-switch-input>
             <ak-switch-input
