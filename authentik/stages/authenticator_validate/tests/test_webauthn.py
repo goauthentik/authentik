@@ -11,7 +11,7 @@ from webauthn.helpers.cose import COSEAlgorithmIdentifier
 
 from authentik.core.tests.utils import RequestFactory, create_test_admin_user, create_test_flow
 from authentik.events.models import Event, EventAction
-from authentik.flows.models import FlowStageBinding, NotConfiguredAction
+from authentik.flows.models import FlowDesignation, FlowStageBinding, NotConfiguredAction
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
 from authentik.flows.stage import StageView
 from authentik.flows.tests import FlowTestCase
