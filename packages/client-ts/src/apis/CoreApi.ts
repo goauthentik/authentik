@@ -113,14 +113,6 @@ import { type Token, TokenFromJSON } from "../models/Token.js";
 import { type TokenRequest, TokenRequestToJSON } from "../models/TokenRequest.js";
 import { type TokenSetKeyRequest, TokenSetKeyRequestToJSON } from "../models/TokenSetKeyRequest.js";
 import { type TokenView, TokenViewFromJSON } from "../models/TokenView.js";
-import {
-    type TransactionApplicationRequest,
-    TransactionApplicationRequestToJSON,
-} from "../models/TransactionApplicationRequest.js";
-import {
-    type TransactionApplicationResponse,
-    TransactionApplicationResponseFromJSON,
-} from "../models/TransactionApplicationResponse.js";
 import { type UsedBy, UsedByFromJSON } from "../models/UsedBy.js";
 import { type User, UserFromJSON } from "../models/User.js";
 import {
@@ -691,10 +683,6 @@ export interface CoreTokensUsedByListRequest {
 
 export interface CoreTokensViewKeyRetrieveRequest {
     identifier: string;
-}
-
-export interface CoreTransactionalApplicationsUpdateRequest {
-    transactionApplicationRequest: TransactionApplicationRequest;
 }
 
 export interface CoreUserConsentDestroyRequest {
@@ -4918,77 +4906,6 @@ export class CoreApi extends runtime.BaseAPI {
         initOverrides?: RequestInit | runtime.InitOverrideFunction,
     ): Promise<TokenView> {
         const response = await this.coreTokensViewKeyRetrieveRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for coreTransactionalApplicationsUpdate without sending the request
-     */
-    async coreTransactionalApplicationsUpdateRequestOpts(
-        requestParameters: CoreTransactionalApplicationsUpdateRequest,
-    ): Promise<runtime.RequestOpts> {
-        if (requestParameters["transactionApplicationRequest"] == null) {
-            throw new runtime.RequiredError(
-                "transactionApplicationRequest",
-                'Required parameter "transactionApplicationRequest" was null or undefined when calling coreTransactionalApplicationsUpdate().',
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters["Content-Type"] = "application/json";
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("authentik", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        const urlPath = `/core/transactional/applications/`;
-
-        return {
-            path: urlPath,
-            method: "PUT",
-            headers: headerParameters,
-            query: queryParameters,
-            body: TransactionApplicationRequestToJSON(
-                requestParameters["transactionApplicationRequest"],
-            ),
-        };
-    }
-
-    /**
-     * Convert data into a blueprint, validate it and apply it
-     */
-    async coreTransactionalApplicationsUpdateRaw(
-        requestParameters: CoreTransactionalApplicationsUpdateRequest,
-        initOverrides?: RequestInit | runtime.InitOverrideFunction,
-    ): Promise<runtime.ApiResponse<TransactionApplicationResponse>> {
-        const requestOptions =
-            await this.coreTransactionalApplicationsUpdateRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) =>
-            TransactionApplicationResponseFromJSON(jsonValue),
-        );
-    }
-
-    /**
-     * Convert data into a blueprint, validate it and apply it
-     */
-    async coreTransactionalApplicationsUpdate(
-        requestParameters: CoreTransactionalApplicationsUpdateRequest,
-        initOverrides?: RequestInit | runtime.InitOverrideFunction,
-    ): Promise<TransactionApplicationResponse> {
-        const response = await this.coreTransactionalApplicationsUpdateRaw(
-            requestParameters,
-            initOverrides,
-        );
         return await response.value();
     }
 
