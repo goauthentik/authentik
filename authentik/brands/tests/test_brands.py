@@ -46,6 +46,8 @@ class TestBrands(APITestCase):
                 "matched_domain": brand.domain,
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
+                "ui_icon_catalogs": {},
+                "ui_icon_aliases": {},
                 "default_locale": "",
                 "flags": self.default_flags,
             },
@@ -87,6 +89,8 @@ class TestBrands(APITestCase):
                 "matched_domain": "bar.baz",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
+                "ui_icon_catalogs": {},
+                "ui_icon_aliases": {},
                 "default_locale": "",
                 "flags": self.default_flags,
             },
@@ -107,6 +111,8 @@ class TestBrands(APITestCase):
                 "matched_domain": "fallback",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
+                "ui_icon_catalogs": {},
+                "ui_icon_aliases": {},
                 "default_locale": "",
                 "flags": self.default_flags,
             },
@@ -133,6 +139,8 @@ class TestBrands(APITestCase):
                 "matched_domain": "authentik-default",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
+                "ui_icon_catalogs": {},
+                "ui_icon_aliases": {},
                 "default_locale": "",
                 "flags": self.default_flags,
             },
@@ -160,6 +168,8 @@ class TestBrands(APITestCase):
                 "matched_domain": "authentik-default",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
+                "ui_icon_catalogs": {},
+                "ui_icon_aliases": {},
                 "default_locale": "",
                 "flags": self.default_flags,
             },
@@ -179,6 +189,8 @@ class TestBrands(APITestCase):
                 "matched_domain": "bar.baz",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
+                "ui_icon_catalogs": {},
+                "ui_icon_aliases": {},
                 "default_locale": "",
                 "flags": self.default_flags,
             },
@@ -203,6 +215,8 @@ class TestBrands(APITestCase):
                 "matched_domain": "foo.bar.baz",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
+                "ui_icon_catalogs": {},
+                "ui_icon_aliases": {},
                 "default_locale": "",
                 "flags": self.default_flags,
             },
@@ -227,6 +241,8 @@ class TestBrands(APITestCase):
                 "matched_domain": "bar.baz",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
+                "ui_icon_catalogs": {},
+                "ui_icon_aliases": {},
                 "default_locale": "",
                 "flags": self.default_flags,
             },
@@ -311,6 +327,8 @@ class TestBrands(APITestCase):
                 "matched_domain": brand.domain,
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
+                "ui_icon_catalogs": {},
+                "ui_icon_aliases": {},
                 "default_locale": "",
                 "flags": self.default_flags,
             },
@@ -356,3 +374,41 @@ class TestBrands(APITestCase):
         session.save()
         response = loads(self.client.get(reverse("authentik_api:brand-current")).content.decode())
         self.assertEqual(response["branding_custom_css"], "")
+
+    def test_current_brand_icon_settings(self):
+        """Current brand API exposes icon catalogs and aliases from brand attributes"""
+        brand = create_test_brand()
+        brand.attributes = {
+            "settings": {
+                "icons": {
+                    "catalogs": {
+                        "fa": "/static/dist/icons/fa.json",
+                        "broken": ["not", "a", "url"],
+                    },
+                    "aliases": {
+                        "copy": "fa:clipboard",
+                        "broken": {"parent": "fa:copy"},
+                    },
+                }
+            }
+        }
+        brand.save()
+        response = loads(self.client.get(reverse("authentik_api:brand-current")).content.decode())
+        self.assertEqual(response["ui_icon_catalogs"], {"fa": "/static/dist/icons/fa.json"})
+        self.assertEqual(response["ui_icon_aliases"], {"copy": "fa:clipboard"})
+
+    def test_current_brand_icon_settings_malformed(self):
+        """Malformed icon settings are ignored, not an error"""
+        brand = create_test_brand()
+        for attributes in [
+            {"settings": "nope"},
+            {"settings": {"icons": None}},
+            {"settings": {"icons": {"catalogs": ["fa"], "aliases": "copy"}}},
+        ]:
+            brand.attributes = attributes
+            brand.save()
+            response = self.client.get(reverse("authentik_api:brand-current"))
+            self.assertEqual(response.status_code, 200)
+            body = loads(response.content.decode())
+            self.assertEqual(body["ui_icon_catalogs"], {})
+            self.assertEqual(body["ui_icon_aliases"], {})

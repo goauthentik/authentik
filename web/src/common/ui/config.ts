@@ -15,6 +15,8 @@ export const DefaultBrand = {
     brandingMapTiles: "",
     uiFooterLinks: [],
     uiTheme: UiThemeEnum.Automatic,
+    uiIconCatalogs: {},
+    uiIconAliases: {},
     matchedDomain: "",
     defaultLocale: "",
     flags: {
