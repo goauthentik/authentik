@@ -192,6 +192,7 @@ class CurrentTask(Middleware):
             f.name
             for f in task._meta.get_fields()
             if f.name not in fields_to_exclude
+            # django-types lacks `Field.concrete`, set by Django at runtime
             and f.concrete  # ty: ignore[missing-union-attribute]
             and not f.auto_created
             and not f.many_to_many

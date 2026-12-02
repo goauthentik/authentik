@@ -169,12 +169,12 @@ exclude_dirs = ["**/node_modules/**"]
 [tool.black]
 line-length = 100
 target-version = ['py314']
-exclude = 'node_modules'
+exclude = 'node_modules|typings'
 
 [tool.ruff]
 line-length = 100
 target-version = "py315"
-exclude = ["**/migrations/**", "**/node_modules/**"]
+exclude = ["**/migrations/**", "**/node_modules/**", "typings/**"]
 
 [tool.ruff.lint]
 select = [
@@ -211,6 +211,10 @@ extend-function-names = [
 max-args = 7
 max-branches = 18
 max-returns = 10
+
+[tool.ty.environment]
+# Corrected copies of wrong django-types stubs, see typings/README.md
+extra-paths = ["typings"]
 
 [tool.ty.src]
 include = ["authentik", "packages", "tests", "scripts", "lifecycle"]
