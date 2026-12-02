@@ -100,8 +100,8 @@ dev = [
   "daphne==4.2.3",
   "debugpy==1.8.22",
   "django-migration-linter==7.0.0",
-  "django-stubs==6.1.3",
-  "djangorestframework-stubs==3.18.2",
+  "django-types==0.24.0",
+  "djangorestframework-types==0.9.0",
   "drf-jsonschema-serializer==3.0.0",
   "freezegun==1.5.5",
   "google-api-python-client-stubs==1.40.0",
@@ -119,7 +119,6 @@ dev = [
   "ruff==0.17.7",
   "selenium==4.54.0",
   "ty==1.0.0",
-  "types-channels==4.3.0.20261204",
   "types-defusedxml==0.7.0.20260504",
   "types-docker==7.2.0.20261204",
   "types-jwcrypto==1.6.1.20260928",
@@ -195,6 +194,9 @@ select = [
 ignore = [
   "DJ001",   # Avoid using `null=True` on string-based fields,
 ]
+
+[tool.ruff.lint.flake8-annotations]
+mypy-init-return = true
 
 [tool.ruff.lint.flake8-gettext]
 extend-function-names = [
