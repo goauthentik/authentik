@@ -427,8 +427,7 @@ class OAuth2Provider(WebfingerProvider, Provider):
                 },
             )
             return request.build_absolute_uri(url)
-        # django-types does not know the descriptor's RelatedObjectDoesNotExist
-        except Provider.application.RelatedObjectDoesNotExist:  # ty: ignore[missing-attribute]
+        except Provider.application.RelatedObjectDoesNotExist:
             return None
 
     @property
@@ -534,8 +533,7 @@ class OAuth2Provider(WebfingerProvider, Provider):
         jwe = JWE(
             raw,
             json_encode(
-                # json_encode() serializes any JSON value, the stubs only allow str | bytes
-                {  # ty: ignore[invalid-argument-type]
+                {
                     "alg": "RSA-OAEP-256",
                     "enc": "A256CBC-HS512",
                     "typ": "JWE",

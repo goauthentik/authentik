@@ -10,11 +10,7 @@ from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.base import UpdateError
-
-# django-types predates Django 3.1's SessionInterrupted
-from django.contrib.sessions.exceptions import (
-    SessionInterrupted,  # ty: ignore[missing-module-member]
-)
+from django.contrib.sessions.exceptions import SessionInterrupted
 from django.contrib.sessions.middleware import SessionMiddleware as UpstreamSessionMiddleware
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse, HttpResponseServerError
@@ -141,12 +137,11 @@ class SessionMiddleware(UpstreamSessionMiddleware):
         # First check if we need to delete this cookie.
         # The session should be deleted only if the session is entirely empty.
         if settings.SESSION_COOKIE_NAME in request.COOKIES and empty:
-            # django-types predates the `samesite` parameter (Django 3.1)
             response.delete_cookie(
                 settings.SESSION_COOKIE_NAME,
                 path=settings.SESSION_COOKIE_PATH,
                 domain=settings.SESSION_COOKIE_DOMAIN,
-                samesite=same_site,  # ty: ignore[unknown-argument]
+                samesite=same_site,
             )
             patch_vary_headers(response, ("Cookie",))
         else:
@@ -186,9 +181,7 @@ class SessionMiddleware(UpstreamSessionMiddleware):
                         domain=settings.SESSION_COOKIE_DOMAIN,
                         path=settings.SESSION_COOKIE_PATH,
                         secure=secure,
-                        # Same as upstream; Django treats None like False
-                        httponly=settings.SESSION_COOKIE_HTTPONLY
-                        or None,  # ty: ignore[invalid-argument-type]
+                        httponly=settings.SESSION_COOKIE_HTTPONLY or None,
                         samesite=same_site,
                     )
         # Keep the user-switching cookie longer-lived than the sessions it groups.

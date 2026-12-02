@@ -1,6 +1,6 @@
 """WebAuthn stage"""
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from cryptography.x509 import Certificate, load_pem_x509_certificate
 from django.contrib.auth import get_user_model
@@ -120,16 +120,12 @@ class AuthenticatorWebAuthnStage(ConfigurableStage, FriendlyNamedStage, Stage):
 
     max_attempts = models.PositiveIntegerField(default=0)
 
-    # django-types' ArrayField overloads lack `db_default`
-    additional_accepted_origins = cast(
-        "ArrayField[list[str]]",
-        ArrayField(  # ty: ignore[no-matching-overload]
-            models.TextField(validators=[validate_webauthn_origin]),
-            default=list,
-            db_default=[],
-            blank=True,
-            help_text=_("Additional trusted origins for WebAuthn registration. Matched exactly."),
-        ),
+    additional_accepted_origins = ArrayField(
+        models.TextField(validators=[validate_webauthn_origin]),
+        default=list,
+        db_default=[],
+        blank=True,
+        help_text=_("Additional trusted origins for WebAuthn registration. Matched exactly."),
     )
 
     @property

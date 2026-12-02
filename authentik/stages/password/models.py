@@ -191,8 +191,7 @@ class PasswordDevice(Device):
                 device.password_change_date = password_change_date
                 update_fields.append("password_change_date")
             device.save(update_fields=update_fields)
-            # Reverse one-to-one accessor, not declared on User
-            user.password_device = device  # ty: ignore[missing-attribute]
+            user.password_device = device
             # Saving the user dispatches outgoing sync and invalidates cached policy results.
             user.save(update_fields=["last_updated"])
 
@@ -204,8 +203,7 @@ class PasswordDevice(Device):
             device, _ = cls.objects.update_or_create(
                 user=user, defaults=defaults, create_defaults={"name": "Password", **defaults}
             )
-            # Reverse one-to-one accessor, not declared on User
-            user.password_device = device  # ty: ignore[missing-attribute]
+            user.password_device = device
             # Saving the user dispatches outgoing sync and invalidates cached policy results.
             user.save(update_fields=["last_updated"])
 

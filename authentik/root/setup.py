@@ -2,7 +2,7 @@ import os
 import warnings
 
 from cryptography.hazmat.backends.openssl.backend import backend
-from defusedxml import defuse_stdlib  # ty: ignore[missing-module-member]  # missing in stubs
+from defusedxml import defuse_stdlib
 from xmlsec import base64_default_line_size
 
 from authentik.lib.config import CONFIG

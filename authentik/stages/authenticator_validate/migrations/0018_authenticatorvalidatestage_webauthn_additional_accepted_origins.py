@@ -18,7 +18,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="authenticatorvalidatestage",
             name="webauthn_additional_accepted_origins",
-            field=django.contrib.postgres.fields.ArrayField(  # ty: ignore[no-matching-overload]
+            field=django.contrib.postgres.fields.ArrayField(
                 base_field=models.TextField(
                     validators=[
                         authentik.stages.authenticator_webauthn.utils.validate_webauthn_origin

@@ -287,8 +287,8 @@ include = [
 all = "ignore"
 
 [[tool.ty.overrides]]
-# DRF serializers declare their own nested `class Meta`, which the stubs report as an
-# incompatible override of `ModelSerializer.Meta`
+# DRF serializers declare their own nested `class Meta` rather than subclassing the parent
+# serializer's (or the stubs' `ModelSerializer.Meta`), which ty reports as an incompatible override
 include = ["authentik/**/api/**", "authentik/**/api.py"]
 
 [tool.ty.overrides.rules]

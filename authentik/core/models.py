@@ -66,7 +66,10 @@ from authentik.rbac.models import Role
 from authentik.root.install_id import get_install_id
 
 if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import ReverseOneToOneDescriptor
+
     from authentik.flows.models import Flow
+    from authentik.stages.password.models import PasswordDevice
 
 LOGGER = get_logger()
 USERNAME_MAX_LENGTH = 150
@@ -398,6 +401,10 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
     # (This knowingly violates the Liskov substitution principle. It is better to fail loudly.)
     user_permissions = None
 
+    if TYPE_CHECKING:
+        # Reverse side of `PasswordDevice.user`, raises `RelatedObjectDoesNotExist` when unset
+        password_device: ReverseOneToOneDescriptor[PasswordDevice]
+
     uuid = models.UUIDField(default=uuid4, editable=False, unique=True)
     name = models.TextField(help_text=_("User's display name."))
     path = models.TextField(default="users")
@@ -705,8 +712,9 @@ class Provider(SerializerModel):
 
     objects = InheritanceManager()
 
-    # Reverse side of `Application.provider`; raises `Application.DoesNotExist` when unset
-    application: Application
+    if TYPE_CHECKING:
+        # Reverse side of `Application.provider`, raises `RelatedObjectDoesNotExist` when unset
+        application: ReverseOneToOneDescriptor[Application]
 
     @property
     def launch_url(self) -> str | None:

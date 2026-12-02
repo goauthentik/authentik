@@ -206,8 +206,7 @@ class OAuth2ProviderViewSet(UsedByMixin, ModelViewSet):
                     kwargs={"application_slug": provider.application.slug},
                 )
             )
-        # django-types does not know the descriptor's RelatedObjectDoesNotExist
-        except Provider.application.RelatedObjectDoesNotExist:  # ty: ignore[missing-attribute]
+        except Provider.application.RelatedObjectDoesNotExist:
             pass
         return Response(data)
 
