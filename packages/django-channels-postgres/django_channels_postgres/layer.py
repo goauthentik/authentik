@@ -156,8 +156,7 @@ class PostgresChannelLoopLayer(BaseChannelLayer):
         self.receiver = PostgresChannelLayerReceiver(self.using, self)
 
     def make_conninfo(self) -> str:
-        # django-types types `get_connection_params()` as returning None
-        db_params = cast(dict[str, Any], connections[self.using].get_connection_params())
+        db_params = connections[self.using].get_connection_params()
         # Prevent psycopg from using the custom synchronous cursor factory from django
         db_params.pop("cursor_factory")
         db_params.pop("context")
@@ -429,38 +428,41 @@ class PostgresChannelLoopLayer(BaseChannelLayer):
 
         serialized_message = self.channel_layer.serialize(message)
 
-        query = sql.SQL("""
-            SELECT DISTINCT {table}.{channel}
-            FROM {table}
-            WHERE {table}.{group_key} = %s
-              AND {table}.{expires} >= %s
-            """).format(
-            table=sql.Identifier(GROUP_CHANNEL_TABLE),
-            channel=sql.Identifier("channel"),
-            group_key=sql.Identifier("group_key"),
-            expires=sql.Identifier("expires"),
-        )
         with connections[self.using].cursor() as cursor:
-            # django-types: `CursorWrapper.execute` only accepts `str`, psycopg also takes Composed
-            cursor.execute(query, (group_key, now()))  # ty: ignore[invalid-argument-type]
+            cursor.execute(
+                sql.SQL("""
+                    SELECT DISTINCT {table}.{channel}
+                    FROM {table}
+                    WHERE {table}.{group_key} = %s
+                      AND {table}.{expires} >= %s
+                    """).format(
+                    table=sql.Identifier(GROUP_CHANNEL_TABLE),
+                    channel=sql.Identifier("channel"),
+                    group_key=sql.Identifier("group_key"),
+                    expires=sql.Identifier("expires"),
+                ),
+                (group_key, now()),
+            )
             channels = [row[0] for row in cursor.fetchall()]
         messages = [
             (uuid4(), channel, serialized_message, now() + timedelta(seconds=self.expiry))
             for channel in channels
         ]
-        query = sql.SQL("""
-            INSERT INTO {table}
-            ({id}, {channel}, {message}, {expires})
-            VALUES (%s, %s, %s, %s)
-            """).format(
-            table=sql.Identifier(MESSAGE_TABLE),
-            id=sql.Identifier("id"),
-            channel=sql.Identifier("channel"),
-            message=sql.Identifier("message"),
-            expires=sql.Identifier("expires"),
-        )
         with connections[self.using].cursor() as cursor:
-            cursor.executemany(query, messages)  # ty: ignore[invalid-argument-type]
+            cursor.executemany(
+                sql.SQL("""
+                    INSERT INTO {table}
+                    ({id}, {channel}, {message}, {expires})
+                    VALUES (%s, %s, %s, %s)
+                    """).format(
+                    table=sql.Identifier(MESSAGE_TABLE),
+                    id=sql.Identifier("id"),
+                    channel=sql.Identifier("channel"),
+                    message=sql.Identifier("message"),
+                    expires=sql.Identifier("expires"),
+                ),
+                messages,
+            )
 
     def _group_key(self, group: str) -> str:
         """
