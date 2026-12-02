@@ -2,7 +2,7 @@ import base64
 import pickle  # nosec
 from collections.abc import Iterable
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
 from django.core.cache.backends.base import DEFAULT_TIMEOUT, BaseCache, get_key_func
@@ -21,6 +21,10 @@ def default_reverse_key_func(key: str) -> str:
 
 class DatabaseCache(BaseCache):
     pickle_protocol = pickle.HIGHEST_PROTOCOL
+
+    if TYPE_CHECKING:
+        # django-types lacks `BaseCache.make_and_validate_key` (added in Django 4.1)
+        def make_and_validate_key(self, key: Any, version: int | None = None) -> str: ...
 
     def __init__(self, location: Any, params: dict[str, Any]) -> None:
         super().__init__(params)
@@ -48,7 +52,7 @@ class DatabaseCache(BaseCache):
 
     def _make_expiry(self, timeout: float | None) -> datetime:
         tz = UTC if settings.USE_TZ else None
-        timeout = self.get_backend_timeout(timeout)
+        timeout = self.get_backend_timeout(timeout)  # ty: ignore[invalid-argument-type]
         if timeout is None:
             exp = datetime.max.replace(tzinfo=tz)
         else:
@@ -126,7 +130,10 @@ class DatabaseCache(BaseCache):
             )
             return bool(cursor.rowcount)
 
-    def delete(self, key: Any, version: int | None = None) -> bool:
+    # django-types types `BaseCache.delete` as returning None; Django returns bool
+    def delete(  # ty: ignore[incompatible-method-override]
+        self, key: Any, version: int | None = None
+    ) -> bool:
         key = self.make_and_validate_key(key, version=version)
         with self._cursor(write=True) as cursor:
             cursor.execute(

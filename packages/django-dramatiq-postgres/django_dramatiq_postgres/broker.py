@@ -30,7 +30,7 @@ from dramatiq.errors import BrokerConnectionError, DecodeError, QueueJoinTimeout
 from dramatiq.message import Message
 from dramatiq.middleware import Middleware
 from pglock.core import _cast_lock_id
-from psycopg import sql
+from psycopg import Connection, sql
 from psycopg.errors import AdminShutdown
 from structlog.stdlib import get_logger
 
@@ -305,8 +305,10 @@ class _PostgresConsumer(Consumer):
 
     @property
     def locks_connection(self) -> DatabaseWrapper:
-        if self._locks_connection is not None and self._locks_connection.is_usable():
-            return self._locks_connection
+        conn = self._locks_connection
+        # django-types types `is_usable()` as returning None
+        if conn is not None and conn.is_usable():  # ty: ignore[redundant-condition]
+            return conn
 
         if self._locks_connection is not None:
             try:
@@ -323,8 +325,10 @@ class _PostgresConsumer(Consumer):
 
     @property
     def listen_connection(self) -> DatabaseWrapper:
-        if self._listen_connection is not None and self._listen_connection.is_usable():
-            return self._listen_connection
+        conn = self._listen_connection
+        # django-types types `is_usable()` as returning None
+        if conn is not None and conn.is_usable():  # ty: ignore[redundant-condition]
+            return conn
 
         if self._listen_connection is not None:
             try:
@@ -342,7 +346,9 @@ class _PostgresConsumer(Consumer):
         # Should be set to True by Django by default
         self._listen_connection.set_autocommit(True)
         with self._listen_connection.cursor() as cursor:
-            cursor.execute(sql.SQL("LISTEN {}").format(sql.Identifier(self.postgres_channel)))
+            query = sql.SQL("LISTEN {}").format(sql.Identifier(self.postgres_channel))
+            # django-types: `CursorWrapper.execute` only accepts `str`, psycopg also takes Composed
+            cursor.execute(query)  # ty: ignore[invalid-argument-type]
         return self._listen_connection
 
     def _get_message_lock_id(self, message_id: str) -> int:
@@ -411,7 +417,9 @@ class _PostgresConsumer(Consumer):
     def _poll_for_notify(self) -> set[str]:
         self.logger.debug("Polling for message notifications", queue=self.queue_name)
         with self.listen_connection.cursor() as cursor:
-            notifies = list(cursor.connection.notifies(timeout=self.timeout, stop_after=1))
+            # django-types types the raw connection as psycopg2's
+            conn = cast(Connection, cursor.connection)
+            notifies = list(conn.notifies(timeout=self.timeout, stop_after=1))
             self.logger.debug(
                 "Finished receiving postgres notifies on channel",
                 notifies=len(notifies),
@@ -450,7 +458,7 @@ class _PostgresConsumer(Consumer):
             # The lock is only attempted for a consumable message: no row means the message is
             # done, rejected or not due yet, and no lock was taken.
             cursor.execute(
-                sql.SQL(
+                sql.SQL(  # ty: ignore[invalid-argument-type]
                     "SELECT pg_try_advisory_lock(%(lock_id)s) FROM {table} WHERE {consumable}"
                 ).format(
                     table=table,
@@ -463,7 +471,7 @@ class _PostgresConsumer(Consumer):
                 return None
 
             cursor.execute(
-                sql.SQL(
+                sql.SQL(  # ty: ignore[invalid-argument-type]
                     "UPDATE {table} SET {state} = %(state)s, {mtime} = %(mtime)s WHERE {consumable}"
                 ).format(
                     table=table,
