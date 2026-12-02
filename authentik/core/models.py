@@ -7,7 +7,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta
 from enum import StrEnum
 from hashlib import sha256
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self  # noqa: TID251
 from uuid import uuid4
 
 import pgtrigger
@@ -39,6 +39,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.fields import BooleanField, CharField, IntegerField, ListField
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
+lazy from django.db.models.fields.related_descriptors import ReverseOneToOneDescriptor
 
 from authentik.admin.files.backends.static import static_url_name
 from authentik.admin.files.fields import FileField
@@ -423,6 +424,12 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
     # (This knowingly violates the Liskov substitution principle. It is better to fail loudly.)
     user_permissions = None
 
+    # `ReverseOneToOneDescriptor` is only generic in django-types, so this annotation can't be
+    # evaluated at runtime.
+    if TYPE_CHECKING:
+        # Reverse side of `PasswordDevice.user`, raises `RelatedObjectDoesNotExist` when unset
+        password_device: ReverseOneToOneDescriptor[PasswordDevice]
+
     uuid = models.UUIDField(default=uuid4, editable=False, unique=True)
     name = models.TextField(help_text=_("User's display name."))
     path = models.TextField(default="users")
@@ -726,8 +733,11 @@ class Provider(SerializerModel):
 
     objects = InheritanceManager()
 
-    # Reverse side of `Application.provider`; raises `Application.DoesNotExist` when unset
-    application: Application
+    # `ReverseOneToOneDescriptor` is only generic in django-types, so this annotation can't be
+    # evaluated at runtime.
+    if TYPE_CHECKING:
+        # Reverse side of `Application.provider`, raises `RelatedObjectDoesNotExist` when unset
+        application: ReverseOneToOneDescriptor[Application]
 
     @property
     def launch_url(self) -> str | None:

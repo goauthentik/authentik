@@ -52,12 +52,6 @@ from authentik.rbac.decorators import permission_required
 
 LOGGER = get_logger()
 
-# Raised by the reverse one-to-one `Provider.application` when no application is linked.
-# ty only sees the bare `application: Application` annotation, not Django's descriptor.
-ProviderApplicationDoesNotExist = (
-    Provider.application.RelatedObjectDoesNotExist  # ty: ignore[missing-attribute]
-)
-
 METADATA_CACHE_MAXSIZE = 256
 _METADATA_CACHE: OrderedDict[str, str] = OrderedDict()
 _METADATA_CACHE_LOCK = Lock()
@@ -168,7 +162,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except ProviderApplicationDoesNotExist:
+        except Provider.application.RelatedObjectDoesNotExist:
             return request.build_absolute_uri(
                 reverse(
                     "authentik_api:samlprovider-metadata",
@@ -193,7 +187,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except ProviderApplicationDoesNotExist:
+        except Provider.application.RelatedObjectDoesNotExist:
             return DEFAULT_ISSUER
 
     def get_url_unified(self, instance: SAMLProvider) -> str:
@@ -208,7 +202,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except ProviderApplicationDoesNotExist:
+        except Provider.application.RelatedObjectDoesNotExist:
             return "-"
 
     def get_url_unified_init(self, instance: SAMLProvider) -> str:
@@ -223,7 +217,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except ProviderApplicationDoesNotExist:
+        except Provider.application.RelatedObjectDoesNotExist:
             return "-"
 
     def get_url_sso_post(self, instance: SAMLProvider) -> str:
@@ -238,7 +232,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except ProviderApplicationDoesNotExist:
+        except Provider.application.RelatedObjectDoesNotExist:
             return "-"
 
     def get_url_sso_redirect(self, instance: SAMLProvider) -> str:
@@ -253,7 +247,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except ProviderApplicationDoesNotExist:
+        except Provider.application.RelatedObjectDoesNotExist:
             return "-"
 
     def get_url_sso_init(self, instance: SAMLProvider) -> str:
@@ -268,7 +262,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except ProviderApplicationDoesNotExist:
+        except Provider.application.RelatedObjectDoesNotExist:
             return "-"
 
     def get_url_slo_post(self, instance: SAMLProvider) -> str:
@@ -283,7 +277,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except ProviderApplicationDoesNotExist:
+        except Provider.application.RelatedObjectDoesNotExist:
             return "-"
 
     def get_url_slo_redirect(self, instance: SAMLProvider) -> str:
@@ -298,7 +292,7 @@ class SAMLProviderSerializer(ProviderSerializer):
                     kwargs={"application_slug": instance.application.slug},
                 )
             )
-        except ProviderApplicationDoesNotExist:
+        except Provider.application.RelatedObjectDoesNotExist:
             return "-"
 
     def validate(self, attrs: dict):
@@ -481,7 +475,7 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
             response["ETag"] = etag
             response["Cache-Control"] = "private, no-cache"
             return response
-        except ProviderApplicationDoesNotExist:
+        except Provider.application.RelatedObjectDoesNotExist:
             raise Http404 from None
 
     @permission_required(

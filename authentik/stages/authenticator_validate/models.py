@@ -1,7 +1,5 @@
 """Authenticator Validation Stage"""
 
-from typing import cast
-
 from django.contrib.postgres.fields.array import ArrayField
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -91,16 +89,12 @@ class AuthenticatorValidateStage(Stage):
         default=list,
         blank=True,
     )
-    # django-types' ArrayField overloads lack `db_default`
-    webauthn_additional_accepted_origins = cast(
-        "ArrayField[list[str]]",
-        ArrayField(  # ty: ignore[no-matching-overload]
-            models.TextField(validators=[validate_webauthn_origin]),
-            default=list,
-            db_default=[],
-            blank=True,
-            help_text=_("Additional trusted origins for WebAuthn authentication. Matched exactly."),
-        ),
+    webauthn_additional_accepted_origins = ArrayField(
+        models.TextField(validators=[validate_webauthn_origin]),
+        default=list,
+        db_default=[],
+        blank=True,
+        help_text=_("Additional trusted origins for WebAuthn authentication. Matched exactly."),
     )
     webauthn_allowed_device_types = models.ManyToManyField(
         "authentik_stages_authenticator_webauthn.WebAuthnDeviceType",
