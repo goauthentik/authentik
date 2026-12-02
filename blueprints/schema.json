@@ -5814,9 +5814,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Certificates used for client authentication."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Certificates used for client authentication."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Client certificates",
                             "description": "Certificates used for client authentication."
@@ -5927,8 +5934,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Groups"
                         },
@@ -5942,8 +5956,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Roles"
                         },
@@ -6041,8 +6062,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "minLength": 1
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Permissions"
                         },
@@ -6125,7 +6153,14 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer"
+                                "oneOf": [
+                                    {
+                                        "type": "integer"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Backchannel providers"
                         },
@@ -6369,8 +6404,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Parents"
                         },
@@ -6384,7 +6426,14 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer"
+                                "oneOf": [
+                                    {
+                                        "type": "integer"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Users"
                         },
@@ -6410,8 +6459,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Roles"
                         },
@@ -6809,8 +6865,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Groups"
                         },
@@ -6824,8 +6887,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Roles"
                         },
@@ -6923,8 +6993,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "minLength": 1
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Permissions"
                         },
@@ -7200,7 +7277,14 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer"
+                                "oneOf": [
+                                    {
+                                        "type": "integer"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Jwt federation providers"
                         },
@@ -8202,9 +8286,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Certificate authorities which issue device certificates via Intune (Cloud PKI, SCEP or PKCS profiles), used by the endpoint stage to validate certificates. This option has a higher priority than the `client_certificate` option on `Brand`."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Certificate authorities which issue device certificates via Intune (Cloud PKI, SCEP or PKCS profiles), used by the endpoint stage to validate certificates. This option has a higher priority than the `client_certificate` option on `Brand`."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Certificate authorities",
                             "description": "Certificate authorities which issue device certificates via Intune (Cloud PKI, SCEP or PKCS profiles), used by the endpoint stage to validate certificates. This option has a higher priority than the `client_certificate` option on `Brand`."
@@ -8315,14 +8406,21 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "internal",
-                                    "external",
-                                    "service_account",
-                                    "internal_service_account"
-                                ],
-                                "title": "User types"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "internal",
+                                            "external",
+                                            "service_account",
+                                            "internal_service_account"
+                                        ],
+                                        "title": "User types"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "User types",
                             "description": "Only expire users of these types. Service accounts are excluded by default."
@@ -8402,9 +8500,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Select which transports should be used to warn the user. If none are selected, the notification will only be shown in the authentik UI."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Select which transports should be used to warn the user. If none are selected, the notification will only be shown in the authentik UI."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Notification transports",
                             "description": "Select which transports should be used to warn the user. If none are selected, the notification will only be shown in the authentik UI."
@@ -8688,8 +8793,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Reviewer groups"
                         },
@@ -8727,8 +8839,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "pattern": "^[-a-zA-Z0-9_]+$"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "pattern": "^[-a-zA-Z0-9_]+$"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Reviewers"
                         },
@@ -8742,9 +8861,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Select which transports should be used to notify the reviewers. If none are selected, the notification will only be shown in the authentik UI."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Select which transports should be used to notify the reviewers. If none are selected, the notification will only be shown in the authentik UI."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Notification transports",
                             "description": "Select which transports should be used to notify the reviewers. If none are selected, the notification will only be shown in the authentik UI."
@@ -8989,8 +9115,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings"
                         },
@@ -9004,9 +9137,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Property mappings used for group creation/updating."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Property mappings used for group creation/updating."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings group",
                             "description": "Property mappings used for group creation/updating."
@@ -9070,9 +9210,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Group filters used to define sync-scope for groups."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Group filters used to define sync-scope for groups."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Group filters",
                             "description": "Group filters used to define sync-scope for groups."
@@ -9298,8 +9445,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings"
                         },
@@ -9313,9 +9467,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Property mappings used for group creation/updating."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Property mappings used for group creation/updating."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings group",
                             "description": "Property mappings used for group creation/updating."
@@ -9377,9 +9538,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Group filters used to define sync-scope for groups."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Group filters used to define sync-scope for groups."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Group filters",
                             "description": "Group filters used to define sync-scope for groups."
@@ -9606,7 +9774,14 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer"
+                                "oneOf": [
+                                    {
+                                        "type": "integer"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Oidc auth providers"
                         },
@@ -9727,8 +9902,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings"
                         },
@@ -10173,8 +10355,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Notification transports"
                         },
@@ -10661,9 +10850,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Configure certificate authorities to validate the certificate against. This option has a higher priority than the `client_certificate` option on `Brand`."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Configure certificate authorities to validate the certificate against. This option has a higher priority than the `client_certificate` option on `Brand`."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Certificate authorities",
                             "description": "Configure certificate authorities to validate the certificate against. This option has a higher priority than the `client_certificate` option on `Brand`."
@@ -10779,11 +10975,18 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "missing_property"
-                                ],
-                                "title": "Resume on match failures"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "missing_property"
+                                        ],
+                                        "title": "Resume on match failures"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Resume on match failures",
                             "description": "Source matching failure reasons for which the flow should resume."
@@ -11223,9 +11426,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Select which transports should be used to notify the user. If none are selected, the notification will only be shown in the authentik UI."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Select which transports should be used to notify the user. If none are selected, the notification will only be shown in the authentik UI."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Transports",
                             "description": "Select which transports should be used to notify the user. If none are selected, the notification will only be shown in the authentik UI."
@@ -12038,7 +12248,14 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer"
+                                "oneOf": [
+                                    {
+                                        "type": "integer"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Providers"
                         },
@@ -12789,10 +13006,17 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer",
-                                "minimum": -2147483648,
-                                "maximum": 2147483647,
-                                "title": "Asns"
+                                "oneOf": [
+                                    {
+                                        "type": "integer",
+                                        "minimum": -2147483648,
+                                        "maximum": 2147483647,
+                                        "title": "Asns"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Asns"
                         },
@@ -12806,258 +13030,265 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "",
-                                    "AF",
-                                    "AX",
-                                    "AL",
-                                    "DZ",
-                                    "AS",
-                                    "AD",
-                                    "AO",
-                                    "AI",
-                                    "AQ",
-                                    "AG",
-                                    "AR",
-                                    "AM",
-                                    "AW",
-                                    "AU",
-                                    "AT",
-                                    "AZ",
-                                    "BS",
-                                    "BH",
-                                    "BD",
-                                    "BB",
-                                    "BY",
-                                    "BE",
-                                    "BZ",
-                                    "BJ",
-                                    "BM",
-                                    "BT",
-                                    "BO",
-                                    "BQ",
-                                    "BA",
-                                    "BW",
-                                    "BV",
-                                    "BR",
-                                    "IO",
-                                    "BN",
-                                    "BG",
-                                    "BF",
-                                    "BI",
-                                    "CV",
-                                    "KH",
-                                    "CM",
-                                    "CA",
-                                    "KY",
-                                    "CF",
-                                    "TD",
-                                    "CL",
-                                    "CN",
-                                    "CX",
-                                    "CC",
-                                    "CO",
-                                    "KM",
-                                    "CG",
-                                    "CK",
-                                    "CR",
-                                    "CI",
-                                    "HR",
-                                    "CU",
-                                    "CW",
-                                    "CY",
-                                    "CZ",
-                                    "CD",
-                                    "DK",
-                                    "DJ",
-                                    "DM",
-                                    "DO",
-                                    "EC",
-                                    "EG",
-                                    "SV",
-                                    "GQ",
-                                    "ER",
-                                    "EE",
-                                    "SZ",
-                                    "ET",
-                                    "FK",
-                                    "FO",
-                                    "FJ",
-                                    "FI",
-                                    "FR",
-                                    "GF",
-                                    "PF",
-                                    "TF",
-                                    "GA",
-                                    "GM",
-                                    "GE",
-                                    "DE",
-                                    "GH",
-                                    "GI",
-                                    "GR",
-                                    "GL",
-                                    "GD",
-                                    "GP",
-                                    "GU",
-                                    "GT",
-                                    "GG",
-                                    "GN",
-                                    "GW",
-                                    "GY",
-                                    "HT",
-                                    "HM",
-                                    "HN",
-                                    "HK",
-                                    "HU",
-                                    "IS",
-                                    "IN",
-                                    "ID",
-                                    "IR",
-                                    "IQ",
-                                    "IE",
-                                    "IM",
-                                    "IL",
-                                    "IT",
-                                    "JM",
-                                    "JP",
-                                    "JE",
-                                    "JO",
-                                    "KZ",
-                                    "KE",
-                                    "KI",
-                                    "KW",
-                                    "KG",
-                                    "LA",
-                                    "LV",
-                                    "LB",
-                                    "LS",
-                                    "LR",
-                                    "LY",
-                                    "LI",
-                                    "LT",
-                                    "LU",
-                                    "MO",
-                                    "MG",
-                                    "MW",
-                                    "MY",
-                                    "MV",
-                                    "ML",
-                                    "MT",
-                                    "MH",
-                                    "MQ",
-                                    "MR",
-                                    "MU",
-                                    "YT",
-                                    "MX",
-                                    "FM",
-                                    "MD",
-                                    "MC",
-                                    "MN",
-                                    "ME",
-                                    "MS",
-                                    "MA",
-                                    "MZ",
-                                    "MM",
-                                    "NA",
-                                    "NR",
-                                    "NP",
-                                    "NL",
-                                    "NC",
-                                    "NZ",
-                                    "NI",
-                                    "NE",
-                                    "NG",
-                                    "NU",
-                                    "NF",
-                                    "KP",
-                                    "MK",
-                                    "MP",
-                                    "NO",
-                                    "OM",
-                                    "PK",
-                                    "PW",
-                                    "PS",
-                                    "PA",
-                                    "PG",
-                                    "PY",
-                                    "PE",
-                                    "PH",
-                                    "PN",
-                                    "PL",
-                                    "PT",
-                                    "PR",
-                                    "QA",
-                                    "RE",
-                                    "RO",
-                                    "RU",
-                                    "RW",
-                                    "BL",
-                                    "SH",
-                                    "KN",
-                                    "LC",
-                                    "MF",
-                                    "PM",
-                                    "VC",
-                                    "WS",
-                                    "SM",
-                                    "ST",
-                                    "SA",
-                                    "SN",
-                                    "RS",
-                                    "SC",
-                                    "SL",
-                                    "SG",
-                                    "SX",
-                                    "SK",
-                                    "SI",
-                                    "SB",
-                                    "SO",
-                                    "ZA",
-                                    "GS",
-                                    "KR",
-                                    "SS",
-                                    "ES",
-                                    "LK",
-                                    "SD",
-                                    "SR",
-                                    "SJ",
-                                    "SE",
-                                    "CH",
-                                    "SY",
-                                    "TW",
-                                    "TJ",
-                                    "TZ",
-                                    "TH",
-                                    "TL",
-                                    "TG",
-                                    "TK",
-                                    "TO",
-                                    "TT",
-                                    "TN",
-                                    "TR",
-                                    "TM",
-                                    "TC",
-                                    "TV",
-                                    "UG",
-                                    "UA",
-                                    "AE",
-                                    "GB",
-                                    "UM",
-                                    "US",
-                                    "UY",
-                                    "UZ",
-                                    "VU",
-                                    "VA",
-                                    "VE",
-                                    "VN",
-                                    "VG",
-                                    "VI",
-                                    "WF",
-                                    "EH",
-                                    "YE",
-                                    "ZM",
-                                    "ZW"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "",
+                                            "AF",
+                                            "AX",
+                                            "AL",
+                                            "DZ",
+                                            "AS",
+                                            "AD",
+                                            "AO",
+                                            "AI",
+                                            "AQ",
+                                            "AG",
+                                            "AR",
+                                            "AM",
+                                            "AW",
+                                            "AU",
+                                            "AT",
+                                            "AZ",
+                                            "BS",
+                                            "BH",
+                                            "BD",
+                                            "BB",
+                                            "BY",
+                                            "BE",
+                                            "BZ",
+                                            "BJ",
+                                            "BM",
+                                            "BT",
+                                            "BO",
+                                            "BQ",
+                                            "BA",
+                                            "BW",
+                                            "BV",
+                                            "BR",
+                                            "IO",
+                                            "BN",
+                                            "BG",
+                                            "BF",
+                                            "BI",
+                                            "CV",
+                                            "KH",
+                                            "CM",
+                                            "CA",
+                                            "KY",
+                                            "CF",
+                                            "TD",
+                                            "CL",
+                                            "CN",
+                                            "CX",
+                                            "CC",
+                                            "CO",
+                                            "KM",
+                                            "CG",
+                                            "CK",
+                                            "CR",
+                                            "CI",
+                                            "HR",
+                                            "CU",
+                                            "CW",
+                                            "CY",
+                                            "CZ",
+                                            "CD",
+                                            "DK",
+                                            "DJ",
+                                            "DM",
+                                            "DO",
+                                            "EC",
+                                            "EG",
+                                            "SV",
+                                            "GQ",
+                                            "ER",
+                                            "EE",
+                                            "SZ",
+                                            "ET",
+                                            "FK",
+                                            "FO",
+                                            "FJ",
+                                            "FI",
+                                            "FR",
+                                            "GF",
+                                            "PF",
+                                            "TF",
+                                            "GA",
+                                            "GM",
+                                            "GE",
+                                            "DE",
+                                            "GH",
+                                            "GI",
+                                            "GR",
+                                            "GL",
+                                            "GD",
+                                            "GP",
+                                            "GU",
+                                            "GT",
+                                            "GG",
+                                            "GN",
+                                            "GW",
+                                            "GY",
+                                            "HT",
+                                            "HM",
+                                            "HN",
+                                            "HK",
+                                            "HU",
+                                            "IS",
+                                            "IN",
+                                            "ID",
+                                            "IR",
+                                            "IQ",
+                                            "IE",
+                                            "IM",
+                                            "IL",
+                                            "IT",
+                                            "JM",
+                                            "JP",
+                                            "JE",
+                                            "JO",
+                                            "KZ",
+                                            "KE",
+                                            "KI",
+                                            "KW",
+                                            "KG",
+                                            "LA",
+                                            "LV",
+                                            "LB",
+                                            "LS",
+                                            "LR",
+                                            "LY",
+                                            "LI",
+                                            "LT",
+                                            "LU",
+                                            "MO",
+                                            "MG",
+                                            "MW",
+                                            "MY",
+                                            "MV",
+                                            "ML",
+                                            "MT",
+                                            "MH",
+                                            "MQ",
+                                            "MR",
+                                            "MU",
+                                            "YT",
+                                            "MX",
+                                            "FM",
+                                            "MD",
+                                            "MC",
+                                            "MN",
+                                            "ME",
+                                            "MS",
+                                            "MA",
+                                            "MZ",
+                                            "MM",
+                                            "NA",
+                                            "NR",
+                                            "NP",
+                                            "NL",
+                                            "NC",
+                                            "NZ",
+                                            "NI",
+                                            "NE",
+                                            "NG",
+                                            "NU",
+                                            "NF",
+                                            "KP",
+                                            "MK",
+                                            "MP",
+                                            "NO",
+                                            "OM",
+                                            "PK",
+                                            "PW",
+                                            "PS",
+                                            "PA",
+                                            "PG",
+                                            "PY",
+                                            "PE",
+                                            "PH",
+                                            "PN",
+                                            "PL",
+                                            "PT",
+                                            "PR",
+                                            "QA",
+                                            "RE",
+                                            "RO",
+                                            "RU",
+                                            "RW",
+                                            "BL",
+                                            "SH",
+                                            "KN",
+                                            "LC",
+                                            "MF",
+                                            "PM",
+                                            "VC",
+                                            "WS",
+                                            "SM",
+                                            "ST",
+                                            "SA",
+                                            "SN",
+                                            "RS",
+                                            "SC",
+                                            "SL",
+                                            "SG",
+                                            "SX",
+                                            "SK",
+                                            "SI",
+                                            "SB",
+                                            "SO",
+                                            "ZA",
+                                            "GS",
+                                            "KR",
+                                            "SS",
+                                            "ES",
+                                            "LK",
+                                            "SD",
+                                            "SR",
+                                            "SJ",
+                                            "SE",
+                                            "CH",
+                                            "SY",
+                                            "TW",
+                                            "TJ",
+                                            "TZ",
+                                            "TH",
+                                            "TL",
+                                            "TG",
+                                            "TK",
+                                            "TO",
+                                            "TT",
+                                            "TN",
+                                            "TR",
+                                            "TM",
+                                            "TC",
+                                            "TV",
+                                            "UG",
+                                            "UA",
+                                            "AE",
+                                            "GB",
+                                            "UM",
+                                            "US",
+                                            "UY",
+                                            "UZ",
+                                            "VU",
+                                            "VA",
+                                            "VE",
+                                            "VN",
+                                            "VG",
+                                            "VI",
+                                            "WF",
+                                            "EH",
+                                            "YE",
+                                            "ZM",
+                                            "ZW"
+                                        ]
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
                                 ]
                             },
                             "maxItems": 249,
@@ -13692,8 +13923,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings"
                         },
@@ -13894,9 +14132,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Scope mappings applied to dynamically registered clients."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Scope mappings applied to dynamically registered clients."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Override property mappings",
                             "description": "Scope mappings applied to dynamically registered clients."
@@ -13937,18 +14182,25 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "authorization_code",
-                                    "implicit",
-                                    "hybrid",
-                                    "refresh_token",
-                                    "client_credentials",
-                                    "password",
-                                    "urn:ietf:params:oauth:grant-type:device_code",
-                                    "urn:ietf:params:oauth:grant-type:token-exchange"
-                                ],
-                                "title": "Allowed grant types"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "authorization_code",
+                                            "implicit",
+                                            "hybrid",
+                                            "refresh_token",
+                                            "client_credentials",
+                                            "password",
+                                            "urn:ietf:params:oauth:grant-type:device_code",
+                                            "urn:ietf:params:oauth:grant-type:token-exchange"
+                                        ],
+                                        "title": "Allowed grant types"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Allowed grant types",
                             "description": "If empty, all grant types are allowed."
@@ -14061,8 +14313,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings"
                         },
@@ -14092,18 +14351,25 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "authorization_code",
-                                    "implicit",
-                                    "hybrid",
-                                    "refresh_token",
-                                    "client_credentials",
-                                    "password",
-                                    "urn:ietf:params:oauth:grant-type:device_code",
-                                    "urn:ietf:params:oauth:grant-type:token-exchange"
-                                ],
-                                "title": "Grant types"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "authorization_code",
+                                            "implicit",
+                                            "hybrid",
+                                            "refresh_token",
+                                            "client_credentials",
+                                            "password",
+                                            "urn:ietf:params:oauth:grant-type:device_code",
+                                            "urn:ietf:params:oauth:grant-type:token-exchange"
+                                        ],
+                                        "title": "Grant types"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Grant types"
                         },
@@ -14257,33 +14523,40 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "matching_mode": {
-                                        "type": "string",
-                                        "enum": [
-                                            "strict",
-                                            "regex"
-                                        ],
-                                        "title": "Matching mode"
+                                "oneOf": [
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "matching_mode": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "strict",
+                                                    "regex"
+                                                ],
+                                                "title": "Matching mode"
+                                            },
+                                            "url": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "title": "Url"
+                                            },
+                                            "redirect_uri_type": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "authorization",
+                                                    "logout"
+                                                ],
+                                                "title": "Redirect uri type"
+                                            }
+                                        },
+                                        "required": [
+                                            "matching_mode",
+                                            "url"
+                                        ]
                                     },
-                                    "url": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "title": "Url"
-                                    },
-                                    "redirect_uri_type": {
-                                        "type": "string",
-                                        "enum": [
-                                            "authorization",
-                                            "logout"
-                                        ],
-                                        "title": "Redirect uri type"
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
                                     }
-                                },
-                                "required": [
-                                    "matching_mode",
-                                    "url"
                                 ]
                             },
                             "title": "Redirect uris"
@@ -14361,8 +14634,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer",
-                                "title": "Any JWT signed by the JWK of the selected source can be used to authenticate."
+                                "oneOf": [
+                                    {
+                                        "type": "integer",
+                                        "title": "Any JWT signed by the JWK of the selected source can be used to authenticate."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Any JWT signed by the JWK of the selected source can be used to authenticate."
                         },
@@ -14376,7 +14656,14 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer"
+                                "oneOf": [
+                                    {
+                                        "type": "integer"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Jwt federation providers"
                         },
@@ -14570,8 +14857,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings"
                         },
@@ -14720,8 +15014,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer",
-                                "title": "Any JWT signed by the JWK of the selected source can be used to authenticate."
+                                "oneOf": [
+                                    {
+                                        "type": "integer",
+                                        "title": "Any JWT signed by the JWK of the selected source can be used to authenticate."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Any JWT signed by the JWK of the selected source can be used to authenticate."
                         },
@@ -14735,7 +15036,14 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer"
+                                "oneOf": [
+                                    {
+                                        "type": "integer"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Jwt federation providers"
                         },
@@ -14928,8 +15236,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings"
                         },
@@ -15105,8 +15420,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings"
                         },
@@ -15423,8 +15745,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings"
                         },
@@ -15783,8 +16112,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer",
-                                "description": "OAuth2 providers which can exchange their JWTs for a SAML Response of this provider via token exchange."
+                                "oneOf": [
+                                    {
+                                        "type": "integer",
+                                        "description": "OAuth2 providers which can exchange their JWTs for a SAML Response of this provider via token exchange."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Jwt federation providers",
                             "description": "OAuth2 providers which can exchange their JWTs for a SAML Response of this provider via token exchange."
@@ -15915,8 +16251,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings"
                         },
@@ -15930,9 +16273,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Property mappings used for group creation/updating."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Property mappings used for group creation/updating."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Property mappings group",
                             "description": "Property mappings used for group creation/updating."
@@ -16133,9 +16483,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Group filters used to define sync-scope for groups."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Group filters used to define sync-scope for groups."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Group filters",
                             "description": "Group filters used to define sync-scope for groups."
@@ -16289,7 +16646,14 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "integer"
+                                "oneOf": [
+                                    {
+                                        "type": "integer"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Permissions"
                         },
@@ -16359,9 +16723,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "minLength": 1,
-                                "title": "Endpoints"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "title": "Endpoints"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Endpoints"
                         },
@@ -16419,8 +16790,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "minLength": 1
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Permissions"
                         },
@@ -16599,8 +16977,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "User property mappings"
                         },
@@ -16614,8 +16999,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Group property mappings"
                         },
@@ -17172,8 +17564,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "User property mappings"
                         },
@@ -17187,8 +17586,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Group property mappings"
                         },
@@ -17860,8 +18266,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "User property mappings"
                         },
@@ -17875,8 +18288,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Group property mappings"
                         },
@@ -18470,8 +18890,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "User property mappings"
                         },
@@ -18485,8 +18912,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Group property mappings"
                         },
@@ -18587,9 +19021,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "minLength": 1,
-                                "title": "Allowed servers"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "title": "Allowed servers"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Allowed servers",
                             "description": "Which servers a user has to be a member of to be granted access. Empty list allows every server."
@@ -18932,8 +19373,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "User property mappings"
                         },
@@ -18947,8 +19395,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Group property mappings"
                         },
@@ -19459,8 +19914,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "User property mappings"
                         },
@@ -19474,8 +19936,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Group property mappings"
                         },
@@ -19736,8 +20205,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "User property mappings"
                         },
@@ -19751,8 +20227,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Group property mappings"
                         },
@@ -20978,16 +21461,23 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "static",
-                                    "totp",
-                                    "webauthn",
-                                    "duo",
-                                    "sms",
-                                    "email"
-                                ],
-                                "title": "Device classes"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "static",
+                                            "totp",
+                                            "webauthn",
+                                            "duo",
+                                            "sms",
+                                            "email"
+                                        ],
+                                        "title": "Device classes"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Device classes",
                             "description": "Device classes which can be used to authenticate"
@@ -21002,9 +21492,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Stages used to configure Authenticator when user doesn't have any compatible devices. After this configuration Stage passes, the user is not prompted again."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Stages used to configure Authenticator when user doesn't have any compatible devices. After this configuration Stage passes, the user is not prompted again."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Configuration stages",
                             "description": "Stages used to configure Authenticator when user doesn't have any compatible devices. After this configuration Stage passes, the user is not prompted again."
@@ -21049,13 +21546,20 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "security-key",
-                                    "client-device",
-                                    "hybrid"
-                                ],
-                                "title": "Webauthn hints"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "security-key",
+                                            "client-device",
+                                            "hybrid"
+                                        ],
+                                        "title": "Webauthn hints"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Webauthn hints"
                         },
@@ -21069,9 +21573,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "minLength": 1,
-                                "title": "Webauthn additional accepted origins"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "title": "Webauthn additional accepted origins"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Webauthn additional accepted origins",
                             "description": "Additional trusted origins for WebAuthn authentication. Matched exactly."
@@ -21086,8 +21597,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Webauthn allowed device types"
                         },
@@ -21264,13 +21782,20 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "security-key",
-                                    "client-device",
-                                    "hybrid"
-                                ],
-                                "title": "Hints"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "security-key",
+                                            "client-device",
+                                            "hybrid"
+                                        ],
+                                        "title": "Hints"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Hints"
                         },
@@ -21284,9 +21809,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "minLength": 1,
-                                "title": "Additional accepted origins"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "title": "Additional accepted origins"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Additional accepted origins",
                             "description": "Additional trusted origins for WebAuthn registration. Matched exactly."
@@ -21301,8 +21833,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Device type restrictions"
                         },
@@ -21982,13 +22521,20 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "email",
-                                    "username",
-                                    "upn"
-                                ],
-                                "title": "User fields"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "email",
+                                            "username",
+                                            "upn"
+                                        ],
+                                        "title": "User fields"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "User fields",
                             "description": "Fields of the user object to match against. (Hold shift to select multiple options)"
@@ -22092,9 +22638,16 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid",
-                                "description": "Specify which sources should be shown."
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "description": "Specify which sources should be shown."
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Sources",
                             "description": "Specify which sources should be shown."
@@ -22364,14 +22917,21 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "enum": [
-                                    "authentik.core.auth.InbuiltBackend",
-                                    "authentik.core.auth.TokenBackend",
-                                    "authentik.sources.ldap.auth.LDAPBackend",
-                                    "authentik.sources.kerberos.auth.KerberosBackend"
-                                ],
-                                "title": "Backends"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "authentik.core.auth.InbuiltBackend",
+                                            "authentik.core.auth.TokenBackend",
+                                            "authentik.sources.ldap.auth.LDAPBackend",
+                                            "authentik.sources.kerberos.auth.KerberosBackend"
+                                        ],
+                                        "title": "Backends"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Backends",
                             "description": "Selection of backends to test the password against."
@@ -22692,8 +23252,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Fields"
                         },
@@ -22707,8 +23274,15 @@
                         {
                             "type": "array",
                             "items": {
-                                "type": "string",
-                                "format": "uuid"
+                                "oneOf": [
+                                    {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    {
+                                        "$ref": "#/definitions/key_keyof"
+                                    }
+                                ]
                             },
                             "title": "Validation policies"
                         },

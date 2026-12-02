@@ -2691,7 +2691,7 @@ export interface ModelAuthentikBrandsBrand {
     flow_request?: string | KeyKeyof;
     default_application?: string | KeyKeyof;
     web_certificate?: string | KeyKeyof;
-    client_certificates?: string[] | KeyKeyof;
+    client_certificates?: (string | KeyKeyof)[] | KeyKeyof;
     attributes?:
         | {
               [k: string]: unknown;
@@ -2704,8 +2704,8 @@ export interface ModelAuthentikCoreActor {
     name?: string | KeyKeyof;
     is_active?: boolean | KeyKeyof;
     last_login?: (string | null) | KeyKeyof;
-    groups?: string[] | KeyKeyof;
-    roles?: string[] | KeyKeyof;
+    groups?: (string | KeyKeyof)[] | KeyKeyof;
+    roles?: (string | KeyKeyof)[] | KeyKeyof;
     email?: string | KeyKeyof;
     attributes?:
         | {
@@ -2716,14 +2716,14 @@ export interface ModelAuthentikCoreActor {
     type?: ("internal" | "external" | "service_account" | "internal_service_account") | KeyKeyof;
     password?: (string | null) | KeyKeyof;
     password_hash?: (string | null) | KeyKeyof;
-    permissions?: string[] | KeyKeyof;
+    permissions?: (string | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikCoreApplication {
     name?: string | KeyKeyof;
     slug?: string | KeyKeyof;
     provider?: number | KeyKeyof;
-    backchannel_providers?: number[] | KeyKeyof;
+    backchannel_providers?: (number | KeyKeyof)[] | KeyKeyof;
     open_in_new_tab?: boolean | KeyKeyof;
     meta_launch_url?: string | KeyKeyof;
     meta_icon?: string | KeyKeyof;
@@ -2748,14 +2748,14 @@ export interface ModelAuthentikCoreApplicationentitlement {
 export interface ModelAuthentikCoreGroup {
     name?: string | KeyKeyof;
     is_superuser?: boolean | KeyKeyof;
-    parents?: string[] | KeyKeyof;
-    users?: number[] | KeyKeyof;
+    parents?: (string | KeyKeyof)[] | KeyKeyof;
+    users?: (number | KeyKeyof)[] | KeyKeyof;
     attributes?:
         | {
               [k: string]: unknown;
           }
         | KeyKeyof;
-    roles?: string[] | KeyKeyof;
+    roles?: (string | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikCoreObjectattribute {
@@ -2787,8 +2787,8 @@ export interface ModelAuthentikCoreUser {
     name?: string | KeyKeyof;
     is_active?: boolean | KeyKeyof;
     last_login?: (string | null) | KeyKeyof;
-    groups?: string[] | KeyKeyof;
-    roles?: string[] | KeyKeyof;
+    groups?: (string | KeyKeyof)[] | KeyKeyof;
+    roles?: (string | KeyKeyof)[] | KeyKeyof;
     email?: string | KeyKeyof;
     attributes?:
         | {
@@ -2799,7 +2799,7 @@ export interface ModelAuthentikCoreUser {
     type?: ("internal" | "external" | "service_account" | "internal_service_account") | KeyKeyof;
     password?: (string | null) | KeyKeyof;
     password_hash?: (string | null) | KeyKeyof;
-    permissions?: string[] | KeyKeyof;
+    permissions?: (string | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikCryptoCertificatekeypair {
@@ -2822,7 +2822,7 @@ export interface ModelAuthentikEndpointsConnectorsAgentAgentconnector {
     challenge_key?: string | KeyKeyof;
     challenge_idle_timeout?: string | KeyKeyof;
     challenge_trigger_check_in?: boolean | KeyKeyof;
-    jwt_federation_providers?: number[] | KeyKeyof;
+    jwt_federation_providers?: (number | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikEndpointsConnectorsAgentAgentdeviceuserbinding {
@@ -2919,7 +2919,7 @@ export interface ModelAuthentikEndpointsConnectorsMicrosoftIntuneMicrosoftintune
     client_id?: string | KeyKeyof;
     client_secret?: string | KeyKeyof;
     tenant_id?: string | KeyKeyof;
-    certificate_authorities?: string[] | KeyKeyof;
+    certificate_authorities?: (string | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikLifecycleUserexpirationrule {
@@ -2929,14 +2929,14 @@ export interface ModelAuthentikLifecycleUserexpirationrule {
     activity_basis?: ("last_login" | "successful_events") | KeyKeyof;
     group?: string | KeyKeyof;
     user_types?:
-        | ("internal" | "external" | "service_account" | "internal_service_account")[]
+        | (("internal" | "external" | "service_account" | "internal_service_account") | KeyKeyof)[]
         | KeyKeyof;
     inactivity_duration?: string | KeyKeyof;
     action?: ("deactivate" | "delete") | KeyKeyof;
     revoke_sessions?: boolean | KeyKeyof;
     revoke_tokens?: boolean | KeyKeyof;
     warn_before?: (string | null) | KeyKeyof;
-    notification_transports?: string[] | KeyKeyof;
+    notification_transports?: (string | KeyKeyof)[] | KeyKeyof;
     exclude_superusers?: boolean | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
     [k: string]: unknown;
@@ -2963,11 +2963,11 @@ export interface ModelAuthentikLifecycleLifecyclerule {
     object_id?: (string | null) | KeyKeyof;
     interval?: string | KeyKeyof;
     grace_period?: string | KeyKeyof;
-    reviewer_groups?: string[] | KeyKeyof;
+    reviewer_groups?: (string | KeyKeyof)[] | KeyKeyof;
     min_reviewers?: number | KeyKeyof;
     min_reviewers_is_per_group?: boolean | KeyKeyof;
-    reviewers?: string[] | KeyKeyof;
-    notification_transports?: string[] | KeyKeyof;
+    reviewers?: (string | KeyKeyof)[] | KeyKeyof;
+    notification_transports?: (string | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikLifecycleReview {
@@ -2988,8 +2988,8 @@ export interface ModelAuthentikPoliciesUniquePasswordUniquepasswordpolicy {
 }
 export interface ModelAuthentikProvidersGoogleWorkspaceGoogleworkspaceprovider {
     name?: string | KeyKeyof;
-    property_mappings?: string[] | KeyKeyof;
-    property_mappings_group?: string[] | KeyKeyof;
+    property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
+    property_mappings_group?: (string | KeyKeyof)[] | KeyKeyof;
     delegated_subject?: string | KeyKeyof;
     credentials?:
         | {
@@ -2998,7 +2998,7 @@ export interface ModelAuthentikProvidersGoogleWorkspaceGoogleworkspaceprovider {
         | KeyKeyof;
     scopes?: string | KeyKeyof;
     exclude_users_service_account?: boolean | KeyKeyof;
-    group_filters?: string[] | KeyKeyof;
+    group_filters?: (string | KeyKeyof)[] | KeyKeyof;
     user_delete_action?: ("do_nothing" | "delete" | "suspend") | KeyKeyof;
     group_delete_action?: ("do_nothing" | "delete" | "suspend") | KeyKeyof;
     default_group_email_domain?: string | KeyKeyof;
@@ -3016,13 +3016,13 @@ export interface ModelAuthentikProvidersGoogleWorkspaceGoogleworkspaceproviderma
 }
 export interface ModelAuthentikProvidersMicrosoftEntraMicrosoftentraprovider {
     name?: string | KeyKeyof;
-    property_mappings?: string[] | KeyKeyof;
-    property_mappings_group?: string[] | KeyKeyof;
+    property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
+    property_mappings_group?: (string | KeyKeyof)[] | KeyKeyof;
     client_id?: string | KeyKeyof;
     client_secret?: string | KeyKeyof;
     tenant_id?: string | KeyKeyof;
     exclude_users_service_account?: boolean | KeyKeyof;
-    group_filters?: string[] | KeyKeyof;
+    group_filters?: (string | KeyKeyof)[] | KeyKeyof;
     user_delete_action?: ("do_nothing" | "delete" | "suspend") | KeyKeyof;
     group_delete_action?: ("do_nothing" | "delete" | "suspend") | KeyKeyof;
     sync_page_size?: number | KeyKeyof;
@@ -3040,7 +3040,7 @@ export interface ModelAuthentikProvidersMicrosoftEntraMicrosoftentraprovidermapp
 export interface ModelAuthentikProvidersSsfSsfprovider {
     name?: string | KeyKeyof;
     signing_key?: string | KeyKeyof;
-    oidc_auth_providers?: number[] | KeyKeyof;
+    oidc_auth_providers?: (number | KeyKeyof)[] | KeyKeyof;
     event_retention?: string | KeyKeyof;
     push_verify_certificates?: boolean | KeyKeyof;
     [k: string]: unknown;
@@ -3050,7 +3050,7 @@ export interface ModelAuthentikProvidersWsFederationWsfederationprovider {
     authentication_flow?: string | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
-    property_mappings?: string[] | KeyKeyof;
+    property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     reply_url?: string | KeyKeyof;
     wtrealm?: string | KeyKeyof;
     assertion_valid_not_before?: string | KeyKeyof;
@@ -3131,7 +3131,7 @@ export interface ModelAuthentikRequestsRequestrule {
     uuid?: string | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
     name?: string | KeyKeyof;
-    notification_transports?: string[] | KeyKeyof;
+    notification_transports?: (string | KeyKeyof)[] | KeyKeyof;
     notification_mode?: ("all" | "direct" | "random_min_reviewers") | KeyKeyof;
     min_reviewers?: number | KeyKeyof;
     min_reviewers_is_per_group?: boolean | KeyKeyof;
@@ -3176,7 +3176,7 @@ export interface ModelAuthentikStagesAuthenticatorEndpointGdtcAuthenticatorendpo
 export interface ModelAuthentikStagesMtlsMutualtlsstage {
     name?: string | KeyKeyof;
     mode?: ("optional" | "required") | KeyKeyof;
-    certificate_authorities?: string[] | KeyKeyof;
+    certificate_authorities?: (string | KeyKeyof)[] | KeyKeyof;
     cert_attribute?: ("subject" | "common_name" | "email") | KeyKeyof;
     user_attribute?: ("username" | "email") | KeyKeyof;
     [k: string]: unknown;
@@ -3185,7 +3185,7 @@ export interface ModelAuthentikStagesSourceSourcestage {
     name?: string | KeyKeyof;
     source?: string | KeyKeyof;
     resume_timeout?: string | KeyKeyof;
-    resume_on_match_failures?: "missing_property"[] | KeyKeyof;
+    resume_on_match_failures?: ("missing_property" | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikEventsEvent {
@@ -3332,7 +3332,7 @@ export interface ModelAuthentikEventsNotification {
 }
 export interface ModelAuthentikEventsNotificationrule {
     name?: string | KeyKeyof;
-    transports?: string[] | KeyKeyof;
+    transports?: (string | KeyKeyof)[] | KeyKeyof;
     severity?: ("notice" | "warning" | "alert") | KeyKeyof;
     destination_group?: string | KeyKeyof;
     destination_event_user?: boolean | KeyKeyof;
@@ -3430,7 +3430,7 @@ export interface ModelAuthentikOutpostsKubernetesserviceconnection {
 export interface ModelAuthentikOutpostsOutpost {
     name?: string | KeyKeyof;
     type?: ("proxy" | "ldap" | "radius" | "rac") | KeyKeyof;
-    providers?: number[] | KeyKeyof;
+    providers?: (number | KeyKeyof)[] | KeyKeyof;
     service_connection?: string | KeyKeyof;
     config?:
         | {
@@ -3744,259 +3744,262 @@ export interface ModelAuthentikPoliciesExpressionExpressionpolicy {
 export interface ModelAuthentikPoliciesGeoipGeoippolicy {
     name?: string | KeyKeyof;
     execution_logging?: boolean | KeyKeyof;
-    asns?: number[] | KeyKeyof;
+    asns?: (number | KeyKeyof)[] | KeyKeyof;
     countries?:
         | (
-              | ""
-              | "AF"
-              | "AX"
-              | "AL"
-              | "DZ"
-              | "AS"
-              | "AD"
-              | "AO"
-              | "AI"
-              | "AQ"
-              | "AG"
-              | "AR"
-              | "AM"
-              | "AW"
-              | "AU"
-              | "AT"
-              | "AZ"
-              | "BS"
-              | "BH"
-              | "BD"
-              | "BB"
-              | "BY"
-              | "BE"
-              | "BZ"
-              | "BJ"
-              | "BM"
-              | "BT"
-              | "BO"
-              | "BQ"
-              | "BA"
-              | "BW"
-              | "BV"
-              | "BR"
-              | "IO"
-              | "BN"
-              | "BG"
-              | "BF"
-              | "BI"
-              | "CV"
-              | "KH"
-              | "CM"
-              | "CA"
-              | "KY"
-              | "CF"
-              | "TD"
-              | "CL"
-              | "CN"
-              | "CX"
-              | "CC"
-              | "CO"
-              | "KM"
-              | "CG"
-              | "CK"
-              | "CR"
-              | "CI"
-              | "HR"
-              | "CU"
-              | "CW"
-              | "CY"
-              | "CZ"
-              | "CD"
-              | "DK"
-              | "DJ"
-              | "DM"
-              | "DO"
-              | "EC"
-              | "EG"
-              | "SV"
-              | "GQ"
-              | "ER"
-              | "EE"
-              | "SZ"
-              | "ET"
-              | "FK"
-              | "FO"
-              | "FJ"
-              | "FI"
-              | "FR"
-              | "GF"
-              | "PF"
-              | "TF"
-              | "GA"
-              | "GM"
-              | "GE"
-              | "DE"
-              | "GH"
-              | "GI"
-              | "GR"
-              | "GL"
-              | "GD"
-              | "GP"
-              | "GU"
-              | "GT"
-              | "GG"
-              | "GN"
-              | "GW"
-              | "GY"
-              | "HT"
-              | "HM"
-              | "HN"
-              | "HK"
-              | "HU"
-              | "IS"
-              | "IN"
-              | "ID"
-              | "IR"
-              | "IQ"
-              | "IE"
-              | "IM"
-              | "IL"
-              | "IT"
-              | "JM"
-              | "JP"
-              | "JE"
-              | "JO"
-              | "KZ"
-              | "KE"
-              | "KI"
-              | "KW"
-              | "KG"
-              | "LA"
-              | "LV"
-              | "LB"
-              | "LS"
-              | "LR"
-              | "LY"
-              | "LI"
-              | "LT"
-              | "LU"
-              | "MO"
-              | "MG"
-              | "MW"
-              | "MY"
-              | "MV"
-              | "ML"
-              | "MT"
-              | "MH"
-              | "MQ"
-              | "MR"
-              | "MU"
-              | "YT"
-              | "MX"
-              | "FM"
-              | "MD"
-              | "MC"
-              | "MN"
-              | "ME"
-              | "MS"
-              | "MA"
-              | "MZ"
-              | "MM"
-              | "NA"
-              | "NR"
-              | "NP"
-              | "NL"
-              | "NC"
-              | "NZ"
-              | "NI"
-              | "NE"
-              | "NG"
-              | "NU"
-              | "NF"
-              | "KP"
-              | "MK"
-              | "MP"
-              | "NO"
-              | "OM"
-              | "PK"
-              | "PW"
-              | "PS"
-              | "PA"
-              | "PG"
-              | "PY"
-              | "PE"
-              | "PH"
-              | "PN"
-              | "PL"
-              | "PT"
-              | "PR"
-              | "QA"
-              | "RE"
-              | "RO"
-              | "RU"
-              | "RW"
-              | "BL"
-              | "SH"
-              | "KN"
-              | "LC"
-              | "MF"
-              | "PM"
-              | "VC"
-              | "WS"
-              | "SM"
-              | "ST"
-              | "SA"
-              | "SN"
-              | "RS"
-              | "SC"
-              | "SL"
-              | "SG"
-              | "SX"
-              | "SK"
-              | "SI"
-              | "SB"
-              | "SO"
-              | "ZA"
-              | "GS"
-              | "KR"
-              | "SS"
-              | "ES"
-              | "LK"
-              | "SD"
-              | "SR"
-              | "SJ"
-              | "SE"
-              | "CH"
-              | "SY"
-              | "TW"
-              | "TJ"
-              | "TZ"
-              | "TH"
-              | "TL"
-              | "TG"
-              | "TK"
-              | "TO"
-              | "TT"
-              | "TN"
-              | "TR"
-              | "TM"
-              | "TC"
-              | "TV"
-              | "UG"
-              | "UA"
-              | "AE"
-              | "GB"
-              | "UM"
-              | "US"
-              | "UY"
-              | "UZ"
-              | "VU"
-              | "VA"
-              | "VE"
-              | "VN"
-              | "VG"
-              | "VI"
-              | "WF"
-              | "EH"
-              | "YE"
-              | "ZM"
-              | "ZW"
+              | (
+                    | ""
+                    | "AF"
+                    | "AX"
+                    | "AL"
+                    | "DZ"
+                    | "AS"
+                    | "AD"
+                    | "AO"
+                    | "AI"
+                    | "AQ"
+                    | "AG"
+                    | "AR"
+                    | "AM"
+                    | "AW"
+                    | "AU"
+                    | "AT"
+                    | "AZ"
+                    | "BS"
+                    | "BH"
+                    | "BD"
+                    | "BB"
+                    | "BY"
+                    | "BE"
+                    | "BZ"
+                    | "BJ"
+                    | "BM"
+                    | "BT"
+                    | "BO"
+                    | "BQ"
+                    | "BA"
+                    | "BW"
+                    | "BV"
+                    | "BR"
+                    | "IO"
+                    | "BN"
+                    | "BG"
+                    | "BF"
+                    | "BI"
+                    | "CV"
+                    | "KH"
+                    | "CM"
+                    | "CA"
+                    | "KY"
+                    | "CF"
+                    | "TD"
+                    | "CL"
+                    | "CN"
+                    | "CX"
+                    | "CC"
+                    | "CO"
+                    | "KM"
+                    | "CG"
+                    | "CK"
+                    | "CR"
+                    | "CI"
+                    | "HR"
+                    | "CU"
+                    | "CW"
+                    | "CY"
+                    | "CZ"
+                    | "CD"
+                    | "DK"
+                    | "DJ"
+                    | "DM"
+                    | "DO"
+                    | "EC"
+                    | "EG"
+                    | "SV"
+                    | "GQ"
+                    | "ER"
+                    | "EE"
+                    | "SZ"
+                    | "ET"
+                    | "FK"
+                    | "FO"
+                    | "FJ"
+                    | "FI"
+                    | "FR"
+                    | "GF"
+                    | "PF"
+                    | "TF"
+                    | "GA"
+                    | "GM"
+                    | "GE"
+                    | "DE"
+                    | "GH"
+                    | "GI"
+                    | "GR"
+                    | "GL"
+                    | "GD"
+                    | "GP"
+                    | "GU"
+                    | "GT"
+                    | "GG"
+                    | "GN"
+                    | "GW"
+                    | "GY"
+                    | "HT"
+                    | "HM"
+                    | "HN"
+                    | "HK"
+                    | "HU"
+                    | "IS"
+                    | "IN"
+                    | "ID"
+                    | "IR"
+                    | "IQ"
+                    | "IE"
+                    | "IM"
+                    | "IL"
+                    | "IT"
+                    | "JM"
+                    | "JP"
+                    | "JE"
+                    | "JO"
+                    | "KZ"
+                    | "KE"
+                    | "KI"
+                    | "KW"
+                    | "KG"
+                    | "LA"
+                    | "LV"
+                    | "LB"
+                    | "LS"
+                    | "LR"
+                    | "LY"
+                    | "LI"
+                    | "LT"
+                    | "LU"
+                    | "MO"
+                    | "MG"
+                    | "MW"
+                    | "MY"
+                    | "MV"
+                    | "ML"
+                    | "MT"
+                    | "MH"
+                    | "MQ"
+                    | "MR"
+                    | "MU"
+                    | "YT"
+                    | "MX"
+                    | "FM"
+                    | "MD"
+                    | "MC"
+                    | "MN"
+                    | "ME"
+                    | "MS"
+                    | "MA"
+                    | "MZ"
+                    | "MM"
+                    | "NA"
+                    | "NR"
+                    | "NP"
+                    | "NL"
+                    | "NC"
+                    | "NZ"
+                    | "NI"
+                    | "NE"
+                    | "NG"
+                    | "NU"
+                    | "NF"
+                    | "KP"
+                    | "MK"
+                    | "MP"
+                    | "NO"
+                    | "OM"
+                    | "PK"
+                    | "PW"
+                    | "PS"
+                    | "PA"
+                    | "PG"
+                    | "PY"
+                    | "PE"
+                    | "PH"
+                    | "PN"
+                    | "PL"
+                    | "PT"
+                    | "PR"
+                    | "QA"
+                    | "RE"
+                    | "RO"
+                    | "RU"
+                    | "RW"
+                    | "BL"
+                    | "SH"
+                    | "KN"
+                    | "LC"
+                    | "MF"
+                    | "PM"
+                    | "VC"
+                    | "WS"
+                    | "SM"
+                    | "ST"
+                    | "SA"
+                    | "SN"
+                    | "RS"
+                    | "SC"
+                    | "SL"
+                    | "SG"
+                    | "SX"
+                    | "SK"
+                    | "SI"
+                    | "SB"
+                    | "SO"
+                    | "ZA"
+                    | "GS"
+                    | "KR"
+                    | "SS"
+                    | "ES"
+                    | "LK"
+                    | "SD"
+                    | "SR"
+                    | "SJ"
+                    | "SE"
+                    | "CH"
+                    | "SY"
+                    | "TW"
+                    | "TJ"
+                    | "TZ"
+                    | "TH"
+                    | "TL"
+                    | "TG"
+                    | "TK"
+                    | "TO"
+                    | "TT"
+                    | "TN"
+                    | "TR"
+                    | "TM"
+                    | "TC"
+                    | "TV"
+                    | "UG"
+                    | "UA"
+                    | "AE"
+                    | "GB"
+                    | "UM"
+                    | "US"
+                    | "UY"
+                    | "UZ"
+                    | "VU"
+                    | "VA"
+                    | "VE"
+                    | "VN"
+                    | "VG"
+                    | "VI"
+                    | "WF"
+                    | "EH"
+                    | "YE"
+                    | "ZM"
+                    | "ZW"
+                )
+              | KeyKeyof
           )[]
         | KeyKeyof;
     check_history_distance?: boolean | KeyKeyof;
@@ -4051,7 +4054,7 @@ export interface ModelAuthentikProvidersLdapLdapprovider {
     authentication_flow?: string | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
-    property_mappings?: string[] | KeyKeyof;
+    property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     base_dn?: string | KeyKeyof;
     certificate?: string | KeyKeyof;
     tls_server_name?: string | KeyKeyof;
@@ -4067,19 +4070,22 @@ export interface ModelAuthentikProvidersOauth2Oauth2Dynamicclientregistration {
     default_application_group?: string | KeyKeyof;
     override_authorization_flow?: string | KeyKeyof;
     override_invalidation_flow?: string | KeyKeyof;
-    override_property_mappings?: string[] | KeyKeyof;
+    override_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     access_token_validity?: string | KeyKeyof;
     refresh_token_validity?: string | KeyKeyof;
     allowed_grant_types?:
         | (
-              | "authorization_code"
-              | "implicit"
-              | "hybrid"
-              | "refresh_token"
-              | "client_credentials"
-              | "password"
-              | "urn:ietf:params:oauth:grant-type:device_code"
-              | "urn:ietf:params:oauth:grant-type:token-exchange"
+              | (
+                    | "authorization_code"
+                    | "implicit"
+                    | "hybrid"
+                    | "refresh_token"
+                    | "client_credentials"
+                    | "password"
+                    | "urn:ietf:params:oauth:grant-type:device_code"
+                    | "urn:ietf:params:oauth:grant-type:token-exchange"
+                )
+              | KeyKeyof
           )[]
         | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
@@ -4090,18 +4096,21 @@ export interface ModelAuthentikProvidersOauth2Oauth2Provider {
     authentication_flow?: string | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
-    property_mappings?: string[] | KeyKeyof;
+    property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     client_type?: ("confidential" | "public") | KeyKeyof;
     grant_types?:
         | (
-              | "authorization_code"
-              | "implicit"
-              | "hybrid"
-              | "refresh_token"
-              | "client_credentials"
-              | "password"
-              | "urn:ietf:params:oauth:grant-type:device_code"
-              | "urn:ietf:params:oauth:grant-type:token-exchange"
+              | (
+                    | "authorization_code"
+                    | "implicit"
+                    | "hybrid"
+                    | "refresh_token"
+                    | "client_credentials"
+                    | "password"
+                    | "urn:ietf:params:oauth:grant-type:device_code"
+                    | "urn:ietf:params:oauth:grant-type:token-exchange"
+                )
+              | KeyKeyof
           )[]
         | KeyKeyof;
     client_id?: string | KeyKeyof;
@@ -4116,12 +4125,15 @@ export interface ModelAuthentikProvidersOauth2Oauth2Provider {
     signing_key?: string | KeyKeyof;
     encryption_key?: string | KeyKeyof;
     redirect_uris?:
-        | {
-              matching_mode: "strict" | "regex";
-              url: string;
-              redirect_uri_type?: "authorization" | "logout";
-              [k: string]: unknown;
-          }[]
+        | (
+              | {
+                    matching_mode: "strict" | "regex";
+                    url: string;
+                    redirect_uri_type?: "authorization" | "logout";
+                    [k: string]: unknown;
+                }
+              | KeyKeyof
+          )[]
         | KeyKeyof;
     logout_uri?: string | KeyKeyof;
     logout_method?: ("backchannel" | "frontchannel") | KeyKeyof;
@@ -4129,8 +4141,8 @@ export interface ModelAuthentikProvidersOauth2Oauth2Provider {
         | ("hashed_user_id" | "user_id" | "user_uuid" | "user_username" | "user_email" | "user_upn")
         | KeyKeyof;
     issuer_mode?: ("global" | "per_provider") | KeyKeyof;
-    jwt_federation_sources?: number[] | KeyKeyof;
-    jwt_federation_providers?: number[] | KeyKeyof;
+    jwt_federation_sources?: (number | KeyKeyof)[] | KeyKeyof;
+    jwt_federation_providers?: (number | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikProvidersOauth2Scopemapping {
@@ -4146,7 +4158,7 @@ export interface ModelAuthentikProvidersProxyProxyprovider {
     authentication_flow?: string | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
-    property_mappings?: string[] | KeyKeyof;
+    property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     internal_host?: string | KeyKeyof;
     external_host?: string | KeyKeyof;
     internal_host_ssl_validation?: boolean | KeyKeyof;
@@ -4158,8 +4170,8 @@ export interface ModelAuthentikProvidersProxyProxyprovider {
     mode?: ("proxy" | "forward_single" | "forward_domain") | KeyKeyof;
     intercept_header_auth?: boolean | KeyKeyof;
     cookie_domain?: string | KeyKeyof;
-    jwt_federation_sources?: number[] | KeyKeyof;
-    jwt_federation_providers?: number[] | KeyKeyof;
+    jwt_federation_sources?: (number | KeyKeyof)[] | KeyKeyof;
+    jwt_federation_providers?: (number | KeyKeyof)[] | KeyKeyof;
     access_token_validity?: string | KeyKeyof;
     refresh_token_validity?: string | KeyKeyof;
     [k: string]: unknown;
@@ -4179,7 +4191,7 @@ export interface ModelAuthentikProvidersRacRacprovider {
     name?: string | KeyKeyof;
     authentication_flow?: string | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
-    property_mappings?: string[] | KeyKeyof;
+    property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     settings?:
         | {
               [k: string]: unknown;
@@ -4197,7 +4209,7 @@ export interface ModelAuthentikProvidersRadiusRadiusprovider {
     authentication_flow?: string | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
-    property_mappings?: string[] | KeyKeyof;
+    property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     client_networks?: string | KeyKeyof;
     shared_secret?: string | KeyKeyof;
     mfa_support?: boolean | KeyKeyof;
@@ -4223,7 +4235,7 @@ export interface ModelAuthentikProvidersSamlSamlprovider {
     authentication_flow?: string | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
-    property_mappings?: string[] | KeyKeyof;
+    property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     acs_url?: string | KeyKeyof;
     sls_url?: string | KeyKeyof;
     audience?: string | KeyKeyof;
@@ -4284,7 +4296,7 @@ export interface ModelAuthentikProvidersSamlSamlprovider {
               | "urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified"
           )
         | KeyKeyof;
-    jwt_federation_providers?: number[] | KeyKeyof;
+    jwt_federation_providers?: (number | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikProvidersScimScimmapping {
@@ -4295,8 +4307,8 @@ export interface ModelAuthentikProvidersScimScimmapping {
 }
 export interface ModelAuthentikProvidersScimScimprovider {
     name?: string | KeyKeyof;
-    property_mappings?: string[] | KeyKeyof;
-    property_mappings_group?: string[] | KeyKeyof;
+    property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
+    property_mappings_group?: (string | KeyKeyof)[] | KeyKeyof;
     url?: string | KeyKeyof;
     verify_certificates?: boolean | KeyKeyof;
     token?: string | KeyKeyof;
@@ -4317,7 +4329,7 @@ export interface ModelAuthentikProvidersScimScimprovider {
     sync_page_size?: number | KeyKeyof;
     sync_page_timeout?: string | KeyKeyof;
     discovery_enabled?: boolean | KeyKeyof;
-    group_filters?: string[] | KeyKeyof;
+    group_filters?: (string | KeyKeyof)[] | KeyKeyof;
     dry_run?: boolean | KeyKeyof;
     [k: string]: unknown;
 }
@@ -4330,18 +4342,18 @@ export interface ModelAuthentikRbacCustompermission {
 export interface ModelAuthentikRbacInitialpermissions {
     name?: string | KeyKeyof;
     role?: string | KeyKeyof;
-    permissions?: number[] | KeyKeyof;
+    permissions?: (number | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikRbacPermissioncheck {
     name?: string | KeyKeyof;
     expression?: string | KeyKeyof;
-    endpoints?: string[] | KeyKeyof;
+    endpoints?: (string | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikRbacRole {
     name?: string | KeyKeyof;
-    permissions?: string[] | KeyKeyof;
+    permissions?: (string | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikSourcesKerberosGroupkerberossourceconnection {
@@ -4356,8 +4368,8 @@ export interface ModelAuthentikSourcesKerberosKerberossource {
     promoted?: boolean | KeyKeyof;
     authentication_flow?: string | KeyKeyof;
     enrollment_flow?: string | KeyKeyof;
-    user_property_mappings?: string[] | KeyKeyof;
-    group_property_mappings?: string[] | KeyKeyof;
+    user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
+    group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
     user_matching_mode?:
         | ("identifier" | "email_link" | "email_deny" | "username_link" | "username_deny")
@@ -4404,8 +4416,8 @@ export interface ModelAuthentikSourcesLdapLdapsource {
     promoted?: boolean | KeyKeyof;
     authentication_flow?: string | KeyKeyof;
     enrollment_flow?: string | KeyKeyof;
-    user_property_mappings?: string[] | KeyKeyof;
-    group_property_mappings?: string[] | KeyKeyof;
+    user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
+    group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
     user_matching_mode?:
         | ("identifier" | "email_link" | "email_deny" | "username_link" | "username_deny")
@@ -4462,8 +4474,8 @@ export interface ModelAuthentikSourcesOauthOauthsource {
     promoted?: boolean | KeyKeyof;
     authentication_flow?: string | KeyKeyof;
     enrollment_flow?: string | KeyKeyof;
-    user_property_mappings?: string[] | KeyKeyof;
-    group_property_mappings?: string[] | KeyKeyof;
+    user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
+    group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
     user_matching_mode?:
         | ("identifier" | "email_link" | "email_deny" | "username_link" | "username_deny")
@@ -4534,8 +4546,8 @@ export interface ModelAuthentikSourcesPlexPlexsource {
     promoted?: boolean | KeyKeyof;
     authentication_flow?: string | KeyKeyof;
     enrollment_flow?: string | KeyKeyof;
-    user_property_mappings?: string[] | KeyKeyof;
-    group_property_mappings?: string[] | KeyKeyof;
+    user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
+    group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
     user_matching_mode?:
         | ("identifier" | "email_link" | "email_deny" | "username_link" | "username_deny")
@@ -4544,7 +4556,7 @@ export interface ModelAuthentikSourcesPlexPlexsource {
     icon?: string | KeyKeyof;
     group_matching_mode?: ("identifier" | "name_link" | "name_deny") | KeyKeyof;
     client_id?: string | KeyKeyof;
-    allowed_servers?: string[] | KeyKeyof;
+    allowed_servers?: (string | KeyKeyof)[] | KeyKeyof;
     allow_friends?: boolean | KeyKeyof;
     plex_token?: string | KeyKeyof;
     [k: string]: unknown;
@@ -4573,8 +4585,8 @@ export interface ModelAuthentikSourcesSamlSamlsource {
     promoted?: boolean | KeyKeyof;
     authentication_flow?: string | KeyKeyof;
     enrollment_flow?: string | KeyKeyof;
-    user_property_mappings?: string[] | KeyKeyof;
-    group_property_mappings?: string[] | KeyKeyof;
+    user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
+    group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
     user_matching_mode?:
         | ("identifier" | "email_link" | "email_deny" | "username_link" | "username_deny")
@@ -4643,8 +4655,8 @@ export interface ModelAuthentikSourcesScimScimsource {
     name?: string | KeyKeyof;
     slug?: string | KeyKeyof;
     enabled?: boolean | KeyKeyof;
-    user_property_mappings?: string[] | KeyKeyof;
-    group_property_mappings?: string[] | KeyKeyof;
+    user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
+    group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     user_path_template?: string | KeyKeyof;
     [k: string]: unknown;
 }
@@ -4666,8 +4678,8 @@ export interface ModelAuthentikSourcesTelegramTelegramsource {
     promoted?: boolean | KeyKeyof;
     authentication_flow?: string | KeyKeyof;
     enrollment_flow?: string | KeyKeyof;
-    user_property_mappings?: string[] | KeyKeyof;
-    group_property_mappings?: string[] | KeyKeyof;
+    user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
+    group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
     user_matching_mode?:
         | ("identifier" | "email_link" | "email_deny" | "username_link" | "username_deny")
@@ -4772,13 +4784,15 @@ export interface ModelAuthentikStagesAuthenticatorTotpTotpdevice {
 export interface ModelAuthentikStagesAuthenticatorValidateAuthenticatorvalidatestage {
     name?: string | KeyKeyof;
     not_configured_action?: ("skip" | "deny" | "configure") | KeyKeyof;
-    device_classes?: ("static" | "totp" | "webauthn" | "duo" | "sms" | "email")[] | KeyKeyof;
-    configuration_stages?: string[] | KeyKeyof;
+    device_classes?:
+        | (("static" | "totp" | "webauthn" | "duo" | "sms" | "email") | KeyKeyof)[]
+        | KeyKeyof;
+    configuration_stages?: (string | KeyKeyof)[] | KeyKeyof;
     last_auth_threshold?: string | KeyKeyof;
     webauthn_user_verification?: ("required" | "preferred" | "discouraged") | KeyKeyof;
-    webauthn_hints?: ("security-key" | "client-device" | "hybrid")[] | KeyKeyof;
-    webauthn_additional_accepted_origins?: string[] | KeyKeyof;
-    webauthn_allowed_device_types?: string[] | KeyKeyof;
+    webauthn_hints?: (("security-key" | "client-device" | "hybrid") | KeyKeyof)[] | KeyKeyof;
+    webauthn_additional_accepted_origins?: (string | KeyKeyof)[] | KeyKeyof;
+    webauthn_allowed_device_types?: (string | KeyKeyof)[] | KeyKeyof;
     email_otp_throttling_factor?: number | KeyKeyof;
     sms_otp_throttling_factor?: number | KeyKeyof;
     totp_otp_throttling_factor?: number | KeyKeyof;
@@ -4792,9 +4806,9 @@ export interface ModelAuthentikStagesAuthenticatorWebauthnAuthenticatorwebauthns
     user_verification?: ("required" | "preferred" | "discouraged") | KeyKeyof;
     authenticator_attachment?: (null | "platform" | "cross-platform") | KeyKeyof;
     resident_key_requirement?: ("discouraged" | "preferred" | "required") | KeyKeyof;
-    hints?: ("security-key" | "client-device" | "hybrid")[] | KeyKeyof;
-    additional_accepted_origins?: string[] | KeyKeyof;
-    device_type_restrictions?: string[] | KeyKeyof;
+    hints?: (("security-key" | "client-device" | "hybrid") | KeyKeyof)[] | KeyKeyof;
+    additional_accepted_origins?: (string | KeyKeyof)[] | KeyKeyof;
+    device_type_restrictions?: (string | KeyKeyof)[] | KeyKeyof;
     max_attempts?: number | KeyKeyof;
     [k: string]: unknown;
 }
@@ -4852,7 +4866,7 @@ export interface ModelAuthentikStagesEmailEmailstage {
 }
 export interface ModelAuthentikStagesIdentificationIdentificationstage {
     name?: string | KeyKeyof;
-    user_fields?: ("email" | "username" | "upn")[] | KeyKeyof;
+    user_fields?: (("email" | "username" | "upn") | KeyKeyof)[] | KeyKeyof;
     password_stage?: string | KeyKeyof;
     captcha_stage?: string | KeyKeyof;
     case_insensitive_matching?: boolean | KeyKeyof;
@@ -4860,7 +4874,7 @@ export interface ModelAuthentikStagesIdentificationIdentificationstage {
     enrollment_flow?: string | KeyKeyof;
     recovery_flow?: string | KeyKeyof;
     passwordless_flow?: string | KeyKeyof;
-    sources?: string[] | KeyKeyof;
+    sources?: (string | KeyKeyof)[] | KeyKeyof;
     show_source_labels?: boolean | KeyKeyof;
     pretend_user_exists?: boolean | KeyKeyof;
     enable_remember_me?: boolean | KeyKeyof;
@@ -4889,10 +4903,13 @@ export interface ModelAuthentikStagesPasswordPasswordstage {
     name?: string | KeyKeyof;
     backends?:
         | (
-              | "authentik.core.auth.InbuiltBackend"
-              | "authentik.core.auth.TokenBackend"
-              | "authentik.sources.ldap.auth.LDAPBackend"
-              | "authentik.sources.kerberos.auth.KerberosBackend"
+              | (
+                    | "authentik.core.auth.InbuiltBackend"
+                    | "authentik.core.auth.TokenBackend"
+                    | "authentik.sources.ldap.auth.LDAPBackend"
+                    | "authentik.sources.kerberos.auth.KerberosBackend"
+                )
+              | KeyKeyof
           )[]
         | KeyKeyof;
     configure_flow?: string | KeyKeyof;
@@ -4944,8 +4961,8 @@ export interface ModelAuthentikStagesPromptPrompt {
 }
 export interface ModelAuthentikStagesPromptPromptstage {
     name?: string | KeyKeyof;
-    fields?: string[] | KeyKeyof;
-    validation_policies?: string[] | KeyKeyof;
+    fields?: (string | KeyKeyof)[] | KeyKeyof;
+    validation_policies?: (string | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikStagesRedirectRedirectstage {
