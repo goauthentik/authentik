@@ -81,6 +81,12 @@ export class AdminOverviewPage extends AdminOverviewBase {
             .card-container {
                 max-height: 10rem;
             }
+
+            .chart-container {
+                background-color: var(--pf-global--BackgroundColor--100);
+                box-shadow: var(--pf-global--BoxShadow--sm);
+            }
+
             .ak-external-link {
                 display: inline-block;
                 margin-left: 0.175rem;
@@ -111,7 +117,9 @@ export class AdminOverviewPage extends AdminOverviewBase {
                         <div class="pf-l-grid pf-m-gutter">${this.renderCards()}</div>
                         <ak-charts-admin-login-authorization></ak-charts-admin-login-authorization>
                     </div>
-                    <div class="pf-l-grid__item pf-m-12-col pf-m-4-col-on-xl events-column">
+                    <div
+                        class="pf-l-grid__item pf-m-12-col pf-m-4-col-on-xl events-column chart-container"
+                    >
                         <ak-recent-events></ak-recent-events>
                     </div>
                 </div>
@@ -127,7 +135,7 @@ export class AdminOverviewPage extends AdminOverviewBase {
                     <div class="pf-l-grid__item pf-m-6-col pf-m-3-col-on-xl">
                         <ak-admin-status-card-sync></ak-admin-status-card-sync>
                     </div>
-                    <div class="pf-l-grid__item pf-m-12-col pf-m-4-col-on-xl">
+                    <div class="pf-l-grid__item pf-m-12-col pf-m-4-col-on-xl chart-container">
                         <ak-top-applications-table></ak-top-applications-table>
                     </div>
                 </div>
