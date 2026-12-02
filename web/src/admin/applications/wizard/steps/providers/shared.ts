@@ -1,6 +1,7 @@
 import {
     type ApplicationRequest,
     type LDAPProviderRequest,
+    type ModelEnum,
     type OAuth2ProviderRequest,
     type PolicyBinding,
     type ProvidersSamlImportMetadataCreateRequest,
@@ -13,6 +14,9 @@ import {
     type ValidationError,
     type WSFederationProviderRequest,
 } from "@goauthentik/api";
+
+/** Model names of all providers, e.g. `authentik_providers_oauth2.oauth2provider` */
+export type ProviderModelEnum = Extract<ModelEnum, `authentik_providers_${string}provider`>;
 
 export type OneOfProvider = Partial<
     | SCIMProviderRequest

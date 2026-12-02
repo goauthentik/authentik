@@ -2,13 +2,14 @@ import { ApplicationWizardSubmitStep } from "#admin/applications/wizard/steps/ak
 
 import {
     type Application,
+    type BlueprintImportResult,
     CoreApi,
+    ManagedApi,
     PoliciesApi,
     type PolicyBinding,
     ProvidersApi,
     ProxyMode,
     type SAMLProvider,
-    type TransactionApplicationResponse,
 } from "@goauthentik/api";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -32,16 +33,29 @@ function step(dryRun: boolean, providerModel: string) {
 }
 
 describe("ApplicationWizardSubmitStep", () => {
-    it.each([true, false])("preserves dryRun=%s in the application transaction", async (dryRun) => {
+    it.each([true, false])("preserves dryRun=%s in the application blueprint", async (dryRun) => {
         const submit = vi
-            .spyOn(CoreApi.prototype, "coreTransactionalApplicationsUpdate")
-            .mockResolvedValue({} as TransactionApplicationResponse);
+            .spyOn(ManagedApi.prototype, "managedBlueprintsImportJsonCreate")
+            .mockResolvedValue({ imported: true } as BlueprintImportResult);
+
+        vi.spyOn(CoreApi.prototype, "coreApplicationsRetrieve").mockResolvedValue({
+            provider: 1,
+        } as Application);
 
         await step(dryRun, "oauth2provider").send();
 
         expect(submit).toHaveBeenCalledWith({
-            transactionApplicationRequest: expect.objectContaining({
-                policyBindings: [expect.objectContaining({ policy: "policy", dryRun })],
+            requestBody: expect.objectContaining({
+                entries: expect.arrayContaining([
+                    expect.objectContaining({
+                        model: "authentik_policies.policybinding",
+                        identifiers: expect.objectContaining({
+                            policy: "policy",
+                            dry_run: dryRun,
+                            target: { $type: "keyof", ref: "app" },
+                        }),
+                    }),
+                ]),
             }),
         });
     });

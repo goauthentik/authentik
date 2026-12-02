@@ -20,24 +20,40 @@ import { ApplicationWizardStep } from "#admin/applications/wizard/ApplicationWiz
 import {
     isApplicationTransactionValidationError,
     OneOfProvider,
+    type ProviderModelEnum,
 } from "#admin/applications/wizard/steps/providers/shared";
 import { providerRenderers } from "#admin/applications/wizard/steps/SubmitStepOverviewRenderers";
 
 import {
     type ApplicationRequest,
+    ApplicationRequestToJSON,
+    type Blueprint,
+    type BlueprintEntry,
+    type BlueprintImportResult,
     CoreApi,
+    GoogleWorkspaceProviderRequestToJSON,
     instanceOfValidationError,
-    type ModelRequest,
+    type KeyKeyof,
+    LDAPProviderRequestToJSON,
+    ManagedApi,
+    MicrosoftEntraProviderRequestToJSON,
+    ModelEnum,
+    OAuth2ProviderRequestToJSON,
     PoliciesApi,
     type PolicyBinding,
-    ProviderModelEnum,
+    type PolicyBindingRequest,
+    PolicyBindingRequestToJSON,
     ProvidersApi,
     type ProvidersSamlImportMetadataCreateRequest,
     ProxyMode,
     type ProxyProviderRequest,
-    type TransactionApplicationRequest,
-    type TransactionApplicationResponse,
-    type TransactionPolicyBindingRequest,
+    ProxyProviderRequestToJSON,
+    RACProviderRequestToJSON,
+    RadiusProviderRequestToJSON,
+    SAMLProviderRequestToJSON,
+    SCIMProviderRequestToJSON,
+    SSFProviderRequestToJSON,
+    WSFederationProviderRequestToJSON,
 } from "@goauthentik/api";
 
 import { match, P } from "ts-pattern";
@@ -50,13 +66,11 @@ const _submitStates = ["reviewing", "running", "submitted"] as const;
 
 type SubmitStates = (typeof _submitStates)[number];
 
-type StrictProviderModelEnum = Exclude<ProviderModelEnum, "11184809">;
-
-const providerMap: Map<string, StrictProviderModelEnum> = Object.values(ProviderModelEnum)
-    .filter((value): value is StrictProviderModelEnum => {
+const providerMap: Map<string, ProviderModelEnum> = Object.values(ModelEnum)
+    .filter((value): value is ProviderModelEnum => {
         return value.startsWith("authentik_providers_") && value.endsWith("provider");
     })
-    .reduce((acc: Map<string, StrictProviderModelEnum>, value) => {
+    .reduce((acc: Map<string, ProviderModelEnum>, value) => {
         const key = value.split(".")[1];
         acc.set(key, value);
 
@@ -77,13 +91,35 @@ const outpostProviderModels: ReadonlySet<string> = new Set([
     "racprovider",
 ]);
 
+/**
+ * Converts each provider's request into the snake_case JSON a blueprint expects.
+ */
+const providerToJSON: Record<ProviderModelEnum, (value: never) => unknown> = {
+    [ModelEnum.AuthentikProvidersGoogleWorkspaceGoogleworkspaceprovider]:
+        GoogleWorkspaceProviderRequestToJSON,
+    [ModelEnum.AuthentikProvidersLdapLdapprovider]: LDAPProviderRequestToJSON,
+    [ModelEnum.AuthentikProvidersMicrosoftEntraMicrosoftentraprovider]:
+        MicrosoftEntraProviderRequestToJSON,
+    [ModelEnum.AuthentikProvidersOauth2Oauth2provider]: OAuth2ProviderRequestToJSON,
+    [ModelEnum.AuthentikProvidersProxyProxyprovider]: ProxyProviderRequestToJSON,
+    [ModelEnum.AuthentikProvidersRacRacprovider]: RACProviderRequestToJSON,
+    [ModelEnum.AuthentikProvidersRadiusRadiusprovider]: RadiusProviderRequestToJSON,
+    [ModelEnum.AuthentikProvidersSamlSamlprovider]: SAMLProviderRequestToJSON,
+    [ModelEnum.AuthentikProvidersScimScimprovider]: SCIMProviderRequestToJSON,
+    [ModelEnum.AuthentikProvidersSsfSsfprovider]: SSFProviderRequestToJSON,
+    [ModelEnum.AuthentikProvidersWsFederationWsfederationprovider]:
+        WSFederationProviderRequestToJSON,
+};
+
+const keyOf = (ref: string): KeyKeyof => ({ $type: "keyof", ref });
+
 const cleanApplication = (app: Partial<ApplicationRequest>): ApplicationRequest => ({
     name: "",
     slug: "",
     ...app,
 });
 
-const cleanBinding = (binding: PolicyBinding): TransactionPolicyBindingRequest => ({
+const cleanBinding = (binding: PolicyBinding): Omit<PolicyBindingRequest, "target"> => ({
     policy: binding.policy,
     group: binding.group,
     user: binding.user,
@@ -175,7 +211,7 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
 
     async send() {
         const app = this.wizard.app;
-        const provider = this.wizard.provider as ModelRequest;
+        const provider = this.wizard.provider;
 
         if (!app) {
             throw new Error("Reached the submit state without the application initialized");
@@ -201,8 +237,6 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
             throw new TypeError("Unrecognized provider model: " + this.wizard.providerModel);
         }
 
-        provider.providerModel = providerModel;
-
         // Special case for the Proxy provider.
         if (this.wizard.providerModel === "proxyprovider") {
             const proxyProviderRequest = provider as ProxyProviderRequest;
@@ -213,24 +247,57 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
             }
         }
 
-        const request: TransactionApplicationRequest = {
-            app: cleanApplication(this.wizard.app),
-            providerModel,
-            provider,
-            policyBindings: (this.wizard.bindings ?? []).map(cleanBinding),
+        const request: Blueprint = {
+            version: 1,
+            entries: [
+                {
+                    model: providerModel,
+                    state: "must_created",
+                    id: "provider",
+                    identifiers: { name: provider.name },
+                    attrs: providerToJSON[providerModel](provider as never),
+                } as BlueprintEntry,
+                {
+                    model: "authentik_core.application",
+                    state: "must_created",
+                    id: "app",
+                    identifiers: { slug: app.slug },
+                    attrs: {
+                        ...ApplicationRequestToJSON(cleanApplication(app)),
+                        provider: keyOf("provider"),
+                    },
+                },
+                ...(this.wizard.bindings ?? []).map(
+                    (binding): BlueprintEntry => ({
+                        model: "authentik_policies.policybinding",
+                        state: "must_created",
+                        identifiers: {
+                            ...PolicyBindingRequestToJSON({ ...cleanBinding(binding), target: "" }),
+                            target: keyOf("app"),
+                        },
+                    }),
+                ),
+            ],
         };
 
-        return aki(CoreApi)
-            .coreTransactionalApplicationsUpdate({
-                transactionApplicationRequest: request,
+        return aki(ManagedApi)
+            .managedBlueprintsImportJsonCreate({
+                requestBody: request,
             })
-            .then(async (_response: TransactionApplicationResponse) => {
+            .then(async (response: BlueprintImportResult) => {
+                if (!response.imported) {
+                    throw new Error(
+                        response.logs.map((log) => log.event).join("\n") ||
+                            msg("Failed to create application."),
+                    );
+                }
+
                 this.dispatchEvent(new AKRefreshEvent());
 
-                // The transactional response doesn't include the provider, so look it up.
+                // The import response doesn't include the provider, so look it up.
                 // Failing here only hides the link; the application is already saved.
                 const createdApp = await aki(CoreApi)
-                    .coreApplicationsRetrieve({ slug: request.app.slug })
+                    .coreApplicationsRetrieve({ slug: cleanApplication(app).slug })
                     .catch(() => null);
 
                 this.createdProviderPk = createdApp?.provider ?? null;
