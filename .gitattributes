@@ -7,3 +7,5 @@ website/vendored/* linguist-vendored
 website/docs/** linguist-documentation
 website/integrations/** linguist-documentation
 website/api/** linguist-documentation
+blueprints/schema.json linguist-generated
+schema.yml linguist-generated
