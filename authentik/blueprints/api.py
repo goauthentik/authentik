@@ -1,11 +1,12 @@
 """Serializer mixin for managed models"""
 
-from json import JSONDecodeError, loads
+from json import JSONDecodeError, dumps, loads
 from typing import cast
 
 from django.conf import settings
 from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.utils.translation import gettext_lazy as _
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -15,7 +16,7 @@ from rest_framework.fields import (
     DateTimeField,
     FileField,
 )
-from rest_framework.parsers import MultiPartParser
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import ListSerializer
@@ -273,7 +274,31 @@ class BlueprintInstanceViewSet(UsedByMixin, ModelViewSet):
     @validate(BlueprintUploadSerializer)
     def import_(self, request: Request, body: BlueprintUploadSerializer) -> Response:
         """Import blueprint from .yaml file and apply it once, without creating an instance"""
-        importer = self._blueprint_from_upload(body)
+        return self._import(self._blueprint_from_upload(body))
+
+    @extend_schema(
+        request={"application/json": OpenApiTypes.OBJECT},
+        responses={200: BlueprintImportResultSerializer},
+    )
+    @action(
+        url_path="import_json",
+        url_name="import-json",
+        detail=False,
+        methods=["POST"],
+        parser_classes=(JSONParser,),
+    )
+    def import_json(self, request: Request) -> Response:
+        """Import blueprint from a JSON body (see blueprints/schema.json) and apply it once,
+        without creating an instance. References to other entries use
+        `{"$type": "keyof", "ref": "<id>"}`."""
+        try:
+            importer = Importer.from_string(dumps(request.data))
+        except EntryInvalidError as exc:
+            raise ValidationError(_("Invalid blueprint: {exc}").format(exc=str(exc))) from None
+        check_blueprint_perms(importer.blueprint, request.user)
+        return self._import(importer)
+
+    def _import(self, importer: Importer) -> Response:
         valid, logs = importer.validate()
 
         import_response = self.BlueprintImportResultSerializer(
