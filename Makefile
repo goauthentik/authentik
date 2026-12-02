@@ -1,4 +1,4 @@
-.PHONY: gen dev-reset all test web docs core-install i18n-extract gen-locales locales-normalize install bump gen-changelog integrations
+.PHONY: gen dev-reset all test bench-password-hashers web docs core-install i18n-extract gen-locales locales-normalize install bump gen-changelog integrations
 
 SHELL := /usr/bin/env bash
 .SHELLFLAGS += ${SHELLFLAGS} -e -o pipefail
@@ -77,6 +77,9 @@ test: ## Run the server tests and produce a coverage report (locally). Usage: ma
 	$(UV) run coverage combine
 	$(UV) run coverage html
 	$(UV) run coverage report
+
+bench-password-hashers:  ## Compare password hashers' server cost with their GPU cracking speed (needs hashcat for the GPU part)
+	$(UV) run scripts/benchmark_password_hashers.py
 
 lint-fix-rust:  ## Format Rust sources (rustfmt)
 	$(CARGO) +nightly fmt --all -- --config-path "${PWD}/.cargo/rustfmt.toml"

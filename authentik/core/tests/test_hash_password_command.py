@@ -22,7 +22,7 @@ class TestHashPasswordCommand(TestCase):
             call_command("hash_password", stdout=out)
         hashed = out.getvalue().strip()
 
-        self.assertTrue(hashed.startswith("pbkdf2_sha256$"))
+        self.assertTrue(hashed.startswith("argon2$argon2id$"))
         self.assertTrue(check_password("test123", hashed))
 
     def test_hash_password_prompt(self):
@@ -41,7 +41,7 @@ class TestHashPasswordCommand(TestCase):
             call_command("hash_password", stdout=out)
         hashed = out.getvalue().strip()
 
-        self.assertTrue(hashed.startswith("pbkdf2_sha256$"))
+        self.assertTrue(hashed.startswith("argon2$argon2id$"))
         self.assertTrue(check_password("test123", hashed))
 
     def test_hash_password_empty_stdin_fails(self):
