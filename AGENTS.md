@@ -99,7 +99,6 @@ make test              # Python/Django tests + coverage. Append a path to scope:
 make go-test           # Go tests (race + cover)
 make rust-test         # Rust tests (cargo nextest)
 make web-test          # Web UI tests (delegates to web/)
-make bench-password-hashers  # Password hashers: server CPU cost vs. GPU cracking speed (hashcat optional)
 ```
 
 ### Lint & format

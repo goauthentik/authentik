@@ -376,7 +376,10 @@ DEFAULT_FROM_EMAIL = CONFIG.get("email.from")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 EMAIL_SUBJECT_PREFIX = "[authentik] "
 
-PASSWORD_HASHERS = password_hashers(fips=CONFIG.get_bool("compliance.fips.enabled", False))
+PASSWORD_HASHERS = password_hashers(
+    fips=CONFIG.get_bool("compliance.fips.enabled", False),
+    algorithm=str(CONFIG.get("password_hashing.algorithm", "auto")),
+)
 # Keep in sync with `authentik.lib.validators.PasswordHashValidator.current_parameters`
 PASSWORD_HASHERS_IMPORT_ALLOWED = [
     HASHER_PBKDF2,

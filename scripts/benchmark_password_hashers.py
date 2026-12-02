@@ -20,6 +20,11 @@ Usage:
     uv run scripts/benchmark_password_hashers.py
     uv run scripts/benchmark_password_hashers.py --argon2 46:1:1 --argon2 19:2:1
     uv run scripts/benchmark_password_hashers.py --min-improvement 5
+
+The default hasher follows authentik's configuration, so a candidate configuration can
+be measured as the default:
+    AUTHENTIK_PASSWORD_HASHING__ARGON2__MEMORY_MIB=128 \\
+        uv run scripts/benchmark_password_hashers.py --min-improvement 5
 """
 
 import json

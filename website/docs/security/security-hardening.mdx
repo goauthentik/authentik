@@ -56,6 +56,15 @@ Combine these controls to slow down credential stuffing:
 - Bind a [GeoIP policy](../customize/policies/types/geoip.mdx) to restrict sign-ins to expected countries, or to require extra verification elsewhere.
 - Configure [notification rules](../sys-mgmt/events/notifications.mdx) on `login_failed` and `suspicious_request` so spikes surface instead of only being recorded.
 
+### Password storage
+
+authentik stores local passwords as [Argon2id hashes](../core/password-hashes.mdx#default-hash). Argon2id makes each guess at a stolen hash use its full memory, which limits how many guesses a GPU can run in parallel. The default of 64 MiB costs less CPU per login than PBKDF2 while making offline guessing slower on GPUs.
+
+- Raising [`AUTHENTIK_PASSWORD_HASHING__ARGON2__MEMORY_MIB`](../install-config/configuration/configuration.mdx#authentik_password_hashing__argon2__memory_mib) makes offline guessing slower still, but every concurrent login holds that much memory. Size server memory for it before raising it.
+- authentik refuses to start with Argon2id settings below OWASP's minimums.
+- With FIPS compliance mode turned on, authentik uses PBKDF2-SHA256, because Argon2 isn't FIPS-approved. Passwords hashed with Argon2 are rehashed with PBKDF2-SHA256 the next time each user logs in.
+- None of this slows down online guessing against the login page. Use the controls in [Brute-force resistance](#brute-force-resistance) for that.
+
 ## Sessions
 
 ### Session lifetime

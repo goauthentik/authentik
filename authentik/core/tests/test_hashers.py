@@ -6,16 +6,62 @@ from django.contrib.auth.hashers import (
     get_hasher,
     identify_hasher,
 )
-from django.test import TestCase, override_settings
+from django.core.exceptions import ImproperlyConfigured
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from authentik.core.hashers import (
     HASHER_ARGON2ID,
     HASHER_PBKDF2,
     Argon2idPasswordHasher,
+    argon2_parameters,
     password_hashers,
 )
 from authentik.core.tests.utils import create_test_user
 from authentik.stages.password.models import PasswordDevice
+
+
+class TestHasherConfig(SimpleTestCase):
+    """Password hashing configuration"""
+
+    def test_algorithm(self):
+        """The configured algorithm hashes, and both verify either way"""
+        cases = {
+            (False, "auto"): HASHER_ARGON2ID,
+            (True, "auto"): HASHER_PBKDF2,
+            (False, "argon2id"): HASHER_ARGON2ID,
+            (False, "pbkdf2"): HASHER_PBKDF2,
+            (True, "pbkdf2"): HASHER_PBKDF2,
+            (False, "PBKDF2"): HASHER_PBKDF2,
+        }
+        for (fips, algorithm), expected in cases.items():
+            with self.subTest(fips=fips, algorithm=algorithm):
+                hashers = password_hashers(fips=fips, algorithm=algorithm)
+                self.assertEqual(hashers[0], expected)
+                self.assertIn(HASHER_PBKDF2, hashers)
+                self.assertIn(HASHER_ARGON2ID, hashers)
+
+    def test_argon2id_refused_with_fips(self):
+        """Asking for argon2id in FIPS mode is an error, not silently ignored"""
+        with self.assertRaisesMessage(ImproperlyConfigured, "FIPS"):
+            password_hashers(fips=True, algorithm="argon2id")
+
+    def test_unknown_algorithm(self):
+        """An unknown algorithm is an error"""
+        with self.assertRaisesMessage(ImproperlyConfigured, "auto, argon2id, pbkdf2"):
+            password_hashers(fips=False, algorithm="bcrypt")
+
+    def test_argon2_minimums(self):
+        """Argon2id parameters below OWASP's minimums are refused"""
+        self.assertEqual(argon2_parameters(64, 2), (65536, 2))
+        self.assertEqual(argon2_parameters(46, 1), (46 * 1024, 1))
+        self.assertEqual(argon2_parameters(19, 2), (19 * 1024, 2))
+        self.assertEqual(argon2_parameters(7, 10), (7 * 1024, 10))
+        for memory_mib, time_cost in ((45, 1), (18, 2), (6, 10), (64, 0)):
+            with (
+                self.subTest(memory_mib=memory_mib, time_cost=time_cost),
+                self.assertRaises(ImproperlyConfigured),
+            ):
+                argon2_parameters(memory_mib, time_cost)
 
 
 class TestHashers(TestCase):
@@ -39,15 +85,8 @@ class TestHashers(TestCase):
         self.assertEqual(params.type.name, "ID")
         self.assertEqual(params.memory_cost, Argon2idPasswordHasher.memory_cost)
         self.assertEqual(params.time_cost, Argon2idPasswordHasher.time_cost)
-        self.assertEqual(params.parallelism, Argon2idPasswordHasher.parallelism)
-
-    def test_fips_prefers_pbkdf2(self):
-        """FIPS mode hashes with PBKDF2, and both verify either way"""
-        self.assertEqual(password_hashers(fips=True)[0], HASHER_PBKDF2)
-        self.assertEqual(password_hashers(fips=False)[0], HASHER_ARGON2ID)
-        for fips in (True, False):
-            self.assertIn(HASHER_PBKDF2, password_hashers(fips=fips))
-            self.assertIn(HASHER_ARGON2ID, password_hashers(fips=fips))
+        self.assertEqual(params.parallelism, 1)
+        self.assertEqual((params.memory_cost, params.time_cost), argon2_parameters(64, 2))
 
     def test_pbkdf2_upgraded_on_login(self):
         """A current PBKDF2 hash is rehashed with argon2id on a successful login"""

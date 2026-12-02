@@ -848,6 +848,30 @@ Allows configuration of TLS Ciphers for LDAP connections used by LDAP sources. S
 
 Defaults to `null`.
 
+### `AUTHENTIK_PASSWORD_HASHING__ALGORITHM`:ak-version[2027.2]
+
+The hash for new passwords. Existing passwords are rehashed with it the next time the user logs in. See [Password hashes](../../core/password-hashes.mdx#default-hash).
+
+- `auto`: Argon2id, or PBKDF2-SHA256 when `AUTHENTIK_COMPLIANCE__FIPS__ENABLED` is `true`.
+- `argon2id`: Argon2id. authentik doesn't start if FIPS compliance mode is also turned on, because Argon2 isn't FIPS-approved.
+- `pbkdf2`: PBKDF2-SHA256.
+
+Defaults to `auto`.
+
+### `AUTHENTIK_PASSWORD_HASHING__ARGON2__MEMORY_MIB`:ak-version[2027.2]
+
+Memory in MiB that Argon2id uses for each password hash. Each login holds this much memory while it hashes the password, so a server process needs up to `AUTHENTIK_WEB__THREADS` times this amount during a burst of logins.
+
+authentik doesn't start with less than OWASP's minimum for the configured `AUTHENTIK_PASSWORD_HASHING__ARGON2__TIME_COST`: 46 MiB for 1 pass, 19 for 2, 12 for 3, 9 for 4, and 7 for 5 or more.
+
+Defaults to `64`.
+
+### `AUTHENTIK_PASSWORD_HASHING__ARGON2__TIME_COST`:ak-version[2027.2]
+
+Number of passes Argon2id makes over its memory for each password hash. Each pass adds about the same CPU time.
+
+Defaults to `2`.
+
 ### `AUTHENTIK_REPUTATION__EXPIRY`
 
 Configure how long reputation scores should be saved for in seconds.
