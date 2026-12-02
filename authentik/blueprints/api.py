@@ -24,7 +24,11 @@ from rest_framework.viewsets import ModelViewSet
 
 from authentik.api.validation import validate
 from authentik.blueprints.models import BlueprintInstance
-from authentik.blueprints.v1.common import Blueprint, EntryInvalidError
+from authentik.blueprints.v1.common import (
+    Blueprint,
+    BlueprintEntryDesiredState,
+    EntryInvalidError,
+)
 from authentik.blueprints.v1.importer import Importer
 from authentik.blueprints.v1.oci import OCI_PREFIX
 from authentik.blueprints.v1.tasks import apply_blueprint, blueprints_find_dict
@@ -290,16 +294,28 @@ class BlueprintInstanceViewSet(UsedByMixin, ModelViewSet):
     def import_json(self, request: Request) -> Response:
         """Import blueprint from a JSON body (see blueprints/schema.json) and apply it once,
         without creating an instance. References to other entries use
-        `{"$type": "keyof", "ref": "<id>"}`."""
+        `{"$type": "keyof", "ref": "<id>"}`. Validation errors are returned keyed by entry `id`."""
         try:
             importer = Importer.from_string(dumps(request.data))
         except EntryInvalidError as exc:
             raise ValidationError(_("Invalid blueprint: {exc}").format(exc=str(exc))) from None
-        check_blueprint_perms(importer.blueprint, request.user)
-        return self._import(importer)
+        # A blueprint that only creates objects only needs `add` permissions
+        only_creates = all(
+            entry.state == BlueprintEntryDesiredState.MUST_CREATED
+            for entry in importer.blueprint.iter_entries()
+        )
+        check_blueprint_perms(
+            importer.blueprint, request.user, explicit_action="add" if only_creates else None
+        )
+        return self._import(importer, raise_validation_errors=True)
 
-    def _import(self, importer: Importer) -> Response:
-        valid, logs = importer.validate()
+    def _import(self, importer: Importer, raise_validation_errors: bool = False) -> Response:
+        try:
+            valid, logs = importer.validate(raise_validation_errors=raise_validation_errors)
+        except EntryInvalidError as exc:
+            if not exc.validation_error:
+                raise ValidationError(str(exc)) from None
+            raise ValidationError({exc.entry_id: exc.validation_error.detail}) from None
 
         import_response = self.BlueprintImportResultSerializer(
             data={

@@ -2680,17 +2680,17 @@ export interface ModelAuthentikBrandsBrand {
     branding_custom_css?: string | KeyKeyof;
     branding_default_flow_background?: string | KeyKeyof;
     branding_map_tiles?: string | KeyKeyof;
-    flow_authentication?: string | KeyKeyof;
-    flow_user_switch?: string | KeyKeyof;
-    flow_invalidation?: string | KeyKeyof;
-    flow_recovery?: string | KeyKeyof;
-    flow_unenrollment?: string | KeyKeyof;
-    flow_user_settings?: string | KeyKeyof;
-    flow_device_code?: string | KeyKeyof;
-    flow_lockdown?: string | KeyKeyof;
-    flow_request?: string | KeyKeyof;
-    default_application?: string | KeyKeyof;
-    web_certificate?: string | KeyKeyof;
+    flow_authentication?: (string | null) | KeyKeyof;
+    flow_user_switch?: (string | null) | KeyKeyof;
+    flow_invalidation?: (string | null) | KeyKeyof;
+    flow_recovery?: (string | null) | KeyKeyof;
+    flow_unenrollment?: (string | null) | KeyKeyof;
+    flow_user_settings?: (string | null) | KeyKeyof;
+    flow_device_code?: (string | null) | KeyKeyof;
+    flow_lockdown?: (string | null) | KeyKeyof;
+    flow_request?: (string | null) | KeyKeyof;
+    default_application?: (string | null) | KeyKeyof;
+    web_certificate?: (string | null) | KeyKeyof;
     client_certificates?: (string | KeyKeyof)[] | KeyKeyof;
     attributes?:
         | {
@@ -2722,7 +2722,7 @@ export interface ModelAuthentikCoreActor {
 export interface ModelAuthentikCoreApplication {
     name?: string | KeyKeyof;
     slug?: string | KeyKeyof;
-    provider?: number | KeyKeyof;
+    provider?: (number | null) | KeyKeyof;
     backchannel_providers?: (number | KeyKeyof)[] | KeyKeyof;
     open_in_new_tab?: boolean | KeyKeyof;
     meta_launch_url?: string | KeyKeyof;
@@ -2816,19 +2816,19 @@ export interface ModelAuthentikEndpointsConnectorsAgentAgentconnector {
     auth_session_duration?: string | KeyKeyof;
     auth_terminate_session_on_expiry?: boolean | KeyKeyof;
     refresh_interval?: string | KeyKeyof;
-    authorization_flow?: string | KeyKeyof;
+    authorization_flow?: (string | null) | KeyKeyof;
     nss_uid_offset?: number | KeyKeyof;
     nss_gid_offset?: number | KeyKeyof;
-    challenge_key?: string | KeyKeyof;
+    challenge_key?: (string | null) | KeyKeyof;
     challenge_idle_timeout?: string | KeyKeyof;
     challenge_trigger_check_in?: boolean | KeyKeyof;
     jwt_federation_providers?: (number | KeyKeyof)[] | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikEndpointsConnectorsAgentAgentdeviceuserbinding {
-    policy?: string | KeyKeyof;
-    group?: string | KeyKeyof;
-    user?: number | KeyKeyof;
+    policy?: (string | null) | KeyKeyof;
+    group?: (string | null) | KeyKeyof;
+    user?: (number | null) | KeyKeyof;
     target?: string | KeyKeyof;
     negate?: boolean | KeyKeyof;
     enabled?: boolean | KeyKeyof;
@@ -2839,7 +2839,7 @@ export interface ModelAuthentikEndpointsConnectorsAgentAgentdeviceuserbinding {
     [k: string]: unknown;
 }
 export interface ModelAuthentikEndpointsConnectorsAgentEnrollmenttoken {
-    device_group?: string | KeyKeyof;
+    device_group?: (string | null) | KeyKeyof;
     connector?: string | KeyKeyof;
     name?: string | KeyKeyof;
     expiring?: boolean | KeyKeyof;
@@ -2857,9 +2857,9 @@ export interface ModelAuthentikEndpointsDeviceaccessgroup {
     [k: string]: unknown;
 }
 export interface ModelAuthentikEndpointsDeviceuserbinding {
-    policy?: string | KeyKeyof;
-    group?: string | KeyKeyof;
-    user?: number | KeyKeyof;
+    policy?: (string | null) | KeyKeyof;
+    group?: (string | null) | KeyKeyof;
+    user?: (number | null) | KeyKeyof;
     target?: string | KeyKeyof;
     negate?: boolean | KeyKeyof;
     enabled?: boolean | KeyKeyof;
@@ -2896,7 +2896,7 @@ export interface ModelAuthentikEndpointsConnectorsFleetFleetconnector {
     enabled?: boolean | KeyKeyof;
     url?: string | KeyKeyof;
     token?: string | KeyKeyof;
-    headers_mapping?: string | KeyKeyof;
+    headers_mapping?: (string | null) | KeyKeyof;
     map_users?: boolean | KeyKeyof;
     map_teams_access_group?: boolean | KeyKeyof;
     [k: string]: unknown;
@@ -2927,7 +2927,7 @@ export interface ModelAuthentikLifecycleUserexpirationrule {
     name?: string | KeyKeyof;
     enabled?: boolean | KeyKeyof;
     activity_basis?: ("last_login" | "successful_events") | KeyKeyof;
-    group?: string | KeyKeyof;
+    group?: (string | null) | KeyKeyof;
     user_types?:
         | (("internal" | "external" | "service_account" | "internal_service_account") | KeyKeyof)[]
         | KeyKeyof;
@@ -3047,7 +3047,7 @@ export interface ModelAuthentikProvidersSsfSsfprovider {
 }
 export interface ModelAuthentikProvidersWsFederationWsfederationprovider {
     name?: string | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
     property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
@@ -3056,8 +3056,8 @@ export interface ModelAuthentikProvidersWsFederationWsfederationprovider {
     assertion_valid_not_before?: string | KeyKeyof;
     assertion_valid_not_on_or_after?: string | KeyKeyof;
     session_valid_not_on_or_after?: string | KeyKeyof;
-    name_id_mapping?: string | KeyKeyof;
-    authn_context_class_ref_mapping?: string | KeyKeyof;
+    name_id_mapping?: (string | null) | KeyKeyof;
+    authn_context_class_ref_mapping?: (string | null) | KeyKeyof;
     saml_version?: ("1.1" | "2.0") | KeyKeyof;
     digest_algorithm?:
         | (
@@ -3080,8 +3080,8 @@ export interface ModelAuthentikProvidersWsFederationWsfederationprovider {
               | "http://www.w3.org/2000/09/xmldsig#dsa-sha1"
           )
         | KeyKeyof;
-    signing_kp?: string | KeyKeyof;
-    encryption_kp?: string | KeyKeyof;
+    signing_kp?: (string | null) | KeyKeyof;
+    encryption_kp?: (string | null) | KeyKeyof;
     encryption_algorithm?:
         | (
               | "http://www.w3.org/2001/04/xmlenc#aes128-cbc"
@@ -3135,7 +3135,7 @@ export interface ModelAuthentikRequestsRequestrule {
     notification_mode?: ("all" | "direct" | "random_min_reviewers") | KeyKeyof;
     min_reviewers?: number | KeyKeyof;
     min_reviewers_is_per_group?: boolean | KeyKeyof;
-    request_flow?: string | KeyKeyof;
+    request_flow?: (string | null) | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikRequestsRequestrulebinding {
@@ -3159,12 +3159,12 @@ export interface ModelAuthentikStagesAccountLockdownAccountlockdownstage {
     set_unusable_password?: boolean | KeyKeyof;
     delete_sessions?: boolean | KeyKeyof;
     revoke_tokens?: boolean | KeyKeyof;
-    self_service_completion_flow?: string | KeyKeyof;
+    self_service_completion_flow?: (string | null) | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikStagesAuthenticatorEndpointGdtcAuthenticatorendpointgdtcstage {
     name?: string | KeyKeyof;
-    configure_flow?: string | KeyKeyof;
+    configure_flow?: (string | null) | KeyKeyof;
     friendly_name?: string | KeyKeyof;
     credentials?:
         | {
@@ -3334,7 +3334,7 @@ export interface ModelAuthentikEventsNotificationrule {
     name?: string | KeyKeyof;
     transports?: (string | KeyKeyof)[] | KeyKeyof;
     severity?: ("notice" | "warning" | "alert") | KeyKeyof;
-    destination_group?: string | KeyKeyof;
+    destination_group?: (string | null) | KeyKeyof;
     destination_event_user?: boolean | KeyKeyof;
     [k: string]: unknown;
 }
@@ -3342,9 +3342,9 @@ export interface ModelAuthentikEventsNotificationtransport {
     name?: string | KeyKeyof;
     mode?: ("local" | "webhook" | "webhook_slack" | "email") | KeyKeyof;
     webhook_url?: string | KeyKeyof;
-    webhook_ca?: string | KeyKeyof;
-    webhook_mapping_body?: string | KeyKeyof;
-    webhook_mapping_headers?: string | KeyKeyof;
+    webhook_ca?: (string | null) | KeyKeyof;
+    webhook_mapping_body?: (string | null) | KeyKeyof;
+    webhook_mapping_headers?: (string | null) | KeyKeyof;
     email_subject_prefix?: string | KeyKeyof;
     email_template?: string | KeyKeyof;
     send_once?: boolean | KeyKeyof;
@@ -3412,8 +3412,8 @@ export interface ModelAuthentikOutpostsDockerserviceconnection {
     name?: string | KeyKeyof;
     local?: boolean | KeyKeyof;
     url?: string | KeyKeyof;
-    tls_verification?: string | KeyKeyof;
-    tls_authentication?: string | KeyKeyof;
+    tls_verification?: (string | null) | KeyKeyof;
+    tls_authentication?: (string | null) | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikOutpostsKubernetesserviceconnection {
@@ -3431,7 +3431,7 @@ export interface ModelAuthentikOutpostsOutpost {
     name?: string | KeyKeyof;
     type?: ("proxy" | "ldap" | "radius" | "rac") | KeyKeyof;
     providers?: (number | KeyKeyof)[] | KeyKeyof;
-    service_connection?: string | KeyKeyof;
+    service_connection?: (string | null) | KeyKeyof;
     config?:
         | {
               [k: string]: unknown;
@@ -4011,9 +4011,9 @@ export interface ModelAuthentikPoliciesGeoipGeoippolicy {
     [k: string]: unknown;
 }
 export interface ModelAuthentikPoliciesPolicybinding {
-    policy?: string | KeyKeyof;
-    group?: string | KeyKeyof;
-    user?: number | KeyKeyof;
+    policy?: (string | null) | KeyKeyof;
+    group?: (string | null) | KeyKeyof;
+    user?: (number | null) | KeyKeyof;
     target?: string | KeyKeyof;
     negate?: boolean | KeyKeyof;
     enabled?: boolean | KeyKeyof;
@@ -4051,12 +4051,12 @@ export interface ModelAuthentikPoliciesReputationReputationpolicy {
 }
 export interface ModelAuthentikProvidersLdapLdapprovider {
     name?: string | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
     property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     base_dn?: string | KeyKeyof;
-    certificate?: string | KeyKeyof;
+    certificate?: (string | null) | KeyKeyof;
     tls_server_name?: string | KeyKeyof;
     uid_start_number?: number | KeyKeyof;
     gid_start_number?: number | KeyKeyof;
@@ -4068,8 +4068,8 @@ export interface ModelAuthentikProvidersLdapLdapprovider {
 export interface ModelAuthentikProvidersOauth2Oauth2Dynamicclientregistration {
     provider?: number | KeyKeyof;
     default_application_group?: string | KeyKeyof;
-    override_authorization_flow?: string | KeyKeyof;
-    override_invalidation_flow?: string | KeyKeyof;
+    override_authorization_flow?: (string | null) | KeyKeyof;
+    override_invalidation_flow?: (string | null) | KeyKeyof;
     override_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     access_token_validity?: string | KeyKeyof;
     refresh_token_validity?: string | KeyKeyof;
@@ -4093,7 +4093,7 @@ export interface ModelAuthentikProvidersOauth2Oauth2Dynamicclientregistration {
 }
 export interface ModelAuthentikProvidersOauth2Oauth2Provider {
     name?: string | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
     property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
@@ -4122,8 +4122,8 @@ export interface ModelAuthentikProvidersOauth2Oauth2Provider {
     refresh_token_revoke_family_on_reuse?: boolean | KeyKeyof;
     refresh_token_reuse_grace_period?: string | KeyKeyof;
     include_claims_in_id_token?: boolean | KeyKeyof;
-    signing_key?: string | KeyKeyof;
-    encryption_key?: string | KeyKeyof;
+    signing_key?: (string | null) | KeyKeyof;
+    encryption_key?: (string | null) | KeyKeyof;
     redirect_uris?:
         | (
               | {
@@ -4155,14 +4155,14 @@ export interface ModelAuthentikProvidersOauth2Scopemapping {
 }
 export interface ModelAuthentikProvidersProxyProxyprovider {
     name?: string | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
     property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     internal_host?: string | KeyKeyof;
     external_host?: string | KeyKeyof;
     internal_host_ssl_validation?: boolean | KeyKeyof;
-    certificate?: string | KeyKeyof;
+    certificate?: (string | null) | KeyKeyof;
     skip_path_regex?: string | KeyKeyof;
     basic_auth_enabled?: boolean | KeyKeyof;
     basic_auth_password_attribute?: string | KeyKeyof;
@@ -4189,7 +4189,7 @@ export interface ModelAuthentikProvidersRacRacpropertymapping {
 }
 export interface ModelAuthentikProvidersRacRacprovider {
     name?: string | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     settings?:
@@ -4197,7 +4197,7 @@ export interface ModelAuthentikProvidersRacRacprovider {
               [k: string]: unknown;
           }
         | KeyKeyof;
-    access_group?: string | KeyKeyof;
+    access_group?: (string | null) | KeyKeyof;
     maximum_connections?: number | KeyKeyof;
     auth_mode?: ("static" | "prompt") | KeyKeyof;
     connection_expiry?: string | KeyKeyof;
@@ -4206,14 +4206,14 @@ export interface ModelAuthentikProvidersRacRacprovider {
 }
 export interface ModelAuthentikProvidersRadiusRadiusprovider {
     name?: string | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
     property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     client_networks?: string | KeyKeyof;
     shared_secret?: string | KeyKeyof;
     mfa_support?: boolean | KeyKeyof;
-    certificate?: string | KeyKeyof;
+    certificate?: (string | null) | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikProvidersRadiusRadiusproviderpropertymapping {
@@ -4232,7 +4232,7 @@ export interface ModelAuthentikProvidersSamlSamlpropertymapping {
 }
 export interface ModelAuthentikProvidersSamlSamlprovider {
     name?: string | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
     authorization_flow?: string | KeyKeyof;
     invalidation_flow?: string | KeyKeyof;
     property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
@@ -4243,8 +4243,8 @@ export interface ModelAuthentikProvidersSamlSamlprovider {
     assertion_valid_not_before?: string | KeyKeyof;
     assertion_valid_not_on_or_after?: string | KeyKeyof;
     session_valid_not_on_or_after?: string | KeyKeyof;
-    name_id_mapping?: string | KeyKeyof;
-    authn_context_class_ref_mapping?: string | KeyKeyof;
+    name_id_mapping?: (string | null) | KeyKeyof;
+    authn_context_class_ref_mapping?: (string | null) | KeyKeyof;
     digest_algorithm?:
         | (
               | "http://www.w3.org/2000/09/xmldsig#sha1"
@@ -4266,9 +4266,9 @@ export interface ModelAuthentikProvidersSamlSamlprovider {
               | "http://www.w3.org/2000/09/xmldsig#dsa-sha1"
           )
         | KeyKeyof;
-    signing_kp?: string | KeyKeyof;
-    verification_kp?: string | KeyKeyof;
-    encryption_kp?: string | KeyKeyof;
+    signing_kp?: (string | null) | KeyKeyof;
+    verification_kp?: (string | null) | KeyKeyof;
+    encryption_kp?: (string | null) | KeyKeyof;
     encryption_algorithm?:
         | (
               | "http://www.w3.org/2001/04/xmlenc#aes128-cbc"
@@ -4315,7 +4315,7 @@ export interface ModelAuthentikProvidersScimScimprovider {
     auth_mode?: ("token" | "basic" | "oauth" | "oauth_interactive") | KeyKeyof;
     auth_basic_user?: string | KeyKeyof;
     auth_basic_password?: string | KeyKeyof;
-    auth_oauth?: number | KeyKeyof;
+    auth_oauth?: (number | null) | KeyKeyof;
     auth_oauth_params?:
         | {
               [k: string]: unknown;
@@ -4366,8 +4366,8 @@ export interface ModelAuthentikSourcesKerberosKerberossource {
     slug?: string | KeyKeyof;
     enabled?: boolean | KeyKeyof;
     promoted?: boolean | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
-    enrollment_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
+    enrollment_flow?: (string | null) | KeyKeyof;
     user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
@@ -4414,8 +4414,8 @@ export interface ModelAuthentikSourcesLdapLdapsource {
     slug?: string | KeyKeyof;
     enabled?: boolean | KeyKeyof;
     promoted?: boolean | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
-    enrollment_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
+    enrollment_flow?: (string | null) | KeyKeyof;
     user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
@@ -4425,8 +4425,8 @@ export interface ModelAuthentikSourcesLdapLdapsource {
     user_path_template?: string | KeyKeyof;
     icon?: string | KeyKeyof;
     server_uri?: string | KeyKeyof;
-    peer_certificate?: string | KeyKeyof;
-    client_certificate?: string | KeyKeyof;
+    peer_certificate?: (string | null) | KeyKeyof;
+    client_certificate?: (string | null) | KeyKeyof;
     bind_cn?: string | KeyKeyof;
     bind_password?: string | KeyKeyof;
     service_bind_method?: ("simple" | "sasl_external") | KeyKeyof;
@@ -4444,7 +4444,7 @@ export interface ModelAuthentikSourcesLdapLdapsource {
     sync_users?: boolean | KeyKeyof;
     sync_users_password?: boolean | KeyKeyof;
     sync_groups?: boolean | KeyKeyof;
-    sync_parent_group?: string | KeyKeyof;
+    sync_parent_group?: (string | null) | KeyKeyof;
     lookup_groups_from_user?: boolean | KeyKeyof;
     delete_not_found_objects?: boolean | KeyKeyof;
     sync_outgoing_trigger_mode?: ("none" | "immediate" | "deferred_end") | KeyKeyof;
@@ -4472,8 +4472,8 @@ export interface ModelAuthentikSourcesOauthOauthsource {
     slug?: string | KeyKeyof;
     enabled?: boolean | KeyKeyof;
     promoted?: boolean | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
-    enrollment_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
+    enrollment_flow?: (string | null) | KeyKeyof;
     user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
@@ -4544,8 +4544,8 @@ export interface ModelAuthentikSourcesPlexPlexsource {
     slug?: string | KeyKeyof;
     enabled?: boolean | KeyKeyof;
     promoted?: boolean | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
-    enrollment_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
+    enrollment_flow?: (string | null) | KeyKeyof;
     user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
@@ -4583,8 +4583,8 @@ export interface ModelAuthentikSourcesSamlSamlsource {
     slug?: string | KeyKeyof;
     enabled?: boolean | KeyKeyof;
     promoted?: boolean | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
-    enrollment_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
+    enrollment_flow?: (string | null) | KeyKeyof;
     user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
@@ -4611,8 +4611,8 @@ export interface ModelAuthentikSourcesSamlSamlsource {
           )
         | KeyKeyof;
     binding_type?: ("REDIRECT" | "POST" | "POST_AUTO") | KeyKeyof;
-    verification_kp?: string | KeyKeyof;
-    signing_kp?: string | KeyKeyof;
+    verification_kp?: (string | null) | KeyKeyof;
+    signing_kp?: (string | null) | KeyKeyof;
     digest_algorithm?:
         | (
               | "http://www.w3.org/2000/09/xmldsig#sha1"
@@ -4635,7 +4635,7 @@ export interface ModelAuthentikSourcesSamlSamlsource {
           )
         | KeyKeyof;
     temporary_user_delete_after?: string | KeyKeyof;
-    encryption_kp?: string | KeyKeyof;
+    encryption_kp?: (string | null) | KeyKeyof;
     signed_assertion?: boolean | KeyKeyof;
     signed_response?: boolean | KeyKeyof;
     [k: string]: unknown;
@@ -4676,8 +4676,8 @@ export interface ModelAuthentikSourcesTelegramTelegramsource {
     slug?: string | KeyKeyof;
     enabled?: boolean | KeyKeyof;
     promoted?: boolean | KeyKeyof;
-    authentication_flow?: string | KeyKeyof;
-    enrollment_flow?: string | KeyKeyof;
+    authentication_flow?: (string | null) | KeyKeyof;
+    enrollment_flow?: (string | null) | KeyKeyof;
     user_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     group_property_mappings?: (string | KeyKeyof)[] | KeyKeyof;
     policy_engine_mode?: ("all" | "any") | KeyKeyof;
@@ -4705,7 +4705,7 @@ export interface ModelAuthentikSourcesTelegramUsertelegramsourceconnection {
 }
 export interface ModelAuthentikStagesAuthenticatorDuoAuthenticatorduostage {
     name?: string | KeyKeyof;
-    configure_flow?: string | KeyKeyof;
+    configure_flow?: (string | null) | KeyKeyof;
     friendly_name?: string | KeyKeyof;
     client_id?: string | KeyKeyof;
     client_secret?: string | KeyKeyof;
@@ -4720,7 +4720,7 @@ export interface ModelAuthentikStagesAuthenticatorDuoDuodevice {
 }
 export interface ModelAuthentikStagesAuthenticatorEmailAuthenticatoremailstage {
     name?: string | KeyKeyof;
-    configure_flow?: string | KeyKeyof;
+    configure_flow?: (string | null) | KeyKeyof;
     friendly_name?: string | KeyKeyof;
     use_global_settings?: boolean | KeyKeyof;
     host?: string | KeyKeyof;
@@ -4742,7 +4742,7 @@ export interface ModelAuthentikStagesAuthenticatorEmailEmaildevice {
 }
 export interface ModelAuthentikStagesAuthenticatorSmsAuthenticatorsmsstage {
     name?: string | KeyKeyof;
-    configure_flow?: string | KeyKeyof;
+    configure_flow?: (string | null) | KeyKeyof;
     friendly_name?: string | KeyKeyof;
     provider?: ("twilio" | "generic") | KeyKeyof;
     from_number?: string | KeyKeyof;
@@ -4751,7 +4751,7 @@ export interface ModelAuthentikStagesAuthenticatorSmsAuthenticatorsmsstage {
     auth_password?: string | KeyKeyof;
     auth_type?: ("basic" | "bearer") | KeyKeyof;
     verify_only?: boolean | KeyKeyof;
-    mapping?: string | KeyKeyof;
+    mapping?: (string | null) | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikStagesAuthenticatorSmsSmsdevice {
@@ -4760,7 +4760,7 @@ export interface ModelAuthentikStagesAuthenticatorSmsSmsdevice {
 }
 export interface ModelAuthentikStagesAuthenticatorStaticAuthenticatorstaticstage {
     name?: string | KeyKeyof;
-    configure_flow?: string | KeyKeyof;
+    configure_flow?: (string | null) | KeyKeyof;
     friendly_name?: string | KeyKeyof;
     token_count?: number | KeyKeyof;
     token_length?: number | KeyKeyof;
@@ -4772,7 +4772,7 @@ export interface ModelAuthentikStagesAuthenticatorStaticStaticdevice {
 }
 export interface ModelAuthentikStagesAuthenticatorTotpAuthenticatortotpstage {
     name?: string | KeyKeyof;
-    configure_flow?: string | KeyKeyof;
+    configure_flow?: (string | null) | KeyKeyof;
     friendly_name?: string | KeyKeyof;
     digits?: ("6" | "8") | KeyKeyof;
     [k: string]: unknown;
@@ -4801,7 +4801,7 @@ export interface ModelAuthentikStagesAuthenticatorValidateAuthenticatorvalidates
 }
 export interface ModelAuthentikStagesAuthenticatorWebauthnAuthenticatorwebauthnstage {
     name?: string | KeyKeyof;
-    configure_flow?: string | KeyKeyof;
+    configure_flow?: (string | null) | KeyKeyof;
     friendly_name?: string | KeyKeyof;
     user_verification?: ("required" | "preferred" | "discouraged") | KeyKeyof;
     authenticator_attachment?: (null | "platform" | "cross-platform") | KeyKeyof;
@@ -4867,18 +4867,18 @@ export interface ModelAuthentikStagesEmailEmailstage {
 export interface ModelAuthentikStagesIdentificationIdentificationstage {
     name?: string | KeyKeyof;
     user_fields?: (("email" | "username" | "upn") | KeyKeyof)[] | KeyKeyof;
-    password_stage?: string | KeyKeyof;
-    captcha_stage?: string | KeyKeyof;
+    password_stage?: (string | null) | KeyKeyof;
+    captcha_stage?: (string | null) | KeyKeyof;
     case_insensitive_matching?: boolean | KeyKeyof;
     show_matched_user?: boolean | KeyKeyof;
-    enrollment_flow?: string | KeyKeyof;
-    recovery_flow?: string | KeyKeyof;
-    passwordless_flow?: string | KeyKeyof;
+    enrollment_flow?: (string | null) | KeyKeyof;
+    recovery_flow?: (string | null) | KeyKeyof;
+    passwordless_flow?: (string | null) | KeyKeyof;
     sources?: (string | KeyKeyof)[] | KeyKeyof;
     show_source_labels?: boolean | KeyKeyof;
     pretend_user_exists?: boolean | KeyKeyof;
     enable_remember_me?: boolean | KeyKeyof;
-    webauthn_stage?: string | KeyKeyof;
+    webauthn_stage?: (string | null) | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikStagesInvitationInvitation {
@@ -4889,9 +4889,9 @@ export interface ModelAuthentikStagesInvitationInvitation {
               [k: string]: unknown;
           }
         | KeyKeyof;
-    created_by?: number | KeyKeyof;
+    created_by?: (number | null) | KeyKeyof;
     single_use?: boolean | KeyKeyof;
-    flow?: string | KeyKeyof;
+    flow?: (string | null) | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikStagesInvitationInvitationstage {
@@ -4912,7 +4912,7 @@ export interface ModelAuthentikStagesPasswordPasswordstage {
               | KeyKeyof
           )[]
         | KeyKeyof;
-    configure_flow?: string | KeyKeyof;
+    configure_flow?: (string | null) | KeyKeyof;
     failed_attempts_before_cancel?: number | KeyKeyof;
     failed_attempts_before_lockout?: number | KeyKeyof;
     last_attempt_warning_message?: string | KeyKeyof;
@@ -4970,7 +4970,7 @@ export interface ModelAuthentikStagesRedirectRedirectstage {
     keep_context?: boolean | KeyKeyof;
     mode?: ("static" | "flow") | KeyKeyof;
     target_static?: string | KeyKeyof;
-    target_flow?: string | KeyKeyof;
+    target_flow?: (string | null) | KeyKeyof;
     [k: string]: unknown;
 }
 export interface ModelAuthentikStagesUserDeleteUserdeletestage {
@@ -5004,7 +5004,7 @@ export interface ModelAuthentikStagesUserWriteUserwritestage {
     name?: string | KeyKeyof;
     user_creation_mode?: ("never_create" | "create_when_required" | "always_create") | KeyKeyof;
     create_users_as_inactive?: boolean | KeyKeyof;
-    create_users_group?: string | KeyKeyof;
+    create_users_group?: (string | null) | KeyKeyof;
     user_type?:
         | ("internal" | "external" | "service_account" | "internal_service_account")
         | KeyKeyof;

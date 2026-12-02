@@ -486,7 +486,7 @@ export class ManagedApi extends runtime.BaseAPI {
     /**
      * Import blueprint from a JSON body (see blueprints/schema.json) and apply it once, without
      * creating an instance. References to other entries use `{\"$type\": \"keyof\", \"ref\":
-     * \"<id>\"}`.
+     * \"<id>\"}`. Validation errors are returned keyed by entry `id`.
      */
     async managedBlueprintsImportJsonCreateRaw(
         requestParameters: ManagedBlueprintsImportJsonCreateRequest,
@@ -504,7 +504,7 @@ export class ManagedApi extends runtime.BaseAPI {
     /**
      * Import blueprint from a JSON body (see blueprints/schema.json) and apply it once, without
      * creating an instance. References to other entries use `{\"$type\": \"keyof\", \"ref\":
-     * \"<id>\"}`.
+     * \"<id>\"}`. Validation errors are returned keyed by entry `id`.
      */
     async managedBlueprintsImportJsonCreate(
         requestParameters: ManagedBlueprintsImportJsonCreateRequest = {},

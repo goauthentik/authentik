@@ -33,9 +33,10 @@ class PrimaryKeyRelatedFieldConverter:
         pk_field = model._meta.pk
         if isinstance(pk_field, OneToOneField):
             pk_field = pk_field.related_fields[0][1]
+        nullable = ["null"] if field.allow_null else []
         if isinstance(pk_field, fields.UUIDField):
-            return {"type": "string", "format": "uuid"}
-        return {"type": "integer"}
+            return {"type": ["string", *nullable], "format": "uuid"}
+        return {"type": ["integer", *nullable]}
 
 
 class SchemaBuilder:

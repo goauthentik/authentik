@@ -5678,7 +5678,10 @@
                 "flow_authentication": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Flow authentication"
                         },
@@ -5690,7 +5693,10 @@
                 "flow_user_switch": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Flow user switch"
                         },
@@ -5702,7 +5708,10 @@
                 "flow_invalidation": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Flow invalidation"
                         },
@@ -5714,7 +5723,10 @@
                 "flow_recovery": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Flow recovery"
                         },
@@ -5726,7 +5738,10 @@
                 "flow_unenrollment": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Flow unenrollment"
                         },
@@ -5738,7 +5753,10 @@
                 "flow_user_settings": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Flow user settings"
                         },
@@ -5750,7 +5768,10 @@
                 "flow_device_code": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Flow device code"
                         },
@@ -5762,7 +5783,10 @@
                 "flow_lockdown": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Flow lockdown"
                         },
@@ -5774,7 +5798,10 @@
                 "flow_request": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Flow request"
                         },
@@ -5786,7 +5813,10 @@
                 "default_application": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Default application",
                             "description": "When set, external users will be redirected to this application after authenticating."
@@ -5799,7 +5829,10 @@
                 "web_certificate": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Web certificate",
                             "description": "Web Certificate used by the authentik Core webserver."
@@ -5816,7 +5849,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Certificates used for client authentication."
                                     },
@@ -5936,7 +5971,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -5958,7 +5995,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -6140,7 +6179,10 @@
                 "provider": {
                     "oneOf": [
                         {
-                            "type": "integer",
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
                             "title": "Provider"
                         },
                         {
@@ -6155,7 +6197,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer"
+                                        "type": [
+                                            "integer"
+                                        ]
                                     },
                                     {
                                         "$ref": "#/definitions/key_keyof"
@@ -6322,7 +6366,9 @@
                 "app": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "App"
                         },
@@ -6406,7 +6452,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -6428,7 +6476,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer"
+                                        "type": [
+                                            "integer"
+                                        ]
                                     },
                                     {
                                         "$ref": "#/definitions/key_keyof"
@@ -6461,7 +6511,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -6717,7 +6769,9 @@
                 "user": {
                     "oneOf": [
                         {
-                            "type": "integer",
+                            "type": [
+                                "integer"
+                            ],
                             "title": "User"
                         },
                         {
@@ -6867,7 +6921,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -6889,7 +6945,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -7202,7 +7260,10 @@
                 "authorization_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authorization flow"
                         },
@@ -7240,7 +7301,10 @@
                 "challenge_key": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Challenge key"
                         },
@@ -7279,7 +7343,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer"
+                                        "type": [
+                                            "integer"
+                                        ]
                                     },
                                     {
                                         "$ref": "#/definitions/key_keyof"
@@ -7328,7 +7394,10 @@
                 "policy": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Policy"
                         },
@@ -7340,7 +7409,10 @@
                 "group": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Group"
                         },
@@ -7352,7 +7424,10 @@
                 "user": {
                     "oneOf": [
                         {
-                            "type": "integer",
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
                             "title": "User"
                         },
                         {
@@ -7363,7 +7438,9 @@
                 "target": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Target"
                         },
@@ -7481,7 +7558,10 @@
                 "device_group": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Device group"
                         },
@@ -7493,7 +7573,9 @@
                 "connector": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Connector"
                         },
@@ -7644,7 +7726,10 @@
                 "policy": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Policy"
                         },
@@ -7656,7 +7741,10 @@
                 "group": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Group"
                         },
@@ -7668,7 +7756,10 @@
                 "user": {
                     "oneOf": [
                         {
-                            "type": "integer",
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
                             "title": "User"
                         },
                         {
@@ -7679,7 +7770,9 @@
                 "target": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Target"
                         },
@@ -7809,7 +7902,9 @@
                 "connector": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Connector"
                         },
@@ -8067,7 +8162,10 @@
                 "headers_mapping": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Headers mapping",
                             "description": "Configure additional headers to be sent. Mapping should return a dictionary of key-value pairs"
@@ -8288,7 +8386,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Certificate authorities which issue device certificates via Intune (Cloud PKI, SCEP or PKCS profiles), used by the endpoint stage to validate certificates. This option has a higher priority than the `client_certificate` option on `Brand`."
                                     },
@@ -8391,7 +8491,10 @@
                 "group": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Group",
                             "description": "Only expire members of this group (including descendant groups). Leave empty to apply to every user."
@@ -8502,7 +8605,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Select which transports should be used to warn the user. If none are selected, the notification will only be shown in the authentik UI."
                                     },
@@ -8581,7 +8686,9 @@
                 "user": {
                     "oneOf": [
                         {
-                            "type": "integer",
+                            "type": [
+                                "integer"
+                            ],
                             "title": "User"
                         },
                         {
@@ -8795,7 +8902,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -8863,7 +8972,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Select which transports should be used to notify the reviewers. If none are selected, the notification will only be shown in the authentik UI."
                                     },
@@ -8915,7 +9026,9 @@
                 "iteration": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Iteration"
                         },
@@ -9117,7 +9230,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -9139,7 +9254,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Property mappings used for group creation/updating."
                                     },
@@ -9212,7 +9329,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Group filters used to define sync-scope for groups."
                                     },
@@ -9447,7 +9566,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -9469,7 +9590,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Property mappings used for group creation/updating."
                                     },
@@ -9540,7 +9663,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Group filters used to define sync-scope for groups."
                                     },
@@ -9759,7 +9884,9 @@
                 "signing_key": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Signing Key",
                             "description": "Key used to sign the SSF Events."
@@ -9776,7 +9903,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer"
+                                        "type": [
+                                            "integer"
+                                        ]
                                     },
                                     {
                                         "$ref": "#/definitions/key_keyof"
@@ -9861,7 +9990,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow used for authentication when the associated application is accessed by an un-authenticated user."
@@ -9874,7 +10006,9 @@
                 "authorization_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Authorization flow",
                             "description": "Flow used when authorizing this provider."
@@ -9887,7 +10021,9 @@
                 "invalidation_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Invalidation flow",
                             "description": "Flow used ending the session from a provider."
@@ -9904,7 +10040,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -9986,7 +10124,10 @@
                 "name_id_mapping": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "NameID Property Mapping",
                             "description": "Configure how the NameID value will be created. When left empty, the NameIDPolicy of the incoming request will be considered"
@@ -9999,7 +10140,10 @@
                 "authn_context_class_ref_mapping": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "AuthnContextClassRef Property Mapping",
                             "description": "Configure how the AuthnContextClassRef value will be created. When left empty, the AuthnContextClassRef will be set based on which authentication methods the user used to authenticate."
@@ -10067,7 +10211,10 @@
                 "signing_kp": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Signing Keypair",
                             "description": "Keypair used to sign outgoing Responses going to the Service Provider."
@@ -10080,7 +10227,10 @@
                 "encryption_kp": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Encryption Keypair",
                             "description": "When selected, incoming assertions are encrypted by the IdP using the public key of the encryption keypair. The assertion is decrypted by the SP using the the private key."
@@ -10357,7 +10507,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -10415,7 +10567,10 @@
                 "request_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Request flow"
                         },
@@ -10486,7 +10641,9 @@
                 "rule": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Rule"
                         },
@@ -10498,7 +10655,9 @@
                 "target": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Target"
                         },
@@ -10580,7 +10739,9 @@
                 "binding": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Binding"
                         },
@@ -10592,7 +10753,9 @@
                 "target": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Target"
                         },
@@ -10696,7 +10859,10 @@
                 "self_service_completion_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Self service completion flow",
                             "description": "Flow to redirect users to after self-service lockdown. This flow should not require authentication since the user's session is deleted."
@@ -10753,7 +10919,10 @@
                 "configure_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Configure flow",
                             "description": "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage."
@@ -10852,7 +11021,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Configure certificate authorities to validate the certificate against. This option has a higher priority than the `client_certificate` option on `Brand`."
                                     },
@@ -10948,7 +11119,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -11428,7 +11601,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Select which transports should be used to notify the user. If none are selected, the notification will only be shown in the authentik UI."
                                     },
@@ -11465,7 +11640,10 @@
                 "destination_group": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Destination group",
                             "description": "Define which group of users this notification should be sent and shown to. If left empty, Notification won't ben sent."
@@ -11562,7 +11740,10 @@
                 "webhook_ca": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Webhook ca",
                             "description": "When set, the selected certificate is used to validate the certificate of the webhook server."
@@ -11575,7 +11756,10 @@
                 "webhook_mapping_body": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Webhook mapping body",
                             "description": "Customize the body of the request. Mapping should return data that is JSON-serializable."
@@ -11588,7 +11772,10 @@
                 "webhook_mapping_headers": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Webhook mapping headers",
                             "description": "Configure additional headers to be sent. Mapping should return a dictionary of key-value pairs"
@@ -11916,7 +12103,9 @@
                 "target": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Target"
                         },
@@ -11928,7 +12117,9 @@
                 "stage": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Stage"
                         },
@@ -12078,7 +12269,10 @@
                 "tls_verification": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Tls verification",
                             "description": "CA which the endpoint's Certificate is verified against. Can be left empty for no validation."
@@ -12091,7 +12285,10 @@
                 "tls_authentication": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Tls authentication",
                             "description": "Certificate/Key used for authentication. Can be left empty for no authentication."
@@ -12250,7 +12447,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer"
+                                        "type": [
+                                            "integer"
+                                        ]
                                     },
                                     {
                                         "$ref": "#/definitions/key_keyof"
@@ -12267,7 +12466,10 @@
                 "service_connection": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Service connection",
                             "description": "Select Service-Connection authentik should use to manage this outpost. Leave empty if authentik should not handle the deployment."
@@ -13408,7 +13610,10 @@
                 "policy": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Policy"
                         },
@@ -13420,7 +13625,10 @@
                 "group": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Group"
                         },
@@ -13432,7 +13640,10 @@
                 "user": {
                     "oneOf": [
                         {
-                            "type": "integer",
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
                             "title": "User"
                         },
                         {
@@ -13443,7 +13654,9 @@
                 "target": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Target"
                         },
@@ -13882,7 +14095,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow used for authentication when the associated application is accessed by an un-authenticated user."
@@ -13895,7 +14111,9 @@
                 "authorization_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Authorization flow",
                             "description": "Flow used when authorizing this provider."
@@ -13908,7 +14126,9 @@
                 "invalidation_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Invalidation flow",
                             "description": "Flow used ending the session from a provider."
@@ -13925,7 +14145,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -13956,7 +14178,10 @@
                 "certificate": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Certificate"
                         },
@@ -14082,7 +14307,9 @@
                 "provider": {
                     "oneOf": [
                         {
-                            "type": "integer",
+                            "type": [
+                                "integer"
+                            ],
                             "title": "Provider"
                         },
                         {
@@ -14105,7 +14332,10 @@
                 "override_authorization_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Override authorization flow",
                             "description": "Authorization flow applied to dynamically registered clients."
@@ -14118,7 +14348,10 @@
                 "override_invalidation_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Override invalidation flow"
                         },
@@ -14134,7 +14367,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Scope mappings applied to dynamically registered clients."
                                     },
@@ -14272,7 +14507,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow used for authentication when the associated application is accessed by an un-authenticated user."
@@ -14285,7 +14523,9 @@
                 "authorization_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Authorization flow",
                             "description": "Flow used when authorizing this provider."
@@ -14298,7 +14538,9 @@
                 "invalidation_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Invalidation flow",
                             "description": "Flow used ending the session from a provider."
@@ -14315,7 +14557,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -14495,7 +14739,10 @@
                 "signing_key": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Signing Key",
                             "description": "Key used to sign the tokens."
@@ -14508,7 +14755,10 @@
                 "encryption_key": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Encryption Key",
                             "description": "Key used to encrypt the tokens. When set, tokens will be encrypted and returned as JWEs."
@@ -14636,7 +14886,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer",
+                                        "type": [
+                                            "integer"
+                                        ],
                                         "title": "Any JWT signed by the JWK of the selected source can be used to authenticate."
                                     },
                                     {
@@ -14658,7 +14910,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer"
+                                        "type": [
+                                            "integer"
+                                        ]
                                     },
                                     {
                                         "$ref": "#/definitions/key_keyof"
@@ -14816,7 +15070,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow used for authentication when the associated application is accessed by an un-authenticated user."
@@ -14829,7 +15086,9 @@
                 "authorization_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Authorization flow",
                             "description": "Flow used when authorizing this provider."
@@ -14842,7 +15101,9 @@
                 "invalidation_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Invalidation flow",
                             "description": "Flow used ending the session from a provider."
@@ -14859,7 +15120,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -14912,7 +15175,10 @@
                 "certificate": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Certificate"
                         },
@@ -15016,7 +15282,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer",
+                                        "type": [
+                                            "integer"
+                                        ],
                                         "title": "Any JWT signed by the JWK of the selected source can be used to authenticate."
                                     },
                                     {
@@ -15038,7 +15306,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer"
+                                        "type": [
+                                            "integer"
+                                        ]
                                     },
                                     {
                                         "$ref": "#/definitions/key_keyof"
@@ -15208,7 +15478,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow used for authentication when the associated application is accessed by an un-authenticated user."
@@ -15221,7 +15494,9 @@
                 "authorization_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Authorization flow",
                             "description": "Flow used when authorizing this provider."
@@ -15238,7 +15513,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -15268,7 +15545,10 @@
                 "access_group": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Access group",
                             "description": "Only devices in this access group can be accessed through this provider. When left empty, every device the user has access to can be accessed."
@@ -15379,7 +15659,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow used for authentication when the associated application is accessed by an un-authenticated user."
@@ -15392,7 +15675,9 @@
                 "authorization_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Authorization flow",
                             "description": "Flow used when authorizing this provider."
@@ -15405,7 +15690,9 @@
                 "invalidation_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Invalidation flow",
                             "description": "Flow used ending the session from a provider."
@@ -15422,7 +15709,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -15478,7 +15767,10 @@
                 "certificate": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Certificate"
                         },
@@ -15704,7 +15996,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow used for authentication when the associated application is accessed by an un-authenticated user."
@@ -15717,7 +16012,9 @@
                 "authorization_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Authorization flow",
                             "description": "Flow used when authorizing this provider."
@@ -15730,7 +16027,9 @@
                 "invalidation_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Invalidation flow",
                             "description": "Flow used ending the session from a provider."
@@ -15747,7 +16046,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -15852,7 +16153,10 @@
                 "name_id_mapping": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "NameID Property Mapping",
                             "description": "Configure how the NameID value will be created. When left empty, the NameIDPolicy of the incoming request will be considered"
@@ -15865,7 +16169,10 @@
                 "authn_context_class_ref_mapping": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "AuthnContextClassRef Property Mapping",
                             "description": "Configure how the AuthnContextClassRef value will be created. When left empty, the AuthnContextClassRef will be set based on which authentication methods the user used to authenticate."
@@ -15917,7 +16224,10 @@
                 "signing_kp": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Signing Keypair",
                             "description": "Keypair used to sign outgoing Responses going to the Service Provider."
@@ -15930,7 +16240,10 @@
                 "verification_kp": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Verification Certificate",
                             "description": "When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default."
@@ -15943,7 +16256,10 @@
                 "encryption_kp": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Encryption Keypair",
                             "description": "When selected, incoming assertions are encrypted by the IdP using the public key of the encryption keypair. The assertion is decrypted by the SP using the the private key."
@@ -16114,7 +16430,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer",
+                                        "type": [
+                                            "integer"
+                                        ],
                                         "description": "OAuth2 providers which can exchange their JWTs for a SAML Response of this provider via token exchange."
                                     },
                                     {
@@ -16253,7 +16571,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -16275,7 +16595,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Property mappings used for group creation/updating."
                                     },
@@ -16372,7 +16694,10 @@
                 "auth_oauth": {
                     "oneOf": [
                         {
-                            "type": "integer",
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
                             "title": "Auth oauth",
                             "description": "OAuth Source used for authentication"
                         },
@@ -16485,7 +16810,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Group filters used to define sync-scope for groups."
                                     },
@@ -16632,7 +16959,9 @@
                 "role": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Role"
                         },
@@ -16648,7 +16977,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "integer"
+                                        "type": [
+                                            "integer"
+                                        ]
                                     },
                                     {
                                         "$ref": "#/definitions/key_keyof"
@@ -16844,7 +17175,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -16949,7 +17282,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow to use when authenticating existing users."
@@ -16962,7 +17298,10 @@
                 "enrollment_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Enrollment flow",
                             "description": "Flow to use when enrolling new users."
@@ -16979,7 +17318,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -17001,7 +17342,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -17375,7 +17718,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -17431,7 +17776,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -17536,7 +17883,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow to use when authenticating existing users."
@@ -17549,7 +17899,10 @@
                 "enrollment_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Enrollment flow",
                             "description": "Flow to use when enrolling new users."
@@ -17566,7 +17919,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -17588,7 +17943,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -17675,7 +18032,10 @@
                 "peer_certificate": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Peer certificate",
                             "description": "Optionally verify the LDAP Server's Certificate against the CA Chain in this keypair."
@@ -17688,7 +18048,10 @@
                 "client_certificate": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Client certificate",
                             "description": "Client certificate to authenticate against the LDAP Server's Certificate."
@@ -17908,7 +18271,10 @@
                 "sync_parent_group": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Sync parent group"
                         },
@@ -18077,7 +18443,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -18133,7 +18501,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -18238,7 +18608,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow to use when authenticating existing users."
@@ -18251,7 +18624,10 @@
                 "enrollment_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Enrollment flow",
                             "description": "Flow to use when enrolling new users."
@@ -18268,7 +18644,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -18290,7 +18668,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -18675,7 +19055,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -18757,7 +19139,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -18862,7 +19246,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow to use when authenticating existing users."
@@ -18875,7 +19262,10 @@
                 "enrollment_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Enrollment flow",
                             "description": "Flow to use when enrolling new users."
@@ -18892,7 +19282,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -18914,7 +19306,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -19172,7 +19566,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -19240,7 +19636,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -19345,7 +19743,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow to use when authenticating existing users."
@@ -19358,7 +19759,10 @@
                 "enrollment_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Enrollment flow",
                             "description": "Flow to use when enrolling new users."
@@ -19375,7 +19779,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -19397,7 +19803,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -19489,7 +19897,9 @@
                 "pre_authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Pre authentication flow",
                             "description": "Flow used before authentication."
@@ -19602,7 +20012,10 @@
                 "verification_kp": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Verification Certificate",
                             "description": "When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default."
@@ -19615,7 +20028,10 @@
                 "signing_kp": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Signing Keypair",
                             "description": "Keypair used to sign outgoing Responses going to the Identity Provider."
@@ -19680,7 +20096,10 @@
                 "encryption_kp": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Encryption Keypair",
                             "description": "When selected, incoming assertions are encrypted by the IdP using the public key of the encryption keypair. The assertion is decrypted by the SP using the the private key."
@@ -19819,7 +20238,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -19916,7 +20337,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -19938,7 +20361,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -20072,7 +20497,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -20177,7 +20604,10 @@
                 "authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Authentication flow",
                             "description": "Flow to use when authenticating existing users."
@@ -20190,7 +20620,10 @@
                 "enrollment_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Enrollment flow",
                             "description": "Flow to use when enrolling new users."
@@ -20207,7 +20640,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -20229,7 +20664,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -20342,7 +20779,9 @@
                 "pre_authentication_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Pre authentication flow",
                             "description": "Flow used before authentication."
@@ -20459,7 +20898,9 @@
                 "source": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string"
+                            ],
                             "format": "uuid",
                             "title": "Source"
                         },
@@ -20527,7 +20968,10 @@
                 "configure_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Configure flow",
                             "description": "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage."
@@ -20699,7 +21143,10 @@
                 "configure_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Configure flow",
                             "description": "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage."
@@ -20958,7 +21405,10 @@
                 "configure_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Configure flow",
                             "description": "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage."
@@ -21071,7 +21521,10 @@
                 "mapping": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Mapping",
                             "description": "Optionally modify the payload being sent to custom providers."
@@ -21174,7 +21627,10 @@
                 "configure_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Configure flow",
                             "description": "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage."
@@ -21314,7 +21770,10 @@
                 "configure_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Configure flow",
                             "description": "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage."
@@ -21494,7 +21953,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Stages used to configure Authenticator when user doesn't have any compatible devices. After this configuration Stage passes, the user is not prompted again."
                                     },
@@ -21599,7 +22060,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -21705,7 +22168,10 @@
                 "configure_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Configure flow",
                             "description": "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage."
@@ -21835,7 +22301,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -22547,7 +23015,10 @@
                 "password_stage": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Password stage",
                             "description": "When set, shows a password field, instead of showing the password field as separate step."
@@ -22560,7 +23031,10 @@
                 "captcha_stage": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Captcha stage",
                             "description": "When set, adds functionality exactly like a Captcha stage, but baked into the Identification stage."
@@ -22597,7 +23071,10 @@
                 "enrollment_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Enrollment flow",
                             "description": "Optional enrollment flow, which is linked at the bottom of the page."
@@ -22610,7 +23087,10 @@
                 "recovery_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Recovery flow",
                             "description": "Optional recovery flow, which is linked at the bottom of the page."
@@ -22623,7 +23103,10 @@
                 "passwordless_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Passwordless flow",
                             "description": "Optional passwordless flow, which is linked at the bottom of the page."
@@ -22640,7 +23123,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid",
                                         "description": "Specify which sources should be shown."
                                     },
@@ -22695,7 +23180,10 @@
                 "webauthn_stage": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Webauthn stage",
                             "description": "When set, and conditional WebAuthn is available, allow the user to use their passkey as a first factor."
@@ -22779,7 +23267,10 @@
                 "created_by": {
                     "oneOf": [
                         {
-                            "type": "integer",
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
                             "title": "Created by"
                         },
                         {
@@ -22802,7 +23293,10 @@
                 "flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Flow",
                             "description": "When set, only the configured flow can use this invitation."
@@ -22944,7 +23438,10 @@
                 "configure_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Configure flow",
                             "description": "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage."
@@ -23254,7 +23751,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -23276,7 +23775,9 @@
                             "items": {
                                 "oneOf": [
                                     {
-                                        "type": "string",
+                                        "type": [
+                                            "string"
+                                        ],
                                         "format": "uuid"
                                     },
                                     {
@@ -23375,7 +23876,10 @@
                 "target_flow": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Target flow"
                         },
@@ -23678,7 +24182,10 @@
                 "create_users_group": {
                     "oneOf": [
                         {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "format": "uuid",
                             "title": "Create users group",
                             "description": "Optionally add newly created users to this group."

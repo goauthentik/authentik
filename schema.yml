@@ -11048,7 +11048,7 @@ paths:
       description: |-
         Import blueprint from a JSON body (see blueprints/schema.json) and apply it once,
         without creating an instance. References to other entries use
-        `{"$type": "keyof", "ref": "<id>"}`.
+        `{"$type": "keyof", "ref": "<id>"}`. Validation errors are returned keyed by entry `id`.
       tags:
       - managed
       requestBody:
