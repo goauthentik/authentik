@@ -47,8 +47,6 @@ class Argon2idPasswordHasher(Argon2PasswordHasher):
 
     The algorithm stays `argon2`, so hashes made with other parameters still verify and
     are rehashed with these on the next successful login.
-
-    `scripts/benchmark_password_hashers.py` compares these parameters with PBKDF2.
     """
 
     time_cost = _TIME_COST
