@@ -5,6 +5,7 @@
     "version": "0.2",
     "readonly": true,
     "language": "en-US",
+    "noSummary": false,
     // Only report words that are known misspellings (with a suggested fix) or
     // explicitly forbidden via `flagWords`. Unknown-but-plausible words — project
     // jargon, identifiers, integration names — pass silently, so new terms do not
@@ -229,6 +230,7 @@
         //#endregion
         //#region Docusaurus
         "*.api.mdx", // Generated API docs
+        "./website/docs/releases/**/v*/_{changelog,api-changes}.mdx", // Generated release changelogs and API diffs
         ".docusaurus/**", // Cache
         "./{docs,website}/build", // Topic docs build output
         "./{docs,website}/**/build", // Workspaces output

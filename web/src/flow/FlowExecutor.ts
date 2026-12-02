@@ -7,7 +7,6 @@ import "#flow/tabs/broadcast";
 import { FlowIframeMessageController } from "./controllers/FlowIframeMessageController";
 import { FlowMultitabController } from "./controllers/FlowMultitabController";
 import Styles from "./FlowExecutor.css" with { type: "bundled-text" };
-import PFBackgroundImage from "@patternfly/patternfly/components/BackgroundImage/background-image.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFDrawer from "@patternfly/patternfly/components/Drawer/drawer.css";
 import PFEmptyState from "@patternfly/patternfly/components/EmptyState/empty-state.css";
@@ -87,6 +86,7 @@ const DefaultFlowMeta: FlowMeta = {
  * @slot overlay-viewport - Loading overlay placed over the viewport, used on small screens and sidebar layouts.
  * @part challenge-additional-actions - Container in stages which have additional actions.
  * @part challenge-footer-band - Container for the stage footer, used for additional actions in some stages.
+ * @part challenge-source-icon - The icon of a source on the identification stage.
  * @part locale-select-label - The label of the locale select component.
  * @part locale-select-select - The select element of the locale select component.
  */
@@ -103,7 +103,6 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
         PFButton,
         PFTitle,
         PFList,
-        PFBackgroundImage,
         PFSpinner,
         Styles,
     ];
@@ -221,11 +220,11 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
         } satisfies FlowErrorChallenge as ChallengeTypes;
     }
 
-    protected refresh = async () => {
+    public refresh = async (): Promise<boolean> => {
         if (!this.flowSlug) {
             this.#logger.debug("Skipping refresh, no flow slug provided");
 
-            return Promise.resolve();
+            return false;
         }
 
         this.loading = true;
@@ -365,7 +364,10 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
 
         const litParts = {
             part: "challenge",
-            exportparts: exportParts(["additional-actions", "footer-band"], "challenge"),
+            exportparts: exportParts(
+                ["additional-actions", "footer-band", "source-icon"],
+                "challenge",
+            ),
         };
 
         let mapping: StageMapping;
