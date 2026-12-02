@@ -38,10 +38,10 @@ export class AKCommandPalette extends AKElement {
         this.dialog.appendChild(this.defaultSlot);
     }
 
-    protected isActivationKey(event: KeyboardEvent): boolean {
-        const { key, metaKey, ctrlKey } = event;
+    protected isActivationKey({ key, metaKey, ctrlKey, altKey }: KeyboardEvent): boolean {
+        if (!(metaKey || ctrlKey) || altKey || !key) return false;
 
-        return this.activationKeys.has((key ?? "").toLowerCase()) && (metaKey || ctrlKey);
+        return this.activationKeys.has(key.toLowerCase());
     }
 
     @listen("keydown", {
