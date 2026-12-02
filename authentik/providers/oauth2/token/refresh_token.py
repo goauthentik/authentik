@@ -31,6 +31,11 @@ class RefreshTokenTokenRequest(TokenRequest):
         if self.refresh_token.is_expired:
             self.logger.warning("Refresh token is expired")
             raise TokenError("invalid_grant")
+        if not self.refresh_token.user.is_active:
+            # A user's tokens are deleted when it is deactivated, but a refresh racing with that
+            # can issue tokens which the deletion doesn't see
+            self.logger.warning("Refresh token user is inactive")
+            raise TokenError("invalid_grant")
         # https://datatracker.ietf.org/doc/html/rfc6749#section-6
         # Fallback to original token's scopes when none are given
         if not self.scope:

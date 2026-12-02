@@ -17,7 +17,7 @@ from authentik.common.oauth.constants import (
     GRANT_TYPE_REFRESH_TOKEN,
     TOKEN_TYPE,
 )
-from authentik.core.models import Application
+from authentik.core.models import Application, User
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow
 from authentik.events.models import Event, EventAction
 from authentik.lib.generators import generate_id
@@ -351,6 +351,55 @@ class TestToken(OAuthTestCase):
         self.validate_jwe(access, provider)
 
     @apply_blueprint("system/providers-oauth2.yaml")
+    def test_refresh_token_inactive_user(self):
+        """A refresh token of an inactive user is rejected. Its tokens are deleted when the user
+        is deactivated, but a refresh racing with that can issue tokens the deletion doesn't
+        see"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            grant_types=[GrantType.REFRESH_TOKEN],
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid")],
+            signing_key=self.keypair,
+        )
+        provider.property_mappings.set(
+            ScopeMapping.objects.filter(
+                managed__in=[
+                    "goauthentik.io/providers/oauth2/scope-openid",
+                    "goauthentik.io/providers/oauth2/scope-offline_access",
+                ]
+            )
+        )
+        self.app.provider = provider
+        self.app.save()
+        header = b64encode(f"{provider.client_id}:{provider.client_secret}".encode()).decode()
+        user = create_test_admin_user()
+        token = RefreshToken.objects.create(
+            provider=provider,
+            user=user,
+            token=generate_id(),
+            _id_token=dumps({}),
+            auth_time=timezone.now(),
+            _scope="offline_access",
+        )
+        # Deactivated without deleting its tokens, like a deactivation which didn't see a token
+        # issued concurrently
+        User.objects.filter(pk=user.pk).update(is_active=False)
+        response = self.client.post(
+            reverse("authentik_providers_oauth2:token"),
+            data={
+                "grant_type": GRANT_TYPE_REFRESH_TOKEN,
+                "refresh_token": token.token,
+                "redirect_uri": "http://local.invalid",
+            },
+            HTTP_AUTHORIZATION=f"Basic {header}",
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+        self.assertFalse(AccessToken.objects.filter(user=user).exists())
+        token.refresh_from_db()
+        self.assertFalse(token.revoked)
+
     def test_refresh_token_view(self):
         """test request param"""
         provider = OAuth2Provider.objects.create(
