@@ -1,6 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
 
-use ak_axum::router::{make_request_body_limit_layer, wrap_router};
+use ak_axum::router::wrap_router;
 use ak_client::{apis::outposts_api::outposts_proxy_list, models::ProxyMode};
 use ak_common::{
     Tasks,
@@ -152,7 +152,7 @@ impl Outpost for ProxyOutpost {
         for (i, provider) in providers.iter().enumerate() {
             debug!(
                 index = i,
-                name = provider.name,
+                provider = provider.name,
                 external_host = provider.external_host,
                 assigned_to_app = provider.assigned_application_name,
                 "provider details"
@@ -162,14 +162,20 @@ impl Outpost for ProxyOutpost {
         let mut apps = HashMap::with_capacity(providers.len());
 
         for provider in providers {
-            let name = provider.name.clone();
+            let provider_name = provider.name.clone();
             let Ok(application) = Application::new(self, provider)
                 .await
                 .inspect_err(|err| warn!(?err, "failed to setup application, skipping provider"))
             else {
                 continue;
             };
-            info!(name, host = application.host, "loaded application");
+            // Don't log this as `name`: the JSON log layer flattens the current span onto the top
+            // level, and the span's own name is already emitted under `name`.
+            info!(
+                provider = provider_name,
+                host = application.host,
+                "loaded application"
+            );
 
             apps.insert(application.host.clone(), Arc::new(application));
         }
@@ -295,5 +301,78 @@ fn build_router(outpost: Arc<ProxyOutpost>) -> Router {
             .with_state(outpost),
         true,
     )
-    .layer(make_request_body_limit_layer())
+}
+
+#[cfg(test)]
+impl ProxyOutpost {
+    /// An outpost serving one proxy-mode application on `host`, built without
+    /// fetching its configuration from authentik.
+    pub(crate) async fn with_app(host: &str) -> Self {
+        let outpost = Self {
+            controller: Arc::new(OutpostController {
+                api_config: ak_client::apis::configuration::Configuration::default(),
+                outpost: ArcSwap::from_pointee(ak_client::models::Outpost::default()),
+                instance_uuid: uuid::Uuid::nil(),
+                reload_offset: std::time::Duration::ZERO,
+                m_info: metrics::Gauge::noop(),
+                m_last_update: metrics::Gauge::noop(),
+                m_connection: metrics::Gauge::noop(),
+            }),
+            backchannel_client: BackchannelClient::new(reqwest::Client::builder())
+                .expect("backchannel client"),
+            apps: ArcSwap::from_pointee(HashMap::new()),
+            certificate_store: CertificateStore::new(),
+            default_cert: Arc::new(
+                tls::self_signed::generate_certifiedkey().expect("default certificate"),
+            ),
+        };
+        let provider = ak_client::models::ProxyOutpostConfig {
+            external_host: format!("http://{host}"),
+            cookie_secret: Some("0123456789abcdef0123456789abcdef".to_owned()),
+            mode: Some(ProxyMode::Proxy),
+            ..Default::default()
+        };
+        let app = Application::new(&outpost, provider)
+            .await
+            .expect("application");
+        outpost
+            .apps
+            .store(Arc::new(HashMap::from([(host.to_owned(), Arc::new(app))])));
+        outpost
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use axum::{
+        body::Body,
+        http::{StatusCode, header},
+    };
+    use tower::ServiceExt as _;
+
+    use super::{ProxyOutpost, build_router};
+
+    #[tokio::test]
+    async fn standalone_proxy_accepts_large_request_bodies() {
+        const BODY_SIZE: usize = 32 * 1024 * 1024 + 1;
+        const HOST: &str = "app.example.com";
+
+        ak_common::config::init().expect("init config");
+        let outpost = Arc::new(ProxyOutpost::with_app(HOST).await);
+        let request = axum::extract::Request::builder()
+            .method("POST")
+            .header(header::HOST, HOST)
+            .header(header::CONTENT_LENGTH, BODY_SIZE)
+            .body(Body::from(vec![0_u8; BODY_SIZE]))
+            .expect("build request");
+
+        let response = build_router(outpost)
+            .oneshot(request)
+            .await
+            .expect("infallible");
+        // The request reaches the application and starts its login flow.
+        assert_eq!(response.status(), StatusCode::FOUND);
+    }
 }

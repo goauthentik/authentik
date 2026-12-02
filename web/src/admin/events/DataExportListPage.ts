@@ -12,7 +12,6 @@ import PFSpacing from "@patternfly/patternfly/utilities/Spacing/spacing.css";
 
 import { aki } from "#common/api/client";
 
-import { PFColor } from "#elements/Label";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, TableColumn, Timestamp } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
@@ -28,6 +27,13 @@ import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-data-export-list")
 export class DataExportListPage extends TablePage<DataExport> {
+    public static override verboseName = msg("Data export", {
+        id: "data-exports.verbose-name.label",
+    });
+    public static override verboseNamePlural = msg("Data exports", {
+        id: "data-exports.verbose-name-plural.label",
+    });
+
     protected override searchEnabled = true;
     public pageTitle = msg("Data Exports");
     public pageDescription = msg("Manage past data exports.");
@@ -58,7 +64,6 @@ export class DataExportListPage extends TablePage<DataExport> {
         const disabled = this.selectedElements.length < 1;
 
         return html`<ak-forms-delete-bulk
-            object-label=${msg("Data export(s)")}
             .objects=${this.selectedElements}
             .metadata=${(item: DataExport) => {
                 return [
@@ -88,8 +93,8 @@ export class DataExportListPage extends TablePage<DataExport> {
             Timestamp(item.requestedOn),
             html`${
                 item.completed
-                    ? html`<ak-label color=${PFColor.Green}>${msg("Finished")}</ak-label>`
-                    : html`<ak-label color=${PFColor.Gray}>${msg("Queued")}</ak-label>`
+                    ? html`<ak-label status="success">${msg("Finished")}</ak-label>`
+                    : html`<ak-label>${msg("Queued")}</ak-label>`
             }`,
             item.completed && item.fileUrl
                 ? html`<div>

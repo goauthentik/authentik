@@ -17,12 +17,8 @@ from webauthn.authentication.generate_authentication_options import generate_aut
 from webauthn.authentication.verify_authentication_response import verify_authentication_response
 from webauthn.helpers import parse_authentication_credential_json
 from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
-from webauthn.helpers.exceptions import (
-    InvalidJSONStructure,
-    UnsupportedPublicKey,
-    WebAuthnException,
-)
 from webauthn.helpers.exceptions import UnsupportedAlgorithm as WebAuthnUnsupportedAlgorithm
+from webauthn.helpers.exceptions import UnsupportedPublicKey, WebAuthnException
 from webauthn.helpers.options_to_json_dict import options_to_json_dict
 from webauthn.helpers.structs import PublicKeyCredentialType, UserVerificationRequirement
 
@@ -45,7 +41,7 @@ from authentik.stages.authenticator_validate.models import AuthenticatorValidate
 from authentik.stages.authenticator_webauthn.algorithms import credential_key_type
 from authentik.stages.authenticator_webauthn.models import UserVerification, WebAuthnDevice
 from authentik.stages.authenticator_webauthn.stage import PLAN_CONTEXT_WEBAUTHN_CHALLENGE
-from authentik.stages.authenticator_webauthn.utils import get_origin, get_rp_id
+from authentik.stages.authenticator_webauthn.utils import get_expected_origins, get_rp_id
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD_ARGS
 
 if TYPE_CHECKING:
@@ -233,7 +229,9 @@ def validate_challenge_webauthn(
         data.setdefault("type", PublicKeyCredentialType.PUBLIC_KEY)
     try:
         credential = parse_authentication_credential_json(data)
-    except InvalidJSONStructure as exc:
+    # py_webauthn wraps most decoding errors in InvalidAuthenticationResponse, but not those of
+    # userHandle, which raise ValueError
+    except (WebAuthnException, ValueError) as exc:
         LOGGER.warning("Invalid WebAuthn challenge response", exc=exc)
         raise ValidationError("Invalid device", "invalid") from None
 
@@ -264,7 +262,9 @@ def validate_challenge_webauthn(
             credential=credential,
             expected_challenge=challenge,
             expected_rp_id=get_rp_id(request),
-            expected_origin=get_origin(request),
+            expected_origin=get_expected_origins(
+                request, stage.webauthn_additional_accepted_origins
+            ),
             credential_public_key=base64url_to_bytes(device.public_key),
             credential_current_sign_count=device.sign_count,
             require_user_verification=stage.webauthn_user_verification == UserVerification.REQUIRED,

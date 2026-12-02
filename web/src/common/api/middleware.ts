@@ -75,8 +75,15 @@ export class EventMiddleware implements Middleware {
 export class LocaleMiddleware implements Middleware {
     #locale: string;
 
+    /**
+     * The page's `?locale=` override, forwarded so the server doesn't answer
+     * in the user's saved locale instead.
+     */
+    #override: string | null;
+
     constructor(languageTag: Intl.UnicodeBCP47LocaleIdentifier) {
         this.#locale = formatAcceptLanguageHeader(languageTag);
+        this.#override = new URLSearchParams(self.location?.search).get("locale");
     }
 
     pre(context: RequestContext): Promise<FetchParams | void> {
@@ -84,6 +91,12 @@ export class LocaleMiddleware implements Middleware {
             ...context.init.headers,
             [AcceptLanguage]: this.#locale,
         };
+
+        if (this.#override) {
+            const url = new URL(context.url, self.location.origin);
+            url.searchParams.set("locale", this.#override);
+            context.url = url.toString();
+        }
 
         return Promise.resolve(context);
     }
@@ -100,15 +113,16 @@ export class DevRepeatedRequestsMiddleware implements Middleware, Disposable {
         this.#warnings.clear();
     };
 
-    #timeoutId = -1;
+    #timeoutID = -1;
 
     public clearAfterIdle = () => {
-        clearTimeout(this.#timeoutId);
-        this.#timeoutId = window.setTimeout(this.clear, 1000);
+        clearTimeout(this.#timeoutID);
+        this.#timeoutID = setTimeout(this.clear, 1000);
     };
 
     constructor(protected readonly maxRequests: number = 10) {
         window.addEventListener("hashchange", this.clear, { passive: true });
+
         window.addEventListener(AKRefreshEvent.eventName, this.clear, { passive: true });
         window.addEventListener(AKEnterpriseRefreshEvent.eventName, this.clear, { passive: true });
 
@@ -117,6 +131,11 @@ export class DevRepeatedRequestsMiddleware implements Middleware, Disposable {
 
     public [Symbol.dispose]() {
         window.removeEventListener("hashchange", this.clear);
+
+        window.removeEventListener(AKRefreshEvent.eventName, this.clear);
+        window.removeEventListener(AKEnterpriseRefreshEvent.eventName, this.clear);
+
+        window.removeEventListener("click", this.clearAfterIdle);
     }
 
     public async pre(context: RequestContext): Promise<FetchParams | void> {
