@@ -36,6 +36,16 @@ class TestFlowInterfaceTitle(FlowTestCase):
         )
         self.assertContains(response, '"title": "100% secure",')
 
+    def test_title_js_escaped(self):
+        """Titles are escaped for the JS string, not as HTML entities"""
+        flow = create_test_flow()
+        flow.title = "You've logged out"
+        flow.save()
+        response = self.client.get(
+            reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug})
+        )
+        self.assertContains(response, '"title": "You\\u0027ve logged out",')
+
     def test_title_plan_context(self):
         """Placeholders are filled from the plan in the session"""
         flow = create_test_flow()
