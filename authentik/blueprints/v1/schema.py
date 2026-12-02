@@ -87,7 +87,19 @@ class SchemaBuilder:
                     ],
                 },
             },
-            "definitions": {"blueprint_entry": {"oneOf": []}},
+            "definitions": {
+                "blueprint_entry": {"oneOf": []},
+                "key_keyof": {
+                    "type": "object",
+                    "required": ["$type", "ref"],
+                    "properties": {
+                        "$type": {
+                            "const": "keyof",
+                        },
+                        "ref": {"type": "string"},
+                    },
+                },
+            },
         }
 
     @staticmethod
@@ -194,7 +206,7 @@ class SchemaBuilder:
             sub_schema = self.field_to_jsonschema(field)
             if field.required:
                 required.append(name)
-            properties[name] = sub_schema
+            properties[name] = {"oneOf": [sub_schema, {"$ref": "#/definitions/key_keyof"}]}
 
         result = {"type": "object", "properties": properties}
         if required:

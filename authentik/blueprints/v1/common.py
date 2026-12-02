@@ -22,7 +22,7 @@ from rest_framework.fields import Field
 from rest_framework.relations import ManyRelatedField, PrimaryKeyRelatedField
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
-from yaml import SafeDumper, SafeLoader, ScalarNode, SequenceNode
+from yaml import MappingNode, SafeDumper, SafeLoader, ScalarNode, SequenceNode
 
 from authentik.lib.models import SerializerModel
 from authentik.lib.tracing.exceptions import TracingIgnoredException
@@ -948,6 +948,14 @@ class BlueprintLoader(SafeLoader):
         self.add_constructor("!Index", Index)
         self.add_constructor("!AtIndex", AtIndex)
         self.add_constructor("!ParseJSON", ParseJSON)
+        self.add_constructor("tag:yaml.org,2002:map", BlueprintLoader.construct_tagged_map)
+
+    def construct_tagged_map(self, node: MappingNode) -> Any:
+        """Allow JSON input to use tags, e.g. `{"$type": "keyof", "ref": "foo"}`"""
+        data = self.construct_mapping(node, deep=True)
+        if data.get("$type") == "keyof":
+            return KeyOf(id_from=data["ref"])
+        return data
 
 
 class EntryInvalidError(TracingIgnoredException):
