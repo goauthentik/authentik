@@ -2,7 +2,7 @@
 
 from typing import Any, cast
 
-from django.contrib.auth import _clean_credentials  # ty: ignore[missing-module-member]
+from django.contrib.auth import _clean_credentials
 from django.contrib.auth.backends import BaseBackend
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import PermissionDenied
