@@ -113,6 +113,14 @@
 /sys-mgmt/service-accounts                                  /users-sources/user/account-types/service-accounts 301!
 #endregion
 
+#region Access control
+/users-sources/access-control/permissions                   /users-sources/access-control/ 301!
+/users-sources/roles/*                                      /users-sources/access-control/manage_permissions/ 301!
+/users-sources/roles                                        /users-sources/access-control/manage_permissions/ 301!
+/users-sources/groups/*                                     /users-sources/access-control/groups/ 301!
+/users-sources/groups                                       /users-sources/access-control/groups/ 301!
+#endregion
+
 #region Property Mappings
 /property-mappings/*                                        /providers/property-mappings/:splat 301!
 #endregion

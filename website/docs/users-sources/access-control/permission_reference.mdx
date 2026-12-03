@@ -1,0 +1,110 @@
+---
+title: Permission reference
+sidebar_position: 5
+description: The authentik permissions beyond view, add, change, and delete, and what each one allows.
+tags:
+    - access-control
+    - permissions
+---
+
+Most models in authentik have four default permissions: **Can view**, **Can add**, **Can change**, and **Can delete**, followed by the model's name, such as **Can view Flow**. [What the API checks](./index.mdx#what-the-api-checks) describes how the API uses them.
+
+This page lists the other permissions and what each one allows. The name is the one that the Admin interface shows. The codename is the one that the API and blueprints use, in the form `app_label.codename`.
+
+Permissions marked _global only_ have no effect as object permissions. All others work globally, for every object of the model, or as object permissions on one object.
+
+## System permissions
+
+System permissions belong to the model `authentik_rbac.systempermission`. They do not belong to any object, so they are all global only.
+
+| Name                           | Codename                                | Allows                                                                                                            |
+| ------------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Can access admin interface** | `authentik_rbac.access_admin_interface` | Opening the Admin interface. It grants no access to data. See [The Admin interface and the API](./index.mdx#api). |
+| **Can view system info**       | `authentik_rbac.view_system_info`       | Reading the system information and the worker status.                                                             |
+| **Can view system settings**   | `authentik_rbac.view_system_settings`   | Reading the [system settings](../../sys-mgmt/settings.mdx).                                                       |
+| **Can edit system settings**   | `authentik_rbac.edit_system_settings`   | Changing the system settings.                                                                                     |
+| **Can view media files**       | `authentik_rbac.view_media_files`       | Listing uploaded files in **Customization** > **Files**.                                                          |
+| **Can manage media files**     | `authentik_rbac.manage_media_files`     | Uploading and deleting files.                                                                                     |
+
+## Users
+
+| Name                                         | Codename                                | Allows                                                                                                                                                                        |
+| -------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Reset Password**                           | `authentik_core.reset_user_password`    | Setting a user's password or password hash, creating a recovery link, and sending a recovery email. Sending the email also needs **Can view Email Stage** on the email stage. |
+| **Can impersonate other users**              | `authentik_core.impersonate`            | [Impersonating](../user/user_basic_operations.mdx#impersonate-a-user) the user, if impersonation is enabled in the system settings.                                           |
+| **Can preview user data sent to providers**  | `authentik_core.preview_user`           | Previewing the data that an OAuth2 or SAML provider sends for this user, instead of for yourself.                                                                             |
+| **View applications the user has access to** | `authentik_core.view_user_applications` | Listing the applications and application entitlements of this user, as on the user's **Applications** tab.                                                                    |
+
+Setting a user's **Roles** requires **Can change Role** globally for every role that you add. Adding a user to a superuser group through the user's `groups` field requires **Enable superuser status** globally.
+
+## Groups
+
+| Name                         | Codename                                 | Allows                                                                                                              |
+| ---------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Add user to group**        | `authentik_core.add_user_to_group`       | Adding members to the group. The user that you add must be visible to you, with **Can view User**.                  |
+| **Remove user from group**   | `authentik_core.remove_user_from_group`  | Removing members from the group. The user that you remove must be visible to you.                                   |
+| **Enable superuser status**  | `authentik_core.enable_group_superuser`  | Turning on **Superuser Privileges**, adding members to a superuser group, and adding a superuser group as a parent. |
+| **Disable superuser status** | `authentik_core.disable_group_superuser` | Turning off **Superuser Privileges**.                                                                               |
+
+Where each of these must be assigned is described in [Superuser groups](./groups.mdx#superuser-groups) and [Add and remove members](./groups.mdx#add-and-remove-members). Adding roles in a group's **Roles** field requires **Can change Role** globally.
+
+When you edit a group with **Can change Group**, the group's `users` field is also writable. Changing members through that field requires the same permissions as [adding and removing them](./groups.mdx#add-and-remove-members) from the group's **Users** tab.
+
+## Roles
+
+| Name                                    | Codename                                   | Allows                                                                             |
+| --------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| **Can assign permissions to roles**     | `authentik_rbac.assign_role_permissions`   | Assigning global and object permissions to the role.                               |
+| **Can unassign permissions from roles** | `authentik_rbac.unassign_role_permissions` | Removing permissions from the role. Also requires **Can change Role** on the role. |
+
+**Can change Role** on a role also allows adding users to the role and removing them. Globally, it is also required to add roles in the **Roles** field of a user or a group. See [Required permissions](./manage_permissions.mdx#required-permissions).
+
+## Tokens and certificates
+
+| Name                                        | Codename                                                         | Allows                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **View token's key**                        | `authentik_core.view_token_key`                                  | Reading the token's secret key. authentik gives this to the token's creator automatically. |
+| **Set a token's key**                       | `authentik_core.set_token_key`                                   | Setting the token's key to a chosen value.                                                 |
+| **View Certificate-Key pair's certificate** | `authentik_crypto.view_certificatekeypair_certificate`           | Viewing and downloading the certificate.                                                   |
+| **View Certificate-Key pair's private key** | `authentik_crypto.view_certificatekeypair_key`                   | Viewing and downloading the private key.                                                   |
+| **View token's key**                        | `authentik_endpoints_connectors_agent.view_enrollment_token_key` | Reading the key of an authentik Agent enrollment token.                                    |
+
+A user who owns a token can view, change, and delete it without any permission, but reading its key always requires **View token's key**.
+
+## Flows and policies
+
+| Name                               | Codename                                | Allows                                                                                                                                                               |
+| ---------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Can export a Flow**              | `authentik_flows.export_flow`           | Exporting the flow as a blueprint. Also requires the global **Can view** permissions for flows, flow stage bindings, stages, policies, policy bindings, and prompts. |
+| **Can inspect a Flow's execution** | `authentik_flows.inspect_flow`          | Running the flow with the [Flow Inspector](../../add-secure-apps/flows-stages/flow/inspector.mdx).                                                                   |
+| **View Flow's cache metrics**      | `authentik_flows.view_flow_cache`       | Reading how many flow plans are cached. Global only.                                                                                                                 |
+| **Clear Flow's cache metrics**     | `authentik_flows.clear_flow_cache`      | Clearing all cached flow plans. Global only.                                                                                                                         |
+| **View Policy's cache metrics**    | `authentik_policies.view_policy_cache`  | Reading how many policy results are cached. Global only.                                                                                                             |
+| **Clear Policy's cache metrics**   | `authentik_policies.clear_policy_cache` | Clearing all cached policy results. Global only.                                                                                                                     |
+
+## Providers and stages
+
+| Name                                               | Codename                                         | Allows                                                                                                                                                  |
+| -------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Search full LDAP directory**                     | `authentik_providers_ldap.search_full_directory` | Searching every user and group that the LDAP provider exposes. See [LDAP provider searching](../../add-secure-apps/providers/ldap/index.mdx#searching). |
+| **Add stream to SSF provider**                     | `authentik_providers_ssf.add_stream`             | Creating and managing streams on the Shared Signals Framework provider. authentik gives this to the provider's own service account automatically.       |
+| **Permissions to pass Certificates for outposts.** | `authentik_stages_mtls.pass_outpost_certificate` | Letting an outpost pass client certificates to the Mutual TLS stage. authentik checks it for the outpost's service account.                             |
+
+## Tasks
+
+| Name                            | Codename                                  | Allows                         |
+| ------------------------------- | ----------------------------------------- | ------------------------------ |
+| **Retry failed task**           | `authentik_tasks.retry_task`              | Running a failed task again.   |
+| **Manually trigger a schedule** | `authentik_tasks_schedules.send_schedule` | Running a schedule right away. |
+
+## Enterprise
+
+| Name                                           | Codename                                  | Allows                                                                                                                                                                        |
+| ---------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Add an agent user (self-service)**           | `authentik_agents.add_agent_self_service` | Creating agent accounts for yourself. Global only. The default `authentik Agent-Users` group has this permission. Creating agents for other users requires **Can add Agent**. |
+| **Can fulfill (approve/deny) a grant request** | `authentik_requests.fulfill_grantrequest` | Approving or denying an [access request](../../add-secure-apps/access-requests/index.mdx). authentik gives this to the reviewers of each request automatically.               |
+| **Can revoke a grant request**                 | `authentik_requests.revoke_grantrequest`  | Revoking an approved access request. authentik gives this to the reviewers of each request automatically.                                                                     |
+
+## Custom permissions
+
+[Custom permissions](./custom_permissions.mdx) are permissions that you define yourself. Their codenames start with `custom_`. They have no effect until a permission check, a policy, or another expression checks for them.
