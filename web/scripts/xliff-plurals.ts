@@ -153,16 +153,21 @@ export class PluralRuntimeLitLocalizer extends RuntimeLitLocalizer {
 
 const TransUnitPattern = /<trans-unit id="([^"]+)">\n([\s\S]*?)<\/trans-unit>\n/g;
 const TargetLanguagePattern = /target-language="([^"]+)"/;
+const EmptyPluralGroupPattern = /<group id="[^"]+" restype="x-gettext-plurals">\s*<\/group>\n?/g;
 
 /**
  * Rewrite the per-category units lit-localize writes into one Transifex plural
  * group per message, with the forms of the file's own locale.
  *
- * @param xml An XLIFF file as written by lit-localize.
+ * lit-localize removes the indexed units of the previous run's groups but
+ * leaves the `<group>` elements, so empty groups are dropped first.
+ *
+ * @param input An XLIFF file as written by lit-localize.
  *
  * @returns The rewritten file.
  */
-export function groupPluralUnits(xml: string): string {
+export function groupPluralUnits(input: string): string {
+    const xml = input.replace(EmptyPluralGroupPattern, "");
     const locale = TargetLanguagePattern.exec(xml)?.[1];
 
     if (!locale) {
