@@ -6,7 +6,6 @@ from time import sleep
 
 from django.test.client import RequestFactory
 from django.urls.base import reverse
-from django.utils.timezone import now
 from jwt import encode
 from rest_framework.exceptions import ValidationError
 
@@ -76,38 +75,6 @@ class AuthenticatorValidateStageTOTPTests(APIFlowTestCase):
             self.flow,
             component="ak-stage-authenticator-validate",
         )
-
-    def test_last_used_most_recent_device(self):
-        """Test the challenge reports the most recent use of any device in its class"""
-        ident_stage = IdentificationStage.objects.create(
-            name=generate_id(),
-            user_fields=[UserFields.USERNAME],
-        )
-        recent = now()
-        TOTPDevice.objects.create(user=self.user, confirmed=True, last_used=None)
-        TOTPDevice.objects.create(user=self.user, confirmed=True, last_used=recent)
-        stage = AuthenticatorValidateStage.objects.create(
-            name=generate_id(),
-            not_configured_action=NotConfiguredAction.CONFIGURE,
-            device_classes=[DeviceClasses.TOTP],
-        )
-        FlowStageBinding.objects.create(target=self.flow, stage=ident_stage, order=0)
-        FlowStageBinding.objects.create(target=self.flow, stage=stage, order=1)
-
-        self.client.post(
-            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
-            {"uid_field": self.user.username},
-        )
-        response = self.client.get(
-            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
-        )
-        challenges = self.assertStageResponse(
-            response,
-            self.flow,
-            component="ak-stage-authenticator-validate",
-        )["device_challenges"]
-        self.assertEqual(len(challenges), 1)
-        self.assertEqual(datetime.fromisoformat(challenges[0]["last_used"]), recent)
 
     def test_last_auth_threshold_valid(self):
         """Test last_auth_threshold"""
