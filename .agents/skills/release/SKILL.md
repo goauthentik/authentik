@@ -82,9 +82,11 @@ moving on, `[ask]` confirm with the release manager first.
 The release notes page imports two generated partials: `_changelog.mdx` and
 `_api-changes.mdx`, next to `index.mdx`.
 
-1. **[shell]** Check out the release branch: the script refuses to write from any other
-   branch. A worktree keeps your main checkout free:
-   `git worktree add ../ak-release version-2026.11`, then link or install `node_modules`.
+1. **[shell]** Check out the release branch by name: the script refuses to write from any
+   other branch, including a detached `HEAD` at the same commit. A worktree keeps your main
+   checkout free: `git worktree add ../ak-release version-2026.11`, then link or install
+   `node_modules`. Git won't check the branch out in a worktree while another checkout has it.
+   Then run the script in that checkout: it only calls `git` and `docker`.
 2. **[shell]** `make gen-changelog version=2026.11.0` (add `review=1` to print instead of
    write).
 3. **[shell]** `make gen-diff version=2026.11.0`. This needs Docker running.
@@ -97,8 +99,15 @@ The release notes page imports two generated partials: `_changelog.mdx` and
     - Collapses translation commits into one entry, merges duplicate subjects, and sorts.
     - Escapes everything through a Markdown serializer, so commit subjects can't inject
       markup.
+
+    It doesn't drop the tag workflow's `release: <version>` bump commits. Delete those
+    lines by hand.
+
 5. **[gh]** Commit the partials on a branch off `main` and label it for backport. Regenerate
-   them before the final release to pick up late backports.
+   them before the final release to pick up late backports. A backport can still land
+   between regenerating and tagging. Right before the tag, check
+   `git log <partials commit>..origin/version-<year>.<minor>` and send a one-line follow-up
+   for anything it lists.
 
 **Gotchas:** a patch release adds its own `## Fixed in <version>` section, so rerunning it
 is safe. Title CVE fixes `security: …`. It's the only way they survive the `.0` filter.
@@ -108,9 +117,11 @@ is safe. Title CVE fixes `security: …`. It's the only way they survive the `.0
 1. **[verify]** Before tagging, make sure the release branch builds the way the release
    does. The release builds the Rust proxy outpost with
    `--no-default-features --features proxy`, which PR CI on `main` may not cover. Run
-   `make ci-lint-clippy-proxy` if the target exists, or that `cargo clippy` command
-   directly. Code that only the server uses must sit behind
-   `#[cfg(feature = "core")]`.
+   `cargo check --package authentik --no-default-features --features proxy --locked`, or
+   `make ci-lint-clippy-proxy` where the target exists. Only errors block the release:
+   `release-tag.yml` sets `build-warnings: ""`, so unused-code warnings don't fail it. Don't
+   set `RUSTFLAGS` to deny warnings locally: it replaces `.cargo/config.toml`'s
+   `--cfg tokio_unstable`, and the build fails on tokio APIs instead.
 2. **[verify]** Check that the release branch is quiet: backport PRs have auto-merge off.
    The tag workflow commits a version bump and pushes it. If the branch moves mid-run, the
    push is rejected and the run fails.
@@ -153,17 +164,17 @@ is safe. Title CVE fixes `security: …`. It's the only way they survive the `.0
    Use `/releases/<year>.<minor>`, not `/docs/releases/…` (that redirects).
 3. **[shell]** Smoke-test the draft before publishing. The images reach ghcr.io only when
    **Release - Publish** runs on publish, so test the server image attached to the draft:
-   - `gh release download <tag> -p server.oci.tar`, then `docker load -i server.oci.tar`
-     and tag the loaded image (for example `local/authentik-server:<version>`).
-   - In a scratch directory, use the release branch's `lifecycle/container/compose.yml`.
-     Generate `PG_PASS` and `AUTHENTIK_SECRET_KEY` into `.env`, and set
-     `COMPOSE_PORT_HTTP`/`COMPOSE_PORT_HTTPS` if a dev server already holds 9000/9443.
-   - `AUTHENTIK_IMAGE=local/authentik-server AUTHENTIK_TAG=<version> docker compose -p ak-rc up -d --pull never`.
-   - **[verify]** All three containers report healthy and migrations applied. Start setup at
-     `http://<host>:<port>/`: going straight to `/if/flow/initial-setup/` shows "Access
-     denied" by design.
-   - Use a fresh database. Your dev database follows `main`, which is a version ahead after
-     branch-off, so an rc refuses to start on it ("Unsupported downgrade detected").
+    - `gh release download <tag> -p server.oci.tar`, then `docker load -i server.oci.tar`
+      and tag the loaded image (for example `local/authentik-server:<version>`).
+    - In a scratch directory, use the release branch's `lifecycle/container/compose.yml`.
+      Generate `PG_PASS` and `AUTHENTIK_SECRET_KEY` into `.env`, and set
+      `COMPOSE_PORT_HTTP`/`COMPOSE_PORT_HTTPS` if a dev server already holds 9000/9443.
+    - `AUTHENTIK_IMAGE=local/authentik-server AUTHENTIK_TAG=<version> docker compose -p ak-rc up -d --pull never`.
+    - **[verify]** All three containers report healthy and migrations applied. Start setup at
+      `http://<host>:<port>/`: going straight to `/if/flow/initial-setup/` shows "Access
+      denied" by design.
+    - Use a fresh database. Your dev database follows `main`, which is a version ahead after
+      branch-off, so an rc refuses to start on it ("Unsupported downgrade detected").
 4. **[ask][gh]** Publish. For an rc, keep it a prerelease and leave "Set latest version"
    off: `gh release edit <tag> --draft=false --prerelease --latest=false`.
 5. **[verify]** Wait for the **Release - Publish** run to finish and the images to appear
@@ -182,15 +193,27 @@ is safe. Title CVE fixes `security: …`. It's the only way they survive the `.0
 
 1. Before the release date, check the release candidate feedback (Discord, GitHub issues
    mentioning the rc), confirm no blockers, and get the team's go-ahead.
-2. **[shell]** Regenerate the changelog and diff partials (step 3).
-3. **[ask][gh]** Tag `<year>.<minor>.0` with release reason `feature` (patches:
-   `bugfix`, security releases: `security`). Publish with "Set latest version" on.
-4. **[gh]** Merge the version bump PRs in the version repo and the Helm chart repo. If
-   they fail, wait for the On Publish workflow to finish building images, then retry.
-5. **[gh]** Update `SECURITY.md` supported versions (add the new one, drop the oldest) and
-   backport it.
-6. **[gh]** Point Netlify's default docs branch at the new release and rebuild.
-7. Monitor GitHub and Discord, and schedule the retrospective.
+2. **[gh]** Backport late translations if wanted (see **Translations after branch-off**).
+3. **[shell]** Regenerate the changelog and diff partials (step 3). In the same PR, delete
+   the `beta: true` line from the release notes front matter. Earlier releases drop it
+   rather than setting it to `false`.
+4. **[verify]** Run the step 4 pre-tag checks. Then **[ask][gh]** tag `<year>.<minor>.0`
+   with release reason `feature` (patches: `bugfix`, security releases: `security`).
+5. **[gh]** Point Netlify's default docs branch at the new release and rebuild. The
+   description links to `https://docs.goauthentik.io/releases/<year>.<minor>`, which 404s
+   until this is done.
+6. **[gh]** Write the description in the step 5 format, with the `docs.goauthentik.io` link
+   and the PRs merged since the last rc. **[ask][gh]** Publish it as the latest release:
+   `gh release edit <tag> --draft=false --prerelease=false --latest`.
+7. **[gh]** **Release - Publish** (On Publish) opens the bump PRs once it has pushed the
+   images: `version: bump authentik to <version>` in `goauthentik/version`, and
+   `charts/authentik: bump to <version>` in `goauthentik/helm`. Nobody writes them by hand.
+   Check that the chart's `version`, `appVersion` and image tags all moved, then merge. If
+   they fail, wait for the run to finish, then retry.
+8. **[gh]** Check that `SECURITY.md` lists the new version and drops the oldest, on `main`
+   and the release branch. It's often already done around branch-off.
+9. Monitor GitHub and Discord, and schedule the retrospective. Watch most closely for
+   regressions in any backport that landed after the last rc and was never in a candidate.
 
 ## Other traps
 
@@ -200,6 +223,21 @@ is safe. Title CVE fixes `security: …`. It's the only way they survive the `.0
 - **The release branch drifts from `main`:** after branch-off, every fix needs its
   backport label. Before each rc, list open PRs against the release branch and labeled
   PRs on `main` that have no cherry-pick yet.
+- **Translations after branch-off:** Transifex and **Extract and compile** keep running on
+  `main`, so their PRs target the next release. Most of that work is for strings only
+  `main` has, so compare before you backport.
+    - **Don't backport `main`'s `core, web: update translations` PR.** It carries `main`'s
+      extract: next-release source strings, and `.xlf` files that have lost
+      translations the release branch still uses. Its cherry-pick usually lands "with
+      conflicts", with the conflict markers committed into the PR.
+    - Instead, compare each language's `.po` on `main` against the release branch, counting
+      only msgids the release branch has. Copy over just the languages that gain something.
+      For 2026.11.0 that was German and Ukrainian, and no web `.xlf` changes.
+    - On the release branch, run `make i18n-extract`, then
+      `uv run python -m manage compilemessages` and `make web-check-compile`, so the
+      `.mo` files and source strings match the release code. Use a worktree with its own
+      `pnpm install` and `uv sync --frozen`, because the lockfiles differ from `main`, and
+      copy `local.env.yml` into it.
 - **CI action upgrades can change release builds:** a toolchain action that starts denying
   warnings only shows up when the release workflow first builds a feature combination PR CI
   doesn't. Read upgrade notes for actions used by `release-tag.yml`.
