@@ -17,6 +17,8 @@
  * @file Plural message support for lit-localize's XLIFF interchange.
  */
 
+import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
+
 import type { Message, ProgramMessage } from "@lit/localize-tools/lib/messages.js";
 import { RuntimeLitLocalizer } from "@lit/localize-tools/lib/modes/runtime.js";
 import type { Locale } from "@lit/localize-tools/lib/types/locale.js";
@@ -151,33 +153,110 @@ export class PluralRuntimeLitLocalizer extends RuntimeLitLocalizer {
     }
 }
 
-const TransUnitPattern = /<trans-unit id="([^"]+)">\n([\s\S]*?)<\/trans-unit>\n/g;
-const TargetLanguagePattern = /target-language="([^"]+)"/;
-const EmptyPluralGroupPattern = /<group id="[^"]+" restype="x-gettext-plurals">\s*<\/group>\n?/g;
+//#region XLIFF files
+
+const PluralGroupType = "x-gettext-plurals";
 
 /**
- * Rewrite the per-category units lit-localize writes into one Transifex plural
- * group per message, with the forms of the file's own locale.
- *
- * lit-localize removes the indexed units of the previous run's groups but
- * leaves the `<group>` elements, so empty groups are dropped first.
- *
- * @param input An XLIFF file as written by lit-localize.
- *
- * @returns The rewritten file.
+ * Re-indent the whitespace between a unit's child elements.
  */
-export function groupPluralUnits(input: string): string {
-    const xml = input.replace(EmptyPluralGroupPattern, "");
-    const locale = TargetLanguagePattern.exec(xml)?.[1];
+function shiftIndent(unit: Element, shift: (whitespace: string) => string): void {
+    for (const child of Array.from(unit.childNodes)) {
+        if (child.nodeType === child.TEXT_NODE && !child.nodeValue?.trim()) {
+            child.nodeValue = shift(child.nodeValue ?? "");
+        }
+    }
+}
 
-    if (!locale) {
-        throw new TypeError("XLIFF file has no target-language");
+/**
+ * Remove a node and the whitespace before it.
+ */
+function detach(node: Node): void {
+    const previous = node.previousSibling;
+
+    if (previous?.nodeType === previous?.TEXT_NODE && !previous?.nodeValue?.trim()) {
+        previous!.parentNode!.removeChild(previous!);
     }
 
-    const units = new Map<string, string>();
+    node.parentNode!.removeChild(node);
+}
 
-    for (const [, id, body] of xml.matchAll(TransUnitPattern)) {
-        units.set(id, body);
+function parseXLIFF(xml: string): { doc: Document; body: Element; locale: string } {
+    const doc = new DOMParser().parseFromString(xml, "text/xml");
+    const file = doc.getElementsByTagName("file")[0];
+    const body = doc.getElementsByTagName("body")[0];
+    const locale = file?.getAttribute("target-language");
+
+    if (!file || !body || !locale) {
+        throw new TypeError("XLIFF file has no <file target-language> or <body>");
+    }
+
+    return { doc, body, locale };
+}
+
+/**
+ * Unwrap each plural group into one unit per form, `<base>.<category>`, where the group was.
+ *
+ * lit-localize only knows per-form units. Given the grouped file, it treats the indexed units
+ * as obsolete, removes them and leaves the empty `<group>` behind. Flattened, it updates each
+ * unit in place.
+ *
+ * @param xml An XLIFF file with plural groups.
+ *
+ * @returns The file with every group replaced by its forms.
+ */
+export function flattenPluralGroups(xml: string): string {
+    const { doc, body, locale } = parseXLIFF(xml);
+    const categories = pluralCategoriesOf(locale);
+
+    const groups = Array.from(body.getElementsByTagName("group")).filter(
+        (group) => group.getAttribute("restype") === PluralGroupType,
+    );
+
+    if (!groups.length) return xml;
+
+    for (const group of groups) {
+        const units = Array.from(group.getElementsByTagName("trans-unit"));
+
+        units.forEach((unit, position) => {
+            const match = IndexedIDPattern.exec(unit.getAttribute("id") ?? "");
+            const category = match && categories[Number(match[2])];
+
+            if (!category) return;
+
+            unit.setAttribute("id", `${match[1]}.${category}`);
+            unit.removeAttribute("xml:space");
+            shiftIndent(unit, (whitespace) => whitespace.replace(/\n {2}/g, "\n"));
+
+            if (position) {
+                body.insertBefore(doc.createTextNode("\n"), group);
+            }
+
+            body.insertBefore(unit, group);
+        });
+
+        detach(group);
+    }
+
+    return new XMLSerializer().serializeToString(doc);
+}
+
+/**
+ * Group the per-form units lit-localize writes into one Transifex plural group
+ * per message, in place of its "other" form, with the forms of the file's own locale.
+ *
+ * @param xml An XLIFF file as written by lit-localize.
+ *
+ * @returns The file with plural groups.
+ */
+export function groupPluralUnits(xml: string): string {
+    const { doc, body, locale } = parseXLIFF(xml);
+    const units = new Map<string, Element>();
+
+    for (const unit of Array.from(body.childNodes)) {
+        if (unit.nodeType === unit.ELEMENT_NODE && unit.nodeName === "trans-unit") {
+            units.set((unit as Element).getAttribute("id") ?? "", unit as Element);
+        }
     }
 
     const bases = collectPluralBases(units.keys());
@@ -185,25 +264,46 @@ export function groupPluralUnits(input: string): string {
     if (!bases.size) return xml;
 
     const categories = pluralCategoriesOf(locale);
+    const formsOf = new Map<string, Map<PluralCategory, Element>>();
 
-    return xml.replace(TransUnitPattern, (unit, id: string) => {
+    for (const [id, unit] of units) {
         const parsed = parsePluralID(id);
 
-        if (!parsed || !bases.has(parsed[0])) return unit;
+        if (!parsed || !bases.has(parsed[0])) continue;
 
         const [base, category] = parsed;
 
+        if (!formsOf.has(base)) formsOf.set(base, new Map());
+
+        formsOf.get(base)!.set(category, unit);
+
         // The group takes the place of the "other" form, which every plural message has.
-        if (category !== "other") return "";
+        if (category !== "other") detach(unit);
+    }
 
-        const forms = categories.map((formCategory, index) => {
-            const body = (units.get(`${base}.${formCategory}`) ?? units.get(`${base}.other`)!)
-                .replace(/^/gm, "  ")
-                .trimEnd();
+    for (const [base, forms] of formsOf) {
+        const other = forms.get("other")!;
+        const group = doc.createElement("group");
 
-            return `  <trans-unit id="${base}[${index}]" xml:space="preserve">\n${body}\n  </trans-unit>\n`;
+        group.setAttribute("id", base);
+        group.setAttribute("restype", PluralGroupType);
+
+        categories.forEach((category, index) => {
+            const unit = forms.get(category) ?? (other.cloneNode(true) as Element);
+
+            if (unit === other) body.insertBefore(group, other);
+
+            unit.setAttribute("id", `${base}[${index}]`);
+            unit.setAttribute("xml:space", "preserve");
+            shiftIndent(unit, (whitespace) => whitespace.replace(/\n/g, "\n  "));
+            group.appendChild(doc.createTextNode("\n  "));
+            group.appendChild(unit);
         });
 
-        return `<group id="${base}" restype="x-gettext-plurals">\n${forms.join("")}</group>\n`;
-    });
+        group.appendChild(doc.createTextNode("\n"));
+    }
+
+    return new XMLSerializer().serializeToString(doc);
 }
+
+//#endregion

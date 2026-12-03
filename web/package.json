@@ -203,6 +203,7 @@
         "@vitest/browser": "catalog:",
         "@vitest/browser-playwright": "catalog:",
         "@webcomponents/webcomponentsjs": "^2.8.1",
+        "@xmldom/xmldom": "^0.8.15",
         "base64-js": "^1.5.1",
         "change-case": "^5.4.4",
         "chart.js": "^4.6.2",

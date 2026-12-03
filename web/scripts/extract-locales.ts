@@ -8,7 +8,11 @@
 import * as fs from "node:fs/promises";
 import path from "node:path";
 
-import { groupPluralUnits, PluralRuntimeLitLocalizer } from "./xliff-plurals.ts";
+import {
+    flattenPluralGroups,
+    groupPluralUnits,
+    PluralRuntimeLitLocalizer,
+} from "./xliff-plurals.ts";
 
 import { ConsoleLogger } from "#logger/node";
 import { PackageRoot } from "#paths/node";
@@ -42,21 +46,31 @@ if (errors.length) {
 
 logger.info(`Extracted ${messages.length.toLocaleString()} messages`);
 
-await localizer.writeInterchangeFiles();
-
 const xliffDirectory = path.resolve(PackageRoot, config.interchange.xliffDir);
-const locales = [config.sourceLocale, ...config.targetLocales];
+const locales = [...new Set([config.sourceLocale, ...config.targetLocales])];
 
-await Promise.all(
-    [...new Set(locales)].map(async (locale) => {
-        const filePath = path.join(xliffDirectory, `${locale}.xlf`);
-        const xml = await fs.readFile(filePath, "utf8");
-        const grouped = groupPluralUnits(xml);
+/**
+ * Rewrite each existing XLIFF file in place.
+ */
+async function rewriteFiles(rewrite: (xml: string) => string): Promise<void> {
+    await Promise.all(
+        locales.map(async (locale) => {
+            const filePath = path.join(xliffDirectory, `${locale}.xlf`);
+            const xml = await fs.readFile(filePath, "utf8").catch(() => null);
 
-        if (grouped !== xml) {
-            await fs.writeFile(filePath, grouped, "utf8");
-        }
-    }),
-);
+            if (xml === null) return;
+
+            const rewritten = rewrite(xml);
+
+            if (rewritten !== xml) {
+                await fs.writeFile(filePath, rewritten, "utf8");
+            }
+        }),
+    );
+}
+
+await rewriteFiles(flattenPluralGroups);
+await localizer.writeInterchangeFiles();
+await rewriteFiles(groupPluralUnits);
 
 logger.info("Grouped plural forms");
