@@ -128,7 +128,7 @@ export class FlowViewPage extends AKElement {
                                                     const finalURL = toFlowInterface(
                                                         this.flow.slug,
                                                         {
-                                                            next: `${window.location.pathname}#${window.location.hash}`,
+                                                            next: `${window.location.pathname}${window.location.search}`,
                                                         },
                                                     );
 
