@@ -4525,6 +4525,73 @@ Changed response : **200 OK**
 
         * Added property `created` (string)
 
+##### `GET` /providers/oauth2/\{id}/
+
+###### Return Type:
+
+Changed response : **200 OK**
+
+- Changed content type : `application/json`
+
+    - Added property `refresh_token_revoke_family_on_reuse` (boolean)
+
+        > When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen.
+
+    - Added property `refresh_token_reuse_grace_period` (string)
+        > Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).
+
+##### `PUT` /providers/oauth2/\{id}/
+
+###### Request:
+
+Changed content type : `application/json`
+
+- Added property `refresh_token_revoke_family_on_reuse` (boolean)
+
+    > When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen.
+
+- Added property `refresh_token_reuse_grace_period` (string)
+    > Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).
+
+###### Return Type:
+
+Changed response : **200 OK**
+
+- Changed content type : `application/json`
+
+    - Added property `refresh_token_revoke_family_on_reuse` (boolean)
+
+        > When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen.
+
+    - Added property `refresh_token_reuse_grace_period` (string)
+        > Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).
+
+##### `PATCH` /providers/oauth2/\{id}/
+
+###### Request:
+
+Changed content type : `application/json`
+
+- Added property `refresh_token_revoke_family_on_reuse` (boolean)
+
+    > When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen.
+
+- Added property `refresh_token_reuse_grace_period` (string)
+    > Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).
+
+###### Return Type:
+
+Changed response : **200 OK**
+
+- Changed content type : `application/json`
+
+    - Added property `refresh_token_revoke_family_on_reuse` (boolean)
+
+        > When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen.
+
+    - Added property `refresh_token_reuse_grace_period` (string)
+        > Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).
+
 ##### `POST` /providers/saml/
 
 ###### Request:
@@ -4913,6 +4980,8 @@ Changed response : **200 OK**
 
 - Changed content type : `application/json`
 
+    - Added property `continuous_login_hold` (boolean)
+
     - Changed property `flow_info` (object)
 
         > Contextual flow information for a challenge
@@ -4932,6 +5001,8 @@ Changed response : **200 OK**
                 - `error`
 
             - Property `message` (string)
+
+        - Added property `continuous_login_hold` (boolean)
 
 ##### `POST` /sources/saml/
 
@@ -5372,6 +5443,8 @@ Changed response : **200 OK**
         > Contextual flow information for a challenge
         - Added property `messages` (array)
 
+        - Added property `continuous_login_hold` (boolean)
+
 ##### `GET` /core/user_consent/
 
 ###### Return Type:
@@ -5467,12 +5540,18 @@ Changed response : **200 OK**
 
 - Changed content type : `application/json`
 
+    Updated `xak-flow-redirect` component:
+
+    - Added property `continuous_login_hold` (boolean)
+
     Updated `ak-source-oauth-apple` component:
 
     - Changed property `flow_info` (object)
 
         > Contextual flow information for a challenge
         - Added property `messages` (array)
+
+        - Added property `continuous_login_hold` (boolean)
 
     Updated `ak-stage-identification` component:
 
@@ -5491,12 +5570,18 @@ Changed response : **200 OK**
 
 - Changed content type : `application/json`
 
+    Updated `xak-flow-redirect` component:
+
+    - Added property `continuous_login_hold` (boolean)
+
     Updated `ak-source-oauth-apple` component:
 
     - Changed property `flow_info` (object)
 
         > Contextual flow information for a challenge
         - Added property `messages` (array)
+
+        - Added property `continuous_login_hold` (boolean)
 
     Updated `ak-stage-identification` component:
 
@@ -5587,6 +5672,52 @@ Changed response : **200 OK**
                 > Whether the user's password currently refuses authentication.
 
             * Added property `password_device` (integer)
+
+##### `POST` /providers/oauth2/
+
+###### Request:
+
+Changed content type : `application/json`
+
+- Added property `refresh_token_revoke_family_on_reuse` (boolean)
+
+    > When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen.
+
+- Added property `refresh_token_reuse_grace_period` (string)
+    > Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).
+
+###### Return Type:
+
+Changed response : **201 Created**
+
+- Changed content type : `application/json`
+
+    - Added property `refresh_token_revoke_family_on_reuse` (boolean)
+
+        > When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen.
+
+    - Added property `refresh_token_reuse_grace_period` (string)
+        > Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).
+
+##### `GET` /providers/oauth2/
+
+###### Return Type:
+
+Changed response : **200 OK**
+
+- Changed content type : `application/json`
+
+    - Changed property `results` (array)
+
+        Changed items (object):
+        \> OAuth2Provider Serializer
+
+        - Added property `refresh_token_revoke_family_on_reuse` (boolean)
+
+            > When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen.
+
+        - Added property `refresh_token_reuse_grace_period` (string)
+            > Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).
 
 ##### `GET` /requests/grant-requests/
 
@@ -5858,6 +5989,15 @@ Changed content type : `application/json`
 
     - Added property `encryption_algorithm` (object)
         > Block cipher used to encrypt the assertion.
+
+    Updated `authentik_providers_oauth2.oauth2provider` provider_model:
+
+    - Added property `refresh_token_revoke_family_on_reuse` (boolean)
+
+        > When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen.
+
+    - Added property `refresh_token_reuse_grace_period` (string)
+        > Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).
 
 #### Result
 
