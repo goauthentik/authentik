@@ -7,6 +7,7 @@ import { genDiffPaths } from "#dev-mcp/checks/ci";
 import { SCHEMA_FILES } from "#dev-mcp/checks/generated";
 import { jobs, unmappedJobs } from "#dev-mcp/checks/lint";
 import type { AllowEntry, Environment, PostgresKind } from "#dev-mcp/environment/discover";
+import { isPublicAddress } from "#dev-mcp/guard/signals";
 import { type Verdict, staticChecks, suggestedAllowlist } from "#dev-mcp/guard/verdict";
 import { Result } from "#dev-mcp/results/result";
 import { INSTRUCTIONS } from "#dev-mcp/server/constants";
@@ -64,6 +65,20 @@ const failed = (env: Environment, environ: NodeJS.ProcessEnv = {}) =>
         .map((c) => c.name);
 
 describe("guard", () => {
+    it("counts only internet addresses as external logins", () => {
+        const local = ["127.0.0.1", "::1", "172.18.0.1", "::ffff:172.18.0.1", "100.100.1.1"];
+        const unknown = ["255.255.255.255", "::"];
+        const external = ["8.8.8.8", "::ffff:8.8.8.8", "2001:4860::1"];
+
+        for (const address of [...local, ...unknown]) {
+            expect(isPublicAddress(address), address).toBe(false);
+        }
+
+        for (const address of external) {
+            expect(isPublicAddress(address), address).toBe(true);
+        }
+    });
+
     it("admits a local dev database however Postgres runs", () => {
         expect(failed(makeEnv())).toEqual([]);
         expect(failed(makeEnv({ kind: "local" }))).toEqual([]);
