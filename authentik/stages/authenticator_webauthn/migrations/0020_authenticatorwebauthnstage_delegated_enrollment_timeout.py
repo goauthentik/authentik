@@ -18,6 +18,7 @@ class Migration(migrations.Migration):
             model_name="authenticatorwebauthnstage",
             name="delegated_enrollment_timeout",
             field=models.TextField(
+                db_default="minutes=5",
                 default="minutes=5",
                 help_text="How long a delegated enrollment may remain pending.",
                 validators=[

@@ -97,6 +97,7 @@ class AuthenticatorWebAuthnStage(ConfigurableStage, FriendlyNamedStage, Stage):
     # Used by enterprise delegated enrollment
     delegated_enrollment_timeout = models.TextField(
         default="minutes=5",
+        db_default="minutes=5",
         validators=[validate_delegated_enrollment_timeout],
         help_text=_("How long a delegated enrollment may remain pending."),
     )
