@@ -1,0 +1,158 @@
+---
+title: Interface settings reference
+sidebar_label: Settings reference
+description: Every interface setting that the User, Admin, and flow interfaces read, with its values, default, and effect.
+tags:
+    - branding
+    - interfaces
+---
+
+Interface settings are keys under `settings` in the **Attributes** of a brand, group, or user. This page lists every key that the interfaces read. They ignore any other key under `settings`.
+
+To set these keys, and to learn how brand, group, and user values combine, see [Interface settings](./index.mdx#interface-settings). All keys are optional. A key that is not set anywhere uses its default.
+
+## Summary
+
+| Key                                                                                         | Values                              | Default                                                      | Read by                                                  |
+| ------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
+| [`settings.theme.base`](#settingsthemebase)                                                 | `automatic`, `light`, `dark`        | `automatic`                                                  | All interfaces. The flow interface reads the brand only. |
+| [`settings.locale`](#settingslocale)                                                        | A language tag, such as `de-DE`     | Not set: the user's choice or the browser's language         | All interfaces                                           |
+| [`settings.enabledFeatures.apiDrawer`](#settingsenabledfeaturesapidrawer)                   | `true`, `false`                     | `true` in the Admin interface, `false` in the User interface | User and Admin                                           |
+| [`settings.enabledFeatures.notificationDrawer`](#settingsenabledfeaturesnotificationdrawer) | `true`, `false`                     | `true`                                                       | User and Admin                                           |
+| [`settings.enabledFeatures.settings`](#settingsenabledfeaturessettings)                     | `true`, `false`                     | `true`                                                       | User and Admin                                           |
+| [`settings.navbar.userDisplay`](#settingsnavbaruserdisplay)                                 | `username`, `name`, `email`, `none` | `username`                                                   | User and Admin                                           |
+| [`settings.pagination.perPage`](#settingspaginationperpage)                                 | A number                            | `20`                                                         | User and Admin                                           |
+| [`settings.layout.type`](#settingslayouttype)                                               | `row`, `2-column`, `3-column`       | `row`                                                        | User                                                     |
+| [`settings.enabledFeatures.search`](#settingsenabledfeaturessearch)                         | `true`, `false`                     | `true`                                                       | User                                                     |
+| [`settings.enabledFeatures.applicationEdit`](#settingsenabledfeaturesapplicationedit)       | `true`, `false`                     | `true`                                                       | User                                                     |
+| [`settings.theme.background`](#settingsthemebackground)                                     | CSS declarations                    | Not set: the default background                              | User                                                     |
+| [`settings.theme.cardBackground`](#settingsthemecardbackground)                             | A CSS `background` value            | Not set                                                      | User                                                     |
+| [`settings.enabledFeatures.requests`](#settingsenabledfeaturesrequests)                     | `true`, `false`                     | `true`                                                       | User                                                     |
+| [`settings.enabledFeatures.agents`](#settingsenabledfeaturesagents)                         | `true`, `false`                     | `true`                                                       | User                                                     |
+| [`settings.defaults.userPath`](#settingsdefaultsuserpath)                                   | A user path, such as `users/staff`  | `users`                                                      | Admin                                                    |
+
+Write the `true` and `false` values as YAML booleans, without quotes.
+
+## Theme and language
+
+### `settings.theme.base`
+
+The color theme:
+
+- `automatic` follows the light or dark preference of the operating system or browser, and switches when that preference changes. This is the default.
+- `light` and `dark` always use that theme.
+
+Any other value acts as `automatic`.
+
+authentik renders the brand's value into every page, so each interface starts in the brand's theme. After the User or Admin interface loads, it switches to the [merged value](./index.mdx#how-settings-combine) for the logged-in user, so a group or user can override the brand there. The flow interface always uses the brand's value.
+
+The browser or operating system can still adjust colors for accessibility settings, such as a high-contrast mode. Before you force a theme, read the accessibility note in [Enforce a specific color scheme](../branding/custom-css.mdx#enforce-a-specific-color-scheme).
+
+### `settings.locale`
+
+The language of the interfaces, as a language tag such as `en`, `de-DE`, `fr-FR`, or `zh-Hans`. If authentik does not offer the language, it falls back to the browser's languages and then to English. When no brand, group, or user sets this key, authentik uses the language that the user picked in the language selector of a flow, which is saved in the `authentik_language` cookie, and otherwise the browser's language.
+
+Where the value comes from depends on whether the user is logged in:
+
+- Before the user logs in, flows use the brand's value, even if the browser prefers another language. Users can change the language with the language selector of the flow.
+- For a logged-in user, every interface uses the [merged value](./index.mdx#how-settings-combine) of the brand, the user's groups, and the user. This includes flows that run after login, such as an authorization or consent flow.
+
+For testing, a `locale` query parameter, such as `?locale=fr-FR`, overrides all of these for one page.
+
+Users can choose their own language in the **Locale** field of their user settings, which saves `settings.locale` in their own attributes. To hide the language selector on flows, see [Hide the locale selector](../branding/custom-css.mdx#hide-the-locale-selector).
+
+## Toolbar and user menu
+
+These settings change the toolbar at the top of the User and Admin interfaces. Hiding a button does not remove the feature from authentik. Hiding a drawer button also removes the drawer's command from the command palette.
+
+### `settings.enabledFeatures.apiDrawer`
+
+Shows the **API Drawer** button, which opens a drawer that lists the API requests that the page has made, with a link to the API browser. It is useful for debugging and for finding the API call behind an action.
+
+The default differs by interface: `true` in the Admin interface and `false` in the User interface. Set the key to `true` to show the button in the User interface as well. A value that you set applies to both interfaces.
+
+### `settings.enabledFeatures.notificationDrawer`
+
+Shows the **Notification Drawer** button, a bell with the number of unread [notifications](../../sys-mgmt/events/notifications.mdx), which opens the notification drawer. Hiding the button does not stop authentik from creating notifications or sending them through other transports, such as email.
+
+### `settings.enabledFeatures.settings`
+
+Shows the **Settings** button, a gear that opens the user's settings page in the User interface. Hiding the button does not block the page, which users can still open at `/if/user/settings`.
+
+### `settings.navbar.userDisplay`
+
+The label of each account in the user menu, which opens from the avatar in the upper-right corner. The menu lists the current user and, if [user switching](../../users-sources/user/user-switching.mdx) is enabled, the other accounts that are signed in to the browser.
+
+- `username` shows the username. This is the default.
+- `name` shows the user's name.
+- `email` shows the email address.
+
+If the chosen value is empty for a user, such as a user without a name, the menu shows the username instead. Below the label, the menu shows the email address, or the username if the label already shows the email address.
+
+## Application Dashboard
+
+These settings change the **Application Dashboard**, the page of the User interface that lists the user's applications.
+
+### `settings.layout.type`
+
+How many application groups appear side by side in the grid view:
+
+- `row` shows one group per row. This is the default.
+- `2-column` shows two groups side by side.
+- `3-column` shows three groups side by side.
+
+Applications are grouped by their **Group** field. The setting has no effect in the list view or in windows narrower than 768 pixels, which always show one group per row.
+
+### `settings.enabledFeatures.search`
+
+Shows the search field above the applications. When it is `false`, the dashboard has no search field and always shows every application.
+
+### `settings.enabledFeatures.applicationEdit`
+
+Adds an **Edit application...** item to the menu of each application, which opens the application's page in the Admin interface. The item appears only for superusers, even when this setting is `true`.
+
+### `settings.theme.background`
+
+CSS declarations for the background of the User interface, such as a color, a gradient, or an image. When the key is set, the User interface shows this background instead of its default one. authentik applies the value as the inline `style` of the background element, so write declarations separated by semicolons, not a full CSS rule:
+
+```yaml
+settings:
+    theme:
+        background: >
+            background: url('https://authentik.company/static/background.jpg');
+            background-position: center;
+            background-size: cover;
+            filter: blur(8px);
+```
+
+The Admin interface and the flow interface do not read this key. To change the background of flows, see [Background image](./index.mdx#customize-a-flows-background-image).
+
+### `settings.theme.cardBackground`
+
+A value for the CSS `background` property, such as `#1e3a8a` or `linear-gradient(...)`, for the background of each application card in the grid view.
+
+## Navigation tabs
+
+When at least one of these tabs is available to a user, the User interface shows tabs next to the logo: **Applications**, followed by the available tabs. Each setting hides its tab only. The page behind the tab is still reachable by its URL.
+
+### `settings.enabledFeatures.requests` :ak-enterprise {#settingsenabledfeaturesrequests}
+
+Shows the **Discover** tab, where users request access to applications. See [Access requests](../../add-secure-apps/access-requests/index.mdx). The tab appears only when an Enterprise license is installed and at least one request rule exists.
+
+### `settings.enabledFeatures.agents` :ak-enterprise :ak-version[2026.8] {#settingsenabledfeaturesagents}
+
+Shows the **Agents** tab, where users create their own [agent accounts](../../users-sources/user/account-types/agent-accounts.mdx). The tab appears only when an Enterprise license is installed and the user has the permission to add agent accounts through self-service.
+
+## Tables and lists
+
+### `settings.pagination.perPage`
+
+The number of rows per page in the tables of the User and Admin interfaces.
+
+The server limits every page to **Pagination: maximum page size**, which you set under **System** > **Settings**, 100 by default. A larger value shows that maximum.
+
+### `settings.defaults.userPath`
+
+The [user path](../../users-sources/user/user_ref.mdx#path) that the user list opens with, under **Directory** > **Users** in the Admin interface.
+
+When the key is not set, or is set to `users`, the user list shows all users. When it is set to another path, such as `users/staff`, the user list opens with that path selected and shows only the users under it. The path is also the default **Path** of a new user that you create from the user list with **New User**. Selecting another path in the list's path tree, or a `path` parameter in the URL, overrides the setting.

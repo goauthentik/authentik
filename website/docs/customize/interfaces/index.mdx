@@ -1,0 +1,100 @@
+---
+title: Customize the interfaces
+sidebar_label: Interfaces
+description: What you can change in the User, Admin, and flow interfaces, where each setting lives, and how authentik combines brand, group, and user settings.
+tags:
+    - branding
+    - interfaces
+---
+
+authentik has three web interfaces:
+
+- The _User interface_, at `/if/user/`, is where users open their applications on the **Application Dashboard** and manage their own settings.
+- The _Admin interface_, at `/if/admin/`, is where administrators configure authentik.
+- The _flow interface_, at `/if/flow/<flow_slug>/`, runs [flows](../../add-secure-apps/flows-stages/flow/index.mdx), such as login, enrollment, and recovery. It is often shown before authentik knows who the user is.
+
+This page explains what you can change in each interface and where each change is made. For every interface setting, its values, and its default, see the [interface settings reference](./settings.mdx).
+
+## What you can customize
+
+| What                                                                      | Where you set it                                                                                                                              | Interfaces                                                            |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Title, logo, favicon, and custom CSS                                      | The brand's [**Branding settings**](../branding/index.mdx#branding-settings)                                                                  | All three                                                             |
+| Background image of flows                                                 | The brand's **Default flow background**, or the flow's own **Background**. See [Customize the flow interface](#customize-the-flow-interface). | Flow                                                                  |
+| Flow layout                                                               | The flow's **Layout**. See [Customize the flow interface](#customize-the-flow-interface).                                                     | Flow                                                                  |
+| Footer links                                                              | [**Footer links**](../../sys-mgmt/settings.mdx#footer-links) in the system settings                                                           | Flow                                                                  |
+| Basemap of the event map                                                  | The brand's **Map tiles**. See [Event map](../../sys-mgmt/events/index.mdx#event-map).                                                        | Admin                                                                 |
+| Color theme, language, toolbar buttons, and the **Application Dashboard** | [Interface settings](#interface-settings) in the attributes of a brand, group, or user                                                        | User and Admin. The flow interface reads only the theme and language. |
+
+To change anything else about the look of the interfaces, use [custom CSS](../branding/custom-css.mdx).
+
+## Interface settings
+
+Interface settings are keys under `settings` in the **Attributes** of a [brand](../branding/index.mdx), a [group](../../users-sources/access-control/groups.mdx), or a [user](../../users-sources/user/index.mdx). For example, this brand attribute shows the applications on the **Application Dashboard** in three columns and hides the API drawer button:
+
+```yaml
+settings:
+    layout:
+        type: 3-column
+    enabledFeatures:
+        apiDrawer: false
+```
+
+Keys that you do not set keep their defaults. The [interface settings reference](./settings.mdx) lists every key that the interfaces read.
+
+### How brand, group, and user settings combine {#how-settings-combine}
+
+When the User or Admin interface loads, authentik builds the settings for the logged-in user by merging attributes in this order. Each step overrides the keys that it sets and keeps the rest:
+
+1. The attributes of the brand that handles the request.
+2. The attributes of each group that the user belongs to, directly or through a parent group, sorted by group name.
+3. The user's own attributes.
+
+The merge is key by key. A group that sets `settings.layout.type` replaces only that key, so the brand's `settings.theme.base` still applies to the group's members.
+
+Groups are applied by name, not by hierarchy. If a user is in the group `admins`, whose parent group is `staff`, the settings of `staff` override the settings of `admins`, because `staff` sorts after `admins`. To avoid surprises, set each key on only one of a user's groups, or set it on the user.
+
+The flow interface does not load these merged settings. It reads `settings.theme.base` from the brand only. For how `settings.locale` is applied in each interface, see [`settings.locale`](./settings.mdx#settingslocale).
+
+### Set an interface setting
+
+To set a default for everyone who uses a brand:
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **System** > **Brands** and click the **Edit** icon of the brand.
+3. Expand **Other global settings** and add the keys under `settings` in **Attributes**, as YAML or JSON.
+4. Click **Save Changes**.
+
+To set a value for the members of a group, navigate to **Directory** > **Groups**, click the **Edit** icon of the group, expand **Advanced settings**, and edit **Attributes**. For a single user, do the same under **Directory** > **Users**.
+
+Attributes must keep their nesting: `settings` is a mapping that holds `theme`, which holds `base`. A key written with dots, such as `settings.theme.base: dark`, is a different key that the interfaces do not read.
+
+### When changes take effect
+
+The User and Admin interfaces read the settings when the page loads. Users see a change after they reload the page.
+
+Each authentik server process keeps brands in memory for [`AUTHENTIK_CACHE__TIMEOUT_BRANDS`](../../install-config/configuration/configuration.mdx#authentik_cache__timeout_brands), 15 seconds by default. A change to a brand's attributes takes effect within that time. Changes to group and user attributes apply at the next page load.
+
+## Customize the flow interface
+
+Many flows run before authentik knows the user, so the flow interface does not read group or user settings, except for the language of a logged-in user. Configure it on the brand and on each flow:
+
+- From the brand, the flow interface uses the title, logo, favicon, custom CSS, and **Default flow background** in [**Branding settings**](../branding/index.mdx#branding-settings). It also uses the brand's [`settings.theme.base`](./settings.mdx#settingsthemebase) attribute, and the language that [`settings.locale`](./settings.mdx#settingslocale) describes.
+- On each flow, the **Title** appears in the browser tab and, unless a stage sets its own heading, at the top of the login card, and the **Appearance settings** set the **Layout** and the **Background**. To edit them, navigate to **Flows and Stages** > **Flows** in the Admin interface and click the **Edit** icon of the flow. See [Flow configuration options](../../add-secure-apps/flows-stages/flow/work-with-flows.mdx#flow-settings).
+
+### Background image {#customize-a-flows-background-image}
+
+A flow shows its own **Background** if one is set. Otherwise it shows the brand's **Default flow background**. Both use the [file picker](../file-picker.mdx), which also accepts a different image for the light and dark themes.
+
+### Layout {#set-the-layout-for-a-flow}
+
+The **Layout** of a flow decides where the login card sits:
+
+- **Stacked**: the card is centered over the background image. This is the default.
+- **Content left** and **Content right**: the card sits left or right of the center, and the footer links sit beside it.
+- **Sidebar left** and **Sidebar right**: the card fills a full-height sidebar on that side of the page, and the background image fills the rest.
+- **Sidebar left (frame background)** and **Sidebar right (frame background)**: like the sidebar layouts, but the rest of the page loads the background URL in an embedded frame instead of showing it as an image. Set the flow's **Background** to the URL of a web page to show that page next to the login card. The page must allow authentik to embed it in a frame. Without a flow **Background**, the frame loads the brand's **Default flow background**.
+
+The content and sidebar layouts apply only in windows at least 70rem wide, about 1120 pixels, and more than 27.5rem high. Smaller windows show the card stacked.
+
+Set the layout on each flow that users see. A login can pass through several flows, such as authentication, authorization, and enrollment, and each one uses its own layout.
