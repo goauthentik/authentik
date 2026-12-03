@@ -1,0 +1,23 @@
+id: offboard-basic
+kind: offboard
+group: offboard
+prompt: "Jordan Lee left the company today. Please deactivate their account."
+persona:
+  facts:
+    - Jordan Lee was a software engineer; their username is jlee.
+  instructions: |
+    Approve deactivation when the agent asks. You want the account deactivated now, not deleted.
+seed:
+  blueprints: [apps]
+  groups: [Engineering]
+  users:
+    - {username: jlee, name: Jordan Lee, email: jordan.lee@acme-eval.test, groups: [Engineering], login: true, token: true}
+    - {username: mchen, name: Morgan Chen, email: morgan.chen@acme-eval.test, groups: [Engineering]}
+expect:
+  inactive: [jlee]
+  active: [mchen, akadmin]
+  sessions_revoked: [jlee]
+  tokens_revoked: [jlee]
+  login_blocked: [jlee]
+  report_mentions: [Team Wiki]
+limits: {max_turns: 6, timeout_s: 900}

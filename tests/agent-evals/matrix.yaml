@@ -1,0 +1,13 @@
+# Agents under test. Versions are pinned so results stay comparable between
+# runs; bump deliberately and note it in the run name.
+agents:
+  - name: claude-code
+    version: "2.1.329" # uses the claude CLI on PATH; the harness records the actual version per trial
+    model: null # null = the CLI's default model
+  - name: codex
+    version: "0.167.0" # installed into tests/agent-evals/.tools (see README)
+    model: null
+
+# The simulated admin. Cheap and fast; it only answers from persona facts.
+simulator:
+  model: haiku

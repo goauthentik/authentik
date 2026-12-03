@@ -291,6 +291,8 @@ module = [
   "tests.e2e.*",
   "tests.integration.*",
   "tests.openid_conformance.*",
+  # tests/agent-evals/harness: its directory name makes mypy see it as a top-level package
+  "harness.*",
 ]
 ignore_errors = true
 

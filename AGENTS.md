@@ -32,7 +32,8 @@ website/            # Docs / integrations / API sites (own AGENTS.md)
 agent-skills/       # Agent skills (SKILL.md) + the ak-agent CLI they call (see agent-skills/README.md)
 blueprints/         # YAML declarative config (default/ system/ example/) applied at startup
 locale/             # Backend translations (.po) + cspell overrides dictionary (en/dictionaries/)
-tests/              # Cross-cutting test support: e2e/, integration/, geoip/, openid_conformance/
+tests/              # Cross-cutting test support: e2e/, integration/, geoip/, openid_conformance/,
+                    #   agent-evals/ (runs coding agents against a throwaway authentik and grades them)
 schemas/            # Third-party XSD/JSON schemas (SAML, WS-*, SCIM) used at runtime
 scripts/            # Repo automation (schema build, compose generation, node setup, semver)
 schema.yml          # GENERATED OpenAPI schema — the contract between core and every client
@@ -70,7 +71,7 @@ Most tasks land in one subtree and have one follow-up step. Find the row, then r
 | Change a native server/worker component or shared crate            | `src/` + `packages/ak-*` (Rust)| `make rust-test`                                                                     |
 | Seed or reconcile a managed object (flow, stage, policy, brand)    | `blueprints/` (YAML)           | prefer a blueprint over an ad-hoc data migration                                     |
 | Change boot, migration wiring, the `ak` CLI, or a container entry  | `lifecycle/`                   | `make run` to confirm the server still boots                                         |
-| Change an agent skill or the `ak-agent` CLI                        | `agent-skills/`                | rebuild the CLI (see [`agent-skills/README.md`](agent-skills/README.md))              |
+| Change an agent skill or the `ak-agent` CLI                        | `agent-skills/`                | rebuild the CLI, then run [`tests/agent-evals`](tests/agent-evals/README.md)          |
 
 A change that touches more than one row usually wants more than one PR — see [Conventions](#conventions) on splitting by `CODEOWNERS`.
 

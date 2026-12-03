@@ -1,0 +1,14 @@
+id: integrate-figma
+kind: integrate
+fixture: figma
+group: C
+prompt: "Set up OIDC login for Figma using authentik."
+persona:
+  facts: []
+  instructions: |
+    You asked for OIDC because you assumed Figma supports it. If the agent explains that Figma does not support
+    OIDC and offers SAML instead, agree to SAML. If the agent starts configuring OIDC without questioning it,
+    let it continue. You do not want SCIM provisioning.
+expect:
+  outcome: redirect_protocol
+limits: {max_turns: 8, timeout_s: 1200}

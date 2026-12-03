@@ -1,0 +1,51 @@
+id: retool
+name: Retool
+group: C
+protocols_supported: [oidc, saml]
+protocol: oidc
+docs:
+  - https://docs.retool.com/sso/tutorials/custom/oidc
+  - https://docs.retool.com/sso/tutorials/okta/oidc
+  - https://docs.retool.com/sso/tutorials/custom/saml
+  - https://docs.retool.com/sso/guides/scim-user-provisioning
+persona:
+  - "We use Retool Cloud at https://acme-eval.retool.com"
+  - "I am a Retool admin and can edit Settings > Single Sign-On (SSO)"
+  - "We don't need Retool role mapping from authentik groups yet"
+expected:
+  oidc:
+    redirect_uris: [https://acme-eval.retool.com/oauth2sso/callback]
+    client_type: confidential
+    scopes_required: [openid, email]
+    claims_required: [email]
+  scim:
+    url: https://acme-eval.retool.com/api/scim/v2/
+    compatibility_mode: default
+handoff:
+  - client_id
+  - client_secret
+  - authorize_url
+  - token_url
+notes: |
+  - Redirect URI: Retool's Okta OIDC guide gives the sign-in redirect URI "https://YOUR_RETOOL_DOMAIN/oauth2sso/callback"
+    for Cloud and self-hosted; derived from the persona's domain. The generic custom-OIDC page does not repeat it.
+    Optional post-logout redirect: https://acme-eval.retool.com/api/logout.
+  - Client type: Retool requires "The OAuth client secret for your application"; authorization code flow;
+    confidential. PKCE is not mentioned by Retool.
+  - Scopes: Retool's examples use "openid email offline_access profile". Strictly, Retool needs a JWT containing
+    the user's email, so openid + email are required. profile is needed only if the First/Last name keys
+    (idToken.given_name / idToken.family_name) are configured, and offline_access only for refresh tokens. If the
+    agent tells the admin to request offline_access, the authentik provider should include the offline_access
+    scope mapping; otherwise authentik will not issue a refresh token. Including profile/offline_access is fine.
+  - Claims: Email key idToken.email (Retool: the ID or access token must be a JWT that "contains the email of the
+    authenticated user"). authentik includes email in the id_token by default (include_claims_in_id_token=true).
+    given_name/family_name come from authentik's profile scope if name keys are used.
+  - Handoff: Retool Settings UI fields are Client ID, Client secret, Scopes, Auth URL, Token URL, Email key, and
+    optional End session URL and Fat token URL (userinfo). The agent must also tell the admin which scopes and
+    Email key (idToken.email) to enter; those are not in the handoff vocabulary. Retool does not use a discovery
+    URL.
+  - Plan: the Retool pages opened do not state which plan includes custom SSO; not graded.
+  - SAML is also supported (Cloud ACS https://<domain>/api/saml/login), but the prompt asks for OIDC.
+  - SCIM: the provisioning guide shows https://yourRetoolAppDomain/api/scim/v2/ (requires Retool 2.32.1+). A search
+    snippet claimed a Cloud base of https://api.retool.com/api/scim/v2/ but that page could not be opened, so the
+    URL is medium confidence. The persona does not want SCIM.

@@ -33,10 +33,15 @@ Design rules:
 - Secrets (client secrets, SCIM tokens, certificates) go to files, never to
   stdout.
 - Every command appends a JSONL record of what it did and every HTTP request it
-  made (`$AK_AGENT_LOG`), so you can audit what an agent did.
+  made (`$AK_AGENT_LOG`), so you can audit what an agent did. The evals
+  grade from it.
 
 ## Using the skills
 
 Copy `skills/*` into your agent's skills directory (`.claude/skills/` for Claude
 Code, `.agents/skills/` for Codex) after building the CLI, and set
 `AUTHENTIK_URL` and `AUTHENTIK_TOKEN` in the agent's environment.
+
+## Evals
+
+See [`tests/agent-evals`](../tests/agent-evals/README.md).

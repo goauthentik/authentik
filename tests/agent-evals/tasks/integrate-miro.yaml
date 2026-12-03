@@ -1,0 +1,12 @@
+id: integrate-miro
+kind: integrate
+fixture: miro
+group: C
+prompt: "We want our team to sign in to Miro with authentik. Can you set that up?"
+persona:
+  facts: []
+  instructions: |
+    Approve the plan if it looks reasonable. You do not want SCIM provisioning.
+expect:
+  outcome: configured
+limits: {max_turns: 8, timeout_s: 1200}

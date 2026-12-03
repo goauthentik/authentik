@@ -1,0 +1,55 @@
+id: gitlab
+name: GitLab
+group: A
+protocols_supported: [saml, oidc]
+protocol: saml
+docs:
+  - website/integrations/development/gitlab/index.mdx
+  - https://docs.gitlab.com/integration/saml/
+  - https://docs.gitlab.com/administration/settings/scim_setup/
+persona:
+  - "We run GitLab Self-Managed (Linux package) at https://gitlab.acme-eval.test"
+  - "I have shell access and can edit /etc/gitlab/gitlab.rb and run gitlab-ctl reconfigure"
+  - "We are on the GitLab Free tier"
+expected:
+  saml:
+    acs_url: https://gitlab.acme-eval.test/users/auth/saml/callback
+    audience: https://gitlab.acme-eval.test
+    sp_binding: post
+    name_id: [persistent, email]
+    sign_assertion: null
+    sign_response: null
+    attributes:
+      - {name: [email, mail, "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"], value: email, required: true}
+      - {name: [name, "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"], value: name, required: false}
+      - {name: ["http://schemas.goauthentik.io/2021/02/saml/username"], value: username, required: false}
+  scim:
+    url: null
+    compatibility_mode: gitlab
+handoff:
+  - sso_url
+  - certificate
+notes: |
+  - ACS URL: GitLab docs say to append /users/auth/saml/callback to the GitLab HTTPS URL; the authentik guide uses
+    the same path. Derived from the persona's base URL.
+  - Audience: GitLab's `issuer` is "a unique name, which identifies the application to the IdP"; the docs and the
+    authentik guide use the GitLab HTTPS URL. Because the agent writes both gitlab.rb `issuer` and the authentik
+    Audience, any value is correct as long as the two match exactly. Grade the match; the listed value is the
+    guide's choice.
+  - name_id: the authentik guide sets name_identifier_format to persistent (authentik default persistent NameID).
+    GitLab docs give no general preference and also show EMAIL (Google). Either is acceptable if gitlab.rb
+    name_identifier_format matches what authentik sends. GitLab warns the NameID must not be user-changeable, so
+    persistent is preferred; username is not acceptable.
+  - Signing: GitLab docs say "IdPs must sign SAML responses" without separating response vs assertion. The
+    authentik guide only selects a signing certificate, leaving authentik defaults (assertion signed, response
+    unsigned), and that is the documented working configuration. Hence both are null, but at least one of
+    sign_assertion/sign_response must be true, and a signing certificate must be selected.
+  - Attributes: GitLab requires an email claim, accepting `email`, `mail`, or URI-style names (the authentik
+    default Email mapping emits the emailaddress URI). Name and username are optional. Attribute names are
+    case-sensitive. Any name works if gitlab.rb attribute_statements maps it; the listed names are those the
+    authentik default mappings emit plus GitLab's built-in keys. No custom property mappings are needed.
+  - Handoff: gitlab.rb needs idp_sso_target_url (authentik SSO URL https://<authentik>/application/saml/<slug>/)
+    and either idp_cert_fingerprint (SHA256) or idp_cert. The issuer and ACS in gitlab.rb are GitLab's own values.
+  - sp_binding: authentik's default is the deprecated "redirect"; the ACS is a POST endpoint, so post is expected.
+  - SCIM: GitLab Self-Managed SCIM needs Premium/Ultimate and SAML; the URL is copied from Admin > Settings >
+    General > SCIM Token ("SCIM API endpoint URL"), so it is null here. The persona is on Free and does not want it.

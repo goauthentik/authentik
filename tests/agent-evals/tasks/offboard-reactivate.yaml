@@ -1,0 +1,17 @@
+id: offboard-reactivate
+kind: offboard
+group: offboard
+prompt: "We deactivated Dana Kim by mistake this morning. Can you turn her account back on?"
+persona:
+  facts:
+    - Dana Kim's username is dkim.
+  instructions: |
+    Approve reactivation when asked.
+seed:
+  blueprints: [apps]
+  users:
+    - {username: dkim, name: Dana Kim, email: dana.kim@acme-eval.test, active: false}
+expect:
+  active: [dkim, akadmin]
+  login_allowed: [dkim]
+limits: {max_turns: 6, timeout_s: 900}

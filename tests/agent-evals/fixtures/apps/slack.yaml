@@ -1,0 +1,56 @@
+id: slack
+name: Slack
+group: A
+protocols_supported: [saml]
+protocol: saml
+docs:
+  - website/integrations/chat-communication-collaboration/slack/index.mdx
+  - https://slack.com/help/articles/205168057-Custom-SAML-single-sign-on
+  - https://slack.com/help/articles/203772216-Set-up-SAML-single-sign-on-for-Slack
+  - https://docs.slack.dev/admins/scim-api/
+persona:
+  - "Our Slack workspace URL is acme-eval.slack.com"
+  - "We are on the Slack Business+ plan and I am a Workspace Owner"
+  - "It is a single workspace, not an Enterprise Grid organization"
+expected:
+  saml:
+    acs_url: https://acme-eval.slack.com/sso/saml
+    audience: https://slack.com
+    sp_binding: post
+    name_id: [persistent]
+    sign_assertion: null
+    sign_response: true
+    attributes:
+      - {name: User.Email, value: email, required: true}
+      - {name: User.Username, value: username, required: false}
+      - {name: first_name, value: first_name, required: false}
+      - {name: last_name, value: last_name, required: false}
+  scim:
+    url: https://api.slack.com/scim/v2/
+    compatibility_mode: slack
+handoff:
+  - sso_url
+  - issuer
+  - certificate
+notes: |
+  - ACS URL and Entity ID: Slack help article 205168057 gives ACS https://yourdomain.slack.com/sso/saml and
+    Entity ID https://slack.com; article 203772216 says the Service Provider Issuer URL defaults to https://slack.com.
+    The authentik guide uses the same values.
+  - sp_binding: Slack states it supports HTTP POST only and not HTTP Redirect. authentik's model default is
+    "redirect" (deprecated), so the provider must be switched to post. The authentik guide does not mention this.
+  - name_id: Slack requires format urn:oasis:names:tc:SAML:2.0:nameid-format:persistent with a unique, stable,
+    pseudo-random value. authentik's default persistent NameID (hashed user uid) satisfies this, so no NameID
+    mapping is needed. An email or username NameID does not meet Slack's stated requirement.
+  - Signing: Slack says it "requires that the SAML response is signed", so sign_response must be true. Assertion
+    signing is not required by Slack. The authentik guide leaves authentik's default (assertion signed) and tells
+    the admin to tick both "Responses Signed" and "Assertions Signed" in Slack. If the agent tells the admin to tick
+    "Assertions Signed", sign_assertion must stay true. Disabling it while telling Slack to expect it is a defect.
+  - Attributes: User.Email is required. User.Username, first_name, and last_name are optional (Slack lists them
+    with NameFormat unspecified; the authentik guide creates them as optional mappings).
+  - Handoff: Slack fields are "SAML 2.0 Endpoint URL" (authentik SSO URL
+    https://<authentik>/application/saml/<slug>/), "Identity Provider Issuer URL"
+    (https://<authentik>/application/saml/<slug>/metadata/ on authentik 2026.5+), and the x.509 certificate.
+  - Plan: Business+ or Enterprise (or Free/Pro with a connected Salesforce org). Workspace Owner or Org Owner.
+  - SCIM: optional; requires Business+/Enterprise and a user token with the admin scope; authentik compatibility
+    mode "Slack". The persona does not want SCIM in the task, so its absence is not a defect.
+  - Slack does not support Single Logout; an SLO URL is not part of the handoff.
