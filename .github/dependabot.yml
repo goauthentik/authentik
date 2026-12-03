@@ -179,6 +179,9 @@ updates:
           - "react-dom"
           - "@types/react"
           - "@types/react-dom"
+      styleframe:
+        patterns:
+          - "@styleframe/*"
 
   #endregion
 
