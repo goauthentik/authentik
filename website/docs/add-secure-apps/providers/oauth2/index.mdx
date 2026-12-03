@@ -154,10 +154,6 @@ The authorization code can be used only once and expires after a short period.
 
 To receive a refresh token, the client must request the `offline_access` scope, and the provider must include the `offline_access` scope mapping.
 
-:::info
-Starting with authentik 2024.2, applications receive only an access token by default. To receive a refresh token, the application must request the `offline_access` scope, and the authentik provider must include the `offline_access` scope mapping.
-:::
-
 #### Implicit
 
 :::warning

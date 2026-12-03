@@ -294,22 +294,25 @@ class FlowPlanner:
             if not result.passing:
                 raise FlowNonApplicableException(result)
             # User is passing so far, check if we have a cached plan
+            # Stage configuration plans are never cached
+            use_cache = (
+                self.use_cache and self.flow.designation != FlowDesignation.STAGE_CONFIGURATION
+            )
             cached_plan_key = cache_key(self.flow, user)
-            cached_plan = cache.get(cached_plan_key, None)
-            if self.flow.designation not in [FlowDesignation.STAGE_CONFIGURATION]:
-                if cached_plan and self.use_cache:
-                    self._logger.debug(
-                        "f(plan): taking plan from cache",
-                        key=cached_plan_key,
-                    )
-                    # Reset the context as this isn't factored into caching
-                    cached_plan.context = context
-                    return cached_plan
+            cached_plan = cache.get(cached_plan_key, None) if use_cache else None
+            if cached_plan:
+                self._logger.debug(
+                    "f(plan): taking plan from cache",
+                    key=cached_plan_key,
+                )
+                # Reset the context as this isn't factored into caching
+                cached_plan.context = context
+                return cached_plan
             self._logger.debug(
                 "f(plan): building plan",
             )
             plan = self._build_plan(user, request, context)
-            if self.use_cache:
+            if use_cache:
                 cache.set(cache_key(self.flow, user), plan, CACHE_TIMEOUT)
             if not plan.bindings and not self.allow_empty_flows:
                 raise EmptyFlowException()

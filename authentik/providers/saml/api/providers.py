@@ -4,7 +4,7 @@ from copy import copy
 from xml.etree.ElementTree import ParseError  # nosec
 
 from defusedxml.ElementTree import fromstring
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError
 from django.http import HttpRequest
 from django.http.response import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
@@ -401,17 +401,14 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
         file.seek(0)
         try:
             metadata = ServiceProviderMetadataParser().parse(file.read().decode())
-            # The provider and its keypairs are created in separate queries; roll all of them
-            # back if any fails, so a failed import doesn't leave a half-configured provider.
-            with transaction.atomic():
-                provider = metadata.to_provider(
-                    body.validated_data["name"],
-                    body.validated_data["authorization_flow"],
-                    body.validated_data["invalidation_flow"],
-                    signing_keypairs=get_objects_for_user(
-                        request.user, "authentik_crypto.view_certificatekeypair"
-                    ),
-                )
+            provider = metadata.to_provider(
+                body.validated_data["name"],
+                body.validated_data["authorization_flow"],
+                body.validated_data["invalidation_flow"],
+                signing_keypairs=get_objects_for_user(
+                    request.user, "authentik_crypto.view_certificatekeypair"
+                ),
+            )
             # Return the created provider for use in workflows like the application wizard
             return Response(SAMLProviderSerializer(provider).data, status=201)
         except ValueError as exc:  # pragma: no cover
