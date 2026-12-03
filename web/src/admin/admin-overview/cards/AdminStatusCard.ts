@@ -92,7 +92,7 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
                 })
                 .catch(async (error: unknown) => {
                     this.status = undefined;
-                    this.tone = P4Disposition.Neutral;
+                    this.tone = P4Disposition.Warning;
                     this.error = await parseAPIResponseError(error);
                 });
 

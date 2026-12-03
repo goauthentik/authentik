@@ -59,26 +59,31 @@ export class OutpostStatusCard extends StatusRollupCard<OutpostState> {
 
     async getPrimaryValue(): Promise<StatusGroup<OutpostState>[]> {
         const api = aki(OutpostsApi);
-        const outposts = await api.outpostsInstancesList({});
+
+        const outposts = await api.outpostsInstancesList({ pageSize: 100 });
         const types = new Map<OutpostTypeEnum, { outposts: number; counts: OutpostCounts }>();
 
         await Promise.all(
             outposts.results.map(async (outpost) => {
-                const health = await api.outpostsInstancesHealthList({ uuid: outpost.pk });
-                const outdated = health.filter((h) => h.versionOutdated).length;
+                try {
+                    const health = await api.outpostsInstancesHealthList({ uuid: outpost.pk });
+                    const outdated = health.filter((h) => h.versionOutdated).length;
 
-                const entry = types.get(outpost.type) ?? {
-                    outposts: 0,
-                    counts: { healthy: 0, outdated: 0, unreachable: 0 },
-                };
+                    const entry = types.get(outpost.type) ?? {
+                        outposts: 0,
+                        counts: { healthy: 0, outdated: 0, unreachable: 0 },
+                    };
 
-                entry.outposts += 1;
-                entry.counts.healthy += health.length - outdated;
-                entry.counts.outdated += outdated;
-                // Health is only reported while an instance is connected,
-                // so an outpost without any is unreachable.
-                entry.counts.unreachable += health.length ? 0 : 1;
-                types.set(outpost.type, entry);
+                    entry.outposts += 1;
+                    entry.counts.healthy += health.length - outdated;
+                    entry.counts.outdated += outdated;
+                    // Health is only reported while an instance is connected,
+                    // so an outpost without any is unreachable.
+                    entry.counts.unreachable += health.length ? 0 : 1;
+                    types.set(outpost.type, entry);
+                } catch {
+                    console.warn(`Outpost ${outpost.pk} did not return a valid response.`);
+                }
             }),
         );
 
