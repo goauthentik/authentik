@@ -1,26 +1,25 @@
 ---
 title: User delete stage
-description: Delete the current user's account during an unenrollment flow.
+description: Delete a user's account in an unenrollment flow.
 ---
 
-The User Delete stage deletes the current `pending_user`.
-
-## About the user delete stage
-
-This stage is intended for unenrollment or account-removal flows where a user account should be removed from authentik after the user has already been verified.
-
-## Configuration options
-
-This stage has no stage-specific configuration options.
-
-## Flow integration
-
-Use this stage near the end of an unenrollment flow after any confirmation, re-authentication, or policy checks have occurred.
-
-## Notes
+The User Delete stage deletes a user from authentik. Use it at the end of an [unenrollment flow](../../flow/index.mdx), which lets users delete their own account. The stage has no settings and shows nothing to the user.
 
 :::danger
-This stage deletes the `pending_user` without showing a confirmation prompt. Make sure the flow includes the checks and confirmation steps you want before the stage runs.
+The stage deletes the user as soon as it runs, without asking for confirmation, and the deletion cannot be undone. Bind the stages that confirm the user's intent, such as a [Prompt stage](../prompt/index.mdx) with a confirmation field or a [Password stage](../password/index.mdx), before it.
 :::
 
-The deleted user is also removed from the current session.
+## What the stage does
+
+1. The stage picks the user to delete: `pending_user` from the flow context, or, if that is not set, the logged-in user. If neither exists, the stage fails with "No Pending User."
+2. It logs out the current browser session.
+3. It deletes the user, together with everything that belongs to the user, such as their sessions, tokens, and MFA devices.
+4. It removes `pending_user` from the flow context, and the flow continues.
+
+The stage logs out the current session even when `pending_user` is a different user from the one who is logged in.
+
+To let users start the flow themselves, set it as the brand's **Unenrollment flow**. See [Default flows](../../../../customize/branding/index.mdx#default-flows). When the user settings flow shows a Prompt stage, the **User details** tab of the user settings also shows a **Delete account** button next to **Save**. An example unenrollment flow is available in [Example flows](../../flow/examples.mdx#user-deletion).
+
+## Stage settings
+
+This stage has only a **Stage Name**.

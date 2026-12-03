@@ -1,102 +1,130 @@
 ---
 title: Identification stage
-description: Identify users by username, email address, or an external login source.
+description: Identify users by username, email address, UPN, passkey, or an external login source.
 ---
 
-The Identification stage is the primary user-identification step in most authentik login flows.
+The Identification stage asks the user who they are and stores the matching user as the flow's `pending_user`. Later stages, such as the [Password stage](../password/index.mdx), the [Authenticator Validation stage](../authenticator_validate/index.mdx), and the [User Login stage](../user_login/index.mdx), act on that user.
 
-## About the identification stage
+It is usually the first stage of authentication and recovery flows. It can also show buttons for external [sources](../../../../users-sources/sources/index.mdx), links to enrollment and recovery flows, a password field, a CAPTCHA, and passkey sign-in, all on the same page.
 
-This stage lets the user identify themselves by username, email address, UPN, or external source. You can also embed password entry, CAPTCHA verification, and passkey autofill directly into the identification step.
+## How the stage finds the user
 
-## Configuration options
+The user enters one identifier. authentik searches every field that is selected in **User Fields** and uses the first user that matches any of them:
 
-- **User Fields**: which identifiers the user can enter.
-    - **Username**
-    - **Email**
-    - **UPN**
-- **Password stage**: optional [Password stage](../password/index.mdx) to render inline instead of as a separate step.
-- **Captcha stage**: optional [Captcha stage](../captcha/index.mdx) to run as part of identification.
-- **WebAuthn Authenticator Validation Stage**: optional [Authenticator Validation stage](../authenticator_validate/index.mdx) used for passkey autofill.
-- **Case-insensitive matching**: match identifiers regardless of case. If two users have usernames that differ only by case, only one of them is matched. To prevent such usernames, see [Ensure unique usernames regardless of case](../../../../customize/policies/types/expression/unique_username.mdx).
-- **Show matched user**: display the matched user's username and avatar after a valid identifier is entered.
-- **Pretend user exists**: continue even when the entered identifier does not match a real user.
-- **Enable remember me on this device**: allow the browser to remember the entered username and jump directly to password entry later.
-- **Enrollment flow**: optional flow linked as a sign-up path.
-- **Recovery flow**: optional flow linked as a recovery path.
-- **Passwordless flow**: optional flow linked as a dedicated passwordless sign-in path.
-- **Sources**: which OAuth or SAML sources should be shown.
-- **Show source labels**: show labels in addition to source icons.
+- **Username** matches the user's username.
+- **Email** matches the user's email address.
+- **UPN** matches the `upn` attribute of the user. An [LDAP source](../../../../users-sources/sources/protocols/ldap/index.mdx) usually sets this attribute.
 
-## Flow integration
+With **Case insensitive matching** on, which is the default, `Alice` and `alice` match the same user. If two users have usernames that differ only by case, only one of them matches. To prevent such usernames, see [Ensure unique usernames regardless of case](../../../../customize/policies/types/expression/unique_username.mdx).
 
-This stage usually appears first in authentication and recovery flows.
+The stage does not check whether the user is active. An inactive user is still identified, and a later stage, such as the Password or User Login stage, rejects them.
 
-- If **Password stage** is configured here, do not also bind that Password stage separately in the same flow.
-- If **Captcha stage** is configured here, do not also bind that Captcha stage separately in the same flow.
-- If no user fields are selected, the stage acts as a source-only entry point.
+### When no user matches
 
-## Notes
+Every identifier that matches no user lowers the [reputation](../../../../customize/policies/types/reputation.mdx) score of that identifier for the client's IP address. What happens next depends on **Pretend user exists**:
 
-### User fields
+- On, which is the default: the stage succeeds anyway, so that an attacker cannot tell which identifiers exist. authentik sets `pending_user` to a temporary user that is not saved, with both the username and the email address set to what the user entered. Later stages fail for this user: for example, the User Login stage refuses to log it in.
+- Off: the stage shows "Failed to authenticate." and asks again.
 
-If no user fields are selected, only the configured sources are shown.
+If the stage has an embedded **Password stage**, **Pretend user exists** has no effect. An unknown identifier always shows "Failed to authenticate.", the same message as a wrong password.
 
-For **UPN**, authentik matches against the `upn` attribute on the user, which is commonly populated from an LDAP source.
+### Pre-filled identifiers
 
-### Password and CAPTCHA embedding
+When the flow context already holds `pending_user_identifier`, the stage fills it into the identifier field. authentik sets this key from the OAuth2 `login_hint` parameter, during user switching, and for the authentik Agent.
 
-If you set a **Password stage** here, the password prompt appears on the same step as identification instead of as a later stage.
+If the stage has no embedded Password, CAPTCHA, or WebAuthn stage, and its stage binding has no policies, authentik submits the pre-filled identifier itself and the user never sees the stage. If that identifier fails, the stage is shown with an empty field.
 
-If you set a **Captcha stage** here, configure that CAPTCHA for invisible or background use so it renders correctly inside the identification form.
+## Combine identification with other steps
 
-### Pretend user exists
+### Password on the same page
 
-When enabled, invalid identifiers still let the flow continue as long as the format is valid for the selected field type. Stages such as [Password](../password/index.mdx) and [Email](../email/index.mdx) are aware of this behavior and handle the synthetic pending user safely.
+Select a [Password stage](../password/index.mdx) in **Password stage** to show the password field on the identification page. authentik validates the password with that stage's **Backends**, and applies its [lockout](../password/index.mdx#password-lockout) settings and **Allow Show Password** setting. Because unknown users and wrong passwords get the same answer, this layout also hides which identifiers exist.
 
-### Source behavior
+Do not also bind the same Password stage to the flow, or users are asked for their password twice.
 
-Selected OAuth and SAML sources are shown below the local identification form. If no user fields are selected and exactly one source is configured, authentik can redirect to that source automatically as long as **Passwordless flow** is not configured.
+### CAPTCHA on the same page
 
-By default, sources are shown by icon only. Enable **Show source labels** if the source name should be shown alongside the icon.
+Select a [CAPTCHA stage](../captcha/index.mdx) in **Captcha stage** to show the CAPTCHA inside the identification form. The CAPTCHA token is checked after the identifier matches a user. A failed CAPTCHA shows "Failed to authenticate."
 
-Sources can also be marked as **Promoted** in their source configuration. Promoted sources are shown as prominent full-width buttons on the login page instead of small icon buttons.
+Do not also bind the same CAPTCHA stage to the flow.
+
+### Passkey autofill (WebAuthn conditional UI) :ak-version[2025.12] {#passkey-autofill-webauthn-conditional-ui}
+
+Passkey autofill lets users pick a passkey from the browser's autofill list without typing a username first. To set it up:
+
+1. Create or select an [Authenticator Validation stage](../authenticator_validate/index.mdx). The Identification stage uses its WebAuthn settings: user verification, allowed device types, hints, and additional accepted origins.
+2. In the Identification stage, select that stage in **WebAuthn Authenticator Validation Stage**.
+3. Make sure that users have enrolled a passkey, for example with the [WebAuthn authenticator setup stage](../authenticator_webauthn/index.mdx).
+
+Passkey autofill needs HTTPS, except on `localhost`, a browser that supports WebAuthn conditional mediation, and a discoverable credential, also called a resident key, that was created for the same hostname. The browser usually offers the passkey when the user focuses the identifier field. If several passkeys match, the browser shows its own picker. If passkey autofill is not available, the normal identification form still works.
+
+After a passkey login, the stage sets `auth_method` to `auth_webauthn_pwl` in the flow context and marks the user as already authenticated. The `default-authentication-flow` uses this to skip both its Password stage and its MFA validation stage. If you want a second factor after a passkey login, change the policy `default-authentication-flow-authenticator-validate-stage`, which is bound to the MFA validation stage binding.
+
+### CAPTCHA and passkey authentication {#captcha-and-passkey-authentication}
+
+When a user signs in with a passkey through the Identification stage, authentik completes the stage right after the WebAuthn check. It does not run the CAPTCHA that is configured on the Identification stage, including an interactive CAPTCHA, and it does not ask for the embedded password.
+
+This is intentional. A CAPTCHA protects against bots that guess, reuse, or vary credentials, and a WebAuthn assertion is a cryptographic challenge that offers none of those attacks. To limit requests that consume resources during authentication, use rate limiting in your reverse proxy instead.
+
+### Sources
+
+Select sources in **Sources** to show their login buttons below the form. Only enabled sources that offer a browser login appear: OAuth, SAML, Plex, Telegram, and Kerberos sources. LDAP sources never appear. Sources are sorted by name. They show as icons unless **Show sources' labels** is on, and a source with **Promoted** turned on in its own settings appears as a full-width button.
+
+If **User Fields** is empty, the stage shows only the source buttons. If, in addition, exactly one source is selected and no **Passwordless flow** is set, the browser goes straight to that source without showing the stage.
 
 ### Linked flows
 
-The **Enrollment flow** and **Recovery flow** settings control the links shown below the identification form. The passwordless flow setting adds a direct link to a separate passwordless authentication flow.
+- **Enrollment flow** adds **Need an account? Sign up.** below the form.
+- **Recovery flow** adds **Forgot username or password?** below the form.
+- **Passwordless flow** adds a **Use a security key** button, which starts that flow. Use it for a separate flow that signs users in with WebAuthn only. See [Passwordless authentication](../authenticator_validate/index.mdx#passwordless-authentication).
 
-When **Enable remember me on this device** is enabled, authentik can store the username locally and jump to the password field on later visits. Users can still select **Not you?** to enter a different username or disable the remembered value.
+These links keep the query string of the current flow, so the linked flow can return the user to the same application.
 
-### Passkey autofill (WebAuthn conditional UI):ak-version[2025.12]
+### Remember me on this device
 
-When configured, the Identification stage can offer passkey login directly from the browser's passkey or autofill UI without requiring the user to type a username first.
+With **Enable "Remember me on this device"** on, the form shows a **Remember me on this device** switch. When the user turns it on, the browser stores the identifier in its local storage, not in a cookie. On the next visit, the browser fills in the identifier and submits the form automatically, so the user goes straight to the next stage. The browser submits automatically only when the stage has no embedded Password stage and no **Passwordless flow**; otherwise, it only fills in the identifier.
 
-authentik automatically falls back to the normal identification flow when passkey autofill is not available.
+The stored identifier stays until the user turns the switch off or clicks **Not you?**.
 
-### CAPTCHA and passkey authentication
+## Stage settings
 
-When a user authenticates with a passkey through the Identification stage's WebAuthn configuration, authentik completes the stage immediately after the WebAuthn check. It does not run a CAPTCHA that is configured on the Identification stage, including an interactive CAPTCHA. This is intentional: CAPTCHA protects primarily against bots that guess, reuse, or vary credentials, while WebAuthn uses a cryptographic challenge and does not expose those attack paths. Skipping the CAPTCHA does not reduce protection against credential-guessing attacks and avoids an unnecessary challenge for passkey users.
+Under **Stage-specific settings**:
 
-If you need to reduce the impact of requests that consume resources during authentication, use rate limiting or similar controls in your reverse proxy configuration instead of relying on a CAPTCHA after a successful WebAuthn check.
+- **User Fields**: the fields that a user can identify with: **Username**, **Email**, and **UPN**. If none is selected, users can only use sources, and at least one source must be selected.
+- **Password stage**: a Password stage to show on the same page. Empty by default.
+- **Captcha stage**: a CAPTCHA stage to show on the same page. Empty by default.
+- **Case insensitive matching**: match identifiers regardless of case. On by default.
+- **Pretend user exists**: continue even when no user matches. On by default. See [When no user matches](#when-no-user-matches).
+- **Show matched user**: after the user is identified, later stages show the matched user's username and avatar. When off, they show the text that the user entered instead, which also hides whether the identifier matched. On by default.
+- **Enable "Remember me on this device"**: offer the remember-me switch. Off by default.
 
-#### Requirements
+Under **Passkey settings**:
 
-- **HTTPS** is required except on `localhost`.
-- The browser must support WebAuthn conditional mediation.
-- The user must have a compatible discoverable credential, also known as a resident key.
-- The user must access authentik on the same hostname the passkey was created for.
+- **WebAuthn Authenticator Validation Stage**: the Authenticator Validation stage to use for passkey autofill. Empty by default, which turns passkey autofill off.
 
-#### Configuration
+Under **Source settings**:
 
-1. Create or edit an [Authenticator Validation stage](../authenticator_validate/index.mdx) that allows the **WebAuthn** device class.
-2. Set the Identification stage's **WebAuthn Authenticator Validation Stage** to that stage.
-3. Make sure users have already enrolled a WebAuthn authenticator, for example with the [WebAuthn / FIDO2 / Passkeys Authenticator setup stage](../authenticator_webauthn/index.mdx).
+- **Sources**: the sources to show as login buttons.
+- **Show sources' labels**: show source names next to their icons. Off by default.
 
-If the user has multiple passkeys, the browser shows its own picker. In the default authentication flow, authentik skips the MFA validation stage after a passkey login with an expression policy; adjust that policy if you still want a second factor after passkey login.
+Under **Flow settings**:
 
-#### Troubleshooting
+- **Passwordless flow**: a flow to link as **Use a security key**.
+- **Enrollment flow**: a flow to link as **Need an account? Sign up.**
+- **Recovery flow**: a flow to link as **Forgot username or password?**
 
-- If no passkey prompt appears, check HTTPS, browser support, and that the validation stage is configured. The browser normally triggers the passkey suggestion when the user focuses the username field.
-- If no passkey prompt appears, make sure the login page is not embedded in an iframe because some browsers block conditional UI outside top-level browsing contexts.
-- If the prompt appears but falls back to username/password, check that the referenced validation stage allows WebAuthn and that the user has a valid enrolled authenticator.
+The submit button reads **Log in** in flows with the **Authentication** designation and **Continue** in all other flows. In flows with the **Recovery** designation, the stage also asks the user to enter the email address or username associated with their account.
+
+## Flow context
+
+The stage reads and writes these [flow context](../../flow/context/index.mdx) keys:
+
+- `pending_user`: set to the matched user. When no user matches, set to a temporary user that is not saved.
+- `pending_user_identifier`: set to the entered identifier when **Show matched user** is off. When the key is already set before the stage runs, the stage pre-fills it. See [Pre-filled identifiers](#pre-filled-identifiers).
+- `auth_method` and `auth_method_args`: set by a passkey login to `auth_webauthn_pwl` and the device that was used. An embedded password check sets them like the Password stage does.
+- `application`: when set, the stage shows **Log in to continue to** and the application's name.
+
+## Troubleshoot passkey autofill
+
+- No passkey suggestion appears: check that authentik is served over HTTPS, that the browser supports conditional mediation, and that **WebAuthn Authenticator Validation Stage** is set. Some browsers block conditional UI when the login page is embedded in an iframe.
+- The passkey is rejected with "Invalid device" when no enrolled WebAuthn device matches the credential, and with `Invalid device type. Contact your <brand> administrator for help.` when the device type is not allowed by the referenced Authenticator Validation stage.

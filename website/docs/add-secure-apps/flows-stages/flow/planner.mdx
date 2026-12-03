@@ -1,44 +1,73 @@
 ---
-title: Flow Planner
-description: How authentik determines which stages run and the order in which they run.
+title: Flow planning and execution
+sidebar_label: Planning and execution
+description: How authentik starts a flow, builds and caches its plan, runs its stages, and decides where the user goes when it ends.
 sidebar_position: 3
+tags:
+    - flows
 ---
 
-The Flow Planner is the component of authentik that takes a configured [flow](./index.mdx) and, for each incoming request for that flow, determines the specific stages to run and the order in which they will run.
+When a user starts a [flow](./index.mdx), the _flow planner_ turns the flow's stage bindings into a _flow plan_: the list of stages that this user will see, in order, together with the [flow context](./context/index.mdx). The _flow executor_ then shows the stages of the plan one by one. This page describes each step, the plan cache, and how a flow ends.
 
-A flow describes a sequence of stages and policies. A flow plan is the per-session execution plan derived from that flow after authentik evaluates the request, the user, and the policies bound to the flow and its stage bindings.
+For when the policies of a flow and its stage bindings are evaluated, see [Flow and stage binding timing](../../bindings/index.mdx#flow-and-stage-binding-timing). This page links there instead of repeating it.
 
-## How the planner works
+## Start a flow
 
-When a flow is executed, authentik creates a flow plan and does the following:
+When a request reaches a flow, authentik handles it in this order:
 
-1. Verifies that the flow can be used in the current authentication context.
-2. Evaluates policies bound directly to the flow.
-3. Loads the flow's stage bindings in order.
-4. Evaluates stage binding policies when **Evaluate when flow is planned** is enabled.
-5. Stores the resulting ordered stage list and [flow context](./context/index.mdx) in the user's session.
+1. **Resume from a token.** If the URL has a `flow_token` parameter, such as the link in an email from an [email stage](../stages/email/index.mdx) or a recovery link, authentik loads the plan that was saved with the token and continues it. It adds the token to the context as `is_restored` and skips the access check and the planning steps below, because the plan was checked when the token was created.
+2. **Continue a running flow.** If the browser session already holds a plan for this flow, authentik continues it. If the session holds a plan for a different flow, authentik discards that plan and starts this flow. A browser session runs one flow at a time.
+3. **Check access.** authentik checks the flow's **Authentication** setting, and then evaluates the flow's own policy bindings. If either fails, the flow's **Denied action** applies. See [Who can run a flow](./index.mdx#who-can-run-a-flow).
+4. **Get a plan.** authentik reuses a cached plan for this flow and user if there is one. Otherwise it builds a new plan and caches it. See [Plan caching](#plan-caching).
+5. **Store the plan.** authentik saves the plan in the user's session and shows the first stage.
 
-The [flow executor](./executors/if-flow.mdx) then presents the first stage of the flow plan. When the stage completes successfully, authentik removes it from the flow plan and continues with the next stage. When no stages remain, the flow plan has completed.
+If the plan has no stages, the flow finishes immediately. See [End a flow](#end-a-flow).
 
-## Planning and stage policies
+## Build the plan {#planning-and-stage-policies}
 
-Stage binding policies can be evaluated at two different times:
+To build a plan, authentik goes through the flow's stage bindings from the lowest **Order** to the highest, leaves out the stages whose plan-time policies fail, and marks the stages whose policies must be evaluated again when they run. For the two evaluation settings, see [Stage bindings](../../bindings/index.mdx#stage-bindings).
 
-- **Evaluate when flow is planned**: The policy is evaluated when the flow plan is created. If the policy does not pass, that stage is not included in the plan.
-- **Evaluate when stage is run** (_default_): The policy is evaluated immediately before the stage is presented. If the policy does not pass at that point, authentik skips that stage and continues with the next planned stage.
+The plan stores each stage together with its settings at that moment.
 
-Both options can be enabled for the same stage binding. Use planning-time evaluation when a policy can be evaluated before any stages run. Use run-time evaluation when a policy depends on data that might be added to the flow context by earlier stages.
+## Run the stages
 
-For example, a password stage usually depends on the user identified by an earlier identification stage. If a policy for a later stage depends on `pending_user`, evaluate that policy when the stage is run, or ensure `pending_user` is already present when the plan is created.
+The flow executor shows the first stage in the plan, after it evaluates the run-time policies of the stage's binding, if it has any. A stage whose run-time policies fail is skipped.
 
-## Inspect a plan
+Each stage then does one of three things:
 
-Use the [Flow Inspector](./inspector.mdx) to execute a flow and, while it executes, view the current stage, the next planned stage, the plan history, and the current plan context.
+- It succeeds. authentik removes it from the plan, saves the plan and the context in the session, and moves to the next stage.
+- It rejects the user's input, for example a wrong password. The stage binding's **Invalid response behavior** decides whether the user retries the stage or the flow restarts. A restarted flow gets a new plan that never comes from the cache.
+- It ends the flow with an error, for example a [deny stage](../stages/deny/index.mdx). The **Invalid response behavior** also applies here.
 
-The Flow Inspector is accessed via the Flow Overview page and is particularly useful for troubleshooting flows and determining why stage binding policies fail to pass. It's also useful to evaluate values for use in policies.
+Stages and policies can change the remaining plan while the flow runs. For example, an [Authenticator Validation stage](../stages/authenticator_validate/index.mdx) can insert a stage that sets up an MFA device, and an expression policy can insert a redirect. See [Example policy snippets](./snippets.mdx).
 
-## Caching and session state
+A plan that is already running is not affected by later changes to the configuration. If you change a stage's settings while a user is in the middle of a flow, that user still gets the settings that the plan was built with, until they finish the flow or start over.
 
-authentik can cache flow plans so repeated executions of the same flow for the same user do not need to rebuild the same stage list every time. The active plan for a running flow is stored in the HTTP session, so browser-based and API-based flow executors must keep using the same session while the flow is running.
+## End a flow {#end-a-flow}
 
-If flow behavior changes after editing stage bindings or policies, start a new flow execution before troubleshooting. Existing sessions may already have a plan in progress.
+When no stages are left, authentik removes the plan from the session and redirects the user to the first of these that is set:
+
+1. The `redirect` key in the flow context. authentik sets it when a user logs in through a source, and expression policies can set it too. authentik follows this URL without checking it.
+2. The `next` parameter of the URL that started the flow. authentik follows it only if it is a relative URL, such as `/if/user/`, and otherwise shows "Invalid next URL".
+3. The default page: the user interface for internal users. External users and service accounts go to the brand's **Default application** if one is set.
+
+When the flow runs on behalf of an application, the `next` URL usually points back to the application's authorization endpoint, so the user continues to the application.
+
+Users leave a flow early with the **Not you?** link next to their username, or the **Go back** button on an error page. Both discard the plan and open the `next` URL, or the brand's invalidation flow if there is none.
+
+## Plan caching {#plan-caching}
+
+Building a plan evaluates the plan-time policies of every stage binding, so authentik caches plans. A cached plan holds the stages and the results of the plan-time policies. It does not hold the flow context: every start gets its own context.
+
+- **Duration.** A plan stays in the cache for [`AUTHENTIK_CACHE__TIMEOUT_FLOWS`](../../../install-config/configuration/configuration.mdx#authentik_cache__timeout_flows), 300 seconds by default.
+- **Key.** authentik caches one plan per flow and per user. The user is the pending user if the flow starts with one, for example after a login through a source, and otherwise the user of the request. For what this means for plan-time policies, see [Cached flow plans](../../bindings/index.mdx#cached-flow-plans).
+- **Always checked.** The flow's **Authentication** setting and its own policy bindings are evaluated on every start, before authentik looks at the cache. A policy can still return a [cached result](../../bindings/evaluation.mdx#cached-results) of its own.
+- **Never cached.** authentik never reuses plans for flows with the **Stage Configuration** designation. It also builds a new plan, without the cache, when a flow restarts after an invalid response, when an administrator runs a flow with **Current user** or **Use inspector**, and when a [redirect stage](../stages/redirect/index.mdx) starts another flow.
+- **Cleared automatically.** Saving or deleting a flow, a stage binding, or a stage clears the cached plans of every flow that it belongs to. After an upgrade, authentik discards cached plans that the new version cannot read.
+- **Cleared manually.** Navigate to **Flows and Stages** > **Flows** and click **Clear cache** to clear the cached plans of all flows. You need the **Clear Flow's cache metrics** permission. The API also returns the number of cached plans for each flow.
+
+## The plan and the browser session
+
+authentik keeps the running plan in the user's HTTP session. If the session cookie is lost, the user starts the flow again from the beginning. Clients that run flows through the [flow executor API](/api/flow-executor/) must keep the session cookie between requests for the same reason.
+
+If the session expires while a flow runs, the flow starts over the next time the user opens it. A flow token, such as the link in an email, contains its own copy of the plan, so it still works in a new browser session.

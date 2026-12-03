@@ -1,69 +1,105 @@
 ---
 title: Mutual TLS stage
-description: Authenticate or enroll users by validating their client certificates.
+description: Log users in or enroll them with a client certificate, such as one on a smart card or managed device.
 authentik_enterprise: true
-toc_max_heading_level: 5
+authentik_version: "2025.6"
+toc_max_heading_level: 4
 ---
 
-The Mutual TLS stage authenticates or enrolls users by validating a presented client certificate.
+The Mutual TLS (mTLS) stage reads the client certificate that the user's browser presented, validates it against trusted certificate authorities, and then either identifies the user or prepares an enrollment. The certificate can come from the operating system's certificate store, a smart card, a PIV card, or a hardware token.
 
-## About the mutual TLS stage
+The stage does not log the user in. In an authentication flow, bind a [User login stage](../user_login/index.mdx) after it.
 
-This stage uses a client certificate from the browser or device, such as one stored locally or on a smart card, PIV card, or hardware token.
-
-## Configuration options
-
-- **Mode**: whether the certificate is optional or required.
-- **Certificate authorities**: certificate authorities used to validate client certificates.
-- **Certificate attribute**: which certificate attribute should be read for matching.
-    - subject
-    - common name
-    - email
-- **User attribute**: which user attribute should be compared against the certificate value.
-    - username
-    - email
-
-## Flow integration
-
-Use this stage in authentication or enrollment flows where client-certificate authentication is required or should be offered.
-
-If **Certificate authorities** is left empty, authentik falls back to the client-certificate configuration on the active brand.
-
-## Notes
-
-:::warning Use a private CA
-Do not use a publicly trusted certificate authority for client authentication. Use a private PKI that is trusted only by your managed endpoints, and combine mTLS with policy checks when needed.
+:::warning Use a private certificate authority
+Trust only a private certificate authority that issues certificates to your own users or devices. A publicly trusted certificate authority issues certificates to anyone, and the stage matches users by a certificate attribute.
 :::
 
-### Reverse-proxy configuration
+## How the stage works
 
-When authentik is behind a reverse proxy, the proxy must validate the client certificate and forward it to authentik.
+1. The stage collects the client certificates that a reverse proxy, authentik's own TLS listener, or an outpost passed on. See [Reverse-proxy configuration](#reverse-proxy-configuration).
+2. It validates them against the stage's **Certificate authorities**. If the stage has none, it uses the **Client certificates** of the current [brand](../../../../customize/branding/index.mdx#client-certificates). The first certificate that is valid at the current time and was issued directly by one of these certificate authorities is used. authentik does not build a chain through intermediate certificates that the client sends, so add the certificate authority that issues the client certificates, even if it is an intermediate one.
+3. What happens next depends on the flow's designation:
+    - In a flow with the **Enrollment** designation, the stage copies the certificate's first email address to `prompt_data["email"]` and its common name to `prompt_data["name"]`. A [User write stage](../user_write/index.mdx) later in the flow can create the user from these values. The stage does not look up existing users in an enrollment flow.
+    - In every other flow, the stage looks up the user whose **User attribute** exactly equals the certificate's **Certificate attribute**, and sets that user as the pending user. If no user matches, the stage fails with "No user found for certificate."
 
-#### nginx
+If no valid certificate was presented, the stage continues in **Certificate optional** mode and fails with "Certificate required but no certificate was given." in **Certificate required** mode. If no certificate authority is configured on the stage or the brand, the stage is skipped in optional mode and fails with **Unknown error** in required mode.
 
-```nginx
-# server {
-    ssl_client_certificate /etc/ssl/path-to-my-ca.pem;
-    ssl_verify_client on;
+The certificate's email address is read from its Subject Alternative Name (SAN) extension, from the first `RFC822Name` entry.
 
-    # location / {
-        proxy_set_header ssl-client-cert $ssl_client_escaped_cert;
-    # }
-# }
+## Stage settings
+
+- **Stage Name**: the name of the stage.
+- **Mode**: `Certificate optional`, the default, continues the flow when no valid certificate was presented. `Certificate required` stops the flow instead.
+- **Certificate authorities**: the certificate authorities that client certificates are validated against. If empty, authentik uses the brand's **Client certificates**, which lets you trust different certificate authorities on different domains.
+- **Certificate attribute**: the part of the certificate to match users with:
+    - `Common Name`: the first common name (CN) in the certificate's subject.
+    - `Email`, the default: the first email address in the SAN extension.
+    - `Subject`: the full subject as an RFC 4514 string, for example `CN=jdoe,O=Example`.
+- **User attribute**: the user field that must equal the certificate attribute, `Username` or `Email`, the default. The comparison is exact and case-sensitive.
+
+## Flow context
+
+After a valid certificate, the stage writes `certificate`, a dictionary that describes the certificate:
+
+```json
+{
+    "serial_number": "1234",
+    "subject": "CN=client",
+    "issuer": "CN=authentik Test CA, O=authentik, OU=Self-signed",
+    "fingerprint_sha256": "08:D4:A4:79:...",
+    "fingerprint_sha1": "5D:14:0D:5F:...",
+    "san": {
+        "DNSName": ["client.example.com"],
+        "RFC822Name": ["client@example.com"]
+    }
+}
 ```
 
-#### ingress-nginx
+`san` groups the certificate's Subject Alternative Names by type, and contains only the types that the certificate has. It is empty if the certificate has no SAN extension.
+
+When the stage identifies a user, it also sets `pending_user`, sets `auth_method` to `mtls` unless an earlier stage already set it, and adds the same dictionary as `auth_method_args["certificate"]`. In an enrollment flow, it sets `prompt_data["email"]` and `prompt_data["name"]`. For details on these keys, see [Flow context](../../flow/context/index.mdx).
+
+## Reverse-proxy configuration
+
+authentik reads the client certificate from one of these sources:
+
+| Source                                 | Header                            |
+| -------------------------------------- | --------------------------------- |
+| authentik's own TLS listener, or Envoy | `X-Forwarded-Client-Cert`         |
+| nginx and ingress-nginx                | `SSL-Client-Cert`                 |
+| Traefik                                | `X-Forwarded-TLS-Client-Cert`     |
+| The RADIUS outpost, for EAP-TLS        | `X-Authentik-Outpost-Certificate` |
+
+authentik accepts the first three headers only from reverse proxies in [`AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`](../../../../install-config/configuration/configuration.mdx#authentik_listen__trusted_proxy_cidrs), and removes them from all other requests. It accepts the outpost header only from an outpost whose service account has the **Permissions to pass Certificates for outposts.** permission, on this stage or globally.
+
+The proxy must validate the client certificate itself or at least request it, and then forward it in its header. If your flow uses **Certificate optional** mode, configure the proxy to accept requests without a certificate.
+
+### nginx
+
+```nginx
+server {
+    ssl_client_certificate /etc/ssl/path-to-my-ca.pem;
+    # Use "optional" instead of "on" to allow requests without a certificate.
+    ssl_verify_client on;
+
+    location / {
+        proxy_set_header ssl-client-cert $ssl_client_escaped_cert;
+    }
+}
+```
+
+### ingress-nginx
 
 ```yaml
 nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
 nginx.ingress.kubernetes.io/auth-tls-secret: namespace/secretName
 ```
 
-The referenced secret must contain `ca.crt`, which is the certificate authority used to validate client certificates.
+The referenced secret must contain `ca.crt`, the certificate authority that validates client certificates. See the [ingress-nginx client certificate documentation](https://kubernetes.github.io/ingress-nginx/examples/auth/client-certs/).
 
-See the [ingress-nginx client-certificate documentation](https://kubernetes.github.io/ingress-nginx/examples/auth/client-certs/) for details.
+### Traefik
 
-#### Traefik
+Request and verify the client certificate in the TLS options:
 
 ```yaml
 tls:
@@ -71,46 +107,37 @@ tls:
         default:
             clientAuth:
                 caFiles:
-                    - tests/clientca1.crt
-                    - tests/clientca2.crt
+                    - /path/to/client-ca.crt
+                # Use VerifyClientCertIfGiven to allow requests without a certificate.
                 clientAuthType: RequireAndVerifyClientCert
 ```
 
-See the [Traefik mTLS documentation](https://doc.traefik.io/traefik/https/tls/#client-authentication-mtls).
-
-#### Traefik middleware
+Then forward the certificate with the `passTLSClientCert` middleware:
 
 ```yaml
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-    name: test-passtlsclientcert
+    name: pass-client-cert
 spec:
     passTLSClientCert:
         pem: true
 ```
 
-See the [Traefik PassTLSClientCert documentation](https://doc.traefik.io/traefik/middlewares/http/passtlsclientcert/) for details.
+See the Traefik documentation for [client authentication](https://doc.traefik.io/traefik/https/tls/#client-authentication-mtls) and [PassTLSClientCert](https://doc.traefik.io/traefik/middlewares/http/passtlsclientcert/).
 
-#### Envoy
+### Envoy
 
-See the [Envoy mTLS documentation](https://www.envoyproxy.io/docs/envoy/latest/start/quick-start/securing#use-mutual-tls-mtls-to-enforce-client-certificate-authentication) and [Envoy forwarded-client-cert header documentation](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_conn_man/headers#x-forwarded-client-cert) for the required proxy configuration.
+Configure Envoy to require client certificates and to forward them in `X-Forwarded-Client-Cert`, with the `Cert` field included. See the Envoy documentation for [mutual TLS](https://www.envoyproxy.io/docs/envoy/latest/start/quick-start/securing#use-mutual-tls-mtls-to-enforce-client-certificate-authentication) and [`X-Forwarded-Client-Cert`](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_conn_man/headers#x-forwarded-client-cert).
 
-#### No reverse proxy
+### No reverse proxy
 
-If authentik terminates TLS itself, configure the trusted client certificate authorities on the active [brand](../../../../customize/branding/index.mdx#client-certificates).
+When browsers connect to authentik's HTTPS port directly, authentik asks for a client certificate only if at least one brand has **Client certificates** configured. It then accepts certificates from the client certificates of all brands, and passes them to the stage, which validates them again against its own certificate authorities. authentik reloads this TLS configuration every minute.
 
-### Stage setup outline
+## Set up the stage
 
-After the reverse proxy or brand is configured to pass client certificates through:
-
-1. Create or import the certificate authority under **System** > **Certificates**.
-2. Create a **Mutual TLS Stage** under **Flows and Stages** > **Stages**.
-3. Set the stage **Mode** to either optional or required.
-4. Select the certificate authorities that should be trusted.
-5. Choose which certificate attribute should be matched against which user attribute.
-6. Bind the stage into the authentication or enrollment flow.
-
-### Matching behavior
-
-The stage does not authenticate on certificate presence alone. It extracts the selected certificate attribute and compares it to the selected user attribute, so correctness of that mapping matters as much as trust-chain validation.
+1. Make sure that client certificates reach authentik, as [Reverse-proxy configuration](#reverse-proxy-configuration) describes.
+2. Log in to authentik as an administrator and open the Admin interface.
+3. Import the certificate authority under **System** > **Certificates**. Only the certificate is needed, not its private key.
+4. Navigate to **Flows and Stages** > **Stages**, click **New Stage**, select **Mutual TLS Stage**, and configure the [stage settings](#stage-settings).
+5. [Bind the stage](../../../bindings/work-with-bindings.mdx#bind-a-stage-to-a-flow) to your authentication or enrollment flow. In an authentication flow, bind a User login stage after it.

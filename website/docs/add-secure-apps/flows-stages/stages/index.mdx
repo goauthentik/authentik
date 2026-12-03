@@ -1,96 +1,92 @@
 ---
-title: Stages
-description: An introduction to creating stages and adding them to flows.
+title: About stages
+sidebar_label: Stages
+description: What a stage is, how stages work together in a flow, and the stage types that authentik has.
 sidebar_position: 1
+tags:
+    - stages
+    - flows
 ---
 
-Stages are one of the fundamental building blocks in authentik, along with [flows](../flow/index.mdx) and [policies](../../../customize/policies/index.mdx).
+A stage is one step of a [flow](../flow/index.mdx), such as asking for a username, checking a password, sending an email, or creating the user's session. A flow is the ordered list of its stages.
 
-A stage represents a single verification or logic step within a flow. You can bind one or more stages to a flow to create a customized, flexible login and authentication process.
-
-In the following diagram of the `default-authentication-flow`, you see multiple stages, or steps, in the authentication process for a user. Policies are bound to some stages; this provides for dynamic application of a specific stage _if_ the policy criteria is met.
-
-```mermaid
-graph TD
-flow_pre[["Pre-flow policies"]]
-flow_pre --Binding 10--> flow_policy_0{{"Policy (Event Matcher Policy)
-default-match-update"}}
-flow_policy_0 --Policy denied--> done[["End of the flow"]]
-flow_policy_0 --> flow_start[["Flow
-Welcome to authentik!"]]
-stage_0_policy_0 --Policy passed--> stage_0(["Stage (Identification Stage)
-default-authentication-identification"])
-stage_1_policy_0 --Policy passed--> stage_1(["Stage (Password Stage)
-default-authentication-password"])
---> stage_2(["Stage (Authenticator Validation Stage)
-default-authentication-mfa-validation"])
---> stage_3(["Stage (User Login Stage)
-default-authentication-login"])
-flow_start --> stage_0_policy_0{{"Policy (Event Matcher Policy)
-default-match-configuration-error"}}
-stage_0 --> stage_1_policy_0{{"Policy (Expression Policy)
-default-authentication-flow-password-stage"}}
-stage_0_policy_0 --Policy denied--> stage_1(["Stage (Password Stage)
-default-authentication-password"])
-stage_1_policy_0 --Policy denied--> stage_2(["Stage (Authenticator Validation Stage)
-default-authentication-mfa-validation"])
-stage_3 --> done[["End of the flow"]]
-```
-
-## Create a stage
-
-To create a stage, follow these steps:
-
-1. Log in as an admin to authentik, and go to the Admin interface.
-2. In the Admin interface, navigate to **Flows and Stages** > **Stages**.
-3. Click **New Stage**, select the stage type, define the stage using the configuration settings, and then click **Create Stage**.
-
-After creating the stage, you can use bindings to determine whether the stage runs in a flow.
+Most stages show the user something and wait for an answer: a form, a button, or a code. Some do their work without showing anything, such as a User Write stage that saves the user, and then move on to the next stage.
 
 ## Stage bindings
 
-A stage binding connects a stage to a flow. The binding adds that stage as a step in the flow.
+A stage does nothing until you bind it to a flow. The _stage binding_ sets the stage's position in that flow and can carry policies that decide whether the stage runs for the current user. The same stage can be bound to several flows, and its settings are shared by all of them. Its stage bindings, and their policies, belong to one flow each.
 
-You can use bindings to determine which [stages](../stages/index.mdx) are presented to a user or group.
+To bind a stage, see [Bind a stage to a flow](../../bindings/work-with-bindings.mdx#bind-a-stage-to-a-flow). For the settings of a stage binding and when its policies run, see [Stage bindings](../../bindings/index.mdx#stage-bindings).
 
-For an overview of binding types and behavior, see [About bindings](../../bindings/index.mdx).
+## How stages work together
 
-:::info
-Some stages and flows do not allow user or group bindings. In some authentication or enrollment scenarios, the [flow plan](../flow/planner.mdx) does not yet know the current user or group.
-:::
+Stages pass data to each other through the [flow context](../flow/context/index.mdx). The most important key is the [pending user](../flow/context/index.mdx#pending_user-user-object): an identification stage sets it, and later stages, such as the Password, Authenticator Validation, and User Login stages, act on that user. Most stages that need a user and find no pending user use the user who is logged in, if there is one.
 
-### Bind a stage to a flow
+Order therefore matters. A typical authentication flow identifies the user first, then verifies them, and creates the session last. A typical enrollment flow collects data with Prompt stages, then creates the user with a User Write stage, and logs them in with a User Login stage.
 
-To bind a stage to a flow, follow these steps:
+A running flow uses each stage with the settings that the stage had when the flow's plan was built. See [Flow planning and execution](../flow/planner.mdx#run-the-stages).
 
-1. Log in as an admin to authentik, and go to the Admin interface.
-2. In the Admin interface, navigate to **Flows and Stages** > **Flows**.
-3. In the list of flows, click the name of the flow to which you want to bind one or more stages.
-4. On the Flow page, click the **Stage Bindings** tab at the top.
-5. Click **Create or bind...**.
-6. Select **Existing Stage** to bind an existing stage to the flow, or select **Bind New Stage** to create a new stage and bind it to the flow.
+## Stage types
 
-### Control access to a stage
+### Identify and verify users
 
-There are several ways to control access to a specific stage of a flow:
+| Stage                                                          | What it does                                                                                        |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [Identification](./identification/index.mdx)                   | Asks for a username or email address, and optionally a password, a passkey, a CAPTCHA, or a source. |
+| [Password](./password/index.mdx)                               | Checks the pending user's password against authentik, LDAP, Kerberos, or app passwords.             |
+| [Authenticator Validation](./authenticator_validate/index.mdx) | Asks for a code or a security key from one of the user's MFA devices.                               |
+| [Captcha](./captcha/index.mdx)                                 | Shows a CAPTCHA from a service such as reCAPTCHA, hCaptcha, or Turnstile.                           |
+| [Email](./email/index.mdx)                                     | Sends a link that the user must open to continue the flow.                                          |
+| [Mutual TLS](./mtls/index.mdx) :ak-enterprise                  | Identifies the user by a client certificate.                                                        |
+| [Endpoint](./endpoint/index.mdx)                               | Identifies the device that the user is on through an endpoint connector.                            |
+| [Source](./source/index.mdx) :ak-enterprise                    | Sends the user to an external identity provider and returns them to the flow afterwards.            |
 
-- Bind a policy to a stage binding. See [Bind a policy to a stage binding](../../../customize/policies/working_with_policies.mdx#bind-a-policy-to-a-stage-binding).
-- Bind a user or group to the stage binding. See [Bind users and groups to a flow's stage binding](#bind-users-and-groups-to-a-flows-stage-binding).
+### Set up MFA devices
 
-### Bind users and groups to a flow's stage binding
+These stages let users add an MFA device. Use them in a flow with the **Stage Configuration** designation, and set that flow as the stage's **Configuration flow** so that users can start it from their user settings. An [Authenticator Validation stage](./authenticator_validate/index.mdx) can also send users who have no device to one of these stages.
 
-You can use bindings to determine whether a stage is presented to a single user or to members of a group. Bind the user or group to the stage binding within a specific flow. For example, if a flow contains an MFA stage that should run only for certain users, bind the appropriate group or user to that stage binding.
+| Stage                                                                                       | Device                                                                                                          |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [TOTP authenticator setup](./authenticator_totp/index.mdx)                                  | An authenticator app that generates codes.                                                                      |
+| [WebAuthn authenticator setup](./authenticator_webauthn/index.mdx)                          | A passkey or a security key.                                                                                    |
+| [Static authenticator setup](./authenticator_static/index.mdx)                              | Single-use recovery codes.                                                                                      |
+| [Duo authenticator setup](./authenticator_duo/index.mdx)                                    | A Duo account.                                                                                                  |
+| [SMS authenticator setup](./authenticator_sms/index.mdx)                                    | A phone number that receives codes by text message.                                                             |
+| [Email authenticator setup](./authenticator_email/index.mdx)                                | An email address that receives codes.                                                                           |
+| [Google Device Trust authenticator](./authenticator_endpoint_gdtc/index.mdx) :ak-enterprise | A Chrome browser that Google Device Trust verifies. Deprecated; use the [Endpoint stage](./endpoint/index.mdx). |
 
-To bind a user or a group to a stage binding for a specific flow, follow these steps:
+### Collect and save user data
 
-1. Log in as an admin to authentik, and go to the Admin interface.
-2. In the Admin interface, navigate to **Flows and Stages** > **Flows**.
-3. In the list of flows, click the name of the flow to which you want to bind one or more stages.
-4. On that Flow's detail page, click the **Stage Bindings** tab at the top.
-5. In the list, locate the stage binding to which you want to bind a user or group, and then click the caret (>) to expand the stage binding details.
-6. In the expanded area, click **Create or bind...**.
-7. Under **Bind Existing**, select either **Bind a user** or **Bind a group**.
-8. In the drop-down list, select the group or user.
-9. Optionally, configure additional settings for the binding, and then click **Create** to create the binding and close the box.
+| Stage                                  | What it does                                                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| [Prompt](./prompt/index.mdx)           | Shows a form and stores the answers in the flow context.                          |
+| [Invitation](./invitation/index.mdx)   | Accepts an invitation and adds its data to the flow context.                      |
+| [Consent](./consent/index.mdx)         | Asks the user to allow an application to access their data.                       |
+| [User Write](./user_write/index.mdx)   | Creates the user, or updates the pending user, from the data in the flow context. |
+| [User Delete](./user_delete/index.mdx) | Deletes the pending user.                                                         |
 
-Learn more about the different types of [bindings](../../bindings/index.mdx) in authentik and [working with them](../../bindings/work-with-bindings.mdx).
+### Sessions and flow control
+
+| Stage                                                           | What it does                                                                  |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [User Login](./user_login/index.mdx)                            | Logs the pending user in and creates their session.                           |
+| [User Logout](./user_logout/index.mdx)                          | Ends the user's session.                                                      |
+| [Deny](./deny/index.mdx)                                        | Stops the flow with an error message. Bind a policy to it to deny some users. |
+| [Redirect](./redirect/index.mdx)                                | Sends the user to another flow or to a URL.                                   |
+| [Account Lockdown](./account_lockdown/index.mdx) :ak-enterprise | Locks a user account during a security incident.                              |
+
+authentik also has a Dummy stage, which shows a **Continue** button and nothing else. It exists for testing, and the Admin interface offers it only when authentik runs in debug mode.
+
+## Create a stage
+
+You can create a stage while you bind it to a flow, or on its own:
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Flows and Stages** > **Stages** and click **New Stage**.
+3. Select the stage type and click **Next**.
+4. Enter a **Stage Name**, which must be unique, and configure the stage. Each stage type's page describes its settings.
+5. Click **Create**.
+
+The **Flows** column of the stage list shows the flows that each stage is bound to.
+
+Deleting a stage removes it from every flow that it is bound to. The confirmation dialog lists those flows and the other objects that use the stage.

@@ -1,71 +1,121 @@
 ---
 title: Authenticator validation stage
-description: Validate the authentication methods that a user has already enrolled.
+description: Ask the user to prove possession of an MFA device that they have already enrolled, or log them in with a passkey.
 ---
 
-The Authenticator Validation stage validates an already enrolled authenticator.
+The Authenticator Validation stage asks the user to confirm their identity with a multi-factor authentication (MFA) device that they enrolled earlier. It is the stage that checks MFA during login. It can also log a user in with a passkey before anyone has entered a username, which is how passwordless flows work.
 
-## About the authenticator validation stage
+Users enroll devices with the setup stages for each device class:
 
-This stage is used during authentication after a user has already enrolled one or more authenticators with a setup stage, such as:
+- [Duo authenticator setup stage](../authenticator_duo/index.mdx)
+- [Email authenticator setup stage](../authenticator_email/index.mdx)
+- [SMS authenticator setup stage](../authenticator_sms/index.mdx)
+- [Static authenticator setup stage](../authenticator_static/index.mdx), for recovery codes
+- [TOTP authenticator setup stage](../authenticator_totp/index.mdx)
+- [WebAuthn / FIDO2 / Passkeys authenticator setup stage](../authenticator_webauthn/index.mdx)
 
-- [Duo Authenticator Setup stage](../authenticator_duo/index.mdx)
-- [Email Authenticator Setup stage](../authenticator_email/index.mdx)
-- [SMS Authenticator Setup stage](../authenticator_sms/index.mdx)
-- [Static Authenticator Setup stage](../authenticator_static/index.mdx)
-- [TOTP Authenticator Setup stage](../authenticator_totp/index.mdx)
-- [WebAuthn / FIDO2 / Passkeys Authenticator setup stage](../authenticator_webauthn/index.mdx)
+In an authentication flow, place this stage after the stages that identify the user, such as an [Identification stage](../identification/index.mdx) and a [Password stage](../password/index.mdx), and before the [User Login stage](../user_login/index.mdx). The default authentication flow, `default-authentication-flow`, already contains one.
 
-## Configuration options
+## How the stage behaves
 
-- **Not configured action**: control what happens when the user has no compatible authenticator.
-    - **Skip**: continue the flow without MFA.
-    - **Deny**: deny access and end the flow.
-    - **Configure**: inject one of the configured enrollment stages and continue after that stage succeeds.
-- **Configuration stages**: stages that can be injected when **Not configured action** is set to **Configure**.
-- **Device Classes**: which enrolled authenticator types can be used at this step.
-- **Last validation threshold**: skip validation if the user has successfully used a compatible device within the configured time window.
-- **Additional accepted origins**: additional trusted origins for WebAuthn authentication, matched exactly. The current request origin is always accepted.
-- **WebAuthn User verification**: user-verification requirement for WebAuthn authentication.
-- **WebAuthn Hints**: browser hints that influence which WebAuthn authenticator is preferred.
-- **WebAuthn Device type restrictions**: optionally limit which WebAuthn device types are allowed.
-- **Email OTP throttling factor**: exponential back-off factor for Email devices after failed verification attempts.
-- **SMS OTP throttling factor**: exponential back-off factor for SMS devices after failed verification attempts.
-- **TOTP throttling factor**: exponential back-off factor for TOTP devices after failed verification attempts.
-- **Static OTP throttling factor**: exponential back-off factor for static recovery codes after failed verification attempts.
+When the stage runs, it reads the user from `pending_user` in the [flow context](../../flow/context/index.mdx), or uses the logged-in user if no pending user is set. It then collects the user's confirmed devices whose class is selected in **Device Classes** and offers challenges for them:
 
-## Flow integration
+- One TOTP challenge and one static challenge cover all of the user's devices of that class. A code from any of them is accepted.
+- One WebAuthn challenge lists all of the user's WebAuthn credentials, so the browser can use any of them.
+- For SMS, email, and Duo, the stage offers one challenge for each device. SMS devices that store only a hash of the phone number are skipped.
+- **WebAuthn Device type restrictions** decides whether the WebAuthn challenge is offered at all. See [WebAuthn device type restrictions](#webauthn-device-type-restrictions).
 
-This stage normally appears in authentication flows after [Identification](../identification/index.mdx) and [Password](../password/index.mdx), and before [User Login](../user_login/index.mdx).
+The stage preselects a method:
 
-If **Not configured action** is set to **Configure**, the stage can bootstrap enrollment by injecting one or more authenticator setup stages into the running flow.
+- If there is only one challenge, the stage uses it.
+- If a password manager filled in a TOTP code, the stage selects TOTP.
+- Otherwise, the stage selects the device that the user used most recently, unless that device is a set of static recovery codes.
 
-## Notes
+If nothing is preselected, the user chooses a method. With more than one challenge, the user can go back and pick another one. authentik sends an SMS or email code when that method is selected.
 
-### Require more than one MFA method
+After a successful validation, authentik records the device's last use and adds the device to `auth_method_args.mfa_devices` in the flow context. If no earlier stage set `auth_method`, the stage sets it to `auth_mfa`. A failed attempt lowers the user's [reputation score](../../../../customize/policies/types/reputation.mdx) and creates a failed-login event.
 
-To require users to enroll more than one MFA method and validate with each method on every login, add multiple Authenticator Validation stages to the same authentication flow.
+### When the user has no compatible device
 
-Configure each validation stage with a different set of allowed **Device Classes**, and set **Not configured action** to **Configure**.
+**Not configured action** decides what happens when the stage finds no challenge for the user. That covers users with no devices, users whose devices are all of classes that the stage does not allow, and users whose WebAuthn devices are all excluded by a device type restriction:
 
-For example, to require both TOTP and WebAuthn:
+- **Continue** skips the stage and continues the flow without MFA.
+- **Deny the user access** stops the flow with the message "No (allowed) MFA authenticator configured."
+- **Force the user to configure an authenticator** runs a setup stage from **Configuration stages**. With one configuration stage, authentik inserts it directly. With several, the user chooses one. The stage shows each setup stage's **Authenticator type name**, or the stage name if that is empty.
 
-1. Create a TOTP setup stage and a WebAuthn setup stage if you do not already have them.
-2. Create an Authenticator Validation stage for TOTP:
-    - Set **Device Classes** to `totp`.
-    - Set **Not configured action** to **Configure**.
-    - Set **Configuration stages** to your TOTP setup stage.
-3. Create a second Authenticator Validation stage for WebAuthn:
-    - Set **Device Classes** to `webauthn`.
-    - Set **Not configured action** to **Configure**.
-    - Set **Configuration stages** to your WebAuthn setup stage.
-4. Bind both validation stages to your authentication flow in the order that users should enroll and validate them.
+After the setup stage succeeds, the flow continues with the next stage. The user is not asked to validate the device that they just enrolled. If **Force the user to configure an authenticator** is set but no configuration stage is selected, the stage denies access and authentik logs a configuration error event. The API rejects that combination when you save the stage.
 
-On first sign-in, users who do not yet have one of the required methods are prompted to configure it before the flow continues. On later sign-ins, each validation stage checks only the device classes configured on that stage.
+### When there is no pending user
 
-### Require at least two enrolled MFA methods of any type
+If the flow has no pending user and nobody is logged in, the stage cannot look up devices. What happens depends on the flow:
 
-If you want to require users to enroll at least two different MFA methods, regardless of which types they choose, use an [Expression Policy](../../../../customize/policies/types/expression/index.mdx) to count the enrolled device classes for the user.
+- In a flow with the **Authentication** designation whose stage allows **WebAuthn Authenticators**, the stage offers a WebAuthn challenge that accepts any registered passkey. See [Passwordless authentication](#passwordless-authentication).
+- In every other case, the stage is skipped silently and the flow continues, whatever **Not configured action** is set to.
+
+:::warning
+A **Deny the user access** setting does not stop a flow that has not identified the user. Always place this stage after a stage that sets `pending_user`, unless you intend to build a passwordless flow.
+:::
+
+## Stage settings
+
+**Stage Name**: the unique name of the stage.
+
+### Stage-specific settings
+
+- **Device Classes**: the device classes that users can validate with: **Static Tokens**, **TOTP Authenticators**, **WebAuthn Authenticators**, **Duo Authenticators**, **SMS-based Authenticators**, and **Email-based Authenticators**. Select at least one.
+- **Last validation threshold**: how long a successful validation lets the same browser skip this stage, as a duration such as `hours=12`. The default `seconds=0` asks every time. See [Skip validation for a while](#skip-validation-for-a-while).
+- **Not configured action**: what to do when the user has no compatible device: **Force the user to configure an authenticator**, **Deny the user access**, or **Continue**. The default is **Force the user to configure an authenticator**. See [When the user has no compatible device](#when-the-user-has-no-compatible-device).
+- **Configuration stages**: the setup stages that **Force the user to configure an authenticator** can run. Shown only when that action is selected, and required for it.
+
+### Throttling settings
+
+- **Email OTP throttling factor**, **SMS OTP throttling factor**, **TOTP throttling factor**, and **Static OTP throttling factor**: the base delay, in seconds, that authentik enforces after a failed code for each device class. Defaults to `1`. Set to `0` to turn off throttling for that class. See [Throttling](#throttling).
+
+### WebAuthn-specific settings
+
+- **Additional accepted origins**: extra origins that WebAuthn assertions can come from. Empty by default, which accepts only the origin of the current request. See [Additional accepted origins](#additional-accepted-origins).
+- **WebAuthn User verification**: whether the authenticator must verify the user, for example with a PIN or a biometric check:
+    - **User verification must occur.**: authentik rejects an assertion without user verification. This is the default.
+    - **User verification is preferred if available, but not required.**
+    - **User verification should not occur.**
+
+- **WebAuthn Hints**: optional, ordered hints that tell the browser which kind of authenticator to offer first: **Security key (e.g. YubiKey)**, **Client device (e.g. Touch ID, Windows Hello)**, and **Hybrid (e.g. QR code, phone)**. The first hint has the highest priority. Browsers can ignore hints.
+- **WebAuthn Device type restrictions**: the WebAuthn device types that can be used. Empty by default, which allows every device type. See [WebAuthn device type restrictions](#webauthn-device-type-restrictions).
+
+## Flow context
+
+The stage reads `pending_user` and writes these keys. For their full description, see [Flow context](../../flow/context/index.mdx).
+
+- `auth_method`: set to `auth_mfa` if no earlier stage set it, or to `auth_webauthn_pwl` after a passwordless login.
+- `auth_method_args`: the stage appends the validated device to `mfa_devices`. After a passwordless login, it also sets `device` and `device_type`.
+- `pending_user`: set after a passwordless login, to the owner of the passkey.
+
+Keys that start with `goauthentik.io/stages/authenticator_validate/` and `goauthentik.io/stages/authenticator_webauthn/challenge` hold the stage's internal state. Do not change them.
+
+## Skip validation for a while
+
+When **Last validation threshold** is longer than one second, a successful validation sets a signed cookie named `authentik_mfa` in the user's browser. The cookie is valid for the threshold and names this stage and the device that was used. The next time the stage runs in that browser, it skips the challenge if all of these are true:
+
+- The cookie has not expired. If you shorten the threshold, cookies that would outlive the new threshold are rejected.
+- The cookie was set by this stage. Each validation stage has its own cookie key, so a cookie from one stage never skips another.
+- The device in the cookie still belongs to the user and is of a class that the stage allows.
+
+The threshold is per browser. A user who logs in from a new browser, or who clears their cookies, is asked again. A skipped stage does not add a device to `auth_method_args`.
+
+## Require more than one MFA method
+
+To make users enroll two specific MFA methods and validate both on every login, bind two validation stages to the authentication flow. For example, to require TOTP and WebAuthn:
+
+1. Create a TOTP setup stage and a WebAuthn setup stage, if you do not have them.
+2. Create a validation stage with **Device Classes** set to **TOTP Authenticators**, **Not configured action** set to **Force the user to configure an authenticator**, and **Configuration stages** set to the TOTP setup stage.
+3. Create a second validation stage with **Device Classes** set to **WebAuthn Authenticators**, the same **Not configured action**, and **Configuration stages** set to the WebAuthn setup stage.
+4. [Bind both stages to the authentication flow](../../../bindings/work-with-bindings.mdx#bind-a-stage-to-a-flow), in the order that users should enroll and validate them.
+
+On their first login, users who lack one of the methods enroll it. On later logins, each stage validates its own device class.
+
+### Require two methods of any type
+
+To require at least two enrolled MFA methods of any type, use an [expression policy](../../../../customize/policies/types/expression/index.mdx) that counts the user's confirmed device classes:
 
 ```python
 from authentik.stages.authenticator import devices_for_user
@@ -82,101 +132,85 @@ device_types = {
 return len(device_types) >= 2
 ```
 
-Bind the policy to the flow or stage binding that controls whether the user can continue without enrolling another authenticator.
+For example, bind a [Deny stage](../deny/index.mdx) after the validation stage, and bind the policy to that stage binding with **Negate Result** on. Users with fewer than two methods are then stopped. Because they never get a session, they cannot reach their user settings to add a method, so an administrator must help them, or you bind a setup stage, such as a [TOTP setup stage](../authenticator_totp/index.mdx), with the same negated policy instead of the Deny stage. Leave **Evaluate when stage is run** on, because the policy depends on the pending user. See [Flow and stage binding timing](../../../bindings/index.mdx#flow-and-stage-binding-timing).
 
-If you select multiple **Configuration stages** on a single validation stage, users can choose which authenticator to enroll for that requirement.
+## Passwordless authentication
 
-### Less-frequent validation
+A passwordless flow lets a user log in with a passkey alone. The validation stage offers a WebAuthn challenge without a user, the browser lets the user pick a passkey, and authentik sets `pending_user` to the owner of that passkey.
 
-Set **Last validation threshold** to a non-zero value to avoid prompting on every login. Any compatible authenticator within the allowed classes can satisfy that threshold.
+To build a passwordless flow:
 
-For code-based authenticators such as TOTP, Static, and SMS, values below `seconds=30` are not useful because those authenticators do not store exact validation timestamps at sub-window precision.
+1. Create a flow with the **Authentication** designation. The stage refuses passwordless login in any other designation.
+2. Bind a validation stage whose **Device Classes** includes **WebAuthn Authenticators** as the first stage.
+3. Bind any other stages that you require, and end the flow with a [User Login stage](../user_login/index.mdx).
 
-### Passwordless authentication
+Only discoverable credentials, also called resident keys, can be used without a username. Set **Resident key requirement** on the [WebAuthn setup stage](../authenticator_webauthn/index.mdx#resident-key-requirement) accordingly.
 
-:::caution
-Firefox has known issues with some Touch ID and platform-authenticator flows. See Mozilla bug `1536482` for one longstanding example.
-:::
+Users can open the passwordless flow directly, or follow the link that an [Identification stage](../identification/index.mdx) shows when its **Passwordless flow** is set. To let users pick a passkey from the browser's autofill on the username field instead, set up [passkey autofill](../identification/index.mdx#passkey-autofill-webauthn-conditional-ui) in the Identification stage. Passkey autofill uses a validation stage that you select there, and that stage's WebAuthn settings, including origins, user verification, hints, and device type restrictions.
 
-Passwordless authentication in this stage currently relies on **WebAuthn** authenticators.
-
-To build a dedicated passwordless flow:
-
-1. Create an **Authentication** flow.
-2. Add an Authenticator Validation stage that allows the **WebAuthn** device class.
-3. Add any extra verification stages you still require.
-4. End the flow with a [User Login stage](../user_login/index.mdx).
-
-If you want users to choose a passkey directly from the browser's autofill UI on the identification screen, configure **Passkey autofill** in the [Identification stage](../identification/index.mdx#passkey-autofill-webauthn-conditional-ui). This requires a discoverable credential, also known as a resident key.
-
-Users can either access the passwordless flow directly or reach it through an Identification stage's **Passwordless flow** link.
-
-### Additional accepted origins
-
-Add trusted origins to **Additional accepted origins** under **WebAuthn-specific settings**. Examples include HTTPS origins and native Android `android:apk-key-hash:<certificate-hash>` origins. Leave the list empty to accept only the current request origin. Origins are matched exactly. Empty values, whitespace, wildcards, and `null` are not allowed. Platform-specific formats are not validated, so enter the exact origin produced by the client. For browser HTTPS origins, omit paths, trailing slashes, queries, fragments, and credentials.
-
-This setting applies to WebAuthn authentication, including passwordless flows and passkey login through an Identification stage that references this validation stage. It does not change the RP ID or the origin configuration of an enrollment stage. Every flow using this stage shares its origin configuration.
-
-For native Android registration and login, see [Additional accepted origins](../authenticator_webauthn/index.mdx#additional-accepted-origins) on the WebAuthn setup stage. Android apps also require an externally hosted `assetlinks.json` on the RP-ID domain; authentik does not manage that document.
-
-### WebAuthn hints
-
-:::info
-Hints are advisory and browsers can ignore them based on available authenticators or platform capabilities.
-:::
-
-Optional hints can guide the browser toward a preferred authenticator type during WebAuthn authentication:
-
-- **Security key**: prefer a portable FIDO2 device such as a YubiKey.
-- **Client device**: prefer a built-in platform authenticator such as Touch ID or Windows Hello.
-- **Hybrid**: prefer a platform authenticator on a nearby mobile device, typically through a QR code.
-
-The order of selected hints matters. For example, selecting **Security key** before **Hybrid** asks the browser to prefer security keys before hybrid authentication.
-
-### Automatic authenticator selection
-
-If the user has multiple compatible authenticators, authentik lets them choose one. After a successful validation, the last-used authenticator is automatically preferred the next time this stage runs.
-
-### WebAuthn authenticator type restrictions
-
-**WebAuthn Device type restrictions** are an allowlist for already-enrolled WebAuthn authenticators. When no device types are selected, any enrolled WebAuthn authenticator that matches the stage's **Device Classes** can be used. When one or more device types are selected, authentik only allows WebAuthn authentication from enrolled devices whose recorded device type matches one of the selected entries.
-
-The available device-type entries are populated from the [FIDO Alliance Metadata Service](https://fidoalliance.org/metadata/) data and additional AAGUID metadata bundled with the authentik release. This is useful when you need to limit authentication to specific hardware families or compliance profiles.
-
-These restrictions only apply to WebAuthn devices that have a stored device type. Devices enrolled in authentik 2024.4 or later store this information when the authenticator returns a known AAGUID. Older WebAuthn enrollments or devices without a stored type cannot be matched by this filter. To enforce a device-type policy for enrollment and later authentication, configure the same allowlist on the [WebAuthn / FIDO2 / Passkeys Authenticator setup stage](../authenticator_webauthn/index.mdx) and have users re-enroll devices that predate stored device types.
-
-### Throttling
-
-To slow down brute-force attacks against code-based authentication methods, the stage applies an exponential back-off to each device after a failed verification attempt. The delay required between verification attempts grows with each successive failure:
-
-```text
-delay_seconds = factor * 2^(n - 1)
-```
-
-In this formula, `factor` is the per-device-class throttling factor configured on the stage and `n` is the number of successive failures on that device.
-
-For example, with the default factor of `1`, the required delay between attempts is `1, 2, 4, 8, 16, ...` seconds. With a factor of `0.5`, it is `0.5, 1, 2, 4, ...` seconds. A successful verification resets the counter.
-
-A factor of `0` disables throttling for that device class.
-
-WebAuthn and Duo devices are not throttled.
-
-### Authentication logging
-
-When passwordless authentication succeeds through this stage, authentik records the method as `auth_webauthn_pwl` in flow context and related events.
-
-Example event context:
+After a passwordless login, the flow context holds:
 
 ```json
 {
     "auth_method": "auth_webauthn_pwl",
     "auth_method_args": {
+        "mfa_devices": [
+            {
+                "app": "authentik_stages_authenticator_webauthn",
+                "model_name": "webauthndevice",
+                "pk": 1,
+                "name": "WebAuthn Device"
+            }
+        ],
         "device": {
-            "pk": 1,
             "app": "authentik_stages_authenticator_webauthn",
-            "name": "test device",
-            "model_name": "webauthndevice"
-        }
+            "model_name": "webauthndevice",
+            "pk": 1,
+            "name": "WebAuthn Device"
+        },
+        "device_type": null
     }
 }
 ```
+
+:::note
+Firefox has known issues with some Touch ID and platform authenticator flows, for example [Mozilla bug 1536482](https://bugzilla.mozilla.org/show_bug.cgi?id=1536482).
+:::
+
+## Additional accepted origins
+
+By default, authentik accepts a WebAuthn assertion only from the origin of the current request, such as `https://authentik.company`. Add other trusted origins to **Additional accepted origins**, for example another HTTPS origin or a native Android origin in the form `android:apk-key-hash:<certificate_hash>`.
+
+- Origins are matched exactly. For a browser HTTPS origin, leave out paths, trailing slashes, queries, fragments, and credentials.
+- Empty values, whitespace, wildcards, and `null` are rejected. authentik does not check platform-specific formats, so enter the exact origin that the client sends.
+- The setting applies to every flow that uses this stage, including passwordless flows and passkey autofill through an Identification stage that references this stage.
+- It does not change the relying party ID, which is always the hostname of the request, and it does not affect enrollment. Registration uses the [setup stage's own setting](../authenticator_webauthn/index.mdx#additional-accepted-origins).
+
+For native Android apps, see [Native Android apps](../authenticator_webauthn/index.mdx#native-android-apps) on the setup stage page.
+
+## WebAuthn device type restrictions
+
+**WebAuthn Device type restrictions** is an allowlist. When it is empty, any enrolled WebAuthn device can be used. When it holds entries:
+
+- If none of the user's WebAuthn devices has an allowed type, authentik offers no WebAuthn challenge, and the user is treated as having no compatible WebAuthn device.
+- If at least one device has an allowed type, the WebAuthn challenge still lists all of the user's WebAuthn credentials. When the user answers with a device whose type is not allowed, authentik rejects it with `Invalid device type. Contact your <brand> administrator for help.`
+
+The list of device types comes from the [FIDO Alliance Metadata Service](https://fidoalliance.org/metadata/) and the AAGUID metadata that ships with authentik. It also includes the special type `authentik: Unknown devices`, which authentik assigns to authenticators that report an all-zero AAGUID.
+
+A device that has no stored device type is not filtered and can always be used. That applies to devices enrolled before authentik 2024.4 and to devices whose AAGUID was not in authentik's metadata when they were enrolled. To enforce a device type policy for those devices, set the same allowlist on the [WebAuthn setup stage](../authenticator_webauthn/index.mdx#device-type-restrictions) and have users enroll their devices again.
+
+## Throttling
+
+To slow down guessing, authentik enforces a delay after each failed code for TOTP, static, SMS, and email devices:
+
+```text
+delay_seconds = factor * 2^(n - 1)
+```
+
+`factor` is the throttling factor for the device's class and `n` is the number of failed attempts in a row. With the default factor of `1`, the delays are 1, 2, 4, 8, 16 seconds, and so on. During the delay, authentik rejects every code for that device, including a correct one. A successful validation resets the count.
+
+The failure count is stored on the device, not in the session, so it carries over to the user's next login attempt. WebAuthn and Duo devices are not throttled.
+
+## Flow executor support
+
+The [simplified flow executor](../../flow/executors.mdx) supports static, TOTP, and WebAuthn devices. The headless executor that the LDAP and RADIUS outposts use supports static and TOTP codes and Duo push. See [Flow executors](../../flow/executors.mdx).

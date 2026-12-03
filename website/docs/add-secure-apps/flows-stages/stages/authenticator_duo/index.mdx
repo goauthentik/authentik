@@ -1,54 +1,68 @@
 ---
 title: Duo authenticator setup stage
-description: Enroll Duo authenticators for users as part of an authentication flow.
+description: Enroll users in Duo, or import existing Duo users, so that they can approve logins with Duo push.
 ---
 
-The Duo Authenticator Setup stage enrolls a Duo authenticator for the current user.
+The Duo Authenticator Setup stage connects authentik to a Duo account and enrolls the user as a Duo user. Users then approve logins with Duo in an [Authenticator Validation stage](../authenticator_validate/index.mdx) that allows **Duo Authenticators**. If your users already exist in Duo, you can [import them](#import-existing-duo-users) instead of enrolling them again.
 
-## About the Duo authenticator setup stage
+## Before you start
 
-This stage connects authentik to Duo and stores a Duo-backed authenticator for the user. Duo can then be used with the [Authenticator Validation stage](../authenticator_validate/index.mdx).
+In the Duo Admin Panel, create an **Auth API** application and note its API hostname, integration key, and secret key. To import existing Duo users automatically, also create an **Admin API** application, which requires a Duo MFA, Access, or Beyond plan.
 
-## Configuration options
+## How the stage behaves
 
-- **API Hostname**: the Duo API hostname for your tenant.
+When the stage runs for the pending user, authentik asks the Duo Auth API to enroll a new Duo user with the authentik username.
 
-Under **Duo Auth API**:
+1. The flow shows a Duo activation QR code and an activation link.
+2. The user activates the Duo Mobile app with the QR code, or opens the link on a device that has Duo Mobile installed.
+3. The flow checks the activation status every three seconds and continues by itself after Duo reports success. The user can also click **Check status**.
+4. authentik saves a device named `Duo Authenticator` that belongs to this stage.
 
-- **Integration key**: Duo Auth API integration key.
-- **Secret key**: Duo Auth API secret.
+The stage needs a pending user or a logged-in user. Enrollment fails in these cases:
 
-Under **Duo Admin API (optional)**:
+- Duo already has a user with the same username. The user sees a message asking them to contact an administrator. Import the existing Duo user, or delete it in Duo, and try again.
+- The Duo API returns another error. The user sees "Failed to enroll with Duo. Please contact an administrator.", and authentik logs a configuration error event with the details.
+- authentik already has a device with the same Duo user ID.
 
-- **Integration key**: optional Duo Admin API integration key, used for importing existing Duo users and authenticators.
-- **Secret key**: optional Duo Admin API secret, used together with the Admin API integration key.
-- **Authenticator type name**: optional friendly name shown to the user in self-service settings.
-- **Configuration flow**: optional authenticated flow that lets users enroll this authenticator from user settings.
+### Validation
 
-## Flow integration
+When a validation stage uses a Duo device, authentik sends a Duo push to the user's device and waits for the answer. The push shows the authentik hostname as **Domain** and, if the flow was started for an application, the application name. If the user denies the push, or the Duo API returns an error, validation fails with "Duo denied access". An API error also creates a configuration error event.
 
-Use this stage in an enrollment or user-settings flow where the user should enroll Duo.
+Every Duo device stores the setup stage that created or imported it, and authentik uses that stage's API credentials during validation. As a result, you cannot delete a Duo stage while devices that belong to it exist. Delete the devices first.
 
-To require Duo during authentication, add an [Authenticator Validation stage](../authenticator_validate/index.mdx) to the login flow and allow the **Duo** device class.
+Duo push also works through the LDAP and RADIUS outposts. See [Flow executors](../../flow/executors.mdx).
 
-## Notes
+## Stage settings
 
-- Duo authenticators created through this stage are tied to the stage because authentik needs that stage's API credentials during authentication.
-- Because of that link, the stage cannot be deleted while authenticators created through it still exist. Delete those authenticators first, then delete the stage.
+- **Stage Name**: the unique name of the stage.
+- **Authenticator type name**: the name that users see for this authenticator type, for example in the **Enroll** menu of their MFA devices. If empty, the **Enroll** menu shows `Duo Authenticator Setup Stage`, and an Authenticator Validation stage that lets users choose a setup stage shows the stage name.
+- **API Hostname**: the API hostname of your Duo account, for example `api-1234abcd.duosecurity.com`.
 
-### Import existing Duo authenticators
+### Duo Auth API
 
-:::info
-Due to the way the Duo API works, authentik can only automatically import existing Duo users when a Duo MFA or higher license is active.
-:::
+- **Integration key**: the integration key of the Auth API application.
+- **Secret key**: the secret key of the Auth API application. authentik never returns it through the API.
 
-The Duo Auth API enrollment flow creates a new Duo user. If a Duo user already exists with the same username, Duo rejects the enrollment request. To use that existing Duo user in authentik, configure the optional Duo Admin API credentials on the stage and import the authenticator instead of using the enrollment flow. If the Admin API is not available, delete or rename the existing Duo user before enrolling the authenticator.
+### Duo Admin API (optional)
 
-If you already have Duo users, you can import their authenticators into authentik from the Admin interface. The Duo username can be found in the Duo Admin dashboard under **Users**. If needed, you can also use the Duo user ID shown in the Duo Admin URL for that user.
+- **Integration key**: the integration key of an Admin API application. Needed only for automatic import.
+- **Secret key**: the secret key of the Admin API application.
 
-For direct API use, the import endpoint accepts:
+### Stage-specific settings
 
-- `duo_user_id`: the Duo user's ID from the Duo admin portal
-- `username`: the authentik username to assign the imported authenticator to
+- **Configuration flow**: a flow with the **Stage Configuration** designation that a logged-in user can run to enroll Duo from their user settings. If empty, the stage does not appear in the **Enroll** menu. For how this works, see [Let users enroll from their settings](../authenticator_totp/index.mdx#let-users-enroll-from-their-settings).
 
-The `stage_uuid` in the request must be the Duo stage whose API credentials should be used.
+## Import existing Duo users
+
+To give authentik users a Duo device for a Duo user that already exists, import it. Importing needs the `add_duodevice` permission and permission to view the users.
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Flows and Stages** > **Stages**.
+3. In the row of the Duo stage, click the **Import devices** icon.
+4. Import automatically or manually:
+    - **Start automatic import** is shown only when the stage has Admin API credentials. authentik reads every Duo user through the Admin API and creates a device for each Duo user whose username matches an authentik username. Users who already have a device for that Duo user and stage are skipped. authentik shows how many devices it imported.
+    - To import one user manually, select the authentik **User**, enter the **Duo User ID**, and click **Import**. The Duo user ID appears in the URL of the user's page in the Duo Admin Panel.
+
+Imported devices are named `Imported Duo Authenticator`.
+
+Through the API, use `POST /api/v3/stages/authenticator/duo/<stage_uuid>/import_device_manual/` with `duo_user_id` and `username`, or `POST /api/v3/stages/authenticator/duo/<stage_uuid>/import_devices_automatic/`. The stage UUID selects whose API credentials the device uses.

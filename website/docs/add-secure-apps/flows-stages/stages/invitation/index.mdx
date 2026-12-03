@@ -1,33 +1,59 @@
 ---
 title: Invitation stage
-description: Require an invitation before a user can continue through enrollment.
+description: Let only invited users continue through an enrollment flow, and pre-fill their data from the invitation.
 ---
 
-The Invitation stage is used to invite users to enroll in authentik. It can optionally enroll users with preset values.
+The Invitation stage checks that the user arrived with a valid [invitation](../../../../users-sources/user/invitations.mdx). Use it in an enrollment flow to allow only invited users to sign up, and to pre-fill their details from the invitation's custom attributes.
 
-## About the invitation stage
+The stage has no user interface. It either continues to the next stage or stops the flow.
 
-This stage is typically used in enrollment flows where users should only be allowed to continue if they were invited by an administrator.
+## How the stage works
 
-An invitation can also carry fixed data that is applied during enrollment.
+The stage looks for an invitation token in this order:
 
-## Configuration options
+1. The `itoken` query parameter of the flow URL, for example `https://authentik.company/if/flow/<flow_slug>/?itoken=<invitation_id>`. The links that the Admin interface generates for an invitation use this parameter.
+2. The `token` query parameter of the flow URL.
+3. The `token` key in `prompt_data`, for example from a [Prompt stage](../prompt/index.mdx) field with the **Field Key** `token`, or set by a policy.
 
-- **Continue flow without invitation**: if enabled, the flow continues when no invitation token is present. If disabled, the flow stops when the token is missing.
+The token is the ID of the invitation. The stage accepts it when all of these are true:
 
-## Flow integration
+- An invitation with that ID exists and has not expired.
+- The invitation has no flow set, or its flow is the flow that is running.
 
-Add this stage near the beginning of an enrollment flow that should be invitation-gated.
+If no valid invitation is found and **Continue flow without invitation** is off, the flow stops with "Invalid invite/invite not found". If the setting is on, the stage continues without changing the flow context.
 
-Users can enter the flow with an invitation token by using a URL like:
+With a valid invitation, the stage:
 
-```text
-https://authentik.example/if/flow/your-enrollment-flow/?itoken=invitation-token
+1. Sets `invitation_in_effect` to `true` and `invitation` to the invitation in the flow context.
+2. Merges the invitation's custom attributes into `prompt_data`. A key in the invitation replaces the value of the same key that is already in `prompt_data`.
+3. Records an `invitation_used` event.
+4. Deletes the invitation if it is single-use.
+
+## Pre-fill and enforce user data
+
+The custom attributes of an invitation end up in `prompt_data`, where a later [User Write stage](../user_write/index.mdx) can save them on the new user. For an example, see [Set attributes from an invitation](../../flow/collect-user-attributes.mdx#set-attributes-from-an-invitation).
+
+How strictly the values apply depends on the stage order:
+
+- A Prompt stage after the Invitation stage shows each invitation value as the initial value of the field with the same **Field Key**. The user can change editable fields, and the changed value replaces the invitation value. Use a Text (read-only), Hidden, or Static prompt for values that the user must not change.
+- A Prompt stage before the Invitation stage collects the user's input first. The invitation values then replace any input with the same key.
+
+## Stage settings
+
+| Setting                              | Default | Description                                                                                                                               |
+| ------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Continue flow without invitation** | Off     | When on, the flow continues when the user has no valid invitation. Use this for flows that both invited and uninvited users can complete. |
+
+To tell invited and uninvited users apart in later stages, check `invitation_in_effect` in a policy bound to their stage bindings:
+
+```python
+return request.context.get("invitation_in_effect", False)
 ```
 
-You can also collect the token with a [Prompt stage](../prompt/index.mdx) by using a prompt field with the key `token`.
+## Flow context
 
-## Notes
+The stage reads and writes these [flow context](../../flow/context/index.mdx) keys:
 
-- In policies, you can check whether an invitation is active with `request.context.get("invitation_in_effect", False)`.
-- Invitation objects can be restricted to a specific flow and can be marked as single-use.
+- `prompt_data` (read and written): the stage reads `token` from it and merges the invitation's custom attributes into it.
+- `invitation_in_effect` (written): `true` when a valid invitation was used. Not set otherwise.
+- `invitation` (written): the invitation object. For a single-use invitation, the object no longer exists in the database.

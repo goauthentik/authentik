@@ -1,67 +1,80 @@
 ---
 title: Source stage
-description: Include authentication from an external login source within a flow.
+description: Send the user to an external identity provider in the middle of a flow, then resume the flow.
 authentik_enterprise: true
 ---
 
-The Source stage sends the user to an [OAuth](../../../../users-sources/sources/protocols/oauth/index.mdx) or [SAML](../../../../users-sources/sources/protocols/saml/index.mdx) source before returning to the flow.
+The Source stage pauses the current flow, sends the user to a [source](../../../../users-sources/sources/index.mdx) to log in with an external identity provider, and resumes the flow when the user comes back. Use it when a login at an external identity provider must be one step of a larger authentik flow, for example:
 
-## About the source stage
+- During a migration, users identify themselves in authentik, log in once at the old identity provider, such as [Microsoft Entra ID](../../../../users-sources/sources/social-logins/entra-id/oauth/index.mdx), [Google Workspace](../../../../users-sources/sources/social-logins/google/workspace/index.mdx), or [Okta](../../../../users-sources/sources/social-logins/okta/index.mdx), and the flow continues with the identity and attributes that the source returned.
+- An external system, such as a device posture check that is connected as an OAuth or SAML source, must approve the user before the flow continues.
 
-Use this stage when an external identity provider should be part of the current authentik flow, for example during staged migrations or additional external verification.
+If users only need to log in or enroll through the source, you do not need a Source stage. Show the source on the login page instead, for example with the **Sources** setting of the [Identification stage](../identification/index.mdx).
 
-Common examples include:
+## Supported sources
 
-- Authenticating against a legacy IdP such as [Microsoft Entra ID](../../../../users-sources/sources/social-logins/entra-id/oauth/index.mdx), [Google Workspace](../../../../users-sources/sources/social-logins/google/workspace/index.mdx), or [Okta](../../../../users-sources/sources/social-logins/okta/index.mdx) during an IdP migration and then using the returned identity and attributes inside authentik
-- Routing users through an external OAuth or SAML identity provider
-- Sending users through a custom device-health or posture-check system before continuing
+The source must use a browser-based login, which means that it shows a login button: OAuth, SAML, Kerberos, Plex, and Telegram sources. authentik rejects other sources, such as LDAP and SCIM sources, when you save the stage in the Admin interface or through the API. If a blueprint sets one anyway, users who reach the stage see `Invalid source`.
 
-For pure authentication or enrollment, an [OAuth](../../../../users-sources/sources/protocols/oauth/index.mdx) or [SAML](../../../../users-sources/sources/protocols/saml/index.mdx) source can also be used directly without a Source stage. Use the Source stage when that external step needs to be embedded inside another authentik flow.
-
-## Configuration options
-
-- **Source**: the OAuth or SAML source to use.
-- **Resume timeout**: how long authentik keeps the suspended flow available while the user is away at the external source.
-
-## Flow integration
-
-Bind this stage to a flow when the user should authenticate or enroll through an external source and then return to the authentik flow.
-
-The configured source must be a browser-based source such as OAuth or SAML. LDAP and other non-browser sources are not compatible.
-
-## Notes
-
-### Important source-flow behavior
-
-Do not bind a [User Login stage](../user_login/index.mdx) to the source's own authentication or enrollment flow.
-
-The Source stage resumes the original flow by appending a dynamic in-memory stage to the source flow. If the source flow logs the user in directly, the original flow will not resume correctly.
-
-### Workflow
+## How the stage behaves
 
 ```mermaid
 sequenceDiagram
     participant u as User
     participant ak as authentik
-    participant eidp as External IDP
+    participant eidp as External identity provider
 
-    u->>ak: User initiates flow
-    ak->>u: User reaches Source stage
-
-    u->>eidp: User is redirected to external IDP
-    eidp->>ak: User authenticates with external IDP
-
-    alt User already linked to external IDP
-        ak->>u: Source authentication flow starts
-        u->>ak: User finishes source authentication flow
-    else User must be linked first
-        ak->>u: Source enrollment flow starts
-        u->>ak: User finishes source enrollment flow
+    u->>ak: Starts the flow and reaches the Source stage
+    ak->>ak: Saves the flow in a resume token
+    ak->>u: Redirects to the source
+    u->>eidp: Logs in
+    eidp->>ak: Returns to the source
+    alt User is already linked to the source
+        ak->>u: Runs the source's authentication flow
+    else User is not linked yet
+        ak->>u: Runs the source's enrollment flow
     end
-
-    ak->>u: Original authentik flow resumes
+    ak->>u: Resumes the original flow after the Source stage
 ```
+
+1. When the user reaches the Source stage, authentik saves the current flow plan and its context in a resume token that expires after **Resume timeout**, and sends the user to the source.
+2. When the user returns, the source handles the login as it always does: it runs its **Authentication Flow** if the external account is already linked to a user, or its **Enrollment flow** if not. The source's user matching settings apply as usual. See [Sources](../../../../users-sources/sources/index.mdx).
+3. authentik adds one more step to the end of that source flow, which resumes the original flow. If the user is already logged in to authentik and the external account is not linked to any user yet, authentik resumes the original flow right away, without a source flow. It saves the link at the end of the original flow, for that flow's pending user, which is not necessarily the logged-in user.
+4. The original flow continues with the stage after the Source stage.
+
+When the flow resumes after a source flow, authentik merges the source flow's context into the original flow's context, and values from the source flow win. After the Source stage, the original flow's context therefore holds the source's results, for example:
+
+- `pending_user`: the user that the source authenticated or enrolled. This replaces any pending user that the flow had before.
+- `source`: the source that the user logged in with.
+- `prompt_data`: the user properties from the source's property mappings.
+- `is_sso`: `True`.
+- `is_restored`: the resume token.
+- The raw data from the identity provider, such as `oauth_userinfo` for OAuth sources or `saml_response` for SAML sources.
+
+For all keys, see [Flow context](../../flow/context/index.mdx).
+
+### Do not log the user in from the source's flows
+
+The step that resumes the original flow runs after every stage of the source's authentication or enrollment flow. If that flow contains a [User Login stage](../user_login/index.mdx), authentik logs the user in before the original flow has finished. Any stage after the Source stage in the original flow, such as an MFA check, then no longer protects the login, because the user already has a session. The default source flows, `default-source-authentication` and `default-source-enrollment`, both contain a User Login stage, so create separate source flows without one for a source that a Source stage uses, and put the User Login stage at the end of the original flow.
 
 ### Resume timeout
 
-If the user takes longer than the configured timeout to return from the external source, the original suspended flow is discarded and the flow restarts from the beginning on return.
+The resume token expires after **Resume timeout**. If the user returns from the source after that, the source flow still runs, but the last step cannot resume the original flow and the user sees `Flow token is invalid or expired`. The stages of the source flow have already run by then, so an enrollment flow, for example, has already created the user. The user must start the original flow again.
+
+### Resume on matching failures :ak-version[2026.8] {#resume-on-matching-failures}
+
+A source can refuse to match a returning user to an authentik user. For example, when the source's **User matching mode** links users by email address but the identity provider sent no email address, the source denies the login with a missing property failure.
+
+If you select that failure under **Resume on matching failures**, authentik does not deny the login. It resumes the original flow right away, without running a source flow and without creating a source connection. The pending user stays what it was before the Source stage. The original flow's context gains:
+
+- `goauthentik.io/core/sources/matching_failure`: the failure, with the attributes `reason` (for example `missing_property`), `property` (for example `email`), and `source_slug`.
+- `is_restored`: the resume token.
+- The raw data from the identity provider, such as `oauth_userinfo` or `saml_response`.
+
+Use a policy on a later stage binding to read the failure and decide how the flow continues, for example to show a [Prompt stage](../prompt/index.mdx) that asks for the missing value.
+
+## Stage settings
+
+- **Stage Name**: the name of the stage.
+- **Source**: the source to send the user to. Required.
+- **Resume on matching failures**: the source matching failures after which the flow resumes instead of denying the login. The only option is **Missing property**. Empty by default. See [Resume on matching failures](#resume-on-matching-failures).
+- **Resume timeout**: how long the user can take to return from the source, in the format `hours=1;minutes=2;seconds=3`. The default is `minutes=10`.

@@ -1,109 +1,89 @@
 ---
 title: Captcha stage
-description: Add CAPTCHA checks to flows to verify that an interaction is human.
+description: Check that a person, not a script, is using a flow, with reCAPTCHA, hCaptcha, Cloudflare Turnstile, Cap, or a compatible service.
 ---
 
-The Captcha stage adds CAPTCHA verification to a flow by using Google reCAPTCHA or compatible alternatives like hCaptcha, Cloudflare Turnstile, and Cap.
+The Captcha stage asks a CAPTCHA service whether the current visitor is a person. It works with Google reCAPTCHA v2, v3, and Enterprise, hCaptcha, Cloudflare Turnstile, Cap, and other services that use the same verification API. Use it in public flows such as enrollment, recovery, and login to slow down automated attacks.
 
-## About the Captcha stage
+You can bind the stage to a flow on its own, or select it as the **Captcha stage** of an [Identification stage](../identification/index.mdx) so that the check runs on the login form itself.
 
-This stage verifies that the current interaction appears human before the flow continues.
+## How the stage works
 
-It can either be bound to a flow or embedded inside the [Identification stage](../identification/index.mdx) by setting the Identification stage's **Captcha stage** option.
+1. The browser loads the service's script from **JavaScript URL**. authentik detects the service from that URL. With **Interactive** on, the user solves the widget, for example by checking a box. With **Interactive** off, the check runs in the background.
+2. The browser sends the resulting token to authentik.
+3. authentik sends the token, the secret key, and the user's IP address to **API Verification URL**, and reads the JSON response.
+4. authentik rejects the token when the response does not report success. If **Error on Invalid Score** is on, it also rejects a response whose `score` is outside the thresholds. A response without a `score`, as from reCAPTCHA v2 or Turnstile, is checked only for success.
+5. The stage stores the service's response in the flow context under `captcha` and continues.
 
-## Configuration options
+If authentik cannot reach the service, or the service returns an error status or a response that is not JSON, the stage shows **Failed to validate token**. A rejected token shows "Invalid captcha response", or "Invalid captcha response. Retrying may solve this issue." when the service reports that the token is missing, invalid, expired, or already used.
 
-- **Public Key**: CAPTCHA site key.
-- **Private Key**: CAPTCHA secret key.
-- **Interactive**: enable an interactive CAPTCHA widget instead of score-based verification.
-- **Score Minimum Threshold**: minimum accepted score for score-based providers.
-- **Score Maximum Threshold**: maximum accepted score for score-based providers.
-- **Error on Invalid Score**: show an error immediately when the score is outside the configured threshold. If disabled, the flow continues and policies can inspect the result from context.
-- **JavaScript URL**: JavaScript loader URL for the provider.
-- **API Verification URL**: verification endpoint URL for the provider.
-- **Request Content Type**: content type used when authentik verifies the CAPTCHA token with the provider.
+### Use the stage in an Identification stage
 
-## Flow integration
+When an Identification stage has a **Captcha stage** selected, the CAPTCHA widget is part of the identification form, and authentik checks the token when the user submits it. The Captcha stage does not need its own binding in the flow.
 
-Use this stage anywhere a flow should require a CAPTCHA check, especially in enrollment, recovery, or other public-facing flows.
+In this mode:
 
-If you embed it in an [Identification stage](../identification/index.mdx), configure the CAPTCHA provider for invisible or background use.
+- A failed check shows "Failed to authenticate.", the same message as a wrong username or password.
+- The `captcha` flow context key is not set.
+- authentik skips the check when the user logs in with a passkey. See [CAPTCHA and passkey authentication](../identification/index.mdx#captcha-and-passkey-authentication).
 
-:::note CAPTCHA and passkey authentication
-The CAPTCHA stage does not run when the user completes an Identification stage with a passkey, because authentik completes identification immediately after a successful WebAuthn check. For more information about this behavior and its security rationale, see [CAPTCHA and passkey authentication](../identification/index.mdx#captcha-and-passkey-authentication).
-:::
+## Stage settings
 
-## Notes
+The form groups the settings under **CAPTCHA Provider**, **Score Configuration**, and **Advanced Settings**.
+
+| Setting                     | Description                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Provider Type**           | A preset that fills in the other settings for **Google reCAPTCHA v2**, **Google reCAPTCHA v3**, **Google reCAPTCHA Enterprise**, **hCaptcha**, **Cloudflare Turnstile**, or **Cap**. Select **Custom** to enter everything yourself. authentik does not store this choice; when you edit a stage, the form shows the preset that matches the stored values, or **Custom**. |
+| **Public Key**              | The site key from the CAPTCHA service, used to render the widget. For Cap, the form shows **Cap Endpoint** instead. See [Cap](#cap).                                                                                                                                                                                                                                       |
+| **Secret Key**              | The secret key from the CAPTCHA service, used to verify tokens.                                                                                                                                                                                                                                                                                                            |
+| **Interactive**             | Turn on for widgets that the user interacts with, such as reCAPTCHA v2, hCaptcha, Turnstile, and Cap. Turn off for background checks, such as reCAPTCHA v3 and Enterprise.                                                                                                                                                                                                 |
+| **Score Minimum Threshold** | The lowest accepted score. `-1` turns off this bound. Default `0.5`.                                                                                                                                                                                                                                                                                                       |
+| **Score Maximum Threshold** | The highest accepted score. `-1` turns off this bound. Default `1.0`.                                                                                                                                                                                                                                                                                                      |
+| **Error on Invalid Score**  | On by default. When on, authentik rejects responses whose score is outside the thresholds. When off, the flow continues, and the response is available in the flow context for policies.                                                                                                                                                                                   |
+| **JavaScript URL**          | The URL of the service's widget script. The flow interface uses this URL to tell which service it is loading.                                                                                                                                                                                                                                                              |
+| **API Verification URL**    | The URL where authentik verifies tokens.                                                                                                                                                                                                                                                                                                                                   |
+| **Request Content Type**    | How authentik sends the verification request: **Form encoded**, which most services use, or **JSON**, which Cap requires.                                                                                                                                                                                                                                                  |
+
+For services that do not return scores, the form hides the score settings, which then have no effect.
+
+## Flow context
+
+The stage reads and writes these [flow context](../../flow/context/index.mdx) keys:
+
+- `captcha` (written): a dictionary with `response`, the JSON response of the CAPTCHA service, and `stage`, the Captcha stage. Set every time the stage passes, but not when the stage runs inside an Identification stage.
+- `goauthentik.io/stages/captcha/site_key` and `goauthentik.io/stages/captcha/private_key` (read): override **Public Key** and **Secret Key**, for example to use test keys in automated tests. These overrides also apply when the stage runs inside an Identification stage.
+
+**Example**:
+
+With **Error on Invalid Score** off, this policy on a later stage binding allows only reCAPTCHA v3 scores of 0.7 and higher:
+
+```python
+captcha = request.context.get("captcha", {}).get("response", {})
+return captcha.get("success", False) and captcha.get("score", 0) >= 0.7
+```
+
+## Service notes
 
 ### Google reCAPTCHA
 
-:::note Supported versions
-Google reCAPTCHA Enterprise, reCAPTCHA v2, and reCAPTCHA v3 are all supported.
-:::
-
-Use the keys from https://www.google.com/recaptcha/admin.
-
-Recommended defaults for reCAPTCHA:
-
-- **Interactive**: disabled for score-based reCAPTCHA
-- **Score Minimum Threshold**: `0.5`
-- **Score Maximum Threshold**: `1.0`
-- **JavaScript URL**: `https://www.recaptcha.net/recaptcha/api.js`
-- **API Verification URL**: `https://www.recaptcha.net/recaptcha/api/siteverify`
-
-![](./captcha-admin.png)
+Create keys in the [reCAPTCHA admin console](https://www.google.com/recaptcha/admin), or in the Google Cloud console for reCAPTCHA Enterprise. reCAPTCHA v3 and Enterprise return a score from 0.0 to 1.0, where higher is more likely a person. The presets accept scores from `0.5` to `1.0`. The presets load reCAPTCHA from `www.recaptcha.net`, which also works where `www.google.com` is blocked.
 
 ### hCaptcha
 
-See https://docs.hcaptcha.com/switch.
-
-Recommended values:
-
-- **Interactive**: enabled
-- **JavaScript URL**: `https://js.hcaptcha.com/1/api.js`
-- **API Verification URL**: `https://api.hcaptcha.com/siteverify`
-
-Score thresholds only apply to hCaptcha Enterprise.
-
-### Cap
-
-Cap is a self-hostable CAPTCHA server that uses proof-of-work challenges.
-
-See https://trycap.dev/guide/.
-
-authentik supports Cap's default widget. The floating widget is not supported.
-
-Recommended values:
-
-- **Public Key**: public Cap endpoint for the site key path, for example `https://cap.example.com/site-key/`
-- **Private Key**: Cap secret key
-- **Interactive**: enabled
-- **JavaScript URL**: self-hosted Cap widget asset, for example `https://cap.example.com/assets/widget.js`. If you use a CDN, pin a reviewed release such as `https://cdn.jsdelivr.net/npm/cap-widget@<version>` instead of the unversioned package URL. See [Cap releases](https://github.com/tiagozip/cap/releases).
-- **API Verification URL**: Cap verification endpoint, for example `https://cap.example.com/site-key/siteverify`
-- **Request Content Type**: JSON
-
-Cap does not use score thresholds.
+Create keys in the [hCaptcha dashboard](https://dashboard.hcaptcha.com). Only hCaptcha Enterprise returns scores. hCaptcha scores run the other way from reCAPTCHA, where lower is more likely a person, so the preset accepts scores from `0.0` to `0.5`.
 
 ### Cloudflare Turnstile
 
-See https://developers.cloudflare.com/turnstile/get-started/migrating-from-recaptcha.
+Create a widget in the [Cloudflare dashboard](https://dash.cloudflare.com) and copy its site key and secret key. Turnstile returns no score. Keep **Interactive** on for every widget mode.
 
-Recommended values:
+### Cap
 
-- **Public Key**: Turnstile site key
-- **Private Key**: Turnstile secret key
-- **Interactive**: enable when using invisible or managed Turnstile modes
-- **JavaScript URL**: `https://challenges.cloudflare.com/turnstile/v0/api.js`
-- **API Verification URL**: `https://challenges.cloudflare.com/turnstile/v0/siteverify`
+[Cap](https://trycap.dev/guide/) is a self-hosted CAPTCHA server that uses proof-of-work challenges. authentik supports Cap's default widget, not the floating widget.
 
-Turnstile does not use score thresholds.
+- **Cap Endpoint**: the site key endpoint of your Cap server, for example `https://cap.example.com/<site_key>/`. authentik stores it as the public key.
+- **Secret Key**: the Cap secret key.
+- **JavaScript URL**: the widget script, preferably from your own Cap server, for example `https://cap.example.com/assets/widget.js`. If you use a CDN, pin a reviewed release, such as `https://cdn.jsdelivr.net/npm/cap-widget@<version>`. See [Cap releases](https://github.com/tiagozip/cap/releases).
+- **API Verification URL**: the form derives it from **Cap Endpoint** as `<cap_endpoint>/siteverify`, unless you change it.
+- **Request Content Type**: **JSON**.
 
-### Cloudflare Turnstile setup flow
-
-If you are configuring Turnstile from scratch:
-
-1. Create the Turnstile widget in Cloudflare.
-2. Copy the **Site Key** into **Public Key**.
-3. Copy the **Secret Key** into **Private Key**.
-4. Enable **Interactive** if the Turnstile widget is configured as **Invisible** or **Managed**.
-5. Leave score thresholds at their defaults because Turnstile does not use them.
+Cap returns no score.

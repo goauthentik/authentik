@@ -1,55 +1,58 @@
 ---
 title: Email authenticator setup stage
-description: Set up email-based authenticators and one-time codes for users.
+description: Let users register an email address that receives one-time codes for MFA.
 authentik_version: "2025.2"
 ---
 
-The Email Authenticator Setup stage registers an email-based authenticator for the current user, enabling one-time codes to be sent via email during subsequent authentications.
+The email authenticator setup stage registers an email address as an MFA device for the user. authentik emails a one-time code to the address, and the user enters the code to confirm the device. Later, an [Authenticator validation stage](../authenticator_validate/index.mdx) that allows the `Email` device class can send login codes to the same address.
 
-## About the email authenticator setup stage
+This stage is different from the [Email stage](../email/index.mdx), which sends a link to verify an address or to continue a flow, and does not create an MFA device.
 
-During enrollment, the user supplies an email address if one is not already known, then confirms ownership by entering a one-time code.
+## How the stage works
 
-The enrolled email address can later be used with the [Authenticator Validation stage](../authenticator_validate/index.mdx).
+1. If the user already has an email device from this stage, the stage stops with "The user already has an email address registered for MFA." Each user can register one address per email authenticator setup stage.
+2. The stage creates an unconfirmed email device for the pending user, or for the logged-in user if no earlier stage has set a pending user. It generates a six-digit code that is valid for **Token expiration**.
+3. The stage picks the address in this order:
+    1. The email address on the user's account.
+    2. `prompt_data["email"]` in the flow context, for example from an earlier [Prompt stage](../prompt/index.mdx) field with the key `email`.
+    3. An address that the user enters on this stage.
 
-## Configuration options
+    If the stage found an address in the first two places, it sends the code right away and shows the user a masked version of the address, such as `m*****@c******.org`. Otherwise, it asks for an address and sends the code after the user submits it.
 
-- **Use global connection settings**: use authentik's global email configuration instead of stage-specific SMTP settings.
-- **SMTP Host**: SMTP server hostname for stage-specific email delivery.
-- **SMTP Port**: SMTP server port.
-- **SMTP Username**: optional SMTP username.
-- **SMTP Password**: optional SMTP password.
-- **Use TLS**: enable STARTTLS for the SMTP connection.
-- **Use SSL**: enable SMTPS for the SMTP connection.
-- **Timeout**: SMTP connection timeout in seconds.
-- **From address**: sender address used for enrollment emails.
-- **Token expiry**: how long the one-time code stays valid.
-- **Subject**: subject line for the enrollment email.
-- **Template**: email template used for the one-time code email. See [Custom templates](#custom-templates) below.
-- **Authenticator type name**: optional friendly name shown to the user in self-service settings.
-- **Configuration flow**: optional authenticated flow that lets users enroll this authenticator from user settings.
+4. The user enters the code. If it matches, authentik saves the device and the flow continues. A wrong code shows "Code does not match", and repeated wrong codes are throttled.
 
-For SMTP requirements and global email delivery settings, see [Email configuration](../../../../install-config/email.mdx).
+An address that another user has already registered with this stage is rejected with "Invalid email".
+
+The authentik worker sends the email in the background, so the user does not see an error if sending fails. authentik creates an `email_sent` event for each email that it sends. To find failed sends, check **Dashboards** > **System Tasks** and the worker logs.
+
+The device keeps a reference to the stage that created it. When the user logs in, the Authenticator validation stage sends the login code with that stage's connection settings, subject, and template. For the same reason, you cannot delete a stage while devices that it created still exist. Delete the devices first.
+
+## Stage settings
+
+- **Stage Name**: the name of the stage.
+- **Authenticator type name**: the name that users see for this authenticator, for example in their MFA device settings. If empty, authentik shows `Email Authenticator Setup Stage`.
+- **Use global connection settings**: when on, authentik sends email with the [global email settings](../../../../install-config/email.mdx) and ignores the connection settings of the stage. On by default.
+- **Connection settings**: shown only when **Use global connection settings** is off.
+    - **SMTP Host**: the SMTP server.
+    - **SMTP Port**: the SMTP port. Defaults to `25`.
+    - **SMTP Username** and **SMTP Password**: the SMTP credentials, if the server requires them.
+    - **Use TLS**: connect with STARTTLS. On by default.
+    - **Use SSL**: connect with implicit TLS.
+    - **Timeout**: the SMTP connection timeout, in seconds. Defaults to `30`.
+    - **From address**: the sender address. With global connection settings, authentik uses the global sender address instead.
+- **Subject**: the subject of the email. Defaults to `authentik Sign-in code`.
+- **Token expiration**: how long the code stays valid, in the format `hours=3;minutes=17;seconds=300`. Defaults to `minutes=15`.
+- **Configuration flow**: a flow with the **Stage Configuration** designation that users can run from their user settings to register an address. If empty, users cannot add this authenticator themselves.
+- **Template**: the email template. Defaults to `Email OTP`. The template receives `user`, `token`, and `expires`.
 
 ## Custom templates
 
-This stage supports custom email templates in the same way as the [Email stage](../email/index.mdx#custom-templates). Mount your custom templates into authentik's template directory, and they will appear in the stage's **Template** dropdown.
+This stage lists the same templates as the [Email stage](../email/index.mdx), including your own templates. To add one, mount it into authentik's template directory as [Custom templates](../email/index.mdx#custom-templates) describes. Use the `token` variable to show the code.
 
-For the full mounting instructions (Docker Compose and Kubernetes), a list of available template variables, and an example template, see [Custom templates](../email/index.mdx#custom-templates) in the Email stage documentation.
+If a custom template does not appear under **Template**, check the server logs. authentik reads the template directory when the stage form loads.
 
-:::info
-If a custom template does not appear in the **Template** selector, check the worker container logs. Templates are discovered when the stage configuration form loads.
-:::
+If a template has a syntax error, authentik creates a `configuration_error` event, and the stage fails when it tries to send the code.
 
-## Flow integration
+## Flow context
 
-Use this stage in an enrollment or user-settings flow where the user should add an email authenticator.
-
-To use the enrolled address during login, add an [Authenticator Validation stage](../authenticator_validate/index.mdx) to the authentication flow and allow the **Email** device class.
-
-## Notes
-
-- Email authenticators created through this stage are tied to it, so the stage cannot be deleted while any of those authenticators still exist. Delete the authenticators first, then delete the stage.
-- If **Use global connection settings** is enabled, configure the global email settings first. See the installation docs for [Docker Compose](../../../../install-config/install/docker-compose#email-configuration-optional-but-recommended) and [Kubernetes](../../../../install-config/install/kubernetes#email-configuration-optional-but-recommended).
-- This stage is separate from the general-purpose [Email stage](../email/index.mdx), which is used for email verification and recovery.
-- If the user already has an email address on their account, authentik can use that address during enrollment instead of prompting for a new address.
+The stage reads `prompt_data["email"]` if it is set. While the stage runs, it keeps the unconfirmed device in the internal key `goauthentik.io/stages/authenticator_email/email_device`, and removes the key when the device is saved. For other keys, see [Flow context](../../flow/context/index.mdx).

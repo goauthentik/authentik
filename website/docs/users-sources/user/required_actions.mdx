@@ -18,7 +18,7 @@ If a listed flow doesn't exist or its policies deny the user, the user can't con
 
 ## Choose a flow
 
-Required actions can't use flows with the **Authentication** or **Invalidation** [designation](../../add-secure-apps/flows-stages/flow/index.mdx), or flows that a logged-in user can't run, such as flows that require the user to be logged out. authentik's [default flows](../../add-secure-apps/flows-stages/flow/default-flows.mdx) cover changing the password (`default-password-change`) and setting up each authenticator type, for example `default-authenticator-totp-setup`. You can also [create a flow](../../add-secure-apps/flows-stages/flow/index.mdx#create-a-flow) to collect profile details or accept updated terms.
+Required actions can't use flows with the **Authentication** or **Invalidation** [designation](../../add-secure-apps/flows-stages/flow/index.mdx), or flows that a logged-in user can't run, such as flows that require the user to be logged out. authentik's [default flows](../../add-secure-apps/flows-stages/flow/default-flows.mdx) cover changing the password (`default-password-change`) and setting up each authenticator type, for example `default-authenticator-totp-setup`. You can also [create a flow](../../add-secure-apps/flows-stages/flow/work-with-flows.mdx#create-a-flow) to collect profile details or accept updated terms.
 
 A required action must finish in its own flow. Don't use [Redirect](../../add-secure-apps/flows-stages/stages/redirect/index.mdx) or [Source](../../add-secure-apps/flows-stages/stages/source/index.mdx) stages in it: they send the user away before the flow completes, and authentik sends them straight back to the action.
 

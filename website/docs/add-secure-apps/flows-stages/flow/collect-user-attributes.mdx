@@ -40,7 +40,7 @@ This example collects a given name and a family name. The default [object attrib
     - **Name**: enter a descriptive name, such as `enrollment-given-name`.
     - **Field Key**: enter `attributes.given_name`.
     - **Label**: enter `Given name`.
-    - **Type**: select **Text**.
+    - **Type**: select **Text: Simple Text input**.
     - **Required**: enable this option if every user must provide a given name.
     - **Order**: enter an order value.
 4. Click **Create Prompt**.
@@ -48,7 +48,7 @@ This example collects a given name and a family name. The default [object attrib
     - **Name**: enter a descriptive name, such as `enrollment-family-name`.
     - **Field Key**: enter `attributes.family_name`.
     - **Label**: enter `Family name`.
-    - **Type**: select **Text**.
+    - **Type**: select **Text: Simple Text input**.
     - **Required**: enable this option if every user must provide a family name.
     - **Order**: enter a value greater than the given name prompt's order.
 6. Click **Create Prompt**.
@@ -61,9 +61,9 @@ To show these attributes as labeled fields with validation on the user forms in 
 
 1. Navigate to **Flows and Stages** > **Stages**, and click **New Stage**.
 2. Select **Prompt Stage**, and click **Next**.
-3. Enter a descriptive **Name**.
+3. Enter a descriptive **Stage Name**.
 4. Add the given name and family name prompts to **Fields**.
-5. Click **Create Stage**.
+5. Click **Create**.
 
 You can also add the prompts to an existing Prompt stage in the enrollment flow.
 
@@ -71,8 +71,8 @@ You can also add the prompts to an existing Prompt stage in the enrollment flow.
 
 1. Navigate to **Flows and Stages** > **Flows**, and open the enrollment flow.
 2. Open the **Stage Bindings** tab.
-3. Bind the Prompt stage before the User Write stage.
-4. If the flow does not have a User Write stage, create and bind one that allows user creation.
+3. Bind the Prompt stage with an **Order** lower than the User Write stage's. See [Bind a stage to a flow](../../bindings/work-with-bindings.mdx#bind-a-stage-to-a-flow).
+4. If the flow does not have a User Write stage, create and bind one whose **User creation mode** allows creating users.
 5. Confirm that the stages run in this order:
     1. Any identification, invitation, or verification stages.
     2. The Prompt stage that collects the attributes.

@@ -1,74 +1,59 @@
 ---
 title: Consent stage
-description: Ask users to approve sharing their data with applications.
+description: Ask users to approve before authentik signs them in to an application, and remember their answer.
 ---
 
-The Consent stage asks the user to approve sharing data with an application or relying party.
+The Consent stage asks the user to approve before the flow continues, usually before authentik signs them in to an application and shares their data with it. authentik can remember the approval per user and application, so that the user is asked again only when the application requests new permissions or the consent expires.
 
-## About the consent stage
+The default `default-provider-authorization-explicit-consent` authorization flow contains a Consent stage. The `default-provider-authorization-implicit-consent` flow has no stages, so it never asks. Choose between them with the **Authorization Flow** setting of a provider. See [Default flows](../../flow/default-flows.mdx).
 
-This stage is commonly used in authorization flows, where a user should explicitly consent before authentik shares profile data or other claims with an application.
+## How the stage works
 
-The default `default-provider-authorization-explicit-consent` flow already includes a Consent stage.
+The consent screen shows a header and the permissions that the application requests. OAuth2, OpenID Connect, SAML, and WS-Federation providers set both when they start the authorization flow:
 
-A typical use case is prompting the user to allow authentik to share profile data such as name, email address, or avatar with the application they are signing in to.
+- The header is **You're about to sign into `<application>`.**
+- OAuth2 and OpenID Connect providers list the descriptions of the requested scopes as permissions. SAML and WS-Federation providers list no permissions.
 
-## Configuration options
+When the stage runs, it decides whether to ask:
 
-- **Mode**: control how long a granted consent remains valid.
-    - **Always require consent**: prompt every time.
-    - **Consent given lasts indefinitely**: store consent without expiration.
-    - **Consent expires**: store consent until the configured expiry time.
-- **Consent expires in**: expiration offset used when the mode is set to expiring consent.
+- With **Mode** set to **Always require consent**, it always asks and stores nothing.
+- If the flow context has no `application`, it always asks and stores nothing.
+- Otherwise, it looks for a stored consent of the user for the application:
+    - No stored consent, or an expired one: it asks.
+    - A stored consent for exactly the requested permissions: it continues without asking.
+    - A stored consent for other permissions: it asks again, and shows the permissions that the application already has separately from the new ones.
 
-## Flow integration
+When the user clicks **Continue**, the stage stores the consent with all shown permissions, permanently or until it expires, depending on **Mode**, and the flow continues.
 
-Bind this stage into an authorization flow anywhere the user should see the consent prompt.
+Users see their stored consents in the user interface under **User settings** > **Consent**, and can delete them there. Administrators see them under **Directory** > **Users** > _user_ > **Credentials / Tokens** > **Explicit Consent**. Deleting a consent makes authentik ask again on the next sign-in.
 
-If you use the default explicit-consent authorization flow, the stage is already present and usually does not need to be added manually.
+## Stage settings
 
-## Notes
+| Setting                | Default                    | Description                                                                                                                                                                   |
+| ---------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mode**               | **Always require consent** | **Always require consent** asks every time. **Consent given lasts indefinitely** stores the consent without expiry. **Consent expires** stores it for **Consent expires in**. |
+| **Consent expires in** | `weeks=4`                  | How long a stored consent is valid. Shown only for **Consent expires**. Uses the `hours=1;minutes=2` duration format.                                                         |
 
-### Default flow
+## Custom consent text
 
-If you are using the default `default-provider-authorization-explicit-consent` flow, you usually do not need to add a Consent stage manually because it is already present.
-
-If you are building a custom authorization flow, the usual sequence is:
-
-1. Create the Consent stage.
-2. Bind it into the authorization flow.
-3. Optionally bind an expression policy to the stage binding if the consent text should be customized.
-
-If you are adding the stage from scratch in the Admin interface, the typical workflow is:
-
-1. Go to **Flows and Stages** > **Stages** and create a **Consent Stage**.
-2. Set the **Mode** and, if needed, the expiry duration.
-3. Open the target authorization flow.
-4. Add the Consent stage to that flow's stage bindings.
-
-### Custom consent text
-
-You can customize the text shown on the consent screen by setting the `consent_header` key in flow context before the stage runs, for example from an expression policy:
+To change the header, set the `consent_header` key in the flow context before the stage runs. For example, bind this expression policy to the stage binding of the Consent stage:
 
 ```python
 request.context["flow_plan"].context["consent_header"] = (
-    "Are you OK with your IdP provider sharing your user identification data "
-    "with the application?"
+    "Do you allow authentik to share your profile with this application?"
 )
 return True
 ```
 
-Bind that policy to the Consent stage binding inside the authorization flow where you want the wording to change.
+The policy must run when the stage is run, which is the default for stage bindings. See [Flow and stage binding timing](../../../bindings/index.mdx#flow-and-stage-binding-timing).
 
-The binding workflow is:
+## Flow context
 
-1. Open the authorization flow that contains the Consent stage.
-2. Go to **Stage Bindings**.
-3. Expand the Consent stage binding that should use the custom text.
-4. Bind the expression policy to that stage binding.
+The stage reads and writes these [flow context](../../flow/context/index.mdx) keys:
 
-### Stored consent
-
-When consent is stored, authentik keeps track of the user, the application, and the granted permissions so later requests can reuse or re-prompt according to the selected mode.
-
-Users can check their past consent approvals via the User Settings menu.
+- `application` (read): the application to store the consent for. Without it, the stage always asks and stores nothing.
+- `pending_user` (read): the user whose stored consent the stage looks up. Without it, the stage uses the logged-in user.
+- `consent_header` (read): the header text.
+- `consent_permissions` (read and written): the requested permissions, as a list of dictionaries with `id` and `name`. When a stored consent covers only some of them, the stage replaces the list with the permissions that are already granted.
+- `consent_additional_permissions` (written): the requested permissions that the stored consent does not cover yet.
+- `consent` (written): the stored consent that the stage found, if any.

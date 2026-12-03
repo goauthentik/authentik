@@ -1,0 +1,105 @@
+---
+title: Example flows
+description: Blueprints bundled with authentik for enrollment, recovery, MFA login, magic-link login, and other flows, and what to check after you import one.
+sidebar_position: 5
+tags:
+    - flows
+    - blueprints
+---
+
+authentik ships these example flows as [blueprints](../../../customize/blueprints/index.mdx) in the `blueprints/example/` directory. Unlike the [default flows](./default-flows.mdx), authentik does not create them automatically.
+
+## Import an example flow
+
+1. In the Admin interface, navigate to **Flows and Stages** > **Flows** and click **Import**.
+2. Select **Local path** and select the blueprint, for example `example/flows-enrollment-2-stage.yaml`. To use a downloaded copy instead, select **File upload**.
+3. Click **Import Flow Blueprint**.
+4. Select the new flow where authentik should use it, for example as the brand's **Recovery flow** or as the **Enrollment flow** of your identification stage. Importing a flow does not assign it anywhere.
+
+Before you import, check these points:
+
+- Several examples use the slug of a flow that you might already have, such as `default-authentication-flow`, and the names of its stages. Importing such an example changes your existing flow and those stages. Export the flow first, so that you can go back. See [Export a flow](./work-with-flows.mdx#export-a-flow).
+- Importing an example again resets every setting that it defines, including changes that you made after the first import.
+- Examples that send email use the global email settings. Configure them first. See [Email configuration](../../../install-config/configuration/configuration.mdx#authentik_email).
+
+For how imports work, see [Import a flow](./work-with-flows.mdx#import-a-flow).
+
+## Two-stage enrollment
+
+- Blueprint: `example/flows-enrollment-2-stage.yaml`, <DownloadLink to="/blueprints/example/flows-enrollment-2-stage.yaml">download</DownloadLink>
+- Flow: `default-enrollment-flow`
+
+A sign-up flow that asks for a username and a password on the first page, and a name and an email address on the second. It then creates the user and logs them in. It does not verify the email address.
+
+## Enrollment with email verification
+
+- Blueprint: `example/flows-enrollment-email-verification.yaml`, <DownloadLink to="/blueprints/example/flows-enrollment-email-verification.yaml">download</DownloadLink>
+- Flow: `default-enrollment-flow`
+
+The same sign-up flow, with one change: it creates the user as inactive and sends an email with a confirmation link. When the user opens the link, authentik activates the account and logs the user in.
+
+## Invitation-based enrollment
+
+- Blueprint: `example/flows-invitation-enrollment.yaml`, <DownloadLink to="/blueprints/example/flows-invitation-enrollment.yaml">download</DownloadLink>
+- Flows: `invitation-enrollment-flow-external`, `invitation-enrollment-flow-internal`, and `invitation-enrollment-flow-internal-engineering`
+
+Three enrollment flows that only accept users with an [invitation](../../../users-sources/user/invitations.mdx). They create external users, internal users, and internal users who join an `engineering-team` group. The blueprint also creates that group and five example invitations.
+
+A smaller version, `example/flows-invitation-enrollment-minimal.yaml`, creates one flow, `invitation-enrollment-flow`. The invitation form in the Admin interface applies it when you select **Create a new enrollment flow with invitation stage...** in its flow field.
+
+## Two-factor login
+
+- Blueprint: `example/flows-login-2fa.yaml`, <DownloadLink to="/blueprints/example/flows-login-2fa.yaml">download</DownloadLink>
+- Flow: `default-authentication-flow`, which this example changes
+
+A login flow that asks for a username or email address, a password, and then a code from the user's MFA device, if they have one. Users without an MFA device log in with their password only. To require every user to set up a device, set the Authenticator Validation stage's **Not configured action** to **Force the user to configure an authenticator**. See [Authenticator Validation stage](../stages/authenticator_validate/index.mdx).
+
+The example binds a policy, `test-not-app-password`, to the MFA stage. It skips MFA for users who log in with an app password. See [`auth_method`](./context/index.mdx#auth_method-string).
+
+## Log in with an email magic link
+
+- Blueprint: `example/flows-login-email-magic-link.yaml`, <DownloadLink to="/blueprints/example/flows-login-email-magic-link.yaml">download</DownloadLink>
+- Flow: `default-authentication-flow`, which this example changes
+
+A passwordless login flow. Users enter their email address or username, and authentik emails them a link that is valid for about 30 minutes. Opening the link logs them in.
+
+Use this flow only if access to a user's mailbox is an acceptable way to prove who they are. The email uses the account confirmation template. To change its text, use a [custom email template](../stages/email/index.mdx#custom-templates).
+
+## Log in with conditional CAPTCHA
+
+- Blueprint: `example/flows-login-conditional-captcha.yaml`, <DownloadLink to="/blueprints/example/flows-login-conditional-captcha.yaml">download</DownloadLink>
+- Flow: `default-authentication-flow`, which this example changes
+
+A login flow that shows a CAPTCHA only when the combined [reputation](../../../customize/policies/types/reputation.mdx) score of the user's IP address and username is -5 or lower, which usually means several failed logins.
+
+The example uses Google reCAPTCHA's public test keys, which accept every response. Replace them in the Captcha stage with your own keys from the [Google reCAPTCHA website](https://www.google.com/recaptcha/intro/v3.html) before you rely on the flow.
+
+## Recovery with email and MFA verification
+
+- Blueprint: `example/flows-recovery-email-mfa-verification.yaml`, <DownloadLink to="/blueprints/example/flows-recovery-email-mfa-verification.yaml">download</DownloadLink>
+- Flow: `default-recovery-flow`
+
+A password recovery flow. The user enters their username or email address, and authentik emails them a link. After they open the link, they validate one of their MFA devices, set a new password, and are logged in. Select the flow as the brand's **Recovery flow** so that password stages show a **Forgot password?** link. An identification stage shows its **Forgot username or password?** link only if the stage's own **Recovery flow** is set.
+
+A version without MFA validation, `example/flows-recovery-email-verification.yaml` (<DownloadLink to="/blueprints/example/flows-recovery-email-verification.yaml">download</DownloadLink>), creates the same `default-recovery-flow`. Anyone who can read the user's email can then take over the account, so we recommend the MFA version.
+
+## User deletion
+
+- Blueprint: `example/flows-unenrollment.yaml`, <DownloadLink to="/blueprints/example/flows-unenrollment.yaml">download</DownloadLink>
+- Flow: `default-unenrollment-flow`
+
+A flow that deletes the user's own account. It has a single [User Delete stage](../stages/user_delete/index.mdx), so the account is deleted as soon as the user opens the flow, without a confirmation. Add a confirmation step, such as a [Prompt stage](../stages/prompt/index.mdx), before the User Delete stage. Select the flow as the brand's **Unenrollment flow** to show a **Delete account** button in the user settings.
+
+## Email MFA setup
+
+- Blueprint: `example/flows-authenticator-email-setup.yaml`, <DownloadLink to="/blueprints/example/flows-authenticator-email-setup.yaml">download</DownloadLink>
+- Flow: `default-authenticator-email-setup`
+
+A flow that lets users set up [email as an MFA method](../stages/authenticator_email/index.mdx). After you import it, users can start it from the **MFA Devices** page of their user settings.
+
+## Account lockdown :ak-enterprise {#account-lockdown}
+
+- Blueprint: `example/flow-default-account-lockdown.yaml`, <DownloadLink to="/blueprints/example/flow-default-account-lockdown.yaml">download</DownloadLink>
+- Flows: `default-account-lockdown` and `default-account-lockdown-complete`
+
+A flow that locks a user account during a security incident, and a flow that shows a message after users lock their own account. The blueprint only creates the flows when authentik has an Enterprise license. See [Account Lockdown](../../../security/account-lockdown.mdx).

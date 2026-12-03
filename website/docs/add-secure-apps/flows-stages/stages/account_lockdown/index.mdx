@@ -1,118 +1,80 @@
 ---
 title: Account Lockdown stage
-description: Secure user accounts and revoke access with the Account Lockdown stage.
-authentik_version: "2026.5.0"
+description: Deactivate a user account and revoke its passwords, sessions, and tokens from a flow.
+authentik_version: "2026.5"
 authentik_enterprise: true
 ---
 
 :::danger
-This stage performs destructive actions on a user account. Ensure the flow includes appropriate warnings and confirmation steps before this stage executes.
+This stage changes the target account as soon as it runs, and the changes cannot be undone from the flow. Put a confirmation step, such as a [Prompt stage](../prompt/index.mdx), before it.
 :::
 
-The Account Lockdown stage executes security lockdown actions on a target user account. For the feature overview and usage instructions, see [Account Lockdown](../../../../security/account-lockdown.mdx).
+The Account Lockdown stage cuts off access to a user account during an incident: it deactivates the account, makes its password unusable, ends its sessions, and revokes its tokens. Administrators use it to lock another user's account, and users can use it to lock their own account. For the feature and how to trigger it, see [Account Lockdown](../../../../security/account-lockdown.mdx).
 
-## Stage behavior
+## How a lockdown flow starts
 
-1. **Resolves the target account** from the flow query parameters (see [Target user resolution](#target-user-resolution))
-2. **Applies the configured actions** to that account
-3. **Creates an event** for the locked account
-4. **For self-service**: if sessions are deleted, redirects to the completion flow
+A lockdown starts from the account lockdown API. The **Account Lockdown** button on a user's page in the Admin interface and the **Lock my account** button in the user settings call it. The API uses the flow that is set as the brand's lockdown flow. It plans that flow with the account to lock as the flow's `pending_user`, and sends the browser to it. If the brand has no lockdown flow, the API returns `No lockdown flow configured.`
+
+authentik ships an example blueprint, `example/flow-default-account-lockdown.yaml`, that creates a lockdown flow and a completion flow. See [Use the packaged lockdown blueprint](../../../../security/account-lockdown.mdx#use-the-packaged-lockdown-blueprint).
+
+## How the stage behaves
+
+When the stage runs, it checks the target and the person who runs the flow, and then applies the lockdown:
+
+1. It reads the target account from `pending_user`. If there is no pending user, the target is the logged-in user, so a user who opens the lockdown flow directly locks their own account. The stage stops with `No target user specified for account lockdown` if the target is a visitor who is not logged in, or an internal service account.
+2. It checks that the logged-in user may lock the target. Users can always lock their own account. To lock another account, the logged-in user needs the **Can change User** permission on that user. Otherwise, the stage stops with `You do not have permission to lock down this account.`
+3. If users lock their own account with **Delete sessions** on, the stage needs a **Completion flow**. Without one, it stops with `Self-service account lockdown requires a completion flow.` before it changes anything.
+4. It applies the actions that are turned on in the [stage settings](#stage-settings).
+5. If **Deactivate user** is on, it sends the deactivated account to every SCIM, Google Workspace, and Microsoft Entra ID provider that is connected to an application, and waits for those syncs to finish. A failed sync does not undo the lockdown.
+6. It records a `user_write` event. See [Events](#events).
+
+If an action fails, the stage stops with `Account lockdown failed for this account.`
+
+### After the lockdown
+
+- When an administrator locks another account, the flow continues with the next stage, for example a Prompt stage that confirms the result.
+- When users lock their own account with **Delete sessions** on, their own session is deleted too, so the flow cannot continue. The stage sends the browser to the **Completion flow** instead.
+- When users lock their own account with **Delete sessions** off, the flow continues with the next stage. If **Deactivate user** is on, authentik still logs them out on their next request, because inactive users cannot keep a session.
+
+The completion flow runs without a session, so set its **Authentication** to **No requirement**. With a setting that needs a logged-in user, such as **Require authentication**, authentik denies the completion flow.
 
 ## Stage settings
 
-| Setting                   | Description                                                                         | Default |
-| ------------------------- | ----------------------------------------------------------------------------------- | ------- |
-| **Deactivate user**       | Set `is_active` to False                                                            | Enabled |
-| **Set unusable password** | Invalidate the local authentik password. External source passwords are not changed. | Enabled |
-| **Delete sessions**       | Terminate all active sessions                                                       | Enabled |
-| **Revoke tokens**         | Delete all tokens and grants (API, app password, recovery, verification, OAuth)     | Enabled |
-| **Completion flow**       | Flow for self-service completion (must not require auth)                            | None    |
+- **Stage Name**: the name of the stage.
+- **Deactivate user**: set the account to inactive, so that it cannot log in. On by default.
+- **Set unusable password**: make the account's authentik password unusable. Passwords at external sources, such as an LDAP directory, do not change. On by default.
+- **Delete sessions**: delete all of the account's authentik sessions. On by default. If you turn it off and leave **Deactivate user** on, authentik still logs the account out on its next request. If you turn both off, anyone with an active session for the account can keep using it.
+- **Revoke tokens**: delete all of the account's tokens, including API tokens, app passwords, recovery and verification links, and OAuth2 tokens and grants. On by default.
+- **Completion flow**: under **Self-service completion**. The flow that users see after they lock their own account. Required for self-service lockdown when **Delete sessions** is on. Empty by default.
 
-:::warning
-Disabling **Delete sessions** is not recommended as it would allow an attacker with an active session to continue using the account.
-:::
+## Flow context
 
-## Target user resolution
+The stage reads these [flow context](../../flow/context/index.mdx) keys:
 
-The account lockdown API pre-plans the flow with the selected user as the flow's `pending_user`. The stage uses that `pending_user` as the account to lock.
-
-The resolved target must be:
-
-- a real user account
-- not the anonymous user
-- not an internal service account
-
-If no valid target user can be resolved, the stage returns an invalid response.
-
-## Reason input
-
-The stage reads the lockdown reason from:
-
-1. `prompt_data.lockdown_reason`
-2. `lockdown_reason` in the flow plan context
-3. an empty string if neither is set
-
-## Self-service behavior
-
-When the resolved target user is the same user who is currently authenticated and **Delete sessions** is enabled, the user's session is deleted during lockdown. The stage cannot continue to the next stage, so it redirects to the **Completion flow**.
-
-If **Delete sessions** is disabled, the flow continues normally and can show its own completion stages.
-
-The completion flow must have **Authentication** set to **No authentication required**.
+- `pending_user` (user): the account to lock. The lockdown API sets it.
+- `prompt_data.lockdown_reason` (string): the reason for the lockdown, recorded in the event. Collect it with a Prompt stage field whose **Field Key** is `lockdown_reason`.
+- `lockdown_reason` (string): used as the reason if `prompt_data` holds none. If neither is set, the reason is empty.
 
 ## Events
 
-Creates a **User Write** event with an account-lockdown action ID. Use [Notification Rules](../../../../sys-mgmt/events/index.mdx) to send alerts. To match account-lockdown events, use action `user_write` and query `context.action_id = "account_lockdown"`.
+The stage records a `user_write` event with these context values:
 
 ```json
 {
-    "action": "user_write",
-    "context": {
-        "action_id": "account_lockdown",
-        "reason": "User-provided reason",
-        "affected_user": "username"
-    }
+    "action_id": "account_lockdown",
+    "reason": "User-provided reason",
+    "affected_user": "username"
 }
 ```
 
-## Usage examples
+To get notified about lockdowns, create a [notification rule](../../../../sys-mgmt/events/notifications.mdx) with an event matcher policy for the `user_write` action, or an expression policy that checks `context.action_id` for `account_lockdown`.
 
-### Policy to show a completion stage only for administrator-triggered lockdowns
+## Show a stage only for administrator lockdowns
 
-```python
-target_user = request.context.get("pending_user")
-current_user = request.http_request.user
-
-return bool(target_user and current_user and target_user.pk != current_user.pk)
-```
-
-### Dynamic warning message
-
-Prompt field with **Initial value expression** enabled:
+In a policy that is bound to a stage binding, `request.user` is the pending user, which is the account to lock, and `request.http_request.user` is the logged-in user. The example blueprint binds this policy to its completion message, the Prompt stage at order 20, so that the message appears only when an administrator locks another account:
 
 ```python
-target = user
-current_user = http_request.user
-is_self_service = bool(target and current_user and target.pk == current_user.pk)
-from django.utils.html import escape
-
-if is_self_service:
-    return """<p><strong>This will immediately:</strong></p>
-    <ul>
-        <li>Invalidate your local authentik password</li>
-        <li>Deactivate your account</li>
-        <li>Terminate all sessions</li>
-        <li>Revoke all tokens</li>
-    </ul>"""
-else:
-    if target:
-        return f"<p><strong>Locking down:</strong></p><p><code>{escape(target.username)}</code></p>"
-    return "<p><strong>Locking down the selected account.</strong></p>"
+actor_uuid = str(getattr(request.http_request.user, "pk", ""))
+target_uuid = str(getattr(request.user, "pk", ""))
+return bool(target_uuid) and target_uuid != actor_uuid
 ```
-
-## Error handling
-
-| Error                      | Cause                                   |
-| -------------------------- | --------------------------------------- |
-| "No target user specified" | No valid pending user found in the flow |
-| Failure                    | The stage returns an invalid response   |

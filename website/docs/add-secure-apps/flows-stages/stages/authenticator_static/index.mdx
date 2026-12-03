@@ -1,31 +1,37 @@
 ---
 title: Static authenticator setup stage
-description: Generate single-use backup codes for users when other authenticators are unavailable.
+description: Generate single-use recovery codes that users can enter when their other MFA devices are unavailable.
 ---
 
-The Static Authenticator Setup stage creates one-time backup codes for a user. These codes are typically used as a fallback when the user's primary authenticator is unavailable.
+The Static Authenticator Setup stage generates a set of single-use recovery codes, also called static tokens, for the user. Users enter one of these codes in an [Authenticator Validation stage](../authenticator_validate/index.mdx) that allows **Static Tokens** when they cannot use their usual MFA device.
 
-## About the static authenticator setup stage
+authentik ships a flow that uses this stage, `default-authenticator-static-setup`, which users reach from their user settings.
 
-This stage enrolls static backup codes for the current user and generates a set of recovery codes. Each code can be used once.
+## How the stage behaves
 
-Because static codes are a device class supported by the [Authenticator Validation stage](../authenticator_validate/index.mdx), they are usually added as a backup factor rather than the primary factor.
+The stage generates codes for the pending user, or for the logged-in user if no pending user is set. If the flow has neither, the stage is skipped without an error.
 
-## Configuration options
+1. authentik generates **Token count** random codes of **Token length** characters and shows them to the user.
+2. The user stores the codes and clicks **Continue**.
+3. authentik saves the codes as one device named `Static Token` and the flow continues.
 
-- **Token count**: how many backup codes to generate for the user.
-- **Token length**: how long each generated code should be.
-- **Authenticator type name**: optional friendly name shown to the user in self-service settings.
-- **Configuration flow**: optional authenticated flow that lets users enroll this authenticator from user settings.
+The codes are saved only when the user clicks **Continue**. Until then, they are kept in the user's session, so a user who leaves and comes back in the same session sees the same codes.
 
-## Flow integration
+Each run of the stage creates a new device. Codes from earlier runs stay valid until they are used or the user deletes that device.
 
-Use this stage in an enrollment or user-settings flow where the user is already authenticated or otherwise identified.
+### Code format
 
-To use the generated backup codes during authentication, add an [Authenticator Validation stage](../authenticator_validate/index.mdx) to the login flow and allow the **Static** device class.
+Codes contain upper-case letters, lower-case letters, and digits, and they are case-sensitive. The flow shows each code in groups of four characters separated by hyphens, for example `aB3d-Ef9h-iJk2`. When a user enters a code, authentik ignores hyphens and spaces.
 
-## Notes
+Each code works once. authentik deletes a code after it is used. A validation stage accepts a code from any of the user's static devices, and throttles failed attempts as described in [Throttling](../authenticator_validate/index.mdx#throttling).
 
-- Static codes are intended as emergency or backup credentials.
-- Each code is consumed after a successful use.
-- Codes are displayed in hyphenated groups of four characters (for example, `abcd-efgh-ijkl`) to make them easier to read and type. Hyphens and spaces are ignored when a code is entered, so users can enter a code with or without them. Codes are case-sensitive.
+## Stage settings
+
+- **Stage Name**: the unique name of the stage.
+- **Authenticator type name**: the name that users see for this authenticator type, for example in the **Enroll** menu of their MFA devices. If empty, the **Enroll** menu shows `Static Authenticator Setup Stage`, and an Authenticator Validation stage that lets users choose a setup stage shows the stage name.
+
+### Stage-specific settings
+
+- **Token count**: how many codes each run generates. Defaults to `6`.
+- **Token length**: the number of characters in each code, from 1 to 100. Defaults to `12`.
+- **Configuration flow**: a flow with the **Stage Configuration** designation that a logged-in user can run to generate codes from their user settings. If empty, the stage does not appear in the **Enroll** menu. For how this works, see [Let users enroll from their settings](../authenticator_totp/index.mdx#let-users-enroll-from-their-settings).
