@@ -308,7 +308,7 @@ export class UserInfoCard extends AKElement {
                                           })}</strong
                                       >
                                   </li>`
-                                : nothing
+                                : null
                         }
                     </ul>
                     ${
@@ -319,7 +319,7 @@ export class UserInfoCard extends AKElement {
                                       { id: "user-expiration.cancel.exemption.description" },
                                   )}
                               </p>`
-                            : nothing
+                            : null
                     }
                 </div>
                 <button slot="trigger" class="pf-c-button pf-m-warning pf-m-block" type="button">

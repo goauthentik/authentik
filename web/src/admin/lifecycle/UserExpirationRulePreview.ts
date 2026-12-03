@@ -29,7 +29,7 @@ import { customElement, property, state } from "lit/decorators.js";
 @customElement("ak-user-expiration-rule-preview")
 export class UserExpirationRulePreviewModal extends ModalButton {
     @property({ attribute: false })
-    public rule?: UserExpirationRule;
+    public rule: UserExpirationRule | null = null;
 
     @property({ attribute: false })
     public getRequest?: () => UserExpirationRuleRequest;
