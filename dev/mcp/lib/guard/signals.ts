@@ -2,6 +2,8 @@
  * @file Read-only heuristics on the database's contents: does it look like production?
  */
 
+import { BlockList, isIPv6 } from "node:net";
+
 import type { Environment } from "#dev-mcp/environment/discover";
 import { type Check, allowEntry } from "#dev-mcp/guard/checks";
 import { isDevTestLicense, verifyLicense } from "#dev-mcp/guard/license";
@@ -18,28 +20,51 @@ export const SIGNALS = ["license", "users", "external_logins"] as const;
  */
 export const E2E_ATTRIBUTE = "goauthentik.io/testing/e2e";
 
-const PRIVATE_RANGES = [
-    "10.0.0.0/8",
-    "172.16.0.0/12",
-    "192.168.0.0/16",
-    "127.0.0.0/8",
-    "::1/128",
-    "fc00::/7",
-    "fe80::/10",
-];
+/**
+ * Addresses that can't be a login from the internet. `240.0.0.0/4` covers 255.255.255.255,
+ * which authentik records when it can't determine the client IP. BlockList also matches
+ * IPv4-mapped IPv6 (`::ffff:a.b.c.d`) against the IPv4 rules.
+ */
+const PRIVATE_ADDRESSES = new BlockList();
 
-/** `<<=` (contained or equal): `::1 << ::1/128` is false. */
-const EXTERNAL_LOGINS_SQL =
-    "SELECT count(*) FROM authentik_events_event WHERE action = 'login' " +
-    `AND created > now() - interval '${LOGIN_WINDOW_DAYS} days' AND client_ip IS NOT NULL ` +
-    `AND NOT (${PRIVATE_RANGES.map((r) => `client_ip <<= inet '${r}'`).join(" OR ")})`;
+for (const [network, prefix] of [
+    ["0.0.0.0", 8],
+    ["10.0.0.0", 8],
+    ["100.64.0.0", 10],
+    ["127.0.0.0", 8],
+    ["169.254.0.0", 16],
+    ["172.16.0.0", 12],
+    ["192.168.0.0", 16],
+    ["240.0.0.0", 4],
+] as const) {
+    PRIVATE_ADDRESSES.addSubnet(network, prefix, "ipv4");
+}
+
+for (const [network, prefix] of [
+    ["::", 128],
+    ["::1", 128],
+    ["fc00::", 7],
+    ["fe80::", 10],
+] as const) {
+    PRIVATE_ADDRESSES.addSubnet(network, prefix, "ipv6");
+}
+
+export function isPublicAddress(address: string): boolean {
+    const family = isIPv6(address) ? "ipv6" : "ipv4";
+
+    return !PRIVATE_ADDRESSES.check(address, family);
+}
+
+const LOGIN_ADDRESSES_SQL =
+    "SELECT DISTINCT host(client_ip) AS address FROM authentik_events_event " +
+    `WHERE action = 'login' AND created > now() - interval '${LOGIN_WINDOW_DAYS} days' ` +
+    "AND client_ip IS NOT NULL";
 
 const SIGNAL_SQL = {
     // The e2e suite tags what it creates, and those users accumulate in dev databases by design.
     users:
         "SELECT count(*) FROM authentik_core_user WHERE type IN ('internal', 'external') " +
         `AND NOT attributes @> '{"${E2E_ATTRIBUTE}": true}'::jsonb`,
-    external_logins: EXTERNAL_LOGINS_SQL,
 } as const;
 
 /**
@@ -52,6 +77,18 @@ async function count(client: Client, sql: string): Promise<number | null> {
         const res = await client.query<{ count: string }>(sql);
 
         return Number(res.rows[0]?.count ?? 0);
+    } catch (error) {
+        if (isUndefinedTable(error)) return null;
+        throw error;
+    }
+}
+
+/** Distinct public addresses that logged in recently, or null when the table doesn't exist yet. */
+async function externalLoginAddresses(client: Client): Promise<number | null> {
+    try {
+        const res = await client.query<{ address: string }>(LOGIN_ADDRESSES_SQL);
+
+        return res.rows.filter((row) => isPublicAddress(row.address)).length;
     } catch (error) {
         if (isUndefinedTable(error)) return null;
         throw error;
@@ -146,7 +183,7 @@ export async function databaseChecks(env: Environment): Promise<Check[]> {
         // One connection runs one query at a time.
         const license = licenseSignal(await licenseKeys(client));
         const users = await count(client, SIGNAL_SQL.users);
-        const logins = await count(client, SIGNAL_SQL.external_logins);
+        const logins = await externalLoginAddresses(client);
 
         const signal = (name: string, tripped: boolean, detail: string): Check =>
             tripped && ignored.has(name)
@@ -175,7 +212,7 @@ export async function databaseChecks(env: Environment): Promise<Check[]> {
             signal(
                 "external_logins",
                 !!logins,
-                `${logins ?? 0} logins from public addresses in the last ${LOGIN_WINDOW_DAYS} days`,
+                `${logins ?? 0} public addresses with logins in the last ${LOGIN_WINDOW_DAYS} days`,
             ),
         ];
     } finally {
