@@ -24,6 +24,13 @@ import { customElement } from "lit/decorators.js";
 
 @customElement("ak-user-expiration-rule-list")
 export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
+    public static override verboseName = msg("Expiration Rule", {
+        id: "user-expiration.verbose-name.label",
+    });
+    public static override verboseNamePlural = msg("Expiration Rules", {
+        id: "user-expiration.verbose-name-plural.label",
+    });
+
     public override checkbox = true;
     public override clearOnRefresh = true;
     public override expandable = true;
@@ -74,7 +81,6 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
         const disabled = this.selectedElements.length < 1;
 
         return html`<ak-forms-delete-bulk
-            object-label=${msg("Expiration rule(s)", { id: "user-expiration.object-label" })}
             .objects=${this.selectedElements}
             .usedBy=${(item: UserExpirationRule) =>
                 aki(LifecycleApi).lifecycleUserExpirationRulesUsedByList({ id: item.pk! })}

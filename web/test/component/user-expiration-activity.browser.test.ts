@@ -10,7 +10,7 @@ import {
     UserExpirationRuleFromJSON,
 } from "@goauthentik/api";
 
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { render } from "lit";
 
@@ -29,9 +29,15 @@ type FormAccess = {
 
 const mounted: HTMLElement[] = [];
 
+beforeEach(() => {
+    // The activity basis help links to the docs, and the test build defines no docs URL.
+    vi.stubEnv("AK_DOCS_URL", "https://docs.goauthentik.io");
+});
+
 afterEach(() => {
     for (const element of mounted.splice(0)) element.remove();
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
 });
 
 async function activityField(instance?: UserExpirationRule) {
@@ -54,14 +60,13 @@ async function activityField(instance?: UserExpirationRule) {
     return { form, access, field };
 }
 
-test("defaults new rules to Last activity and explains retention and sampling", async () => {
+test("defaults new rules to Last activity and explains what counts as activity", async () => {
     const { field } = await activityField();
     expect(field.value).toBe(ActivityBasisEnum.SuccessfulEvents);
-    expect(field.help).toContain("365 days");
-    expect(field.help).toContain("duration plus 24 hours");
+    expect(field.help).toContain("independently of event retention");
     const text = field.querySelector("ak-radio")!.shadowRoot!.textContent;
-    expect(text).toContain("24-hour allowance");
-    expect(text).toContain("API-token requests do not count");
+    expect(text).toContain("five-minute allowance");
+    expect(text).toContain("static API token do not count");
 });
 
 test("keeps the saved activity basis when editing", async () => {

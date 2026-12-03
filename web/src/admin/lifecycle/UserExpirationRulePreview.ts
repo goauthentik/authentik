@@ -151,33 +151,34 @@ export class UserExpirationRulePreviewModal extends ModalButton {
         return html`<h2>${title} (${group.count})</h2>
             <ul>
                 ${group.offboardings.map(
-                    (row) => html`<li>
-                        <a href=${toAdminInterface(`identity/users/${row.user.pk}`)}
-                            >${row.user.username}</a
-                        >
-                        <p>
-                            <strong>
-                                ${msg("Before:", { id: "user-expiration.preview.before.label" })}
-                            </strong>
-                            ${this.renderSettings(
-                                row.previousAction,
-                                row.previousScheduledAt,
-                                row.previousRevokeSessions,
-                                row.previousRevokeTokens,
-                            )}
-                        </p>
-                        <p>
-                            <strong>
-                                ${msg("After:", { id: "user-expiration.preview.after.label" })}
-                            </strong>
-                            ${this.renderSettings(
-                                row.action,
-                                row.scheduledAt,
-                                row.revokeSessions,
-                                row.revokeTokens,
-                            )}
-                        </p>
-                    </li>`,
+                    (row) =>
+                        html`<li>
+                            <a href=${toAdminInterface(`identity/users/${row.user.pk}`)}
+                                >${row.user.username}</a
+                            >
+                            <p>
+                                <strong>
+                                    ${msg("Before:", { id: "user-expiration.preview.before.label" })}
+                                </strong>
+                                ${this.renderSettings(
+                                    row.previousAction,
+                                    row.previousScheduledAt,
+                                    row.previousRevokeSessions,
+                                    row.previousRevokeTokens,
+                                )}
+                            </p>
+                            <p>
+                                <strong>
+                                    ${msg("After:", { id: "user-expiration.preview.after.label" })}
+                                </strong>
+                                ${this.renderSettings(
+                                    row.action,
+                                    row.scheduledAt,
+                                    row.revokeSessions,
+                                    row.revokeTokens,
+                                )}
+                            </p>
+                        </li>`,
                 )}
             </ul>
             ${
