@@ -79,7 +79,10 @@ def format_flow_title(plan: FlowPlan | None, flow: Flow, request: HttpRequest) -
     }
     if plan:
         data["app"] = plan.context.get(PLAN_CONTEXT_APPLICATION, "")
-        data["user"] = _get_pending_user(plan, request, for_display=True)
+        user = _get_pending_user(plan, request, for_display=True)
+        # Before the user is identified this is the AnonymousUser, which has no name to show
+        if not user.is_anonymous:
+            data["user"] = user
     try:
         return flow.title % data
 
