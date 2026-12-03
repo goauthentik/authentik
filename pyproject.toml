@@ -64,7 +64,7 @@ dependencies = [
   "pydantic==2.14.4",
   "pyjwt==2.15.1",
   "pyrad==2.6.0",
-  "pyroscope-io==1.4.0",
+  "pyroscope-io==2.0.0",
   "pyroscope-otel==1.1.0",
   "python-kadmin-rs==0.7.5",
   "pyyaml==6.0.4",
@@ -127,6 +127,10 @@ dev = [
 ]
 
 [tool.uv]
+override-dependencies = [
+  # pyroscope-otel 1.1.0 caps pyroscope-io<2.0.0; the thread-tag API it uses is unchanged in 2.0
+  "pyroscope-io==2.0.0",
+]
 no-binary-package = [
   # This differs from the no-binary packages in the Dockerfile. This is due to the fact
   # that these packages are built from source for different reasons than cryptography and kadmin.
