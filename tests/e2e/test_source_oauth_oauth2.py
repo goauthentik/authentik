@@ -243,8 +243,7 @@ class TestSourceOAuth2(SeleniumTestCase):
 
         self.login_via_oauth_provider()
 
-        # Waited on rather than read directly: the redirect chain settles a moment
-        # after the OAuth provider hands control back.
+        # Wait for the redirects to finish.
         post_login_expected_url = self.if_user_url("/settings/sources")
 
         WebDriverWait(self.driver, 30).until(
