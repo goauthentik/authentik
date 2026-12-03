@@ -1,4 +1,4 @@
-.PHONY: gen dev-reset all test web docs core-install i18n-extract install bump gen-changelog integrations
+.PHONY: gen dev-reset all test web docs core-install i18n-extract gen-locales locales-normalize install bump gen-changelog integrations
 
 SHELL := /usr/bin/env bash
 .SHELLFLAGS += ${SHELLFLAGS} -e -o pipefail
@@ -91,14 +91,17 @@ lint-spellcheck:  ## Reports spelling errors.
 lint-catalogs:  ## Reports pnpm catalog pins, and pnpm's own version pin, that drifted between workspaces.
 	node ./scripts/node/lint-catalogs.ts
 
+lint-locales:  ## Reports translation files and generated locale lists that drifted from locales.yaml.
+	$(UV) run python scripts/locales.py check
+
 lint-check-types:  ## Type-check the repository's Node.js scripts.
 	pnpm run build:types
 
 lint: ci-lint-bandit ci-lint-mypy ci-lint-cargo-deny ci-lint-cargo-machete  ## Check Python (bandit, mypy), Go (golangci) and Rust dependencies (cargo deny, machete)
-	golangci-lint run -v
+	golangci-lint run -v --config .github/golangci.yml
 
-core-install:  ## Install python dependencies (uv)
-ifdef ($(BREW_EXISTS))
+core-install:
+ifneq ($(BREW_EXISTS),)
 # Clear cache to ensure fresh compilation
 	$(UV) cache clean
 # Force compilation from source for lxml and xmlsec with correct environment
@@ -112,6 +115,12 @@ migrate: ## Apply and check system and Django migrations
 
 i18n-extract: core-i18n-extract web-i18n-extract  ## Extract strings that require translation into files to send to a translation service
 
+gen-locales:  ## Regenerate lit-localize.json, the web locale loaders, and the Transifex language mapping from locales.yaml
+	$(UV) run python scripts/locales.py gen
+
+locales-normalize:  ## Move translation files that Transifex wrote under non-canonical names to their canonical paths
+	$(UV) run python scripts/locales.py normalize
+
 aws-cfn: node-install  ## Generate the AWS Cloudformation template
 	pnpm --dir lifecycle/aws install
 	$(UV) run pnpm --dir lifecycle/aws run aws-cfn
@@ -123,7 +132,7 @@ run-watch:  ## Run the authentik server and worker, with auto reloading
 	watchexec --on-busy-update=restart --stop-signal=SIGINT --exts py,rs --no-meta --notify -- $(UV) run ak allinone
 
 core-i18n-extract:
-	$(UV) run ak makemessages \
+	$(UV) run python -m manage makemessages \
 		--add-location file \
 		--no-obsolete \
 		--ignore web \
@@ -182,36 +191,16 @@ endif
 gen-build:  ## Generate schema.yml and blueprints/schema.json from Django model definitions
 	AUTHENTIK_DEBUG=true \
 		AUTHENTIK_OUTPOSTS__DISABLE_EMBEDDED_OUTPOST=true \
-		$(UV) run ak build_schema
+		$(UV) run python -m manage build_schema
 
 gen-compose:
 	$(UV) run scripts/generate_compose.py
 
-gen-changelog:  ## (Release) generate the changelog based from the commits since the last version
-# These are best-effort guesses based on commit messages
-	$(eval last_version := $(shell git tag --list 'version/*' --sort 'version:refname' | grep -vE 'rc[0-9]+$$' | tail -1))
-	$(eval current_commit := $(shell git rev-parse HEAD))
-	git log --pretty=format:"- %s" $(shell git merge-base ${last_version} ${current_commit})...${current_commit} > merged_to_current
-	git log --pretty=format:"- %s" $(shell git merge-base ${last_version} ${current_commit})...${last_version} > merged_to_last
-	{ grep -Eo 'cherry-pick (#[0-9]+)' merged_to_last || true; } | cut -d ' ' -f 2 | sed 's/.*/(&)$$/' > cherry_picked_to_last
-	grep -vf cherry_picked_to_last merged_to_current | grep -vE '^- (ci:|website)' | sort > changelog.md
-	rm merged_to_current
-	rm merged_to_last
-	rm cherry_picked_to_last
-	pnpm exec oxfmt --write changelog.md
+gen-changelog:  ## (Release) Write commits since the previous release into the release's changelog partial (`version=2026.11.0`, `review=1` prints instead)
+	node ./scripts/node/release-changelog.ts changelog --version "$(version)" $(if $(review),--review)
 
-gen-diff:  ## (Release) generate the changelog diff between the current schema and the last version
-	$(eval last_version := $(shell git tag --list 'version/*' --sort 'version:refname' | grep -vE 'rc[0-9]+$$' | tail -1))
-	git show ${last_version}:schema.yml > schema-old.yml
-	docker compose -f scripts/compose.yml run --rm --user "${UID}:${GID}" diff \
-		--markdown \
-		/local/diff.md \
-		/local/schema-old.yml \
-		/local/schema.yml
-	rm schema-old.yml
-	$(SED_INPLACE) 's/{/\&#123;/g' diff.md
-	$(SED_INPLACE) 's/}/\&#125;/g' diff.md
-	pnpm exec oxfmt --write diff.md
+gen-diff:  ## (Release) Write the API schema diff against the previous release family into the release's API changes partial (`version=2026.11.0`, `review=1` prints instead)
+	node ./scripts/node/release-changelog.ts diff --version "$(version)" $(if $(review),--review)
 
 gen-client-go:  ## Build and install the authentik API for Golang
 	$(UV) run make -C "${PWD}/packages/client-go" build
@@ -378,7 +367,10 @@ ci-lint-bandit: ci--meta-debug
 	$(UV) run bandit -c pyproject.toml -r $(PY_SOURCES) -iii
 
 ci-lint-pending-migrations: ci--meta-debug
-	$(UV) run ak makemigrations --check
+	$(UV) run python -m manage makemigrations --check
+
+ci-lint-migrations: ci--meta-debug  ## Lint migrations added since MIGRATIONS_BASE (default: origin/main)
+	AUTHENTIK_DEBUG=true $(UV) run python -m manage lintmigrations --project-root-path . --sql-analyser postgresql --git-commit-id $(or $(MIGRATIONS_BASE),origin/main)
 
 ci-lint-cargo-deny: ci--meta-debug
 	$(CARGO) deny --config "${PWD}/.cargo/deny.toml" --locked --workspace check
@@ -394,6 +386,9 @@ ci-lint-clippy: ci--meta-debug
 
 ci-lint-catalogs: ci--meta-debug
 	node ./scripts/node/lint-catalogs.ts
+
+ci-lint-locales: ci--meta-debug
+	$(UV) run python scripts/locales.py check
 
 ci-lint-oxlint-fixtures: ci--meta-debug
 	pnpm --filter @goauthentik/oxlint-config run build

@@ -2,7 +2,11 @@
 title: SAML source
 ---
 
-This source allows authentik to act as a SAML service provider. Like the [SAML provider](../../../../add-secure-apps/providers/saml/index.mdx), it supports signed requests. Vendor-specific documentation is available in the integrations section.
+The SAML source lets users log in to authentik with an external SAML identity provider (IdP). In this setup, authentik is the SAML service provider (SP). Like the [SAML provider](../../../../add-secure-apps/providers/saml/index.mdx), it supports signed requests. Guides for specific identity providers are under [External identity providers](../../social-logins/index.mdx).
+
+:::info SAML source or SAML provider?
+This page covers the **SAML source**, where an external IdP logs users in to authentik. To let an application log users in with authentik as the SAML IdP, use the [SAML provider](../../../../add-secure-apps/providers/saml/index.mdx) instead.
+:::
 
 ## Terminology
 
@@ -17,7 +21,7 @@ This source allows authentik to act as a SAML service provider. Like the [SAML p
 
 ## Example configuration
 
-If you have the provider metadata, you can extract the values that you need from it. The following table provides example values for a basic IdP metadata file.
+If you have the IdP metadata, you can extract the values that you need from it. The following table provides example values for a basic IdP metadata file.
 
 | Name                       | Example                                                         | Description                                                                                                                                                                                                                                                                       |
 | -------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,12 +30,55 @@ If you have the provider metadata, you can extract the values that you need from
 | Icon                       | `branding/company-icon.svg`                                     | Optional icon or image shown for the source. See [File picker values](../../../../customize/file-picker.mdx).                                                                                                                                                                     |
 | SSO URL                    | https://saml.company/login/saml                                 | The SingleSignOnService URL for the IdP. This value can be found in the metadata or IdP documentation. There can be different URLs for different binding types, such as HTTP-Redirect and HTTP-POST. Use the URL for the binding type that you choose below.                      |
 | SLO URL                    | https://saml.company/logout/saml                                | The URL that is called when a user logs out of authentik. This can be used to automatically log the user out of the SAML IdP after logging out of authentik. Not all IdPs support or require this behavior.                                                                       |
-| Binding Type               | HTTP-POST                                                       | How authentik communicates with the SSO URL (302 redirect or POST request). This will depend on what the provider supports.                                                                                                                                                       |
-| Allow IdP-initiated logins | False                                                           | Whether to allow the IdP to log users into authentik without any interaction. Activating this can be a security risk because this request is not verified, and could be used by an attacker to authenticate a user without interaction.                                           |
+| Binding Type               | HTTP-POST                                                       | How authentik communicates with the SSO URL (302 redirect or POST request). This will depend on what the IdP supports.                                                                                                                                                            |
+| Allow IDP-initiated logins | False                                                           | Whether to allow the IdP to log users into authentik without any interaction. Activating this can be a security risk because this request is not verified, and could be used by an attacker to authenticate a user without interaction.                                           |
 | Force authentication       | False                                                           | When enabled, authentik requests the IdP to force re-authentication of the user, even if they already have an active session with the IdP.                                                                                                                                        |
 | Issuer override            | `https://authentik.company/source/saml/<source-slug>/metadata/` | The identifier (Entity ID) for the authentik instance in the SAML federation. This is optional and defaults to the metadata URL of the source, as shown in the example. To override it, set any value that the IdP recognizes. This must match what you register on the IdP side. |
 | NameID Policy              | Persistent                                                      | Depending on what the IdP sends as persistent ID, some IdPs use the username or email address while others use a random string or hashed value. If the user in authentik receives a random string as a username, try using **Email address** or **Windows**.                      |
 | Flow settings              | Default                                                         | If there are custom flows in your instance for external authentication, select them here.                                                                                                                                                                                         |
+
+## SP-initiated and IdP-initiated login
+
+A SAML login can start at either the SP or the IdP. With a SAML source, authentik is the SP.
+
+In an SP-initiated login, the user starts at authentik, for example by selecting the source on the authentik login page. authentik sends an authentication request to the IdP, and the IdP answers it with a SAML response. authentik only accepts a response that answers the request it sent. This is the default.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant User as User's browser
+    participant SP as authentik (SAML source)
+    participant IdP as External SAML IdP
+
+    User->>SP: Select the SAML source on the login page
+    SP->>IdP: Send an authentication request through the browser
+    IdP->>IdP: Authenticate the user, if needed
+    IdP->>SP: Post a signed SAML response to the ACS URL
+    SP->>SP: Check that the response answers the request
+    SP->>User: Log the user in to authentik
+```
+
+In an IdP-initiated login, the user starts at the IdP, for example by selecting an authentik tile in the IdP's app portal. The IdP sends a SAML response that authentik never asked for.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant User as User's browser
+    participant IdP as External SAML IdP
+    participant SP as authentik (SAML source)
+
+    User->>IdP: Log in and select the authentik app
+    IdP->>SP: Post a signed SAML response to the ACS URL
+    SP->>User: Log the user in to authentik
+```
+
+authentik rejects IdP-initiated logins unless **Allow IDP-initiated logins** is enabled on the source.
+
+:::warning
+With **Allow IDP-initiated logins** enabled, authentik stops checking that a response answers a request it sent, for every login through this source, SP-initiated logins included. A response that the user didn't ask for can then log them in without their interaction. Enable this setting only if your IdP requires IdP-initiated login.
+:::
+
+When authentik is the IdP for an application through a [SAML provider](../../../../add-secure-apps/providers/saml/index.mdx), the roles are reversed: an IdP-initiated login starts in authentik. For its URL, see [SAML bindings and endpoints](../../../../add-secure-apps/providers/saml/index.mdx#saml-bindings-and-endpoints).
 
 ## Transient users and account lifetime
 
@@ -55,6 +102,14 @@ This depends on the software that you use for your IdP. On the **Metadata** tab 
 - Entity ID: Taken from the Issuer override field above
 - Return URL/ACS URL: `https://authentik.company/source/saml/<source-slug>/acs/`
 - Certificate: If you have chosen to sign your outgoing requests, use the public side of the certificate that you specified in the settings.
+- Encryption certificate: If an encryption keypair is configured, use its public certificate. In authentik 2026.11 and later, when an encryption keypair is configured, the metadata advertises the following assertion-encryption algorithms in `<EncryptionMethod>` elements, in order of preference:
+
+    1. AES256-GCM
+    2. AES128-GCM
+    3. AES256-CBC
+    4. AES128-CBC
+
+    The metadata also advertises RSA-OAEP for key transport.
 
 ## Example IdP metadata
 

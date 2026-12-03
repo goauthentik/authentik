@@ -45,6 +45,8 @@ PLAN_CONTEXT_USER_SWITCH_FROM_USER = "user_switch_from_user"
 PLAN_CONTEXT_USER_SWITCH_ADD_USER = "user_switch_add_user"
 PLAN_CONTEXT_USER_SWITCH_TARGET_SESSION = "user_switch_target_session"
 PLAN_CONTEXT_POST = "goauthentik.io/http/post"
+# Keep continuous-login tabs serialized through the provider authorization flow.
+PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD = "goauthentik.io/flows/continuous_login_hold"
 # Is set by the Flow Planner when a FlowToken was used, and the currently active flow plan
 # was restored.
 PLAN_CONTEXT_IS_RESTORED = "is_restored"
@@ -158,22 +160,22 @@ class FlowPlan:
             FlowExecutorView,
         )
 
-        request.session[SESSION_KEY_PLAN] = self
         requires_flow_executor = self.requires_flow_executor(allowed_silent_types)
 
         if not requires_flow_executor:
-            # No unskippable stages found, so we can directly return the response of the last stage
+            # No unskippable stages found, so we can directly return the response of the last stage.
+            # The plan stays local to this request, so a flow running in another tab of the same
+            # session keeps its plan.
             final_stage: type[StageView] = self.bindings[-1].stage.view
             temp_exec = FlowExecutorView(flow=flow, request=request, plan=self)
+            temp_exec.direct_execution = True
             temp_exec.current_stage = self.bindings[-1].stage
             temp_exec.current_stage_view = final_stage
             temp_exec.setup(request, flow.slug)
             stage = final_stage(request=request, executor=temp_exec)
-            response = stage.dispatch(request)
-            # Ensure we clean the flow state we have in the session before we redirect away
-            temp_exec.stage_ok()
-            return response
+            return stage.dispatch(request)
 
+        request.session[SESSION_KEY_PLAN] = self
         get_qs = request.GET.copy()
         if request.user.is_authenticated and (
             # Object-scoped permission or global permission
@@ -218,6 +220,8 @@ class FlowPlanner:
         if (
             self.flow.authentication == FlowAuthenticationRequirement.REQUIRE_UNAUTHENTICATED
             and request.user.is_authenticated
+            # Allow re-authenticating the current user (e.g. via a source for prompt=login)
+            and context.get(PLAN_CONTEXT_PENDING_USER) != request.user
         ):
             raise FlowNonApplicableException()
         if (
@@ -338,10 +342,18 @@ class FlowPlanner:
             bindings = list(
                 FlowStageBinding.objects.filter(target__pk=self.flow.pk).order_by("order")
             )
-            stages = Stage.objects.filter(flowstagebinding__in=[binding.pk for binding in bindings])
+            stages = {
+                stage.pk: stage
+                for stage in Stage.objects.filter(
+                    pk__in=[binding.stage_id for binding in bindings]
+                ).select_subclasses()
+            }
             for binding in bindings:
                 binding: FlowStageBinding
-                stage = [stage for stage in stages if stage.pk == binding.stage_id][0]
+                stage = stages[binding.stage_id]
+                # Cache the subclassed stage on the binding so it is pickled with the plan,
+                # otherwise every executor request re-queries it with all subclass joins
+                binding.stage = stage
                 marker = StageMarker()
                 if binding.evaluate_on_plan:
                     self._logger.debug(
