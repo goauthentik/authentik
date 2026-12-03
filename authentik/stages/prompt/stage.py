@@ -140,11 +140,11 @@ class PromptChallengeResponse(ChallengeResponse):
                 default = ""
             attrs[static_hidden.field_key] = default
 
-        # Check if we have two password fields, and make sure they are the same
+        # Check if we have multiple password fields, and make sure they are the same
         password_fields: QuerySet[Prompt] = self.stage_instance.fields.filter(
             Q(type=FieldTypes.PASSWORD) | Q(type=FieldTypes.PASSWORD_VIEWABLE)
         )
-        if password_fields.exists() and password_fields.count() == 2:  # noqa: PLR2004
+        if password_fields.count() > 1:
             self._validate_password_fields(*[field.field_key for field in password_fields])
 
         engine = PromptValidationPolicyEngine(

@@ -326,6 +326,28 @@ class TestPromptStage(APIFlowTestCase):
             {"non_field_errors": [ErrorDetail(string="Passwords don't match.", code="invalid")]},
         )
 
+    def test_invalid_password_three_fields(self):
+        """Test that all password fields are compared, not only the first two"""
+        password3_prompt = Prompt.objects.create(
+            name=generate_id(),
+            field_key="password3_prompt",
+            label="PASSWORD_LABEL",
+            type=FieldTypes.PASSWORD,
+            required=True,
+            placeholder="PASSWORD_PLACEHOLDER",
+        )
+        self.stage.fields.add(password3_prompt)
+        plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        self.prompt_data["password3_prompt"] = "qwerqwerqr"
+        challenge_response = PromptChallengeResponse(
+            None, stage_instance=self.stage, plan=plan, data=self.prompt_data, stage=self.stage_view
+        )
+        self.assertEqual(challenge_response.is_valid(), False)
+        self.assertEqual(
+            challenge_response.errors,
+            {"non_field_errors": [ErrorDetail(string="Passwords don't match.", code="invalid")]},
+        )
+
     def test_invalid_username(self):
         """Test challenge_response validation"""
         user = create_test_admin_user()
