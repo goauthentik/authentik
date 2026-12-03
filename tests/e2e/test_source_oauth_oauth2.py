@@ -243,10 +243,8 @@ class TestSourceOAuth2(SeleniumTestCase):
 
         self.login_via_oauth_provider()
 
-        # The source flow manager now redirects straight to the path-segment tab,
-        # so no hash translation is involved. Still waited on rather than read
-        # directly: the redirect chain settles a moment after the OAuth provider
-        # hands control back.
+        # Waited on rather than read directly: the redirect chain settles a moment
+        # after the OAuth provider hands control back.
         post_login_expected_url = self.if_user_url("/settings/sources")
 
         WebDriverWait(self.driver, 30).until(

@@ -15,7 +15,6 @@ import { sentryReporting } from "#common/sentry/tracing";
 
 import { AKElement } from "#elements/Base";
 import { getRouterConfig } from "#elements/router/core/config";
-import { applyHashRedirect } from "#elements/router/core/hash-shim";
 import { matchRoute, type RouteMatch, sameRouteMatch } from "#elements/router/core/matcher";
 import {
     createClickInterceptor,
@@ -137,7 +136,6 @@ export class RouterView extends AKElement {
         window.addEventListener(RouterNavigateEvent.eventName, this.#onNavigate);
         document.addEventListener("click", this.#clickHandler, { capture: true });
 
-        applyHashRedirect();
         this.#syncRoute();
     }
 

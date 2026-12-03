@@ -115,14 +115,6 @@ describe("ak-router-view", () => {
         await expect.element(page.getByText("User Home")).toBeInTheDocument();
     });
 
-    test("translates a legacy hash route at boot and renders the path", async () => {
-        mountView({ url: "/if/user/#/x;a=1" });
-
-        await expect.element(page.getByText("X Page")).toBeInTheDocument();
-        expect(window.location.pathname).toBe("/if/user/x");
-        expect(window.location.search).toBe("?a=1");
-    });
-
     test("renders the error state when a route rejects, without an unhandled rejection", async () => {
         const rejections: PromiseRejectionEvent[] = [];
         const onRejection = (event: PromiseRejectionEvent) => rejections.push(event);

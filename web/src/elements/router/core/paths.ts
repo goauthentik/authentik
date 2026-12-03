@@ -1,7 +1,7 @@
 /**
  * @file Pathname normalization shared across the router core.
  *   Joining and splitting pathnames is the one operation every part of the router
- *   does — the outlet, the href builders, the hash shim, the span namer — and it
+ *   does — the outlet, the href builders, the span namer — and it
  *   is exactly the kind of thing that drifts when each one spells it out inline.
  *   They all go through here so a prefix with or without a trailing slash, and a
  *   path with or without a leading one, can never produce `//` or a missing `/`.

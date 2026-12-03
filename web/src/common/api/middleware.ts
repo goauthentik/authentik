@@ -5,6 +5,7 @@ import { MessageLevel } from "#common/messages";
 import { formatAcceptLanguageHeader } from "#common/ui/locale/utils";
 
 import { showMessage } from "#elements/messages/MessageContainer";
+import { RouterNavigateEvent } from "#elements/router/core/navigation";
 
 import { ConsoleLogger, Logger } from "#logger/browser";
 
@@ -121,7 +122,8 @@ export class DevRepeatedRequestsMiddleware implements Middleware, Disposable {
     };
 
     constructor(protected readonly maxRequests: number = 10) {
-        window.addEventListener("hashchange", this.clear, { passive: true });
+        window.addEventListener(RouterNavigateEvent.eventName, this.clear, { passive: true });
+        window.addEventListener("popstate", this.clear, { passive: true });
 
         window.addEventListener(AKRefreshEvent.eventName, this.clear, { passive: true });
         window.addEventListener(AKEnterpriseRefreshEvent.eventName, this.clear, { passive: true });
@@ -130,7 +132,8 @@ export class DevRepeatedRequestsMiddleware implements Middleware, Disposable {
     }
 
     public [Symbol.dispose]() {
-        window.removeEventListener("hashchange", this.clear);
+        window.removeEventListener(RouterNavigateEvent.eventName, this.clear);
+        window.removeEventListener("popstate", this.clear);
 
         window.removeEventListener(AKRefreshEvent.eventName, this.clear);
         window.removeEventListener(AKEnterpriseRefreshEvent.eventName, this.clear);

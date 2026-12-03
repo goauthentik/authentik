@@ -105,7 +105,7 @@ export class FlowListPage extends TablePage<Flow> {
                     class="pf-c-button pf-m-plain"
                     @click=${() => {
                         const finalURL = toFlowInterface(item.slug, {
-                            next: `${window.location.pathname}#${window.location.hash}`,
+                            next: `${window.location.pathname}${window.location.search}`,
                         });
 
                         window.open(finalURL, "_blank");
