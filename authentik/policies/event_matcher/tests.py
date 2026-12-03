@@ -1,9 +1,13 @@
 """event_matcher tests"""
 
 from django.test import TestCase
+from django.urls import reverse
 from guardian.shortcuts import get_anonymous_user
+from rest_framework.test import APITestCase
 
+from authentik.core.tests.utils import create_test_admin_user
 from authentik.events.models import Event, EventAction
+from authentik.lib.generators import generate_id
 from authentik.policies.event_matcher.models import EventMatcherPolicy
 from authentik.policies.types import PolicyRequest
 
@@ -114,3 +118,32 @@ class TestEventMatcherPolicy(TestCase):
         response = policy.passes(request)
         self.assertTrue(response.passing)
         self.assertTupleEqual(response.messages, ("Query matched.",))
+
+
+class TestEventMatcherPolicyAPI(APITestCase):
+    """EventMatcherPolicy API tests"""
+
+    def setUp(self):
+        self.client.force_login(create_test_admin_user())
+
+    def test_validate_criteria(self):
+        """Omitted criteria count as unset, and partial updates keep stored criteria"""
+        res = self.client.post(
+            reverse("authentik_api:eventmatcherpolicy-list"),
+            data={"name": generate_id()},
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertJSONEqual(
+            res.content, {"non_field_errors": ["At least one criteria must be set."]}
+        )
+        policy = EventMatcherPolicy.objects.create(name=generate_id(), action=EventAction.LOGIN)
+        res = self.client.patch(
+            reverse("authentik_api:eventmatcherpolicy-detail", kwargs={"pk": policy.pk}),
+            data={"name": generate_id()},
+        )
+        self.assertEqual(res.status_code, 200)
+        res = self.client.patch(
+            reverse("authentik_api:eventmatcherpolicy-detail", kwargs={"pk": policy.pk}),
+            data={"action": None},
+        )
+        self.assertEqual(res.status_code, 400)
