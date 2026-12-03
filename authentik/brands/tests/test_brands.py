@@ -2,6 +2,7 @@
 
 from json import loads
 
+from django.conf import settings
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -9,7 +10,11 @@ from authentik.admin.flags import Flag
 from authentik.blueprints.tests import apply_blueprint
 from authentik.brands.models import SESSION_KEY_BRAND_SAFE_MODE, Brand
 from authentik.core.models import Application
-from authentik.core.tests.utils import create_test_admin_user, create_test_brand
+from authentik.core.tests.utils import (
+    create_test_admin_user,
+    create_test_brand,
+    create_test_flow,
+)
 from authentik.lib.generators import generate_id
 from authentik.providers.oauth2.models import OAuth2Provider
 from authentik.providers.saml.models import SAMLProvider
@@ -412,3 +417,13 @@ class TestBrands(APITestCase):
             body = loads(response.content.decode())
             self.assertEqual(body["ui_icon_catalogs"], {})
             self.assertEqual(body["ui_icon_aliases"], {})
+
+    def test_locale_cookie_wins_over_brand_locale(self):
+        """A language picked in the flow's language selector takes precedence over the
+        brand's locale"""
+        create_test_brand(attributes={"settings": {"locale": "de"}})
+        flow = create_test_flow()
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "fr-FR"
+        res = self.client.get(reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug}))
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(b'lang="fr"', res.content)
