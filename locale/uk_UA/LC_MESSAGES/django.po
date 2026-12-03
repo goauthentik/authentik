@@ -135,18 +135,17 @@ msgid ""
 "When enabled, all the events caused by a user will be deleted upon the "
 "user's deletion."
 msgstr ""
-"Коли ввімкнено, усі події, спричинені користувачем, видалятимуться під час "
+"Якщо ввімкнено, усі події, спричинені користувачем, видалятимуться під час "
 "видалення користувача."
 
 #: authentik/admin/models.py
 msgid "Globally enable/disable impersonation."
-msgstr "Глобально ввімкнути/вимкнути видавання себе за іншого користувача."
+msgstr "Глобально ввімкнути/вимкнути вхід від імені інших користувачів."
 
 #: authentik/admin/models.py
 msgid "Require administrators to provide a reason for impersonating a user."
 msgstr ""
-"Вимагати від адміністраторів зазначати причину видавання себе за "
-"користувача."
+"Вимагати від адміністраторів зазначати причину входу від імені користувача."
 
 #: authentik/admin/models.py
 msgid "Default token duration"
@@ -209,7 +208,7 @@ msgstr "Помилка валідації"
 
 #: authentik/blueprints/api.py
 msgid "Blueprint file does not exist"
-msgstr "Файл blueprint не існує"
+msgstr "Файл шаблону конфігурації не існує"
 
 #: authentik/blueprints/api.py
 msgid "Context must be valid JSON"
@@ -221,7 +220,7 @@ msgstr "Контекст має бути об'єктом JSON"
 
 #: authentik/blueprints/api.py
 msgid "Failed to validate blueprint"
-msgstr "Не вдалося провалідувати blueprint"
+msgstr "Не вдалося перевірити шаблон конфігурації"
 
 #: authentik/blueprints/api.py
 msgid "Either path or content must be set."
@@ -235,7 +234,7 @@ msgstr "Користувач не має дозволу на створення 
 #: authentik/blueprints/api.py
 #, python-brace-format
 msgid "Invalid blueprint file: {exc}"
-msgstr "Недійсний файл блупринта: {exc}"
+msgstr "Недійсний файл шаблону конфігурації: {exc}"
 
 #: authentik/blueprints/models.py
 msgid "Managed by authentik"
@@ -255,11 +254,11 @@ msgstr ""
 
 #: authentik/blueprints/models.py
 msgid "Blueprint Instance"
-msgstr "Екземпляр blueprint"
+msgstr "Екземпляр шаблону конфігурації"
 
 #: authentik/blueprints/models.py
 msgid "Blueprint Instances"
-msgstr "Екземпляри blueprint"
+msgstr "Екземпляри шаблонів конфігурації"
 
 #: authentik/blueprints/v1/exporter.py
 #, python-brace-format
@@ -269,20 +268,22 @@ msgstr "Експорт authentik — {date}"
 #: authentik/blueprints/v1/tasks.py
 msgid "Find blueprints as `blueprints_find` does, but return a safe dict."
 msgstr ""
-"Знайти blueprint так само, як це робить `blueprints_find`, але повернути "
-"безпечний словник."
+"Знайти шаблони конфігурації так само, як це робить `blueprints_find`, але "
+"повернути безпечний словник."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Find blueprints and check if they need to be created in the database."
-msgstr "Знайти blueprint і перевірити, чи їх потрібно створити в базі даних."
+msgstr ""
+"Знайти шаблони конфігурації й перевірити, чи їх потрібно створити в базі "
+"даних."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Apply single blueprint."
-msgstr "Застосувати один blueprint."
+msgstr "Застосувати один шаблон конфігурації."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Remove blueprints which couldn't be fetched."
-msgstr "Видалити blueprint, які не вдалося отримати."
+msgstr "Видалити шаблони конфігурації, які не вдалося отримати."
 
 #: authentik/brands/models.py
 msgid ""
@@ -447,8 +448,8 @@ msgid ""
 "excluded"
 msgstr ""
 "Якщо не задано, повертаються всі провайдери. Якщо встановлено true, "
-"повертаються лише backchannel-провайдери. Якщо встановлено false, "
-"backchannel-провайдери виключаються"
+"повертаються лише допоміжні провайдери (backchannel). Якщо встановлено "
+"false, допоміжні провайдери (backchannel) виключаються"
 
 #: authentik/core/api/users.py
 msgid "No leading or trailing slashes allowed."
@@ -548,7 +549,7 @@ msgstr "Додати користувача до групи"
 
 #: authentik/core/models.py
 msgid "Remove user from group"
-msgstr "Видалити користувача з групи"
+msgstr "Вилучити користувача з групи"
 
 #: authentik/core/models.py
 msgid "Enable superuser status"
@@ -586,7 +587,7 @@ msgstr "Скинути пароль"
 
 #: authentik/core/models.py
 msgid "Can impersonate other users"
-msgstr "Може видавати себе за інших користувачів"
+msgstr "Може входити від імені інших користувачів"
 
 #: authentik/core/models.py
 msgid "Can preview user data sent to providers"
@@ -617,8 +618,8 @@ msgid ""
 "Accessed from applications; optional backchannel providers for protocols "
 "like LDAP and SCIM."
 msgstr ""
-"Використовується із застосунків; необов'язкові backchannel-провайдери для "
-"протоколів, як-от LDAP і SCIM."
+"Використовується із застосунків; необов'язкові допоміжні провайдери "
+"(backchannel) для протоколів, як-от LDAP і SCIM."
 
 #: authentik/core/models.py
 msgid "Application's display Name."
@@ -716,7 +717,7 @@ msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
 "login page, instead of a small icon."
 msgstr ""
-"Коли ввімкнено, це джерело відображатиметься як помітна кнопка на сторінці "
+"Якщо ввімкнено, це джерело відображатиметься як помітна кнопка на сторінці "
 "входу замість маленької іконки."
 
 #: authentik/core/models.py
@@ -1447,8 +1448,8 @@ msgstr ""
 msgid ""
 "Only expire users of these types. Service accounts are excluded by default."
 msgstr ""
-"Відключати лише користувачів цих типів. Сервісні облікові записи типово "
-"виключено."
+"Відключати лише користувачів цих типів. Сервісні облікові записи за "
+"замовчуванням виключено."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "How long a user may be inactive before they are expired."
@@ -1710,7 +1711,7 @@ msgstr "Записи використання ліцензії"
 #: authentik/policies/password/models.py
 msgid "Field key to check, field keys defined in Prompt stages are available."
 msgstr ""
-"Ключ поля для перевірки; доступні ключі полів, визначені в етапах підказок."
+"Ключ поля для перевірки; доступні ключі полів, визначені в етапах запитів."
 
 #: authentik/enterprise/policies/unique_password/models.py
 msgid "Number of passwords to check against."
@@ -2337,7 +2338,7 @@ msgstr "Етапи взаємного TLS"
 
 #: authentik/enterprise/stages/mtls/models.py
 msgid "Permissions to pass Certificates for outposts."
-msgstr "Дозволи на передавання сертифікатів для outpost."
+msgstr "Дозволи на передавання сертифікатів для шлюзів."
 
 #: authentik/enterprise/stages/mtls/models.py
 msgid "Mutual TLS Stage Certificate Authority"
@@ -2499,7 +2500,7 @@ msgid ""
 "When enabled, notification will be sent to user the user that triggered the "
 "event.When destination_group is configured, notification is sent to both."
 msgstr ""
-"Коли ввімкнено, сповіщення надсилатиметься користувачу, який ініціював "
+"Якщо ввімкнено, сповіщення надсилатиметься користувачу, який ініціював "
 "подію. Якщо налаштовано destination_group, сповіщення надсилається обом."
 
 #: authentik/events/models.py
@@ -2712,7 +2713,7 @@ msgid ""
 "When enabled, provider will not modify or create objects in the remote "
 "system."
 msgstr ""
-"Коли ввімкнено, провайдер не змінюватиме й не створюватиме об'єкти у "
+"Якщо ввімкнено, провайдер не змінюватиме й не створюватиме об'єкти у "
 "віддаленій системі."
 
 #: authentik/lib/utils/time.py
@@ -2750,11 +2751,11 @@ msgstr ""
 
 #: authentik/outposts/models.py
 msgid "Outpost Service-Connection"
-msgstr "Сервісне з'єднання Outpost"
+msgstr "Сервісне з'єднання шлюзу"
 
 #: authentik/outposts/models.py
 msgid "Outpost Service-Connections"
-msgstr "Сервісні з'єднання Outpost"
+msgstr "Сервісні з'єднання шлюзів"
 
 #: authentik/outposts/models.py
 msgid ""
@@ -2815,24 +2816,24 @@ msgid ""
 " empty if authentik should not handle the deployment."
 msgstr ""
 "Виберіть сервісне з'єднання, яке authentik має використовувати для керування"
-" цим outpost. Залиште порожнім, якщо authentik не повинен керувати "
+" цим шлюзом. Залиште порожнім, якщо authentik не повинен керувати "
 "розгортанням."
 
 #: authentik/outposts/models.py
 msgid "Outpost"
-msgstr "Outpost"
+msgstr "Шлюз"
 
 #: authentik/outposts/models.py
 msgid "Outposts"
-msgstr "Outpost"
+msgstr "Шлюзи"
 
 #: authentik/outposts/models.py
 msgid "Outpost Provider"
-msgstr "Провайдер Outpost"
+msgstr "Провайдер шлюзу"
 
 #: authentik/outposts/models.py
 msgid "Outpost Providers"
-msgstr "Провайдери Outpost"
+msgstr "Провайдери шлюзів"
 
 #: authentik/outposts/tasks.py
 msgid "Update cached state of service connection."
@@ -2840,16 +2841,16 @@ msgstr "Оновити кешований стан сервісного з'єд�
 
 #: authentik/outposts/tasks.py
 msgid "Create/update/monitor/delete the deployment of an Outpost."
-msgstr "Створити/оновити/відстежувати/видалити розгортання Outpost."
+msgstr "Створити/оновити/відстежувати/видалити розгортання шлюзу."
 
 #: authentik/outposts/tasks.py
 msgid "Ensure that all Outposts have valid Service Accounts and Tokens."
 msgstr ""
-"Переконатися, що всі Outpost мають дійсні сервісні облікові записи й токени."
+"Переконатися, що всі шлюзи мають дійсні сервісні облікові записи й токени."
 
 #: authentik/outposts/tasks.py
 msgid "Send update to outpost"
-msgstr "Надіслати оновлення до outpost"
+msgstr "Надіслати оновлення до шлюзу"
 
 #: authentik/outposts/tasks.py
 msgid "Checks the local environment and create Service connections."
@@ -2857,7 +2858,7 @@ msgstr "Перевіряє локальне середовище й створю
 
 #: authentik/outposts/tasks.py
 msgid "Terminate session on all outposts."
-msgstr "Завершити сеанс на всіх outpost."
+msgstr "Завершити сеанс на всіх шлюзах."
 
 #: authentik/policies/denied.py
 msgid "Access denied"
@@ -3190,7 +3191,7 @@ msgid ""
 "configured, as otherwise a password may incorrectly be rejected if it "
 "contains a semicolon."
 msgstr ""
-"Коли ввімкнено, можна використовувати багатофакторну автентифікацію на "
+"Якщо ввімкнено, можна використовувати багатофакторну автентифікацію на "
 "основі коду, додавши крапку з комою та TOTP-код до пароля. Це слід вмикати "
 "лише тоді, коли всі користувачі, що прив'язуватимуться до цього провайдера, "
 "мають налаштований пристрій TOTP, інакше пароль, що містить крапку з комою, "
@@ -3525,11 +3526,11 @@ msgstr "Токени оновлення OAuth2"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Session Login"
-msgstr "Вхід із сесією OAuth2"
+msgstr "Вхід із сеансом OAuth2"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Session Logins"
-msgstr "Входи із сесією OAuth2"
+msgstr "Входи із сеансом OAuth2"
 
 #: authentik/providers/oauth2/models.py
 msgid "Provider"
@@ -3620,7 +3621,7 @@ msgstr "Надіслати запит на back-channel вихід зареєс�
 
 #: authentik/providers/oauth2/tasks.py
 msgid "Handle backchannel logout notifications dispatched via signal"
-msgstr "Обробляти сповіщення про backchannel-вихід, розподілені через сигнал"
+msgstr "Обробляти сповіщення про backchannel-вихід, надіслані через сигнал"
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
 #: authentik/providers/saml/templates/if/saml_form_post.html
@@ -3704,7 +3705,7 @@ msgid ""
 "When enabled, this provider will intercept the authorization header and "
 "authenticate requests based on its value."
 msgstr ""
-"Коли ввімкнено, цей провайдер перехоплюватиме заголовок авторизації й "
+"Якщо ввімкнено, цей провайдер перехоплюватиме заголовок авторизації й "
 "автентифікуватиме запити на основі його значення."
 
 #: authentik/providers/proxy/models.py
@@ -4105,7 +4106,7 @@ msgid ""
 "AuthnRequest is ignored and an existing session is used. When disabled, "
 "ForceAuthn requires the user to re-authenticate."
 msgstr ""
-"Якщо увімкнено, атрибут ForceAuthn, встановлений постачальником послуг в "
+"Якщо ввімкнено, атрибут ForceAuthn, встановлений постачальником послуг в "
 "AuthnRequest, ігнорується й використовується наявний сеанс. Якщо вимкнено, "
 "ForceAuthn вимагає від користувача повторної автентифікації."
 
@@ -4650,7 +4651,7 @@ msgstr ""
 
 #: authentik/sources/ldap/api/sources.py
 msgid "SASL EXTERNAL requires a client certificate with a private key."
-msgstr "SASL EXTERNAL потребує сертифіката клієнта з приватним ключем."
+msgstr "SASL EXTERNAL потребує сертифіката клієнта із закритим ключем."
 
 #: authentik/sources/ldap/api/sources.py
 msgid ""
@@ -5198,7 +5199,7 @@ msgid ""
 "When enabled, the IdP will re-authenticate the user even if a session "
 "exists."
 msgstr ""
-"Коли ввімкнено, IdP повторно автентифікуватиме користувача, навіть якщо "
+"Якщо ввімкнено, IdP повторно автентифікуватиме користувача, навіть якщо "
 "сеанс уже існує."
 
 #: authentik/sources/saml/models.py
@@ -5400,7 +5401,7 @@ msgid ""
 "When enabled, global Email connection settings will be used and connection "
 "settings below will be ignored."
 msgstr ""
-"Коли ввімкнено, використовуватимуться глобальні налаштування з'єднання "
+"Якщо ввімкнено, використовуватимуться глобальні налаштування з'єднання "
 "електронної пошти, а наведені нижче налаштування з'єднання ігноруватимуться."
 
 #: authentik/stages/authenticator_email/models.py
@@ -5513,7 +5514,7 @@ msgid ""
 "users authenticity. Only a hash of the phone number is saved to ensure it is"
 " not reused in the future."
 msgstr ""
-"Коли ввімкнено, номер телефону використовується лише під час реєстрації для "
+"Якщо ввімкнено, номер телефону використовується лише під час реєстрації для "
 "перевірки справжності користувача. Зберігається лише хеш номера телефону, "
 "щоб його не можна було повторно використати в майбутньому."
 
@@ -5792,7 +5793,7 @@ msgid ""
 "will continue, but the data from the captcha will be available in the "
 "context for policy decisions"
 msgstr ""
-"Коли ввімкнено і отримана оцінка captcha виходить за межі заданого порогу, "
+"Якщо ввімкнено і отримана оцінка captcha виходить за межі заданого порогу, "
 "етап покаже повідомлення про помилку. Коли вимкнено, потік продовжиться, але"
 " дані captcha будуть доступні в контексті для рішень політик"
 
@@ -6157,7 +6158,7 @@ msgstr ""
 #: authentik/stages/identification/models.py
 msgid "When enabled, user fields are matched regardless of their casing."
 msgstr ""
-"Коли ввімкнено, поля користувача зіставляються незалежно від регістру."
+"Якщо ввімкнено, поля користувача зіставляються незалежно від регістру."
 
 #: authentik/stages/identification/models.py
 msgid ""
@@ -6174,7 +6175,7 @@ msgid ""
 "When enabled, the stage will succeed and continue even when incorrect user "
 "info is entered."
 msgstr ""
-"Коли ввімкнено, етап буде успішним і продовжиться, навіть якщо введено "
+"Якщо ввімкнено, етап буде успішним і продовжиться, навіть якщо введено "
 "неправильні дані користувача."
 
 #: authentik/stages/identification/models.py
@@ -6258,7 +6259,7 @@ msgstr ""
 
 #: authentik/stages/invitation/models.py
 msgid "When enabled, the invitation will be deleted after usage."
-msgstr "Коли ввімкнено, запрошення буде видалено після використання."
+msgstr "Якщо ввімкнено, запрошення буде видалено після використання."
 
 #: authentik/stages/invitation/models.py
 msgid "Optional fixed data to enforce on user enrollment."
@@ -6331,7 +6332,7 @@ msgid ""
 "When enabled, provides a 'show password' button with the password input "
 "field."
 msgstr ""
-"Коли ввімкнено, надає кнопку «показати пароль» біля поля введення пароля."
+"Якщо ввімкнено, надає кнопку «показати пароль» біля поля введення пароля."
 
 #: authentik/stages/password/models.py
 msgid "Password Stage"
@@ -6474,35 +6475,35 @@ msgstr ""
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt"
-msgstr "Підказка"
+msgstr "Запит"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompts"
-msgstr "Підказки"
+msgstr "Запити"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage"
-msgstr "Етап підказок"
+msgstr "Етап запитів"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stages"
-msgstr "Етапи підказок"
+msgstr "Етапи запитів"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Field"
-msgstr "Поле етапу підказок"
+msgstr "Поле етапу запитів"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Fields"
-msgstr "Поля етапу підказок"
+msgstr "Поля етапу запитів"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Validation Policy"
-msgstr "Політика валідації етапу підказок"
+msgstr "Політика валідації етапу запитів"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Validation Policys"
-msgstr "Політики валідації етапів підказок"
+msgstr "Політики валідації етапів запитів"
 
 #: authentik/stages/prompt/stage.py
 msgid "Passwords don't match."
