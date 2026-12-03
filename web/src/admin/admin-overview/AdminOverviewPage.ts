@@ -129,15 +129,6 @@ export class AdminOverviewPage extends AdminOverviewBase {
                         <ak-quick-actions-card .actions=${this.quickActions}>
                         </ak-quick-actions-card>
                     </div>
-<<<<<<< HEAD
-                    <div class="pf-l-grid__item pf-m-12-col pf-m-6-col-on-xl pf-m-4-col-on-2xl">
-                        <ak-aggregate-card
-                            icon="pf-icon pf-icon-server"
-                            label=${msg("Apps with most usage")}
-                        >
-                            <ak-top-applications-table></ak-top-applications-table>
-                        </ak-aggregate-card>
-=======
                     <div class="pf-l-grid__item pf-m-6-col pf-m-3-col-on-xl">
                         <ak-admin-status-card-outpost></ak-admin-status-card-outpost>
                     </div>
@@ -146,7 +137,6 @@ export class AdminOverviewPage extends AdminOverviewBase {
                     </div>
                     <div class="pf-l-grid__item pf-m-12-col pf-m-4-col-on-xl chart-container">
                         <ak-top-applications-table></ak-top-applications-table>
->>>>>>> 41d5d7de2 (web/admin: re-dashboard-ening (#26506))
                     </div>
                 </div>
             </div>

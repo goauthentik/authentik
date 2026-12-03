@@ -150,9 +150,6 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
      * @returns TemplateResult for loading spinner
      */
     private renderLoading(): SlottedTemplateResult {
-<<<<<<< HEAD
-        return html`<ak-spinner size=${PFSize.Large}></ak-spinner>`;
-=======
         return html`<div class="status-container">
             <h2 class="status-heading">
                 <ak-spinner size="${PFSize.Large}"></ak-spinner>
@@ -160,7 +157,6 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
             <!-- Reserve the status message's line so the card doesn't grow once loaded -->
             <p class="subtext" aria-hidden="true">&nbsp;</p>
         </div> `;
->>>>>>> 41d5d7de2 (web/admin: re-dashboard-ening (#26506))
     }
 
     /**

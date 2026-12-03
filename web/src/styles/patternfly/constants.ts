@@ -21,12 +21,8 @@ export const P4BannerDispositionIconClassName = {
     [P4Disposition.Warning]: "fas fa-exclamation-triangle",
     [P4Disposition.Danger]: "fas fa-exclamation-triangle",
     [P4Disposition.Neutral]: "fas fa-times",
-<<<<<<< HEAD
-    [P4Disposition.Error]: "fas fa-times",
-=======
     [P4Disposition.Error]: "fas fa-exclamation-circle",
     [P4Disposition.Success]: "fas fa-check",
->>>>>>> 41d5d7de2 (web/admin: re-dashboard-ening (#26506))
 } as const satisfies Record<P4Disposition, string>;
 
 export const P4BannerDispositionClassName = {
