@@ -47,7 +47,7 @@ To support the integration of PostgreSQL with authentik, you need to create an [
         - Set **Client Type** to `Public`.
         - Under **Grant Types**, select only `Device-code`. This flow does not require a redirect URI.
         - Select an available **Signing Key** so that the validator can verify access tokens using the provider's public key.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage access to PostgreSQL and its listing on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage access to PostgreSQL and its listing on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
 
 The `openid email` scopes used below supply the email claim. If you customize the provider's scope mappings, keep an `email` mapping selected and **Include claims in id_token** enabled so that access tokens contain the claim used by the validator.

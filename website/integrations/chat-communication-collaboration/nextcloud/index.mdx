@@ -106,7 +106,7 @@ To set a quota, define the `nextcloud_quota` attribute on a user, group, or Next
         - Under **Advanced protocol settings**:
             - **Subject Mode**: select `Based on the User's UUID`.
             - If you created the `Nextcloud Profile` scope mapping, add it to **Selected Scopes**.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
 
 If you created the `Nextcloud Profile` scope mapping and want authentik to send Nextcloud-specific group values, open the new application, click the **Application entitlements** tab, and create the entitlements that Nextcloud should receive in the `groups` claim. Bind the appropriate users or groups to each entitlement.
@@ -216,7 +216,7 @@ This mapping reads Nextcloud-specific groups from application entitlements. Afte
         - Set the **Logout Method** to `Front-channel (Iframe)`.
         - Under **Advanced protocol settings**, select an available **Signing certificate**.
         - If you created SAML property mappings for Nextcloud, add them to **Property mappings**.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
 
 If you created the `Nextcloud groups` property mapping, open the new application, click the **Application entitlements** tab, and create the entitlements that Nextcloud should receive as SAML group values. Bind the appropriate users or groups to each entitlement.
@@ -265,7 +265,7 @@ To support the integration of Nextcloud with authentik over LDAP, you need to cr
     - **Choose a Provider type**: select **LDAP** as the provider type.
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the bind flow to use for this provider, and the following required configuration.
         - Note the **Base DN** because it will be required later.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
 
 ### Create an LDAP outpost

@@ -94,7 +94,7 @@ Omada expects SAML assertions to include user profile attributes, a `username` a
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: UPN`.
             - Add the property mappings that you created earlier.
             - Remove `authentik default SAML Mapping: Groups`, because Omada receives role assignment from the `usergroup_name` attribute instead of authentik groups.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 

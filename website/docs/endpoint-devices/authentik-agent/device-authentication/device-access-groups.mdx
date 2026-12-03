@@ -8,8 +8,10 @@ authentik_version: "2025.12.0"
 Device access groups control access to endpoint devices. You can organize devices into groups and bind users, user groups, and policies to determine which users can access the device.
 
 :::warning
-Device access groups are **required** for [local device login](./local-device-login/index.mdx) to work. If a device is not assigned to an access group with the appropriate bindings, all login attempts to that device will be denied.
+[Local device login](./local-device-login/index.mdx) is denied unless the user passes the bindings of the device's access group or the device's own bindings. authentik checks the access group first, then the device. A device that has no access group and no bindings of its own denies every login.
 :::
+
+To grant access to one device only, bind users or groups to the device itself instead: navigate to **Endpoint Devices** > **Devices**, click the device, and use the **Users / Groups** card on the **Overview** tab. For how bindings work, see [About bindings](../../../add-secure-apps/bindings/index.mdx).
 
 ## Create a device access group
 
