@@ -1,6 +1,6 @@
 {
     "name": "@goauthentik/authentik",
-    "version": "2026.11.0-rc3",
+    "version": "2026.11.0",
     "private": true,
     "type": "module",
     "imports": {

@@ -1,6 +1,6 @@
 {
     "name": "@goauthentik/web",
-    "version": "2026.11.0-rc3",
+    "version": "2026.11.0",
     "private": true,
     "license": "MIT",
     "type": "module",
