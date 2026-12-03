@@ -1,0 +1,28 @@
+{
+    "name": "@goauthentik/ak-agent",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Generic authentik admin CLI used by the authentik agent skills",
+    "license": "MIT",
+    "bin": {
+        "ak-agent": "./dist/ak-agent.mjs"
+    },
+    "type": "module",
+    "scripts": {
+        "build": "node ./build.mjs",
+        "check": "tsc --noEmit -p tsconfig.json"
+    },
+    "dependencies": {
+        "@goauthentik/api": "workspace:*",
+        "yaml": "^2.9.1"
+    },
+    "devDependencies": {
+        "@goauthentik/tsconfig": "workspace:*",
+        "@types/node": "catalog:",
+        "esbuild": "catalog:",
+        "typescript": "catalog:"
+    },
+    "engines": {
+        "node": ">=24"
+    }
+}
