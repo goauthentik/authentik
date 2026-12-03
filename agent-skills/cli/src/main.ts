@@ -22,8 +22,11 @@ Look up
 
 Integrations (see the authentik-integrate-app skill for the spec format)
   integration plan <spec.yaml>            validate + dry run; prints a plan ID
-  integration apply <plan-id> --confirm   create the objects atomically
-  integration details <slug> [--cert-file PATH] [--secret-file PATH]
+  integration apply <plan-id> --confirm [--public-url URL]
+                                          create the objects atomically
+  integration details <slug> [--public-url URL] [--cert-file PATH] [--secret-file PATH]
+                                          values for the app; --public-url when users
+                                          reach authentik at another address than AUTHENTIK_URL
   integration verify <slug> [--user USERNAME]
   integration remove <slug> --confirm     undo an apply made by ak-agent
 
@@ -58,6 +61,7 @@ const { values, positionals } = parseArgs({
         "cert-file": { type: "string" },
         "secret-file": { type: "string" },
         "user": { type: "string" },
+        "public-url": { type: "string" },
         "data": { type: "string" },
         "allow-write": { type: "boolean" },
     },

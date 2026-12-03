@@ -94,6 +94,13 @@ Ask only for what research cannot answer, such as the user's workspace domain
 or the application's base URL. Ask once, in a single message, with an example of
 each value. Do not ask for anything you can look up.
 
+If the app needs authentik's URLs (most do), also ask for the address users and
+the app reach authentik at, offering the `AUTHENTIK_URL` value as the default.
+authentik builds its SSO, issuer and metadata URLs from the address it was
+reached at, so they come out as `AUTHENTIK_URL` unless you pass the public
+address with `--public-url`. There is no single authentik setting that changes
+this; don't promise one.
+
 ### 4. Write the spec
 
 Write `.ak-agent/specs/<slug>.yaml` following [references/spec.md](references/spec.md).
@@ -123,14 +130,17 @@ Only after approval: `ak-agent integration apply <plan-id> --confirm`.
 
 ### 7. Hand over the application-side steps
 
-Run `ak-agent integration details <slug>`. For SAML add
+Run `ak-agent integration details <slug>`, adding `--public-url <address>` when
+the public address differs from `AUTHENTIK_URL`. For SAML add
 `--cert-file ./<slug>-signing.pem` when the app wants the certificate as a file
 or pasted text. For a confidential OIDC client add
 `--secret-file ./<slug>-client-secret.txt`.
 
 Give the user numbered steps for the application's admin UI, in the order the
 vendor's docs use, with every value they need to copy. Use the vendor's own
-field names. For secrets, give the file path, never the value.
+field names. For secrets, give the file path, never the value. For a SAML app
+with one SSO URL field, give the "any binding" SSO URL; give a binding-specific
+one only when the vendor asks for that binding.
 
 ### 8. Verify
 

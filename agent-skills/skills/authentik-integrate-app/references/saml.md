@@ -22,7 +22,7 @@ If the vendor publishes SP metadata XML, the ACS URL is the `Location` of
 
 | Vendor field | authentik value |
 | --- | --- |
-| IdP SSO URL, Sign-in URL, SAML 2.0 Endpoint, Login URL | SSO URL (HTTP-Redirect), unless the app says it POSTs the request |
+| IdP SSO URL, Sign-in URL, SAML 2.0 Endpoint, Login URL | SSO URL (any binding); the Redirect or POST one only if the app asks for that binding |
 | IdP Entity ID, Issuer, Identity Provider Issuer | IdP entity ID / issuer |
 | IdP metadata URL | Metadata URL (offer this first when the app accepts metadata) |
 | X.509 certificate, Signing certificate, Public certificate | the PEM from `--cert-file` |

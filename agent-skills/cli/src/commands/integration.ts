@@ -195,11 +195,36 @@ export async function apply(ctx: Context, planId: string): Promise<void> {
     await details(ctx, stored.spec.app.slug, true);
 }
 
+/**
+ * authentik builds these URLs from the address it was reached at, which is AUTHENTIK_URL.
+ * When users and the vendor reach it elsewhere, --public-url swaps that prefix.
+ */
+function publicUrls(ctx: Context): { rewrite: (url: string) => string; base: string } {
+    const raw = ctx.options["public-url"];
+    if (typeof raw !== "string") return { rewrite: (u) => u, base: ctx.baseUrl };
+    let parsed: URL;
+    try {
+        parsed = new URL(raw);
+    } catch {
+        throw new CliError(
+            "--public-url must be an absolute URL, such as https://auth.example.com",
+        );
+    }
+    if (!["http:", "https:"].includes(parsed.protocol))
+        throw new CliError("--public-url must start with http:// or https://");
+    const base = raw.replace(/\/+$/, "");
+    return {
+        base,
+        rewrite: (u) => (u.startsWith(ctx.baseUrl) ? base + u.slice(ctx.baseUrl.length) : u),
+    };
+}
+
 export async function details(ctx: Context, slug: string, nested = false): Promise<void> {
     if (!slug)
         throw new CliError(
-            "Usage: ak-agent integration details <app-slug> [--cert-file PATH] [--secret-file PATH]",
+            "Usage: ak-agent integration details <app-slug> [--public-url URL] [--cert-file PATH] [--secret-file PATH]",
         );
+    const { rewrite: pub, base: publicBase } = publicUrls(ctx);
     const app = await ctx.core.coreApplicationsRetrieve({ slug });
     const data: Record<string, unknown> = { slug, name: app.name, launch_url: app.launchUrl };
     ctx.out(`## ${app.name}: values for the vendor's SSO settings`);
@@ -216,20 +241,22 @@ export async function details(ctx: Context, slug: string, nested = false): Promi
             id: app.providerObj.pk,
         });
         rows.push(
-            ["SSO URL (HTTP-Redirect)", p.urlSsoRedirect],
-            ["SSO URL (HTTP-POST)", p.urlSsoPost],
-            ["IdP entity ID / issuer", p.urlIssuer],
-            ["Metadata URL", p.urlDownloadMetadata],
-            ["SLO URL (HTTP-Redirect)", p.urlSloRedirect],
+            ["SSO URL (any binding; use for a single SSO URL field)", pub(p.urlUnified)],
+            ["SSO URL (HTTP-Redirect only)", pub(p.urlSsoRedirect)],
+            ["SSO URL (HTTP-POST only)", pub(p.urlSsoPost)],
+            ["IdP entity ID / issuer", pub(p.urlIssuer)],
+            ["Metadata URL", pub(p.urlDownloadMetadata)],
+            ["SLO URL (HTTP-Redirect)", pub(p.urlSloRedirect)],
             ["ACS URL configured", p.acsUrl],
             ["Audience configured", p.audience ?? ""],
         );
         Object.assign(data, {
             protocol: "saml",
-            sso_redirect: p.urlSsoRedirect,
-            sso_post: p.urlSsoPost,
-            issuer: p.urlIssuer,
-            metadata_url: p.urlDownloadMetadata,
+            sso_url: pub(p.urlUnified),
+            sso_redirect: pub(p.urlSsoRedirect),
+            sso_post: pub(p.urlSsoPost),
+            issuer: pub(p.urlIssuer),
+            metadata_url: pub(p.urlDownloadMetadata),
         });
         if (p.signingKp) {
             const kp = await ctx.crypto.cryptoCertificatekeypairsRetrieve({ kpUuid: p.signingKp });
@@ -263,24 +290,24 @@ export async function details(ctx: Context, slug: string, nested = false): Promi
                     ? "none (public client)"
                     : "hidden (use --secret-file PATH)",
             ],
-            ["Issuer", urls.issuer],
-            ["Discovery URL", urls.providerInfo],
-            ["Authorize URL", urls.authorize],
-            ["Token URL", urls.token],
-            ["Userinfo URL", urls.userInfo],
-            ["JWKS URL", urls.jwks],
-            ["End-session URL", urls.logout],
+            ["Issuer", pub(urls.issuer)],
+            ["Discovery URL", pub(urls.providerInfo)],
+            ["Authorize URL", pub(urls.authorize)],
+            ["Token URL", pub(urls.token)],
+            ["Userinfo URL", pub(urls.userInfo)],
+            ["JWKS URL", pub(urls.jwks)],
+            ["End-session URL", pub(urls.logout)],
             ["Redirect URIs configured", (p.redirectUris ?? []).map((r) => r.url).join(", ")],
         );
         Object.assign(data, {
             protocol: "oidc",
             client_id: p.clientId,
-            issuer: urls.issuer,
-            discovery_url: urls.providerInfo,
-            authorize_url: urls.authorize,
-            token_url: urls.token,
-            userinfo_url: urls.userInfo,
-            jwks_url: urls.jwks,
+            issuer: pub(urls.issuer),
+            discovery_url: pub(urls.providerInfo),
+            authorize_url: pub(urls.authorize),
+            token_url: pub(urls.token),
+            userinfo_url: pub(urls.userInfo),
+            jwks_url: pub(urls.jwks),
         });
         const secretFile = ctx.options["secret-file"];
         if (typeof secretFile === "string" && p.clientSecret) {
@@ -295,6 +322,11 @@ export async function details(ctx: Context, slug: string, nested = false): Promi
         rows.push(["Backchannel provider", `${bc.name} (${bc.verboseName})`]);
     rows.push(["Launch URL", app.launchUrl ?? ""]);
     ctx.table(["Setting", "Value"], rows);
+    data.public_base_url = publicBase;
+    if (publicBase === ctx.baseUrl)
+        ctx.out(
+            `authentik's URLs above start with ${ctx.baseUrl}, the address this CLI uses. If users and the app reach authentik at another address, re-run with --public-url <that address>.`,
+        );
     ctx.out(
         "Secrets are never printed. Tell the user where to find them (the file path above, or the provider page in the authentik Admin interface).",
     );
