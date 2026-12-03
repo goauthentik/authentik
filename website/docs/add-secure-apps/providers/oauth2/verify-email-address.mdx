@@ -113,4 +113,4 @@ Create a custom email scope mapping instead of editing the managed default mappi
 
 The mapping returns `False` if `user.email` differs from the confirmed address. If returning to a previously verified address should require new confirmation, clear `email_verified_address` whenever the address changes, including changes made by another flow, an administrator, or a source sync.
 
-Returning `False` does not itself deny access in authentik. If an application must reject unverified addresses, enforce that requirement in the application or with an [application policy](../../../customize/policies/working_with_policies.mdx#bind-a-policy-to-an-application).
+Returning `False` does not itself deny access in authentik. If an application must reject unverified addresses, enforce that requirement in the application or with an [application policy](../../bindings/work-with-bindings.mdx#bind-a-policy-group-or-user).

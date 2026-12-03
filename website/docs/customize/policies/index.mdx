@@ -1,47 +1,73 @@
 ---
-title: Policies
+title: About policies
+sidebar_label: Policies
+sidebar_position: 1
+description: What a policy is, where authentik runs policies, and which user and data a policy sees in each place.
 tags:
     - policy
-    - security
     - access-control
-sidebar_position: 1
 ---
 
-Policies are reusable checks in authentik. They let you control whether a user can access an application, whether a stage in a flow should run, whether a source appears in a user's settings, or whether data entered in a prompt stage is valid.
+A policy is a named, reusable check. Each time authentik runs a policy, the policy returns a result that passes or fails, and it can add messages that authentik shows to the user. For example, a policy can check whether a request comes from an allowed country, or whether a new password is long enough.
 
-If you are new to policies, start here:
+A policy does nothing on its own. authentik runs it only where something uses it:
 
-- [Working with policies](./working_with_policies.mdx) shows how to create a policy and bind it to a flow, stage, application, or source.
-- [Policy bindings and evaluation](../../add-secure-apps/bindings/evaluation.mdx) explains where policies are attached and how authentik combines the results.
-- [Types of policies in authentik](./types/index.mdx) groups the built-in policy types by use case.
-- [Expression policies](./types/expression/index.mdx) covers Python-based policies for custom logic.
+- A policy binding attaches the policy to a target, such as an application, a flow, a stage binding, or a source. The target uses the result to decide something, such as whether a user can open the application. Targets can also bind groups and users directly, without a policy. See [About bindings](../../add-secure-apps/bindings/index.mdx).
+- A [prompt stage](../../add-secure-apps/flows-stages/stages/prompt/index.mdx) runs the policies in its **Validation Policies** setting against the values that the user just submitted. Every validation policy must pass. See [Validate prompt data with policies](../../add-secure-apps/bindings/evaluation.mdx#validate-prompt-data-with-policies).
+- A [notification rule](../../sys-mgmt/events/notifications.mdx) runs its bound policies for every new event, and sends notifications when one of them passes.
+- An expression policy can run another policy by name with [`ak_call_policy`](./types/expression/reference.mdx#ak_call_policyname-str-kwargs---policyresult).
 
-## How policies fit together
+You can use one policy in many places, and an edit to the policy applies everywhere that it is used. Results can be [cached](#cached-results).
 
-Every policy setup has three parts:
-
-1. A **policy** defines a single check, such as "is the client in an allowed country?" or "did the user enter an acceptable password?"
-2. A **binding** decides where that policy applies, such as a flow, stage binding, application, or source.
-3. The **target object** combines all of its bindings using either `Any` or `All` mode.
-
-You can also bind a **user** or **group** directly in the same places where you bind policies. Those direct bindings are evaluated like simple allow or deny checks and do not require writing a policy.
+To create, test, and debug policies, see [Create and manage policies](./manage-policies.mdx).
 
 ## Choose a policy type
 
-Use the built-in policy types when they already match what you need. Reach for an expression policy when the built-in types are too limited.
+Use a built-in type when one fits, because it needs no code. Use an expression policy for anything else.
 
-| Policy type                                            | Use it when                                                                               | Notes                                                                                                                         |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| [Event Matcher](./types/event-matcher.mdx)             | You want to react to specific authentik events, usually for notifications or automations. | Matches event action, app, model, client IP, and [AKQL queries](../../sys-mgmt/akql.mdx#use-akql-in-an-event-matcher-policy). |
-| [Expression](./types/expression/index.mdx)             | You need custom logic that is not covered by a more specialized policy type.              | Most flexible option. Runs Python and can inspect flow context, prompt data, user data, request metadata, and more.           |
-| [GeoIP](./types/geoip.mdx)                             | You want to allow or deny requests based on country, ASN, or travel patterns.             | Can also check recent login distance and impossible-travel scenarios.                                                         |
-| [Password](./types/password.mdx)                       | You want to validate password complexity, HIBP exposure, or zxcvbn strength.              | Commonly attached to a prompt stage's **Validation Policies**.                                                                |
-| [Password Expiry](./types/password-expiry.mdx)         | You want to expire passwords after a fixed number of days.                                | Can either deny login or mark the password unusable so the user must update it.                                               |
-| [Password Uniqueness](./types/password-uniqueness.mdx) | You want to prevent password reuse.                                                       | Enterprise feature.                                                                                                           |
-| [Reputation](./types/reputation.mdx)                   | You want to react to failed logins or suspicious sign-in activity.                        | Useful for showing CAPTCHA or another challenge only to low-reputation requests.                                              |
+| Policy type                                                   | Use it to                                                                                                  |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [Event Matcher Policy](./types/event-matcher.mdx)             | Match events by action, app, model, client IP, or an AKQL query, usually for a notification rule.          |
+| [Expression Policy](./types/expression/index.mdx)             | Run Python for any check that the other types do not cover.                                                |
+| [GeoIP Policy](./types/geoip.mdx)                             | Allow requests from selected countries or autonomous systems, or detect logins from far away.              |
+| [Password Policy](./types/password.mdx)                       | Check a new password's length and characters, its strength, and whether it appears in known data breaches. |
+| [Password Expiry Policy](./types/password-expiry.mdx)         | Fail for users whose password is older than a number of days, and optionally make that password unusable.  |
+| [Password Uniqueness Policy](./types/password-uniqueness.mdx) | Reject a new password that matches one of the user's previous passwords. Enterprise.                       |
+| [Reputation Policy](./types/reputation.mdx)                   | Pass for client IPs and usernames with many failed logins, for example to show a CAPTCHA only to them.     |
 
-## Deprecated policy types
+[Policy types](./types/index.mdx) compares the types in detail: what each one reads, what it needs, and what it does when data is missing.
 
-### Have I Been Pwned policy
+## What a policy sees
 
-The standalone Have I Been Pwned policy is deprecated. Use the [Password Policy](./types/password.mdx) instead, which includes the same HIBP check.
+Every policy run receives a _policy request_, which holds the user to check, the HTTP request if there is one, the object being checked, and a context dictionary with extra data. Built-in policy types read these for you. Expression policies read them as `request.user`, `request.http_request`, `request.obj`, and `request.context`. See the [expression policy reference](./types/expression/reference.mdx).
+
+What the policy request holds depends on where the policy runs:
+
+| Where the policy runs                                                               | User                                                                   | HTTP request | Context                                                                                       |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------- |
+| Bindings on an application, source, or device, checked while a user makes a request | The user who makes the request                                         | Yes          | GeoIP and ASN data for the client IP                                                          |
+| Bindings on a flow                                                                  | See [The user in a flow](#the-user-in-a-flow)                          | Yes          | The flow context that the flow started with, GeoIP, and ASN                                   |
+| Stage bindings with **Evaluate when flow is planned**                               | See [The user in a flow](#the-user-in-a-flow)                          | Yes          | The flow context that the flow started with, `flow_plan`, GeoIP, and ASN                      |
+| Stage bindings with **Evaluate when stage is run**                                  | See [The user in a flow](#the-user-in-a-flow)                          | Yes          | The current flow context, `flow_plan`, GeoIP, and ASN                                         |
+| A prompt stage's **Validation Policies**                                            | See [The user in a flow](#the-user-in-a-flow)                          | Yes          | `prompt_data` with the values submitted to this stage, GeoIP, and ASN. No other flow context. |
+| Notification rules                                                                  | The user who caused the event, or the built-in `AnonymousUser` account | No           | `event`                                                                                       |
+| Background checks, such as outgoing sync providers and user expiration rules        | Each user that the task checks                                         | No           | Empty                                                                                         |
+
+GeoIP and ASN data are present only when the [GeoIP databases](../../sys-mgmt/ops/geoip.mdx) are configured. Policies that need data which is missing either fail or raise an error. [Policy types](./types/index.mdx) lists what each type does in that case. An error makes authentik use the binding's [**Failure Result**](../../add-secure-apps/bindings/evaluation.mdx#failure-result) instead.
+
+### The user in a flow
+
+Inside a flow, the user that a policy checks is the flow's _pending user_ whenever the flow context holds one, and the session's user otherwise. The session's user is the user who is logged in, or the anonymous user for a visitor who is not logged in. A stage such as the [identification stage](../../add-secure-apps/flows-stages/stages/identification/index.mdx) sets the pending user. A login stage does not need to run first.
+
+When the pending user is set depends on when the policy runs:
+
+- Stage bindings with **Evaluate when stage is run**, and prompt validation policies, run while the flow executes. They check the pending user as soon as an earlier stage has set one.
+- Flow bindings, and stage bindings with **Evaluate when flow is planned**, run when the flow starts, before any stage. They check a pending user only if the flow starts with one already. That happens, for example, when a user logs in through a source with an account that is already connected, when an administrator creates a recovery link for a user, when a redirect stage starts a new flow and keeps the flow context, and when a stage binding's **Invalid response behavior** restarts the flow with its context. In every other case, these bindings check the session's user. This is why a group binding on an authentication flow never passes for someone who is still logging in.
+
+The pending user is not always saved in the database. When the identification stage cannot find the identifier that the visitor entered, it sets a pending user that holds only that identifier as its username and email. A policy that runs at that point sees a user with no primary key.
+
+In an expression policy, `request.user` is the user that the policy checks. `request.http_request.user` stays the session's user. For flow-specific data, see [Flow context](../../add-secure-apps/flows-stages/flow/context/index.mdx).
+
+## Cached results
+
+authentik can reuse a policy binding's result for the same user and session for several minutes. For what is cached, what is not, and the **Clear cache** buttons, see [Cached results](../../add-secure-apps/bindings/evaluation.mdx#cached-results).

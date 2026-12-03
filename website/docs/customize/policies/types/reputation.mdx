@@ -1,48 +1,45 @@
 ---
-title: Reputation Policy
+title: Reputation policy
+sidebar_label: Reputation
+sidebar_position: 7
+description: Pass for client IPs and usernames with a low reputation score, for example to show a CAPTCHA only after failed logins.
 tags:
     - policy
     - reputation
     - security
 ---
 
-Use a Reputation policy when you want authentik to react to repeated failed authentication attempts from a username, a client IP, or both.
+A Reputation policy passes when a request has a low reputation, such as a client IP or a username with several recent failed logins. It passes for suspicious requests, not for trusted ones. Use it to add a challenge only for those requests, for example a [CAPTCHA stage](../../../add-secure-apps/flows-stages/stages/captcha/index.mdx).
 
-## How reputation works
+## Reputation scores
 
-authentik tracks a reputation score over time:
+authentik keeps a score for each combination of username and client IP. The username is the identifier that the visitor entered, whether or not a user with that name exists. To see the scores, navigate to **Customization** > **Reputation scores** in the Admin interface.
 
-- failed logins decrease the score
-- successful logins increase the score (with negative scores being reset to 0)
+- A failed login, such as a wrong password, lowers the score by 1.
+- A failed identification, where no user matches the identifier, lowers the score by 1.
+- A successful login resets a negative score to 0, and raises a score of 0 or more by 1.
+- Scores stay between the **Reputation: lower limit** and **Reputation: upper limit** [system settings](../../../sys-mgmt/settings.mdx), -5 and 5 by default.
+- A score expires after [`AUTHENTIK_REPUTATION__EXPIRY`](../../../install-config/configuration/configuration.mdx#authentik_reputation__expiry) seconds, one day by default. After it expires, authentik ignores the score.
 
-The policy passes when the score is at or below the configured threshold.
+## Settings
 
-In practice, this is usually used to show an extra challenge only when a request looks risky. For example, you can bind a CAPTCHA stage so it runs only for low-reputation requests.
+- **Check IP**: include the scores of the client IP.
+- **Check Username**: include the scores of the username.
+- **Threshold**: the policy passes when the total score is at or below this value. Defaults to -5.
 
-## What it can check
+The policy adds up the scores of every entry that has the client IP, if **Check IP** is on, or the username, if **Check Username** is on.
 
-A Reputation policy can evaluate:
+## Which IP and username the policy checks
 
-- the client IP
-- the username
-- both together
+The policy checks the client IP of the HTTP request and the username of the user that it evaluates. Inside a flow, that is the pending user after an identification stage has run, even when no user with that identifier exists. Before that, a visitor who is not logged in has an empty username, so only **Check IP** has an effect. See [The user in a flow](../index.mdx#the-user-in-a-flow).
 
-The threshold defaults to a low score, so the policy is naturally suited to "trigger extra verification when trust is low" scenarios.
+## Use the policy
 
-## Create a Reputation policy
+- To show a CAPTCHA only to low-reputation requests, bind the policy to the stage binding of a CAPTCHA stage in your authentication flow. Leave **Evaluate when stage is run** on, so that the policy sees the failed attempts of the current login.
+- To deny low-reputation requests, bind the policy to the flow or the application with **Negate Result** on.
 
-1. Log in to authentik as an administrator and open the authentik Admin interface.
-2. Navigate to **Customization** > **Policies**.
-3. Click **New Policy** and select **Reputation Policy**.
-4. Choose whether to check IP, username, or both, and set the threshold.
-5. Click **Create Policy**.
+:::warning
+Without **Negate Result**, a Reputation policy on a flow or an application lets in only the requests with a bad reputation, and locks out everyone else.
+:::
 
-## Use it on stage bindings
-
-When you use a Reputation policy on a flow stage binding, configure the stage binding to **Evaluate when stage is run** so authentik can use the latest request context. For more information, see [Planning and stage policies](../../../add-secure-apps/flows-stages/flow/planner.mdx#planning-and-stage-policies).
-
-This is especially important when the policy should react to the current login attempt rather than only to the initial planned flow state.
-
-## Related settings
-
-System-wide reputation limits and expiry are documented in [Settings](../../../sys-mgmt/settings.mdx).
+Do not use **Evaluate when flow is planned** for a Reputation policy. Leave **Evaluate when stage is run** on.

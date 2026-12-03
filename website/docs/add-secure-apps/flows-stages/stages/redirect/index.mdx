@@ -46,5 +46,5 @@ When the [Flow Inspector](../../flow/inspector.mdx) is open, the stage shows the
 
 The Redirect stage uses these [flow context](../../flow/context/index.mdx) keys:
 
-- `redirect_stage_target` (string): read. Overrides the stage's target, as described in [How the stage behaves](#how-the-stage-behaves). Set it from an expression policy that is bound to the Redirect stage's stage binding and evaluated when the stage is run. See [Managing flow context keys](../../../../customize/policies/types/expression/managing_flow_context_keys.mdx).
+- `redirect_stage_target` (string): read. Overrides the stage's target, as described in [How the stage behaves](#how-the-stage-behaves). Set it from an expression policy that is bound to the Redirect stage's stage binding and evaluated when the stage is run. See [Managing flow context keys](../../../../customize/policies/types/expression/flow-examples.mdx#choose-where-a-redirect-stage-goes).
 - `is_redirected` (flow): written in flow mode, into the target flow's context. Holds the flow that contained the Redirect stage.

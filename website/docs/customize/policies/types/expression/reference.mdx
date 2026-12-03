@@ -1,5 +1,8 @@
 ---
-title: Expression Reference
+title: Expression policy reference
+sidebar_label: Reference
+sidebar_position: 1
+description: The variables, context keys, and functions that an expression policy can use.
 tags:
     - policy
     - expression
@@ -10,25 +13,71 @@ tags:
 import Functions from "../../../../expressions/reference/_functions.mdx";
 import Objects from "../../../../expressions/reference/_objects.mdx";
 
-This page documents the expression policy execution environment in authentik.
+This page lists what an expression policy can use. For how to write one, see [Expression policies](./index.mdx).
 
-## Return values
+## Variables
 
-An expression policy passes when it returns `True` and fails when it returns `False`.
+| Variable         | Available                                                | Description                                                                                                                                                                                |
+| ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `request`        | Always                                                   | The policy request. See [`request`](#request).                                                                                                                                             |
+| `context`        | Always                                                   | The same dictionary as `request.context`. See [Context keys](#context-keys).                                                                                                               |
+| `http_request`   | When there is an HTTP request                            | The same object as `request.http_request`. Without an HTTP request, the name is not defined.                                                                                               |
+| `ak_client_ip`   | When there is an HTTP request, and in notification rules | The client IP as a Python [`ipaddress`](https://docs.python.org/3/library/ipaddress.html) object. In a notification rule, it is the event's client IP. Elsewhere, the name is not defined. |
+| `ak_is_sso_flow` | Always                                                   | `True` when a [source](../../../../users-sources/sources/index.mdx) started the current flow, otherwise `False`. Reads `is_sso` from the context.                                          |
+
+<Objects />
+
+Using a name that is not defined, such as `ak_client_ip` in a background check, raises an error. See [Errors](./index.mdx#errors).
+
+### `request`
+
+`request` is the policy request, with these attributes:
+
+- `request.user`: the [user](../../../../users-sources/user/user_ref.mdx#object-properties) to check. In a flow, this is the pending user when there is one. See [The user in a flow](../../index.mdx#the-user-in-a-flow).
+- `request.http_request`: the [Django HTTP request](https://docs.djangoproject.com/en/stable/ref/request-response/#httprequest-objects), or `None`. `request.http_request.user` is the user who is logged in to the session.
+- `request.obj`: the object being checked, such as the application, the flow, the stage binding, or the event. It is `None` in the **Test** dialog, and an empty placeholder in prompt validation.
+- `request.context`: a dictionary with extra data. See [Context keys](#context-keys).
+- `request.debug`: `True` when the policy runs from the **Test** dialog.
+
+A user who is not logged in is Django's `AnonymousUser`, which has no primary key and no `attributes`. Check `request.user.is_authenticated` before you read user data.
+
+## Context keys
+
+What `request.context` holds depends on where the policy runs. See [What a policy sees](../../index.mdx#what-a-policy-sees).
+
+| Key                       | Where                                                                                                        | Value                                                                                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `geoip`                   | With an HTTP request, when the GeoIP City database is configured                                             | A dictionary with `continent`, `country` as an [ISO 3166-1](https://en.wikipedia.org/wiki/ISO_3166-1) code, `lat`, `long`, and `city`, which is an empty string if unknown. `None` when the database has no entry for the IP. |
+| `asn`                     | With an HTTP request, when the GeoIP ASN database is configured                                              | A dictionary with `asn`, `as_org`, and `network`. `None` when the database has no entry for the IP.                                                                                                                           |
+| `flow_plan`               | Stage bindings                                                                                               | The running flow plan. Its `context` attribute is the flow context, and `redirect(url)` sends the user to a URL. See [Change a flow from an expression](./index.mdx#change-a-flow-from-an-expression).                        |
+| Flow context keys         | Flow bindings and stage bindings                                                                             | Every key of the [flow context](../../../../add-secure-apps/flows-stages/flow/context/index.mdx), such as `pending_user`, `prompt_data`, `application`, `source`, `auth_method`, and `auth_method_args`.                      |
+| `prompt_data`             | Prompt validation policies                                                                                   | The values that the user submitted to this prompt stage, by **Field Key**, including the stage's hidden and static fields. Earlier stages' data is not included.                                                              |
+| `event`                   | Notification rules                                                                                           | The [event](../../../../sys-mgmt/events/index.mdx) being checked.                                                                                                                                                             |
+| `oauth_scopes` and others | Application bindings, when an OAuth2 provider authorizes a user                                              | The authorization request's `oauth_scopes`, `oauth_grant_type`, `oauth_response_type`, `oauth_redirect_uri`, `oauth_max_age`, `oauth_code_challenge`, and `oauth_code_challenge_method`.                                      |
+| Any key                   | The **Test** dialog, and [`ak_call_policy`](#ak_call_policyname-str-kwargs---policyresult) keyword arguments | The values that you pass.                                                                                                                                                                                                     |
+
+The GeoIP and ASN keys are missing when their database is not configured, and `None` for private IP addresses. Read them with a fallback:
 
 ```python
-return True
+geoip = request.context.get("geoip") or {}
+return geoip.get("country") in ["DE", "AT", "CH"]
 ```
+
+For simple country and ASN checks, a [GeoIP policy](../geoip.mdx) needs no code.
+
+To compare the client IP with a network, use `ip_network`:
 
 ```python
-return False
+return ak_client_ip in ip_network("10.0.0.0/8")
 ```
 
-## Available helper functions
+`ak_client_ip.is_private` follows Python's definition, which covers more than the private ranges of RFC 1918, such as loopback and link-local addresses.
+
+## Functions
 
 ### `ak_message(message: str)`
 
-Add a user-visible message to the current policy result.
+Add a message to the policy result. authentik shows messages to the user, for example on the access denied page. Only expression policies have this function. See [Messages](./index.mdx#messages).
 
 ```python
 ak_message("Access denied")
@@ -36,117 +85,3 @@ return False
 ```
 
 <Functions />
-
-## Available variables and objects
-
-<Objects />
-
-## Expression-specific context
-
-The imported object reference above covers the generic expression environment. The values below are the ones that are most specific to expression policies in authentik.
-
-### `request`
-
-`request` is a policy request object with the following properties:
-
-- `request.user`: the current user against which the policy is being evaluated. See [User](../../../../users-sources/user/index.mdx).
-- `request.http_request`: the Django HTTP request, when one exists. See the [Django request documentation](https://docs.djangoproject.com/en/4.1/ref/request-response/#httprequest-objects).
-- `request.obj`: the object the policy is being evaluated against
-- `request.context`: a dictionary with dynamic data for the current execution
-
-:::caution Flow User Context
-When an expression policy runs inside a flow, `request.user` is not always the user who is currently being authenticated. Until a `user_login` stage updates the active user, this may still be `AnonymousUser` or another previously authenticated user.
-
-In authentication and enrollment flows, use `context["pending_user"]` when you want the user currently being identified or enrolled.
-
-If the user is not authenticated, `request.user` will be `AnonymousUser`, which is still an instance of [authentik.core.models.User](https://docs.djangoproject.com/en/4.1/ref/contrib/auth/#django.contrib.auth.models.User).
-:::
-
-### Common flow-related values
-
-The most commonly used values in flow-related expressions are:
-
-- `context["pending_user"]`: the user currently being identified or enrolled in a flow
-- `context["prompt_data"]`: data collected from a prompt stage
-- `context["application"]`: the application involved in the current authorization flow
-- `context["source"]`: the source involved in the current login or enrollment
-- `context["flow_plan"]`: the active flow plan and its mutable context
-- `context["geoip"]` and `context["asn"]`: GeoIP and ASN lookups for the client IP
-- `ak_client_ip`: the parsed client IP address object
-- `ak_is_sso_flow`: whether the current flow was initiated by an external identity provider source
-
-### `geoip`
-
-`context["geoip"]` contains GeoIP information for the client IP.
-
-Available fields include:
-
-- `continent`: a two-character continent code such as `NA` or `EU`
-- `country`: the two-character [ISO 3166-1](https://en.wikipedia.org/wiki/ISO_3166-1) alpha code
-- `lat`: approximate latitude
-- `long`: approximate longitude
-- `city`: city name, when available
-
-```python
-return context["geoip"]["continent"] == "EU"
-```
-
-:::info Prefer GeoIP Policy
-For simple country matching, prefer a [GeoIP policy](../geoip.mdx).
-:::
-
-### `asn`
-
-`context["asn"]` contains autonomous system information for the client IP.
-
-Available fields include:
-
-- `asn`: the autonomous system number
-- `as_org`: the organization name for that ASN
-- `network`: the matching network
-
-```python
-return context["asn"]["asn"] == 6939
-```
-
-:::info Prefer GeoIP Policy
-For simple ASN matching, prefer a [GeoIP policy](../geoip.mdx).
-:::
-
-### `ak_client_ip`
-
-`ak_client_ip` is the parsed client IP address object. You can compare it with [Python's `ipaddress` helpers](https://docs.python.org/3/library/ipaddress.html#ipaddress.ip_address):
-
-```python
-from ipaddress import ip_network
-
-return ak_client_ip in ip_network("10.0.0.0/24")
-```
-
-You can also inspect properties on the parsed IP object, for example:
-
-```python
-return ak_client_ip.is_private
-```
-
-`ak_client_ip.is_private` follows Python's `ipaddress` semantics and returns `True` for addresses that are not globally reachable, not only for RFC1918 private ranges.
-
-### `ak_is_sso_flow`
-
-`ak_is_sso_flow` is `True` when the current flow was initiated by an external identity provider source.
-
-## Flow context keys
-
-When the policy runs inside a flow, authentik exposes the current flow context under `context`.
-
-Common keys include:
-
-- `context["flow_plan"]`: the active flow plan
-- `context["flow_plan"].context`: the mutable flow-plan context
-- `context["flow_plan"].context["redirect"]`: the post-flow redirect URL, when set
-- `context["prompt_data"]`: data collected from prompt stages or external sources
-- `context["application"]`: the application being authorized
-- `context["source"]`: the source being used for authentication or enrollment
-- `context["pending_user"]`: the user currently being identified or enrolled
-- `context["is_restored"]`: the flow token when the flow was restored from a link
-- `context["auth_method"]`: the authentication method recorded by the flow

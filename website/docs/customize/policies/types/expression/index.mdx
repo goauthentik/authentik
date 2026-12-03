@@ -1,144 +1,108 @@
 ---
-title: Expression Policies
+title: Expression policies
+sidebar_label: Expression
+sidebar_position: 2
+description: Write Python checks for authentik, with their result, messages, and errors, the data they can read, and how they can change a flow.
 tags:
     - policy
     - expression
     - python
 ---
 
-Expression policies let you write custom Python for cases where the built-in policy types are not enough.
+An expression policy runs Python code that you write. Use it for a check that no other [policy type](../index.mdx) covers, such as a rule about a user's attributes, a value from an earlier stage, or a call to an external system.
 
-They are commonly used to:
-
-- branch or redirect inside authentication flows
-- validate prompt data
-- enforce organization-specific access rules
-- make decisions based on request metadata, GeoIP, ASN, or flow context
-
-For general policy concepts such as bindings, ordering, `Any` vs `All`, and where policies are attached, see [Policy bindings and evaluation](../../../../add-secure-apps/bindings/evaluation.mdx).
-
-:::warning Privileged Feature
-Expression policies execute server-side Python inside authentik. Treat the ability to create or edit them as a highly privileged permission.
+:::danger
+An expression runs inside authentik with full access to its database and its network. Anyone who can create or edit an expression policy can read every secret in authentik and act as any user. Give that permission only to administrators whom you trust with the whole instance. To block expression changes completely, see [Restricting configuration changes](../../../../security/security-hardening.mdx#expressions).
 :::
 
-## Start here
+For the variables and functions that an expression can use, see the [expression policy reference](./reference.mdx). For examples, see [flow examples](./flow-examples.mdx), [prompt data examples](./prompt-examples.mdx), and [notification rule examples](./notification-examples.mdx).
 
-- [Expression reference](./reference.mdx) covers return values, helper functions, variables, and flow context.
-- [Managing flow context keys](./managing_flow_context_keys.mdx) shows how to change flow behavior.
-- [Switch which source is used based on email address](./source_switch.mdx) shows a common routing pattern.
-- [Ensure unique email addresses](./unique_email.mdx), [Ensure unique usernames regardless of case](./unique_username.mdx), and [Allow only specific email domains](./whitelist_email.mdx) cover prompt-data validation.
+## Write an expression
 
-## A simple example
-
-The following expression causes an MFA validation stage to run only for one specific user:
+The **Expression** field holds the body of a Python function. authentik wraps your code in a function and calls it, so use `return` to end the policy:
 
 ```python
-if request.context["pending_user"].username == "marie":
+return request.user.is_authenticated and request.user.attributes.get("department") == "finance"
+```
+
+- A truthy return value, such as `True` or a non-empty string, passes. A falsy value, such as `False`, `0`, or an empty list, fails.
+- Returning `None`, or reaching the end of the code without `return`, fails, and authentik logs a warning.
+- authentik keeps the value that you return. [`ak_call_policy`](./reference.mdx#ak_call_policyname-str-kwargs---policyresult) gives it to the caller as `raw_result`.
+- You can import Python modules that authentik ships, including authentik's own models, for example `from authentik.core.models import Group`.
+- authentik checks the syntax when you save the policy, and rejects code that does not compile.
+
+### Messages
+
+Call [`ak_message()`](./reference.mdx#ak_messagemessage-str) to add a message to the result. Messages are kept whether the policy passes or fails. authentik shows them on the access denied page when a flow or an application denies a user, as form errors when a prompt validation policy fails, and as informational messages when a stage binding's policies are evaluated as the stage runs. See [Messages](../../../../add-secure-apps/bindings/evaluation.mdx#messages).
+
+```python
+if not request.user.attributes.get("contractor_agreement_signed"):
+    ak_message("Sign the contractor agreement before you open this application.")
+    return False
+return True
+```
+
+To write to the authentik server log instead, use `ak_logger`, for example `ak_logger.info("checked", user=request.user.username)`. The [**Test**](../../manage-policies.mdx#test-a-policy) dialog shows these log lines.
+
+### Errors
+
+If the code raises an exception, the policy does not pass or fail on its own:
+
+- The binding's [**Failure Result**](../../../../add-secure-apps/bindings/evaluation.mdx#failure-result) decides, which is fail by default. In a prompt stage's **Validation Policies**, an error always fails.
+- The exception text becomes the only message. Messages that the code added with `ak_message()` before the exception are lost.
+- authentik records a `policy_exception` event. The default `default-notify-exception` notification rule sends it to the `authentik Admins` group.
+
+A common cause is a key that is missing from the context, for example `request.context["prompt_data"]` in a policy that also runs outside a flow. Use `.get()` for any value that is not always there:
+
+```python
+prompt_data = request.context.get("prompt_data", {})
+return prompt_data.get("email", "").endswith("@example.com")
+```
+
+## Read the request
+
+Every run gets the policy request as `request`:
+
+- `request.user`: the user to check.
+- `request.http_request`: the Django HTTP request, or `None` when the policy runs without one, such as in a notification rule.
+- `request.obj`: the object being checked, such as the application, the flow, or the event.
+- `request.context`: a dictionary with extra data, which is also available as `context`.
+
+What these hold depends on where the policy runs. See [What a policy sees](../../index.mdx#what-a-policy-sees).
+
+### The user to check
+
+Inside a flow, `request.user` is the flow's pending user whenever the flow context holds one, and the session's user otherwise. You do not need a login stage or a user write stage to run first. The same user is in `request.context["pending_user"]`, except in prompt validation policies, whose context has no flow data.
+
+Flow bindings, and stage bindings with **Evaluate when flow is planned**, run before any stage, so they usually see the session's user, which is often the anonymous user. For the details and exceptions, see [The user in a flow](../../index.mdx#the-user-in-a-flow).
+
+To check the user who is logged in to the session, whatever the flow is doing, use `request.http_request.user`.
+
+A visitor who is not logged in is Django's `AnonymousUser`. It has no primary key, no attributes, and `is_authenticated` is `False`, so guard your code:
+
+```python
+if not request.user.is_authenticated:
+    return False
+return request.user.attributes.get("contractor", False)
+```
+
+## Change a flow from an expression
+
+A policy on a stage binding can read and change the running flow through `request.context["flow_plan"]`. Flow bindings and prompt validation policies do not get `flow_plan`.
+
+Change the flow only from stage bindings with **Evaluate when stage is run**. With **Evaluate when flow is planned**, the plan is still being built, and when authentik later reuses the [cached plan](../../../../add-secure-apps/bindings/index.mdx#cached-flow-plans), it does not run the policy again.
+
+- To set a value for later stages, write to `request.context["flow_plan"].context`. For the keys that stages read, see [Flow context](../../../../add-secure-apps/flows-stages/flow/context/index.mdx).
+- To send the user elsewhere, call `request.context["flow_plan"].redirect("<url>")` and return `False`. The redirect is inserted right after the stage that the policy is bound to. Returning `False` skips that stage, so the redirect happens at once. Returning `True` runs the stage first.
+- A new key assigned directly to `request.context` is not saved to the flow. Only changes through `flow_plan` are.
+- Values that the flow context already holds are the same objects in `request.context`. Changing them in place changes the flow too. For example, `request.context["prompt_data"]["username"] = email` changes the username that a later user write stage saves.
+
+```python
+plan = request.context.get("flow_plan")
+if not plan:
     return True
-return False
+plan.context["redirect_stage_target"] = "ak-flow://my-other-flow"
+return True
 ```
 
-When the policy is bound to the stage binding, the stage runs only when the expression passes.
-
-To understand what values are available in the expression environment, see [Expression reference](./reference.mdx).
-
-## Common pitfalls
-
-### Use `context['pending_user']` inside flows
-
-When a policy runs during a flow, `request.user` is not always the user who is currently being authenticated. Until a login or user-writing stage updates the active user, `request.user` may still be `AnonymousUser` or the previously authenticated user.
-
-Inside authentication and enrollment flows, prefer:
-
-```python
-pending_user = request.context.get("pending_user")
-```
-
-instead of relying on `request.user`.
-
-### Prompt data lives in `context['prompt_data']`
-
-If you are validating values entered in a [Prompt stage](../../../../add-secure-apps/flows-stages/stages/prompt/index.mdx), read them from `context["prompt_data"]`:
-
-```python
-email = context["prompt_data"]["email"]
-```
-
-### Flow state can be changed through `flow_plan`
-
-When an expression runs inside a flow, you can inspect and update flow state through `context["flow_plan"]` and `context["flow_plan"].context`. This is powerful, but it also means your expression can change how the rest of the flow behaves.
-
-For examples, see [Managing flow context keys](./managing_flow_context_keys.mdx) and [Switch which source is used based on email address](./source_switch.mdx).
-
-## Sample expression policies
-
-The following examples document common uses:
-
-- [Switch which source is used based on email address](./source_switch.mdx)
-- [Managing flow context keys](./managing_flow_context_keys.mdx)
-- [Ensure unique email addresses](./unique_email.mdx)
-- [Ensure unique usernames regardless of case](./unique_username.mdx)
-- [Allow only specific email domains](./whitelist_email.mdx)
-
-### `auth_method` and `auth_method_args`
-
-Depending on the flow, `context["auth_method_args"]` may also be populated.
-
-Some fields from the flow-plan context are mirrored into the root policy context and updated from it, such as `prompt_data`, but not every flow-plan key is copied that way.
-
-Common `auth_method` values include:
-
-- `password`: standard password login
-- `auth_mfa`: MFA login without a password step
-- `auth_webauthn_pwl`: passwordless WebAuthn or passkey login
-- `token`: token-based authentication, such as an app password
-- `jwt`: machine-to-machine login through an external JWT
-- `ldap`: LDAP bind authentication
-
-For some authentication methods, `context["auth_method_args"]` contains additional structured data.
-
-For `auth_mfa`, `context["auth_method_args"]` is shaped like:
-
-```json
-{
-    "mfa_devices": [
-        {
-            "pk": 1,
-            "app": "otp_static",
-            "name": "Static Token",
-            "model_name": "staticdevice"
-        }
-    ]
-}
-```
-
-For `token`, `context["auth_method_args"]` depends on the code path. It may contain a token object:
-
-```json
-{
-    "token": {
-        "pk": "f6d639aac81940f38dcfdc6e0fe2a786",
-        "app": "authentik_core",
-        "name": "test (expires=2021-08-23 15:45:54.725880+00:00)",
-        "model_name": "token"
-    }
-}
-```
-
-or a token identifier:
-
-```json
-{
-    "identifier": "service-account-token"
-}
-```
-
-For `ldap`, `context["auth_method_args"]` contains information about the source used:
-
-```json
-{
-    "source": {}
-}
-```
-
-For simple country or ASN checks, a [GeoIP policy](../geoip.mdx) is usually easier to manage than a custom expression. For flow manipulation, see the example pages above.
+When the policy is on a stage binding, its result also decides whether that stage runs. Return `True` from a policy that only changes the flow, unless you also want to skip the stage. For more patterns, see [Flow examples](./flow-examples.mdx).

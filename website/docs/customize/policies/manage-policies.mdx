@@ -1,0 +1,131 @@
+---
+title: Create and manage policies
+sidebar_label: Manage policies
+sidebar_position: 2
+description: Create, test, log, edit, and delete policies in the Admin interface or with blueprints, and clear the policy cache.
+tags:
+    - policy
+    - how-to
+---
+
+This page covers the work that every policy type shares. For what policies are and where they run, see [About policies](./index.mdx). For the settings of each type, see [Policy types](./types/index.mdx).
+
+## Create a policy
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Customization** > **Policies** and click **New Policy**.
+3. Select the policy type and click **Next**.
+4. Enter a **Name**. Policy names must be unique across all policy types.
+5. Leave **Execution logging** off unless you are debugging the policy. See [Log policy executions](#log-policy-executions).
+6. Configure the settings of the policy type. Each type's page describes them.
+7. Click **Create**.
+
+A new policy is not used anywhere yet. In the policy list, it shows **Warning: Policy is not assigned.** until you use it. After that, the list shows how many objects use it, counting both bindings and prompt stages.
+
+You can also create a policy from the object that uses it. On a target's bindings tab, **Create or bind...** opens the same wizard and binds the new policy in its last step. See [Bind a policy, group, or user](../../add-secure-apps/bindings/work-with-bindings.mdx#bind-a-policy-group-or-user).
+
+## Use a policy
+
+Choose the place that matches the decision you want:
+
+- To control access to an application, a flow, a stage in a flow, or another target, [bind the policy](../../add-secure-apps/bindings/work-with-bindings.mdx#bind-a-policy-group-or-user) to that target.
+- To validate what a user types into a form, add the policy to the **Validation Policies** of the [prompt stage](../../add-secure-apps/flows-stages/stages/prompt/index.mdx).
+- To decide which events send notifications, bind the policy to a [notification rule](../../sys-mgmt/events/notifications.mdx).
+
+## Test a policy
+
+The **Test** action runs a policy once for a user that you choose, and shows the result. Use it to check a policy before you bind it, or to find out why it fails.
+
+1. Navigate to **Customization** > **Policies**.
+2. In the policy's row, click the **Test** icon.
+3. In **User**, select the user to test as.
+4. Optionally, in **Context**, enter data for the policy as YAML or JSON. Each top-level key becomes a key of the policy's context.
+5. Click **Run Test**.
+
+The dialog shows **Passing**, the **Messages** that the policy returned, and the **Log messages** that it wrote, for example with `ak_logger` in an expression policy. If the policy raises an error, the test fails and shows the error as a message.
+
+A test differs from a real run:
+
+- The policy runs on its own, without a binding. **Negate Result** and **Failure Result** do not apply.
+- The context holds only what you enter. authentik does not add GeoIP or ASN data, flow context, or an event. To test a policy that reads them, enter the values yourself. For example, this context lets you test a password policy and a country check:
+
+    ```yaml
+    prompt_data:
+        password: correct-horse-battery-staple
+    geoip:
+        country: DE
+    ```
+
+- Context values are plain data, not authentik objects. A policy that needs an object, such as the `event` that an [Event Matcher policy](./types/event-matcher.mdx) reads or the `flow_plan` of a flow, cannot be tested this way.
+- The HTTP request is your own request to the Admin interface. Checks that read the client IP, such as a [Reputation policy](./types/reputation.mdx) or `ak_client_ip`, use your IP address. `request.user` is the user that you selected.
+- authentik does not cache the result and does not record `policy_execution` or `policy_exception` events.
+
+:::warning
+A test runs the policy for real. An expression policy that sends email, calls an API, or changes data does so during a test. A [Password Expiry policy](./types/password-expiry.mdx) that is not set to deny only makes the selected user's password unusable if it has expired.
+:::
+
+To test a policy together with its binding settings and the other bindings on a target, use **Check access** on an application instead, or run a flow in the [Flow Inspector](../../add-secure-apps/flows-stages/flow/inspector.mdx). See [Check a user's access](../../add-secure-apps/bindings/work-with-bindings.mdx#check-a-users-access).
+
+## Log policy executions
+
+Every policy has an **Execution logging** setting, which is off by default.
+
+- When it is off, authentik records only errors, as `policy_exception` events.
+- When it is on, authentik also records a `policy_execution` event every time the policy runs, through any binding. The event holds the result, the messages, the binding, and the user.
+
+authentik does not record a `policy_execution` event for a result that it takes from the [cache](../../add-secure-apps/bindings/evaluation.mdx#cached-results), because the policy did not run. Bindings in [dry-run](../../add-secure-apps/bindings/evaluation.mdx#dry-run) mode record their own event on every evaluation, whatever this setting says.
+
+To read the events, navigate to **Events** > **Logs** and search for the action, for example `action = "policy_execution"`. Turn **Execution logging** off again when you are done, because a policy bound to a busy flow or application creates an event for every run.
+
+The default `default-notify-exception` notification rule sends every `policy_exception` event to the `authentik Admins` group.
+
+## Clear the policy cache
+
+authentik caches policy results. See [Cached results](../../add-secure-apps/bindings/evaluation.mdx#cached-results) for what is cached and for how long.
+
+To clear all cached policy results:
+
+1. Navigate to **Customization** > **Policies** and click **Clear cache**.
+2. Confirm with **Clear Cache**.
+
+## Edit or delete a policy
+
+To edit a policy, click its edit icon in the policy list, change the settings, and click **Save Changes**. The change applies to every binding and prompt stage that uses the policy.
+
+To delete policies, select them in the list and click **Delete**. The confirmation lists the objects that use each policy.
+
+:::danger
+Deleting a policy also deletes all of its bindings. A target whose last binding is deleted falls back to its default for no bindings, which for an application means that, by default, every user can open it. Before you delete a policy that guards access, bind a replacement. See [What each target decides](../../add-secure-apps/bindings/index.mdx#what-each-target-decides).
+:::
+
+## Manage policies with blueprints
+
+[Blueprints](../blueprints/index.mdx) can create and update policies like any other object. Identify a policy by its `name`, which is unique. Each policy type has its own model:
+
+| Policy type                | Blueprint model                                           |
+| -------------------------- | --------------------------------------------------------- |
+| Event Matcher Policy       | `authentik_policies_event_matcher.eventmatcherpolicy`     |
+| Expression Policy          | `authentik_policies_expression.expressionpolicy`          |
+| GeoIP Policy               | `authentik_policies_geoip.geoippolicy`                    |
+| Password Policy            | `authentik_policies_password.passwordpolicy`              |
+| Password Expiry Policy     | `authentik_policies_expiry.passwordexpirypolicy`          |
+| Password Uniqueness Policy | `authentik_policies_unique_password.uniquepasswordpolicy` |
+| Reputation Policy          | `authentik_policies_reputation.reputationpolicy`          |
+
+A blueprint gets the model's defaults for every field that it leaves out, and these can differ from the defaults that the Admin interface fills in. Each type's page lists both where they differ.
+
+```yaml title="policy-example.yaml"
+version: 1
+metadata:
+    name: Example - contractor policy
+entries:
+    - model: authentik_policies_expression.expressionpolicy
+      identifiers:
+          name: is-contractor
+      attrs:
+          execution_logging: false
+          expression: |
+              return request.user.attributes.get("contractor", False)
+```
+
+To bind the policy in the same blueprint, see [Manage bindings with blueprints](../../add-secure-apps/bindings/work-with-bindings.mdx#manage-bindings-with-blueprints).

@@ -27,7 +27,7 @@ context["flow_plan"].context["redirect"] = "https://authentik.company/if/user/"
 return True
 ```
 
-`flow_plan` is missing when a policy runs outside a running flow, for example in the policy test dialog, so check for it before you use it. A flow's own policy bindings run before the plan exists, and see only the keys that the flow was started with. The validation policies of a [prompt stage](../../stages/prompt/index.mdx) see only the values that the user just submitted. For more examples, see [Managing flow context keys](../../../../customize/policies/types/expression/managing_flow_context_keys.mdx).
+`flow_plan` is missing when a policy runs outside a running flow, for example in the policy test dialog, so check for it before you use it. A flow's own policy bindings run before the plan exists, and see only the keys that the flow was started with. The validation policies of a [prompt stage](../../stages/prompt/index.mdx) see only the values that the user just submitted. For more examples, see [Managing flow context keys](../../../../customize/policies/types/expression/flow-examples.mdx#choose-where-a-redirect-stage-goes).
 
 To see the context of a running flow, use the [Flow Inspector](../inspector.mdx).
 
@@ -185,7 +185,7 @@ These keys belong to one stage. Each stage's page describes them in detail. Stag
 
 ### `redirect_stage_target` (string) {#redirect_stage_target-string}
 
-Set this key in an expression policy to choose where a [Redirect stage](../../stages/redirect/index.mdx) sends the user, instead of the stage's configured target. Use `ak-flow://<slug>` to send the user to another flow, as in flow mode. Any other value is a URL, as in static mode. See [Managing flow context keys](../../../../customize/policies/types/expression/managing_flow_context_keys.mdx).
+Set this key in an expression policy to choose where a [Redirect stage](../../stages/redirect/index.mdx) sends the user, instead of the stage's configured target. Use `ak-flow://<slug>` to send the user to another flow, as in flow mode. Any other value is a URL, as in static mode. See [Managing flow context keys](../../../../customize/policies/types/expression/flow-examples.mdx#choose-where-a-redirect-stage-goes).
 
 ## Keys that authentik sets internally
 

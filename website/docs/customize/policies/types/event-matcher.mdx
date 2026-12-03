@@ -1,57 +1,49 @@
 ---
-title: Event Matcher Policy
+title: Event Matcher policy
+sidebar_label: Event Matcher
+sidebar_position: 1
+description: Match authentik events by action, app, model, client IP, or an AKQL query, usually to decide which events a notification rule sends.
 tags:
     - policy
     - events
     - notifications
 ---
 
-Use an Event Matcher policy when you want to match authentik events with built-in fields or an [AKQL query](../../../sys-mgmt/akql.mdx#use-akql-in-an-event-matcher-policy).
+An Event Matcher policy passes when an event matches every criterion that you set. Bind it to a [notification rule](../../../sys-mgmt/events/notifications.mdx) to choose which events send notifications.
 
-This policy is most commonly used with [Notification Rules](../../../sys-mgmt/events/notifications.mdx).
+The policy reads the event from `request.context["event"]`, which only notification rules provide. Anywhere else, such as on an application or in the **Test** dialog, there is no event and the policy always fails.
 
-## When to use it
+## What the policy matches {#what-it-matches}
 
-Use an Event Matcher policy when you want to match against events such as:
+Set at least one criterion. Leave a criterion empty to skip it.
 
-- a failed login
-- a model being created, updated, or deleted
-- activity from a specific authentik app
-- activity from a specific client IP
+| Setting       | Matches when                                                                                                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Query**     | The event matches the [AKQL](../../../sys-mgmt/akql.mdx#use-akql-in-an-event-matcher-policy) query, for example `context.geo.country = "DE"`. Use it to match on the event's context or user. |
+| **Action**    | The event has this action, such as **Login Failed** or **Model Created**. See [Event actions](../../../sys-mgmt/events/event-actions.mdx).                                                    |
+| **Client IP** | The event's client IP is exactly this string. Networks and ranges are not supported. To match a network, use an [expression policy](#match-a-network).                                        |
+| **App**       | The event was created by this app.                                                                                                                                                            |
+| **Model**     | The event is about this model, such as a user or an application. Only model events, such as **Model Created**, **Model Updated**, and **Model Deleted**, have a model.                        |
 
-For complex Python logic or network range matching, use an [Expression policy](./expression/index.mdx) instead.
-
-## What it matches
-
-An Event Matcher policy can match on these built-in fields:
-
-- action
-- app
-- model
-- exact client IP
-
-It can also match on the **Query** field, which uses AKQL. For the available event fields, operators, and examples, see the [AKQL reference](../../../sys-mgmt/akql.mdx).
-
-Any field you leave empty is treated as a wildcard. Any field you configure must match for the policy to pass.
-
-:::info Event Context
-This policy is useful only when an event object is present in the policy context, such as when a notification rule evaluates an event.
-:::
+The policy passes only when every criterion that you set matches.
 
 ## Create an Event Matcher policy
 
-1. Log in to authentik as an administrator and open the authentik Admin interface.
-2. Navigate to **Customization** > **Policies**.
-3. Click **New Policy** and select **Event Matcher Policy**.
-4. Configure the fields you want to match.
-5. Click **Create Policy**.
+1. [Create a policy](../manage-policies.mdx#create-a-policy) of the type **Event Matcher Policy**.
+2. Set at least one criterion.
+3. Bind the policy to a notification rule. See [Notifications](../../../sys-mgmt/events/notifications.mdx).
 
-## Send notifications about an event match
+**Example**:
 
-To send notifications for a subset of authentik events:
+To alert on failed logins from outside Germany, set **Action** to **Login Failed** and **Query** to `context.geo.country != "DE"`. Events store the two-letter [ISO 3166-1](https://en.wikipedia.org/wiki/ISO_3166-1) country code, and only when [GeoIP](../../../sys-mgmt/ops/geoip.mdx) is configured. An event without location data, such as a login from a private IP address, does not match this query. For the operators that you can use, see the [AKQL reference](../../../sys-mgmt/akql.mdx).
 
-1. Create an Event Matcher policy.
-2. Create or edit a [Notification Rule](../../../sys-mgmt/events/notifications.mdx).
-3. Bind the policy to that notification rule.
+## Match a network
 
-Be aware that an event has to match all configured fields in the policy, otherwise the notification rule will not trigger.
+**Client IP** compares strings, so it cannot match a subnet. In a notification rule, an [expression policy](./expression/index.mdx) can compare the event's client IP with a network instead, because `ak_client_ip` holds the event's client IP there:
+
+```python
+event = request.context["event"]
+return event.action == "login_failed" and ak_client_ip not in ip_network("10.0.0.0/8")
+```
+
+For more notification rule examples, see [Notification rule examples](./expression/notification-examples.mdx).

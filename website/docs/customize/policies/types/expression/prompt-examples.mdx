@@ -1,0 +1,67 @@
+---
+title: Expression policy examples for prompt data
+sidebar_label: Prompt data examples
+sidebar_position: 3
+description: Expression policies that validate what users enter in a prompt stage, such as unique email addresses and usernames that are unique regardless of case.
+tags:
+    - policy
+    - expression
+    - prompt
+---
+
+These examples validate the values that a user submits in a [prompt stage](../../../../add-secure-apps/flows-stages/stages/prompt/index.mdx). Add each policy to the **Validation Policies** of the prompt stage that has the field. The policy then runs every time the user submits the stage, and its message is shown on the form when it fails.
+
+In a validation policy:
+
+- `request.context["prompt_data"]` holds the submitted values of that stage, by **Field Key**. Values from earlier stages are not included.
+- `request.user` is the pending user if the flow has one, otherwise the user who is logged in, or the anonymous user in an enrollment flow. See [The user in a flow](../../index.mdx#the-user-in-a-flow).
+
+These policies only run in the flows that you add them to. They do not check users that administrators create in the Admin interface or through the API, or users that a source creates or synchronizes outside of a flow.
+
+## Ensure unique email addresses
+
+authentik does not require email addresses to be unique. This policy rejects an email address that another user already has, in any letter case. Add it to the prompt stage that has the email field, in enrollment flows and in flows where users edit their profile.
+
+```python
+from authentik.core.models import User
+
+# The Field Key of the email field in the prompt stage
+field_name = "email"
+email = request.context.get("prompt_data", {}).get(field_name)
+if not email:
+    return True
+
+query = User.objects.filter(email__iexact=email)
+if request.user.is_authenticated:
+    # Let users keep their own address when they edit their profile.
+    query = query.exclude(pk=request.user.pk)
+if query.exists():
+    ak_message("Email address in use")
+    return False
+return True
+```
+
+## Ensure unique usernames regardless of case
+
+authentik compares usernames case-sensitively when it checks whether a username is taken, so `user1` and `User1` can exist as two users. The [identification stage](../../../../add-secure-apps/flows-stages/stages/identification/index.mdx) matches identifiers case-insensitively by default, so when both users exist, entering either username finds only one of them.
+
+This policy rejects a username that differs from an existing one only by case. Add it to the prompt stage that has the username field.
+
+```python
+from authentik.core.models import User
+
+# The Field Key of the username field in the prompt stage
+field_name = "username"
+username = request.context.get("prompt_data", {}).get(field_name)
+if not username:
+    return True
+
+query = User.objects.filter(username__iexact=username)
+if request.user.is_authenticated:
+    # Let users keep their own username when they edit their profile.
+    query = query.exclude(pk=request.user.pk)
+if query.exists():
+    ak_message("Username is already taken")
+    return False
+return True
+```
