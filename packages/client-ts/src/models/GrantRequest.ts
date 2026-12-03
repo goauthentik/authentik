@@ -33,7 +33,9 @@ export interface GrantRequest {
     readonly revokedBy: PartialUser | null;
     readonly agentOwner: PartialUser | null;
     readonly isActive: boolean;
+    readonly expiring: boolean;
     expires?: Date | null;
+    readonly requestedNonExpiring: boolean;
     readonly status: RequestStatus;
     readonly targets: Array<string>;
     readonly targetObjs: Array<RequestableTarget>;
@@ -73,6 +75,14 @@ export function instanceOfGrantRequest(value: object): value is GrantRequest {
             (value as Record<string, any>)["is_active"] === undefined)
     )
         return false;
+    if (!("expiring" in value) || value["expiring"] === undefined) return false;
+    if (
+        (!("requestedNonExpiring" in (value as Record<string, any>)) &&
+            !("requested_non_expiring" in (value as Record<string, any>))) ||
+        ((value as Record<string, any>)["requestedNonExpiring"] === undefined &&
+            (value as Record<string, any>)["requested_non_expiring"] === undefined)
+    )
+        return false;
     if (!("status" in value) || value["status"] === undefined) return false;
     if (!("targets" in value) || value["targets"] === undefined) return false;
     if (
@@ -101,12 +111,14 @@ export function GrantRequestFromJSONTyped(json: any, ignoreDiscriminator: boolea
         revokedBy: PartialUserFromJSON(json["revoked_by"]),
         agentOwner: PartialUserFromJSON(json["agent_owner"]),
         isActive: json["is_active"],
+        expiring: json["expiring"],
         expires:
             json["expires"] === undefined
                 ? undefined
                 : json["expires"] === null
                   ? null
                   : parseDateTime(json["expires"]),
+        requestedNonExpiring: json["requested_non_expiring"],
         status: RequestStatusFromJSON(json["status"]),
         targets: json["targets"],
         targetObjs: (json["target_objs"] as Array<any>).map(RequestableTargetFromJSON),
@@ -126,6 +138,8 @@ export function GrantRequestToJSONTyped(
         | "revokedBy"
         | "agentOwner"
         | "isActive"
+        | "expiring"
+        | "requestedNonExpiring"
         | "status"
         | "targets"
         | "targetObjs"

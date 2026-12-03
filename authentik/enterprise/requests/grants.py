@@ -28,10 +28,12 @@ from authentik.policies.models import PolicyBindingModel
 @dataclass(frozen=True)
 class GrantExpiry:
     """The two durations a request carries: how long it stays pending before lapsing, and how
-    long the grant lasts once approved."""
+    long the grant lasts once approved. With `non_expiring` the grant does not expire, and
+    `granted` is only the fallback should that no longer be allowed at approval."""
 
     pending: timedelta
     granted: timedelta
+    non_expiring: bool = False
 
 
 def fulfill_url(request: HttpRequest, req: GrantRequest) -> str:
@@ -105,6 +107,7 @@ def create_grant_request(
             created_by=created_by,
             requester_data=requester_data,
             requested_expiry=timedelta_to_string(expiry.granted),
+            requested_non_expiring=expiry.non_expiring,
             expiring=True,
             expires=now() + expiry.pending,
             status=RequestStatus.CREATED,

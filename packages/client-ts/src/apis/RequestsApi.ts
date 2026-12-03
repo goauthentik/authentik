@@ -104,6 +104,7 @@ export interface RequestsGrantRequestsFulfillPartialUpdateRequest {
 export interface RequestsGrantRequestsListRequest {
     agentOwner?: number;
     createdBy?: number;
+    expiring?: boolean;
     /**
      * Which field to use when ordering the results.
      */
@@ -126,6 +127,7 @@ export interface RequestsGrantRequestsListRequest {
 export interface RequestsGrantRequestsPendingReviewListRequest {
     agentOwner?: number;
     createdBy?: number;
+    expiring?: boolean;
     /**
      * Which field to use when ordering the results.
      */
@@ -620,6 +622,10 @@ export class RequestsApi extends runtime.BaseAPI {
             queryParameters["created_by"] = requestParameters["createdBy"];
         }
 
+        if (requestParameters["expiring"] != null) {
+            queryParameters["expiring"] = requestParameters["expiring"];
+        }
+
         if (requestParameters["ordering"] != null) {
             queryParameters["ordering"] = requestParameters["ordering"];
         }
@@ -696,6 +702,10 @@ export class RequestsApi extends runtime.BaseAPI {
 
         if (requestParameters["createdBy"] != null) {
             queryParameters["created_by"] = requestParameters["createdBy"];
+        }
+
+        if (requestParameters["expiring"] != null) {
+            queryParameters["expiring"] = requestParameters["expiring"];
         }
 
         if (requestParameters["ordering"] != null) {

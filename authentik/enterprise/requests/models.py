@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -83,6 +84,13 @@ class RequestRuleBinding(SerializerModel, PolicyBindingModel):
         default="hours=1",
         validators=[timedelta_string_validator],
         help_text=_("The maximum duration a grant approved against this binding can last."),
+    )
+    granted_non_expiring = models.BooleanField(
+        default=False,
+        help_text=_(
+            "When enabled, grants approved against this binding do not expire and last "
+            "until they are revoked. The maximum granted expiry does not apply to them."
+        ),
     )
 
     @property
@@ -235,6 +243,11 @@ class GrantRequest(SerializerModel, ExpiringModel, CreatedUpdatedModel):
     # from the granting RequestRuleBinding(s)' expiry_granted_max, already clamped
     # against any requester-provided override.
     requested_expiry = models.TextField(default="hours=1", validators=[timedelta_string_validator])
+    # Whether the grant should not expire once approved, resolved at request-creation time:
+    # only when every granting RequestRuleBinding has granted_non_expiring set and the
+    # requester did not ask for a shorter, finite duration. `requested_expiry` then only
+    # serves as the fallback if none of those bindings exist anymore at approval.
+    requested_non_expiring = models.BooleanField(default=False)
 
     @property
     def serializer(self) -> type[Serializer]:
@@ -325,12 +338,60 @@ class GrantRequest(SerializerModel, ExpiringModel, CreatedUpdatedModel):
             return
         self._finalize(RequestStatus.APPROVED, user, data, request)
 
+    def _resolve_grant_expiry(self) -> timedelta | None:
+        """How long the grant lasts as of approval, `None` meaning it does not expire.
+        What was resolved at request-creation time is checked again against the rule
+        bindings attached to the targets now, and the stricter of the two wins, so a
+        binding tightened while the request was pending is honoured. Every binding on the
+        targets counts here, not only those that made them requestable by this user, which
+        can only ever shorten the grant."""
+        requested = timedelta_from_string(self.requested_expiry)
+        # RequestRules play no part in an agent's request, whose duration was already
+        # capped by the agent's own lifetime when it was created.
+        if self.agent_owner_id:
+            return requested
+        targets = self.targets.all()
+        bindings = list(
+            RequestRuleBinding.objects.filter(
+                models.Q(target__in=targets) | models.Q(related__in=targets)
+            ).distinct()
+        )
+        finite = [
+            timedelta_from_string(binding.expiry_granted_max)
+            for binding in bindings
+            if not binding.granted_non_expiring
+        ]
+        if self.requested_non_expiring:
+            if bindings and not finite:
+                return None
+            return min(finite) if finite else requested
+        return min([requested, *finite])
+
     def _finalize(
         self, status: RequestStatus, user: User, data: dict[str, Any], request: HttpRequest
     ):
         self.fulfilled_by = user
         self.fulfiller_data = data
         self.status = status
+        approved = status == RequestStatus.APPROVED
+        grant_expires = None
+        event_context = {}
+        if approved:
+            grant_duration = self._resolve_grant_expiry()
+            # Until now `expires` held the pending-window lapse timer; once approved the
+            # request row should live as long as the grant it created, so it is not reaped
+            # by clean_expired_models while access is still live (which would orphan the
+            # PolicyBinding and drop the audit/revoke trail).
+            if grant_duration is None:
+                self.expiring = False
+                self.expires = None
+            else:
+                grant_expires = now() + grant_duration
+                self.expires = grant_expires
+            event_context = {
+                "grant_non_expiring": grant_duration is None,
+                "grant_expires": grant_expires,
+            }
         self.save()
         action = (
             EventAction.ACCESS_REQUEST_APPROVED
@@ -351,21 +412,15 @@ class GrantRequest(SerializerModel, ExpiringModel, CreatedUpdatedModel):
                 }
                 for approval in self.approvals.select_related("reviewer").order_by("created")
             ],
+            **event_context,
         ).from_http(request, user)
-        if status != RequestStatus.APPROVED:
+        if not approved:
             return
-        grant_expires = now() + timedelta_from_string(self.requested_expiry)
-        # Until now `expires` held the pending-window lapse timer; once approved the
-        # request row should live as long as the grant it created, so it is not reaped
-        # by clean_expired_models while access is still live (which would orphan the
-        # PolicyBinding and drop the audit/revoke trail).
-        self.expires = grant_expires
-        self.save()
         for target in GrantRequestTarget.objects.filter(request=self).all():
             target_binding = PolicyBinding.objects.create(
                 user=self.created_by,
                 target=target.target,
-                expiring=True,
+                expiring=grant_expires is not None,
                 expires=grant_expires,
                 order=1000,
             )
