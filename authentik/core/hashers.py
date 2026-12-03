@@ -39,11 +39,8 @@ _MEMORY_COST, _TIME_COST = argon2_parameters(
 class Argon2idPasswordHasher(Argon2PasswordHasher):
     """Argon2id, with the configured memory and passes.
 
-    Django's defaults (100 MiB, 8 lanes) cost more CPU per login than PBKDF2 and let a GPU
-    run the lanes in parallel. One lane keeps the CPU cost per login below PBKDF2's. A GPU
-    can't share the memory between guesses, so the memory is what makes each of an
-    attacker's guesses expensive. Every concurrent login holds `memory_cost` while it
-    hashes.
+    On an Apple M5 Pro, 64 MiB, two passes and one lane used less CPU per hash than PBKDF2-SHA256
+    with one million iterations. Each overlapping hash needs its own working memory.
 
     The algorithm stays `argon2`, so hashes made with other parameters still verify and
     are rehashed with these on the next successful login.

@@ -860,7 +860,7 @@ Defaults to `auto`.
 
 ### `AUTHENTIK_PASSWORD_HASHING__ARGON2__MEMORY_MIB`:ak-version[2027.2]
 
-Memory in MiB that Argon2id uses for each password hash. Each login holds this much memory while it hashes the password, so a server process needs up to `AUTHENTIK_WEB__THREADS` times this amount during a burst of logins.
+Working memory in MiB for each new Argon2id hash. When verifying an existing hash, authentik uses the memory cost stored in that hash. Multiple hashes can run at once in each server process. See [Autoscaling](../../sys-mgmt/ops/autoscaling/hpa.mdx) for memory sizing.
 
 authentik doesn't start with less than OWASP's minimum for the configured `AUTHENTIK_PASSWORD_HASHING__ARGON2__TIME_COST`: 46 MiB for 1 pass, 19 for 2, 12 for 3, 9 for 4, and 7 for 5 or more.
 
@@ -906,7 +906,7 @@ Defaults to 2. A value below 2 workers is not recommended. In environments where
 
 ### `AUTHENTIK_WEB__THREADS`
 
-Configure how many gunicorn threads a worker processes should have (see https://docs.gunicorn.org/en/stable/design.html).
+Sets Gunicorn's [threads setting](https://gunicorn.org/reference/settings/#threads) for its gthread worker. authentik uses a Uvicorn worker, so this setting does not limit concurrent password hashes.
 
 Defaults to 4.
 

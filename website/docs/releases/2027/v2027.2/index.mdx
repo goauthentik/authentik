@@ -24,9 +24,9 @@ Google Workspace and Entra ID providers now choose users and groups the same way
 
 ### Argon2id password hashing
 
-New passwords are hashed with Argon2id instead of PBKDF2-SHA256, which makes stolen password hashes slower to crack on GPUs while costing less CPU per login. Existing passwords keep working and are rehashed the next time each user logs in. With FIPS compliance mode turned on, authentik keeps using PBKDF2-SHA256. See [Password hashes](../../../core/password-hashes.mdx#default-hash).
+New passwords are hashed with Argon2id instead of PBKDF2-SHA256 to increase the memory cost of offline password guessing. Existing passwords keep working and are rehashed the next time each user logs in. With FIPS compliance mode turned on, authentik keeps using PBKDF2-SHA256. See [Password hashes](../../../core/password-hashes.mdx#default-hash).
 
-Each login now holds 64 MiB of memory while it hashes the password, up to 512 MiB per server container with the default `AUTHENTIK_WEB__WORKERS` and `AUTHENTIK_WEB__THREADS`. During a rolling upgrade, containers still running the previous version rehash passwords back to PBKDF2-SHA256 until they are replaced. To keep PBKDF2-SHA256, or to change the memory, set the [password hashing settings](../../../install-config/configuration/configuration.mdx#authentik_password_hashing__algorithm).
+Each active hash using the new defaults needs about 64 MiB of working memory. Concurrent hashes add to peak server memory during login bursts. See [Autoscaling](../../../sys-mgmt/ops/autoscaling/hpa.mdx) for sizing guidance. During a rolling upgrade, containers still running the previous version rehash passwords back to PBKDF2-SHA256 until they are replaced. To keep PBKDF2-SHA256, or to change the memory, set the [password hashing settings](../../../install-config/configuration/configuration.mdx#authentik_password_hashing__algorithm).
 
 ## Upgrading
 
