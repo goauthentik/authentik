@@ -8,6 +8,7 @@ import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 
 import { aki } from "#common/api/client";
+import { withNext } from "#common/api/config";
 import { docLink } from "#common/global";
 import { groupBy } from "#common/utils";
 
@@ -104,11 +105,7 @@ export class FlowListPage extends TablePage<Flow> {
                     aria-label=${msg(str`Execute "${item.name}"`)}
                     class="pf-c-button pf-m-plain"
                     @click=${() => {
-                        const finalURL = toFlowInterface(item.slug, {
-                            next: `${window.location.pathname}${window.location.search}`,
-                        });
-
-                        window.open(finalURL, "_blank");
+                        window.open(withNext(toFlowInterface(item.slug)), "_blank");
                     }}
                 >
                     <pf-tooltip position="top" content=${msg("Execute")}>
