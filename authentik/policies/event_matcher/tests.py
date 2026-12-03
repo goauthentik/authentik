@@ -68,6 +68,8 @@ class TestEventMatcherPolicy(TestCase):
         policy: EventMatcherPolicy = EventMatcherPolicy.objects.create(client_ip="1.2.3.5")
         response = policy.passes(request)
         self.assertFalse(response.passing)
+        self.assertEqual(response.messages, ())
+        self.assertEqual(response.source_results[0].messages, ())
 
     def test_drop_multiple(self):
         """Test drop event"""
