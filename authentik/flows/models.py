@@ -192,7 +192,7 @@ class Flow(SerializerModel, PolicyBindingModel):
         self,
         request: HttpRequest | None = None,
         use_cache: bool = True,
-        brand: "Brand | None" = None,  # noqa: UP037
+        brand: Brand | None = None,
     ) -> str:
         """Get the URL to the background image"""
         if not self.background:
@@ -216,7 +216,7 @@ class Flow(SerializerModel, PolicyBindingModel):
         self,
         request: HttpRequest | None = None,
         use_cache: bool = True,
-        brand: "Brand | None" = None,  # noqa: UP037
+        brand: Brand | None = None,
     ) -> dict[str, str] | None:
         """Get themed URLs for background if it contains %(theme)s"""
         if not self.background:
