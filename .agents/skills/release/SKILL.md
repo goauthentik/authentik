@@ -122,12 +122,21 @@ is safe. Title CVE fixes `security: …`. It's the only way they survive the `.0
    `release-tag.yml` sets `build-warnings: ""`, so unused-code warnings don't fail it. Don't
    set `RUSTFLAGS` to deny warnings locally: it replaces `.cargo/config.toml`'s
    `--cfg tokio_unstable`, and the build fails on tokio APIs instead.
-2. **[verify]** Check that the release branch is quiet: backport PRs have auto-merge off.
+2. **[verify]** Review the open security advisories before every tag. Unpublished
+   advisories are only visible to advisory admins, so read their mirrors in
+   `authentik-internal` instead:
+   `gh issue list -R goauthentik/authentik-internal --search 'advisory-mirror in:body state:open' --limit 100`.
+   For each one, read its **Vulnerable Packages** range. If it covers this release (for
+   example `>= 2026.11.0-rc2`), it shipped in a candidate and the `.0` will carry it. Fix
+   and backport it before tagging, or get an explicit decision from the security team to
+   ship with it. Record either outcome in the release task. **Don't tag with an
+   unreviewed advisory that affects the release.**
+3. **[verify]** Check that the release branch is quiet: backport PRs have auto-merge off.
    The tag workflow commits a version bump and pushes it. If the branch moves mid-run, the
    push is rejected and the run fails.
-3. **[ask][gh]** Run **Release - Tag new version** on `version-<year>.<minor>` with
+4. **[ask][gh]** Run **Release - Tag new version** on `version-<year>.<minor>` with
    version `<year>.<minor>.0-rcN` and release reason `prerelease`.
-4. **[verify]** When it finishes, check the tag exists (`git ls-remote --tags origin`),
+5. **[verify]** When it finishes, check the tag exists (`git ls-remote --tags origin`),
    the draft release has every binary and image archive, and the proxy jobs passed.
 
 **When the tag workflow fails:**
@@ -192,7 +201,8 @@ is safe. Title CVE fixes `security: …`. It's the only way they survive the `.0
 ### 7. Final release and after
 
 1. Before the release date, check the release candidate feedback (Discord, GitHub issues
-   mentioning the rc), confirm no blockers, and get the team's go-ahead.
+   mentioning the rc) and the open security advisories (step 4),
+   confirm no blockers, and get the team's go-ahead.
 2. **[gh]** Backport late translations if wanted (see **Translations after branch-off**).
 3. **[shell]** Regenerate the changelog and diff partials (step 3). In the same PR, delete
    the `beta: true` line from the release notes front matter. Earlier releases drop it
