@@ -14550,7 +14550,7 @@
                     "type": "string",
                     "minLength": 1,
                     "title": "Token expiry",
-                    "description": "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+                    "description": "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
                 },
                 "template": {
                     "type": "string",
@@ -15512,7 +15512,7 @@
                     "type": "string",
                     "minLength": 1,
                     "title": "Token expiry",
-                    "description": "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+                    "description": "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
                 },
                 "subject": {
                     "type": "string",
