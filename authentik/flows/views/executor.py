@@ -129,7 +129,8 @@ class FlowExecutorView(APIView):
             FlowDeniedAction.CONTINUE,
             FlowDeniedAction.MESSAGE_CONTINUE,
         ]:
-            next_url = self.request.GET.get(NEXT_ARG_NAME)
+            # The web UI sends `next` inside `query`, which dispatch() stores in the session
+            next_url = self.request.session.get(SESSION_KEY_GET, {}).get(NEXT_ARG_NAME)
             if next_url and not is_url_absolute(next_url):
                 self._logger.debug("f(exec): Redirecting to next on fail")
                 return to_stage_response(self.request, redirect(next_url))
