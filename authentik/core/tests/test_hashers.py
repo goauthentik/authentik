@@ -64,6 +64,7 @@ class TestHasherConfig(SimpleTestCase):
                 argon2_parameters(memory_mib, time_cost)
 
 
+@override_settings(PASSWORD_HASHERS=password_hashers(fips=False))
 class TestHashers(TestCase):
     """Password hasher tests"""
 
@@ -78,7 +79,7 @@ class TestHashers(TestCase):
         return PasswordDevice.objects.get(user=self.user).password
 
     def test_default_is_argon2id(self):
-        """New passwords use argon2id with authentik's parameters"""
+        """Outside FIPS mode, new passwords use argon2id with authentik's parameters"""
         hasher = get_hasher("default")
         self.assertIsInstance(hasher, Argon2idPasswordHasher)
         params = hasher.decode(hasher.encode("password", hasher.salt()))["params"]
@@ -108,6 +109,7 @@ class TestHashers(TestCase):
 
         new_hash = self.stored()
         self.assertNotEqual(new_hash, old_hash)
+        self.assertIsInstance(identify_hasher(new_hash), Argon2idPasswordHasher)
         self.assertFalse(get_hasher("default").must_update(new_hash))
 
     def test_wrong_password_not_upgraded(self):

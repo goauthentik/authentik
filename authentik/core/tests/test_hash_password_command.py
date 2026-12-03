@@ -3,7 +3,7 @@
 from io import StringIO
 from unittest.mock import patch
 
-from django.contrib.auth.hashers import check_password
+from django.contrib.auth.hashers import check_password, get_hasher, identify_hasher
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
@@ -22,7 +22,7 @@ class TestHashPasswordCommand(TestCase):
             call_command("hash_password", stdout=out)
         hashed = out.getvalue().strip()
 
-        self.assertTrue(hashed.startswith("argon2$argon2id$"))
+        self.assertEqual(identify_hasher(hashed).algorithm, get_hasher().algorithm)
         self.assertTrue(check_password("test123", hashed))
 
     def test_hash_password_prompt(self):
@@ -41,7 +41,7 @@ class TestHashPasswordCommand(TestCase):
             call_command("hash_password", stdout=out)
         hashed = out.getvalue().strip()
 
-        self.assertTrue(hashed.startswith("argon2$argon2id$"))
+        self.assertEqual(identify_hasher(hashed).algorithm, get_hasher().algorithm)
         self.assertTrue(check_password("test123", hashed))
 
     def test_hash_password_empty_stdin_fails(self):
