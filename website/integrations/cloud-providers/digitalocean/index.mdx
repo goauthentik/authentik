@@ -26,7 +26,7 @@ This documentation lists only the settings that you need to change from their de
 
 ## authentik configuration
 
-To support the integration of DigitalOcean with authentik, you need to create a [scope mapping](/docs/add-secure-apps/providers/oauth2/#scope-mappings), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) for the DigitalOcean roles that users should receive.
+To support the integration of DigitalOcean with authentik, you need to create a [scope mapping](/docs/add-secure-apps/providers/oauth2/#scope-mappings), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and [application entitlements](/docs/add-secure-apps/applications/entitlements/) for the DigitalOcean roles that users should receive.
 
 ### Create a scope mapping
 
@@ -90,7 +90,7 @@ DigitalOcean expects the `team_role` claim to be sent as an array. This scope ma
 
 ### Create application entitlements for DigitalOcean roles
 
-Use [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) to represent the DigitalOcean roles that this application should assign.
+Use [application entitlements](/docs/add-secure-apps/applications/entitlements/) to represent the DigitalOcean roles that this application should assign.
 
 1. Open the DigitalOcean application that you just created in the authentik Admin interface.
 2. Click the **Application entitlements** tab.

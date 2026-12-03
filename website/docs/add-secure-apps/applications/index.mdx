@@ -1,36 +1,42 @@
 ---
-title: Applications
+title: About applications
+sidebar_label: Applications
 sidebar_position: 1
+description: What an application is in authentik, how it relates to its providers, and what it decides.
+tags:
+    - applications
 ---
 
-Applications, as defined in authentik, are used to configure and separate the authorization/access control and the appearance of a specific software application in the **Application Dashboard** page.
+An application is the record in authentik for a piece of software that your users log in to through authentik, such as Grafana or Nextcloud. The application decides who can use the software and how it appears to users. Its [provider](../providers/index.mdx) decides how authentik and the software talk to each other, for example over OAuth2/OIDC or SAML.
 
-When a user logs into authentik, they see a list of the applications for which authentik is configured to provide authentication and authorization (the applications that they are authorized to use).
+To create an application, see [Create and manage applications](./manage_apps.mdx).
 
-Applications are the "other half" of providers. They typically exist in a 1-to-1 relationship; each application needs a provider and every provider can be used with one application. Applications can, however, use specific, additional providers to augment the functionality of the main provider. For more information, see [Backchannel providers](./manage_apps.mdx#backchannel-providers).
+## Applications and providers
 
-Furthermore, the [RAC (Remote Access Control)](../providers/rac/index.mdx) feature uses a single application and a single provider, but multiple "endpoints". An endpoint defines each remote machine.
+An application can have one main provider and any number of backchannel providers:
 
-:::info
-For information about creating and managing applications, refer to [Manage applications](./manage_apps.mdx).
-:::
+- The _main provider_ is set in the application's **Provider** field. It is usually the protocol that logs users in, such as OAuth2/OIDC, SAML, LDAP, or a proxy. A provider can be the main provider of only one application.
+- _Backchannel providers_ add a second protocol to the application, such as a SCIM provider that provisions the users who log in through the main provider. Each backchannel provider belongs to one application. See [Backchannel providers](./manage_apps.mdx#backchannel-providers).
 
-## Appearance
+An application does not need a provider. With a launch URL and no provider, an application is a link on the **Application Dashboard**, and authentik does not log users in to it.
 
-authentik shows an application on the **Application Dashboard** when the user has access, the application has a supported launch URL, and **Hide from Application Dashboard** is off. Users have access by default when the application has no policies bound.
+A [RAC provider](../providers/rac/index.mdx) is the exception to "one application, one piece of software": its one application and provider give access to many remote machines, called endpoints.
 
-For details on hiding an application without changing who can access it, see [Hide applications](./manage_apps.mdx#hide-applications).
+## What an application decides
 
-The following options can be configured:
+- Its [bindings](../bindings/index.mdx) decide who can see it on their **Application Dashboard** and log in to it through its providers. An application with no bindings is open to every user, unless you change that default. See [Applications with no bindings](../bindings/index.mdx#applications-with-no-bindings).
+- Its name, icon, group, publisher, description, and launch URL decide how it appears on the **Application Dashboard**. See [Application settings](./manage_apps.mdx#application-settings).
+- Its [entitlements](./entitlements.mdx) are named permissions, such as `admin` or `editor`, that the provider sends to the application to decide what each user can do inside it.
+- Its slug is part of the URLs of most providers, for example `https://authentik.company/application/o/<slug>/` for OAuth2/OIDC. See [Slug](./manage_apps.mdx#slug).
 
-- _Name_: This is the name shown for the application card
-- **Launch URL** is where authentik sends users when they open the application. If you leave it empty, authentik tries to determine the URL from the provider.
+## The Application Dashboard
 
-    Use an absolute `https://` or `http://` URL. If authentik and the application share an origin, you can also use a path beginning with a single `/`, such as `/grafana/`. The browser uses the scheme, hostname, and port of the authentik page. This works when a reverse proxy serves both services, even if users reach it under different hostnames.
+The **Application Dashboard** is the page that users see after they log in to authentik. It lists an application when all of these are true:
 
-    You can include placeholders in either form. For example, authentik replaces `%(username)s` in `/grafana/%(username)s` with the signed-in user's username. Relative launch URLs must stay on the same origin after substitution. For available fields, see the [User API schema](https://api.goauthentik.io/reference/core-users-retrieve/).
+- The user passes the application's bindings.
+- The application has a launch URL that the dashboard can open: an `http://` or `https://` URL, a path on authentik's own host, or a RAC provider. See [Launch URLs](./manage_apps.mdx#launch-urls).
+- **Hide from Application Dashboard** is off.
 
-- _Icon (URL)_: Optionally configure an icon for the application. You can select from files uploaded to the [Files](../../customize/files.mdx) library or enter an absolute URL.
+authentik caches each user's list. See [Cached results](../bindings/evaluation.mdx#cached-results) for how long, and for what clears it.
 
-- _Publisher_: Text shown in the application card's expandable kebab menu (⋮)
-- _Description_: Text shown in the application card's expandable kebab menu (⋮)
+The **Applications** list in the Admin interface shows every application, including those that a user cannot access or that are hidden.

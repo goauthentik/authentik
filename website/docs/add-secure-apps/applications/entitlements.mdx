@@ -1,0 +1,144 @@
+---
+title: Application entitlements
+sidebar_position: 3
+authentik_version: "2024.12"
+description: Define named permissions for one application, assign them to users and groups, and send them to the application through its provider.
+tags:
+    - applications
+    - entitlements
+    - access-control
+---
+
+An application entitlement is a named permission that belongs to one [application](./index.mdx), such as `admin` or `editor`. You assign it to users and groups in authentik, the application's provider sends the names of a user's entitlements to the application, and the application decides what each name allows.
+
+Entitlements decide what a user can do _inside_ the application. They do not decide whether the user can use the application at all: the application's [bindings](../bindings/index.mdx) do. A user can hold an entitlement for an application that they cannot access, and holding it does not let them in.
+
+Each entitlement belongs to one application. Entitlement names are unique within an application, and deleting an application deletes its entitlements.
+
+## Who holds an entitlement
+
+A user holds an entitlement when one of the entitlement's bindings matches them:
+
+- Entitlements accept only group and user bindings, not policies. A group binding matches members of the group and of its child groups.
+- One matching binding is enough. **Policy engine mode** has no effect on entitlements. See the [targets table](../bindings/index.mdx#what-each-target-decides).
+- **Negate Result** works as on other targets, and disabled bindings are ignored.
+
+An entitlement with no bindings is held by nobody.
+
+With [access requests](../access-requests/index.mdx), users can also request an entitlement, and approving the request grants it for a limited time. :ak-enterprise
+
+## Create an entitlement
+
+1. Log in to authentik as an administrator and open the Admin interface.
+2. Navigate to **Applications** > **Applications** and click the name of the application.
+3. Open the **Application entitlements** tab and click **Create entitlement**.
+4. Enter a **Name**. This is the value that the application receives, so use the exact name that the application expects.
+5. Optionally, under **Advanced settings**, enter **Attributes** as YAML or JSON. See [Attributes](#attributes).
+6. Click **Create**.
+
+To assign the entitlement, expand it in the list, click **Bind existing group/user**, and select a group or a user. For the binding settings, see [Bind a policy, group, or user](../bindings/work-with-bindings.mdx#bind-a-policy-group-or-user).
+
+## Send entitlements to the application
+
+authentik sends entitlements only through a property mapping, so how you set this up depends on the provider.
+
+### OAuth2/OIDC
+
+authentik ships a scope mapping named **authentik default OAuth Mapping: Application Entitlements** for the `entitlements` scope. It returns two claims that both hold the names of the user's entitlements for the application, `entitlements` and `roles`:
+
+```json
+{
+    "entitlements": ["admin", "editor"],
+    "roles": ["admin", "editor"]
+}
+```
+
+New OAuth2/OIDC providers do not select this mapping. To use it:
+
+1. Edit the provider, and under **Advanced protocol settings**, add the mapping to the **Selected Scopes** of the **Scopes** field.
+2. Configure the application to request the `entitlements` scope.
+
+The claims are returned from the `UserInfo` endpoint, and in the ID token only if **Include claims in id_token** is on. See [Scope mappings with OAuth2](../providers/property-mappings/index.mdx#scope-mappings-with-oauth2).
+
+### Proxy
+
+Proxy providers always request the `entitlements` scope. The outpost sends the names to the application in the `X-authentik-entitlements` header, separated by `|`. See [Headers sent to upstream applications](../providers/proxy/index.mdx#headers-sent-to-upstream-applications).
+
+### SAML and WS-Federation
+
+authentik has no default SAML mapping for entitlements. Create a [SAML property mapping](../providers/property-mappings/index.mdx#saml-property-mappings), set its **SAML Attribute Name** to the attribute that the application expects, and return the names as a list. authentik adds one `AttributeValue` for each item:
+
+```python
+return [entitlement.name for entitlement in request.user.app_entitlements(provider.application)]
+```
+
+Then add the mapping to the provider.
+
+### Provisioning providers
+
+In a property mapping of a SCIM, Google Workspace, or Microsoft Entra ID provider, `user` is the user being synced. Because these providers are backchannel providers, read their application from `provider.backchannel_application`:
+
+```python
+return {
+    "roles": [
+        {"value": entitlement.name}
+        for entitlement in user.app_entitlements(provider.backchannel_application)
+    ],
+}
+```
+
+## Use entitlements in expressions
+
+In property mappings and policies, these methods of a user return the entitlements that the user holds for an application:
+
+- `user.app_entitlements(application)` returns the entitlements, sorted by name. Each has a `name` and `attributes`.
+- `user.app_entitlements_attributes(application)` returns the attributes of those entitlements, merged into one dictionary.
+
+In a provider's property mapping, `provider.application` is the provider's application. In a policy, use `request.user` for the user.
+
+To list a user's entitlements across all applications, call the API at `/api/v3/core/application_entitlements/?for_user=<user_pk>`.
+
+### Attributes
+
+Each entitlement can store attributes, like users and groups do. Use them to send data that goes with the entitlement, such as the IDs that an application uses for its roles. You can also define [object attributes](../../sys-mgmt/object-attributes.mdx) for entitlements, so that the form shows a field for each attribute.
+
+`user.app_entitlements_attributes(application)` merges the attributes of the user's entitlements in name order:
+
+- Dictionaries are merged key by key.
+- Lists are combined.
+- For any other value, the entitlement whose name sorts last wins.
+
+For example, this OAuth2/OIDC scope mapping sends an `app_role_ids` claim:
+
+```python
+attributes = request.user.app_entitlements_attributes(provider.application)
+return {
+    "app_role_ids": attributes.get("role_ids", []),
+}
+```
+
+## Manage entitlements with blueprints
+
+[Blueprints](../../customize/blueprints/index.mdx) can create entitlements with the model `authentik_core.applicationentitlement` and assign them with policy bindings. The following blueprint expects that the `grafana` application and the `grafana-admins` group exist:
+
+```yaml title="entitlements-example.yaml"
+version: 1
+metadata:
+    name: Example - Grafana entitlements
+entries:
+    - model: authentik_core.applicationentitlement
+      id: grafana-admin
+      identifiers:
+          app: !Find [authentik_core.application, [slug, grafana]]
+          name: Admin
+      attrs:
+          attributes:
+              grafana_role: Admin
+
+    - model: authentik_policies.policybinding
+      identifiers:
+          target: !KeyOf grafana-admin
+          group: !Find [authentik_core.group, [name, grafana-admins]]
+      attrs:
+          order: 0
+```
