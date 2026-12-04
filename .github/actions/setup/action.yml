@@ -13,6 +13,9 @@ inputs:
       Optional working directory if this repo isn't in the root of the actions workspace.
       When set, needs to contain a trailing slash
     default: ""
+  save_uv_cache:
+    description: "Whether setup-uv saves its cache at job end"
+    default: "auto"
 
 runs:
   using: "composite"
@@ -40,16 +43,19 @@ runs:
       run: |
         sudo mkdir -p /tmp/empty/
         sudo rsync -a --delete /tmp/empty/ /usr/local/lib/android/
+    - name: Setup python
+      id: setup-python
+      if: ${{ contains(inputs.dependencies, 'python') }}
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v5
+      with:
+        python-version-file: "${{ inputs.working-directory }}pyproject.toml"
     - name: Install uv
       if: ${{ contains(inputs.dependencies, 'python') }}
       uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v5
       with:
         enable-cache: true
-    - name: Setup python
-      if: ${{ contains(inputs.dependencies, 'python') }}
-      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v5
-      with:
-        python-version-file: "${{ inputs.working-directory }}pyproject.toml"
+        save-cache: ${{ inputs.save_uv_cache }}
+        cache-local-path: "${{ runner.temp }}/setup-uv-cache-${{ steps.setup-python.outputs.python-version }}"
     - name: Install Python deps
       if: ${{ contains(inputs.dependencies, 'python') }}
       shell: bash
