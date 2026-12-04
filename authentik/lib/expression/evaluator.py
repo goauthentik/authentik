@@ -209,7 +209,11 @@ class BaseEvaluator:
             current_req: PolicyRequest = self._context["request"]
             req = current_req.deepcopy()
         req.context.update(kwargs)
-        proc = PolicyProcess(PolicyBinding(policy=policy), request=req, connection=None)
+        # The binding is unsaved and gets a new primary key on every call, so a cached
+        # result could never be read back
+        proc = PolicyProcess(
+            PolicyBinding(policy=policy), request=req, connection=None, use_cache=False
+        )
         return proc.profiling_wrapper()
 
     def expr_create_jwt(

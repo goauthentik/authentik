@@ -18,7 +18,7 @@ services:
       # Standalone runs the node in-process, so push that window past the job timeout.
       SE_OPTS: "--heartbeat-period 3600"
   mailpit:
-    image: docker.io/axllent/mailpit:v1.34.0
+    image: docker.io/axllent/mailpit:v1.34.1
     ports:
       - 1025:1025
       - 8025:8025
@@ -69,7 +69,7 @@ services:
     image: ghcr.io/linuxserver/openssh-server:10.3_p1-r1-ls236
     profiles: [pin-only]
   platform-ssh:
-    image: ghcr.io/goauthentik/platform-ssh:26.04-ak-0.73.1@sha256:b44e3f2ec31d8c0b3ca95cd51f6210ea14270ea34acdb668ac5eeed4033ffd66
+    image: ghcr.io/goauthentik/platform-ssh:26.04-ak-0.74.0@sha256:7a5de8ad8d31415d702d2edafb06beaf6577d369f583bc55b48babfb4475307c
     profiles: [pin-only]
   traefik:
     image: docker.io/library/traefik:v3.8
