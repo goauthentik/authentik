@@ -93,6 +93,10 @@ export interface SAMLSourceRequest {
      */
     metadataUrl?: string;
     /**
+     * Identity Provider metadata XML. When given, the source's settings are filled in from it once.
+     */
+    metadata?: string;
+    /**
      * URL that the initial Login request is sent to.
      */
     ssoUrl?: string;
@@ -207,6 +211,7 @@ export function SAMLSourceRequestFromJSONTyped(
         preAuthenticationFlow: json["pre_authentication_flow"],
         issuerOverride: json["issuer_override"] == null ? undefined : json["issuer_override"],
         metadataUrl: json["metadata_url"] == null ? undefined : json["metadata_url"],
+        metadata: json["metadata"] == null ? undefined : json["metadata"],
         ssoUrl: json["sso_url"] == null ? undefined : json["sso_url"],
         sloUrl:
             json["slo_url"] === undefined
@@ -289,6 +294,7 @@ export function SAMLSourceRequestToJSONTyped(
         pre_authentication_flow: value["preAuthenticationFlow"],
         issuer_override: value["issuerOverride"],
         metadata_url: value["metadataUrl"],
+        metadata: value["metadata"],
         sso_url: value["ssoUrl"],
         slo_url: value["sloUrl"],
         allow_idp_initiated: value["allowIdpInitiated"],

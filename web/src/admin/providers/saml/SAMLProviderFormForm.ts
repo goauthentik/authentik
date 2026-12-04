@@ -54,6 +54,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 export enum SAMLProviderConfigurationMode {
     Manual = "manual",
     Metadata = "metadata",
+    MetadataFile = "metadata-file",
 }
 
 const serviceProviderBindingOptions: RadioOption<SAMLBindingsEnum>[] = [
@@ -225,6 +226,53 @@ function renderMetadataSettings({
         }`;
 }
 
+function renderMetadataFileSettings({
+    errors,
+    hasMetadataFile,
+    setMetadataFile,
+}: SAMLProviderFormProps) {
+    errors ||= {};
+
+    return html`<ak-form-element-horizontal
+        label=${msg("Metadata")}
+        required
+        name="metadata"
+        .errorMessages=${errors.metadata}
+    >
+        <input
+            type="file"
+            value=""
+            class="pf-c-form-control"
+            accept=".xml"
+            ?required=${!hasMetadataFile}
+            @change=${setMetadataFile}
+        />
+        <p class="pf-c-form__helper-text">
+            ${msg(
+                "Metadata XML file of the Service Provider. The ACS URL, audience, SLS URL, bindings, NameID policy and certificates are filled in from it once, and can be changed afterwards.",
+            )}
+        </p>
+        ${
+            hasMetadataFile
+                ? html`<p class="pf-c-form__helper-text">
+                      ${msg("A metadata file has already been selected.")}
+                  </p>`
+                : nothing
+        }
+    </ak-form-element-horizontal>`;
+}
+
+function renderProtocolSettings(props: SAMLProviderFormProps) {
+    switch (props.configurationMode) {
+        case SAMLProviderConfigurationMode.Metadata:
+            return renderMetadataSettings(props);
+        case SAMLProviderConfigurationMode.MetadataFile:
+            return renderMetadataFileSettings(props);
+        default:
+            return renderManualSettings(props);
+    }
+}
+
 export interface SAMLProviderFormProps {
     provider?: Partial<SAMLProvider> | null;
     errors?: ValidationError | null;
@@ -241,6 +289,11 @@ export interface SAMLProviderFormProps {
     setLogoutMethod?: (ev: Event) => void;
     configurationMode: SAMLProviderConfigurationMode;
     setConfigurationMode: (mode: SAMLProviderConfigurationMode) => void;
+    /**
+     * Whether a metadata file was already read, in which case selecting one isn't required.
+     */
+    hasMetadataFile?: boolean;
+    setMetadataFile?: (ev: Event) => void;
 }
 
 export function renderForm(props: SAMLProviderFormProps) {
@@ -288,16 +341,13 @@ export function renderForm(props: SAMLProviderFormProps) {
                             <option value=${SAMLProviderConfigurationMode.Metadata}>
                                 ${msg("Metadata URL")}
                             </option>
+                            <option value=${SAMLProviderConfigurationMode.MetadataFile}>
+                                ${msg("Metadata file")}
+                            </option>
                         </ak-toggle-group>
                     </div>
                     <div class="pf-c-card__footer">
-                        <div class="pf-c-form">
-                            ${
-                                configurationMode === SAMLProviderConfigurationMode.Metadata
-                                    ? renderMetadataSettings(props)
-                                    : renderManualSettings(props)
-                            }
-                        </div>
+                        <div class="pf-c-form">${renderProtocolSettings(props)}</div>
                     </div>
                 </div>
             </div>

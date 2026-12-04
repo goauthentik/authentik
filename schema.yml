@@ -54168,6 +54168,11 @@ components:
           description: URL of the Service Provider's metadata. When set, the provider's
             settings are periodically updated from this metadata.
           format: uri
+        metadata:
+          type: string
+          writeOnly: true
+          description: Service Provider metadata XML. When given, the provider's settings
+            are filled in from it once.
     PatchedSAMLSourcePropertyMappingRequest:
       type: object
       description: SAMLSourcePropertyMapping Serializer
@@ -54255,6 +54260,11 @@ components:
           description: URL of the Identity Provider's metadata. When set, the source's
             settings are periodically updated from this metadata.
           format: uri
+        metadata:
+          type: string
+          writeOnly: true
+          description: Identity Provider metadata XML. When given, the source's settings
+            are filled in from it once.
         sso_url:
           type: string
           description: URL that the initial Login request is sent to.
@@ -58409,6 +58419,11 @@ components:
           description: URL of the Service Provider's metadata. When set, the provider's
             settings are periodically updated from this metadata.
           format: uri
+        metadata:
+          type: string
+          writeOnly: true
+          description: Service Provider metadata XML. When given, the provider's settings
+            are filled in from it once.
       required:
       - authorization_flow
       - invalidation_flow
@@ -58729,6 +58744,11 @@ components:
           description: URL of the Identity Provider's metadata. When set, the source's
             settings are periodically updated from this metadata.
           format: uri
+        metadata:
+          type: string
+          writeOnly: true
+          description: Identity Provider metadata XML. When given, the source's settings
+            are filled in from it once.
         sso_url:
           type: string
           description: URL that the initial Login request is sent to.
