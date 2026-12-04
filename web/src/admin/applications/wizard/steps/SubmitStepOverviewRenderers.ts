@@ -10,7 +10,7 @@ import {
     LDAPProvider,
     MatchingModeEnum,
     OAuth2Provider,
-    ProviderModelEnum,
+    ModelEnum,
     ProvidersSamlImportMetadataCreateRequest,
     ProxyMode,
     ProxyProvider,
@@ -175,19 +175,19 @@ function renderWSFedOverview(rawProvider: OneOfProvider) {
     ]);
 }
 
-const providerName = (p: ProviderModelEnum): string => p.toString().split(".")[1];
+const providerName = (p: ModelEnum): string => p.toString().split(".")[1];
 
 export const providerRenderers = new Map<string, ProviderOverview<OneOfProvider>>([
-    [providerName(ProviderModelEnum.AuthentikProvidersSamlSamlprovider), renderSAMLOverview],
+    [providerName(ModelEnum.AuthentikProvidersSamlSamlprovider), renderSAMLOverview],
     ["samlproviderimportmodel", renderSAMLImportOverview],
-    [providerName(ProviderModelEnum.AuthentikProvidersScimScimprovider), renderSCIMOverview],
-    [providerName(ProviderModelEnum.AuthentikProvidersRadiusRadiusprovider), renderRadiusOverview],
-    [providerName(ProviderModelEnum.AuthentikProvidersRacRacprovider), renderRACOverview],
-    [providerName(ProviderModelEnum.AuthentikProvidersProxyProxyprovider), renderProxyOverview],
-    [providerName(ProviderModelEnum.AuthentikProvidersOauth2Oauth2provider), renderOAuth2Overview],
-    [providerName(ProviderModelEnum.AuthentikProvidersLdapLdapprovider), renderLDAPOverview],
+    [providerName(ModelEnum.AuthentikProvidersScimScimprovider), renderSCIMOverview],
+    [providerName(ModelEnum.AuthentikProvidersRadiusRadiusprovider), renderRadiusOverview],
+    [providerName(ModelEnum.AuthentikProvidersRacRacprovider), renderRACOverview],
+    [providerName(ModelEnum.AuthentikProvidersProxyProxyprovider), renderProxyOverview],
+    [providerName(ModelEnum.AuthentikProvidersOauth2Oauth2provider), renderOAuth2Overview],
+    [providerName(ModelEnum.AuthentikProvidersLdapLdapprovider), renderLDAPOverview],
     [
-        providerName(ProviderModelEnum.AuthentikProvidersWsFederationWsfederationprovider),
+        providerName(ModelEnum.AuthentikProvidersWsFederationWsfederationprovider),
         renderWSFedOverview,
     ],
 ] satisfies [string, ProviderOverview<never>][] as [string, ProviderOverview<OneOfProvider>][]);

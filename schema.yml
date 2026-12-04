@@ -4528,31 +4528,6 @@ paths:
           $ref: '#/components/responses/ValidationErrorResponse'
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
-  /core/transactional/applications/:
-    put:
-      operationId: core_transactional_applications_update
-      description: Convert data into a blueprint, validate it and apply it
-      tags:
-      - core
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TransactionApplicationRequest'
-        required: true
-      security:
-      - authentik: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TransactionApplicationResponse'
-          description: ''
-        '400':
-          $ref: '#/components/responses/ValidationErrorResponse'
-        '403':
-          $ref: '#/components/responses/GenericErrorResponse'
   /core/user_consent/:
     get:
       operationId: core_user_consent_list
@@ -56650,20 +56625,6 @@ components:
       - twilio
       - generic
       type: string
-    ProviderModelEnum:
-      enum:
-      - authentik_providers_google_workspace.googleworkspaceprovider
-      - authentik_providers_ldap.ldapprovider
-      - authentik_providers_microsoft_entra.microsoftentraprovider
-      - authentik_providers_oauth2.oauth2provider
-      - authentik_providers_proxy.proxyprovider
-      - authentik_providers_rac.racprovider
-      - authentik_providers_radius.radiusprovider
-      - authentik_providers_saml.samlprovider
-      - authentik_providers_scim.scimprovider
-      - authentik_providers_ssf.ssfprovider
-      - authentik_providers_ws_federation.wsfederationprovider
-      type: string
     ProviderTypeEnum:
       enum:
       - openidconnect
@@ -61710,75 +61671,6 @@ components:
           readOnly: true
       required:
       - key
-    TransactionApplicationRequest:
-      type: object
-      description: Serializer for creating a provider and an application in one transaction
-      properties:
-        app:
-          $ref: '#/components/schemas/ApplicationRequest'
-        provider_model:
-          $ref: '#/components/schemas/ProviderModelEnum'
-        provider:
-          $ref: '#/components/schemas/modelRequest'
-        policy_bindings:
-          type: array
-          items:
-            $ref: '#/components/schemas/TransactionPolicyBindingRequest'
-      required:
-      - app
-      - provider
-      - provider_model
-    TransactionApplicationResponse:
-      type: object
-      description: Transactional creation response
-      properties:
-        applied:
-          type: boolean
-        logs:
-          type: array
-          items:
-            type: string
-      required:
-      - applied
-      - logs
-    TransactionPolicyBindingRequest:
-      type: object
-      description: PolicyBindingSerializer which does not require target as target
-        is set implicitly
-      properties:
-        policy:
-          type: string
-          format: uuid
-          nullable: true
-        group:
-          type: string
-          format: uuid
-          nullable: true
-        user:
-          type: integer
-          nullable: true
-        negate:
-          type: boolean
-          description: Negates the outcome of the policy. Messages are unaffected.
-        enabled:
-          type: boolean
-        dry_run:
-          type: boolean
-          description: Execute the policy but ignore its result.
-        order:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-        timeout:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Timeout after which Policy execution is terminated.
-        failure_result:
-          type: boolean
-          description: Result if the Policy execution fails.
-      required:
-      - order
     TransportModeEnum:
       enum:
       - local
@@ -63894,33 +63786,6 @@ components:
       - version
       - version_matching
       - worker_id
-    modelRequest:
-      oneOf:
-      - $ref: '#/components/schemas/GoogleWorkspaceProviderRequest'
-      - $ref: '#/components/schemas/LDAPProviderRequest'
-      - $ref: '#/components/schemas/MicrosoftEntraProviderRequest'
-      - $ref: '#/components/schemas/OAuth2ProviderRequest'
-      - $ref: '#/components/schemas/ProxyProviderRequest'
-      - $ref: '#/components/schemas/RACProviderRequest'
-      - $ref: '#/components/schemas/RadiusProviderRequest'
-      - $ref: '#/components/schemas/SAMLProviderRequest'
-      - $ref: '#/components/schemas/SCIMProviderRequest'
-      - $ref: '#/components/schemas/SSFProviderRequest'
-      - $ref: '#/components/schemas/WSFederationProviderRequest'
-      discriminator:
-        propertyName: provider_model
-        mapping:
-          authentik_providers_google_workspace.googleworkspaceprovider: '#/components/schemas/GoogleWorkspaceProviderRequest'
-          authentik_providers_ldap.ldapprovider: '#/components/schemas/LDAPProviderRequest'
-          authentik_providers_microsoft_entra.microsoftentraprovider: '#/components/schemas/MicrosoftEntraProviderRequest'
-          authentik_providers_oauth2.oauth2provider: '#/components/schemas/OAuth2ProviderRequest'
-          authentik_providers_proxy.proxyprovider: '#/components/schemas/ProxyProviderRequest'
-          authentik_providers_rac.racprovider: '#/components/schemas/RACProviderRequest'
-          authentik_providers_radius.radiusprovider: '#/components/schemas/RadiusProviderRequest'
-          authentik_providers_saml.samlprovider: '#/components/schemas/SAMLProviderRequest'
-          authentik_providers_scim.scimprovider: '#/components/schemas/SCIMProviderRequest'
-          authentik_providers_ssf.ssfprovider: '#/components/schemas/SSFProviderRequest'
-          authentik_providers_ws_federation.wsfederationprovider: '#/components/schemas/WSFederationProviderRequest'
   securitySchemes:
     authentik:
       type: http

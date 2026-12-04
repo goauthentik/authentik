@@ -17,10 +17,11 @@ import { applicationWizardProvidersContext } from "#admin/applications/wizard/Co
 import {
     type ApplicationWizardContext,
     type ApplicationWizardContextUpdate,
+    type ProviderModelEnum,
 } from "#admin/applications/wizard/steps/providers/shared";
 
 import type { TypeCreate } from "@goauthentik/api";
-import { ProviderModelEnum, ProvidersApi, ProxyMode } from "@goauthentik/api";
+import { ProvidersApi, ProxyMode } from "@goauthentik/api";
 
 import { ContextProvider } from "@lit/context";
 import { msg } from "@lit/localize";
