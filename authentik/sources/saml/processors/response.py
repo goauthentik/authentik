@@ -153,11 +153,9 @@ class ResponseProcessor:
 
     def _verify_conditions(self):
         assertion = self.get_assertion()
-        # TODO(ty): a Response without any Assertion raises AttributeError here (HTTP 500,
-        # fails closed) instead of a SAMLException
-        conditions = assertion.find(  # ty: ignore[missing-union-attribute]
-            f"{{{NS_SAML_ASSERTION}}}Conditions"
-        )
+        if assertion is None:
+            raise SAMLException("Assertion element not found")
+        conditions = assertion.find(f"{{{NS_SAML_ASSERTION}}}Conditions")
         if conditions is None:
             return
         _now = now()
