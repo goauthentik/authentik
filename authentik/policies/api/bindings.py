@@ -1,6 +1,7 @@
 """policy binding API Views"""
 
 from collections import OrderedDict
+from collections.abc import Iterator
 
 from django.core.exceptions import ObjectDoesNotExist
 from django_filters.filters import BooleanFilter, ModelMultipleChoiceFilter
@@ -15,6 +16,15 @@ from authentik.core.api.users import PartialGroupSerializer
 from authentik.core.api.utils import ModelSerializer
 from authentik.policies.api.policies import PolicySerializer
 from authentik.policies.models import PolicyBinding, PolicyBindingModel
+
+
+def subclasses_with_own_pk(model: type[PolicyBindingModel]) -> Iterator[type[PolicyBindingModel]]:
+    """Concrete subclasses whose primary key is not the parent link to PolicyBindingModel"""
+    for subclass in model.__subclasses__():
+        meta = subclass._meta
+        if not meta.abstract and not meta.proxy and meta.pk.remote_field is None:
+            yield subclass
+        yield from subclasses_with_own_pk(subclass)
 
 
 class PolicyBindingModelForeignKey(PrimaryKeyRelatedField):
@@ -32,9 +42,19 @@ class PolicyBindingModelForeignKey(PrimaryKeyRelatedField):
             # table by pk resolves straight to the concrete subclass row.
             return self.get_queryset().get_subclass(pk=data)
         except ObjectDoesNotExist:
-            self.fail("does_not_exist", pk_value=data)
+            pass
         except TypeError, ValueError:
             self.fail("incorrect_type", data_type=type(data).__name__)
+        # Subclasses with a primary key of their own (Flow, FlowStageBinding, ...) are also
+        # addressed by it, and to_representation returns that key.
+        for model in subclasses_with_own_pk(PolicyBindingModel):
+            pbm_uuid = model.objects.filter(pk=data).values_list("pbm_uuid", flat=True).first()
+            if pbm_uuid is not None:
+                try:
+                    return self.get_queryset().get_subclass(pk=pbm_uuid)
+                except ObjectDoesNotExist:
+                    break
+        self.fail("does_not_exist", pk_value=data)
 
     def to_representation(self, value):
         correct_model = PolicyBindingModel.objects.get_subclass(pbm_uuid=value.pbm_uuid)
