@@ -21,6 +21,7 @@ To extract a tenant, restore a copy of the database into a separate PostgreSQL d
 - Upgrade your existing installation to the latest authentik 2026.8 release first.
 - Plan a maintenance window. All authentik server and worker processes must stay stopped from the database dump until the extracted instances and cleaned original instance start again.
 - Provision a separate authentik 2026.8 deployment, PostgreSQL database, and file storage for each additional tenant. If you use [S3 storage](./ops/storage-s3/index.mdx), create a separate bucket for each instance because every standalone instance writes to `media/public` and `reports/public`.
+- If you run `pg_dump` and `psql` outside the PostgreSQL container, use client tools with the same major version as your PostgreSQL server or newer.
 
 ## Prepare the extraction script
 
@@ -115,11 +116,12 @@ Nothing is deleted from the original database until you clean up the original in
 
 Repeat these steps for every `t_*` tenant before cleaning up the original instance.
 
-1. **Create the new authentik 2026.8 instance with server and worker stopped.** Start only its empty PostgreSQL database. Do not start authentik until the database is restored, or it will initialize a fresh installation.
+1. **Create the new authentik 2026.8 instance with server and worker stopped.** Start only its empty PostgreSQL database (in Helm, set `server.replicas` and `worker.replicas` to `0`). Do not start authentik until the database is restored, or it will initialize a fresh installation.
     - Keep `AUTHENTIK_SECRET_KEY` (or `authentik.secret_key` in Helm) identical to the original instance so that existing sessions and signed values stay valid.
     - Remove `AUTHENTIK_TENANTS__ENABLED` and `AUTHENTIK_TENANTS__API_KEY` (or `authentik.tenants` in Helm).
     - Point the instance at its own PostgreSQL database and its own file storage or `AUTHENTIK_STORAGE__S3__BUCKET_NAME`.
     - If `AUTHENTIK_WEB__BASE_URL` is configured, set it to this tenant's URL.
+    - If multiple Docker Compose instances share a host, assign unused `COMPOSE_PORT_HTTP` and `COMPOSE_PORT_HTTPS` ports to each new instance.
     - Copy any custom templates, certificates, or blueprints mounted by the original instance.
 
 2. **Restore the dump and extract the tenant.** Run both commands against the new instance's database:
@@ -129,10 +131,10 @@ Repeat these steps for every `t_*` tenant before cleaning up the original instan
     psql -U <db_user> -d <db_name> -v tenant=<schema_name> < extract_tenants.sql
     ```
 
-    Confirm that the final query prints `public` for `kept_tenant` and matches the tenant's `tenant_uuid` in `install_id`.
+    The restore command prints nothing if it succeeds. Confirm that the final query in `extract_tenants.sql` prints `public` for `kept_tenant` and matches the tenant's `tenant_uuid` in `install_id`.
 
 3. **Copy the tenant's files to the `public` storage paths.**
-    - On local storage or a persistent volume, copy `media/<schema_name>` to `media/public`. If the tenant has [data exports](./data-exports.mdx), copy `reports/<schema_name>` to `reports/public`.
+    - On local storage or a persistent volume, copy `media/<schema_name>` to `media/public` while preserving ownership and permissions (for example, `cp -a`). If the tenant has [data exports](./data-exports.mdx), copy `reports/<schema_name>` to `reports/public` the same way.
     - On S3, sync both prefixes to the new bucket:
 
         ```shell
@@ -148,7 +150,7 @@ Repeat these steps for every `t_*` tenant before cleaning up the original instan
 ## Clean up the original instance
 
 :::danger
-This step permanently deletes all additional tenant schemas from the original database. Verify every extracted instance first.
+This step permanently deletes all additional tenant schemas from the original database. Verify every extracted instance first. Until you delete `authentik.sql`, the dump still contains every tenant.
 :::
 
 1. Run `extract_tenants.sql` against the original database to keep only the default tenant:
