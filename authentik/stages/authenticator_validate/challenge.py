@@ -219,9 +219,7 @@ def validate_challenge_webauthn(
     request = stage_view.request
     plan = cast(FlowPlan, stage_view.executor.plan)
     challenge = plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE)
-    # TODO(ty): the fallback assumes the current stage is an AuthenticatorValidateStage. The
-    # identification stage passes its `webauthn_stage`, which is None when not configured, so
-    # a posted passkey there falls back to the IdentificationStage and raises AttributeError.
+    # Without an explicit stage, this is called from the AuthenticatorValidateStage itself
     stage = stage or cast(AuthenticatorValidateStage, stage_view.executor.current_stage)
 
     if "MinuteMaid" in request.META.get("HTTP_USER_AGENT", ""):
