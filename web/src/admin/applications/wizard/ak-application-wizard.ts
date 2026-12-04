@@ -39,12 +39,11 @@ const createWizardContextValue = (): ApplicationWizardContext => ({
 
 type ExtractProviderName<T extends string> = T extends `${string}.${infer Name}` ? Name : never;
 
-type ProviderModelNameEnum = ExtractProviderName<ProviderModelEnum> | "samlproviderimportmodel";
+type ProviderModelNameEnum = ExtractProviderName<ProviderModelEnum>;
 
 export const providerTypePriority: ProviderModelNameEnum[] = [
     "oauth2provider",
     "samlprovider",
-    "samlproviderimportmodel",
     "racprovider",
     "proxyprovider",
     "radiusprovider",
