@@ -28,6 +28,7 @@ from authentik.providers.oauth2.models import (
     OAuth2SessionLogin,
     RedirectURI,
     RedirectURIMatchingMode,
+    ScopeMapping,
 )
 from authentik.providers.oauth2.tasks import send_backchannel_logout_request
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
@@ -382,7 +383,7 @@ class TestBackChannelLogoutSessionDeleted(BackChannelLogoutSessionTestCase):
 
         self._assert_logout_token_sent(mock_session)
 
-    def _redeem_code(self, session: AuthenticatedSession | None):
+    def _redeem_code(self, session: AuthenticatedSession | None, scope: str = "") -> dict:
         """Redeem an authorization code issued for `session`"""
         header = b64encode(
             f"{self.provider.client_id}:{self.provider.client_secret}".encode()
@@ -393,6 +394,7 @@ class TestBackChannelLogoutSessionDeleted(BackChannelLogoutSessionTestCase):
             user=self.user,
             auth_time=timezone.now(),
             session=session,
+            _scope=scope,
         )
         response = self.client.post(
             reverse("authentik_providers_oauth2:token"),
@@ -404,6 +406,7 @@ class TestBackChannelLogoutSessionDeleted(BackChannelLogoutSessionTestCase):
             HTTP_AUTHORIZATION=f"Basic {header}",
         )
         self.assertEqual(response.status_code, 200)
+        return response.json()
 
     def test_login_recorded(self):
         """Issuing tokens for a session records a single login for the provider"""
@@ -426,3 +429,49 @@ class TestBackChannelLogoutSessionDeleted(BackChannelLogoutSessionTestCase):
         self._redeem_code(None)
 
         self.assertFalse(OAuth2SessionLogin.objects.exists())
+
+    def _add_sub_mapping(self, sub: str):
+        """Add a scope mapping that overrides `sub`"""
+        self.provider.property_mappings.add(
+            ScopeMapping.objects.create(
+                name=generate_id(), scope_name="openid", expression=f'return {{"sub": "{sub}"}}'
+            )
+        )
+
+    @patch("authentik.providers.oauth2.tasks.get_http_session")
+    def test_login_recorded_mapped_sub(self, mock_get_session):
+        """A `sub` overridden by a scope mapping is used for back-channel logout"""
+        mock_session = self._mock_http(mock_get_session)
+        sub = generate_id()
+        self._add_sub_mapping(sub)
+        self.client.force_login(self.user)
+        auth_session = self.client.session["authenticatedsession"]
+
+        response = self._redeem_code(auth_session, "openid")
+
+        id_token = jwt.decode(response["id_token"], options={"verify_signature": False})
+        self.assertEqual(id_token["sub"], sub)
+        self.assertEqual(OAuth2SessionLogin.objects.get(session=auth_session).sub, sub)
+
+        auth_session.session.delete()
+
+        mock_session.post.assert_called_once()
+        logout_token = jwt.decode(
+            mock_session.post.call_args[1]["data"]["logout_token"],
+            options={"verify_signature": False},
+        )
+        self.assertEqual(logout_token["sub"], sub)
+
+    def test_login_recorded_mapped_sub_claims_excluded(self):
+        """Without claims in the id_token, the recorded `sub` matches the issued id_token"""
+        self._add_sub_mapping(generate_id())
+        self.provider.include_claims_in_id_token = False
+        self.provider.save()
+        self.client.force_login(self.user)
+        auth_session = self.client.session["authenticatedsession"]
+
+        response = self._redeem_code(auth_session, "openid")
+
+        id_token = jwt.decode(response["id_token"], options={"verify_signature": False})
+        self.assertEqual(id_token["sub"], self.user.uid)
+        self.assertEqual(OAuth2SessionLogin.objects.get(session=auth_session).sub, self.user.uid)
