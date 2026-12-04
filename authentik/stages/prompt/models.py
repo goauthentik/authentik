@@ -152,12 +152,37 @@ class Prompt(SerializerModel):
 
     placeholder_expression = models.BooleanField(default=False)
     initial_value_expression = models.BooleanField(default=False)
+    label_expression = models.BooleanField(default=False)
 
     @property
     def serializer(self) -> Type[BaseSerializer]:  # noqa: UP006
         from authentik.stages.prompt.api import PromptSerializer
 
         return PromptSerializer
+
+    def get_label(
+        self,
+        prompt_context: dict,
+        user: User,
+        request: HttpRequest,
+        dry_run: bool | None = False,
+    ) -> str:
+        """Get fully interpolated label"""
+        if self.label_expression:
+            evaluator = PropertyMappingEvaluator(
+                self, user, request, prompt_context=prompt_context, dry_run=dry_run
+            )
+            try:
+                return evaluator.evaluate(self.label)
+            except Exception as exc:  # pylint:disable=broad-except
+                wrapped = PropertyMappingExpressionException(exc, None)
+                LOGGER.warning(
+                    "failed to evaluate prompt label",
+                    exc=wrapped,
+                )
+                if dry_run:
+                    raise wrapped from exc
+        return self.label
 
     def get_choices(
         self,
