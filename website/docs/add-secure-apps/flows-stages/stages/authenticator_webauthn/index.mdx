@@ -15,6 +15,10 @@ This stage supports common WebAuthn authenticator types, including:
 
 Enrolled authenticators can later be used with the [Authenticator Validation stage](../authenticator_validate/index.mdx).
 
+For an integration that enrolls credentials on behalf of existing users, see
+[Delegated WebAuthn enrollment](./delegated-enrollment.mdx) (Enterprise). The delegated API uses
+stage settings without executing the interactive flow.
+
 ## Configuration options
 
 - **Additional accepted origins**: additional trusted origins for registration, matched exactly. The current request origin is always accepted.
@@ -24,6 +28,7 @@ Enrolled authenticators can later be used with the [Authenticator Validation sta
 - **Hints**: browser hints that influence which authenticator is preferred during enrollment.
 - **Device type restrictions**: limit enrollment to specific WebAuthn device types.
 - **Maximum registration attempts**: maximum number of failed registration attempts before the stage denies access. A value of `0` disables the limit.
+- **Delegated enrollment timeout**: how long a [delegated enrollment](./delegated-enrollment.mdx) attempt that uses this stage can stay pending. Defaults to `minutes=5`. Requires an Enterprise license.
 - **Authenticator type name**: optional friendly name shown to the user in self-service settings.
 - **Configuration flow**: optional authenticated flow that lets users enroll this authenticator from user settings.
 
