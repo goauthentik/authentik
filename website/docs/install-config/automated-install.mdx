@@ -25,7 +25,7 @@ Password hashes contain `$` characters which Docker Compose interprets as variab
 **In `.env` files**, use single quotes to prevent interpolation:
 
 ```bash
-AUTHENTIK_BOOTSTRAP_PASSWORD_HASH='pbkdf2_sha256$<iterations>$<salt>$<hash>'
+AUTHENTIK_BOOTSTRAP_PASSWORD_HASH='argon2$argon2id$v=19$m=65536,t=2,p=1$<salt>$<hash>'
 ```
 
 **In `compose.yml`** (inline environment), escape each `$` with `$$`:
@@ -34,7 +34,7 @@ AUTHENTIK_BOOTSTRAP_PASSWORD_HASH='pbkdf2_sha256$<iterations>$<salt>$<hash>'
 services:
     worker:
         environment:
-            AUTHENTIK_BOOTSTRAP_PASSWORD_HASH: "pbkdf2_sha256$$<iterations>$$<salt>$$<hash>"
+            AUTHENTIK_BOOTSTRAP_PASSWORD_HASH: "argon2$$argon2id$$v=19$$m=65536,t=2,p=1$$<salt>$$<hash>"
 ```
 
 See the Docker Compose documentation on [`.env` file interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) and [Compose file interpolation](https://docs.docker.com/reference/compose-file/interpolation/) for details.

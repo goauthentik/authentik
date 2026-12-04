@@ -7,6 +7,7 @@ from pathlib import Path
 from django.utils import http as utils_http
 
 from authentik import authentik_version
+from authentik.core.hashers import HASHER_ARGON2ID, HASHER_PBKDF2, password_hashers
 from authentik.lib.config import (
     CONFIG,
     DIRECT_DB_ALIAS,
@@ -375,19 +376,14 @@ DEFAULT_FROM_EMAIL = CONFIG.get("email.from")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 EMAIL_SUBJECT_PREFIX = "[authentik] "
 
-# The first hasher is used for new passwords. The rest remain available so existing
-# hashes still verify.
-PASSWORD_HASHERS = [
-    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
-    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
-    "django.contrib.auth.hashers.Argon2PasswordHasher",
-    "django.contrib.auth.hashers.BCryptSHA256PasswordHasher",
-    "django.contrib.auth.hashers.ScryptPasswordHasher",
-]
+PASSWORD_HASHERS = password_hashers(
+    fips=CONFIG.get_bool("compliance.fips.enabled", False),
+    algorithm=str(CONFIG.get("password_hashing.algorithm", "auto")),
+)
 # Keep in sync with `authentik.lib.validators.PasswordHashValidator.current_parameters`
 PASSWORD_HASHERS_IMPORT_ALLOWED = [
-    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
-    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    HASHER_PBKDF2,
+    HASHER_ARGON2ID,
     "django.contrib.auth.hashers.BCryptSHA256PasswordHasher",
     "django.contrib.auth.hashers.ScryptPasswordHasher",
 ]
