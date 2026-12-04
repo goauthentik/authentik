@@ -44,7 +44,7 @@ class AuthenticatorEmailStage(ConfigurableStage, FriendlyNamedStage, Stage):
     token_expiry = models.TextField(
         default="minutes=30",
         validators=[timedelta_string_validator],
-        help_text=_("Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."),
+        help_text=_("Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."),
     )
     subject = models.TextField(default=gettext_noop("authentik Sign-in code"))
     template = models.TextField(default=EmailTemplates.EMAIL_OTP)
