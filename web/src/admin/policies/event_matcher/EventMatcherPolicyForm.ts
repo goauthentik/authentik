@@ -92,7 +92,8 @@ export class EventMatcherPolicyForm extends BasePolicyForm<EventMatcherPolicy> {
     protected override renderForm(): TemplateResult {
         return html` <span>
                 ${msg(
-                    "Matches an event against a set of criteria. If any of the configured values match, the policy passes.",
+                    "Matches an event against a set of criteria. If all of the configured values match, the policy passes.",
+                    { id: "policies.event-matcher.description" },
                 )}
             </span>
             <ak-form-element-horizontal label=${msg("Name")} required name="name">
