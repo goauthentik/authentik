@@ -248,6 +248,17 @@ class OAuthAuthorizationParams:
             )
 
         self.set_default_response_mode()
+        # Responses carrying tokens must not be encoded in the query string
+        # (OAuth 2.0 Multiple Response Type Encoding Practices, section 5)
+        if self.grant_type == GrantType.IMPLICIT and self.response_mode == ResponseMode.QUERY:
+            LOGGER.warning("Invalid response_mode for implicit grant", mode=self.response_mode)
+            raise AuthorizeError(
+                redirect_uri=self.redirect_uri,
+                error="invalid_request",
+                grant_type=self.grant_type,
+                state=self.state,
+                response_mode=self.response_mode,
+            )
 
     def check_redirect_uri(self):
         """Redirect URI validation."""
@@ -597,8 +608,11 @@ class AuthorizationFlowInitView(PolicyAccessView):
         # Set by resolve_provider_application()
         provider = cast(OAuth2Provider, self.provider)
         application = cast(Application, self.application)
-        # Required for OAuth2 providers by the provider API serializer
-        authorization_flow = cast(Flow, provider.authorization_flow)
+        authorization_flow = provider.authorization_flow
+        if not authorization_flow:
+            return bad_request_message(
+                self.request, _("This provider has no authorization flow configured.")
+            )
         # Regardless, we start the planner and return to it
         planner = FlowPlanner(authorization_flow)
         planner.allow_empty_flows = True
@@ -746,9 +760,9 @@ class OAuthFulfillmentStage(StageView):
 
             if self.params.response_mode == ResponseMode.QUERY:
                 query_params: dict[str, str | list[str]] = dict(parse_qs(uri.query))
-                # TODO(ty): `code` is None when an implicit response_type is combined with an
-                # explicit response_mode=query, which raises AttributeError here
-                query_params["code"] = code.code  # ty: ignore[missing-union-attribute]
+                # Implicit grants can't use the query response mode (see check_grant), so a
+                # code was created above
+                query_params["code"] = cast(AuthorizationCode, code).code
                 if self.params.state is not None:
                     query_params["state"] = self.params.state
 
