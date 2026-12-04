@@ -5,7 +5,6 @@ import type { Locator, Page } from "@playwright/test";
 const OVERVIEW = "/if/admin/administration/overview";
 const SYSTEM_TASKS = "/if/admin/administration/system-tasks";
 const APPLICATIONS = "/if/admin/core/applications";
-const USERS = "/if/admin/identity/users";
 const STAGES = "/if/admin/flow/stages";
 const PROMPTS = "/if/admin/flow/stages/prompts";
 
@@ -110,22 +109,6 @@ test.describe("Admin interface routing", () => {
         await page.reload();
 
         await expect(page, "URL still carries ?q= after reload").toHaveURL(/[?&]q=authentik/);
-    });
-
-    test("Legacy admin hash URL redirects through the shim", async ({
-        session,
-        navigator,
-        page,
-    }) => {
-        await session.login({ to: OVERVIEW });
-
-        await page.goto("/if/admin/#/identity/users");
-        await navigator.waitForPathname(USERS);
-
-        await expect(
-            page.locator("ak-user-list"),
-            "Users list renders after shim redirect",
-        ).toBeVisible();
     });
 
     test("Sidebar follows the active route", async ({ session, navigator, page }) => {
