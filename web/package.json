@@ -189,7 +189,7 @@
         "@patternfly/pfe-core": "^6.0.0",
         "@playwright/test": "catalog:",
         "@protomaps/basemaps": "^5.7.2",
-        "@sentry/browser": "^11.16.0",
+        "@sentry/browser": "^11.17.0",
         "@storybook/addon-docs": "^10.6.8",
         "@storybook/addon-links": "^10.6.8",
         "@storybook/web-components": "^10.6.8",
@@ -274,9 +274,9 @@
         "@esbuild/linux-x64": "^0.28.1",
         "@goauthentik/oxfmt-config-dev": "link:../packages/oxfmt-config",
         "@goauthentik/oxlint-config-dev": "link:../packages/oxlint-config",
-        "@rollup/rollup-darwin-arm64": "^4.68.8",
-        "@rollup/rollup-linux-arm64-gnu": "^4.68.8",
-        "@rollup/rollup-linux-x64-gnu": "^4.68.8"
+        "@rollup/rollup-darwin-arm64": "^4.68.9",
+        "@rollup/rollup-linux-arm64-gnu": "^4.68.9",
+        "@rollup/rollup-linux-x64-gnu": "^4.68.9"
     },
     "devEngines": {
         "runtime": {

@@ -90,6 +90,9 @@ class EventMatcherPolicy(Policy):
                 checker=checker.__name__,
                 result=result,
             )
+            # Checks return their "matched" message whether or not they matched
+            if not result.passing:
+                result.messages = ()
             matches.append(result)
         passing = all(x.passing for x in matches)
         messages = chain(*[x.messages for x in matches])
