@@ -2,9 +2,9 @@
 
 from datetime import timedelta
 from unittest.mock import MagicMock, patch
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
-from django.test import RequestFactory
+from django.test import Client, RequestFactory
 from django.urls import reverse
 from django.utils import translation
 from django.utils.timezone import now
@@ -533,6 +533,33 @@ class TestAuthorize(OAuthTestCase):
         )
         Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
         return auth_flow.slug
+
+    def test_authorize_post(self):
+        """Resume a cross-origin authorization POST after login."""
+        flow_slug = self._create_max_age_provider()
+        client = Client(enforce_csrf_checks=True)
+        url = reverse("authentik_providers_oauth2:authorize")
+        response = client.post(
+            url,
+            urlencode(
+                {
+                    "client_id": "test",
+                    "redirect_uri": "foo://localhost",
+                    "response_type": "code",
+                    "state": "post-state",
+                }
+            ),
+            content_type="application/x-www-form-urlencoded",
+            HTTP_ORIGIN="https://client.example",
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(flow_slug, response.url)
+        self.assertEqual(parse_qs(urlparse(response.url).query)["next"], [url])
+        user = create_test_admin_user()
+        client.force_login(user)
+        response = client.get(url)
+        code = AuthorizationCode.objects.get(user=user)
+        self.assertEqual(response.url, f"foo://localhost?code={code.code}&state=post-state")
 
     def _max_age_request(self, max_age: str):
         return self.client.get(
