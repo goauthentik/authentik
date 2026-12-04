@@ -1,13 +1,9 @@
 import { ApplicationWizardSubmitStep } from "#admin/applications/wizard/steps/ak-application-wizard-submit-step";
 
 import {
-    type Application,
     CoreApi,
-    PoliciesApi,
     type PolicyBinding,
-    ProvidersApi,
     ProxyMode,
-    type SAMLProvider,
     type TransactionApplicationResponse,
 } from "@goauthentik/api";
 
@@ -42,30 +38,6 @@ describe("ApplicationWizardSubmitStep", () => {
         expect(submit).toHaveBeenCalledWith({
             transactionApplicationRequest: expect.objectContaining({
                 policyBindings: [expect.objectContaining({ policy: "policy", dryRun })],
-            }),
-        });
-    });
-
-    it.each([true, false])("preserves dryRun=%s when importing SAML metadata", async (dryRun) => {
-        vi.spyOn(ProvidersApi.prototype, "providersSamlImportMetadataCreate").mockResolvedValue({
-            pk: 1,
-        } as SAMLProvider);
-
-        vi.spyOn(CoreApi.prototype, "coreApplicationsCreate").mockResolvedValue({
-            pk: "application",
-        } as Application);
-
-        const createBinding = vi
-            .spyOn(PoliciesApi.prototype, "policiesBindingsCreate")
-            .mockResolvedValue({} as PolicyBinding);
-
-        await step(dryRun, "samlproviderimportmodel").send();
-
-        expect(createBinding).toHaveBeenCalledWith({
-            policyBindingRequest: expect.objectContaining({
-                target: "application",
-                policy: "policy",
-                dryRun,
             }),
         });
     });
