@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "authentik.enterprise.stages.authenticator_endpoint_gdtc",
     "authentik.enterprise.stages.mtls",
     "authentik.enterprise.stages.source",
+    "authentik.enterprise.stages.webauthn_enrollment",
 ]
 
 MIDDLEWARE = [

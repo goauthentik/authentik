@@ -15,7 +15,10 @@ from authentik.core.types import UserSettingSerializer
 from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.stages.authenticator.models import Device
-from authentik.stages.authenticator_webauthn.utils import validate_webauthn_origin
+from authentik.stages.authenticator_webauthn.utils import (
+    validate_delegated_enrollment_timeout,
+    validate_webauthn_origin,
+)
 
 UNKNOWN_DEVICE_TYPE_AAGUID = "00000000-0000-0000-0000-000000000000"
 
@@ -90,6 +93,14 @@ class WebAuthnHint(models.TextChoices):
 
 class AuthenticatorWebAuthnStage(ConfigurableStage, FriendlyNamedStage, Stage):
     """Setup WebAuthn-based authentication for the user."""
+
+    # Used by enterprise delegated enrollment
+    delegated_enrollment_timeout = models.TextField(
+        default="minutes=5",
+        db_default="minutes=5",
+        validators=[validate_delegated_enrollment_timeout],
+        help_text=_("How long a delegated enrollment may remain pending."),
+    )
 
     user_verification = models.TextField(
         choices=UserVerification.choices,
