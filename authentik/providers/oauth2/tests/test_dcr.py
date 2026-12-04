@@ -3,14 +3,14 @@
 import json
 from datetime import timedelta
 
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from authentik.blueprints.tests import apply_blueprint
 from authentik.common.oauth.constants import SCOPE_AUTHENTIK_DCR
 from authentik.core.models import Application
-from authentik.core.tests.utils import create_test_flow, create_test_user
+from authentik.core.tests.utils import create_test_cert, create_test_flow, create_test_user
 from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.models import PolicyBinding
@@ -79,13 +79,173 @@ class TestDynamicClientRegistration(TestCase):
         body = json.loads(response.content)
         self.assertIn("client_id", body)
         self.assertIn("client_secret", body)
+        self.assertEqual(body["client_secret_expires_at"], 0)
         self.assertEqual(body["redirect_uris"], ["https://example.com/callback"])
         self.assertEqual(body["client_name"], "Test Client")
+        # Server-provisioned metadata is returned (RFC 7591 §3.2.1)
+        self.assertEqual(body["grant_types"], [GrantType.AUTHORIZATION_CODE])
+        self.assertEqual(body["response_types"], ["code"])
+        self.assertEqual(body["token_endpoint_auth_method"], "client_secret_basic")
+        self.assertIn("client_id_issued_at", body)
+        # Management credentials (RFC 7592) are returned together
+        self.assertTrue(body["registration_access_token"])
+        self.assertEqual(
+            body["registration_client_uri"],
+            f"http://testserver{self.register_url}{body['client_id']}/",
+        )
         # Provider created
         self.assertTrue(OAuth2Provider.objects.filter(client_id=body["client_id"]).exists())
         # Application created
         provider = OAuth2Provider.objects.get(client_id=body["client_id"])
         self.assertIsNotNone(provider.application)
+        self.assertEqual(provider.dcr_parent, self.provider)
+        self.assertEqual(provider.registration_access_token, body["registration_access_token"])
+
+    def test_registered_metadata_echoed(self):
+        """Registered metadata is stored and returned, unknown metadata is ignored."""
+        token = self._access_token()
+        response = self._post(
+            {
+                "redirect_uris": ["https://example.com/callback"],
+                "client_name": "Echo",
+                "contacts": ["admin@example.com"],
+                "logo_uri": "https://example.com/logo.png",
+                "response_types": ["code", "code id_token", "not-a-response-type"],
+                "token_endpoint_auth_method": "client_secret_post",
+                "unknown_metadata": "ignored",
+            },
+            token=token.token,
+        )
+        self.assertEqual(response.status_code, 201)
+        body = json.loads(response.content)
+        self.assertEqual(body["contacts"], ["admin@example.com"])
+        self.assertEqual(body["logo_uri"], "https://example.com/logo.png")
+        self.assertEqual(body["response_types"], ["code", "code id_token"])
+        self.assertEqual(body["token_endpoint_auth_method"], "client_secret_post")
+        self.assertNotIn("unknown_metadata", body)
+
+    def test_registered_client_uses_parent_issuer_and_keys(self):
+        """Tokens of a registered client carry the issuer the client discovered and are
+        signed with the parent provider's key."""
+        self.provider.signing_key = create_test_cert()
+        self.provider.save()
+        token = self._access_token()
+        response = self._post({"redirect_uris": ["https://example.com/cb"]}, token=token.token)
+        self.assertEqual(response.status_code, 201)
+        body = json.loads(response.content)
+        provider = OAuth2Provider.objects.get(client_id=body["client_id"])
+        request = RequestFactory().get("/")
+        self.assertEqual(provider.get_issuer(request), self.provider.get_issuer(request))
+        self.assertEqual(provider.jwt_key, self.provider.jwt_key)
+        # The JWKS of the registered client's application serves the parent's key
+        jwks = self.client.get(
+            reverse(
+                "authentik_providers_oauth2:jwks",
+                kwargs={"application_slug": provider.application.slug},
+            )
+        )
+        self.assertEqual(
+            jwks.json()["keys"][0]["kid"],
+            self.provider.signing_key.kid,
+        )
+
+    def _register(self) -> dict:
+        """Register a client and return the client information response"""
+        token = self._access_token()
+        response = self._post(
+            {"redirect_uris": ["https://example.com/callback"], "client_name": "Managed"},
+            token=token.token,
+        )
+        self.assertEqual(response.status_code, 201)
+        return json.loads(response.content)
+
+    def test_client_configuration_read(self):
+        """GET on the client configuration endpoint returns the client information."""
+        client = self._register()
+        response = self.client.get(
+            client["registration_client_uri"],
+            HTTP_AUTHORIZATION=f"Bearer {client['registration_access_token']}",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["client_id"], client["client_id"])
+        self.assertEqual(response.json()["client_secret"], client["client_secret"])
+
+    def test_client_configuration_requires_token(self):
+        """The client configuration endpoint rejects missing, wrong and foreign tokens."""
+        client = self._register()
+        other = self._register()
+        for token in [None, "wrong", other["registration_access_token"]]:
+            headers = {"HTTP_AUTHORIZATION": f"Bearer {token}"} if token else {}
+            response = self.client.get(client["registration_client_uri"], **headers)
+            self.assertEqual(response.status_code, 401, token)
+            self.assertEqual(response["WWW-Authenticate"], 'Bearer error="invalid_token"')
+        # Unknown client
+        response = self.client.get(
+            f"{self.register_url}does-not-exist/",
+            HTTP_AUTHORIZATION=f"Bearer {client['registration_access_token']}",
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_client_configuration_update(self):
+        """PUT replaces the client metadata (RFC 7592 §2.2)."""
+        client = self._register()
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {client['registration_access_token']}"}
+        update = {
+            "client_id": client["client_id"],
+            "client_secret": client["client_secret"],
+            "client_name": "Renamed",
+            "redirect_uris": ["https://example.com/other"],
+            "grant_types": [GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN],
+        }
+        response = self.client.put(
+            client["registration_client_uri"],
+            json.dumps(update),
+            content_type="application/json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["client_name"], "Renamed")
+        self.assertEqual(body["redirect_uris"], ["https://example.com/other"])
+        self.assertEqual(body["client_id_issued_at"], client["client_id_issued_at"])
+        provider = OAuth2Provider.objects.get(client_id=client["client_id"])
+        self.assertEqual(provider.name, "Renamed")
+        self.assertEqual(provider.application.name, "Renamed")
+        self.assertEqual(provider.grant_types, update["grant_types"])
+        # Server-provisioned fields, a foreign client_id and a wrong secret are rejected
+        for bad in [
+            {**update, "client_id": "other"},
+            {**update, "client_secret": "wrong"},
+            {**update, "registration_access_token": "x"},
+            {**update, "client_id_issued_at": 1},
+        ]:
+            response = self.client.put(
+                client["registration_client_uri"],
+                json.dumps(bad),
+                content_type="application/json",
+                **headers,
+            )
+            self.assertEqual(response.status_code, 400, bad)
+            self.assertEqual(response.json()["error"], "invalid_client_metadata")
+
+    def test_client_configuration_delete(self):
+        """DELETE deprovisions the client and its application (RFC 7592 §2.3)."""
+        client = self._register()
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {client['registration_access_token']}"}
+        response = self.client.delete(client["registration_client_uri"], **headers)
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(OAuth2Provider.objects.filter(client_id=client["client_id"]).exists())
+        self.assertFalse(Application.objects.filter(name="Managed").exists())
+        # The registration access token is invalidated with the client
+        response = self.client.get(client["registration_client_uri"], **headers)
+        self.assertEqual(response.status_code, 401)
+        # Unsupported methods on the endpoint
+        other = self._register()
+        response = self.client.post(
+            other["registration_client_uri"],
+            HTTP_AUTHORIZATION=f"Bearer {other['registration_access_token']}",
+        )
+        self.assertEqual(response.status_code, 405)
 
     def test_requires_redirect_uris(self):
         """redirect_uris is required."""

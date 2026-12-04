@@ -139,7 +139,7 @@ class JWKSView(View):
             flat=True,
         )
         provider = (
-            OAuth2Provider.objects.select_related("signing_key", "encryption_key")
+            OAuth2Provider.objects.select_related("signing_key", "encryption_key", "dcr_parent")
             .filter(pk__in=provider_ids)
             .first()
         )
@@ -147,6 +147,8 @@ class JWKSView(View):
         if provider is None:
             raise Http404()
 
+        # Dynamically registered clients are verified with the keys of their parent
+        provider = provider.issuer_provider
         if signing_key := provider.signing_key:
             yield JWKSView.get_jwk_for_key(signing_key, "sig")
         if encryption_key := provider.encryption_key:

@@ -12,7 +12,10 @@ from authentik.providers.oauth2.api.tokens import (
     RefreshTokenViewSet,
 )
 from authentik.providers.oauth2.views.authorize import AuthorizationFlowInitView
-from authentik.providers.oauth2.views.dcr import DynamicClientRegistrationView
+from authentik.providers.oauth2.views.dcr import (
+    DynamicClientConfigurationView,
+    DynamicClientRegistrationView,
+)
 from authentik.providers.oauth2.views.device_backchannel import DeviceView
 from authentik.providers.oauth2.views.end_session import EndSessionView
 from authentik.providers.oauth2.views.introspection import TokenIntrospectionView
@@ -65,6 +68,11 @@ urlpatterns = [
         "<slug:application_slug>/register/",
         DynamicClientRegistrationView.as_view(),
         name="dynamic-client-registration",
+    ),
+    path(
+        "<slug:application_slug>/register/<str:client_id>/",
+        DynamicClientConfigurationView.as_view(),
+        name="dynamic-client-configuration",
     ),
 ]
 

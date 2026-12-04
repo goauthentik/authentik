@@ -101,6 +101,7 @@ class OAuthAuthorizationParams:
     provider: OAuth2Provider = field(default_factory=OAuth2Provider)
 
     request: str | None = None
+    request_uri: str | None = None
 
     max_age: int | None = None
 
@@ -142,6 +143,7 @@ class OAuthAuthorizationParams:
             nonce=query_dict.get("nonce"),
             prompt=ALLOWED_PROMPT_PARAMS.intersection(set(query_dict.get("prompt", "").split())),
             request=query_dict.get("request", None),
+            request_uri=query_dict.get("request_uri", None),
             code_challenge=query_dict.get("code_challenge"),
             code_challenge_method=query_dict.get("code_challenge_method", "plain"),
             dpop_jkt=dpop_jkt,
@@ -157,6 +159,18 @@ class OAuthAuthorizationParams:
             LOGGER.warning("Invalid client identifier", client_id=self.client_id)
             raise ClientIdError(client_id=self.client_id)
         self.check_redirect_uri()
+        if self.request_uri:
+            # Request objects by reference are not supported (OpenID Connect Core 6.2). The
+            # object is not fetched, so the error is routed using the plain query parameters.
+            self.grant_type = self.resolve_grant_type()
+            self.set_default_response_mode()
+            raise AuthorizeError(
+                self.redirect_uri,
+                error="request_uri_not_supported",
+                grant_type=self.grant_type or "",
+                state=self.state,
+                response_mode=self.response_mode,
+            )
         if self.request:
             # We don't support request objects, but the error must still be returned to the
             # client using the response mode and type it requested - which, may only be present
