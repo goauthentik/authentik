@@ -2,7 +2,7 @@
 
 from asyncio import run
 from dataclasses import asdict
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
 from structlog.stdlib import get_logger
@@ -15,6 +15,9 @@ from authentik.sources.oauth.types.registry import SourceType, registry
 from authentik.sources.oauth.views.redirect import OAuthRedirect
 
 if TYPE_CHECKING:
+    from msgraph.generated.models.directory_object_collection_response import (
+        DirectoryObjectCollectionResponse,
+    )
     from msgraph.generated.models.entity import Entity
 
 LOGGER = get_logger()
@@ -34,7 +37,8 @@ def entity_as_dict(entity: Entity) -> dict:
 
 def get_graph_url(source: OAuthSource, path: str) -> str:
     """Use the configured profile's origin for Graph scopes and API requests."""
-    profile_url = source.profile_url or EntraIDType.profile_url
+    # EntraIDType always sets profile_url
+    profile_url = source.profile_url or cast(str, EntraIDType.profile_url)
     return urlsplit(profile_url)._replace(path=path, query="", fragment="").geturl()
 
 
@@ -83,7 +87,9 @@ class EntraIDClient(UserprofileHeaderAuthClient):
         config = RequestConfiguration(headers=HeadersCollection())
         config.headers.add("Authorization", f"{token['token_type']} {token['access_token']}")
         async with GraphClientFactory.create_with_default_middleware(
-            options=options, client=KiotaClientFactory.get_default_client()
+            # msgraph's own options dict, typed as an invariant dict of RequestOption subclasses
+            options=options,  # ty: ignore[invalid-argument-type]
+            client=KiotaClientFactory.get_default_client(),
         ) as http_client:
             adapter = GraphRequestAdapter(AnonymousAuthenticationProvider(), http_client)
             adapter.base_url = get_graph_url(self.source, "/v1.0")
@@ -91,7 +97,9 @@ class EntraIDClient(UserprofileHeaderAuthClient):
             groups = []
             request = client.me.member_of
             while request:
-                page = await request.get(config)
+                # TODO(ty): the SDK returns None for an empty response body, which would raise
+                # AttributeError below (not caught by get_profile_info)
+                page = cast("DirectoryObjectCollectionResponse", await request.get(config))
                 groups.extend(page.value or [])
                 request = (
                     client.me.member_of.with_url(page.odata_next_link)

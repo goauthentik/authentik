@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.asymmetric.ec import (
     SECP256R1,
     SECP384R1,
     SECP521R1,
+    EllipticCurve,
     EllipticCurvePublicKey,
 )
 from cryptography.hazmat.primitives.asymmetric.ed448 import Ed448PublicKey
@@ -28,12 +29,12 @@ from authentik.providers.oauth2.models import JWTAlgorithms, OAuth2Provider
 
 # See https://notes.salrahman.com/generate-es256-es384-es512-private-keys/
 # and _CURVE_TYPES in the same file as the below curve files
-ec_crv_map = {
+ec_crv_map: dict[type[EllipticCurve], str] = {
     SECP256R1: "P-256",
     SECP384R1: "P-384",
     SECP521R1: "P-521",
 }
-min_length_map = {
+min_length_map: dict[type[EllipticCurve], int] = {
     SECP256R1: 32,
     SECP384R1: 48,
     SECP521R1: 66,
@@ -66,7 +67,7 @@ def to_base64url_uint(val: int, min_length: int = 0) -> bytes:
     return base64url_encode(int_bytes)
 
 
-def _jwks_from_public_key(public_key: PublicKeyTypes, cert: Certificate, kid: str, use: str):
+def _jwks_from_public_key(public_key: PublicKeyTypes, cert: Certificate, kid: str | None, use: str):
     """Convert given public key and certificate into JWKS data"""
     key_data = {}
     if isinstance(public_key, RSAPublicKey):
@@ -96,7 +97,9 @@ def _jwks_from_public_key(public_key: PublicKeyTypes, cert: Certificate, kid: st
         key_data["kid"] = kid
         key_data["kty"] = "AKP"
         key_data["use"] = use
-        key_data["pub"] = base64url_encode(public_key.public_bytes_raw()).decode()
+        # ty can't rule out a public key type that is also an ML-DSA private key
+        raw = public_key.public_bytes_raw()  # ty: ignore[missing-union-attribute]
+        key_data["pub"] = base64url_encode(raw).decode()
     else:
         return key_data
     key_data["x5c"] = [b64encode(cert.public_bytes(Encoding.DER)).decode("utf-8")]

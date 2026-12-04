@@ -1,9 +1,10 @@
 """Authenticator Validation Stage"""
 
+from typing import TYPE_CHECKING
+
 from django.contrib.postgres.fields.array import ArrayField
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.flows.models import NotConfiguredAction, Stage
@@ -11,6 +12,9 @@ from authentik.lib.models import SimpleThroughModel
 from authentik.lib.utils.time import timedelta_string_validator
 from authentik.stages.authenticator_webauthn.models import UserVerification, WebAuthnHint
 from authentik.stages.authenticator_webauthn.utils import validate_webauthn_origin
+
+if TYPE_CHECKING:
+    from authentik.flows.stage import StageView
 
 
 class DeviceClasses(models.TextChoices):
@@ -112,7 +116,7 @@ class AuthenticatorValidateStage(Stage):
         return AuthenticatorValidateStageSerializer
 
     @property
-    def view(self) -> type[View]:
+    def view(self) -> type[StageView]:
         from authentik.stages.authenticator_validate.stage import AuthenticatorValidateStageView
 
         return AuthenticatorValidateStageView

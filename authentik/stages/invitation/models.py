@@ -74,7 +74,7 @@ class Invitation(SerializerModel, ExpiringModel):
     )
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.stages.invitation.api import InvitationSerializer
 
         return InvitationSerializer

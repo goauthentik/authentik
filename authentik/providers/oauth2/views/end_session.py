@@ -1,6 +1,7 @@
 """oauth2 provider end_session Views"""
 
 from re import fullmatch
+from typing import cast
 from urllib.parse import quote, urlparse
 
 from django.http import Http404, HttpRequest, HttpResponse
@@ -8,13 +9,15 @@ from django.shortcuts import get_object_or_404
 from jwt import PyJWTError
 from jwt import decode as jwt_decode
 
+from authentik.brands.models import Brand
 from authentik.common.oauth.constants import (
     FORBIDDEN_URI_SCHEMES,
     OAUTH2_BINDING,
     PLAN_CONTEXT_OIDC_LOGOUT_IFRAME_SESSIONS,
     PLAN_CONTEXT_POST_LOGOUT_REDIRECT_URI,
 )
-from authentik.core.models import Application, AuthenticatedSession
+from authentik.core.models import Application, AuthenticatedSession, User
+from authentik.crypto.models import CertificateKeyPair
 from authentik.flows.models import Flow, in_memory_stage
 from authentik.flows.planner import (
     PLAN_CONTEXT_APPLICATION,
@@ -51,18 +54,28 @@ class EndSessionView(PolicyAccessView):
 
     def resolve_provider_application(self):
         self.application = get_object_or_404(Application, slug=self.kwargs["application_slug"])
-        self.provider = self.application.get_provider()
-        if not self.provider:
+        provider = self.application.get_provider()
+        # Only OAuth2 providers (and their subclasses) support RP-initiated logout
+        if not isinstance(provider, OAuth2Provider):
             raise Http404
-        self.flow = self.provider.invalidation_flow or self.request.brand.flow_invalidation
-        if not self.flow:
+        self.provider = provider
+        # Set by BrandMiddleware
+        brand: Brand = self.request.brand  # ty: ignore[missing-attribute]
+        flow = self.provider.invalidation_flow or brand.flow_invalidation
+        if not flow:
             raise Http404
+        self.flow = flow
 
     def handle_no_permission(self) -> HttpResponse:
         """RP-Initiated Logout is idempotent: an unauthenticated request is a
         valid no-op, so run the invalidation flow instead of redirecting to
         the authentication flow."""
         return self.get(self.request, *self.args, **self.kwargs)
+
+    @property
+    def oauth_provider(self) -> OAuth2Provider:
+        """The provider, narrowed by resolve_provider_application()"""
+        return cast(OAuth2Provider, self.provider)
 
     def validate(self):
         # Parse end session parameters
@@ -76,14 +89,17 @@ class EndSessionView(PolicyAccessView):
         if id_token_hint:
             # Load a fresh provider instance that's not part of the flow
             # since it'll have the cryptography Certificate that can't be pickled
-            provider = OAuth2Provider.objects.get(pk=self.provider.pk)
+            provider = OAuth2Provider.objects.get(pk=self.oauth_provider.pk)
             key, alg = provider.jwt_key
             if alg != JWTAlgorithms.HS256:
-                key = provider.signing_key.public_key
+                # Any algorithm other than HS256 means a signing key is set
+                key = cast(CertificateKeyPair, provider.signing_key).public_key
             try:
                 jwt_decode(
                     id_token_hint,
-                    key,
+                    # PyJWT's key types omit the ML-DSA keys registered by
+                    # authentik.lib.jwt_mldsa
+                    key,  # ty: ignore[invalid-argument-type]
                     algorithms=[alg],
                     audience=provider.client_id,
                     issuer=provider.get_issuer(self.request),
@@ -96,13 +112,13 @@ class EndSessionView(PolicyAccessView):
                     "id_token_hint_decode_failed"
                 ) from None
 
-        if request_redirect_uri and self.provider.post_logout_redirect_uris:
+        if request_redirect_uri and self.oauth_provider.post_logout_redirect_uris:
             # OIDC Certification: id_token_hint required with post_logout_redirect_uri
             if not id_token_hint:
                 raise TokenError("invalid_request").with_cause("id_token_hint_missing")
             if urlparse(request_redirect_uri).scheme in FORBIDDEN_URI_SCHEMES:
                 raise TokenError("invalid_request").with_cause("post_logout_redirect_uri")
-            for allowed in self.provider.post_logout_redirect_uris:
+            for allowed in self.oauth_provider.post_logout_redirect_uris:
                 if allowed.matching_mode == RedirectURIMatchingMode.STRICT:
                     if request_redirect_uri == allowed.url:
                         self.post_logout_redirect_uri = request_redirect_uri
@@ -162,28 +178,29 @@ class EndSessionView(PolicyAccessView):
         # there is no session to end and no tokens to revoke. We still run the invalidation
         # flow below, so that e.g. redirect stages are executed.
         if request.user.is_authenticated:
-            auth_session = AuthenticatedSession.from_request(request, request.user)
+            provider = self.oauth_provider
+            auth_session = AuthenticatedSession.from_request(request, cast(User, request.user))
 
             session_key = (
                 auth_session.session.session_key if auth_session and auth_session.session else None
             )
 
-            if self.provider.logout_method == OAuth2LogoutMethod.FRONTCHANNEL:
+            if provider.logout_method == OAuth2LogoutMethod.FRONTCHANNEL:
                 frontchannel_logout_url = build_frontchannel_logout_url(
-                    self.provider, request, session_key
+                    provider, request, session_key
                 )
 
             login = OAuth2SessionLogin.objects.filter(
                 session=auth_session,
-                provider=self.provider,
+                provider=provider,
             ).first()
             if (
                 login
-                and self.provider.logout_method == OAuth2LogoutMethod.BACKCHANNEL
-                and self.provider.logout_uri
+                and provider.logout_method == OAuth2LogoutMethod.BACKCHANNEL
+                and provider.logout_uri
             ):
                 send_backchannel_logout_request.send(
-                    self.provider.pk,
+                    provider.pk,
                     login.iss,
                     login.sub,
                     session_key,
@@ -197,17 +214,17 @@ class EndSessionView(PolicyAccessView):
                 context[PLAN_CONTEXT_OIDC_LOGOUT_IFRAME_SESSIONS] = [
                     {
                         "url": frontchannel_logout_url,
-                        "provider_name": self.provider.name,
+                        "provider_name": provider.name,
                         "binding": OAUTH2_BINDING,
                         "provider_type": (
-                            f"{self.provider._meta.app_label}.{self.provider._meta.model_name}"
+                            f"{provider._meta.app_label}.{provider._meta.model_name}"
                         ),
                     }
                 ]
 
             access_tokens = AccessToken.objects.filter(
                 user=request.user,
-                provider=self.provider,
+                provider=provider,
             )
             if auth_session:
                 access_tokens = access_tokens.filter(session=auth_session)

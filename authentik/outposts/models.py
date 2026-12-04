@@ -231,7 +231,7 @@ class DockerServiceConnection(SerializerModel, OutpostServiceConnection):
         return f"Docker Service-Connection {self.name}"
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.outposts.api.service_connections import DockerServiceConnectionSerializer
 
         return DockerServiceConnectionSerializer
@@ -263,7 +263,7 @@ class KubernetesServiceConnection(SerializerModel, OutpostServiceConnection):
         return f"Kubernetes Service-Connection {self.name}"
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.outposts.api.service_connections import KubernetesServiceConnectionSerializer
 
         return KubernetesServiceConnectionSerializer
@@ -297,7 +297,7 @@ class Outpost(ScheduledModel, SerializerModel, ManagedModel):
     providers = models.ManyToManyField(Provider, through="OutpostProvider")
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.outposts.api.outposts import OutpostSerializer
 
         return OutpostSerializer

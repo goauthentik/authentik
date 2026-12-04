@@ -32,7 +32,7 @@ class SCIMSource(Source):
         return static("authentik/sources/scim/light.svg")
 
     @property
-    def serializer(self) -> BaseSerializer:
+    def serializer(self) -> type[BaseSerializer]:
         from authentik.sources.scim.api.sources import SCIMSourceSerializer
 
         return SCIMSourceSerializer
@@ -114,7 +114,7 @@ class SCIMSourceUser(InternallyManagedMixin, SerializerModel):
     last_update = models.DateTimeField(auto_now=True)
 
     @property
-    def serializer(self) -> BaseSerializer:
+    def serializer(self) -> type[BaseSerializer]:
         from authentik.sources.scim.api.users import SCIMSourceUserSerializer
 
         return SCIMSourceUserSerializer
@@ -140,7 +140,7 @@ class SCIMSourceGroup(InternallyManagedMixin, SerializerModel):
     last_update = models.DateTimeField(auto_now=True)
 
     @property
-    def serializer(self) -> BaseSerializer:
+    def serializer(self) -> type[BaseSerializer]:
         from authentik.sources.scim.api.groups import SCIMSourceGroupSerializer
 
         return SCIMSourceGroupSerializer

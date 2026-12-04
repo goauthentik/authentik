@@ -1,6 +1,7 @@
 """SP-initiated SAML Single Logout Views"""
 
 from base64 import b64decode
+from typing import Any, cast
 
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -10,14 +11,15 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_exempt
 from structlog.stdlib import get_logger
 
+from authentik.brands.models import Brand
 from authentik.common.saml.exceptions import CannotHandleAssertion
-from authentik.common.saml.parsers.logout_request import LogoutRequestParser
+from authentik.common.saml.parsers.logout_request import LogoutRequest, LogoutRequestParser
 from authentik.common.saml.parsers.logout_response import LogoutResponseParser
 from authentik.common.saml.parsers.verify import (
     verify_detached_signature,
     verify_enveloped_signature,
 )
-from authentik.core.models import Application, AuthenticatedSession
+from authentik.core.models import Application, AuthenticatedSession, User
 from authentik.events.models import Event, EventAction
 from authentik.flows.models import Flow, in_memory_stage
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, FlowPlan, FlowPlanner
@@ -73,29 +75,34 @@ def _get_redirect_url(request: HttpRequest, relay_state: str = "") -> str:
 class SPInitiatedSLOView(PolicyAccessView):
     """Handle SP-initiated SAML Single Logout requests"""
 
+    # Narrowed from PolicyAccessView: always set by resolve_provider_application(),
+    # which runs in dispatch() before any handler
+    provider: SAMLProvider  # ty: ignore[incompatible-mutable-override]
+    application: Application  # ty: ignore[incompatible-mutable-override]
     flow: Flow
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.plan_context = {}
+        self.plan_context: dict[str, Any] = {}
 
     def resolve_provider_application(self):
         self.application = get_object_or_404(Application, slug=self.kwargs["application_slug"])
-        self.provider: SAMLProvider = get_object_or_404(
-            SAMLProvider, pk=self.application.provider_id
-        )
-        self.flow = self.provider.invalidation_flow or self.request.brand.flow_invalidation
-        if not self.flow:
+        self.provider = get_object_or_404(SAMLProvider, pk=self.application.provider_id)
+        # Set on every request by BrandMiddleware
+        brand: Brand = self.request.brand  # ty: ignore[missing-attribute]
+        flow = self.provider.invalidation_flow or brand.flow_invalidation
+        if not flow:
             raise Http404
+        self.flow = flow
 
-    def check_saml_request(self) -> HttpRequest | None:
+    def check_saml_request(self) -> HttpResponse | None:
         """Handler to verify the SAML Request. Must be implemented by a subclass"""
         raise NotImplementedError
 
     def saml_request_error(self, exc: CannotHandleAssertion) -> HttpResponse:
         """Record the full error for administrators and show the user only the safe message"""
         message = str(exc)
-        context = {}
+        context: dict[str, Any] = {}
         if isinstance(exc.detail, Exception):
             context["exception"] = exception_to_dict(exc.detail)
         elif exc.detail:
@@ -122,6 +129,8 @@ class SPInitiatedSLOView(PolicyAccessView):
         method_response = self.check_saml_request()
         if method_response:
             return method_response
+        # PolicyAccessView.dispatch() only lets authenticated users through
+        user = cast(User, request.user)
         planner = FlowPlanner(self.flow)
         planner.allow_empty_flows = True
         plan = planner.plan(
@@ -134,19 +143,21 @@ class SPInitiatedSLOView(PolicyAccessView):
 
         if self.provider.sls_url:
             # Get logout request and extract relay state
-            logout_request = self.plan_context.get(PLAN_CONTEXT_SAML_LOGOUT_REQUEST)
+            logout_request: LogoutRequest | None = self.plan_context.get(
+                PLAN_CONTEXT_SAML_LOGOUT_REQUEST
+            )
             relay_state = logout_request.relay_state if logout_request else None
 
             # Store relay state for the logout response
             plan.context[PLAN_CONTEXT_SAML_RELAY_STATE] = relay_state
 
             # Look up the session issuer to use in the logout response
-            auth_session = AuthenticatedSession.from_request(request, request.user)
+            auth_session = AuthenticatedSession.from_request(request, user)
             session_issuer = None
             if auth_session:
                 saml_session = SAMLSession.objects.filter(
                     session=auth_session,
-                    user=request.user,
+                    user=user,
                     provider=self.provider,
                 ).first()
                 if saml_session:
@@ -244,11 +255,11 @@ class SPInitiatedSLOView(PolicyAccessView):
             plan.append_stage(in_memory_stage(SessionEndStage))
 
         # Remove samlsession from database
-        auth_session = AuthenticatedSession.from_request(self.request, self.request.user)
+        auth_session = AuthenticatedSession.from_request(self.request, user)
         if auth_session:
             SAMLSession.objects.filter(
                 session=auth_session,
-                user=self.request.user,
+                user=user,
                 provider=self.provider,
             ).delete()
         return plan.to_redirect(self.request, self.flow)
@@ -307,7 +318,7 @@ class SPInitiatedSLOBindingRedirectView(SPInitiatedSLOView):
             return redirect(redirect_url)
         return redirect("authentik_core:root-redirect")
 
-    def check_saml_request(self) -> HttpRequest | None:
+    def check_saml_request(self) -> HttpResponse | None:
         # Logout responses are now handled in dispatch()
         if REQUEST_KEY_SAML_REQUEST not in self.request.GET:
             LOGGER.info("check_saml_request: SAML payload missing")
@@ -380,7 +391,7 @@ class SPInitiatedSLOBindingPOSTView(SPInitiatedSLOView):
             return redirect(redirect_url)
         return redirect("authentik_core:root-redirect")
 
-    def check_saml_request(self) -> HttpRequest | None:
+    def check_saml_request(self) -> HttpResponse | None:
         payload = self.request.POST
         # Logout responses are now handled in dispatch()
         if REQUEST_KEY_SAML_REQUEST not in payload:

@@ -3,10 +3,12 @@
 from collections.abc import Callable
 from ipaddress import ip_address
 from time import perf_counter, time
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 from channels.exceptions import DenyConnection
 from django.conf import settings
+from django.contrib.auth.base_user import AbstractBaseUser
+from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.base import UpdateError
 from django.contrib.sessions.exceptions import SessionInterrupted
 from django.contrib.sessions.middleware import SessionMiddleware as UpstreamSessionMiddleware
@@ -25,6 +27,9 @@ from authentik.lib.config import CONFIG
 from authentik.lib.tracing import active_tracer
 from authentik.lib.utils.crypto import get_cookie_signing_key
 from authentik.lib.utils.errors import exception_to_dict
+
+if TYPE_CHECKING:
+    from authentik.core.sessions import SessionStore
 
 LOGGER = get_logger("authentik.asgi")
 ACR_AUTHENTIK_SESSION = "goauthentik.io/core/default"
@@ -71,6 +76,8 @@ class SessionMiddleware(UpstreamSessionMiddleware):
         # We need to support the standard django format of just a session key
         # for testing setups, where the session is directly set
         session_key = key if settings.TEST else None
+        if key is None:
+            return session_key
         try:
             session_payload = decode(key, SIGNING_HASH, algorithms=["HS256"])
             session_key = session_payload["sid"]
@@ -79,7 +86,7 @@ class SessionMiddleware(UpstreamSessionMiddleware):
         return session_key
 
     @staticmethod
-    def encode_session(session_key: str, user: User):
+    def encode_session(session_key: str, user: AbstractBaseUser | AnonymousUser) -> str:
         payload = {
             "sid": session_key,
             "iss": "authentik",
@@ -88,7 +95,7 @@ class SessionMiddleware(UpstreamSessionMiddleware):
             "acr": ACR_AUTHENTIK_SESSION,
         }
         if user.is_authenticated:
-            payload["sub"] = user.uid
+            payload["sub"] = cast(User, user).uid
         value = encode(payload=payload, key=SIGNING_HASH)
         if settings.TEST:
             value = session_key
@@ -97,10 +104,11 @@ class SessionMiddleware(UpstreamSessionMiddleware):
     def process_request(self, request: HttpRequest):
         raw_session = request.COOKIES.get(settings.SESSION_COOKIE_NAME)
         session_key = SessionMiddleware.decode_session_key(raw_session)
-        request.user_switching_token = user_switching.decode_cookie(
-            request.COOKIES.get(settings.USER_SWITCHING_COOKIE_NAME)
+        # Custom request attributes, read back in `process_response`
+        request.user_switching_token = (  # ty: ignore[missing-attribute]
+            user_switching.decode_cookie(request.COOKIES.get(settings.USER_SWITCHING_COOKIE_NAME))
         )
-        request.user_switching_token_needs_update = False
+        request.user_switching_token_needs_update = False  # ty: ignore[missing-attribute]
         request.session = self.SessionStore(
             session_key,
             last_ip=ClientIPMiddleware.get_client_ip(request),
@@ -115,9 +123,11 @@ class SessionMiddleware(UpstreamSessionMiddleware):
         """
         try:
             user_switching.reconcile_session(request)
+            # SESSION_ENGINE is authentik.core.sessions
+            session = cast("SessionStore", request.session)
             accessed = request.session.accessed
             modified = request.session.modified or settings.SESSION_SAVE_EVERY_REQUEST
-            expiry_extended = request.session.expiry_extended
+            expiry_extended = session.expiry_extended
             empty = request.session.is_empty()
         except AttributeError:
             return response
@@ -152,7 +162,7 @@ class SessionMiddleware(UpstreamSessionMiddleware):
                         if modified:
                             request.session.save()
                         else:
-                            request.session.save_expiry()
+                            session.save_expiry()
                     except UpdateError:
                         raise SessionInterrupted(
                             "The request's session was deleted before the "
@@ -161,7 +171,11 @@ class SessionMiddleware(UpstreamSessionMiddleware):
                         ) from None
                     response.set_cookie(
                         settings.SESSION_COOKIE_NAME,
-                        SessionMiddleware.encode_session(request.session.session_key, request.user),
+                        SessionMiddleware.encode_session(
+                            # Set by `save()` above
+                            cast(str, request.session.session_key),
+                            request.user,
+                        ),
                         max_age=max_age,
                         expires=expires,
                         domain=settings.SESSION_COOKIE_DOMAIN,
@@ -172,10 +186,11 @@ class SessionMiddleware(UpstreamSessionMiddleware):
                     )
         # Keep the user-switching cookie longer-lived than the sessions it groups.
         # It is intentionally not deleted with the session cookie.
-        if request.user_switching_token and request.user_switching_token_needs_update:
+        token = getattr(request, "user_switching_token", None)
+        if token and getattr(request, "user_switching_token_needs_update", False):
             response.set_cookie(
                 settings.USER_SWITCHING_COOKIE_NAME,
-                user_switching.encode_cookie(request.user_switching_token),
+                user_switching.encode_cookie(token),
                 max_age=settings.USER_SWITCHING_COOKIE_AGE,
                 domain=settings.SESSION_COOKIE_DOMAIN,
                 path=settings.SESSION_COOKIE_PATH,
@@ -238,7 +253,7 @@ class ClientIPMiddleware:
         try:
             for _header in headers:
                 if _header in meta:
-                    ips: list[str] = meta.get(_header).split(",")
+                    ips: list[str] = meta[_header].split(",")
                     # Ensure the IP parses as a valid IP
                     return str(ip_address(ips[0].strip()))
             return self.default_ip
@@ -305,7 +320,7 @@ class ClientIPMiddleware:
         """Get correct client IP, including any overrides from outposts that
         have the permission to do so"""
         if request and not hasattr(request, ClientIPMiddleware.request_attr_client_ip):
-            ClientIPMiddleware(lambda request: request).set_ip(request)
+            ClientIPMiddleware(lambda _: HttpResponse()).set_ip(request)
         return getattr(
             request, ClientIPMiddleware.request_attr_client_ip, ClientIPMiddleware.default_ip
         )

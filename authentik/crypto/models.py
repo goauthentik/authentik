@@ -187,7 +187,7 @@ class CertificateKeyPair(SerializerModel, ManagedModel, CreatedUpdatedModel):
     _public_key: PublicKeyTypes | None = None
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.crypto.api import CertificateKeyPairSerializer
 
         return CertificateKeyPairSerializer

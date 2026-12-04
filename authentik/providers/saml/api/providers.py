@@ -1,6 +1,7 @@
 """SAMLProvider API Views"""
 
 from copy import copy
+from typing import cast
 from xml.etree.ElementTree import ParseError  # nosec
 
 from defusedxml.ElementTree import fromstring
@@ -32,7 +33,7 @@ from authentik.common.saml.constants import (
 from authentik.core.api.providers import ProviderSerializer
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import PassiveSerializer, PropertyMappingPreviewSerializer
-from authentik.core.models import Provider
+from authentik.core.models import Provider, User
 from authentik.crypto.validators import XML_SIGNING_KEY_TYPES, KeyTypeValidator
 from authentik.flows.models import Flow, FlowDesignation
 from authentik.providers.saml.models import SAMLLogoutMethods, SAMLProvider
@@ -350,7 +351,7 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
         permission_classes=[AllowAny],
         renderer_classes=[JSONRenderer, RawXMLDataRenderer],
     )
-    def metadata(self, request: Request, pk: int) -> Response:
+    def metadata(self, request: Request, pk: int) -> Response | HttpResponse:
         """Return metadata as XML string"""
         # We don't use self.get_object() on purpose as this view is un-authenticated
         try:
@@ -433,7 +434,8 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
     def preview_user(self, request: Request, pk: int) -> Response:
         """Preview user data for provider"""
         provider: SAMLProvider = self.get_object()
-        for_user = request.user
+        # Authenticated endpoint (permission_required), so this is always an authentik User
+        for_user = cast(User, request.user)
         if "for_user" in request.query_params:
             try:
                 for_user = (

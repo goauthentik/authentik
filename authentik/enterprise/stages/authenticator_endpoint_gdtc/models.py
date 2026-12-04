@@ -77,7 +77,7 @@ class EndpointDevice(InternallyManagedMixin, SerializerModel, Device):
     data = models.JSONField()
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.enterprise.stages.authenticator_endpoint_gdtc.api import (
             GoogleEndpointDeviceSerializer,
         )

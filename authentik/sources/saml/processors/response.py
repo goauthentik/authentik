@@ -4,7 +4,7 @@ from base64 import b64decode
 from datetime import UTC, datetime
 from hashlib import sha256
 from time import mktime
-from typing import TYPE_CHECKING
+from typing import cast
 from uuid import uuid4
 
 import xmlsec
@@ -39,6 +39,7 @@ from authentik.core.models import (
     User,
 )
 from authentik.core.sources.flow_manager import SourceFlowManager
+from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.lib.xml import lxml_from_string
 from authentik.sources.saml.exceptions import (
@@ -62,9 +63,6 @@ from authentik.sources.saml.models import (
 from authentik.sources.saml.processors.request import SESSION_KEY_REQUEST_ID
 
 LOGGER = get_logger()
-if TYPE_CHECKING:
-    from xml.etree.ElementTree import Element  # nosec
-
 # One entry for each Source and assertion
 CACHE_SEEN_ASSERTION_ID = "goauthentik.io/sources/saml/seen_assertion/%s/%s"
 # 24 hours, longer than the validity of most assertions
@@ -118,9 +116,11 @@ class ResponseProcessor:
 
     def _decrypt_response(self):
         """Decrypt SAMLResponse EncryptedAssertion Element"""
+        # parse() only calls this when encryption_kp is set
+        encryption_kp = cast(CertificateKeyPair, self._source.encryption_kp)
         manager = xmlsec.KeysManager()
         key = xmlsec.Key.from_memory(
-            self._source.encryption_kp.key_data,
+            encryption_kp.key_data,
             xmlsec.constants.KeyDataFormatPem,
         )
 
@@ -136,6 +136,8 @@ class ResponseProcessor:
         encrypted_data = xmlsec.tree.find_child(
             encrypted_assertion, "EncryptedData", xmlsec.constants.EncNs
         )
+        if encrypted_data is None:
+            raise InvalidEncryption("EncryptedAssertion does not contain an EncryptedData element.")
         try:
             decrypted_assertion = encryption_context.decrypt(encrypted_data)
         except xmlsec.Error as exc:
@@ -150,7 +152,12 @@ class ResponseProcessor:
         self._assertion = decrypted_assertion
 
     def _verify_conditions(self):
-        conditions = self.get_assertion().find(f"{{{NS_SAML_ASSERTION}}}Conditions")
+        assertion = self.get_assertion()
+        # TODO(ty): a Response without any Assertion raises AttributeError here (HTTP 500,
+        # fails closed) instead of a SAMLException
+        conditions = assertion.find(  # ty: ignore[missing-union-attribute]
+            f"{{{NS_SAML_ASSERTION}}}Conditions"
+        )
         if conditions is None:
             return
         _now = now()
@@ -186,7 +193,11 @@ class ResponseProcessor:
         target_id = target.attrib.get("ID")
         if not target_id:
             raise InvalidSignature("Signed element is missing an ID attribute.")
-        refs = signature_node.xpath("./ds:SignedInfo/ds:Reference", namespaces=NS_MAP)
+        # A location path always evaluates to a node-set, i.e. a list of elements
+        refs = cast(
+            list[_Element],
+            signature_node.xpath("./ds:SignedInfo/ds:Reference", namespaces=NS_MAP),
+        )
         if len(refs) != 1:
             raise InvalidSignature("Signature must contain exactly one Reference.")
         ref_uri = refs[0].get("URI", "")
@@ -197,9 +208,11 @@ class ResponseProcessor:
 
         xmlsec.tree.add_ids(target, ["ID"])
 
+        # parse() only verifies signatures when verification_kp is set
+        verification_kp = cast(CertificateKeyPair, self._source.verification_kp)
         ctx = xmlsec.SignatureContext()
         key = xmlsec.Key.from_memory(
-            self._source.verification_kp.certificate_data,
+            verification_kp.certificate_data,
             xmlsec.constants.KeyDataFormatCertPem,
         )
         ctx.key = key
@@ -215,7 +228,11 @@ class ResponseProcessor:
 
     def _verify_response_signature(self):
         """Verify SAML Response's Signature (before decryption)"""
-        signature_nodes = self._root.xpath("/samlp:Response/ds:Signature", namespaces=NS_MAP)
+        # A location path always evaluates to a node-set, i.e. a list of elements
+        signature_nodes = cast(
+            list[_Element],
+            self._root.xpath("/samlp:Response/ds:Signature", namespaces=NS_MAP),
+        )
 
         if len(signature_nodes) != 1:
             raise InvalidSignature("Expected exactly one Signature in the Response element.")
@@ -224,13 +241,16 @@ class ResponseProcessor:
 
     def _verify_assertion_signature(self):
         """Verify SAML Assertion's Signature (after decryption)"""
-        signature_nodes = self._root.xpath(
-            "/samlp:Response/saml:Assertion/ds:Signature", namespaces=NS_MAP
+        # A location path always evaluates to a node-set, i.e. a list of elements
+        signature_nodes = cast(
+            list[_Element],
+            self._root.xpath("/samlp:Response/saml:Assertion/ds:Signature", namespaces=NS_MAP),
         )
         if len(signature_nodes) != 1:
             raise InvalidSignature("Expected exactly one signed Assertion in the Response.")
         signature_node = signature_nodes[0]
-        assertion = signature_node.getparent()
+        # The path above selects a child of the Assertion, so it always has a parent
+        assertion = cast(_Element, signature_node.getparent())
 
         self._verify_signature(signature_node, assertion)
         self._assertion = assertion
@@ -260,7 +280,7 @@ class ResponseProcessor:
         assertion = self.get_assertion()
         if assertion is None:
             return []
-        confirmations = []
+        confirmations: list[_Element] = []
         for confirmation in assertion.findall(
             f"{{{NS_SAML_ASSERTION}}}Subject/{{{NS_SAML_ASSERTION}}}SubjectConfirmation"
         ):
@@ -419,13 +439,13 @@ class ResponseProcessor:
             policy_context={},
         )
 
-    def get_assertion(self) -> Element | None:
+    def get_assertion(self) -> _Element | None:
         """Get assertion element, if we have a signed assertion"""
         if self._assertion is not None:
             return self._assertion
         return self._root.find(f"{{{NS_SAML_ASSERTION}}}Assertion")
 
-    def _get_name_id(self) -> tuple[Element, str]:
+    def _get_name_id(self) -> tuple[_Element, str]:
         """Get NameID Element"""
         assertion = self.get_assertion()
         if assertion is None:

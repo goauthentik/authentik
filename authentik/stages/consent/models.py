@@ -59,7 +59,7 @@ class UserConsent(InternallyManagedMixin, SerializerModel, ExpiringModel):
     permissions = models.TextField(default="")
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.stages.consent.api import UserConsentSerializer
 
         return UserConsentSerializer

@@ -1,5 +1,6 @@
 """OAuth errors"""
 
+from typing import Literal
 from urllib.parse import quote, urlencode, urlparse, urlsplit, urlunsplit
 
 from django.http import HttpRequest, HttpResponse
@@ -23,7 +24,8 @@ class OAuth2Error(TracingIgnoredException):
         return {
             "error": self.error,
             "error_description": self.description,
-            "request_id": request.request_id,
+            # Set by RequestIDMiddleware
+            "request_id": request.request_id,  # ty: ignore[missing-attribute]
         }
 
     def __repr__(self) -> str:
@@ -62,11 +64,13 @@ class RedirectUriError(OAuth2Error):
         self.provided_uri = provided_uri
         self.allowed_uris = allowed_uris
 
-    def to_event(self, **kwargs) -> Event:
+    def to_event(self, message: str | None = None, **kwargs) -> Event:
+        allowed = ",".join(uri.url for uri in self.allowed_uris)
         return super().to_event(
-            (
+            message
+            or (
                 f"Invalid redirect URI was used. Client used '{self.provided_uri}'. "
-                f"Allowed redirect URIs are {','.join(self.allowed_uris)}"
+                f"Allowed redirect URIs are {allowed}"
             ),
             **kwargs,
         )
@@ -84,8 +88,10 @@ class ClientIdError(OAuth2Error):
         super().__init__()
         self.client_id = client_id
 
-    def to_event(self, **kwargs) -> Event:
-        return super().to_event(f"Invalid client identifier: {self.client_id}.", **kwargs)
+    def to_event(self, message: str | None = None, **kwargs) -> Event:
+        return super().to_event(
+            message or f"Invalid client identifier: {self.client_id}.", **kwargs
+        )
 
 
 class UserAuthError(OAuth2Error):
@@ -156,7 +162,7 @@ class AuthorizeError(OAuth2Error):
         error: str,
         grant_type: str,
         state: str | None,
-        response_mode: str | None = None,
+        response_mode: str | Literal[False] | None = None,
         description: str | None = None,
     ):
         super().__init__()

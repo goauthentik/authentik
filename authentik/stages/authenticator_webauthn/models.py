@@ -1,12 +1,13 @@
 """WebAuthn stage"""
 
+from typing import TYPE_CHECKING
+
 from cryptography.x509 import Certificate, load_pem_x509_certificate
 from django.contrib.auth import get_user_model
 from django.contrib.postgres.fields.array import ArrayField
 from django.db import models
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
-from django.views import View
 from rest_framework.serializers import BaseSerializer, Serializer
 from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
 from webauthn.helpers.structs import PublicKeyCredentialDescriptor
@@ -16,6 +17,10 @@ from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.stages.authenticator.models import Device
 from authentik.stages.authenticator_webauthn.utils import validate_webauthn_origin
+
+if TYPE_CHECKING:
+    from authentik.core.models import User
+    from authentik.flows.stage import StageView
 
 UNKNOWN_DEVICE_TYPE_AAGUID = "00000000-0000-0000-0000-000000000000"
 
@@ -132,7 +137,7 @@ class AuthenticatorWebAuthnStage(ConfigurableStage, FriendlyNamedStage, Stage):
         return AuthenticatorWebAuthnStageSerializer
 
     @property
-    def view(self) -> type[View]:
+    def view(self) -> type[StageView]:
         from authentik.stages.authenticator_webauthn.stage import AuthenticatorWebAuthnStageView
 
         return AuthenticatorWebAuthnStageView
@@ -160,7 +165,11 @@ class AuthenticatorWebAuthnStage(ConfigurableStage, FriendlyNamedStage, Stage):
 class WebAuthnDevice(SerializerModel, Device):
     """WebAuthn Device for a single user"""
 
-    user = models.ForeignKey(get_user_model(), on_delete=models.CASCADE)
+    # get_user_model() is typed as AbstractUser, it returns authentik's User
+    user: models.ForeignKey[User] = models.ForeignKey(  # ty: ignore[invalid-assignment]
+        get_user_model(),
+        on_delete=models.CASCADE,
+    )
 
     name = models.TextField(max_length=200)
     credential_id = models.TextField(unique=True)
@@ -196,7 +205,7 @@ class WebAuthnDevice(SerializerModel, Device):
         self.save()
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.stages.authenticator_webauthn.api.devices import WebAuthnDeviceSerializer
 
         return WebAuthnDeviceSerializer
@@ -218,7 +227,7 @@ class WebAuthnDeviceType(InternallyManagedMixin, SerializerModel):
     icon = models.TextField(null=True)
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.stages.authenticator_webauthn.api.device_types import (
             WebAuthnDeviceTypeSerializer,
         )

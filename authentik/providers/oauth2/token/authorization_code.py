@@ -9,7 +9,8 @@ from authentik.providers.oauth2.utils import pkce_s256_challenge
 
 class AuthorizationCodeTokenRequest(TokenRequest):
 
-    authorization_code: AuthorizationCode | None = None
+    # Set by parse(), which raises when no valid code is found
+    authorization_code: AuthorizationCode
 
     def parse(self, request: HttpRequest) -> None:
         super().parse(request)
@@ -20,10 +21,11 @@ class AuthorizationCodeTokenRequest(TokenRequest):
 
         self.check_redirect_uri(request)
 
-        self.authorization_code = AuthorizationCode.objects.filter(code=raw_code).first()
-        if not self.authorization_code:
+        authorization_code = AuthorizationCode.objects.filter(code=raw_code).first()
+        if not authorization_code:
             self.logger.warning("Code does not exist", code=raw_code)
             raise TokenError("invalid_grant")
+        self.authorization_code = authorization_code
 
         if self.authorization_code.is_expired:
             self.logger.warning(

@@ -2,7 +2,7 @@
 
 from django.http import HttpRequest
 from django.urls import reverse
-from lxml.etree import Element, SubElement, tostring  # nosec
+from lxml.etree import Element, SubElement, _Element, tostring  # nosec
 
 from authentik.common.saml.constants import (
     ENCRYPTION_METHODS_ADVERTISED,
@@ -25,8 +25,7 @@ class MetadataProcessor:
         self.source = source
         self.http_request = request
 
-    # Using type unions doesn't work with cython types (which is what lxml is)
-    def get_signing_key_descriptor(self) -> Element | None:  # noqa: UP007
+    def get_signing_key_descriptor(self) -> _Element | None:
         """Get Signing KeyDescriptor, if enabled for the source"""
         if self.source.signing_kp:
             key_descriptor = Element(f"{{{NS_SAML_METADATA}}}KeyDescriptor")
@@ -38,7 +37,7 @@ class MetadataProcessor:
             return key_descriptor
         return None
 
-    def get_encryption_key_descriptor(self) -> Element | None:  # noqa: UP007
+    def get_encryption_key_descriptor(self) -> _Element | None:
         """Get Encryption KeyDescriptor, if enabled for the source"""
         if self.source.encryption_kp:
             key_descriptor = Element(f"{{{NS_SAML_METADATA}}}KeyDescriptor")
@@ -55,7 +54,7 @@ class MetadataProcessor:
             return key_descriptor
         return None
 
-    def get_name_id_format(self) -> Element:
+    def get_name_id_format(self) -> _Element:
         element = Element(f"{{{NS_SAML_METADATA}}}NameIDFormat")
         element.text = self.source.name_id_policy
         return element

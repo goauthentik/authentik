@@ -225,7 +225,11 @@ class SAMLSource(Source):
     def property_mapping_type(self) -> type[PropertyMapping]:
         return SAMLSourcePropertyMapping
 
-    def get_base_user_properties(self, root: _Element, assertion: _Element, name_id: Any, **kwargs):
+    # Source's base signature only takes **kwargs; SAMLSourceFlowManager always passes
+    # root/assertion/name_id via user_info
+    def get_base_user_properties(  # ty: ignore[incompatible-method-override]
+        self, root: _Element, assertion: _Element | None, name_id: Any, **kwargs
+    ):
         attributes = {}
         if assertion is None:
             raise ValueError("Assertion element not found")
@@ -250,7 +254,9 @@ class SAMLSource(Source):
 
         return attributes
 
-    def get_base_group_properties(self, group_id: str, **kwargs):
+    def get_base_group_properties(  # ty: ignore[incompatible-method-override]
+        self, group_id: str, **kwargs
+    ):
         return {
             "name": group_id,
         }
@@ -332,7 +338,7 @@ class UserSAMLSourceConnection(UserSourceConnection):
     """Connection to configured SAML Sources."""
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         from authentik.sources.saml.api.source_connection import UserSAMLSourceConnectionSerializer
 
         return UserSAMLSourceConnectionSerializer

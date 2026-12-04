@@ -62,13 +62,13 @@ class SourceType:
         )
 
     def get_base_user_properties(
-        self, source: OAuthSource, info: dict[str, Any], **kwargs
+        self, *, source: OAuthSource, info: dict[str, Any], **kwargs
     ) -> dict[str, Any | dict[str, Any]]:
         """Get base user properties for enrollment/update"""
         return info
 
     def get_base_group_properties(
-        self, source: OAuthSource, group_id: str, **kwargs
+        self, *, source: OAuthSource, group_id: str, **kwargs
     ) -> dict[str, Any | dict[str, Any]]:
         """Get base group properties for creation/update"""
         return {
@@ -101,18 +101,15 @@ class SourceTypeRegistry:
 
     def find_type(self, type_name: str) -> type[SourceType]:
         """Find type based on source"""
-        found_type = None
         for src_type in self.__sources:
             if src_type.name == type_name:
                 return src_type
-        if not found_type:
-            found_type = SourceType
-            LOGGER.warning(
-                "no matching type found, using default",
-                wanted=type_name,
-                have=[x.name for x in self.__sources],
-            )
-        return found_type
+        LOGGER.warning(
+            "no matching type found, using default",
+            wanted=type_name,
+            have=[x.name for x in self.__sources],
+        )
+        return SourceType
 
     def find(self, type_name: str, kind: RequestKind) -> type[OAuthCallback | OAuthRedirect]:
         """Find fitting Source Type"""

@@ -1,6 +1,7 @@
 """WebAuthn stage"""
 
 from dataclasses import dataclass
+from typing import cast
 from uuid import UUID
 
 from cryptography.hazmat.primitives.serialization import Encoding
@@ -39,6 +40,7 @@ from authentik.flows.challenge import (
     ChallengeResponse,
     WithUserInfoChallenge,
 )
+from authentik.flows.planner import FlowPlan
 from authentik.flows.stage import ChallengeStageView
 from authentik.stages.authenticator_webauthn.algorithms import supported_pub_key_algs
 from authentik.stages.authenticator_webauthn.models import (
@@ -78,8 +80,12 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
 
     def validate_response(self, response: dict) -> VerifiedRegistrationData:
         """Validate webauthn challenge response"""
-        challenge = self.stage.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE]
-        stage: AuthenticatorWebAuthnStage = self.stage.executor.current_stage
+        # Set by get_response_instance(), the plan exists while a stage is executing
+        stage_view = cast(AuthenticatorWebAuthnStageView, self.stage)
+        challenge = cast(FlowPlan, stage_view.executor.plan).context[
+            PLAN_CONTEXT_WEBAUTHN_CHALLENGE
+        ]
+        stage = cast(AuthenticatorWebAuthnStage, stage_view.executor.current_stage)
 
         try:
             registration: VerifiedRegistration = verify_registration_response(
@@ -94,7 +100,7 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
         # py_webauthn does not wrap cryptography's ValueError when an attestation certificate
         # fails to parse, which happens with authenticators that ship non-DER certificates
         except (WebAuthnException, ValueError) as exc:
-            self.stage.logger.warning("registration failed", exc=exc)
+            stage_view.logger.warning("registration failed", exc=exc)
             raise ValidationError(
                 "Registration failed. Please contact your administrator."
             ) from None
@@ -113,7 +119,7 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
             try:
                 cert = load_der_x509_certificate(att_obj.att_stmt.x5c[0])
             except ValueError as exc:
-                self.stage.logger.warning("failed to parse attestation certificate", exc=exc)
+                stage_view.logger.warning("failed to parse attestation certificate", exc=exc)
             else:
                 registration_data.attest_cert = cert.public_bytes(
                     encoding=Encoding.PEM,
@@ -130,7 +136,8 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
         if allowed_aaguids.exists():
             invalid_error = ValidationError(
                 _("Invalid device type. Contact your {brand} administrator for help.").format(
-                    brand=self.stage.request.brand.branding_title
+                    # `brand` is set by BrandMiddleware
+                    brand=stage_view.request.brand.branding_title  # ty: ignore[missing-attribute]
                 )
             )
             # If there are any restrictions set and we didn't get an aaguid, invalid
@@ -155,17 +162,18 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
     response_class = AuthenticatorWebAuthnChallengeResponse
 
     def get_challenge(self, *args, **kwargs) -> Challenge:
-        stage: AuthenticatorWebAuthnStage = self.executor.current_stage
-        self.executor.plan.context.setdefault(PLAN_CONTEXT_WEBAUTHN_ATTEMPT, 0)
+        stage = cast(AuthenticatorWebAuthnStage, self.executor.current_stage)
+        plan = cast(FlowPlan, self.executor.plan)
+        plan.context.setdefault(PLAN_CONTEXT_WEBAUTHN_ATTEMPT, 0)
         # clear flow variables prior to starting a new registration
-        self.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
+        plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
         user = self.get_pending_user()
 
         # library accepts none so we store null in the database, but if there is a value
         # set, cast it to string to ensure it's not a django class
-        authenticator_attachment = stage.authenticator_attachment
-        if authenticator_attachment:
-            authenticator_attachment = AuthenticatorAttachment(str(authenticator_attachment))
+        authenticator_attachment: AuthenticatorAttachment | None = None
+        if stage.authenticator_attachment:
+            authenticator_attachment = AuthenticatorAttachment(str(stage.authenticator_attachment))
 
         hints = [PublicKeyCredentialHint(h) for h in stage.hints] or None
 
@@ -197,7 +205,7 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
 
         registration_options: PublicKeyCredentialCreationOptions = generate_registration_options(
             rp_id=rp_id,
-            rp_name=self.request.brand.branding_title,
+            rp_name=self.request.brand.branding_title,  # ty: ignore[missing-attribute]
             user_id=user.uid.encode("utf-8"),
             user_name=user.username,
             user_display_name=user.name,
@@ -212,7 +220,7 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
             supported_pub_key_algs=supported_pub_key_algs(),
         )
 
-        self.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = registration_options.challenge
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = registration_options.challenge
         return AuthenticatorWebAuthnChallenge(
             data={
                 "registration": options_to_json_dict(registration_options),
@@ -220,22 +228,24 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
         )
 
     def get_response_instance(self, data: QueryDict) -> AuthenticatorWebAuthnChallengeResponse:
-        response: AuthenticatorWebAuthnChallengeResponse = super().get_response_instance(data)
+        response = cast(AuthenticatorWebAuthnChallengeResponse, super().get_response_instance(data))
         response.request = self.request
         response.user = self.get_pending_user()
         return response
 
     def challenge_invalid(self, response):
-        stage: AuthenticatorWebAuthnStage = self.executor.current_stage
-        self.executor.plan.context.setdefault(PLAN_CONTEXT_WEBAUTHN_ATTEMPT, 0)
-        self.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_ATTEMPT] += 1
+        stage = cast(AuthenticatorWebAuthnStage, self.executor.current_stage)
+        plan = cast(FlowPlan, self.executor.plan)
+        plan.context.setdefault(PLAN_CONTEXT_WEBAUTHN_ATTEMPT, 0)
+        plan.context[PLAN_CONTEXT_WEBAUTHN_ATTEMPT] += 1
         if (
             stage.max_attempts > 0
-            and self.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_ATTEMPT] >= stage.max_attempts
+            and plan.context[PLAN_CONTEXT_WEBAUTHN_ATTEMPT] >= stage.max_attempts
         ):
             return self.executor.stage_invalid(
                 _("Exceeded maximum attempts. Contact your {brand} administrator for help.").format(
-                    brand=self.request.brand.branding_title
+                    # `brand` is set by BrandMiddleware
+                    brand=self.request.brand.branding_title  # ty: ignore[missing-attribute]
                 )
             )
         return super().challenge_invalid(response)
@@ -263,5 +273,5 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
         )
         # The registration challenge has been answered. Remove it, as the authenticator validation
         # stage uses the same key and keeps a pending challenge until it's answered
-        self.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
+        cast(FlowPlan, self.executor.plan).context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
         return self.executor.stage_ok()

@@ -1,6 +1,7 @@
 from hmac import compare_digest
 from re import error as RegexError
 from re import fullmatch
+from typing import TYPE_CHECKING, cast
 from urllib.parse import urlparse
 
 from django.http import HttpRequest
@@ -31,6 +32,9 @@ from authentik.providers.oauth2.models import (
     ScopeMapping,
 )
 from authentik.providers.oauth2.utils import is_all_vschar, pkce_s256_challenge
+
+if TYPE_CHECKING:
+    from authentik.providers.oauth2.token.base_fed import FederatedTokenRequest
 
 
 class TokenRequest:
@@ -117,13 +121,17 @@ class TokenRequest:
             )
             self.scope = self.scope.intersection(allowed_scope_names)
 
-    def check_policy_access(self, app: Application, request: HttpRequest, **kwargs):
+    # Only called by grants that resolve a user, see FederatedTokenRequest
+    def check_policy_access(
+        self: FederatedTokenRequest, app: Application, request: HttpRequest, **kwargs
+    ):
         with active_tracer().start_span(
             op="authentik.providers.oauth2.token.policy",
         ):
             user = self.user if self.user else get_anonymous_user()
             engine = PolicyEngine(app, user, request)
-            engine.empty_result = AppAccessWithoutBindings.get()
+            # The flag has a non-None default
+            engine.empty_result = cast(bool, AppAccessWithoutBindings.get())
             # Don't cache as for client_credentials flows the user will not be set
             # so we'll get generic cache results
             engine.use_cache = False

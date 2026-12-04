@@ -8,7 +8,8 @@ from authentik.providers.oauth2.token.base import TokenRequest
 
 class DeviceCodeTokenRequest(TokenRequest):
 
-    device_code: DeviceToken | None = None
+    # Set by parse(), which raises when no valid code is found
+    device_code: DeviceToken
 
     def parse(self, request: HttpRequest) -> None:
         super().parse(request)

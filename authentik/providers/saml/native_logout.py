@@ -1,10 +1,13 @@
 """SAML Logout stages for automatic injection"""
 
+from typing import cast
+
 from django.http import HttpResponse
 from rest_framework.fields import BooleanField, CharField, ChoiceField
 from structlog.stdlib import get_logger
 
 from authentik.flows.challenge import Challenge, ChallengeResponse, HttpChallengeResponse
+from authentik.flows.planner import FlowPlan
 from authentik.flows.stage import ChallengeStageView
 from authentik.providers.saml.models import SAMLBindings
 from authentik.providers.saml.views.flows import PLAN_CONTEXT_SAML_LOGOUT_NATIVE_SESSIONS
@@ -45,9 +48,11 @@ class NativeLogoutStageView(NativeLogoutStageViewBase):
 
     def get_challenge(self, *args, **kwargs) -> Challenge:
         """Generate challenge for next provider"""
-        pending = self.executor.plan.context.get(PLAN_CONTEXT_SAML_LOGOUT_NATIVE_SESSIONS, [])
+        # Stages only run inside an executor with an active plan
+        plan = cast(FlowPlan, self.executor.plan)
+        pending = plan.context.get(PLAN_CONTEXT_SAML_LOGOUT_NATIVE_SESSIONS, [])
         if not pending:
-            self.executor.plan.context.pop(PLAN_CONTEXT_SAML_LOGOUT_NATIVE_SESSIONS, None)
+            plan.context.pop(PLAN_CONTEXT_SAML_LOGOUT_NATIVE_SESSIONS, None)
             return NativeLogoutChallenge(
                 data={
                     "component": "ak-provider-saml-native-logout",
@@ -56,7 +61,7 @@ class NativeLogoutStageView(NativeLogoutStageViewBase):
             )
 
         logout_data = pending.pop(0)
-        self.executor.plan.context[PLAN_CONTEXT_SAML_LOGOUT_NATIVE_SESSIONS] = pending
+        plan.context[PLAN_CONTEXT_SAML_LOGOUT_NATIVE_SESSIONS] = pending
 
         return NativeLogoutChallenge(
             data={

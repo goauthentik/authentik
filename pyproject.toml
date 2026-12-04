@@ -227,7 +227,6 @@ include = [
   "authentik/blueprints/**",
   "authentik/brands/**",
   "authentik/core/**",
-  "authentik/crypto/**",
   "authentik/endpoints/**",
   "authentik/enterprise/**",
   "authentik/events/**",
@@ -236,30 +235,20 @@ include = [
   "authentik/outposts/**",
   "authentik/policies/**",
   "authentik/providers/ldap/**",
-  "authentik/providers/oauth2/**",
   "authentik/providers/proxy/**",
   "authentik/providers/rac/**",
   "authentik/providers/radius/**",
-  "authentik/providers/saml/**",
   "authentik/providers/scim/**",
   "authentik/rbac/**",
   "authentik/recovery/**",
-  "authentik/root/**",
   "authentik/sources/kerberos/**",
   "authentik/sources/ldap/**",
-  "authentik/sources/oauth/**",
   "authentik/sources/plex/**",
-  "authentik/sources/saml/**",
   "authentik/sources/scim/**",
   "authentik/sources/telegram/**",
   "authentik/stages/authenticator_duo/**",
   "authentik/stages/authenticator_email/**",
   "authentik/stages/authenticator_sms/**",
-  "authentik/stages/authenticator_static/**",
-  "authentik/stages/authenticator_totp/**",
-  "authentik/stages/authenticator_validate/**",
-  "authentik/stages/authenticator_webauthn/**",
-  "authentik/stages/authenticator/**",
   "authentik/stages/captcha/**",
   "authentik/stages/consent/**",
   "authentik/stages/deny/**",
@@ -267,7 +256,6 @@ include = [
   "authentik/stages/email/**",
   "authentik/stages/identification/**",
   "authentik/stages/invitation/**",
-  "authentik/stages/password/**",
   "authentik/stages/prompt/**",
   "authentik/stages/redirect/**",
   "authentik/stages/user_delete/**",
@@ -279,10 +267,32 @@ include = [
   "packages/ak-guardian/guardian/**",
   "lifecycle/**",
   "tests/**",
+  # Tests of modules that are otherwise type-checked
+  "authentik/crypto/tests.py",
+  "authentik/providers/oauth2/tests/**",
+  "authentik/providers/saml/tests/**",
+  "authentik/root/tests/**",
+  "authentik/sources/oauth/tests/**",
+  "authentik/sources/saml/tests/**",
+  "authentik/stages/authenticator/tests.py",
+  "authentik/stages/authenticator_static/tests.py",
+  "authentik/stages/authenticator_totp/tests.py",
+  "authentik/stages/authenticator_validate/tests/**",
+  "authentik/stages/authenticator_webauthn/tests/**",
+  "authentik/stages/password/tests.py",
+  "authentik/root/test_*.py",
 ]
 
 [tool.ty.overrides.rules]
 all = "ignore"
+
+[[tool.ty.overrides]]
+# DRF serializers declare their own nested `class Meta` rather than subclassing the parent
+# serializer's (or the stubs' `ModelSerializer.Meta`), which ty reports as an incompatible override
+include = ["authentik/**/api/**", "authentik/**/api.py"]
+
+[tool.ty.overrides.rules]
+incompatible-attribute-override = "ignore"
 
 [tool.coverage.run]
 source = ["authentik"]
