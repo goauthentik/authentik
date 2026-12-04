@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
 from cryptography.exceptions import InternalError, UnsupportedAlgorithm
-from cryptography.hazmat.backends.openssl.backend import backend
 from django.db import transaction
 from django.http import HttpRequest
 from django.http.response import Http404
@@ -280,28 +279,20 @@ def validate_challenge_webauthn(
             | UnsupportedPublicKey
             | WebAuthnUnsupportedAlgorithm,
         ):
-            # TODO: Remove when OpenSSL/FIPS is updated
             # The credential's public key could not be loaded or used because its algorithm has
-            # no implementation in the current OpenSSL configuration, for example an Ed25519 or
-            # ML-DSA credential under the validated FIPS provider. cryptography reports a missing
-            # Ed25519 implementation as a key-length ValueError; py_webauthn wraps the ML-DSA
-            # failure in UnsupportedPublicKey.
+            # no implementation in the current OpenSSL configuration. cryptography reports a
+            # missing Ed25519 implementation as a key-length ValueError; py_webauthn wraps the
+            # ML-DSA failure in UnsupportedPublicKey.
             key_type = credential_key_type(base64url_to_bytes(device.public_key))
-            fips_enabled = backend._fips_enabled
-            if fips_enabled:
-                detail = f"Cannot log in with {key_type} security key while FIPS mode is enabled"
-            else:
-                detail = (
-                    f"Cannot log in with {key_type} security key: the key type is not available "
-                    "in the current OpenSSL configuration"
-                )
-            LOGGER.warning(
-                detail, key_type=key_type, fips_enabled=fips_enabled, device=device, exc=exc
+            detail = (
+                f"Cannot log in with {key_type} security key: the key type is not available "
+                "in the current OpenSSL configuration"
             )
+            LOGGER.warning(detail, key_type=key_type, device=device, exc=exc)
             # The user gets a generic error; the details are for administrators in the log and
             # event. Event context keys containing "key" are masked, hence "algorithm".
             error = _("Invalid security key. Please re-register or contact an administrator.")
-            event_context = {"message": detail, "algorithm": key_type, "fips_enabled": fips_enabled}
+            event_context = {"message": detail, "algorithm": key_type}
         else:
             LOGGER.warning("Assertion failed", exc=exc)
         login_failed.send(

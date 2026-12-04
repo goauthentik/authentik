@@ -4,7 +4,6 @@ import datetime
 import uuid
 
 from cryptography import x509
-from cryptography.exceptions import InternalError
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
@@ -32,11 +31,6 @@ PKCS8_ONLY_KEY_TYPES = (
     MLDSA65PrivateKey,
     MLDSA87PrivateKey,
 )
-
-
-class KeyAlgorithmUnavailableError(ValueError):
-    """The selected key algorithm cannot be generated in the current OpenSSL configuration,
-    for example ML-DSA under a FIPS provider that predates it."""
 
 
 class PrivateKeyAlg(models.TextChoices):
@@ -78,25 +72,22 @@ class CertificateBuilder:
 
     def generate_private_key(self) -> PrivateKeyTypes:
         """Generate private key"""
-        try:
-            if self.alg == PrivateKeyAlg.ECDSA:
-                return ec.generate_private_key(curve=ec.SECP256R1())
-            if self.alg == PrivateKeyAlg.RSA:
-                return rsa.generate_private_key(
-                    public_exponent=65537, key_size=4096, backend=default_backend()
-                )
-            if self.alg == PrivateKeyAlg.ED25519:
-                return Ed25519PrivateKey.generate()
-            if self.alg == PrivateKeyAlg.ED448:
-                return Ed448PrivateKey.generate()
-            if self.alg == PrivateKeyAlg.MLDSA44:
-                return MLDSA44PrivateKey.generate()
-            if self.alg == PrivateKeyAlg.MLDSA65:
-                return MLDSA65PrivateKey.generate()
-            if self.alg == PrivateKeyAlg.MLDSA87:
-                return MLDSA87PrivateKey.generate()
-        except InternalError as exc:
-            raise KeyAlgorithmUnavailableError(self.alg) from exc
+        if self.alg == PrivateKeyAlg.ECDSA:
+            return ec.generate_private_key(curve=ec.SECP256R1())
+        if self.alg == PrivateKeyAlg.RSA:
+            return rsa.generate_private_key(
+                public_exponent=65537, key_size=4096, backend=default_backend()
+            )
+        if self.alg == PrivateKeyAlg.ED25519:
+            return Ed25519PrivateKey.generate()
+        if self.alg == PrivateKeyAlg.ED448:
+            return Ed448PrivateKey.generate()
+        if self.alg == PrivateKeyAlg.MLDSA44:
+            return MLDSA44PrivateKey.generate()
+        if self.alg == PrivateKeyAlg.MLDSA65:
+            return MLDSA65PrivateKey.generate()
+        if self.alg == PrivateKeyAlg.MLDSA87:
+            return MLDSA87PrivateKey.generate()
         raise ValueError(f"Invalid alg: {self.alg}")
 
     def build(
