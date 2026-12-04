@@ -27,7 +27,6 @@ const Template: Story = {
         ></ak-top-applications-table>`,
 };
 
-// The endpoint returns rows sorted by count, descending; the first row sets the bar maximum.
 const app = (name: string, countedEvents: number): EventTopPerUser => ({
     application: { name },
     countedEvents,
@@ -38,19 +37,19 @@ export const WithApplications: Story = {
     ...Template,
     args: {
         applications: [
-            app("Grafana", 412),
-            app("GitLab", 305),
-            app("Nextcloud", 188),
-            app("Jellyfin", 97),
-            app("Home Assistant", 42),
-            app("Paperless-ngx", 7),
+            app("Steam", 412),
+            app("Fur Affinity", 305),
+            app("Reddit", 188),
+            app("Something Awful", 97),
+            app("Fark", 42),
+            app("Boss Button", 7),
         ],
     },
 };
 
 export const SingleApplication: Story = {
     ...Template,
-    args: { applications: [app("Grafana", 12)] },
+    args: { applications: [app("𝕏itter", 12)] },
 };
 
 export const Empty: Story = { ...Template, args: { applications: [] } };

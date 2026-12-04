@@ -42,8 +42,6 @@ const group = (label: string, counts: Partial<Record<SyncState, number>>) => {
     return { label, detail, counts };
 };
 
-// The real card always returns all five integration types; unused ones have zero counts
-// and are hidden from the per-type list.
 const none = [
     group("SCIM Provider", {}),
     group("Google Workspace Provider", {}),

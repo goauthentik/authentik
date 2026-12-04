@@ -20,8 +20,6 @@ export default meta;
 
 type Story = StoryObj<OutpostStatusCardArgs>;
 
-// getPrimaryValue is replaced wholesale, so `detail` is pre-formatted here the way the
-// card formats it from the outposts and health endpoints.
 const render = (getPrimaryValue: () => Promise<StatusGroup<OutpostState>[]>) =>
     html`<ak-admin-status-card-outpost
         .getPrimaryValue=${getPrimaryValue}

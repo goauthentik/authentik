@@ -18,7 +18,7 @@ export default meta;
 
 type Story = StoryObj<AdminQuickActionsCardArgs>;
 
-// Storybook has no session provider, so the session is set on the element directly.
+// Fake the session
 const session = (quickLinks: unknown): SessionUser => {
     const user = { settings: { quick_links: quickLinks } } as unknown as UserSelf;
 
@@ -45,7 +45,7 @@ export const UserQuickLinks: Story = {
     },
 };
 
-// Unusable entries are dropped; with none left the card falls back to the defaults.
+// This should show the default links and push a warning into the console.
 export const InvalidQuickLinks: Story = {
     ...Template,
     name: "Invalid Quick Links (check the console for warnings)",

@@ -7,8 +7,6 @@ import { customElement } from "lit/decorators.js";
 
 type DemoState = "ok" | "degraded" | "down";
 
-// StatusRollupCard is abstract; this subclass only exists to show the rollup layout.
-// OutpostStatusCard and SyncStatusCard have their own stories with real state sets.
 @customElement("story-ak-status-rollup-card")
 class StatusRollupCardStory extends StatusRollupCard<DemoState> {
     public override icon = "pf-icon pf-icon-server";
@@ -63,8 +61,8 @@ export const AllOk: Story = {
     ...Template,
     args: {
         groups: [
-            { label: "Alpha", detail: "3 items", counts: { ok: 3 } },
-            { label: "Beta", detail: "5 items", counts: { ok: 5 } },
+            { label: "Fred", detail: "3 items", counts: { ok: 3 } },
+            { label: "Barney", detail: "5 items", counts: { ok: 5 } },
         ],
     },
 };
@@ -73,9 +71,9 @@ export const Mixed: Story = {
     ...Template,
     args: {
         groups: [
-            { label: "Alpha", detail: "3 items", counts: { ok: 3 } },
-            { label: "Beta", detail: "6 items", counts: { ok: 3, degraded: 2, down: 1 } },
-            { label: "Gamma", detail: "2 items", counts: { down: 2 } },
+            { label: "Fred", detail: "3 items", counts: { ok: 3 } },
+            { label: "Barney", detail: "6 items", counts: { ok: 3, degraded: 2, down: 1 } },
+            { label: "Wilma", detail: "2 items", counts: { down: 2 } },
         ],
     },
 };
@@ -85,7 +83,7 @@ export const ZeroCountGroupHidden: Story = {
     ...Template,
     args: {
         groups: [
-            { label: "Alpha", detail: "4 items", counts: { ok: 4 } },
+            { label: "Fred", detail: "4 items", counts: { ok: 4 } },
             { label: "Empty", detail: "0 items", counts: { ok: 0, down: 0 } },
         ],
     },
@@ -96,7 +94,7 @@ export const LongDetailTruncates: Story = {
     args: {
         groups: [
             {
-                label: "Alpha",
+                label: "Fred",
                 detail: "12 items across several regions, clusters, and deployment targets",
                 counts: { ok: 10, degraded: 2 },
             },
