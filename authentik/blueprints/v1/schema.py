@@ -33,9 +33,10 @@ class PrimaryKeyRelatedFieldConverter:
         pk_field = model._meta.pk
         if isinstance(pk_field, OneToOneField):
             pk_field = pk_field.related_fields[0][1]
+        nullable = ["null"] if field.allow_null else []
         if isinstance(pk_field, fields.UUIDField):
-            return {"type": "string", "format": "uuid"}
-        return {"type": "integer"}
+            return {"type": ["string", *nullable], "format": "uuid"}
+        return {"type": ["integer", *nullable]}
 
 
 class SchemaBuilder:
@@ -87,7 +88,19 @@ class SchemaBuilder:
                     ],
                 },
             },
-            "definitions": {"blueprint_entry": {"oneOf": []}},
+            "definitions": {
+                "blueprint_entry": {"oneOf": []},
+                "key_keyof": {
+                    "type": "object",
+                    "required": ["$type", "ref"],
+                    "properties": {
+                        "$type": {
+                            "const": "keyof",
+                        },
+                        "ref": {"type": "string"},
+                    },
+                },
+            },
         }
 
     @staticmethod
@@ -194,7 +207,11 @@ class SchemaBuilder:
             sub_schema = self.field_to_jsonschema(field)
             if field.required:
                 required.append(name)
-            properties[name] = sub_schema
+            if "items" in sub_schema:
+                sub_schema["items"] = {
+                    "oneOf": [sub_schema["items"], {"$ref": "#/definitions/key_keyof"}]
+                }
+            properties[name] = {"oneOf": [sub_schema, {"$ref": "#/definitions/key_keyof"}]}
 
         result = {"type": "object", "properties": properties}
         if required:

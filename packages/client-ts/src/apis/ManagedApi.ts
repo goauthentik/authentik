@@ -55,6 +55,10 @@ export interface ManagedBlueprintsImportCreateRequest {
     context?: string;
 }
 
+export interface ManagedBlueprintsImportJsonCreateRequest {
+    requestBody?: { [key: string]: any };
+}
+
 export interface ManagedBlueprintsListRequest {
     name?: string;
     /**
@@ -441,6 +445,72 @@ export class ManagedApi extends runtime.BaseAPI {
         initOverrides?: RequestInit | runtime.InitOverrideFunction,
     ): Promise<BlueprintImportResult> {
         const response = await this.managedBlueprintsImportCreateRaw(
+            requestParameters,
+            initOverrides,
+        );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for managedBlueprintsImportJsonCreate without sending the request
+     */
+    async managedBlueprintsImportJsonCreateRequestOpts(
+        requestParameters: ManagedBlueprintsImportJsonCreateRequest,
+    ): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters["Content-Type"] = "application/json";
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        const urlPath = `/managed/blueprints/import_json/`;
+
+        return {
+            path: urlPath,
+            method: "POST",
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters["requestBody"],
+        };
+    }
+
+    /**
+     * Import blueprint from a JSON body (see blueprints/schema.json) and apply it once, without
+     * creating an instance. References to other entries use `{\"$type\": \"keyof\", \"ref\":
+     * \"<id>\"}`. Validation errors are returned keyed by entry `id`.
+     */
+    async managedBlueprintsImportJsonCreateRaw(
+        requestParameters: ManagedBlueprintsImportJsonCreateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<BlueprintImportResult>> {
+        const requestOptions =
+            await this.managedBlueprintsImportJsonCreateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            BlueprintImportResultFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * Import blueprint from a JSON body (see blueprints/schema.json) and apply it once, without
+     * creating an instance. References to other entries use `{\"$type\": \"keyof\", \"ref\":
+     * \"<id>\"}`. Validation errors are returned keyed by entry `id`.
+     */
+    async managedBlueprintsImportJsonCreate(
+        requestParameters: ManagedBlueprintsImportJsonCreateRequest = {},
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<BlueprintImportResult> {
+        const response = await this.managedBlueprintsImportJsonCreateRaw(
             requestParameters,
             initOverrides,
         );

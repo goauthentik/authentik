@@ -8,6 +8,7 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 from yaml import dump
 
+from authentik.core.models import Group
 from authentik.core.tests.utils import create_test_admin_user
 from authentik.flows.models import Flow
 from authentik.lib.config import CONFIG
@@ -130,6 +131,32 @@ class TestBlueprintsV1API(APITestCase):
         )
         self.assertEqual(user_write_stage.user_type, user_type)
         self.assertEqual(user_write_stage.user_path_template, f"users/{user_type}")
+
+    def test_api_import_json_keyof(self):
+        """JSON import resolves `$type: keyof` references to other entries"""
+        parent, child = generate_id(), generate_id()
+        res = self.client.post(
+            reverse("authentik_api:blueprintinstance-import-json"),
+            data={
+                "version": 1,
+                "entries": [
+                    {
+                        "id": "parent",
+                        "model": "authentik_core.group",
+                        "identifiers": {"name": parent},
+                    },
+                    {
+                        "model": "authentik_core.group",
+                        "identifiers": {"name": child},
+                        "attrs": {"parents": [{"$type": "keyof", "ref": "parent"}]},
+                    },
+                ],
+            },
+            format="json",
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json()["imported"])
+        self.assertTrue(Group.objects.filter(name=child, parents__name=parent).exists())
 
     def test_api_import_blank_path(self):
         """Validator returns empty path unchanged (covers api.py:53)."""

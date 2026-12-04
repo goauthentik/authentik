@@ -11042,6 +11042,34 @@ paths:
           $ref: '#/components/responses/ValidationErrorResponse'
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
+  /managed/blueprints/import_json/:
+    post:
+      operationId: managed_blueprints_import_json_create
+      description: |-
+        Import blueprint from a JSON body (see blueprints/schema.json) and apply it once,
+        without creating an instance. References to other entries use
+        `{"$type": "keyof", "ref": "<id>"}`. Validation errors are returned keyed by entry `id`.
+      tags:
+      - managed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlueprintImportResult'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
   /managed/blueprints/validate/:
     post:
       operationId: managed_blueprints_validate_create

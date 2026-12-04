@@ -1,5 +1,6 @@
 """Test blueprints v1"""
 
+from json import dumps
 from os import chmod, environ, unlink, write
 from pathlib import Path
 from tempfile import mkstemp
@@ -44,6 +45,32 @@ class TestBlueprintsV1(TransactionTestCase):
             '"model": "authentik_core.Group"}]}'
         )
         self.assertFalse(importer.validate()[0])
+
+    def test_json_keyof(self):
+        """JSON blueprints can reference other entries with `$type: keyof`"""
+        parent, child = generate_id(), generate_id()
+        importer = Importer.from_string(
+            dumps(
+                {
+                    "version": 1,
+                    "entries": [
+                        {
+                            "id": "parent",
+                            "model": "authentik_core.group",
+                            "identifiers": {"name": parent},
+                        },
+                        {
+                            "model": "authentik_core.group",
+                            "identifiers": {"name": child},
+                            "attrs": {"parents": [{"$type": "keyof", "ref": "parent"}]},
+                        },
+                    ],
+                }
+            )
+        )
+        self.assertTrue(importer.validate()[0])
+        self.assertTrue(importer.apply())
+        self.assertTrue(Group.objects.filter(name=child, parents__name=parent).exists())
 
     def test_yaml_tag_repr_does_not_raise(self):
         """repr() of a YAML tag must never raise (it is used by log sanitization)."""
