@@ -1,15 +1,47 @@
+/* Portions of this code are derived or copied from
+   [iconfiy-icon](https://github.com/iconify/iconify/tree/main/iconify-icon/icon) by Vjacheslav
+   Trushkin, which is released under the MIT license.  A copy of Trushkin's copyright notice and
+   license can be found in the [LICENSE](./lib/LICENSE.iconify.txt) file.
+ */
+
 import Styles from "./Icon.styles";
 import { lookupIcon } from "./lib/provider";
-import { type IconRenderMode, renderIcon } from "./lib/render";
+
+import { sanitizeHTML, SVGIconSanitizePolicy } from "#common/purify";
 
 import type { IconifyIcon } from "@iconify/types";
+import {
+    defaultIconCustomisations,
+    type IconifyIconCustomisations,
+} from "@iconify/utils/lib/customisations/defaults";
+import { flipFromString } from "@iconify/utils/lib/customisations/flip";
+import { rotateFromString } from "@iconify/utils/lib/customisations/rotate";
+import { defaultIconProps } from "@iconify/utils/lib/icon/defaults";
+import { iconToSVG } from "@iconify/utils/lib/svg/build";
+import { iconToHTML } from "@iconify/utils/lib/svg/html";
+import { svgToURL } from "@iconify/utils/lib/svg/url";
 import { IntersectionController } from "@lit-labs/observers/intersection-controller.js";
 import { match } from "ts-pattern";
 
-import { LitElement, nothing, type PropertyValues } from "lit";
+import { html, LitElement, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
+import { styleMap } from "lit/directives/style-map.js";
 
 export type IconStatus = "loading" | "rendered" | "failed";
+
+// Mode with which to draw the icon. Default is "svg". We have found that the `mask` setting is
+// unreliable in its quality, especially on Safari; don't use it.
+export type IconRenderMode = "svg" | "bg" | "mask" | "style";
+
+const imageMode = (body: string) => (body.includes("currentColor") ? "mask" : "bg");
+
+// In SVG `width`, a bare number in a pixel count.
+const toCSSSize = (value?: string) =>
+    value ? value + (/^[-0-9.]+$/.test(value) ? "px" : "") : "inherit";
+
+// These are stripped by the sanitizer, but they're permissible within an image because they're
+// sandboxed by the format and cannot cause harm.
+const IMAGE_ONLY_CONTENT = /<(?:a|set|use)/;
 
 /**
  * @element ak-icon
@@ -100,7 +132,6 @@ export class Icon extends LitElement {
             return;
         }
 
-        // Throws, during this update, if no provider is registered for the icon's prefix.
         const result = lookupIcon(icon);
 
         if (!(result instanceof Promise)) {
@@ -114,26 +145,83 @@ export class Icon extends LitElement {
         // Results for an icon no longer asked for are dropped.
         result.then(
             (data) => {
-                if (this.icon === icon) this.data = data;
+                if (this.icon === icon) {
+                    this.data = data;
+                }
             },
             (error: unknown) => {
                 console.warn(`ak-icon: could not load the icon "${icon}"`, error);
 
-                if (this.icon === icon) this.data = null;
+                if (this.icon === icon) {
+                    this.data = null;
+                }
             },
         );
     }
 
-    render() {
-        // The observer has not reported until after the first render, so start out visible.
-        const visible = this.noobserver || this.#visibility.value !== false;
+    getRenderMode(body: string, mode: IconRenderMode | null) {
+        return match(mode)
+            .with("svg", "bg", "mask", (forced) => forced)
+            .with("style", () => imageMode(body))
+            .otherwise(() => (IMAGE_ONLY_CONTENT.test(body) ? imageMode(body) : "svg"));
+    }
 
+    get customisations(): IconifyIconCustomisations {
+        const customisations = {
+            ...defaultIconCustomisations,
+            width: this.width || null,
+            height: this.height || null,
+            rotate: rotateFromString(this.rotate ?? ""),
+        };
+
+        flipFromString(customisations, this.flip ?? "");
+        return customisations;
+    }
+
+    renderImage(
+        body: string,
+        attrs: Record<string, string>,
+        icon: IconifyIcon,
+        mode: "bg" | "mask",
+    ) {
+        const { width, height } = { ...defaultIconProps, ...icon };
+        const image = iconToHTML(body, { ...attrs, width: `${width}`, height: `${height}` });
+
+        const style = styleMap({
+            "--svg": svgToURL(image),
+            "width": toCSSSize(attrs.width),
+            "height": toCSSSize(attrs.height),
+        });
+
+        return html`<span part="icon" class=${mode} style=${style}></span>`;
+    }
+
+    renderIcon(data: IconifyIcon) {
+        const { attributes, body } = iconToSVG(data, this.customisations);
+
+        const svgAttributes: Record<string, string> = { ...attributes };
+
+        if (this.preserveAspectRatio) {
+            svgAttributes.preserveAspectRatio = this.preserveAspectRatio;
+        }
+
+        return match(this.getRenderMode(data.body, this.mode))
+            .with("svg", () =>
+                sanitizeHTML(
+                    SVGIconSanitizePolicy,
+                    iconToHTML(body, { ...svgAttributes, part: "icon" }),
+                ),
+            )
+            .with("bg", "mask", (mode) => this.renderImage(body, svgAttributes, data, mode))
+            .exhaustive();
+    }
+
+    render() {
+        const visible = this.noobserver || this.#visibility.value !== false;
         if (!this.data || !visible) {
             return nothing;
         }
 
-        const { mode, width, height, rotate, flip, preserveAspectRatio } = this;
-
-        return renderIcon(this.data, { mode, width, height, rotate, flip, preserveAspectRatio });
+        this.renderIcon(this.data);
     }
 }

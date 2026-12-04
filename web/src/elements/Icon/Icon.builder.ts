@@ -1,4 +1,4 @@
-import type { IconRenderMode } from "./lib/render";
+import type { IconRenderMode } from "./Icon.component";
 
 import { type ElementRest } from "#elements/types";
 

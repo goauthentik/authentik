@@ -1,12 +1,41 @@
-/**
- * The icon provider registry: which catalog answers for which icon-name prefix.
- *
- * This replaces Iconify's storage, API configuration, and redundancy machinery. Iconify falls back
- * to its public API (`api.iconify.design`) for any prefix it has no data for; `ak-icon` does not.
- * Every prefix must be registered here, and an icon with an unregistered prefix throws.
- */
 import type { IconifyIcon } from "@iconify/types";
 import { stringToIcon } from "@iconify/utils/lib/icon/name";
+
+/**
+ * Total type of IconifyIcon:
+ *
+ * interface IconifyIcon {
+ * body: string;
+ *
+ *       // From IconifyDimensions
+ *     left?: number;
+ *     top?: number;
+ *     width?: number;
+ *     height?: number;
+ *
+ *       // From IconifyTransformations
+ *     hFlip?: boolean;
+ *     vflip?: boolean;
+ *     rotate?: number;
+ *
+ * }
+ *
+ * interface IconifyAlias {
+ * parent: string;
+ *
+ *       // From IconifyDimensions
+ *     left?: number;
+ *     top?: number;
+ *     width?: number;
+ *     height?: number;
+ *
+ *       // From IconifyTransformations
+ *     hFlip?: boolean;
+ *     vflip?: boolean;
+ *     rotate?: number;
+ *
+ * }
+ */
 
 /**
  * Looks up one icon by name (the part after the prefix). Returns `null` when the catalog has no
@@ -31,6 +60,7 @@ export function registerIconProvider(prefix: string, provider: IconProvider): vo
  * @throws {TypeError} When `value` is not a prefixed icon name.
  * @throws {Error} When no provider is registered for the prefix.
  */
+
 export function lookupIcon(value: string) {
     // `allowSimpleName` is off: a bare "home" has no prefix, so no provider could answer for it.
     const name = stringToIcon(value, true, false);
