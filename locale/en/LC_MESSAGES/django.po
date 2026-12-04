@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 00:12+0000\n"
+"POT-Creation-Date: 2026-12-03 00:14+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3143,6 +3143,21 @@ msgid ""
 "When refreshing a token, if the refresh token is valid for less than this "
 "duration, it will be renewed. When set to seconds=0, token will always be "
 "renewed. (Format: hours=1;minutes=2;seconds=3)."
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"When a refresh token which has already been rotated is used again, revoke "
+"all refresh and access tokens issued from the same authorization. Reuse "
+"indicates that the token may have been stolen."
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"Allow the most recently rotated refresh token to be used again for this "
+"duration without revoking its family, for clients which retry or send "
+"concurrent refresh requests. Only applies when revoking the family on reuse "
+"is enabled. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
 
 #: authentik/providers/oauth2/models.py
