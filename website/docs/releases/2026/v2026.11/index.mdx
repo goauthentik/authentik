@@ -129,7 +129,7 @@ Password devices are excluded from MFA discovery and validation. Their lock stat
 
 [Multi-tenancy](https://version-2026-8.goauthentik.io/sys-mgmt/tenancy/) (an enterprise feature preview) has been removed. Instances that never set `AUTHENTIK_TENANTS__ENABLED=true` are unaffected apart from the changes listed below.
 
-This version of authentik does not delete tenant-specific data; it remains in each tenant's own PostgreSQL schema, which this version can no longer reach. If the database still contains additional tenant schemas, the upgrade stops before applying any migrations. Extract each tenant into its own authentik instance, then drop its schema so that the upgrade can continue. To upgrade now and extract the tenants later, set `AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL=true`.
+This version of authentik does not delete tenant-specific data; it remains in each tenant's own PostgreSQL schema, which this version can no longer reach. If the database still contains additional tenant schemas, the upgrade stops before applying any migrations. [Extract each tenant into its own authentik instance](../../../sys-mgmt/tenant-extraction.mdx), then drop its schema so that the upgrade can continue. To upgrade now and extract the tenants later, set `AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL=true`.
 
 If you're an Enterprise customer and your authentik instance was using multi-tenancy, please [contact us](https://goauthentik.io/contact) for guidance on migrating to running multi-instance deployments as an alternative.
 
