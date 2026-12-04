@@ -227,7 +227,6 @@ class TestJWKThumbprint(TestCase):
         self.assertIsInstance(thumbprint, str)
         self.assertGreater(len(thumbprint), 0)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa_thumbprint(self):
         """AKP thumbprint is computed over alg, kty and pub (RFC 9964 Section 6)"""
         builder = MLDSAProofBuilder()
@@ -523,7 +522,6 @@ class TestDPoPValidator(TestCase):
             self.validator.validate(proof, expected_htm="POST", expected_htu=self.htu)
         self.assertIn("signature", str(cm.exception).lower())
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa_proof_accepted(self):
         """A DPoP proof signed with ML-DSA-44 and an AKP JWK validates; cnf is the canonical key"""
         builder = MLDSAProofBuilder()
@@ -533,7 +531,6 @@ class TestDPoPValidator(TestCase):
         )
         self.assertEqual(result, {"alg": "ML-DSA-44", "kty": "AKP", "pub": builder.jwk["pub"]})
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa65_proof_accepted(self):
         """ML-DSA-65 is accepted as well"""
         builder = MLDSAProofBuilder("ML-DSA-65")
@@ -542,7 +539,6 @@ class TestDPoPValidator(TestCase):
         )
         self.assertEqual(result["alg"], "ML-DSA-65")
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa_alg_jwk_mismatch_rejected(self):
         """The proof's alg must name the same parameter set as the AKP key"""
         builder = MLDSAProofBuilder()
@@ -561,7 +557,6 @@ class TestDPoPValidator(TestCase):
             self.validator.validate(proof, expected_htm="POST", expected_htu=self.htu)
         self.assertIn("does not match", str(cm.exception))
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa_wrong_key_rejected(self):
         """A proof whose AKP key is not the signing key fails signature verification"""
         builder = MLDSAProofBuilder()
@@ -571,7 +566,6 @@ class TestDPoPValidator(TestCase):
             self.validator.validate(proof, expected_htm="POST", expected_htu=self.htu)
         self.assertIn("signature", str(cm.exception).lower())
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa_private_material_rejected(self):
         """An AKP JWK carrying the private seed (priv) must be rejected"""
         builder = MLDSAProofBuilder()
@@ -580,7 +574,6 @@ class TestDPoPValidator(TestCase):
             self.validator.validate(proof, expected_htm="POST", expected_htu=self.htu)
         self.assertIn("private key material", str(cm.exception))
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa_unsupported_akp_alg_rejected(self):
         """AKP keys for algorithms other than ML-DSA are rejected before loading"""
         builder = MLDSAProofBuilder()
@@ -588,7 +581,6 @@ class TestDPoPValidator(TestCase):
             self.validator._validate_jwk({**builder.jwk, "alg": "SLH-DSA-SHA2-128s"})
         self.assertIn("Unsupported AKP algorithm", str(cm.exception))
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa_key_unavailable_fails_closed(self):
         """An AKP key OpenSSL cannot load (ML-DSA under a FIPS provider that predates it) is a
         DPoP error, not an unhandled exception"""
