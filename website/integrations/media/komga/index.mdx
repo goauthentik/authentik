@@ -31,7 +31,7 @@ To support the integration of Komga with authentik, you need to create an [appli
 
 ### Create an email verification scope mapping
 
-Komga requires the email scope to return a value of `email_verified: True`. As of [authentik 2025.10](/docs/releases/2025/v2025.10.mdx#default-oauth-scope-mappings) the default behaviour is to return `email_verified: False`.
+Komga requires the email scope to return a value of `email_verified: True`. As of [authentik 2025.10](/docs/releases/2025/v2025.10.mdx#default-oauth-scope-mappings) the default behavior is to return `email_verified: False`.
 Therefore, either create a custom scope mapping to enable Komga authentication, or set `email_verified: False` in Komga. See Komga configuration for more info.
 
 Refer to [Email scope verification](/docs/add-secure-apps/providers/oauth2/#email-scope-verification) for instructions on how to create the required custom scope mapping.
@@ -64,37 +64,40 @@ You can configure Komga to use either the `sub` or `preferred_username` as the U
 
 ```yaml title="application.yml"
 spring:
-  security:
-    oauth2:
-      client:
-        registration:
-          authentik:
-            provider: authentik
-            client-id: <Client ID from authentik>
-            client-secret: <Client Secret from authentik>
-            client-name: authentik
-            scope: openid,email,profile
-            authorization-grant-type: authorization_code
-            redirect-uri: "{baseUrl}/{action}/oauth2/code/{registrationId}"
-        provider:
-          authentik:
-            user-name-attribute: preferred_username
-            issuer-uri: https://authentik.company/application/o/<application_slug>/
+    security:
+        oauth2:
+            client:
+                registration:
+                    authentik:
+                        provider: authentik
+                        client-id: <Client ID from authentik>
+                        client-secret: <Client Secret from authentik>
+                        client-name: authentik
+                        scope: openid,email,profile
+                        authorization-grant-type: authorization_code
+                        redirect-uri: "{baseUrl}/{action}/oauth2/code/{registrationId}"
+                provider:
+                    authentik:
+                        user-name-attribute: preferred_username
+                        issuer-uri: https://authentik.company/application/o/<application_slug>/
 ```
 
 To have Komga create users during the first login, also include the following option:
 
 (If you are using Docker, you can also pass these options as environment variables. See the Komga Configuration options documentation at Resources.)
+
 ```yaml title="application.yml"
 komga:
-  oauth2-account-creation: true
+    oauth2-account-creation: true
 ```
+
 To have Komga ignore unverified emails, also include the following option:
 
 ```yaml title="application.yml"
 komga:
-  komga.oidc-email-verification: false
+    komga.oidc-email-verification: false
 ```
+
 Restart Komga to apply the configuration.
 
 ## Configuration verification
