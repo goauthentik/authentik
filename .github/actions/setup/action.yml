@@ -13,7 +13,7 @@ inputs:
       Optional working directory if this repo isn't in the root of the actions workspace.
       When set, needs to contain a trailing slash
     default: ""
-  save_uv_cache:
+  save-uv-cache:
     description: "Whether setup-uv saves its cache at job end"
     default: "auto"
 
@@ -54,7 +54,7 @@ runs:
       uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v5
       with:
         enable-cache: true
-        save-cache: ${{ inputs.save_uv_cache }}
+        save-cache: ${{ inputs.save-uv-cache }}
         cache-local-path: "${{ runner.temp }}/setup-uv-cache-${{ steps.setup-python.outputs.python-version }}"
     - name: Install Python deps
       if: ${{ contains(inputs.dependencies, 'python') }}

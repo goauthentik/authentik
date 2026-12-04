@@ -223,7 +223,7 @@ jobs:
           # checkout's Python version, and setup-uv's post step reads
           # UV_CACHE_DIR. Saving here would store the current branch's wheels
           # under the stable checkout's cache key.
-          save_uv_cache: "false"
+          save-uv-cache: "false"
       - name: run migrations to stable
         run: |
           docker ps
