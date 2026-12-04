@@ -18,7 +18,7 @@ services:
       # Standalone runs the node in-process, so push that window past the job timeout.
       SE_OPTS: "--heartbeat-period 3600"
   mailpit:
-    image: docker.io/axllent/mailpit:v1.34.0
+    image: docker.io/axllent/mailpit:v1.34.1
     ports:
       - 1025:1025
       - 8025:8025
