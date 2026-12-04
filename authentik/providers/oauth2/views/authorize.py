@@ -15,7 +15,9 @@ from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.http.response import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
+from django.views.decorators.csrf import csrf_exempt
 from structlog.stdlib import get_logger
 
 from authentik.common.oauth.constants import (
@@ -119,9 +121,8 @@ class OAuthAuthorizationParams:
 
         See: http://openid.net/specs/openid-connect-core-1_0.html#AuthRequest
         """
-        # Because in this endpoint we handle both GET
-        # and POST request.
-        query_dict = request.POST if request.method == "POST" else request.GET
+        # POST requests are redirected to an equivalent GET by AuthorizationFlowInitView
+        query_dict = request.GET
         redirect_uri = query_dict.get("redirect_uri", "")
 
         response_type = query_dict.get("response_type", "")
@@ -445,6 +446,9 @@ class OAuthAuthorizationParams:
         return code
 
 
+# The authorization request is accepted cross-site as a GET already, so accepting it as a
+# form POST adds no CSRF exposure. Steps that change state run in flows, which keep their checks.
+@method_decorator(csrf_exempt, name="dispatch")
 class AuthorizationFlowInitView(PolicyAccessView):
     """OAuth2 Flow initializer, checks access to application and starts flow"""
 
@@ -540,8 +544,22 @@ class AuthorizationFlowInitView(PolicyAccessView):
         return response
 
     def dispatch(self, request: HttpRequest, *args, **kwargs):
+        if request.method == "POST":
+            return self.redirect_post_to_get(request)
         # Activate language before parsing params (error messages should be localized)
         return self.dispatch_with_language(request, *args, **kwargs)
+
+    def redirect_post_to_get(self, request: HttpRequest) -> HttpResponse:
+        """Answer a form POST authorization request (OIDC Core 3.1.2.1) with a redirect to the
+        equivalent GET request. The parameters then survive the login step in the `next` URL
+        like any other request, and the browser sends SameSite=Lax cookies on the follow-up
+        top-level navigation. Parameters in the body take precedence over the query string."""
+        params = request.GET.copy()
+        for key, values in request.POST.lists():
+            params.setlist(key, values)
+        response = HttpResponseRedirect(f"{request.path}?{params.urlencode()}")
+        response.status_code = 303
+        return response
 
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
         """Start FlowPLanner, return to flow executor shell"""
