@@ -267,14 +267,35 @@ export class AKModal extends AKElement implements TransclusionParentElement {
     };
 
     /**
+     * Whether the pointer behind the next click was pressed on the backdrop.
+     */
+    #pressedOnBackdrop = false;
+
+    /**
+     * A stable reference to the dialog's pointerdown event listener, which records where a
+     * click starts for {@linkcode backdropClickListener}.
+     */
+    protected backdropPointerDownListener = (event: PointerEvent) => {
+        this.#pressedOnBackdrop = event.target === this.parentElement;
+    };
+
+    /**
      * A stable reference to the dialog's backdrop click event listener.
      *
      * @remarks
+<<<<<<< HEAD
      * Note that if the browser supports {@linkcode HTMLDialogElement}'s `closeBy` property,
      * the backdrop click may trigger a "cancel" event instead of a "click" event.
+=======
+     *   Note that if the browser supports {@linkcode HTMLDialogElement}'s `closeBy` property,
+     *   the backdrop click may trigger a "cancel" event instead of a "click" event.
+     *   A press inside the dialog that is released over the backdrop, such as a drag that selects
+     *   text in a field, fires "click" on the nearest element containing both points: the dialog
+     *   itself. Only a press that also started on the backdrop closes the dialog.
+>>>>>>> a0a7f6485 (web/elements: keep dialogs open when a drag ends on the backdrop (#28485))
      */
     protected backdropClickListener = (event: Event) => {
-        if (event.target !== this.parentElement) {
+        if (event.target !== this.parentElement || !this.#pressedOnBackdrop) {
             return;
         }
 
@@ -358,6 +379,10 @@ export class AKModal extends AKElement implements TransclusionParentElement {
 
         // eslint-disable-next-line wc/no-self-class
         this.classList.add("ak-c-dialog__content");
+
+        dialogElement.addEventListener("pointerdown", this.backdropPointerDownListener, {
+            passive: true,
+        });
 
         dialogElement.addEventListener("click", this.backdropClickListener, { passive: true });
 
