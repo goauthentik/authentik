@@ -109,6 +109,14 @@ class StageView(View):
         )
         super().__init__(**kwargs)
 
+    @property
+    def plan(self) -> FlowPlan:
+        """The flow plan being executed; the executor sets it before running any stage"""
+        plan = self.executor.plan
+        if plan is None:
+            raise RuntimeError("Stage executed without a flow plan")
+        return plan
+
     def get_pending_user(self, for_display=False) -> User:
         return _get_pending_user(self.executor.plan, self.request, for_display=for_display)
 

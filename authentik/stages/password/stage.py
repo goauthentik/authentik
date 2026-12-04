@@ -14,6 +14,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.fields import BooleanField, CharField
 from structlog.stdlib import get_logger
 
+from authentik.brands.utils import get_request_brand
 from authentik.core.models import SERVICE_ACCOUNT_TYPES, User
 from authentik.core.signals import login_failed
 from authentik.flows.challenge import (
@@ -174,7 +175,7 @@ class PasswordStageView(ChallengeStageView):
                 "allow_show_password": current_stage.allow_show_password,
             }
         )
-        brand = self.request.brand  # ty: ignore[missing-attribute]  # set by BrandMiddleware
+        brand = get_request_brand(self.request)
         recovery_flow: Flow | None = brand.flow_recovery
         if recovery_flow:
             recover_url = reverse(
@@ -182,7 +183,7 @@ class PasswordStageView(ChallengeStageView):
                 kwargs={"flow_slug": recovery_flow.slug},
             )
             challenge.initial_data["recovery_url"] = self.request.build_absolute_uri(recover_url)
-        plan = cast(FlowPlan, self.executor.plan)
+        plan = self.plan
         if PLAN_CONTEXT_INITIAL_SCORE not in plan.context:
             plan.context[PLAN_CONTEXT_INITIAL_SCORE] = self.get_reputation_score()
         return challenge
@@ -200,7 +201,7 @@ class PasswordStageView(ChallengeStageView):
         self, response: PasswordChallengeResponse
     ) -> HttpResponse:
         current_stage = cast(PasswordStage, self.executor.current_stage)
-        plan = cast(FlowPlan, self.executor.plan)
+        plan = self.plan
         error = _("Invalid password")
         if response.lockout:
             if response.lockout.lockout_reached:
@@ -221,6 +222,6 @@ class PasswordStageView(ChallengeStageView):
         self, response: PasswordChallengeResponse
     ) -> HttpResponse:
         """Authenticate against django's authentication backend"""
-        if PLAN_CONTEXT_PENDING_USER not in cast(FlowPlan, self.executor.plan).context:
+        if PLAN_CONTEXT_PENDING_USER not in self.plan.context:
             return self.executor.stage_invalid()
         return self.executor.stage_ok()

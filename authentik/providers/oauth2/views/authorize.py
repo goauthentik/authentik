@@ -46,7 +46,6 @@ from authentik.flows.models import Flow, in_memory_stage
 from authentik.flows.planner import (
     PLAN_CONTEXT_APPLICATION,
     PLAN_CONTEXT_SSO,
-    FlowPlan,
     FlowPlanner,
 )
 from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER, StageView
@@ -650,8 +649,7 @@ class AuthorizationFlowInitView(PolicyAccessView):
             authorization_flow,
             # We can only skip the flow executor and directly go to the final redirect URL if
             #  we can submit the data to the RP via URL
-            # FlowPlan.to_redirect annotates this as list[StageView], it takes stage classes
-            allowed_silent_types=(  # ty: ignore[invalid-argument-type]
+            allowed_silent_types=(
                 [OAuthFulfillmentStage]
                 if self.params.response_mode in [ResponseMode.QUERY, ResponseMode.FRAGMENT]
                 else []
@@ -682,7 +680,7 @@ class OAuthFulfillmentStage(StageView):
             )
 
             # The executor always has a plan while a stage runs
-            plan = cast(FlowPlan, self.executor.plan)
+            plan = self.plan
             challenge = AutosubmitChallenge(
                 data={
                     "component": "ak-stage-autosubmit",
@@ -710,7 +708,7 @@ class OAuthFulfillmentStage(StageView):
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
         """final Stage of an OAuth2 Flow"""
         # The executor always has a plan while a stage runs
-        plan = cast(FlowPlan, self.executor.plan)
+        plan = self.plan
         if PLAN_CONTEXT_PARAMS not in plan.context:
             LOGGER.warning("Got to fulfillment stage with no pending context")
             return HttpResponseBadRequest()
