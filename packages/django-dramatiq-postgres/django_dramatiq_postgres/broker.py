@@ -75,7 +75,7 @@ def raise_broker_connection_error(func: Callable[P, R]) -> Callable[P, R]:  # no
                 connections.close_all()
             except DATABASE_ERRORS:
                 pass
-            raise BrokerConnectionError(str(exc)) from exc  # type: ignore[no-untyped-call]
+            raise BrokerConnectionError(str(exc)) from exc
 
     return wrapper
 
@@ -91,7 +91,7 @@ class PostgresBroker(Broker):
         direct_db_alias: str | None = None,
         **kwargs: Any,
     ) -> None:
-        super().__init__(*args, middleware=[], **kwargs)  # type: ignore[misc]
+        super().__init__(*args, middleware=[], **kwargs)
         self.logger = get_logger(__name__, type(self))
 
         self.actor_options.add("dependencies")
@@ -233,7 +233,7 @@ class PostgresBroker(Broker):
         deadline = timeout and time.monotonic() + timeout / 1000
         while True:
             if deadline and time.monotonic() >= deadline:
-                raise QueueJoinTimeout(queue_name)  # type: ignore[no-untyped-call]
+                raise QueueJoinTimeout(queue_name)
 
             if (
                 not self.query_set.filter(queue_name=queue_name)
@@ -348,7 +348,7 @@ class _PostgresConsumer(Consumer):
     def _get_message_lock_id(self, message_id: str) -> int:
         lock_id = _cast_lock_id(
             f"{channel_name(self.queue_name, ChannelIdentifier.LOCK)}.{message_id}"
-        )  # type: ignore[no-untyped-call]
+        )
         return cast(int, lock_id)
 
     def _backlog_waiting_for_dependencies(self) -> None:

@@ -99,14 +99,13 @@ dev = [
   "daphne==4.2.3",
   "debugpy==1.8.22",
   "django-migration-linter==7.0.0",
-  "django-stubs[compatible-mypy]==6.1.2",
-  "djangorestframework-stubs[compatible-mypy]==3.18.2",
+  "django-types==0.24.0",
+  "djangorestframework-types==0.9.0",
   "drf-jsonschema-serializer==3.0.0",
   "freezegun==1.5.5",
   "importlib-metadata==10.2.0",
   "k5test==0.10.4",
   "lxml-stubs==0.5.1",
-  "mypy==2.4.1",
   "pdoc==16.0.0",
   "pytest-django==4.14.0",
   "pytest-flakefinder==1.1.0",
@@ -117,7 +116,7 @@ dev = [
   "requests-mock==1.12.1",
   "ruff==0.17.6",
   "selenium==4.54.0",
-  "types-channels==4.3.0.20261122",
+  "ty==1.0.0",
   "types-defusedxml==0.7.0.20260504",
   "types-docker==7.2.0.20261122",
   "types-jwcrypto==1.6.1.20260928",
@@ -170,12 +169,12 @@ exclude_dirs = ["**/node_modules/**"]
 [tool.black]
 line-length = 100
 target-version = ['py314']
-exclude = 'node_modules'
+exclude = 'node_modules|typings'
 
 [tool.ruff]
 line-length = 100
 target-version = "py315"
-exclude = ["**/migrations/**", "**/node_modules/**"]
+exclude = ["**/migrations/**", "**/node_modules/**", "typings/**"]
 
 [tool.ruff.lint]
 select = [
@@ -194,6 +193,9 @@ ignore = [
   "PLC0415", # `import` should be at the top-level of a file
 ]
 
+[tool.ruff.lint.flake8-annotations]
+mypy-init-return = true
+
 [tool.ruff.lint.flake8-gettext]
 extend-function-names = [
   "gettext_lazy",
@@ -210,92 +212,77 @@ max-args = 7
 max-branches = 18
 max-returns = 10
 
-[tool.mypy]
-plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main", "pydantic.mypy"]
+[tool.ty.environment]
+# Corrected copies of wrong django-types stubs, see typings/README.md
+extra-paths = ["typings"]
 
-[[tool.mypy.overrides]]
-module = ["dramatiq.*", "pglock.*", "pgactivity.*"]
-follow_untyped_imports = true
+[tool.ty.src]
+include = ["authentik", "packages", "tests", "scripts", "lifecycle"]
 
-[[tool.mypy.overrides]]
-module = ["cron_converter.*", "msgpack.*"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = [
-  "authentik.admin.*",
-  "authentik.api.*",
-  "authentik.blueprints.*",
-  "authentik.brands.*",
-  "authentik.core.*",
-  "authentik.crypto.*",
-  "authentik.endpoints.*",
-  "authentik.enterprise.*",
-  "authentik.events.*",
-  "authentik.flows.*",
-  "authentik.lib.*",
-  "authentik.outposts.*",
-  "authentik.policies.*",
-  "authentik.policies.dummy.*",
-  "authentik.policies.event_matcher.*",
-  "authentik.policies.expiry.*",
-  "authentik.policies.expression.*",
-  "authentik.policies.geoip.*",
-  "authentik.policies.password.*",
-  "authentik.policies.reputation.*",
-  "authentik.providers.ldap.*",
-  "authentik.providers.oauth2.*",
-  "authentik.providers.proxy.*",
-  "authentik.providers.rac.*",
-  "authentik.providers.radius.*",
-  "authentik.providers.saml.*",
-  "authentik.providers.scim.*",
-  "authentik.rbac.*",
-  "authentik.recovery.*",
-  "authentik.root.*",
-  "authentik.sources.kerberos.*",
-  "authentik.sources.ldap.*",
-  "authentik.sources.oauth.*",
-  "authentik.sources.plex.*",
-  "authentik.sources.saml.*",
-  "authentik.sources.scim.*",
-  "authentik.sources.telegram.*",
-  "authentik.stages.authenticator_duo.*",
-  "authentik.stages.authenticator_email.*",
-  "authentik.stages.authenticator_sms.*",
-  "authentik.stages.authenticator_static.*",
-  "authentik.stages.authenticator_totp.*",
-  "authentik.stages.authenticator_validate.*",
-  "authentik.stages.authenticator_webauthn.*",
-  "authentik.stages.authenticator.*",
-  "authentik.stages.captcha.*",
-  "authentik.stages.consent.*",
-  "authentik.stages.deny.*",
-  "authentik.stages.dummy.*",
-  "authentik.stages.email.*",
-  "authentik.stages.identification.*",
-  "authentik.stages.invitation.*",
-  "authentik.stages.password.*",
-  "authentik.stages.prompt.*",
-  "authentik.stages.redirect.*",
-  "authentik.stages.user_delete.*",
-  "authentik.stages.user_login.*",
-  "authentik.stages.user_logout.*",
-  "authentik.stages.user_write.*",
-  "authentik.tasks.*",
-  "authentik.tasks.schedules.*",
-  "authentik.tenants.*",
-  "guardian.*",
-  "lifecycle.*",
-  "tests.*",
-  "tests.e2e.*",
-  "tests.integration.*",
-  "tests.openid_conformance.*",
+[[tool.ty.overrides]]
+# Not yet type-checked, remove entries as they are cleaned up
+include = [
+  "authentik/admin/**",
+  "authentik/api/**",
+  "authentik/blueprints/**",
+  "authentik/brands/**",
+  "authentik/core/**",
+  "authentik/crypto/**",
+  "authentik/endpoints/**",
+  "authentik/enterprise/**",
+  "authentik/events/**",
+  "authentik/flows/**",
+  "authentik/lib/**",
+  "authentik/outposts/**",
+  "authentik/policies/**",
+  "authentik/providers/ldap/**",
+  "authentik/providers/oauth2/**",
+  "authentik/providers/proxy/**",
+  "authentik/providers/rac/**",
+  "authentik/providers/radius/**",
+  "authentik/providers/saml/**",
+  "authentik/providers/scim/**",
+  "authentik/rbac/**",
+  "authentik/recovery/**",
+  "authentik/root/**",
+  "authentik/sources/kerberos/**",
+  "authentik/sources/ldap/**",
+  "authentik/sources/oauth/**",
+  "authentik/sources/plex/**",
+  "authentik/sources/saml/**",
+  "authentik/sources/scim/**",
+  "authentik/sources/telegram/**",
+  "authentik/stages/authenticator_duo/**",
+  "authentik/stages/authenticator_email/**",
+  "authentik/stages/authenticator_sms/**",
+  "authentik/stages/authenticator_static/**",
+  "authentik/stages/authenticator_totp/**",
+  "authentik/stages/authenticator_validate/**",
+  "authentik/stages/authenticator_webauthn/**",
+  "authentik/stages/authenticator/**",
+  "authentik/stages/captcha/**",
+  "authentik/stages/consent/**",
+  "authentik/stages/deny/**",
+  "authentik/stages/dummy/**",
+  "authentik/stages/email/**",
+  "authentik/stages/identification/**",
+  "authentik/stages/invitation/**",
+  "authentik/stages/password/**",
+  "authentik/stages/prompt/**",
+  "authentik/stages/redirect/**",
+  "authentik/stages/user_delete/**",
+  "authentik/stages/user_login/**",
+  "authentik/stages/user_logout/**",
+  "authentik/stages/user_write/**",
+  "authentik/tasks/**",
+  "authentik/tenants/**",
+  "packages/ak-guardian/guardian/**",
+  "lifecycle/**",
+  "tests/**",
 ]
-ignore_errors = true
 
-[tool.django-stubs]
-django_settings_module = "authentik.root.settings"
+[tool.ty.overrides.rules]
+all = "ignore"
 
 [tool.coverage.run]
 source = ["authentik"]
