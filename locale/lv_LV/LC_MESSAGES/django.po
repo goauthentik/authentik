@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 00:12+0000\n"
+"POT-Creation-Date: 2026-12-03 00:14+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Ivars Strazdins <ivars.strazdins@gmail.com>, 2026\n"
 "Language-Team: Latvian (Latvia) (https://app.transifex.com/authentik/teams/119923/lv_LV/)\n"
@@ -30,6 +30,7 @@ msgstr "Karoga {flag_key} vērtības veidam jābūt {type}."
 #, python-brace-format
 msgid "File size ({size}B) exceeds maximum allowed size ({max_size}B)."
 msgstr ""
+"Faila izmērs ({size}B) pārsniedz maksimālo atļauto izmēru ({max_size}B)."
 
 #: authentik/admin/files/validation.py
 msgid "File name cannot be empty"
@@ -66,11 +67,15 @@ msgstr "Ceļi nedrīkst sākties ar '.'"
 #, python-brace-format
 msgid "File name too long (max {MAX_FILE_NAME_LENGTH} characters)"
 msgstr ""
+"Faila nosaukums ir pārāk garš (ne vairāk kā {MAX_FILE_NAME_LENGTH} "
+"rakstzīmes)"
 
 #: authentik/admin/files/validation.py
 #, python-brace-format
 msgid "Path component too long (max {MAX_PATH_COMPONENT_LENGTH} characters)"
 msgstr ""
+"Ceļa daļa ir pārāk gara (ne vairāk kā {MAX_PATH_COMPONENT_LENGTH} "
+"rakstzīmes)"
 
 #: authentik/admin/models.py
 msgid "Configure how authentik should show avatars for users."
@@ -371,6 +376,7 @@ msgid ""
 "The ACS URL in the request does not match the ACS URL configured on the "
 "provider."
 msgstr ""
+"ACS URL pieprasījumā neatbilst pakalpojuma sniedzējam iestatītajam ACS URL."
 
 #: authentik/common/saml/parsers/logout_response.py
 msgid "Cannot decode SAML response."
@@ -398,6 +404,8 @@ msgstr "Īsvārds '{slug}' ir rezervēts, un to nevar izmantot lietotnēm."
 msgid ""
 "User does not have permission to set superuser status to {superuser_status}."
 msgstr ""
+"Lietotājam nav atļaujas iestatīt superlietotāja statusam vērtību "
+"{superuser_status}."
 
 #: authentik/core/api/groups.py
 msgid "User does not have permission to add members to this group."
@@ -1350,97 +1358,113 @@ msgid ""
 "certificates. This option has a higher priority than the "
 "`client_certificate` option on `Brand`."
 msgstr ""
+"Sertificēšanas iestādes, kas izsniedz ierīču sertifikātus, izmantojot Intune"
+" (Cloud PKI, SCEP vai PKCS profilus); galiekārtas posms ar tām pārbauda "
+"sertifikātus. Šai opcijai ir augstāka prioritāte nekā opcijai "
+"`client_certificate` objektā `Brand`."
 
 #: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
 msgid "Microsoft Intune Connector"
-msgstr ""
+msgstr "Microsoft Intune savienotājs"
 
 #: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
 msgid "Microsoft Intune Connectors"
-msgstr ""
+msgstr "Microsoft Intune savienotāji"
 
 #: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
 msgid "Microsoft Intune Connector Certificate Authority"
-msgstr ""
+msgstr "Microsoft Intune savienotāja sertificēšanas iestāde"
 
 #: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
 msgid "Microsoft Intune Connector Certificate Authorities"
-msgstr ""
+msgstr "Microsoft Intune savienotāja sertificēšanas iestādes"
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Select at least one user type."
-msgstr ""
+msgstr "Atlasiet vismaz vienu lietotāja veidu."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Internal service accounts cannot be expired."
-msgstr ""
+msgstr "Iekšējo servisa kontu derīgumu nevar izbeigt."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Inactivity duration must be positive."
-msgstr ""
+msgstr "Neaktivitātes ilgumam jābūt pozitīvam."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be positive."
-msgstr ""
+msgstr "Brīdinājuma periodam jābūt pozitīvam."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "A warning period is required for notifications."
-msgstr ""
+msgstr "Paziņojumiem nepieciešams brīdinājuma periods."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be shorter than the inactivity duration."
-msgstr ""
+msgstr "Brīdinājuma periodam jābūt īsākam par neaktivitātes ilgumu."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last login"
-msgstr ""
+msgstr "Pēdējā pieteikšanās"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last activity"
-msgstr ""
+msgstr "Pēdējā darbība"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Measure inactivity from the last login or successful user activity."
 msgstr ""
+"Neaktivitāti mērīt no pēdējās pieteikšanās vai pēdējās veiksmīgās lietotāja "
+"darbības."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Only expire members of this group (including descendant groups). Leave empty"
 " to apply to every user."
 msgstr ""
+"Izbeigt konta derīgumu tikai šīs grupas dalībniekiem (ieskaitot "
+"apakšgrupas). Atstājiet tukšu, lai piemērotu visiem lietotājiem."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Only expire users of these types. Service accounts are excluded by default."
 msgstr ""
+"Izbeigt konta derīgumu tikai šo veidu lietotājiem. Servisa konti pēc "
+"noklusējuma netiek iekļauti."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "How long a user may be inactive before they are expired."
 msgstr ""
+"Cik ilgi lietotājs drīkst būt neaktīvs, pirms viņa konta derīgums beidzas."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Schedule the offboarding and notify the user this long before they expire. "
 "Leave empty to expire users without warning."
 msgstr ""
+"Ieplānot izslēgšanu un brīdināt lietotāju tik ilgu laiku pirms viņa konta "
+"derīguma beigām. Atstājiet tukšu, lai izbeigtu kontu derīgumu bez "
+"brīdinājuma."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Select which transports should be used to warn the user. If none are "
 "selected, the notification will only be shown in the authentik UI."
 msgstr ""
+"Atlasiet, kurus kanālus izmantot lietotāja brīdināšanai. Ja neviens nav "
+"atlasīts, paziņojums tiks rādīts tikai authentik saskarnē."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Never expire members of a superuser group."
-msgstr ""
+msgstr "Nekad neizbeigt superlietotāju grupas dalībnieku kontu derīgumu."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule"
-msgstr ""
+msgstr "Lietotāju kontu derīguma kārtula"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rules"
-msgstr ""
+msgstr "Lietotāju kontu derīguma kārtulas"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 #, python-format
@@ -1448,22 +1472,24 @@ msgid ""
 "User %(username)s will be offboarded (%(action)s) on %(scheduled_at)s due to"
 " inactivity"
 msgstr ""
+"Lietotājs %(username)s neaktivitātes dēļ tiks izslēgts (%(action)s) "
+"%(scheduled_at)s"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transport"
-msgstr ""
+msgstr "Lietotāju kontu derīguma kārtulas paziņojumu kanāls"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transports"
-msgstr ""
+msgstr "Lietotāju kontu derīguma kārtulas paziņojumu kanāli"
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply all enabled user expiration rules."
-msgstr ""
+msgstr "Piemērot visas iespējotās lietotāju kontu derīguma kārtulas."
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply user expiration rule."
-msgstr ""
+msgstr "Piemērot lietotāju kontu derīguma kārtulu."
 
 #: authentik/enterprise/lifecycle/offboarding/actions.py
 #, python-format
@@ -1611,27 +1637,27 @@ msgstr "Nokavēts"
 #: authentik/enterprise/lifecycle/review/models.py
 #, python-brace-format
 msgid "Go to {model_name}"
-msgstr ""
+msgstr "Atvērt: {model_name}"
 
 #: authentik/enterprise/lifecycle/review/models.py
 #, python-brace-format
 msgid "Access review is due for {model_name} {object_label}"
-msgstr ""
+msgstr "Jāveic piekļuves pārskatīšana: {model_name} {object_label}"
 
 #: authentik/enterprise/lifecycle/review/models.py
 #, python-brace-format
 msgid "Access review is overdue for {model_name} {object_label}"
-msgstr ""
+msgstr "Nokavēta piekļuves pārskatīšana: {model_name} {object_label}"
 
 #: authentik/enterprise/lifecycle/review/models.py
 #, python-brace-format
 msgid "Access review completed for {model_name} {object_label}"
-msgstr ""
+msgstr "Piekļuves pārskatīšana pabeigta: {model_name} {object_label}"
 
 #: authentik/enterprise/lifecycle/review/models.py
 #, python-brace-format
 msgid "Access review attested for {model_name} {object_label}"
-msgstr ""
+msgstr "Piekļuves pārskatīšana apliecināta: {model_name} {object_label}"
 
 #: authentik/enterprise/lifecycle/review/tasks.py
 msgid "Dispatch tasks to apply lifecycle rules."
@@ -1751,11 +1777,11 @@ msgstr "Google Workspace pakalpojuma sniedzēji"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filter"
-msgstr ""
+msgstr "Google Workspace pakalpojuma sniedzēja grupu filtrs"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filters"
-msgstr ""
+msgstr "Google Workspace pakalpojuma sniedzēja grupu filtri"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Property Mappings Group"
@@ -1844,11 +1870,11 @@ msgstr "Microsoft Entra pakalpojuma sniedzēji"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filter"
-msgstr ""
+msgstr "Microsoft Entra pakalpojuma sniedzēja grupu filtrs"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filters"
-msgstr ""
+msgstr "Microsoft Entra pakalpojuma sniedzēja grupu filtri"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Property Mappings Group"
@@ -2010,11 +2036,11 @@ msgstr "WS-Federation pakalpojuma sniedzēji"
 
 #: authentik/enterprise/providers/ws_federation/views.py
 msgid "Invalid WS-Federation action"
-msgstr ""
+msgstr "Nederīga WS-Federation darbība"
 
 #: authentik/enterprise/providers/ws_federation/views.py
 msgid "Invalid WS-Federation request"
-msgstr ""
+msgstr "Nederīgs WS-Federation pieprasījums"
 
 #: authentik/enterprise/providers/ws_federation/views.py
 #: authentik/providers/oauth2/views/authorize.py
@@ -2034,7 +2060,7 @@ msgstr "Datu eksporti"
 #: authentik/enterprise/reports/models.py
 #, python-brace-format
 msgid "{model_verbose_name} export generated successfully"
-msgstr ""
+msgstr "{model_verbose_name}: eksports veiksmīgi ģenerēts"
 
 #: authentik/enterprise/reports/models.py
 msgid "Download"
@@ -2168,14 +2194,16 @@ msgid ""
 "Required actions must reference existing flows that a logged-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
+"Obligātajām darbībām jāattiecas uz esošām plūsmām, kuras var izpildīt "
+"pieteicies lietotājs, izņemot autentifikācijas un anulēšanas plūsmas."
 
 #: authentik/enterprise/required_actions/middleware.py
 msgid "The required actions are invalid. Contact your administrator."
-msgstr ""
+msgstr "Obligātās darbības nav derīgas. Sazinieties ar administratoru."
 
 #: authentik/enterprise/required_actions/middleware.py
 msgid "Complete the required actions before continuing."
-msgstr ""
+msgstr "Pirms turpināt, izpildiet obligātās darbības."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "User to lock. If omitted, locks the current user (self-service)."
@@ -2310,7 +2338,7 @@ msgstr "Sertifikātam nav atrasts neviens lietotājs."
 
 #: authentik/enterprise/stages/password/api.py
 msgid "A service account's password cannot be locked."
-msgstr ""
+msgstr "Servisa konta paroli nevar bloķēt."
 
 #: authentik/enterprise/stages/source/models.py
 msgid ""
@@ -2679,7 +2707,7 @@ msgstr "Lauki {field_names} jāizmanto kopā."
 
 #: authentik/lib/views.py
 msgid "Bad Request"
-msgstr ""
+msgstr "Nederīgs pieprasījums"
 
 #: authentik/outposts/api/service_connections.py
 msgid ""
@@ -2860,23 +2888,23 @@ msgstr ""
 
 #: authentik/policies/event_matcher/models.py
 msgid "Query matched."
-msgstr ""
+msgstr "Vaicājums atbilst."
 
 #: authentik/policies/event_matcher/models.py
 msgid "Action matched."
-msgstr ""
+msgstr "Darbība atbilst."
 
 #: authentik/policies/event_matcher/models.py
 msgid "Client IP matched."
-msgstr ""
+msgstr "Klienta IP atbilst."
 
 #: authentik/policies/event_matcher/models.py
 msgid "App matched."
-msgstr ""
+msgstr "Lietotne atbilst."
 
 #: authentik/policies/event_matcher/models.py
 msgid "Model matched."
-msgstr ""
+msgstr "Modelis atbilst."
 
 #: authentik/policies/event_matcher/models.py
 msgid "Event Matcher Policy"
@@ -3256,15 +3284,15 @@ msgstr "EdDSA (asimetriskā šifrēšana)"
 
 #: authentik/providers/oauth2/models.py
 msgid "ML-DSA-44 (Post-quantum, Asymmetric Encryption)"
-msgstr ""
+msgstr "ML-DSA-44 (pēckvantu, asimetriskā šifrēšana)"
 
 #: authentik/providers/oauth2/models.py
 msgid "ML-DSA-65 (Post-quantum, Asymmetric Encryption)"
-msgstr ""
+msgstr "ML-DSA-65 (pēckvantu, asimetriskā šifrēšana)"
 
 #: authentik/providers/oauth2/models.py
 msgid "ML-DSA-87 (Post-quantum, Asymmetric Encryption)"
-msgstr ""
+msgstr "ML-DSA-87 (pēckvantu, asimetriskā šifrēšana)"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scope used by the client"
@@ -3363,6 +3391,30 @@ msgstr ""
 "Atsvaidzinot marķieri, ja atsvaidzināšanas marķieris ir derīgs īsāku laiku "
 "par šo ilgumu, to atjauno. Ja iestatīts seconds=0, marķieri atjauno vienmēr."
 " (Formāts: hours=1;minutes=2;seconds=3)."
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"When a refresh token which has already been rotated is used again, revoke "
+"all refresh and access tokens issued from the same authorization. Reuse "
+"indicates that the token may have been stolen."
+msgstr ""
+"Ja jau nomainīts atsvaidzināšanas marķieris tiek izmantots atkārtoti, "
+"atsaukt visus atsvaidzināšanas un piekļuves marķierus, kas izdoti ar to pašu"
+" autorizāciju. Atkārtota izmantošana liecina, ka marķieris, iespējams, ir "
+"nozagts."
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"Allow the most recently rotated refresh token to be used again for this "
+"duration without revoking its family, for clients which retry or send "
+"concurrent refresh requests. Only applies when revoking the family on reuse "
+"is enabled. (Format: hours=1;minutes=2;seconds=3)."
+msgstr ""
+"Klientiem, kas atkārto vai sūta vienlaicīgus atsvaidzināšanas pieprasījumus,"
+" šajā laikā ļaut atkārtoti izmantot pēdējo nomainīto atsvaidzināšanas "
+"marķieri, neatsaucot tā saimi. Darbojas tikai, ja ir iespējota saimes "
+"atsaukšana atkārtotas izmantošanas gadījumā. (Formāts: "
+"hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
 msgid ""
@@ -3574,10 +3626,12 @@ msgstr ""
 "Apstrādāt starpserveru atteikšanās paziņojumus, kas nosūtīti ar signālu"
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
 msgid "Redirecting..."
 msgstr "Novirza..."
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
 msgid ""
 "Your browser does not support JavaScript, please click below to continue."
 msgstr ""
@@ -3585,6 +3639,7 @@ msgstr ""
 "turpinātu."
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
 #: authentik/stages/identification/stage.py
 msgid "Continue"
 msgstr "Turpināt"
@@ -4052,6 +4107,9 @@ msgid ""
 "AuthnRequest is ignored and an existing session is used. When disabled, "
 "ForceAuthn requires the user to re-authenticate."
 msgstr ""
+"Ja iespējots, pakalpojuma puses (SP) AuthnRequest pieprasījumā iestatīto "
+"atribūtu ForceAuthn ignorē un izmanto esošo sesiju. Ja atspējots, ForceAuthn"
+" liek lietotājam pieteikties atkārtoti."
 
 #: authentik/providers/saml/models.py
 msgid ""
@@ -4127,21 +4185,28 @@ msgid ""
 "ACS URL of {request_acs_url} doesn't match Provider ACS URL of "
 "{provider_acs_url}."
 msgstr ""
+"ACS URL {request_acs_url} neatbilst pakalpojuma sniedzēja ACS URL "
+"{provider_acs_url}."
 
 #: authentik/providers/saml/views/flows.py
-msgid "Invalid sp_binding specified"
-msgstr ""
-
 #: authentik/providers/saml/views/sp_slo.py
 #: authentik/providers/saml/views/sso.py
 #: authentik/providers/saml/views/unified.py
 msgid "The SAML request payload is missing."
-msgstr ""
+msgstr "Trūkst SAML pieprasījuma satura."
+
+#: authentik/providers/saml/views/flows.py
+msgid "Failed to process SAML assertion."
+msgstr "Neizdevās apstrādāt SAML apgalvojumu."
+
+#: authentik/providers/saml/views/flows.py
+msgid "Invalid sp_binding specified"
+msgstr "Norādīts nederīgs sp_binding"
 
 #: authentik/providers/saml/views/unified.py
 #, python-brace-format
 msgid "Unsupported SAML message type: {message_type}"
-msgstr ""
+msgstr "Neatbalstīts SAML ziņojuma veids: {message_type}"
 
 #: authentik/providers/scim/models.py
 msgid "Basic"
@@ -4296,59 +4361,61 @@ msgstr ""
 
 #: authentik/rbac/api/custom_permissions.py
 msgid "Unknown model."
-msgstr ""
+msgstr "Nezināms modelis."
 
 #: authentik/rbac/api/custom_permissions.py
 msgid "This cannot change."
-msgstr ""
+msgstr "To nevar mainīt."
 
 #: authentik/rbac/api/custom_permissions.py
 msgid ""
 "Start with custom_, followed by lowercase letters, digits, and underscores."
-msgstr ""
+msgstr "Jāsākas ar custom_, kam seko mazie burti, cipari un apakšsvītras."
 
 #: authentik/rbac/api/permission_checks.py
 #, python-brace-format
 msgid "Define at least one of {functions}."
-msgstr ""
+msgstr "Definējiet vismaz vienu no šīm funkcijām: {functions}."
 
 #: authentik/rbac/api/permission_checks.py
 #, python-brace-format
 msgid "Unknown endpoint {id}."
-msgstr ""
+msgstr "Nezināms galapunkts {id}."
 
 #: authentik/rbac/api/permission_checks.py
 #, python-brace-format
 msgid "Already bound to another check: {ids}."
-msgstr ""
+msgstr "Jau piesaistīts citai pārbaudei: {ids}."
 
 #: authentik/rbac/api/permission_checks.py
 #, python-brace-format
 msgid "{id} runs no functions defined for it."
-msgstr ""
+msgstr "{id}: neviena tam definētā funkcija netiek izpildīta."
 
 #: authentik/rbac/api/rbac.py
 #, python-brace-format
 msgid "Unknown permission {name}"
-msgstr ""
+msgstr "Nezināma atļauja {name}"
 
 #: authentik/rbac/apps.py
 msgid ""
 "Let permission checks decide API access. While enabled, every API request "
 "costs an additional database query."
 msgstr ""
+"Ļaut atļauju pārbaudēm lemt par piekļuvi API. Kamēr tas ir iespējots, katrs "
+"API pieprasījums prasa vienu papildu datubāzes vaicājumu."
 
 #: authentik/rbac/endpoint_checks.py
 msgid "A permission check failed."
-msgstr ""
+msgstr "Atļauju pārbaude neizdevās."
 
 #: authentik/rbac/field_rules.py
 msgid "You cannot change this value."
-msgstr ""
+msgstr "Šo vērtību jūs nevarat mainīt."
 
 #: authentik/rbac/field_rules.py
 msgid "This field is hidden from you."
-msgstr ""
+msgstr "Šis lauks jums ir paslēpts."
 
 #: authentik/rbac/models.py
 msgid "Role"
@@ -4412,19 +4479,19 @@ msgstr "Var pārvaldīt multivides failus"
 
 #: authentik/rbac/models.py
 msgid "Custom permission"
-msgstr ""
+msgstr "Pielāgota atļauja"
 
 #: authentik/rbac/models.py
 msgid "Custom permissions"
-msgstr ""
+msgstr "Pielāgotas atļaujas"
 
 #: authentik/rbac/models.py
 msgid "Permission check"
-msgstr ""
+msgstr "Atļauju pārbaude"
 
 #: authentik/rbac/models.py
 msgid "Permission checks"
-msgstr ""
+msgstr "Atļauju pārbaudes"
 
 #: authentik/rbac/tasks.py
 msgid "Remove object-level permissions whose object no longer exists."
@@ -4577,6 +4644,8 @@ msgstr "Atļauts tikai viens LDAP avots ar paroļu sinhronizāciju"
 msgid ""
 "When 'Sync {type}s' is enabled, '{type}s property mappings' cannot be empty."
 msgstr ""
+"Ja ir iespējota {type}s sinhronizācija, {type}s rekvizītu kartējumi nevar "
+"būt tukši."
 
 #: authentik/sources/ldap/api/sources.py
 msgid "SASL EXTERNAL requires a client certificate with a private key."
@@ -5131,6 +5200,8 @@ msgid ""
 "Format of the NameID Policy sent to the IdP. Select Unspecified to let the "
 "IdP choose the format of the NameID it returns."
 msgstr ""
+"Uz IdP nosūtītās NameID politikas formāts. Atlasiet \"Nenoteikts\", lai IdP "
+"pats izvēlētos atgriežamā NameID formātu."
 
 #: authentik/sources/saml/models.py
 msgid "Delete temporary users after"
@@ -5335,7 +5406,7 @@ msgstr ""
 
 #: authentik/stages/authenticator_email/models.py
 msgid "authentik Sign-in code"
-msgstr ""
+msgstr "authentik pieteikšanās kods"
 
 #: authentik/stages/authenticator_email/models.py
 msgid "Email Authenticator Setup Stage"
@@ -5535,20 +5606,22 @@ msgstr ""
 
 #: authentik/stages/authenticator_validate/challenge.py
 msgid "Assertion failed"
-msgstr ""
+msgstr "Apgalvojuma pārbaude neizdevās"
 
 #: authentik/stages/authenticator_validate/challenge.py
 msgid "Invalid security key. Please re-register or contact an administrator."
 msgstr ""
+"Nederīga drošības atslēga. Lūdzu, reģistrējiet to atkārtoti vai sazinieties "
+"ar administratoru."
 
 #: authentik/stages/authenticator_validate/challenge.py
 msgid "Domain"
-msgstr ""
+msgstr "Domēns"
 
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
 msgid "{brand_name} Login request"
-msgstr ""
+msgstr "{brand_name} pieteikšanās pieprasījums"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Static"
@@ -5600,6 +5673,7 @@ msgstr "Pieprasīt lietotāja pārbaudi WebAuthn ierīcēm."
 msgid ""
 "Additional trusted origins for WebAuthn authentication. Matched exactly."
 msgstr ""
+"Papildu uzticamās izcelsmes WebAuthn autentifikācijai. Jāsakrīt precīzi."
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validation Stage"
@@ -5631,7 +5705,7 @@ msgstr "Nav iestatīts neviens (atļauts) MFA autentifikators."
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "Additional trusted origins for WebAuthn registration. Matched exactly."
-msgstr ""
+msgstr "Papildu uzticamās izcelsmes WebAuthn reģistrācijai. Jāsakrīt precīzi."
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Authenticator Setup Stage"
@@ -5670,6 +5744,8 @@ msgstr "WebAuthn autentifikatora posma ierīču veidu ierobežojumi"
 msgid ""
 "Exceeded maximum attempts. Contact your {brand} administrator for help."
 msgstr ""
+"Pārsniegts maksimālais mēģinājumu skaits. Lai saņemtu palīdzību, sazinieties"
+" ar {brand} administratoru."
 
 #: authentik/stages/authenticator_webauthn/tasks.py
 msgid ""
@@ -5682,6 +5758,8 @@ msgid ""
 "Enter a non-empty origin without whitespace or wildcards. The value 'null' "
 "is not allowed."
 msgstr ""
+"Ievadiet netukšu izcelsmi bez atstarpēm un aizstājējzīmēm. Vērtība 'null' "
+"nav atļauta."
 
 #: authentik/stages/captcha/models.py
 msgid "Form encoded"
@@ -6201,24 +6279,32 @@ msgid ""
 "How many attempts a user has before the flow is canceled. This only cancels "
 "the flow, it does not lock the user's password."
 msgstr ""
+"Cik mēģinājumu lietotājam ir, pirms plūsma tiek atcelta. Tas atceļ tikai "
+"plūsmu, nevis bloķē lietotāja paroli."
 
 #: authentik/stages/password/models.py
 msgid ""
 "How many consecutive failed attempts lock the user's password until an "
 "administrator unlocks it. Set to 0 to never lock."
 msgstr ""
+"Cik neveiksmīgu mēģinājumu pēc kārtas bloķē lietotāja paroli, līdz "
+"administrators to atbloķē. Iestatiet 0, lai nekad nebloķētu."
 
 #: authentik/stages/password/models.py
 msgid ""
 "Warning shown when the user has one password attempt remaining. Leave blank "
 "to show no warning."
 msgstr ""
+"Brīdinājums, ko rāda, kad lietotājam atlicis viens paroles mēģinājums. "
+"Atstājiet tukšu, lai brīdinājumu nerādītu."
 
 #: authentik/stages/password/models.py
 msgid ""
 "Message shown when the user's password has been locked. Leave blank to show "
 "a generic authentication error."
 msgstr ""
+"Ziņojums, ko rāda, kad lietotāja parole ir bloķēta. Atstājiet tukšu, lai "
+"rādītu vispārīgu autentifikācijas kļūdu."
 
 #: authentik/stages/password/models.py
 msgid ""
@@ -6236,11 +6322,11 @@ msgstr "Paroles posmi"
 
 #: authentik/stages/password/models.py
 msgid "Password Device"
-msgstr ""
+msgstr "Paroles ierīce"
 
 #: authentik/stages/password/models.py
 msgid "Password Devices"
-msgstr ""
+msgstr "Paroles ierīces"
 
 #: authentik/stages/password/stage.py
 msgid "Invalid password"
@@ -6288,6 +6374,8 @@ msgid ""
 "Password with show button: Masked input w/show button, multiple inputs of "
 "this type on the same prompt need to be identical."
 msgstr ""
+"Parole ar rādīšanas pogu: maskēta ievade ar rādīšanas pogu; vairākām šī "
+"veida ievadēm vienā uzvednē jābūt vienādām."
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a group of radio buttons."
