@@ -36,16 +36,16 @@ By default, authentik applies the following behavior for inbound SCIM requests:
 
 ### User and group correlation
 
-On create and update, authentik can **correlate** SCIM resources to **existing** directory objects in the same tenant:
+On create and update, authentik can **correlate** SCIM resources to **existing** directory objects in the same authentik instance:
 
-- **Users** are matched by `userName` across the entire tenant, not only users already linked to this SCIM source.
-- **Groups** are matched by `displayName` (mapped to the group `name`) across the entire tenant, not only groups already linked to this SCIM source.
+- **Users** are matched by `userName` across the entire instance, not only users already linked to this SCIM source.
+- **Groups** are matched by `displayName` (mapped to the group `name`) across the entire instance, not only groups already linked to this SCIM source.
 
 If a matching object exists, the SCIM source adopts and updates that object.
 
 ### Group membership
 
-Group `members` operations accept **any user UUID in the tenant**. authentik does not require that member users were originally created by, or are exclusively managed by, the same SCIM source.
+Group `members` operations accept **any user UUID in the instance**. authentik does not require that member users were originally created by, or are exclusively managed by, the same SCIM source.
 
 ### Deprovisioning (DELETE)
 
@@ -53,7 +53,7 @@ SCIM **DELETE** on a user or group removes the **underlying authentik `User` or 
 
 ### Default bootstrap layout
 
-Fresh installs create a superuser group named **`authentik Admins`** (`is_superuser=true`) and an initial admin user. Because group correlation is tenant-wide, a SCIM token holder can interact with that group if they use the same `displayName`, including changing membership or deleting the group after correlating to it.
+Fresh installs create a superuser group named **`authentik Admins`** (`is_superuser=true`) and an initial admin user. Because group correlation is instance-wide, a SCIM token holder can interact with that group if they use the same `displayName`, including changing membership or deleting the group after correlating to it.
 
 ### Recommendations
 

@@ -20,7 +20,7 @@ def model_tester_factory(test_model: type[Model]) -> Callable:
 
     def tester(self: TestModels):
         allowed = 0
-        # Token-like objects need to lookup the current tenant to get the default token length
+        # Token-like objects need to lookup the system settings to get the default token length
         for field in test_model._meta.fields:
             if field.default in [default_token_key, default_event_duration]:
                 allowed += 1
