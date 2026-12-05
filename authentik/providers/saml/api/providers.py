@@ -4,6 +4,7 @@ from copy import copy
 from xml.etree.ElementTree import ParseError  # nosec
 
 from defusedxml.ElementTree import fromstring
+from django.db import IntegrityError
 from django.http import HttpRequest
 from django.http.response import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
@@ -404,6 +405,9 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
                 body.validated_data["name"],
                 body.validated_data["authorization_flow"],
                 body.validated_data["invalidation_flow"],
+                signing_keypairs=get_objects_for_user(
+                    request.user, "authentik_crypto.view_certificatekeypair"
+                ),
             )
             # Return the created provider for use in workflows like the application wizard
             return Response(SAMLProviderSerializer(provider).data, status=201)
@@ -411,6 +415,11 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
             LOGGER.warning(str(exc))
             raise ValidationError(
                 _("Failed to import Metadata: {messages}").format(messages=str(exc)),
+            ) from None
+        except IntegrityError as exc:
+            LOGGER.warning("Failed to import Metadata", exc=exc)
+            raise ValidationError(
+                _("Failed to import Metadata: a provider or certificate with this name exists."),
             ) from None
 
     @permission_required(
