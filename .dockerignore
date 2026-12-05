@@ -10,4 +10,5 @@ build_docs/**
 blueprints/local
 .git
 .venv
+.venv-*
 target
