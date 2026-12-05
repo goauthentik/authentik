@@ -5877,7 +5877,7 @@ msgstr "Notikuma paziņojums"
 
 #: authentik/stages/email/models.py authentik/stages/invitation/models.py
 msgid "Invitation"
-msgstr "Ielūgums"
+msgstr "Uzaicinājums"
 
 #: authentik/stages/email/models.py
 msgid ""
@@ -6228,11 +6228,11 @@ msgstr ""
 
 #: authentik/stages/invitation/models.py
 msgid "Invitation Stage"
-msgstr "Ielūguma posms"
+msgstr "Uzaicinājuma posms"
 
 #: authentik/stages/invitation/models.py
 msgid "Invitation Stages"
-msgstr "Ielūguma posmi"
+msgstr "Uzaicinājuma posmi"
 
 #: authentik/stages/invitation/models.py
 msgid "When set, only the configured flow can use this invitation."
