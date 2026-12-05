@@ -3,6 +3,7 @@ export enum BroadcastMessageType {
     Continue = "continue",
     Exit = "exit",
     DiscoverReply = "discoverReply",
+    SignInStarted = "signInStarted",
 }
 
 export interface BroadcastMessageDiscover {
@@ -19,6 +20,22 @@ export interface BroadcastMessageDiscoverReply {
      * The tab ID of the sender. This is used to prevent responding to your own messages.
      */
     sender: string;
+    /**
+     * When the source sign-in the sender is waiting on started, in milliseconds since the epoch.
+     */
+    signInStartedAt?: number | null;
+}
+
+export interface BroadcastMessageSignInStarted {
+    type: BroadcastMessageType.SignInStarted;
+    /**
+     * The tab ID of the sender. This is used to prevent responding to your own messages.
+     */
+    sender: string;
+    /**
+     * When the sender left for the source, in milliseconds since the epoch.
+     */
+    startedAt: number;
 }
 
 export interface BroadcastMessageExit {
@@ -53,4 +70,5 @@ export type BroadcastMessage =
     | BroadcastMessageDiscover
     | BroadcastMessageDiscoverReply
     | BroadcastMessageExit
-    | BroadcastMessageContinue;
+    | BroadcastMessageContinue
+    | BroadcastMessageSignInStarted;
