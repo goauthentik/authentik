@@ -1,0 +1,22 @@
+---
+title: Applications
+---
+
+Applications define the access control and **Application Dashboard** appearance for a piece of software in authentik. Users see every application that they are authorized to access.
+
+An application normally pairs 1-to-1 with a main provider and can also attach [backchannel providers](./manage_apps.mdx#backchannel-providers) (such as SCIM) for directory sync or backend authentication. [RAC (Remote Access Control)](../providers/rac/index.mdx) uses a single application and provider with multiple remote endpoints.
+
+## Dashboard visibility
+
+An application appears on the **Application Dashboard** when the user has access (default when no policies are bound), a supported **Launch URL** is set or inferred from the provider, and **Hide from Application Dashboard** is off. See [Hide applications](./manage_apps.mdx#hide-applications) to hide an entry without changing access.
+
+## UI settings
+
+- **Application Name**: Name shown on the application card.
+- **Launch URL**: Destination opened when a user clicks the card. Leave empty to infer from the provider. Accepts an absolute `https://` or `http://` URL, or a same-origin path starting with `/` (such as `/grafana/`). Supports user placeholders such as `%(username)s` (see the [User API schema](https://api.goauthentik.io/reference/core-users-retrieve/)); relative URLs must remain on the same origin after substitution.
+- **Icon**: Optional card icon from the [Files](../../customize/files.mdx) library or an absolute URL.
+- **Publisher** and **Description**: Shown in the application card's kebab menu (⋮).
+
+:::info
+For step-by-step instructions, see [Manage applications](./manage_apps.mdx) and the [Applications documentation](./index.mdx).
+:::
