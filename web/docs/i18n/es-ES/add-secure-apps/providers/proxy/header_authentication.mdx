@@ -1,0 +1,41 @@
+---
+title: Autenticación por cabecera
+---
+
+Los proveedores de proxy pueden enviar credenciales HTTP Basic a una aplicación upstream y aceptar credenciales HTTP Basic o Bearer en las solicitudes entrantes. Consulta la [documentación de autenticación por cabecera](./header_authentication.mdx) para ver todos los detalles.
+
+## Enviar autenticación HTTP Basic
+
+Habilita **Enviar Autenticación HTTP-Basic** en el proveedor de proxy y configura **Clave de nombre de usuario básica HTTP** y **Clave de contraseña básica HTTP** (por ejemplo, `app_username` y `app_password`). Define esos atributos en un usuario o en un grupo al que pertenezca:
+
+```yaml
+app_username: admin
+app_password: admin-password
+```
+
+authentik lee estos atributos cuando el usuario se autentica en el proxy. Si falta el atributo de nombre de usuario, authentik recurre al correo electrónico del usuario; si falta el atributo de contraseña, la contraseña queda vacía.
+
+## Recibir autenticación
+
+El control de acceso usa las políticas vinculadas a la aplicación. Cuando las credenciales son válidas, authentik elimina la cabecera `Authorization` antes de reenviar la solicitud a la aplicación upstream.
+
+Cuando **Interceptar encabezado de autenticación** está habilitado (predeterminado), una cabecera `Authorization` no válida devuelve HTTP `401`, mientras que las solicitudes sin cabecera siguen el flujo de inicio de sesión normal. Desactívalo si la aplicación upstream necesita su propia cabecera `Authorization`; authentik seguirá intentando interpretar credenciales válidas y recurrirá al comportamiento predeterminado cuando no pueda.
+
+### HTTP Basic
+
+Usa un nombre de usuario de authentik y una [contraseña de aplicación](../../../users-sources/user/user-interface.mdx#tokens-and-app-passwords) (no requiere **Enviar Autenticación HTTP-Basic** ni atributos de usuario):
+
+```shell
+curl --user '<username>' https://app.company/api
+```
+
+- Con forward auth, asegúrate de que tu proxy inverso pase la cabecera `Authorization` al outpost.
+- Inicia sesión con el nombre de usuario reservado `goauthentik.io/token` y un token Bearer como contraseña en clientes que solo admitan autenticación Basic.
+
+### HTTP Bearer
+
+Envía un JWT de OAuth 2.0 emitido para el **Client ID** de este proveedor (mostrado arriba) mediante el [flujo de autenticación máquina a máquina de OAuth2](../oauth2/machine_to_machine.mdx) (autenticación estática o JWT). Las contraseñas de aplicación y los tokens de la API de authentik no se pueden enviar directamente como tokens Bearer.
+
+:::danger Conservar las cookies del outpost
+Los clientes que usen autenticación HTTP Basic o Bearer deben conservar las cookies devueltas por el outpost. Sin persistencia de cookies, cada solicitud vuelve a autenticarse con authentik, lo que aumenta la carga del servidor (especialmente con HTTP Basic).
+:::

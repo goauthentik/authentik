@@ -1,0 +1,33 @@
+---
+title: Proveedor SCIM
+---
+
+El proveedor SCIM aprovisiona usuarios y grupos desde authentik hacia un endpoint SCIM 2.0 externo (que suele terminar en `/v2`). Vincúlalo a una aplicación como [proveedor de canal secundario](../../applications/manage_apps.mdx#backchannel-providers). Para aprovisionar usuarios en authentik desde un sistema externo, usa en su lugar una [fuente SCIM](../../../users-sources/sources/protocols/scim/index.mdx). Para más detalles, consulta la [documentación del proveedor SCIM](./index.mdx).
+
+## Modos de autenticación
+
+- **Static token** (predeterminado): envía un token de portador estático proporcionado por la aplicación de destino.
+- **Basic**: envía una cabecera `Authorization` HTTP Basic para endpoints que no aceptan tokens de portador.
+- **OAuth token** (Enterprise): obtiene tokens de corta duración de una [fuente OAuth](../../../users-sources/sources/protocols/oauth/index.mdx) conectada mediante **Silent OAuth** (automático) o **Interactive OAuth** (autorización inicial del administrador).
+
+## Comportamiento y filtrado de la sincronización
+
+Los cambios en usuarios y grupos se sincronizan al momento y cada hora se ejecuta una sincronización completa en lotes de 100 en el worker.
+
+- **Filtrado de usuarios**: se controla mediante las políticas vinculadas a la aplicación asociada. Si no hay políticas vinculadas, se sincronizan todos los usuarios. Los usuarios que pierden el acceso a la aplicación se desaprovisionan en la siguiente sincronización. Habilita **Excluir cuentas de servicio** para omitir las cuentas de servicio.
+- **Synced groups**: limita qué grupos se sincronizan sin restringir los usuarios. Déjalo vacío para sincronizar todos los grupos. Cambiar **Synced groups** no elimina grupos ni pertenencias sincronizados previamente.
+- **Objetos remotos existentes (`409 Conflict`)**: cuando el sistema remoto admite el filtrado, authentik vincula los usuarios existentes por `userName` y los grupos por `displayName` (sin distinguir mayúsculas de minúsculas). De lo contrario, omite el objeto en conflicto y registra una advertencia en las tareas de sincronización anteriores.
+
+## Asignaciones de propiedades
+
+Las asignaciones seleccionadas se ejecutan por orden alfabético de nombre y se combinan en profundidad sobre la carga útil saliente antes de validar el esquema SCIM. Consulta [Asignaciones de propiedades de sincronización](../property-mappings/index.mdx#synchronization-property-mappings) para ver las reglas de combinación y extensiones de esquema personalizadas. Lanza `SkipObject` en una asignación para excluir usuarios o grupos concretos ([Omitir objetos durante la sincronización](../property-mappings/index.mdx#skip-objects-during-synchronization)).
+
+:::warning Errores en las asignaciones de propiedades
+Si una asignación de propiedades falla al evaluarse, authentik detiene la sincronización y no evalúa las asignaciones restantes.
+:::
+
+## Compatibilidad y capacidades
+
+- **Compatibility Mode**: ajusta el comportamiento para implementaciones específicas de cada proveedor (**Default**, **AWS**, **Slack**, **Salesforce**, **GitLab**, **Webex**, **vCenter**).
+- **Capacidades remotas**: authentik consulta `ServiceProviderConfig` para detectar el soporte de filtrado, operaciones en lote (`maxOperations`) y `PATCH` para grupos. Los resultados se almacenan en caché durante 1 hora y se limpian automáticamente al actualizar el proveedor.
+- **Coincidencia de usuarios SSO**: de forma predeterminada, `externalId` coincide con el modo de sujeto **Based on the User's hashed ID** de OAuth/OIDC y con el formato NameID `persistent` de SAML, lo que permite a las aplicaciones de destino vincular usuarios aprovisionados con inicios de sesión SSO.

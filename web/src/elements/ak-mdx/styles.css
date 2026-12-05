@@ -9,12 +9,12 @@
  * box and the admonition is unreadable.
  */
 ak-alert {
-    display: block;
-    margin-block-start: var(--pf-global--spacer--md);
-}
+    display: contents;
 
-ak-alert + p {
-    margin-block-start: var(--pf-global--spacer--md);
+    &::part(container) {
+        --pf-c-alert--BoxShadow: var(--pf-global--BoxShadow--sm);
+        margin-block: var(--pf-global--spacer--md);
+    }
 }
 
 a {

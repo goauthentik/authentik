@@ -1,0 +1,69 @@
+---
+title: OAuth-2.0-Provider
+---
+
+Mit diesem Provider agiert authentik als OAuth-2.0- und OpenID-Connect-(OIDC-)Identity-Provider für eine Anwendung. Damit sich Benutzer mit einem externen Provider bei authentik anmelden können, verwenden Sie stattdessen eine [OAuth-Quelle](../../../users-sources/sources/protocols/oauth/index.mdx). Alle Protokolldetails finden Sie in der [OAuth-2.0-Provider-Dokumentation](./index.mdx).
+
+## Zusätzliche Endpunkte
+
+Zusätzlich zu den oben angezeigten Provider-URLs stellt authentik diese globalen OAuth-2.0-Endpunkte bereit:
+
+| Endpunkt            | Pfad                         |
+| ------------------- | ---------------------------- |
+| Token-Widerruf      | `/application/o/revoke/`     |
+| Token-Introspection | `/application/o/introspect/` |
+| Geräteautorisierung | `/application/o/device/`     |
+
+:::caution Reservierte Anwendungs-Slugs
+Verwenden Sie `authorize`, `token`, `device`, `userinfo`, `introspect` und `revoke` nicht als Anwendungs-Slug. Sie stehen im Konflikt mit den globalen OAuth-2.0-Endpunkten.
+:::
+
+- **Reverse-Proxys und Firewalls**: Clients rufen Discovery- und JWKS-Endpunkte direkt von Server zu Server ab. Stellen Sie sicher, dass Reverse-Proxys, CDNs und Bot-Schutz diese Anfragen ohne interaktive Prüfungen zulassen. Der JWKS-Endpunkt veröffentlicht ausschließlich öffentliche Schlüssel.
+- **Provider-übergreifende Introspection und Widerruf**: Provider können ihre eigenen Token introspizieren (nur vertrauliche Clients) und widerrufen (beide Client-Typen). Damit ein anderer vertraulicher Provider hier ausgestellte Token introspizieren oder widerrufen kann, fügen Sie ihn unter **Federated OAuth2/OpenID Providers** hinzu.
+
+## Redirect-URIs
+
+Lassen Sie **URIs weiterleiten** bei der Ersteinrichtung leer, um die erste von der Anwendung gesendete Redirect-URI automatisch zu speichern. Maskieren Sie in regulären Ausdrücken literale Punkte als `\.`.
+
+## Ausstellermodus
+
+**Ausstellermodus** (unter **Erweiterte Protokolleinstellungen**) legt den `iss`-Claim in signierten Token und das Feld `issuer` im Discovery-Dokument fest:
+
+- **Jeder Anbieter hat einen anderen Aussteller, der auf dem Slug der Anwendung basiert.** (Standard): `https://authentik.company/application/o/<application_slug>/`
+- **Für alle Provider wird dieselbe Kennung verwendet** (global): `https://authentik.company/`
+
+Auch im globalen Modus bleibt das Discovery-Dokument unter `/application/o/<application_slug>/.well-known/openid-configuration` erreichbar.
+
+## Grant-Typen und Flows
+
+Konfigurieren Sie zulässige Grants unter **Grant Types** (standardmäßig sind alle aktiviert):
+
+- **Authorization Code**: Empfohlen für Web- und native Apps; verwenden Sie PKCE für öffentliche Clients. Fordern Sie den Scope `offline_access` an (und binden Sie die Scope-Zuordnung `offline_access` ein), um Refresh-Token zu erhalten.
+- **Implicit** (veraltet): Für neue Anwendungen vermeiden; verwenden Sie stattdessen Authorization Code mit PKCE.
+- **Hybrid**: Gibt ein ID-Token direkt vom Autorisierungsendpunkt zusammen mit einem Autorisierungscode für den Token-Endpunkt zurück.
+- **Client Credentials**: Server-zu-Server-Authentifizierung. Siehe [Machine-to-Machine-Authentifizierung](./machine_to_machine.mdx).
+- **Device Code**: Geräte mit eingeschränkter Eingabe ohne Browser. Siehe [Device-Code-Flow](./device_code.mdx).
+- **Token Exchange**: Identitätswechsel und On-Behalf-Of-(OBO-)Delegation nach RFC 8693. Siehe [Token Exchange](./token_exchange.mdx).
+
+Informationen zu Front-Channel- und Back-Channel-Abmeldung finden Sie unter [OAuth-2.0- und OpenID-Connect-Abmeldung](./frontchannel_and_backchannel_logout.mdx).
+
+## Scopes
+
+Wenn eine Autorisierungsanfrage keinen `scope` angibt, behandelt authentik sie so, als wären alle am Provider konfigurierten Scopes angefordert worden (gilt nicht für spezielle Scopes oder Token Exchange).
+
+- **Standard-Scopes**: `openid`, `profile`, `email` (`email_verified` ist standardmäßig `False`; siehe [E-Mail-Adressen verifizieren](./verify-email-address.mdx)), `entitlements`, `offline_access` und `bound_key` (bindet das ID-Token an einen Client-Schlüssel; siehe [OpenID-Connect-Schlüsselbindung](./key-binding.mdx)).
+- **authentik-Scopes**: `goauthentik.io/api` (API-Zugriff im Namen des Benutzers) und `goauthentik.io/oidc/dcr` ([Dynamische Client-Registrierung](./dynamic-client-registration.mdx)).
+- **GitHub-Kompatibilität**: `user`, `read:user`, `user:email` und `read:org`. Siehe [GitHub-Kompatibilität](./github-compatibility.mdx).
+
+Passen Sie Token-Claims mit [Scope-Zuordnungen](../property-mappings/index.mdx#scope-mappings-with-oauth2) an. Um bestimmte Scopes pro Benutzer einzuschränken, binden Sie eine Ausdrucksrichtlinie an die Anwendung und prüfen Sie `request.context["oauth_scopes"]`:
+
+```python
+if "my-admin-scope" in request.context["oauth_scopes"]:
+    return ak_is_group_member(request.user, name="my-admin-group")
+return True
+```
+
+## Signierung und Verschlüsselung
+
+- **Signierung**: Wenn ein **Signaturschlüssel** ausgewählt ist, signiert authentik JWTs asymmetrisch und veröffentlicht den öffentlichen Schlüssel über die JWKS-URL. Ohne ausgewählten Schlüssel signiert authentik mit `HS256` anhand des **Client Geheimnis** und veröffentlicht keinen JWKS-Schlüssel.
+- **Verschlüsselung**: Wählen Sie einen **Privater Schlüssel** aus, um JWE-Token mit `RSA-OAEP-256` und `A256CBC-HS512` auszustellen.
