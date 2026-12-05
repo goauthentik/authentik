@@ -77,4 +77,26 @@ export class PasskeyFixture extends PageFixture {
      * The credentials the virtual authenticator currently holds.
      */
     public credentials = (query?: PasskeyQuery) => this.context.credentials.get(query);
+
+    /**
+     * Keep only the credentials with these ids, as if the user had only those keys at hand.
+     * With no ids, the authenticator holds none, as when registering a new key.
+     *
+     * @returns Puts the removed credentials back.
+     */
+    public keepOnly = async (...ids: string[]): Promise<() => Promise<void>> => {
+        const others = (await this.credentials()).filter(
+            (credential) => !ids.includes(credential.id),
+        );
+
+        for (const credential of others) {
+            await this.context.credentials.delete(credential.id);
+        }
+
+        return async () => {
+            for (const { rpId, ...credential } of others) {
+                await this.context.credentials.create(rpId, credential);
+            }
+        };
+    };
 }
