@@ -3,7 +3,7 @@
 from hashlib import sha512
 from pathlib import Path
 from tempfile import NamedTemporaryFile, mkdtemp
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.test import TransactionTestCase
 from django.utils.crypto import salted_hmac
@@ -67,6 +67,29 @@ class TestBlueprintsV1Tasks(TransactionTestCase):
                     "labels": {},
                 },
             )
+
+    def test_unexpected_error_sets_error_and_preserves_last_applied(self):
+        """Unexpected errors mark the instance as failed without moving last_applied."""
+        instance = BlueprintInstance.objects.create(
+            name=generate_id(),
+            content="version: 1\nentries: []\n",
+            status=BlueprintInstanceStatus.SUCCESSFUL,
+        )
+        instance.refresh_from_db()
+        last_applied = instance.last_applied
+
+        with patch(
+            "authentik.blueprints.v1.tasks.Importer.from_string",
+            side_effect=RuntimeError("unexpected importer failure"),
+        ):
+            with patch("authentik.blueprints.v1.tasks.CurrentTask.get_task") as get_task:
+                get_task.return_value = Mock()
+                with self.assertRaises(RuntimeError):
+                    apply_blueprint.fn(instance.pk)
+
+        instance.refresh_from_db()
+        self.assertEqual(instance.status, BlueprintInstanceStatus.ERROR)
+        self.assertEqual(instance.last_applied, last_applied)
 
     @CONFIG.patch("blueprints_dir", TMP)
     def test_valid_updated(self):

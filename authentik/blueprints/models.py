@@ -6,6 +6,7 @@ from uuid import uuid4
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import Serializer
 from structlog import get_logger
@@ -64,7 +65,7 @@ class BlueprintInstance(SerializerModel, ManagedModel, CreatedUpdatedModel):
     path = models.TextField(default="", blank=True)
     content = models.TextField(default="", blank=True)
     context = models.JSONField(default=dict)
-    last_applied = models.DateTimeField(auto_now=True)
+    last_applied = models.DateTimeField(default=timezone.now, editable=False)
     last_applied_hash = models.TextField()
     status = models.TextField(
         choices=BlueprintInstanceStatus.choices, default=BlueprintInstanceStatus.UNKNOWN

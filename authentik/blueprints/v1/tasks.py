@@ -229,6 +229,10 @@ def apply_blueprint(instance_pk: UUID):
         if instance:
             instance.status = BlueprintInstanceStatus.ERROR
         self.error(exc)
+    except Exception:
+        if instance:
+            instance.status = BlueprintInstanceStatus.ERROR
+        raise
     finally:
         if instance:
             instance.save()
