@@ -121,12 +121,12 @@ export const BrandedHTMLPolicy = trustedTypes.createPolicy("authentik-restrict",
 });
 
 /**
- * Trusted types policy for the inline SVG of an `<ak-icon>`. Icon catalogs can come from any URL
- * an admin configures, so their markup is untrusted.
+ * Trusted types policy for the inline SVG of an `<ak-i>`. Icon catalogs can come from any URL an
+ * admin configures, so their markup is untrusted.
  *
  * Keeps SVG, SVG filters, and the `part` attribute the icon is styled through. Removes scripts,
- * event handlers, `<foreignObject>`, `<use>`, and SMIL `<animate>`/`<set>`; `ak-icon` draws icons
- * that need the last three as CSS images instead, where they are inert.
+ * event handlers, `<foreignObject>`, `<use>`, and SMIL `<animate>`/`<set>`. Those are safe when the
+ * icon is in "image" mode, since it has its own sandbox.
  */
 export const SVGIconSanitizePolicy = trustedTypes.createPolicy("authentik-svg-icon", {
     createHTML: (untrustedHTML: string) => {
