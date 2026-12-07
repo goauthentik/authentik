@@ -24,6 +24,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+from authentik.providers.oauth2.tests.mtls import as_jwks, issue_certificate
 
 
 class TestDynamicClientRegistration(TestCase):
@@ -342,3 +343,38 @@ class TestDynamicClientRegistration(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_mtls_registration(self):
+        """RFC 8705 §2.1.2 requires exactly one registered subject."""
+        token = self._access_token().token
+        metadata = {
+            "redirect_uris": ["https://example.com/callback"],
+            "token_endpoint_auth_method": "tls_client_auth",
+            "tls_client_certificate_bound_access_tokens": True,
+        }
+        for subject in [{}, {"tls_client_auth_subject_dn": "CN=a", "tls_client_auth_san_dns": "a"}]:
+            response = self._post(metadata | subject, token)
+            self.assertEqual(response.json()["error"], "invalid_client_metadata")
+        response = self._post(metadata | {"tls_client_auth_san_uri": "spiffe://example/app"}, token)
+        self.assertEqual(response.status_code, 201)
+        self.assertNotIn("client_secret", response.json())
+        self.assertEqual(response.json()["token_endpoint_auth_method"], "tls_client_auth")
+        self.assertEqual(response.json()["tls_client_auth_san_uri"], "spiffe://example/app")
+        self.assertTrue(response.json()["tls_client_certificate_bound_access_tokens"])
+
+    def test_registration_validates_self_signed_certificate_key(self):
+        """RFC 8705 §2.2.2: the first x5c certificate must contain the registered JWK's key."""
+        token = self._access_token().token
+        _, cert = issue_certificate("client")
+        keys = as_jwks(cert)
+        metadata = {
+            "redirect_uris": ["https://example.org/cb"],
+            "token_endpoint_auth_method": "self_signed_tls_client_auth",
+            "jwks": keys,
+        }
+        response = self._post(metadata, token)
+        self.assertEqual(response.status_code, 201)
+        self.assertNotIn("client_secret", response.json())
+        _, other = issue_certificate("client")
+        keys["keys"][0]["x5c"] = as_jwks(other)["keys"][0]["x5c"]
+        self.assertEqual(self._post(metadata, token).json()["error"], "invalid_client_metadata")

@@ -231,7 +231,10 @@ class OAuthAuthorizationParams:
                 response_mode=self.response_mode,
             )
 
-        if self.grant_type not in self.provider.grant_types:
+        if (
+            self.provider.tls_client_certificate_bound_access_tokens
+            and "token" in self.response_type.split()
+        ) or self.grant_type not in self.provider.grant_types:
             LOGGER.warning("Invalid grant_type for provider", grant_type=self.grant_type)
             raise AuthorizeError(
                 redirect_uri=self.redirect_uri,

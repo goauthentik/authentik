@@ -10,6 +10,7 @@ from django.urls import reverse
 from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application
 from authentik.core.tests.utils import RequestFactory, create_test_flow
+from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id
 from authentik.providers.oauth2.models import (
     OAuth2Provider,
@@ -62,6 +63,20 @@ class TestProviderInfo(OAuthTestCase):
         # Claims from the default scope mappings
         self.assertIn("email", body["claims_supported"])
         self.assertIn("preferred_username", body["claims_supported"])
+
+    def test_mtls_discovery(self):
+        """RFC 8705 §§3.3 and 5 advertise capabilities and optional back-channel aliases."""
+        info = self.get_info()
+        self.assertTrue(info["tls_client_certificate_bound_access_tokens"])
+        for method in ("tls_client_auth", "self_signed_tls_client_auth"):
+            self.assertIn(method, info["token_endpoint_auth_methods_supported"])
+        self.assertNotIn("mtls_endpoint_aliases", info)
+        with CONFIG.patch("oauth2.mtls_endpoint_origin", "https://mtls.example.org"):
+            info = self.get_info()
+        aliases = info["mtls_endpoint_aliases"]
+        self.assertEqual(aliases["token_endpoint"], "https://mtls.example.org/application/o/token/")
+        self.assertNotIn("authorization_endpoint", aliases)
+        self.assertNotIn("mtls.example.org", info["issuer"])
 
     def test_claims_cached(self):
         """Test claims are only evaluated once"""

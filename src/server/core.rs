@@ -67,6 +67,7 @@ static STARTUP_RESPONSE_PLAIN: LazyLock<Response<String>> = LazyLock::new(|| {
 });
 
 const X_FORWARDED_CLIENT_CERT: HeaderName = HeaderName::from_static("x-forwarded-client-cert");
+const TLS_PEER: HeaderName = HeaderName::from_static("x-authentik-tls-peer");
 const X_FORWARDED_FOR: HeaderName = HeaderName::from_static("x-forwarded-for");
 const X_FORWARDED_PROTO: HeaderName = HeaderName::from_static("x-forwarded-proto");
 
@@ -77,7 +78,8 @@ fn is_django_http_method(method: &Method) -> bool {
     )
 }
 
-const FORWARD_ALWAYS_REMOVED_HEADERS: [HeaderName; 7] = [
+const FORWARD_ALWAYS_REMOVED_HEADERS: [HeaderName; 8] = [
+    TLS_PEER,
     HeaderName::from_static("forwarded"),
     HeaderName::from_static("host"),
     X_FORWARDED_FOR,
@@ -208,6 +210,9 @@ async fn forward_request(
     if let Some(Extension(tls_info)) = tls_info
         && !tls_info.peer_certificates.is_empty()
     {
+        request
+            .headers_mut()
+            .insert(TLS_PEER, HeaderValue::from_static("1"));
         let xfcc = tls_info
             .peer_certificates
             .iter()
@@ -795,6 +800,8 @@ mod tests {
             .header(HOST, "authentik.company")
             .header(CONNECTION, "x-hop")
             .header("x-hop", "1")
+            .header("x-authentik-tls-peer", "1")
+            .header("ssl-client-cert", "untrusted")
             .body(Body::empty())
             .expect("failed to build request");
 
@@ -816,6 +823,8 @@ mod tests {
             .expect("upstream received no request")
             .expect("upstream dropped the request");
         assert!(!head.contains("\r\nx-hop: 1\r\n"), "{head}");
+        assert!(!head.contains("x-authentik-tls-peer:"), "{head}");
+        assert!(!head.contains("ssl-client-cert:"), "{head}");
     }
 
     #[tokio::test]
