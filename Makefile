@@ -20,7 +20,11 @@ BREW_CPPFLAGS :=
 BREW_PKG_CONFIG_PATH :=
 
 CARGO := cargo
-UV := uv
+# Use the default .venv for main's version family, and .venv-<family> for others (e.g. version branches)
+VERSION_FAMILY := $(shell cut -d. -f1-2 internal/constants/VERSION)
+MAIN_VERSION_FAMILY := $(shell git show main:internal/constants/VERSION 2>/dev/null | cut -d. -f1-2)
+VENV := .venv$(if $(filter-out $(MAIN_VERSION_FAMILY),$(VERSION_FAMILY)),-$(VERSION_FAMILY))
+UV := UV_PROJECT_ENVIRONMENT=$(VENV) uv
 
 # For macOS users, add the libxml2 installed from brew libxmlsec1 to the build path
 # to prevent SAML-related tests from failing and ensure correct pip dependency compilation
@@ -42,7 +46,7 @@ ifeq ($(UNAME_S),Darwin)
 			BREW_CPPFLAGS += -I${_krb5_pref}/include
 			BREW_PKG_CONFIG_PATH = ${_krb5_pref}/lib/pkgconfig:$(PKG_CONFIG_PATH)
 		endif
-		UV := LDFLAGS="$(BREW_LDFLAGS)" CPPFLAGS="$(BREW_CPPFLAGS)" PKG_CONFIG_PATH="$(BREW_PKG_CONFIG_PATH)" uv
+		UV := LDFLAGS="$(BREW_LDFLAGS)" CPPFLAGS="$(BREW_CPPFLAGS)" PKG_CONFIG_PATH="$(BREW_PKG_CONFIG_PATH)" $(UV)
 	endif
 endif
 
