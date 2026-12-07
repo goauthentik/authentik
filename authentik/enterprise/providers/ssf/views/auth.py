@@ -66,7 +66,7 @@ class SSFTokenAuth(BaseAuthentication):
             return (token.user, token)
         jwt_token = self.check_jwt(key, request)
         if jwt_token:
-            return (jwt_token.user, token)
+            return (jwt_token.user, jwt_token)
         return None
 
     # Required to correctly propagate a 401 header which the SSF spec requires
