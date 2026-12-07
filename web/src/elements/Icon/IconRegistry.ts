@@ -1,96 +1,45 @@
-import { IconifyAlias, IconifyIcon, IconifyJSON } from "@iconify/types";
+import Actions from "./essentials/ak-fa7-actions.json" with { type: "json" };
 
-import type { LitElement, ReactiveController } from "lit";
+import type { IconifyIcon, IconifyJSON } from "@iconify/types";
+import { getIconData } from "@iconify/utils/lib/icon-set/get-icon";
 
-type ReactiveElementHost = LitElement & ReactiveController;
+const DEFAULT_CATALOGS: readonly IconifyJSON[] = [Actions as unknown as IconifyJSON];
 
-export class IconRequest extends Event {
-    static readonly eventName = "icon-request";
+/**
+ * @class IconRegistry Holds the global (or at least SPA-level) Icon catalog. Event targets, it
+ *   turns out, don't have to be DOM objects if all they're doing is issuing events.
+ */
 
-    public icon: IconifyIcon | Promise<IconifyIcon> | null = null;
-    public name: string;
+export class IconRegistry extends EventTarget {
+    static readonly changeEvent = "change";
 
-    constructor(name: string) {
-        super(IconRequest.eventName, { bubbles: true, composed: true });
-        this.name = name;
-    }
+    // Kept highest-priority first, so lookups can stop at the first match.
+    #scannable: IconifyJSON[] = DEFAULT_CATALOGS.toReversed();
 
-    set(icon: IconifyIcon | Promise<IconifyIcon> | null) {
-        this.icon = icon;
-    }
-}
-
-type RegisteredIcons = Omit<IconifyJSON, "icons" | "aliases"> & {
-    icons: Map<string, IconifyIcon>;
-    aliases: Map<string, IconifyAlias>;
-};
-
-const registerCatalog = (catalog: IconifyJSON): RegisteredIcons => ({
-    ...catalog,
-    icons: new Map(Object.entries(catalog.icons ?? {})),
-    aliases: new Map(Object.entries(catalog.aliases ?? {})),
-});
-
-export class IconRegistry implements ReactiveController {
-    #catalogs: IconifyJSON[] = [];
-    #scannable: RegisteredIcons[] = [];
-    #host: ReactiveElementHost;
-
-    constructor(host: ReactiveElementHost, initialCatalogs?: IconifyJSON | IconifyJSON[]) {
-        this.#host = host;
-        if (initialCatalogs) {
-            this.#catalogs = Array.isArray(initialCatalogs) ? initialCatalogs : [initialCatalogs];
-        }
-        this.#makeScannable();
-    }
-
-    #makeScannable() {
-        this.#scannable = this.#catalogs.toReversed().map(registerCatalog);
+    setCatalogs(catalogs: readonly IconifyJSON[]) {
+        this.#scannable = catalogs.toReversed();
+        this.dispatchEvent(new Event(IconRegistry.changeEvent));
     }
 
     addCatalog(catalog: IconifyJSON) {
-        this.#catalogs.push(catalog);
-        this.#makeScannable();
+        this.setCatalogs([...this.#scannable.toReversed(), catalog]);
     }
 
-    findIcon(name: string) {
+    reset() {
+        this.setCatalogs(DEFAULT_CATALOGS);
+    }
+
+    findIcon(name: string): IconifyIcon | null {
         for (const catalog of this.#scannable) {
-            const alias = catalog.aliases.get(name);
-            if (alias) {
-                const icon = catalog.icons.get(alias.parent);
-                if (icon) {
-                    return {
-                        ...icon,
-                        ...alias,
-                    };
-                }
-                console.warn(
-                    `No matching icon '${alias.parent}' found for alias '${name}' in '${catalog.prefix}'`,
-                );
-            }
-            const icon = catalog.icons.get(name);
+            const icon = getIconData(catalog, name);
+
             if (icon) {
                 return icon;
             }
         }
+
         return null;
     }
-
-    handleIconRequest = (ev: IconRequest) => {
-        ev.set(this.findIcon(ev.name));
-    };
-
-    hostConnected() {
-        this.#host.addEventListener(IconRequest.eventName, this.handleIconRequest);
-    }
-
-    hostDisconnected() {
-        this.#host.removeEventListener(IconRequest.eventName, this.handleIconRequest);
-    }
 }
 
-declare global {
-    interface GlobalEventHandlersEventMap {
-        [IconRequest.eventName]: IconRequest;
-    }
-}
+export const iconRegistry = new IconRegistry();

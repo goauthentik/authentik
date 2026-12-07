@@ -20,16 +20,16 @@ export type IconProps = ElementRest & {
 };
 
 /**
- * @returns {TemplateResult} A Lit template result containing the configured ak-icon element
+ * @returns {TemplateResult} A Lit template result containing the configured ak-i element
  * @summary Helper function to create an Icon component programmatically
  *
- * @see {@link AkIcon} - The underlying web component
+ * @see {@link Icon} - The underlying web component
  */
 export function akIcon(options: IconProps) {
     const { icon, mode, inline, width, height, rotate, flip, label, ...rest } = options;
 
     return html`
-        <ak-icon
+        <ak-i
             ${spread(rest)}
             .icon=${icon}
             mode=${ifDefined(mode)}
@@ -39,6 +39,6 @@ export function akIcon(options: IconProps) {
             rotate=${ifDefined(rotate)}
             flip=${ifDefined(flip)}
             label=${ifDefined(label)}
-        ></ak-icon>
+        ></ak-i>
     `;
 }

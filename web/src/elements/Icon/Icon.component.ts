@@ -1,11 +1,11 @@
 /* Portions of this code are derived or copied from
-   [iconfiy-icon](https://github.com/iconify/iconify/tree/main/iconify-icon/icon) by Vjacheslav
+   [iconify-icon](https://github.com/iconify/iconify/tree/main/iconify-icon/icon) by Vjacheslav
    Trushkin, which is released under the MIT license.  A copy of Trushkin's copyright notice and
-   license can be found in the [LICENSE](./lib/LICENSE.iconify.txt) file.
+   license can be found in the [LICENSE](./LICENSE.iconify.txt) file.
  */
 
 import Styles from "./Icon.styles";
-import { lookupIcon } from "./lib/provider";
+import { IconRegistry, iconRegistry } from "./IconRegistry";
 
 import { sanitizeHTML, SVGIconSanitizePolicy } from "#common/purify";
 
@@ -20,7 +20,6 @@ import { defaultIconProps } from "@iconify/utils/lib/icon/defaults";
 import { iconToSVG } from "@iconify/utils/lib/svg/build";
 import { iconToHTML } from "@iconify/utils/lib/svg/html";
 import { svgToURL } from "@iconify/utils/lib/svg/url";
-import { IntersectionController } from "@lit-labs/observers/intersection-controller.js";
 import { match } from "ts-pattern";
 
 import { html, LitElement, nothing, type PropertyValues } from "lit";
@@ -29,8 +28,11 @@ import { styleMap } from "lit/directives/style-map.js";
 
 export type IconStatus = "loading" | "rendered" | "failed";
 
-// Mode with which to draw the icon. Default is "svg". We have found that the `mask` setting is
-// unreliable in its quality, especially on Safari; don't use it.
+// Icon rendering mode. The default is "svg", and that holds when it's unset. If the sanitizer
+// (defined in `common/purify`) detects unsafe directives (animation, mostly), it's turned into a
+// CSS image instead, which sandboxes the content, or `mask` if the body uses `currentColor`, since
+// that's the only mode that honors that. Try not to use `mask`, the rendering is often poor on
+// Safari, which is why we abandoned it in the last experiment.
 export type IconRenderMode = "svg" | "bg" | "mask" | "style";
 
 const imageMode = (body: string) => (body.includes("currentColor") ? "mask" : "bg");
@@ -39,16 +41,16 @@ const imageMode = (body: string) => (body.includes("currentColor") ? "mask" : "b
 const toCSSSize = (value?: string) =>
     value ? value + (/^[-0-9.]+$/.test(value) ? "px" : "") : "inherit";
 
-// These are stripped by the sanitizer, but they're permissible within an image because they're
-// sandboxed by the format and cannot cause harm.
+// These are stripped by `purify`, but they're allowed in an image because they're sandboxed by the
+// CSS renderer and can't reach out to do structural damage.
 const IMAGE_ONLY_CONTENT = /<(?:a|set|use)/;
 
 /**
- * @element ak-icon
- * @summary Our icon component, but dependent upon the
+ * @element ak-i
+ * @summary Draws an icon given as Iconify icon data, or as a name looked up in `iconRegistry`.
  *
  * A Lit port of Iconify's `iconify-icon` web component (https://iconify.design, MIT, (c) Vjacheslav
- * Trushkin; see `lib/LICENSE.iconify.txt`).
+ * Trushkin; see `LICENSE.iconify.txt`).
  */
 
 export class Icon extends LitElement {
@@ -78,25 +80,14 @@ export class Icon extends LitElement {
     @property({ type: String, attribute: "preserveaspectratio" })
     public preserveAspectRatio: string | null = null;
 
-    @property({ type: Boolean })
-    public noobserver = false;
-
     @property({ type: String })
     public label: string | null = null;
 
-    // iconfiy-icon uses `undefined` to mean loading and `null` to mean "not found"
+    // iconify-icon uses `undefined` to mean loading and `null` to mean "not found"
     @state()
     protected data?: IconifyIcon | null;
 
     #internals = this.attachInternals();
-
-    // Since I'm new to using this controller: the callback only gets items for which the intesection
-    // state has *changed*, not all of the items in which it has registered an interest. Without any
-    // root specified in the options, the default is the viewport.  This is "a visibility monitor
-    // whose value is "Is the current `this` at all visible in the viewport?"
-    #visibility = new IntersectionController(this, {
-        callback: (items) => items.some((item) => item.isIntersecting),
-    });
 
     public get status(): IconStatus {
         return match(this.data)
@@ -132,31 +123,28 @@ export class Icon extends LitElement {
             return;
         }
 
-        const result = lookupIcon(icon);
+        this.data = iconRegistry.findIcon(icon);
+    }
 
-        if (!(result instanceof Promise)) {
-            this.data = result;
-
-            return;
+    #catalogsChanged = () => {
+        if (typeof this.icon === "string") {
+            this.load(this.icon);
         }
+    };
 
-        this.data = undefined;
+    public override connectedCallback() {
+        super.connectedCallback();
+        iconRegistry.addEventListener(IconRegistry.changeEvent, this.#catalogsChanged);
 
-        // Results for an icon no longer asked for are dropped.
-        result.then(
-            (data) => {
-                if (this.icon === icon) {
-                    this.data = data;
-                }
-            },
-            (error: unknown) => {
-                console.warn(`ak-icon: could not load the icon "${icon}"`, error);
+        // The catalogs may have changed while this icon was out of the document.
+        if (this.hasUpdated) {
+            this.#catalogsChanged();
+        }
+    }
 
-                if (this.icon === icon) {
-                    this.data = null;
-                }
-            },
-        );
+    public override disconnectedCallback() {
+        iconRegistry.removeEventListener(IconRegistry.changeEvent, this.#catalogsChanged);
+        super.disconnectedCallback();
     }
 
     getRenderMode(body: string, mode: IconRenderMode | null) {
@@ -175,9 +163,13 @@ export class Icon extends LitElement {
         };
 
         flipFromString(customisations, this.flip ?? "");
+
         return customisations;
     }
 
+    // Shoves the SVG into a CSS SVG-as-URL string, which lets the CSS engine render it as content.
+    // This isn't a very reliable technique; Safari will often produce jagged or poorly dithered
+    // icons.
     renderImage(
         body: string,
         attrs: Record<string, string>,
@@ -217,11 +209,10 @@ export class Icon extends LitElement {
     }
 
     render() {
-        const visible = this.noobserver || this.#visibility.value !== false;
-        if (!this.data || !visible) {
+        if (!this.data) {
             return nothing;
         }
 
-        this.renderIcon(this.data);
+        return this.renderIcon(this.data);
     }
 }

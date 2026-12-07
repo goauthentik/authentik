@@ -6,6 +6,7 @@ import { FormAssociatedElement, isFormField } from "#elements/forms/form-associa
 import { SettlingFormField } from "#elements/forms/settle-form-fields";
 import { SlottedTemplateResult, type Spread } from "#elements/types";
 import { randomId } from "#elements/utils/randomId";
+import "#elements/ak-i";
 
 import { spread } from "@open-wc/lit-helpers";
 import type { Jsonifiable } from "type-fest";
@@ -265,14 +266,14 @@ export class ArrayInput<T>
                             aria-label=${msg("Remove entry", { id: "array-input.remove.aria-label" })}
                             @click=${() => this.#removeRow(row.key)}
                         >
-                            <i class="fas fa-minus" aria-hidden="true"></i>
+                            <ak-i icon="action.remove-row"></ak-i>
                         </button>
                     </div>`,
             )}
             <button class="pf-c-button pf-m-link" type="button" @click=${this.#addRow}>
                 <span class="pf-c-button__icon pf-m-start">
-                    <i class="fas fa-plus" aria-hidden="true"></i
-                ></span>
+                    <ak-i icon="action.add-row" aria-hidden="true"></ak-i>
+                </span>
                 ${msg("Add entry")}
             </button>
         </div>`;
