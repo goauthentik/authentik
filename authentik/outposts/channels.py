@@ -5,7 +5,7 @@ from channels.exceptions import DenyConnection
 from rest_framework.exceptions import AuthenticationFailed
 from structlog.stdlib import get_logger
 
-from authentik.api.authentication import TokenAuthentication
+from authentik.api.authentication import CertificateBindingError, TokenAuthentication
 
 LOGGER = get_logger()
 
@@ -38,6 +38,7 @@ class TokenOutpostMiddleware:
                 raise DenyConnection()
             user, _ = user_ctx
             scope["user"] = user
-        except AuthenticationFailed as exc:
+        except (AuthenticationFailed, CertificateBindingError) as exc:
+            # A websocket has no client certificate to check a bound token against.
             LOGGER.warning("Failed to authenticate", exc=exc)
             raise DenyConnection() from None
