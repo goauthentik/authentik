@@ -1063,21 +1063,19 @@ class TestAuthorize(OAuthTestCase):
         Application.objects.create(name="app", slug="app", provider=provider)
         state = generate_id()
         self.client.logout()
-        try:
-            response = self.client.get(
-                reverse("authentik_providers_oauth2:authorize"),
-                data={
-                    "response_type": "code",
-                    "client_id": "test",
-                    "state": state,
-                    "redirect_uri": "foo://localhost",
-                    "ui_locales": "invalid fr",
-                },
-            )
-            parsed = parse_qs(urlparse(response.url).query)
-            self.assertEqual(parsed["locale"], ["fr"])
-        finally:
-            translation.deactivate()
+        response = self.client.get(
+            reverse("authentik_providers_oauth2:authorize"),
+            data={
+                "response_type": "code",
+                "client_id": "test",
+                "state": state,
+                "redirect_uri": "foo://localhost",
+                "ui_locales": "invalid fr",
+            },
+        )
+        parsed = parse_qs(urlparse(response.url).query)
+        self.assertEqual(parsed["locale"], ["fr"])
+        self.assertEqual(translation.get_language(), "en")
 
     @apply_blueprint("default/flow-default-authentication-flow.yaml")
     def test_ui_locales_invalid(self):

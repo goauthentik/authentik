@@ -1,7 +1,6 @@
 ---
 title: Release 2026.11
 slug: "/releases/2026.11"
-beta: true
 ---
 
 import Changelog from "./_changelog.mdx";
@@ -9,12 +8,12 @@ import APIChanges from "./_api-changes.mdx";
 
 ## Highlights
 
+- **Post-quantum cryptography**: Generate ML-DSA certificates and use them everywhere the specifications allow today: TLS, OAuth2/OIDC token signing, and passkeys. Outpost TLS also uses a hybrid post-quantum key exchange.
 - **macOS 27 Platform SSO**: :ak-enterprise The authentik Agent supports Platform SSO on macOS 27, including browser-based sign-in and unlocking the lock screen.
 - **Microsoft Intune connector**: :ak-enterprise Use information about Intune-managed devices and their compliance state in access decisions, and identify devices by a certificate deployed through Intune.
 - **Password lockout**: :ak-enterprise Lock password login after a configured number of consecutive failed attempts.
 - **Required actions**: :ak-enterprise Require users to complete flows, such as changing their password or setting up an authenticator, before they can continue.
 - **RAC for enrolled devices**: RAC providers connect to devices enrolled through the authentik Agent and sign users in without storing credentials for the device.
-- **Post-quantum cryptography**: Generate ML-DSA certificates, and use a hybrid post-quantum key exchange for outpost TLS.
 
 ## Breaking changes
 
@@ -130,7 +129,7 @@ Password devices are excluded from MFA discovery and validation. Their lock stat
 
 [Multi-tenancy](https://version-2026-8.goauthentik.io/sys-mgmt/tenancy/) (an enterprise feature preview) has been removed. Instances that never set `AUTHENTIK_TENANTS__ENABLED=true` are unaffected apart from the changes listed below.
 
-This version of authentik does not delete tenant-specific data; it remains in each tenant's own PostgreSQL schema, which this version can no longer reach. If the database still contains additional tenant schemas, the upgrade stops before applying any migrations. Extract each tenant into its own authentik instance, then drop its schema so that the upgrade can continue. To upgrade now and extract the tenants later, set `AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL=true`.
+This version of authentik does not delete tenant-specific data; it remains in each tenant's own PostgreSQL schema, which this version can no longer reach. If the database still contains additional tenant schemas, the upgrade stops before applying any migrations. [Extract each tenant into its own authentik instance](../../../sys-mgmt/tenant-extraction.mdx), then drop its schema so that the upgrade can continue. To upgrade now and extract the tenants later, set `AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL=true`.
 
 If you're an Enterprise customer and your authentik instance was using multi-tenancy, please [contact us](https://goauthentik.io/contact) for guidance on migrating to running multi-instance deployments as an alternative.
 
@@ -203,7 +202,7 @@ authentik now supports ML-DSA, a post-quantum signature algorithm, and stronger 
 - **OAuth2/OIDC**: Providers can sign tokens with an ML-DSA certificate, and OAuth sources and the proxy outpost can verify them. [Key binding](../../../add-secure-apps/providers/oauth2/key-binding.mdx) accepts ML-DSA client keys.
 - **Passkeys**: WebAuthn accepts ML-DSA credentials, although no authenticator supports them yet.
 - **SAML**: New SAML and WS-Federation providers encrypt assertions with AES-256-GCM by default. Existing providers keep AES-128-CBC until you change them.
-- **FIPS**: authentik's ML-DSA support is ahead of the FIPS-validated modules that FedRAMP environments require, which do not include ML-DSA yet. Until they do, ML-DSA key generation is unavailable when FIPS mode is enabled. As soon as a validated module with ML-DSA is released, we will enable it, and authentik's post-quantum cryptography will be fully FIPS compliant for FedRAMP environments.
+- **FIPS**: authentik added ML-DSA support before FIPS-validated modules supported it, so ML-DSA will start working with FIPS mode enabled in the next patch release, coming soon.
 
 For more details, refer to [Supported key algorithms](../../../sys-mgmt/certificates.mdx#supported-key-algorithms) and our [full write-up](https://goauthentik.io/blog/2026-11-03-how-authentik-is-handling-post-quantum-cryptography/) on post-quantum cryptography in authentik.
 
@@ -321,6 +320,7 @@ User expiration rules schedule users for offboarding after a configured period o
 - **Token exchange**: An OAuth2 provider's JWT can be exchanged for a SAML response from a SAML provider that lists it under **Federated OAuth2/OpenID Providers**, for example to call AWS `AssumeRoleWithSAML`. Exchanged tokens keep the subject token's chain of `act` claims, up to 10 levels deep.
 - **SAML and WS-Federation providers**: Assertions can be encrypted with AES128-CBC, AES256-CBC, AES128-GCM, or AES256-GCM. New providers default to AES256-GCM, and existing providers keep AES128-CBC. Importing SP metadata selects the first algorithm in the SP's order of preference that authentik supports. For more details, including how to update existing providers, refer to [Encryption algorithm](../../../add-secure-apps/providers/saml/index.mdx#encryption-algorithm).
 - **SAML provider**: The new **Ignore ForceAuthn** option lets authentik reuse an existing session for SPs that always request re-authentication. For more details, refer to [Ignoring ForceAuthn](../../../add-secure-apps/providers/saml/index.mdx#ignoring-forceauthn).
+- **SAML provider authorization**: When a provider's authorization flow has no stages, authentik sends the SAML response straight to the service provider, for both the Redirect and POST bindings, without showing the flow interface. With the POST binding, the browser shows a plain page that submits the response automatically.
 - **OpenID Connect sources**: Sources can be configured as public clients without a client secret when PKCE is enabled.
 - **Entra ID source**: Sources in national clouds, such as GCC High, DoD, and China, use the matching Microsoft Graph endpoint for scopes and group memberships, based on the **Profile URL**. For more details, refer to [Configure a source for a national cloud](../../../users-sources/sources/social-logins/entra-id/oauth/index.mdx#configure-a-source-for-a-national-cloud).
 - **LDAP source**: Synchronization deactivates users whose Active Directory `accountExpires` date has passed and ends their sessions.
