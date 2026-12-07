@@ -43,7 +43,9 @@ interface RowElement<T> extends HTMLElement {
  * Two empty lists are the same list. Hosts often pass `items ?? []`, a new array on every render.
  */
 function itemsChanged(nextItems: unknown[] | undefined, previousItems: unknown[] | undefined) {
-    if (!nextItems?.length && !previousItems?.length) {return false;}
+    if (!nextItems?.length && !previousItems?.length) {
+        return false;
+    }
 
     return nextItems !== previousItems;
 }
@@ -223,7 +225,9 @@ export class ArrayInput<T>
     #rowChanged(key: string, event: Event): void {
         event.stopPropagation();
 
-        if (!isFormField(event.target as object)) {return;}
+        if (!isFormField(event.target as object)) {
+            return;
+        }
 
         const item = (event.target as RowElement<T>).toJSON();
 
