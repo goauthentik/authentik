@@ -55,7 +55,7 @@ dependencies = [
   "opentelemetry-instrumentation-requests==0.66b2",
   "opentelemetry-instrumentation-structlog==0.66b2",
   "opentelemetry-instrumentation-threading==0.66b2",
-  "opentelemetry-propagator-b3==1.45.2",
+  "opentelemetry-propagator-b3==1.45.3",
   "opentelemetry-sdk==1.45.2",
   "packaging==26.4",
   "paramiko==5.0.1",
