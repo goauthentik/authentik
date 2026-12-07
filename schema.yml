@@ -38969,7 +38969,8 @@ components:
           format: uuid
           nullable: true
           description: WebAuthn RP config whose RP ID is used for WebAuthn on this
-            brand. When unset, the RP ID is the request's hostname.
+            brand's domain. Other hosts this brand serves, such as its subdomains,
+            and brands without a config use the request's hostname.
         attributes:
           type: object
           additionalProperties: {}
@@ -39066,7 +39067,8 @@ components:
           format: uuid
           nullable: true
           description: WebAuthn RP config whose RP ID is used for WebAuthn on this
-            brand. When unset, the RP ID is the request's hostname.
+            brand's domain. Other hosts this brand serves, such as its subdomains,
+            and brands without a config use the request's hostname.
         attributes:
           type: object
           additionalProperties: {}
@@ -40303,6 +40305,11 @@ components:
           nullable: true
           description: Get external Device ID
           readOnly: true
+        rp_id:
+          type: string
+          nullable: true
+          description: WebAuthn Relying Party ID the device is bound to
+          readOnly: true
       required:
       - confirmed
       - created
@@ -40313,6 +40320,7 @@ components:
       - meta_model_name
       - name
       - pk
+      - rp_id
       - type
       - verbose_name
       - verbose_name_plural
@@ -52020,7 +52028,8 @@ components:
           format: uuid
           nullable: true
           description: WebAuthn RP config whose RP ID is used for WebAuthn on this
-            brand. When unset, the RP ID is the request's hostname.
+            brand's domain. Other hosts this brand serves, such as its subdomains,
+            and brands without a config use the request's hostname.
         attributes:
           type: object
           additionalProperties: {}
@@ -55807,9 +55816,9 @@ components:
         rp_id:
           type: string
           minLength: 1
-          description: WebAuthn Relying Party ID that credentials are bound to. Cannot
-            be changed after creation, as doing so invalidates all credentials registered
-            for it.
+          description: WebAuthn Relying Party ID that credentials are bound to. Must
+            be a domain, not a public suffix such as co.uk. Cannot be changed after
+            creation, as doing so invalidates all credentials registered for it.
           pattern: ^[a-z\u00a1-\uffff0-9](?:[a-z\u00a1-\uffff0-9-]{0,61}[a-z\u00a1-\uffff0-9])?(?:\.(?!-)[a-z\u00a1-\uffff0-9-]{1,63}(?<!-))*\.(?!-)(?:[a-z\u00a1-\uffff-]{2,63}|xn--[a-z0-9]{1,59})(?<!-)\.?$
     Permission:
       type: object
@@ -64061,6 +64070,9 @@ components:
         aaguid:
           type: string
           readOnly: true
+        rp_id:
+          type: string
+          readOnly: true
         user:
           allOf:
           - $ref: '#/components/schemas/PartialUser'
@@ -64071,6 +64083,7 @@ components:
       - device_type
       - name
       - pk
+      - rp_id
       - user
     WebAuthnDeviceRequest:
       type: object
@@ -64112,9 +64125,9 @@ components:
           type: string
         rp_id:
           type: string
-          description: WebAuthn Relying Party ID that credentials are bound to. Cannot
-            be changed after creation, as doing so invalidates all credentials registered
-            for it.
+          description: WebAuthn Relying Party ID that credentials are bound to. Must
+            be a domain, not a public suffix such as co.uk. Cannot be changed after
+            creation, as doing so invalidates all credentials registered for it.
           pattern: ^[a-z\u00a1-\uffff0-9](?:[a-z\u00a1-\uffff0-9-]{0,61}[a-z\u00a1-\uffff0-9])?(?:\.(?!-)[a-z\u00a1-\uffff0-9-]{1,63}(?<!-))*\.(?!-)(?:[a-z\u00a1-\uffff-]{2,63}|xn--[a-z0-9]{1,59})(?<!-)\.?$
       required:
       - name
@@ -64130,9 +64143,9 @@ components:
         rp_id:
           type: string
           minLength: 1
-          description: WebAuthn Relying Party ID that credentials are bound to. Cannot
-            be changed after creation, as doing so invalidates all credentials registered
-            for it.
+          description: WebAuthn Relying Party ID that credentials are bound to. Must
+            be a domain, not a public suffix such as co.uk. Cannot be changed after
+            creation, as doing so invalidates all credentials registered for it.
           pattern: ^[a-z\u00a1-\uffff0-9](?:[a-z\u00a1-\uffff0-9-]{0,61}[a-z\u00a1-\uffff0-9])?(?:\.(?!-)[a-z\u00a1-\uffff0-9-]{1,63}(?<!-))*\.(?!-)(?:[a-z\u00a1-\uffff-]{2,63}|xn--[a-z0-9]{1,59})(?<!-)\.?$
       required:
       - name

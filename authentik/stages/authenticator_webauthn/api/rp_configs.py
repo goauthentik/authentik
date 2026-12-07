@@ -32,6 +32,12 @@ class WebAuthnRPConfigSerializer(ModelSerializer):
                     "registered for it would be invalidated."
                 )
             )
+        # The unique constraint is case-sensitive and runs on the value before it's lowercased
+        others = WebAuthnRPConfig.objects.filter(rp_id__iexact=rp_id)
+        if self.instance:
+            others = others.exclude(pk=self.instance.pk)
+        if others.exists():
+            raise ValidationError(_("A WebAuthn RP config with this RP ID already exists."))
         return rp_id
 
     class Meta:

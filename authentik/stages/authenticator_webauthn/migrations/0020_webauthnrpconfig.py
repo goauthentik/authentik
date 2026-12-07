@@ -29,7 +29,7 @@ class Migration(migrations.Migration):
                 (
                     "rp_id",
                     models.TextField(
-                        help_text="WebAuthn Relying Party ID that credentials are bound to. Cannot be changed after creation, as doing so invalidates all credentials registered for it.",
+                        help_text="WebAuthn Relying Party ID that credentials are bound to. Must be a domain, not a public suffix such as co.uk. Cannot be changed after creation, as doing so invalidates all credentials registered for it.",
                         unique=True,
                         validators=[django.core.validators.DomainNameValidator()],
                     ),

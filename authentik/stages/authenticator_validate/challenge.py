@@ -102,9 +102,10 @@ def get_webauthn_challenge(
     rp_id = get_rp_id(stage_view.request)
 
     if device:
-        # We want all the user's WebAuthn devices for this RP ID and merge their challenges
+        # We want all the user's confirmed WebAuthn devices for this RP ID and merge their
+        # challenges
         for user_device in WebAuthnDevice.objects.filter(
-            user=device.user, rp_id__iexact=rp_id
+            user=device.user, rp_id__iexact=rp_id, confirmed=True
         ).order_by("name"):
             user_device: WebAuthnDevice
             allowed_credentials.append(user_device.descriptor)
@@ -239,7 +240,9 @@ def validate_challenge_webauthn(
         raise ValidationError("Invalid device", "invalid") from None
 
     rp_id = get_rp_id(request)
-    device = WebAuthnDevice.objects.filter(credential_id=credential.id, rp_id__iexact=rp_id).first()
+    device = WebAuthnDevice.objects.filter(
+        credential_id=credential.id, rp_id__iexact=rp_id, confirmed=True
+    ).first()
     if not device:
         raise ValidationError("Invalid device", "invalid")
     # We can only check the device's user if the user we're given isn't anonymous

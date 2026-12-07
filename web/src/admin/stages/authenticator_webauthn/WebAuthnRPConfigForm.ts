@@ -73,7 +73,7 @@ export class WebAuthnRPConfigForm extends ModelForm<WebAuthnRPConfig, string> {
                               { id: "webauthn-rp-config.rp-id.description.immutable" },
                           )
                         : msg(
-                              "The domain passkeys are bound to, for example example.com. Every brand using this config must be served on this domain or one of its subdomains. Cannot be changed after creation.",
+                              "The domain passkeys are bound to, for example example.com. Must not be a public suffix such as co.uk. Every brand using this config must have this domain or one of its subdomains as its domain. Cannot be changed after creation.",
                               { id: "webauthn-rp-config.rp-id.description" },
                           )
                 }

@@ -127,8 +127,9 @@ pub struct Brand {
         skip_serializing_if = "Option::is_none"
     )]
     pub client_certificates: Option<Vec<uuid::Uuid>>,
-    /// WebAuthn RP config whose RP ID is used for WebAuthn on this brand. When unset, the RP ID is
-    /// the request's hostname.
+    /// WebAuthn RP config whose RP ID is used for WebAuthn on this brand's domain. Other hosts
+    /// this brand serves, such as its subdomains, and brands without a config use the request's
+    /// hostname.
     #[serde(
         rename = "webauthn_rp_config",
         default,

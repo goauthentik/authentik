@@ -56,8 +56,9 @@ export interface BrandRequest {
      */
     clientCertificates?: Array<string>;
     /**
-     * WebAuthn RP config whose RP ID is used for WebAuthn on this brand. When unset, the RP ID is
-     * the request's hostname.
+     * WebAuthn RP config whose RP ID is used for WebAuthn on this brand's domain. Other hosts this
+     * brand serves, such as its subdomains, and brands without a config use the request's
+     * hostname.
      */
     webauthnRpConfig?: string | null;
     attributes?: { [key: string]: any };

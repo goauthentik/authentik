@@ -47,7 +47,7 @@ type Brand struct {
 	WebCertificate NullableString `json:"web_certificate,omitempty"`
 	// Certificates used for client authentication.
 	ClientCertificates []string `json:"client_certificates,omitempty"`
-	// WebAuthn RP config whose RP ID is used for WebAuthn on this brand. When unset, the RP ID is the request's hostname.
+	// WebAuthn RP config whose RP ID is used for WebAuthn on this brand's domain. Other hosts this brand serves, such as its subdomains, and brands without a config use the request's hostname.
 	WebauthnRpConfig     NullableString         `json:"webauthn_rp_config,omitempty"`
 	Attributes           map[string]interface{} `json:"attributes,omitempty"`
 	AdditionalProperties map[string]interface{}

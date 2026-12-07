@@ -5666,7 +5666,7 @@
                     "type": "string",
                     "format": "uuid",
                     "title": "Webauthn rp config",
-                    "description": "WebAuthn RP config whose RP ID is used for WebAuthn on this brand. When unset, the RP ID is the request's hostname."
+                    "description": "WebAuthn RP config whose RP ID is used for WebAuthn on this brand's domain. Other hosts this brand serves, such as its subdomains, and brands without a config use the request's hostname."
                 },
                 "attributes": {
                     "type": "object",
@@ -15296,7 +15296,7 @@
                     "type": "string",
                     "minLength": 1,
                     "title": "Rp id",
-                    "description": "WebAuthn Relying Party ID that credentials are bound to. Cannot be changed after creation, as doing so invalidates all credentials registered for it."
+                    "description": "WebAuthn Relying Party ID that credentials are bound to. Must be a domain, not a public suffix such as co.uk. Cannot be changed after creation, as doing so invalidates all credentials registered for it."
                 }
             },
             "required": []

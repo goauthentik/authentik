@@ -3,6 +3,7 @@ import "#admin/stages/authenticator_webauthn/WebAuthnRPConfigForm";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
 import { aki } from "#common/api/client";
+import { truncateWords } from "#common/strings";
 
 import { IconEditButton, ModalInvokerButton } from "#elements/dialogs";
 import { PaginatedResponse, TableColumn } from "#elements/table/Table";
@@ -13,7 +14,7 @@ import { WebAuthnRPConfigForm } from "#admin/stages/authenticator_webauthn/WebAu
 
 import { ModelEnum, StagesApi, WebAuthnRPConfig } from "@goauthentik/api";
 
-import { msg } from "@lit/localize";
+import { msg, str } from "@lit/localize";
 import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
@@ -47,6 +48,19 @@ export class WebAuthnRPConfigListPage extends TablePage<WebAuthnRPConfig> {
         return aki(StagesApi).stagesAuthenticatorWebauthnRpConfigsList(
             await this.defaultEndpointConfig(),
         );
+    }
+
+    // The table lowercases its verbose names, which would garble the acronyms
+    public override formatEmptyStateMessage(): string {
+        if (this.searchEnabled && this.search) {
+            return msg(str`No WebAuthn RP config matches "${truncateWords(this.search, 50)}"`, {
+                id: "webauthn-rp-config.list.empty-state.search",
+            });
+        }
+
+        return msg("No WebAuthn RP configs found.", {
+            id: "webauthn-rp-config.list.empty-state.default",
+        });
     }
 
     protected override rowLabel(item: WebAuthnRPConfig): string | null {

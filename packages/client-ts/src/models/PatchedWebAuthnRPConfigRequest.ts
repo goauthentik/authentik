@@ -19,8 +19,9 @@
 export interface PatchedWebAuthnRPConfigRequest {
     name?: string;
     /**
-     * WebAuthn Relying Party ID that credentials are bound to. Cannot be changed after creation, as
-     * doing so invalidates all credentials registered for it.
+     * WebAuthn Relying Party ID that credentials are bound to. Must be a domain, not a public
+     * suffix such as co.uk. Cannot be changed after creation, as doing so invalidates all
+     * credentials registered for it.
      */
     rpId?: string;
 }

@@ -48,6 +48,10 @@ export interface Device {
      * Get external Device ID
      */
     readonly externalId: string | null;
+    /**
+     * WebAuthn Relying Party ID the device is bound to
+     */
+    readonly rpId: string | null;
 }
 
 /**
@@ -108,6 +112,13 @@ export function instanceOfDevice(value: object): value is Device {
             (value as Record<string, any>)["external_id"] === undefined)
     )
         return false;
+    if (
+        (!("rpId" in (value as Record<string, any>)) &&
+            !("rp_id" in (value as Record<string, any>))) ||
+        ((value as Record<string, any>)["rpId"] === undefined &&
+            (value as Record<string, any>)["rp_id"] === undefined)
+    )
+        return false;
     return true;
 }
 
@@ -135,6 +146,7 @@ export function DeviceFromJSONTyped(json: any, ignoreDiscriminator: boolean): De
         lastUsed: json["last_used"] == null ? null : parseDateTime(json["last_used"]),
         extraDescription: json["extra_description"],
         externalId: json["external_id"],
+        rpId: json["rp_id"],
     };
 }
 
@@ -154,6 +166,7 @@ export function DeviceToJSONTyped(
         | "lastUsed"
         | "extraDescription"
         | "externalId"
+        | "rpId"
     > | null,
     ignoreDiscriminator: boolean = false,
 ): any {

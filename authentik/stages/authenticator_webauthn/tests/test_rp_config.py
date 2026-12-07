@@ -1,9 +1,12 @@
 """WebAuthn RP configs: a fixed RP ID shared by brands under one parent domain"""
 
+from uuid import uuid4
+
 from django.urls import reverse
 from webauthn.helpers.cose import COSEAlgorithmIdentifier
 
 from authentik.brands.models import Brand
+from authentik.brands.utils import get_brand_for_request
 from authentik.core.tests.utils import (
     RequestFactory,
     create_test_admin_user,
@@ -22,6 +25,7 @@ from authentik.stages.authenticator_validate.stage import PLAN_CONTEXT_DEVICE_CH
 from authentik.stages.authenticator_webauthn.models import (
     AuthenticatorWebAuthnStage,
     WebAuthnDevice,
+    WebAuthnDeviceType,
     WebAuthnRPConfig,
 )
 from authentik.stages.authenticator_webauthn.stage import PLAN_CONTEXT_WEBAUTHN_CHALLENGE
@@ -54,6 +58,14 @@ class TestWebAuthnRPConfigAPI(APIFlowTestCase):
             with self.subTest(rp_id=rp_id):
                 self.assertEqual(self.create_config(rp_id).status_code, 400)
 
+    def test_rp_id_duplicate(self):
+        """The unique constraint is case-sensitive, so a differently cased duplicate is caught
+        by validation rather than failing on save"""
+        self.assertEqual(self.create_config("example.com").status_code, 201)
+        for rp_id in ["example.com", "Example.COM"]:
+            with self.subTest(rp_id=rp_id):
+                self.assertEqual(self.create_config(rp_id).status_code, 400)
+
     def test_rp_id_immutable(self):
         config = WebAuthnRPConfig.objects.create(name=generate_id(), rp_id="example.com")
         url = reverse("authentik_api:webauthnrpconfig-detail", kwargs={"pk": config.rp_config_uuid})
@@ -69,6 +81,7 @@ class TestWebAuthnRPConfigAPI(APIFlowTestCase):
             ("example.com", True),
             ("auth.example.com", True),
             ("Auth.Example.com", True),
+            ("auth.example.com:9443", True),
             ("example.net", False),
             ("notexample.com", False),
         ]:
@@ -89,15 +102,18 @@ class TestWebAuthnRPConfigAPI(APIFlowTestCase):
         )
         self.assertEqual(response.status_code, 400)
 
-    def test_default_brand_any_domain(self):
-        """The default brand serves every host, so its RP ID is checked per request"""
+    def test_default_brand_domain_covered(self):
+        """The config is only used on the default brand's own domain, so that domain must be
+        covered too"""
         Brand.objects.filter(default=True).update(default=False)
         config = WebAuthnRPConfig.objects.create(name=generate_id(), rp_id="example.com")
-        response = self.client.post(
-            reverse("authentik_api:brand-list"),
-            data={"domain": "authentik-default", "default": True, "webauthn_rp_config": config.pk},
-        )
-        self.assertEqual(response.status_code, 201, response.content)
+        for domain, valid in [("authentik-default", False), ("auth.example.com", True)]:
+            with self.subTest(domain=domain):
+                response = self.client.post(
+                    reverse("authentik_api:brand-list"),
+                    data={"domain": domain, "default": True, "webauthn_rp_config": config.pk},
+                )
+                self.assertEqual(response.status_code, 201 if valid else 400, response.content)
 
     def test_delete_detaches(self):
         config = WebAuthnRPConfig.objects.create(name=generate_id(), rp_id="example.com")
@@ -109,6 +125,18 @@ class TestWebAuthnRPConfigAPI(APIFlowTestCase):
         brand.refresh_from_db()
         self.assertIsNone(brand.webauthn_rp_config)
 
+    def test_device_rp_id(self):
+        """Admins see which RP ID a device is bound to"""
+        user = create_test_user()
+        WebAuthnDevice.objects.create(
+            user=user, name="old", credential_id="old", public_key="", rp_id="auth.example.com"
+        )
+        response = self.client.get(
+            reverse("authentik_api:admin-device-list"), data={"user": user.pk}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual([device["rp_id"] for device in response.json()], ["auth.example.com"])
+
 
 class TestGetRPID(APIFlowTestCase):
     """RP ID selection"""
@@ -116,35 +144,65 @@ class TestGetRPID(APIFlowTestCase):
     def setUp(self):
         self.config = WebAuthnRPConfig.objects.create(name=generate_id(), rp_id="example.com")
 
-    def rp_id(self, host: str, brand: Brand | None) -> str:
+    def rp_id(self, host: str) -> str:
         request = RequestFactory().get("/", HTTP_HOST=host)
-        if brand:
-            request.brand = brand
+        request.brand = get_brand_for_request(request)
         return get_rp_id(request)
 
     def test_without_config(self):
-        brand = Brand(domain="auth.example.com")
-        self.assertEqual(self.rp_id("auth.example.com:9443", brand), "auth.example.com")
-        self.assertEqual(self.rp_id("auth.example.com", None), "auth.example.com")
+        Brand.objects.create(domain="auth.example.com")
+        self.assertEqual(self.rp_id("auth.example.com"), "auth.example.com")
+        self.assertEqual(self.rp_id("auth.example.com:9443"), "auth.example.com")
 
-    def test_with_config(self):
-        brand = Brand(domain="example.com", webauthn_rp_config=self.config)
-        self.assertEqual(self.rp_id("auth.example.com:9443", brand), "example.com")
-        self.assertEqual(self.rp_id("example.com", brand), "example.com")
+    def test_brand_domain(self):
+        Brand.objects.create(domain="auth.example.com", webauthn_rp_config=self.config)
+        self.assertEqual(self.rp_id("auth.example.com"), "example.com")
+        self.assertEqual(self.rp_id("Auth.Example.com"), "example.com")
 
-    def test_host_outside_rp_id(self):
-        """The default brand can serve hosts the RP ID doesn't cover; the browser would reject
-        the RP ID there, so the host is used instead"""
-        brand = Brand(domain="authentik-default", default=True, webauthn_rp_config=self.config)
-        self.assertEqual(self.rp_id("auth.example.net", brand), "auth.example.net")
-        self.assertEqual(self.rp_id("auth.example.com", brand), "example.com")
+    def test_brand_subdomain(self):
+        """A brand also serves the subdomains of its domain. The expected origin comes from the
+        request's host, so a page on such a subdomain, for example one serving user content,
+        must not get the shared RP ID"""
+        Brand.objects.create(domain="example.com", webauthn_rp_config=self.config)
+        self.assertEqual(self.rp_id("example.com"), "example.com")
+        self.assertEqual(self.rp_id("evil.example.com"), "evil.example.com")
 
-    def test_config_read_fresh(self):
-        """A brand from the brand cache still references a deleted config; the RP ID follows
-        the database, not the cache"""
-        brand = Brand(domain="example.com", webauthn_rp_config=self.config)
-        self.config.delete()
-        self.assertEqual(self.rp_id("auth.example.com", brand), "auth.example.com")
+    def test_default_brand(self):
+        """The default brand serves every host no other brand matches; only its own domain gets
+        the shared RP ID"""
+        Brand.objects.filter(default=True).update(default=False)
+        Brand.objects.create(
+            domain="auth.example.com", default=True, webauthn_rp_config=self.config
+        )
+        self.assertEqual(self.rp_id("auth.example.com"), "example.com")
+        self.assertEqual(self.rp_id("evil.example.com"), "evil.example.com")
+        self.assertEqual(self.rp_id("auth.example.net"), "auth.example.net")
+
+    def test_port(self):
+        """The host must match the brand's domain including the port"""
+        Brand.objects.create(domain="auth.example.com", webauthn_rp_config=self.config)
+        self.assertEqual(self.rp_id("auth.example.com:9443"), "auth.example.com")
+        Brand.objects.create(domain="login.example.com:9443", webauthn_rp_config=self.config)
+        self.assertEqual(self.rp_id("login.example.com:9443"), "example.com")
+
+    def test_brand_read_fresh(self):
+        """The brand cache can hold a stale brand; the RP ID follows the database"""
+        brand = Brand.objects.create(domain="auth.example.com", webauthn_rp_config=self.config)
+        self.assertEqual(self.rp_id("auth.example.com"), "example.com")
+        Brand.objects.filter(pk=brand.pk).update(webauthn_rp_config=None)
+        self.assertEqual(self.rp_id("auth.example.com"), "auth.example.com")
+        Brand.objects.filter(pk=brand.pk).update(
+            webauthn_rp_config=self.config, domain="example.com"
+        )
+        self.assertEqual(self.rp_id("auth.example.com"), "auth.example.com")
+
+    def test_memoized(self):
+        Brand.objects.create(domain="auth.example.com", webauthn_rp_config=self.config)
+        request = RequestFactory().get("/", HTTP_HOST="auth.example.com")
+        request.brand = get_brand_for_request(request)
+        with self.assertNumQueries(1):
+            self.assertEqual(get_rp_id(request), "example.com")
+            self.assertEqual(get_rp_id(request), "example.com")
 
 
 class TestSharedRPIDCeremonies(APIFlowTestCase):
@@ -223,6 +281,53 @@ class TestSharedRPIDCeremonies(APIFlowTestCase):
         )
         self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
 
+    def assert_relay_rejected(self, device: WebAuthnDevice, host: str):
+        """A page on `host` can get an assertion for the shared RP ID from the browser, as `host`
+        is under it. Relaying it to authentik with `host` as the Host header must fail."""
+        flow, _, plan = self.validation_flow()
+        response = self.execute(flow, plan, host)
+        self.assertStageResponse(
+            response,
+            flow,
+            component="ak-stage-access-denied",
+            error_message=(
+                "Your passkeys and security keys were registered for a different domain "
+                "and can't be used here. Contact your administrator."
+            ),
+        )
+        plan.context[PLAN_CONTEXT_DEVICE_CHALLENGES] = [
+            {
+                "device_class": "webauthn",
+                "device_uid": device.pk,
+                "challenge": {},
+                "last_used": None,
+            }
+        ]
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = b"\x02" * 64
+        self.credential.origin = f"https://{host}"
+        response = self.execute(
+            flow, plan, host, {"webauthn": self.credential.assertion_response(b"\x02" * 64)}
+        )
+        self.assertStageResponse(
+            response,
+            flow,
+            component="ak-stage-authenticator-validate",
+            response_errors={"webauthn": [{"string": "Invalid device", "code": "invalid"}]},
+        )
+
+    def test_relay_from_brand_subdomain(self):
+        """A brand on the RP ID's domain also serves its subdomains"""
+        Brand.objects.create(domain="example.com", webauthn_rp_config=self.config)
+        device = self.register("auth.example.com")
+        self.assert_relay_rejected(device, "evil.example.com")
+
+    def test_relay_from_default_brand_host(self):
+        """The default brand serves every host no other brand matches"""
+        Brand.objects.filter(default=True).update(default=False)
+        Brand.objects.create(domain="sso.example.com", default=True, webauthn_rp_config=self.config)
+        device = self.register("auth.example.com")
+        self.assert_relay_rejected(device, "evil.example.com")
+
     def test_other_rp_id_not_offered(self):
         """Only WebAuthn devices for the request's RP ID are offered"""
         WebAuthnDevice.objects.create(
@@ -285,6 +390,60 @@ class TestSharedRPIDCeremonies(APIFlowTestCase):
                         "and can't be used here. Contact your administrator."
                     ),
                 )
+
+    def test_other_rp_id_disallowed_type(self):
+        """A device the stage ignores for its type doesn't count as bound to another RP ID, so
+        the stage's not configured action applies as before"""
+        allowed = WebAuthnDeviceType.objects.create(aaguid=uuid4(), description="allowed")
+        other = WebAuthnDeviceType.objects.create(aaguid=uuid4(), description="other")
+        WebAuthnDevice.objects.create(
+            user=self.user,
+            name="old",
+            credential_id="old",
+            public_key="",
+            rp_id="auth.example.com",
+            device_type=other,
+        )
+        flow, stage, plan = self.validation_flow(not_configured_action=NotConfiguredAction.SKIP)
+        stage.webauthn_allowed_device_types.set([allowed])
+        response = self.execute(flow, plan, "auth.example.com")
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+
+    def test_unconfirmed_device(self):
+        """Unconfirmed devices are neither offered nor accepted"""
+        device = self.register("auth.example.com")
+        WebAuthnDevice.objects.create(
+            user=self.user,
+            name="pending",
+            credential_id="pending",
+            public_key="",
+            rp_id="example.com",
+            confirmed=False,
+        )
+        flow, _, plan = self.validation_flow()
+        response = self.execute(flow, plan, "auth.example.com")
+        challenges = response.json()["device_challenges"]
+        self.assertEqual(
+            [c["id"] for c in challenges[0]["challenge"]["allowCredentials"]],
+            [device.credential_id],
+        )
+
+        device.confirmed = False
+        device.save()
+        plan = self.client.session[SESSION_KEY_PLAN]
+        challenge = plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE]
+        response = self.execute(
+            flow,
+            plan,
+            "auth.example.com",
+            {"webauthn": self.credential.assertion_response(challenge)},
+        )
+        self.assertStageResponse(
+            response,
+            flow,
+            component="ak-stage-authenticator-validate",
+            response_errors={"webauthn": [{"string": "Invalid device", "code": "invalid"}]},
+        )
 
     def test_other_device_class_still_offered(self):
         WebAuthnDevice.objects.create(

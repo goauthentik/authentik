@@ -18,9 +18,10 @@ class WebAuthnDeviceSerializer(ModelSerializer):
 
     class Meta:
         model = WebAuthnDevice
-        fields = ["pk", "name", "created_on", "device_type", "aaguid", "user"]
+        fields = ["pk", "name", "created_on", "device_type", "aaguid", "rp_id", "user"]
         extra_kwargs = {
             "aaguid": {"read_only": True},
+            "rp_id": {"read_only": True},
         }
 
 

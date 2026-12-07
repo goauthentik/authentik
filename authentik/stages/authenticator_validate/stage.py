@@ -212,12 +212,6 @@ class AuthenticatorValidateStageView(ChallengeStageView):
                 self.logger.debug("Hashed SMS device, skipping", device=device)
                 continue
             allowed_devices.append(device)
-            # A WebAuthn device registered under another RP ID (another domain, or a brand's
-            # WebAuthn RP config changed) can't be used by the browser here
-            if isinstance(device, WebAuthnDevice) and device.rp_id.lower() != rp_id:
-                self.logger.debug("WebAuthn device bound to another RP ID", device=device)
-                self.has_webauthn_devices_for_other_rp_id = True
-                continue
             # Ignore WebAuthn devices which are not in the allowed types
             if (
                 isinstance(device, WebAuthnDevice)
@@ -231,6 +225,13 @@ class AuthenticatorValidateStageView(ChallengeStageView):
                         "WebAuthn device type not allowed", device=device, type=device.device_type
                     )
                     continue
+            # A WebAuthn device registered under another RP ID (another domain, or a brand's
+            # WebAuthn RP config changed) can't be used by the browser here. Checked after the
+            # stage's own filters, so only devices the stage would otherwise accept count.
+            if isinstance(device, WebAuthnDevice) and device.rp_id.lower() != rp_id:
+                self.logger.debug("WebAuthn device bound to another RP ID", device=device)
+                self.has_webauthn_devices_for_other_rp_id = True
+                continue
             # Ensure only one challenge per device class
             # WebAuthn does another device loop to find all WebAuthn devices
             if device_class in seen_classes:

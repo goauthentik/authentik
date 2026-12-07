@@ -18,7 +18,7 @@ class Migration(migrations.Migration):
             field=models.ForeignKey(
                 blank=True,
                 default=None,
-                help_text="WebAuthn RP config whose RP ID is used for WebAuthn on this brand. When unset, the RP ID is the request's hostname.",
+                help_text="WebAuthn RP config whose RP ID is used for WebAuthn on this brand's domain. Other hosts this brand serves, such as its subdomains, and brands without a config use the request's hostname.",
                 null=True,
                 on_delete=django.db.models.deletion.SET_NULL,
                 related_name="brands",

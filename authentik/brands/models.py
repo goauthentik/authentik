@@ -125,8 +125,9 @@ class Brand(SerializerModel):
         on_delete=models.SET_NULL,
         related_name="brands",
         help_text=_(
-            "WebAuthn RP config whose RP ID is used for WebAuthn on this brand. "
-            "When unset, the RP ID is the request's hostname."
+            "WebAuthn RP config whose RP ID is used for WebAuthn on this brand's domain. Other "
+            "hosts this brand serves, such as its subdomains, and brands without a config use "
+            "the request's hostname."
         ),
     )
     client_certificates = models.ManyToManyField(

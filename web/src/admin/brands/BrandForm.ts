@@ -401,7 +401,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                         })}
                         <p class="pf-c-form__helper-text">
                             ${msg(
-                                "When set, passkeys and security keys on this brand use the config's RP ID instead of this brand's domain, so they work on every brand that shares the config. Devices users already registered under a different RP ID stop working on this brand.",
+                                "When set, passkeys and security keys on this brand's domain use the config's RP ID instead of the domain, so they work on every brand that shares the config. Other hosts this brand serves, such as its subdomains, keep using their own hostname. Devices users already registered under a different RP ID stop working on this brand.",
                                 { id: "brand.form.webauthn-rp-config.description" },
                             )}
                         </p>

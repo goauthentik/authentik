@@ -3,6 +3,7 @@
 from typing import Any, get_args
 
 from django.db import models
+from django.http.request import split_domain_port
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.extensions import OpenApiSerializerFieldExtension
 from drf_spectacular.plumbing import build_basic_type, build_object_type
@@ -54,15 +55,15 @@ class BrandSerializer(ModelSerializer):
         return super().validate(attrs)
 
     def _validate_webauthn_rp_config(self, attrs: dict[str, Any]):
-        """Browsers only accept an RP ID that is the page's hostname or one of its parent
-        domains. The default brand serves every host, so it's checked per request instead
-        (see `get_rp_id`)."""
+        """authentik uses a brand's WebAuthn RP config only on the brand's own domain, the
+        default brand included (see `get_rp_config`), and browsers only accept an RP ID that is
+        the page's hostname or one of its parent domains."""
         rp_config = attrs.get(
             "webauthn_rp_config", getattr(self.instance, "webauthn_rp_config", None)
         )
-        default = attrs.get("default", getattr(self.instance, "default", False))
         domain = attrs.get("domain", getattr(self.instance, "domain", ""))
-        if not rp_config or default or rp_config.is_valid_rp_id_for(domain):
+        hostname, _port = split_domain_port(domain)
+        if not rp_config or rp_config.is_valid_rp_id_for(hostname):
             return
         raise ValidationError(
             {
