@@ -123,6 +123,9 @@ throttle:
       device: 20/hour
   default: 1000/second
 
+oauth2:
+  mtls_endpoint_origin: ""
+
 outposts:
   # Placeholders:
   # %(type)s: Outpost type; proxy, ldap, etc

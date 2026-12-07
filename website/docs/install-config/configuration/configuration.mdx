@@ -810,6 +810,10 @@ For complete setup examples, testing instructions, and TLS guidance, see the [Em
 
     To include a display name, use the format `Name <account@domain>`.
 
+### `AUTHENTIK_OAUTH2__MTLS_ENDPOINT_ORIGIN`
+
+Set this to the HTTPS origin of a dedicated mutual TLS listener, for example `https://mtls.authentik.company`. Route the same OAuth back-channel paths on that listener to authentik. Discovery then advertises those URLs under `mtls_endpoint_aliases`. The default is empty and clients use the ordinary endpoints. See [Mutual TLS and certificate-bound tokens](../../add-secure-apps/providers/oauth2/index.mdx#mutual-tls-and-certificate-bound-tokens).
+
 ### `AUTHENTIK_OUTPOSTS`
 
 - `AUTHENTIK_OUTPOSTS__CONTAINER_IMAGE_BASE`

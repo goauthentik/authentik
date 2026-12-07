@@ -8,6 +8,7 @@ from authentik.events.models import Event, EventAction
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.providers.oauth2.errors import TokenError
 from authentik.providers.oauth2.models import RefreshToken
+from authentik.providers.oauth2.mtls import client_certificate_thumbprint
 from authentik.providers.oauth2.token.base import TokenRequest
 
 
@@ -28,6 +29,10 @@ class RefreshTokenTokenRequest(TokenRequest):
         if not self.refresh_token:
             self.logger.warning("Refresh token does not exist")
             raise TokenError("invalid_grant")
+        if self.refresh_token.certificate_thumbprint:
+            if client_certificate_thumbprint(request) != self.refresh_token.certificate_thumbprint:
+                raise TokenError("invalid_grant")
+            self.certificate_thumbprint = self.refresh_token.certificate_thumbprint
         if self.refresh_token.is_expired:
             self.logger.warning("Refresh token is expired")
             raise TokenError("invalid_grant")

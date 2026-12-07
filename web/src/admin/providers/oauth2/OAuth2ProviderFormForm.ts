@@ -4,6 +4,7 @@ import "#components/ak-secret-text-input";
 import "#components/ak-text-input";
 import "#components/ak-textarea-input";
 import "#elements/ak-array-input";
+import "#elements/CodeEditor";
 import "#elements/ak-dual-select/ak-dual-select-dynamic-selected-provider";
 import "#elements/ak-dual-select/ak-dual-select-provider";
 import "#elements/forms/FormGroup";
@@ -21,6 +22,7 @@ import { ascii_letters, digits, randomString } from "#common/utils";
 
 import { RadioOption } from "#elements/forms/Radio";
 
+import { certificateProvider, certificateSelector } from "#admin/brands/Certificates";
 import { AKCertificateSearch } from "#admin/common/AKCertificateSearch";
 import { JWEEncryptionKeyTypes, JWTSigningKeyTypes } from "#admin/common/certificate-key-types";
 import {
@@ -447,6 +449,35 @@ export function renderForm({
 
         <ak-form-group label="${msg("Machine-to-Machine authentication settings")}">
             <div class="pf-c-form">
+                <ak-switch-input
+                    name="tlsClientCertificateBoundAccessTokens"
+                    label=${msg("Require certificate-bound access tokens")}
+                    ?checked=${provider.tlsClientCertificateBoundAccessTokens ?? false}
+                    help=${msg("Bind access tokens to the client certificate presented at the token endpoint.")}
+                ></ak-switch-input>
+                <ak-form-element-horizontal
+                    name="mtlsClientMetadata"
+                    label=${msg("Mutual TLS client metadata")}
+                >
+                    <ak-code-editor
+                        mode="yaml"
+                        value=${JSON.stringify(provider.mtlsClientMetadata ?? {}, null, 2)}
+                    ></ak-code-editor>
+                    <p class="pf-c-form__helper-text">
+                        ${msg("Set the RFC 8705 authentication method and registered certificate identity. Use an empty object for standard client authentication.")}
+                    </p>
+                </ak-form-element-horizontal>
+                <ak-form-element-horizontal
+                    name="mtlsTrustedCas"
+                    label=${msg("Trusted client certificate authorities")}
+                >
+                    <ak-dual-select-dynamic-selected
+                        .provider=${certificateProvider}
+                        .selector=${certificateSelector(provider.mtlsTrustedCas)}
+                        available-label=${msg("Available Certificates")}
+                        selected-label=${msg("Selected Certificates")}
+                    ></ak-dual-select-dynamic-selected>
+                </ak-form-element-horizontal>
                 <ak-form-element-horizontal
                     label=${msg("Federated OIDC Sources")}
                     name="jwtFederationSources"

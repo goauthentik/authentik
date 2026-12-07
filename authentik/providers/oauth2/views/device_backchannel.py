@@ -18,6 +18,7 @@ from authentik.lib.utils.time import timedelta_from_string
 from authentik.providers.oauth2.dpop import is_valid_jkt
 from authentik.providers.oauth2.errors import DeviceCodeError
 from authentik.providers.oauth2.models import DeviceToken, GrantType, OAuth2Provider, ScopeMapping
+from authentik.providers.oauth2.mtls import authenticate_certificate
 from authentik.providers.oauth2.utils import TokenResponse, extract_client_auth
 from authentik.providers.oauth2.views.device_init import QS_KEY_CODE
 
@@ -39,7 +40,9 @@ class DeviceView(View):
         if not client_id:
             raise DeviceCodeError("invalid_client")
         provider = OAuth2Provider.objects.filter(client_id=client_id).first()
-        if not provider:
+        if not provider or (
+            provider.mtls_client_metadata and not authenticate_certificate(self.request, provider)
+        ):
             raise DeviceCodeError("invalid_client")
         try:
             _ = provider.application
