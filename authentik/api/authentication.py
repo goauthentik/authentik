@@ -87,7 +87,10 @@ class IPCUser(VirtualUser):
 
 
 class CertificateBindingError(APIException):
-    """RFC 8705 §3 resource response when the presented certificate does not match."""
+    """RFC 8705 §3 resource response when the presented certificate does not match.
+
+    Not an AuthenticationFailed: DRF replaces the status and WWW-Authenticate header of those,
+    and RFC 6750 §3.1 needs a 401 with invalid_token. Callers outside DRF must catch it too."""
 
     status_code = 401
     default_detail = "The client certificate does not match the access token."
