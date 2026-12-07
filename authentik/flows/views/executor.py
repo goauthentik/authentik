@@ -383,6 +383,9 @@ class FlowExecutorView(APIView):
 
     def restart_flow(self, keep_context=False) -> HttpResponse:
         """Restart the currently active flow, optionally keeping the current context"""
+        stage_view = getattr(self, "current_stage_view", None)
+        if isinstance(stage_view, StageView):
+            stage_view.cleanup()
         planner = FlowPlanner(self.flow)
         planner.use_cache = False
         default_context = None

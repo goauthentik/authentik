@@ -132,7 +132,7 @@ class AuthenticatorSMSStageView(ChallengeStageView):
         """SMS Token is validated by challenge"""
         device: SMSDevice = self.executor.plan.context[PLAN_CONTEXT_SMS_DEVICE]
         if not device.confirmed:
-            return self.challenge_invalid(response)
+            return self.render_challenge()
         stage: AuthenticatorSMSStage = self.executor.current_stage
         if stage.verify_only:
             self.logger.debug("Hashing number on device")
