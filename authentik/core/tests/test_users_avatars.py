@@ -13,8 +13,8 @@ from rest_framework.test import APITestCase
 
 from authentik.core.models import User
 from authentik.core.tests.utils import create_test_admin_user
-from authentik.tenants.utils import get_current_tenant
 from authentik.lib.avatars import AVATAR_STATUS_TTL_SECONDS
+from authentik.tenants.utils import get_current_tenant
 
 
 class TestUsersAvatars(APITestCase):
