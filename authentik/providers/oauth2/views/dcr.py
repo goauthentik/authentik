@@ -114,6 +114,22 @@ class DynamicClientRegistrationView(View):
         engine.build()
         return engine.result.passing
 
+    def _certificate_auth_ready(self, auth_method: str) -> bool:
+        """Certificate clients never receive a client secret, so their tokens are signed with the
+        parent's signing key, and a PKI client verifies its chain against the parent's CAs."""
+        if not self.provider.signing_key_id:
+            LOGGER.warning(
+                "DCR: certificate authentication needs a signing key", provider=self.provider.name
+            )
+            return False
+        if auth_method == PKI and not self.provider.mtls_trusted_cas.exists():
+            LOGGER.warning(
+                "DCR: tls_client_auth needs trusted certificate authorities",
+                provider=self.provider.name,
+            )
+            return False
+        return True
+
     def _unique_app_slug(self, base: str) -> str:
         slug = slugify(base)[:200] or "client"
         candidate = slug
@@ -167,6 +183,11 @@ class DynamicClientRegistrationView(View):
             auth_method, mtls, bound_tokens = _client_auth_metadata(metadata)
         except ValueError as exc:
             return _dcr_error("invalid_client_metadata", str(exc))
+        if mtls and not self._certificate_auth_ready(auth_method):
+            return _dcr_error(
+                "invalid_client_metadata",
+                f"{auth_method} isn't enabled for this registration endpoint.",
+            )
         client_type = AUTH_METHOD_TO_CLIENT_TYPE.get(auth_method, ClientType.CONFIDENTIAL)
 
         requested_grants = metadata.get("grant_types", [GrantType.AUTHORIZATION_CODE])
