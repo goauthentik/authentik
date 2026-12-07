@@ -461,7 +461,7 @@ requires-dist = [
     { name = "setproctitle", specifier = "==1.3.8" },
     { name = "structlog", specifier = "==26.1.0" },
     { name = "swagger-spec-validator", specifier = "==3.0.4" },
-    { name = "twilio", specifier = "==9.13.0" },
+    { name = "twilio", specifier = "==9.13.1" },
     { name = "ua-parser", specifier = "==1.0.2" },
     { name = "unidecode", specifier = "==1.4.0" },
     { name = "urllib3", specifier = "<3" },
@@ -3840,7 +3840,7 @@ wheels = [
 
 [[package]]
 name = "twilio"
-version = "9.13.0"
+version = "9.13.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -3848,9 +3848,9 @@ dependencies = [
     { name = "pyjwt" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/56/6f/f892d801a16b1de21e03ec3786ded94599499193429dccae5e7f95489192/twilio-9.13.0.tar.gz", hash = "sha256:3d110011db53354b7fe8480b469db0d4fcf082fafb73b50820c7d7d6e1c9dac1", size = 1817289, upload-time = "2026-11-06T09:35:59.568Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9f/fe/c3b36fe799e0ce4969c033a64adb40de3c60fd9fb88e8ea4284352c87ad5/twilio-9.13.1.tar.gz", hash = "sha256:e66edcd31e6ac4cdb5c9e7af8325fcf661c5401bdddfba875d7e5b8042a611c4", size = 1815823, upload-time = "2026-12-02T06:56:26.265Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2c/50/069e982c83c8a864a97cb0a247562233b230686d8c201572d1054c541be5/twilio-9.13.0-py2.py3-none-any.whl", hash = "sha256:a73eb7139f47ed0ad934e9cf0a26cd0add6b86e6ca4aec5964624a9ea588c11c", size = 2527728, upload-time = "2026-11-06T09:35:57.824Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/a4/b4682b97133e99190256df06d9d7d426ba1a926ad61f090e83cd294e526e/twilio-9.13.1-py2.py3-none-any.whl", hash = "sha256:cfdad71ec97bf5d93d029837b8d051fbc820b8e3638261c68c3ded76fe8fd6ca", size = 2528191, upload-time = "2026-12-02T06:56:24.564Z" },
 ]
 
 [[package]]
