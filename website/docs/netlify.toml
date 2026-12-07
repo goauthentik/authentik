@@ -8,10 +8,18 @@
   package = "netlify-plugin-debug-cache"
 
 [build]
+<<<<<<< HEAD
   base    = "website"
   package = "docs"
   command = "pnpm --dir .. install --frozen-lockfile && pnpm install --frozen-lockfile && pnpm run build"
   publish = "docs/build"
+=======
+base = "website"
+package = "docs"
+command = "pnpm --dir .. install --frozen-lockfile && pnpm install --frozen-lockfile && pnpm run build"
+publish = "docs/build"
+ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- :/website/docs :/website/docusaurus-theme :/website/package.json :/website/pnpm-lock.yaml :/pnpm-lock.yaml"
+>>>>>>> d9ba83748 (website: fix build (#28575))
 
 [dev]
   command    = "pnpm start"
