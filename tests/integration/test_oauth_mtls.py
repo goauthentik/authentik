@@ -15,7 +15,9 @@ from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_cert, create_test_flow
 from authentik.crypto.models import CertificateKeyPair
+from authentik.lib.config import CONFIG
 from authentik.providers.oauth2.models import GrantType, OAuth2Provider, ScopeMapping
+from authentik.providers.oauth2.mtls import SOURCE_HEADER
 from authentik.providers.oauth2.tests.mtls import as_jwks, issue_certificate
 from tests.docker import DockerTestCase
 
@@ -25,6 +27,7 @@ class TestMutualTLSProxy(DockerTestCase, LiveServerTestCase):
     host = "localhost" if sys.platform == "darwin" else "0.0.0.0"  # nosec B104
 
     @apply_blueprint("system/providers-oauth2.yaml")
+    @CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER)
     def test_client_authentication_and_resource_access(self):
         ca = issue_certificate("authority", authority=True)
         server = issue_certificate("localhost", ca, names=[x509.DNSName("localhost")])
@@ -72,7 +75,6 @@ http {{
         location / {{
             proxy_set_header Host localhost;
             proxy_set_header SSL-Client-Cert $ssl_client_escaped_cert;
-            proxy_set_header X-Authentik-TLS-Peer "";
             proxy_pass http://host.docker.internal:{self.server_thread.port};
         }}
     }}

@@ -1,7 +1,8 @@
 """Short-lived TLS identities for the RFC 8705 endpoint and proxy tests."""
 
-from base64 import b64encode
+from base64 import b64encode, urlsafe_b64encode
 from datetime import timedelta
+from urllib.parse import quote, quote_plus
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
@@ -9,6 +10,9 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding
 from django.utils import timezone
 from jwt.algorithms import ECAlgorithm
+
+from authentik.lib.config import CONFIG
+from authentik.providers.oauth2.mtls import SOURCE_HEADER
 
 
 def issue_certificate(name, issuer=None, *, authority=False, names=()):
@@ -44,3 +48,30 @@ def as_jwks(cert):
     jwk = ECAlgorithm.to_jwk(cert.public_key(), as_dict=True)
     jwk["x5c"] = [b64encode(cert.public_bytes(Encoding.DER)).decode()]
     return {"keys": [jwk]}
+
+
+def thumbprint(cert):
+    """RFC 8705 §3.1 x5t#S256 of a certificate."""
+    return urlsafe_b64encode(cert.fingerprint(hashes.SHA256())).rstrip(b"=").decode()
+
+
+def tls_peer_headers(*chain):
+    """Headers the router sets after a TLS handshake with this chain, leaf first."""
+    return {
+        "X-Authentik-TLS-Peer": "1",
+        "X-Forwarded-Client-Cert": ",".join(
+            "Cert=" + quote_plus(cert.public_bytes(Encoding.PEM)) for cert in chain
+        ),
+    }
+
+
+def proxy_headers(cert):
+    """The header nginx sets from $ssl_client_escaped_cert."""
+    return {"SSL-Client-Cert": quote(cert.public_bytes(Encoding.PEM), safe="")}
+
+
+def certificate_headers(cert):
+    """Headers carrying `cert` from the configured certificate source."""
+    if CONFIG.get("oauth2.mtls_certificate_source") == SOURCE_HEADER:
+        return proxy_headers(cert)
+    return tls_peer_headers(cert)

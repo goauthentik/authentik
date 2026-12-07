@@ -18,7 +18,12 @@ from cryptography.x509.verification import (
 from django.http import HttpRequest
 from jwt import PyJWTError
 
+from authentik.lib.config import CONFIG
 from authentik.lib.jwt_mldsa import key_from_jwk
+
+# Where client certificates come from (`oauth2.mtls_certificate_source`).
+SOURCE_TLS = "tls"
+SOURCE_HEADER = "header"
 
 PKI = "tls_client_auth"
 SELF_SIGNED = "self_signed_tls_client_auth"
@@ -32,10 +37,22 @@ SAN_TYPES = {
 
 
 def client_certificates(request: HttpRequest) -> list[x509.Certificate]:
-    """The router supplies the handshake chain or allows a trusted nginx leaf header."""
+    """The client's certificate chain, leaf first, from the configured source only.
+
+    `tls` reads the chain from a TLS handshake that authentik's router terminated. The router
+    removes any incoming X-Authentik-TLS-Peer header and sets it only when it writes
+    X-Forwarded-Client-Cert from the handshake, so no request can supply that chain itself.
+
+    `header` reads the leaf that a TLS-terminating proxy sends in SSL-Client-Cert. The router
+    removes that header only from peers outside the trusted proxy CIDRs, so this source must be
+    enabled explicitly. It ignores the handshake, which would show a certificate the proxy
+    presents on its own connection to authentik rather than the client's.
+    """
+    source = CONFIG.get("oauth2.mtls_certificate_source")
     try:
-        if request.headers.get("X-Authentik-TLS-Peer") == "1":
-            # The router authored this entire XFCC chain from the current handshake.
+        if source == SOURCE_TLS:
+            if request.headers.get("X-Authentik-TLS-Peer") != "1":
+                return []
             chain = []
             for entry in request.headers.get("X-Forwarded-Client-Cert", "").split(","):
                 prefix, _, value = entry.partition("=")
@@ -45,13 +62,29 @@ def client_certificates(request: HttpRequest) -> list[x509.Certificate]:
                     x509.load_pem_x509_certificate(unquote_to_bytes(value.replace("+", " ")))
                 )
             return chain
-        raw = request.headers.get("SSL-Client-Cert", "")
-        if not raw or "," in raw:
-            return []
-        leaves = x509.load_pem_x509_certificates(unquote_to_bytes(raw))
-        return leaves if len(leaves) == 1 else []
+        if source == SOURCE_HEADER:
+            raw = request.headers.get("SSL-Client-Cert", "")
+            if not raw or "," in raw:
+                return []
+            leaves = x509.load_pem_x509_certificates(unquote_to_bytes(raw))
+            return leaves if len(leaves) == 1 else []
     except ValueError:
         return []
+    return []
+
+
+def supported_auth_methods() -> list[str]:
+    """Client authentication methods that can work with the configured certificate source.
+
+    authentik's own TLS listener only accepts client certificates issued by the brand's client
+    certificate authorities, so self-signed certificates need a proxy that forwards them.
+    """
+    source = CONFIG.get("oauth2.mtls_certificate_source")
+    if source == SOURCE_HEADER:
+        return [PKI, SELF_SIGNED]
+    if source == SOURCE_TLS:
+        return [PKI]
+    return []
 
 
 def client_certificate_thumbprint(request: HttpRequest) -> str | None:

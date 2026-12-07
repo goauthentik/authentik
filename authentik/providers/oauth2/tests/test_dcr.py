@@ -11,6 +11,7 @@ from authentik.blueprints.tests import apply_blueprint
 from authentik.common.oauth.constants import SCOPE_AUTHENTIK_DCR
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_flow, create_test_user
+from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.models import PolicyBinding
@@ -24,6 +25,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+from authentik.providers.oauth2.mtls import SOURCE_HEADER
 from authentik.providers.oauth2.tests.mtls import as_jwks, issue_certificate
 
 
@@ -362,6 +364,43 @@ class TestDynamicClientRegistration(TestCase):
         self.assertEqual(response.json()["tls_client_auth_san_uri"], "spiffe://example/app")
         self.assertTrue(response.json()["tls_client_certificate_bound_access_tokens"])
 
+    def test_mtls_registration_with_other_keys(self):
+        """RFC 7591 clients may register keys for other purposes alongside tls_client_auth."""
+        token = self._access_token().token
+        _, cert = issue_certificate("client")
+        metadata = {
+            "redirect_uris": ["https://example.com/callback"],
+            "token_endpoint_auth_method": "tls_client_auth",
+            "tls_client_auth_san_uri": "spiffe://example/app",
+            "jwks_uri": "https://client.example.com/jwks",
+            "jwks": as_jwks(cert),
+        }
+        response = self._post(metadata, token)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertNotIn("jwks_uri", response.json())
+        provider = OAuth2Provider.objects.get(client_id=response.json()["client_id"])
+        self.assertEqual(
+            provider.mtls_client_metadata,
+            {
+                "token_endpoint_auth_method": "tls_client_auth",
+                "tls_client_auth_san_uri": "spiffe://example/app",
+            },
+        )
+
+    def test_self_signed_registration_requires_header_source(self):
+        """Self-signed certificates can't pass authentik's own TLS listener."""
+        token = self._access_token().token
+        _, cert = issue_certificate("client")
+        metadata = {
+            "redirect_uris": ["https://example.org/cb"],
+            "token_endpoint_auth_method": "self_signed_tls_client_auth",
+            "jwks": as_jwks(cert),
+        }
+        response = self._post(metadata, token)
+        self.assertEqual(response.json()["error"], "invalid_client_metadata")
+        self.assertNotIn("AUTHENTIK_", response.json()["error_description"])
+
+    @CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER)
     def test_registration_validates_self_signed_certificate_key(self):
         """RFC 8705 §2.2.2: the first x5c certificate must contain the registered JWK's key."""
         token = self._access_token().token
