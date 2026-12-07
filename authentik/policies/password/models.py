@@ -94,24 +94,24 @@ class PasswordPolicy(Policy):
 
         if len(password) < self.length_min:
             LOGGER.debug("password failed", check="static", reason="length")
-            return PolicyResult(False, self.error_message)
+            return PolicyResult(False, error_message)
 
         if self.amount_digits > 0 and len(RE_DIGITS.findall(password)) < self.amount_digits:
             LOGGER.debug("password failed", check="static", reason="amount_digits")
-            return PolicyResult(False, self.error_message)
+            return PolicyResult(False, error_message)
         if self.amount_lowercase > 0 and len(RE_LOWER.findall(password)) < self.amount_lowercase:
             LOGGER.debug("password failed", check="static", reason="amount_lowercase")
-            return PolicyResult(False, self.error_message)
+            return PolicyResult(False, error_message)
         if self.amount_uppercase > 0 and len(RE_UPPER.findall(password)) < self.amount_uppercase:
             LOGGER.debug("password failed", check="static", reason="amount_uppercase")
-            return PolicyResult(False, self.error_message)
+            return PolicyResult(False, error_message)
         if self.amount_symbols > 0:
             count = 0
             for symbol in self.symbol_charset:
                 count += password.count(symbol)
             if count < self.amount_symbols:
                 LOGGER.debug("password failed", check="static", reason="amount_symbols")
-                return PolicyResult(False, self.error_message)
+                return PolicyResult(False, error_message)
 
         return PolicyResult(True)
 

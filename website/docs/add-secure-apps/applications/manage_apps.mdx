@@ -65,12 +65,6 @@ To bind a user or group to an existing application, click the application in the
 
 ## Application entitlements
 
-<div className="badge-group">
-
-:ak-version[2024.12]
-
-</div>
-
 Application entitlements can be used through authentik to manage authorization _within an application_ (what areas of the app users or groups can access). Entitlements are scoped to a single application and can be bound to multiple users and/or groups (binding policies is not currently supported), giving them access to the entitlement. An application can either check for the name of the entitlement (via the `entitlements` scope), or via attributes stored in entitlements.
 
 An authentik admin can create an entitlement [in the Admin interface](#create-an-application-entitlement) or using the [authentik API](/api).
