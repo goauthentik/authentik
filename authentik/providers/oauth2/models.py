@@ -277,9 +277,12 @@ class OAuth2Provider(WebfingerProvider, Provider):
             "Frontchannel uses iframes in your browser"
         ),
     )
-    tls_client_certificate_bound_access_tokens = models.BooleanField(default=False)
+    # Database defaults let the previous release insert providers during a rolling upgrade.
+    tls_client_certificate_bound_access_tokens = models.BooleanField(
+        default=False, db_default=False
+    )
     mtls_trusted_cas = models.ManyToManyField(CertificateKeyPair, blank=True, related_name="+")
-    mtls_client_metadata = models.JSONField(default=dict, blank=True)
+    mtls_client_metadata = models.JSONField(default=dict, db_default={}, blank=True)
     include_claims_in_id_token = models.BooleanField(
         default=True,
         verbose_name=_("Include claims in id_token"),
