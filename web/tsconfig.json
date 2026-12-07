@@ -52,6 +52,9 @@
             }
         ]
     },
+    // "composite" requires every program file to match "include", and the
+    // default glob never matches .json. The bundled icon catalogs are imported.
+    "include": ["**/*", "src/elements/Icon/**/*.json"],
     "exclude": [
         // ---
         "**/out/**/*",
