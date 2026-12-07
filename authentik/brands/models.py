@@ -117,6 +117,18 @@ class Brand(SerializerModel):
         help_text=_("Web Certificate used by the authentik Core webserver."),
         related_name="+",
     )
+    webauthn_rp_config = models.ForeignKey(
+        "authentik_stages_authenticator_webauthn.WebAuthnRPConfig",
+        null=True,
+        default=None,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="brands",
+        help_text=_(
+            "WebAuthn RP config whose RP ID is used for WebAuthn on this brand. "
+            "When unset, the RP ID is the request's hostname."
+        ),
+    )
     client_certificates = models.ManyToManyField(
         CertificateKeyPair,
         default=None,

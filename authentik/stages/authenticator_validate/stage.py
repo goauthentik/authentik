@@ -39,6 +39,7 @@ from authentik.stages.authenticator_validate.challenge import (
 from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage, DeviceClasses
 from authentik.stages.authenticator_webauthn.models import WebAuthnDevice
 from authentik.stages.authenticator_webauthn.stage import PLAN_CONTEXT_WEBAUTHN_CHALLENGE
+from authentik.stages.authenticator_webauthn.utils import get_rp_id
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
 
 COOKIE_NAME_MFA = "authentik_mfa"
@@ -169,6 +170,10 @@ class AuthenticatorValidateStageView(ChallengeStageView):
 
     response_class = AuthenticatorValidationChallengeResponse
 
+    # Set by `get_device_challenges` when the user has WebAuthn devices that the browser can't
+    # use on this request's RP ID
+    has_webauthn_devices_for_other_rp_id = False
+
     def get_device_challenges(self) -> list[dict]:
         """Get a list of all device challenges applicable for the current stage"""
         challenges = []
@@ -196,6 +201,7 @@ class AuthenticatorValidateStageView(ChallengeStageView):
         allowed_devices = []
 
         has_webauthn_filters_set = stage.webauthn_allowed_device_types.exists()
+        rp_id = get_rp_id(self.request).lower()
 
         for device in user_devices:
             device_class = device.__class__.__name__.lower().replace("device", "")
@@ -206,6 +212,12 @@ class AuthenticatorValidateStageView(ChallengeStageView):
                 self.logger.debug("Hashed SMS device, skipping", device=device)
                 continue
             allowed_devices.append(device)
+            # A WebAuthn device registered under another RP ID (another domain, or a brand's
+            # WebAuthn RP config changed) can't be used by the browser here
+            if isinstance(device, WebAuthnDevice) and device.rp_id.lower() != rp_id:
+                self.logger.debug("WebAuthn device bound to another RP ID", device=device)
+                self.has_webauthn_devices_for_other_rp_id = True
+                continue
             # Ignore WebAuthn devices which are not in the allowed types
             if (
                 isinstance(device, WebAuthnDevice)
@@ -283,6 +295,16 @@ class AuthenticatorValidateStageView(ChallengeStageView):
 
         # No allowed devices
         if len(challenges) < 1:
+            if self.has_webauthn_devices_for_other_rp_id:
+                # The user has MFA configured, just not usable here. Skipping or letting them
+                # enroll a new device would let a password alone pass this stage.
+                self.logger.debug("Only WebAuthn devices bound to another RP ID, denying")
+                return self.executor.stage_invalid(
+                    _(
+                        "Your passkeys and security keys were registered for a different domain "
+                        "and can't be used here. Contact your administrator."
+                    )
+                )
             if stage.not_configured_action == NotConfiguredAction.SKIP:
                 self.logger.debug("Authenticator not configured, skipping stage")
                 return self.executor.stage_ok()

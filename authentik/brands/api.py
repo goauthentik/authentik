@@ -3,6 +3,7 @@
 from typing import Any, get_args
 
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from drf_spectacular.extensions import OpenApiSerializerFieldExtension
 from drf_spectacular.plumbing import build_basic_type, build_object_type
 from drf_spectacular.utils import extend_schema, extend_schema_field
@@ -49,7 +50,27 @@ class BrandSerializer(ModelSerializer):
                 brands = brands.exclude(pk=self.instance.pk)
             if brands.exists():
                 raise ValidationError({"default": "Only a single brand can be set as default."})
+        self._validate_webauthn_rp_config(attrs)
         return super().validate(attrs)
+
+    def _validate_webauthn_rp_config(self, attrs: dict[str, Any]):
+        """Browsers only accept an RP ID that is the page's hostname or one of its parent
+        domains. The default brand serves every host, so it's checked per request instead
+        (see `get_rp_id`)."""
+        rp_config = attrs.get(
+            "webauthn_rp_config", getattr(self.instance, "webauthn_rp_config", None)
+        )
+        default = attrs.get("default", getattr(self.instance, "default", False))
+        domain = attrs.get("domain", getattr(self.instance, "domain", ""))
+        if not rp_config or default or rp_config.is_valid_rp_id_for(domain):
+            return
+        raise ValidationError(
+            {
+                "webauthn_rp_config": _(
+                    "The RP ID {rp_id} must be this brand's domain or one of its parent domains."
+                ).format(rp_id=rp_config.rp_id)
+            }
+        )
 
     class Meta:
         model = Brand
@@ -75,6 +96,7 @@ class BrandSerializer(ModelSerializer):
             "default_application",
             "web_certificate",
             "client_certificates",
+            "webauthn_rp_config",
             "attributes",
         ]
         extra_kwargs = {
@@ -214,6 +236,7 @@ class BrandViewSet(UsedByMixin, ModelViewSet):
         "flow_request",
         "web_certificate",
         "client_certificates",
+        "webauthn_rp_config",
     ]
     ordering = ["domain"]
 

@@ -31,7 +31,9 @@ import {
     Flow,
     FlowDesignationEnum,
     FlowsApi,
+    StagesApi,
     UsageEnum,
+    WebAuthnRPConfig,
 } from "@goauthentik/api";
 
 import YAML from "yaml";
@@ -48,6 +50,16 @@ const applicationSource: SearchSelectSource<Application> = {
     keyOf: (application) => application.pk,
     labelOf: (application) => application.name,
     describe: (application) => html`${application.slug}`,
+};
+
+const webAuthnRPConfigSource: SearchSelectSource<WebAuthnRPConfig> = {
+    fetchObjects: (query) =>
+        aki(StagesApi)
+            .stagesAuthenticatorWebauthnRpConfigsList(withQuery(query, { ordering: "name" }))
+            .then(({ results }) => results),
+    keyOf: (config) => config.rpConfigUuid,
+    labelOf: (config) => config.name,
+    describe: (config) => html`${config.rpId}`,
 };
 
 @customElement("ak-brand-form")
@@ -371,6 +383,28 @@ export class BrandForm extends ModelForm<Brand, string> {
                             available-label=${msg("Available Certificates")}
                             selected-label=${msg("Selected Certificates")}
                         ></ak-dual-select-dynamic-selected>
+                    </ak-form-element-horizontal>
+                    <ak-form-element-horizontal
+                        label=${msg("WebAuthn RP Config", {
+                            id: "brand.form.webauthn-rp-config.label",
+                        })}
+                        name="webauthnRpConfig"
+                    >
+                        ${AKSearchSelect({
+                            name: "webauthnRpConfig",
+                            source: webAuthnRPConfigSource,
+                            placeholder: msg("Select a WebAuthn RP config...", {
+                                id: "brand.form.webauthn-rp-config.placeholder",
+                            }),
+                            value: this.instance?.webauthnRpConfig,
+                            blankable: true,
+                        })}
+                        <p class="pf-c-form__helper-text">
+                            ${msg(
+                                "When set, passkeys and security keys on this brand use the config's RP ID instead of this brand's domain, so they work on every brand that shares the config. Devices users already registered under a different RP ID stop working on this brand.",
+                                { id: "brand.form.webauthn-rp-config.description" },
+                            )}
+                        </p>
                     </ak-form-element-horizontal>
 
                     <ak-form-element-horizontal name="attributes">

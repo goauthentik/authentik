@@ -1,0 +1,34 @@
+---
+title: Share passkeys across brands
+description: Give several brands one WebAuthn Relying Party ID so a passkey registered on one brand works on all of them.
+authentik_version: "2027.2"
+---
+
+By default, authentik uses the hostname of the request as the WebAuthn Relying Party ID (RP ID). A passkey or security key is bound to the RP ID it was registered under, so each [brand](../../../../customize/branding/index.mdx) on its own domain keeps its own passkeys. A passkey registered on `auth.example.com` doesn't work on `login.example.com`.
+
+A **WebAuthn RP config** gives brands a fixed RP ID. Every brand that uses the same config sends the same RP ID, so a passkey registered on one of them works on all of them.
+
+## How it works
+
+Browsers accept an RP ID that is the page's hostname or one of its parent domains. A brand served on `auth.example.com` can use the RP ID `auth.example.com` or `example.com`, but not `login.example.com` or `example.net`.
+
+When a brand has a WebAuthn RP config, authentik sends the config's RP ID for registration and authentication on that brand, as long as the browser accepts it for the request's hostname. On any other hostname, such as a hostname only the default brand matches, authentik falls back to the request's hostname.
+
+## Configure a shared RP ID
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **System** > **WebAuthn RP Configs** and click **Create**.
+3. Enter a **Name** and an **RP ID**, for example `example.com` for brands on `auth.example.com` and `login.example.com`. The RP ID must be the domain of every brand that uses it, or a parent domain of each. You can't change the RP ID later, because that would invalidate every credential registered for it.
+4. Click **Create**.
+5. Navigate to **System** > **Brands**, edit each brand that should share passkeys, and select the config under **Other global settings** > **WebAuthn RP Config**.
+
+Passkey prompts show the RP ID, not the brand's domain.
+
+## Credentials registered before the change
+
+Changing a brand's RP ID, whether by assigning, switching, or removing a config, or by deleting a config the brand uses, makes the WebAuthn devices registered under the old RP ID unusable on that brand. authentik doesn't offer those devices there anymore.
+
+- Users who also have another device type allowed by the [Authenticator Validation stage](../authenticator_validate/index.mdx), such as TOTP, can sign in with it and register a new passkey.
+- Users whose only devices are WebAuthn devices registered under another RP ID are denied with a message that their passkeys were registered for a different domain. This happens regardless of the stage's **Not configured action**, because skipping the stage or enrolling a new device would let a password alone pass it. These users need a [recovery flow](../../../../users-sources/user/user_basic_operations.mdx#user-credentials-recovery) or an administrator to reset their devices.
+
+Before you change the RP ID of a brand that is already in use, make sure users have another authenticator or a recovery path.

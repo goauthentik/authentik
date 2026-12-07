@@ -1,8 +1,13 @@
 """webauthn utils"""
 
+from typing import TYPE_CHECKING
+
 from django.core.exceptions import ValidationError
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
+
+if TYPE_CHECKING:
+    from authentik.stages.authenticator_webauthn.models import WebAuthnRPConfig
 
 
 def validate_webauthn_origin(value: str) -> None:
@@ -16,11 +21,33 @@ def validate_webauthn_origin(value: str) -> None:
         )
 
 
-def get_rp_id(request: HttpRequest) -> str:
+def get_rp_config(request: HttpRequest) -> WebAuthnRPConfig | None:
+    """Get the WebAuthn RP config of the request's brand. It's read from the database rather
+    than through the cached brand, so changes to the config apply immediately."""
+    from authentik.stages.authenticator_webauthn.models import WebAuthnRPConfig
+
+    config_id = getattr(getattr(request, "brand", None), "webauthn_rp_config_id", None)
+    if not config_id:
+        return None
+    return WebAuthnRPConfig.objects.filter(pk=config_id).first()
+
+
+def get_request_host(request: HttpRequest) -> str:
     """Get hostname from http request, without port"""
     host = request.get_host()
     if ":" in host:
         return host.split(":")[0]
+    return host
+
+
+def get_rp_id(request: HttpRequest) -> str:
+    """Get the WebAuthn RP ID for the request: the RP ID of the brand's WebAuthn RP config when
+    the browser accepts it on this host, otherwise the request's hostname. Falling back keeps
+    the default brand, which serves every host, from sending an RP ID the browser rejects."""
+    host = get_request_host(request)
+    config = get_rp_config(request)
+    if config and config.is_valid_rp_id_for(host):
+        return config.rp_id
     return host
 
 
