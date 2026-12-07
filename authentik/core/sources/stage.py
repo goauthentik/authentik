@@ -1,5 +1,6 @@
 """Source flow manager stages"""
 
+from django.db import IntegrityError, transaction
 from django.http import HttpRequest, HttpResponse
 
 from authentik.core.models import User, UserSourceConnection
@@ -22,7 +23,24 @@ class PostSourceStage(StageView):
         user: User = self.executor.plan.context[PLAN_CONTEXT_PENDING_USER]
         connection.user = user
         linked = connection.pk is None
-        connection.save()
+        try:
+            with transaction.atomic():
+                connection.save()
+        except IntegrityError:
+            # Another request running this plan, such as a second tab or a repeated source
+            # callback, linked the same identity first. A link to another identity still fails.
+            existing = (
+                type(connection)
+                .objects.filter(
+                    user=user, source=connection.source, identifier=connection.identifier
+                )
+                .first()
+            )
+            if not linked or existing is None:
+                raise
+            connection = existing
+            linked = False
+            self.executor.plan.context[PLAN_CONTEXT_SOURCES_CONNECTION] = connection
         if linked:
             Event.new(
                 EventAction.SOURCE_LINKED,
