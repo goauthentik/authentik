@@ -1,7 +1,6 @@
 """RFC 8705 client authentication, binding, and refresh through the OAuth endpoints."""
 
 from ipaddress import ip_address
-from urllib.parse import quote, quote_plus
 
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import Encoding
@@ -9,8 +8,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from authentik.core.models import Application
-from authentik.core.tests.utils import create_test_flow, create_test_user
+from authentik.core.tests.utils import create_test_admin_user, create_test_flow, create_test_user
 from authentik.crypto.models import CertificateKeyPair
+from authentik.lib.config import CONFIG
 from authentik.providers.oauth2.models import (
     AccessToken,
     AuthorizationCode,
@@ -21,7 +21,15 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     RefreshToken,
 )
-from authentik.providers.oauth2.tests.mtls import as_jwks, issue_certificate
+from authentik.providers.oauth2.mtls import SOURCE_HEADER
+from authentik.providers.oauth2.tests.mtls import (
+    as_jwks,
+    certificate_headers,
+    issue_certificate,
+    proxy_headers,
+    thumbprint,
+    tls_peer_headers,
+)
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 from authentik.sources.oauth.models import OAuthSource
 
@@ -43,10 +51,19 @@ class TestMutualTLSClient(OAuthTestCase):
         self.app = Application.objects.create(name="mtls", slug="mtls", provider=self.provider)
         self.url = reverse("authentik_providers_oauth2:token")
 
-    def post(self, cert=None, endpoint=None, **params):
-        headers = {"SSL-Client-Cert": quote(cert.public_bytes(Encoding.PEM))} if cert else {}
+    def post(self, cert=None, endpoint=None, headers=None, **params):
+        if headers is None:
+            headers = certificate_headers(cert) if cert else {}
         return self.client.post(
             endpoint or self.url, {"client_id": self.provider.client_id, **params}, headers=headers
+        )
+
+    def trust(self, root):
+        self.provider.mtls_trusted_cas.add(
+            CertificateKeyPair.objects.create(
+                name=root[1].subject.rfc4514_string(),
+                certificate_data=root[1].public_bytes(Encoding.PEM).decode(),
+            )
         )
 
     def issue(self, cert=None, **params):
@@ -92,6 +109,8 @@ class TestMutualTLSClient(OAuthTestCase):
 
     def test_self_signed_endpoints_and_rotation(self):
         """§2.2: possession of an exact registered certificate authenticates the client."""
+        # Self-signed certificates only reach authentik through a proxy.
+        self.enterContext(CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER))
         _, leaf = issue_certificate("client")
         _, other = issue_certificate("client")
         self.provider.mtls_client_metadata = {
@@ -210,18 +229,63 @@ class TestMutualTLSClient(OAuthTestCase):
             "tls_client_auth_subject_dn": "CN=service",
         }
         self.provider.save()
-        chain = ",".join(
-            "Cert=" + quote_plus(cert.public_bytes(Encoding.PEM))
-            for cert in (leaf, intermediate[1])
-        )
-        data = {"client_id": self.provider.client_id, "grant_type": "client_credentials"}
+        headers = tls_peer_headers(leaf, intermediate[1])
+        forwarded = {"X-Forwarded-Client-Cert": headers["X-Forwarded-Client-Cert"]}
+        self.assertEqual(self.issue(headers=forwarded).json()["error"], "invalid_client")
+        response = self.issue(headers=headers)
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def test_certificate_source(self):
+        """Only the configured source can present a certificate (forged header, proxy's own)."""
+        root = issue_certificate("root", authority=True)
+        _, leaf = issue_certificate("service", root)
+        _, proxy = issue_certificate("proxy", root)
+        self.trust(root)
+        self.provider.mtls_client_metadata = {
+            "token_endpoint_auth_method": "tls_client_auth",
+            "tls_client_auth_subject_dn": "CN=service",
+        }
+        self.provider.tls_client_certificate_bound_access_tokens = True
+        self.provider.save()
+        # By default anyone who can reach authentik could send this header.
+        self.assertEqual(self.issue(headers=proxy_headers(leaf)).json()["error"], "invalid_client")
+        response = self.issue(headers=tls_peer_headers(leaf))
+        self.assertEqual(response.status_code, 200, response.content)
+        userinfo = reverse("authentik_providers_oauth2:userinfo")
+        auth = {"Authorization": f"Bearer {response.json()['access_token']}"}
         self.assertEqual(
-            self.client.post(self.url, data, headers={"X-Forwarded-Client-Cert": chain}).json()[
-                "error"
-            ],
-            "invalid_client",
+            self.client.get(userinfo, headers=auth | proxy_headers(leaf)).status_code, 401
         )
-        response = self.client.post(
-            self.url, data, headers={"X-Forwarded-Client-Cert": chain, "X-Authentik-TLS-Peer": "1"}
+        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+            # The proxy's own TLS client certificate is not the client's.
+            self.assertEqual(
+                self.client.get(userinfo, headers=auth | tls_peer_headers(leaf)).status_code, 401
+            )
+            both = tls_peer_headers(proxy) | proxy_headers(leaf)
+            self.assertEqual(
+                self.issue(headers=tls_peer_headers(leaf)).json()["error"], "invalid_client"
+            )
+            response = self.issue(headers=both)
+            self.assertEqual(response.status_code, 200, response.content)
+            bound = AccessToken.objects.get(token=response.json()["access_token"])
+            self.assertEqual(bound.certificate_thumbprint, thumbprint(leaf))
+
+    def test_api_self_signed_requires_header_source(self):
+        """Self-signed certificates can't pass authentik's own TLS listener."""
+        _, leaf = issue_certificate("client")
+        self.client.force_login(create_test_admin_user())
+        url = reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk})
+        metadata = {
+            "token_endpoint_auth_method": "self_signed_tls_client_auth",
+            "jwks": as_jwks(leaf),
+        }
+        response = self.client.patch(
+            url, {"mtls_client_metadata": metadata}, content_type="application/json"
         )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn("AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE", response.content.decode())
+        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+            response = self.client.patch(
+                url, {"mtls_client_metadata": metadata}, content_type="application/json"
+            )
         self.assertEqual(response.status_code, 200, response.content)

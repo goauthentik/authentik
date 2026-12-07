@@ -32,6 +32,7 @@ from authentik.providers.oauth2.models import (
     ResponseTypes,
     ScopeMapping,
 )
+from authentik.providers.oauth2.mtls import supported_auth_methods
 from authentik.providers.oauth2.utils import cors_allow
 
 LOGGER = get_logger()
@@ -113,12 +114,11 @@ class ProviderInfoView(View):
             "id_token_signing_alg_values_supported": [provider.jwt_alg],
             # See: http://openid.net/specs/openid-connect-core-1_0.html#SubjectIDTypes
             "subject_types_supported": ["public"],
-            "tls_client_certificate_bound_access_tokens": True,
+            "tls_client_certificate_bound_access_tokens": bool(supported_auth_methods()),
             "token_endpoint_auth_methods_supported": [
-                "tls_client_auth",
-                "self_signed_tls_client_auth",
                 "client_secret_post",
                 "client_secret_basic",
+                *supported_auth_methods(),
             ],
             "acr_values_supported": [ACR_AUTHENTIK_DEFAULT],
             "scopes_supported": scopes,

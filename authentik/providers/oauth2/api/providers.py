@@ -36,7 +36,11 @@ from authentik.providers.oauth2.models import (
     RedirectURIType,
     ScopeMapping,
 )
-from authentik.providers.oauth2.mtls import validate_client_metadata
+from authentik.providers.oauth2.mtls import (
+    SELF_SIGNED,
+    supported_auth_methods,
+    validate_client_metadata,
+)
 from authentik.providers.oauth2.utils import is_all_vschar
 from authentik.rbac.decorators import permission_required
 
@@ -61,6 +65,20 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             validate_client_metadata(value)
         except ValueError as exc:
             raise ValidationError(str(exc)) from exc
+        method = value.get("token_endpoint_auth_method")
+        if value and method not in supported_auth_methods():
+            if method == SELF_SIGNED:
+                raise ValidationError(
+                    _(
+                        "Self-signed client certificates need "
+                        "AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE set to header. authentik's own "
+                        "TLS listener only accepts certificates issued by the brand's client "
+                        "certificate authorities."
+                    )
+                )
+            raise ValidationError(
+                _("Set AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE to tls or header.")
+            )
         return value
 
     def validate(self, attrs):

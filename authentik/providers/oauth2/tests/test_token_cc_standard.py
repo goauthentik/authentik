@@ -3,7 +3,6 @@
 from base64 import urlsafe_b64encode
 from hashlib import sha256
 from json import loads
-from urllib.parse import quote
 
 from cryptography.hazmat.primitives.serialization import Encoding
 from django.test import RequestFactory
@@ -31,6 +30,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+from authentik.providers.oauth2.tests.mtls import tls_peer_headers
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 
 
@@ -63,7 +63,7 @@ class TestTokenClientCredentialsStandard(OAuthTestCase):
     def test_certificate_bound_client_credentials(self):
         """A mesh client presents the same leaf certificate at issuance and UserInfo."""
         certificate = create_test_cert()
-        headers = {"SSL-Client-Cert": quote(certificate.certificate_data, safe="")}
+        headers = tls_peer_headers(certificate.certificate)
         credentials = {
             "client_id": self.provider.client_id,
             "client_secret": self.provider.client_secret,
@@ -85,7 +85,8 @@ class TestTokenClientCredentialsStandard(OAuthTestCase):
 
         self.provider.tls_client_certificate_bound_access_tokens = True
         self.provider.save()
-        for invalid in [{}, {"SSL-Client-Cert": "invalid"}]:
+        invalid_chain = {"X-Authentik-TLS-Peer": "1", "X-Forwarded-Client-Cert": "Cert=invalid"}
+        for invalid in [{}, invalid_chain]:
             with self.subTest(headers=invalid):
                 self.assertEqual(
                     self.client.post(endpoint, grant, headers=invalid).status_code, 400
@@ -106,7 +107,7 @@ class TestTokenClientCredentialsStandard(OAuthTestCase):
 
         userinfo = reverse("authentik_providers_oauth2:userinfo")
         auth = {"Authorization": f"Bearer {raw}"}
-        other = {"SSL-Client-Cert": quote(create_test_cert().certificate_data, safe="")}
+        other = tls_peer_headers(create_test_cert().certificate)
         second = self.client.post(endpoint, grant, headers=other)
         self.assertEqual(second.status_code, 200)
         second_auth = {"Authorization": f"Bearer {second.json()['access_token']}"}

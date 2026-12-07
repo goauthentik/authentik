@@ -68,8 +68,25 @@ class TestProviderInfo(OAuthTestCase):
         """RFC 8705 §§3.3 and 5 advertise capabilities and optional back-channel aliases."""
         info = self.get_info()
         self.assertTrue(info["tls_client_certificate_bound_access_tokens"])
-        for method in ("tls_client_auth", "self_signed_tls_client_auth"):
-            self.assertIn(method, info["token_endpoint_auth_methods_supported"])
+        # Existing clients that pick the first listed method keep using client secrets, and
+        # self-signed certificates can't pass authentik's own TLS listener.
+        self.assertEqual(
+            info["token_endpoint_auth_methods_supported"],
+            ["client_secret_post", "client_secret_basic", "tls_client_auth"],
+        )
+        with CONFIG.patch("oauth2.mtls_certificate_source", "header"):
+            info = self.get_info()
+        self.assertEqual(
+            info["token_endpoint_auth_methods_supported"][2:],
+            ["tls_client_auth", "self_signed_tls_client_auth"],
+        )
+        with CONFIG.patch("oauth2.mtls_certificate_source", "invalid"):
+            info = self.get_info()
+        self.assertFalse(info["tls_client_certificate_bound_access_tokens"])
+        self.assertEqual(
+            info["token_endpoint_auth_methods_supported"],
+            ["client_secret_post", "client_secret_basic"],
+        )
         self.assertNotIn("mtls_endpoint_aliases", info)
         with CONFIG.patch("oauth2.mtls_endpoint_origin", "https://mtls.example.org"):
             info = self.get_info()
