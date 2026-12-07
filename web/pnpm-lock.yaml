@@ -304,9 +304,6 @@ importers:
       '@iconify/utils':
         specifier: ^3.1.7
         version: 3.1.7
-      '@lit-labs/observers':
-        specifier: ^2.1.0
-        version: 2.1.0
       '@lit-labs/ssr-dom-shim':
         specifier: ^1.6.0
         version: 1.6.0
@@ -1203,9 +1200,6 @@ packages:
 
   '@lezer/xml@1.0.6':
     resolution: {integrity: sha512-CdDwirL0OEaStFue/66ZmFSeppuL6Dwjlk8qk153mSQwiSH/Dlri4GNymrNWnUmPl2Um7QfV1FO9KFUyX3Twww==}
-
-  '@lit-labs/observers@2.1.0':
-    resolution: {integrity: sha512-oeQ2tvi/ygq7S+VgnXIInMKHHFPFqvIV9j2zBzpCwl33cWviT2ltuxNpbd11etwtUVsM8woKQzfVnrc80PKhKA==}
 
   '@lit-labs/ssr-dom-shim@1.6.0':
     resolution: {integrity: sha512-VHb0ALPMTlgKjM6yIxxoQNnpKyUKLD04VzeQdsiXkMqkvYlAHxq9glGLmgbb889/1GsohSOAjvQYoiBppXFqrQ==}
@@ -6418,10 +6412,6 @@ snapshots:
       '@lezer/common': 1.5.2
       '@lezer/highlight': 1.2.3
       '@lezer/lr': 1.4.10
-
-  '@lit-labs/observers@2.1.0':
-    dependencies:
-      '@lit/reactive-element': 2.1.2
 
   '@lit-labs/ssr-dom-shim@1.6.0': {}
 
