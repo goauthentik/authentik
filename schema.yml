@@ -8603,7 +8603,7 @@ paths:
           items:
             type: string
             minLength: 1
-        description: Timedelta, format of 'weeks=3;days=2;hours=3,seconds=2'
+        description: Timedelta, format of 'weeks=3;days=2;hours=3;seconds=2'
         required: true
       - $ref: '#/components/parameters/QueryPaginationOrdering'
       - $ref: '#/components/parameters/QuerySearch'
@@ -37604,7 +37604,7 @@ components:
           type: string
         token_expiry:
           type: string
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
       required:
@@ -37665,7 +37665,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
           minLength: 1
@@ -41090,7 +41090,7 @@ components:
           maxLength: 254
         token_expiry:
           type: string
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
         template:
@@ -41154,7 +41154,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
           minLength: 1
@@ -46838,8 +46838,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -46878,8 +46878,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -51492,7 +51492,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
           minLength: 1
@@ -52073,7 +52073,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
           minLength: 1
@@ -53296,8 +53296,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -54974,7 +54974,7 @@ components:
         event_retention:
           type: string
           minLength: 1
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
@@ -60348,7 +60348,7 @@ components:
           description: Enable the ability for users to change their username.
         event_retention:
           type: string
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
@@ -60442,7 +60442,7 @@ components:
         event_retention:
           type: string
           minLength: 1
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
