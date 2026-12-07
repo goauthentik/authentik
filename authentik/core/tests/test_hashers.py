@@ -26,8 +26,6 @@ class TestHasherConfig(SimpleTestCase):
     def test_algorithm(self):
         """The configured algorithm hashes, and both verify either way"""
         cases = {
-            (False, "auto"): HASHER_ARGON2ID,
-            (True, "auto"): HASHER_PBKDF2,
             (False, "argon2id"): HASHER_ARGON2ID,
             (False, "pbkdf2"): HASHER_PBKDF2,
             (True, "pbkdf2"): HASHER_PBKDF2,
@@ -40,6 +38,11 @@ class TestHasherConfig(SimpleTestCase):
                 self.assertIn(HASHER_PBKDF2, hashers)
                 self.assertIn(HASHER_ARGON2ID, hashers)
 
+    def test_default_is_pbkdf2(self):
+        for fips in (False, True):
+            with self.subTest(fips=fips):
+                self.assertEqual(password_hashers(fips=fips)[0], HASHER_PBKDF2)
+
     def test_argon2id_refused_with_fips(self):
         """Asking for argon2id in FIPS mode is an error, not silently ignored"""
         with self.assertRaisesMessage(ImproperlyConfigured, "FIPS"):
@@ -47,7 +50,7 @@ class TestHasherConfig(SimpleTestCase):
 
     def test_unknown_algorithm(self):
         """An unknown algorithm is an error"""
-        with self.assertRaisesMessage(ImproperlyConfigured, "auto, argon2id, pbkdf2"):
+        with self.assertRaisesMessage(ImproperlyConfigured, "argon2id, pbkdf2"):
             password_hashers(fips=False, algorithm="bcrypt")
 
     def test_argon2_minimums(self):
@@ -64,7 +67,7 @@ class TestHasherConfig(SimpleTestCase):
                 argon2_parameters(memory_mib, time_cost)
 
 
-@override_settings(PASSWORD_HASHERS=password_hashers(fips=False))
+@override_settings(PASSWORD_HASHERS=password_hashers(fips=False, algorithm="argon2id"))
 class TestHashers(TestCase):
     """Password hasher tests"""
 
@@ -78,8 +81,8 @@ class TestHashers(TestCase):
     def stored(self) -> str:
         return PasswordDevice.objects.get(user=self.user).password
 
-    def test_default_is_argon2id(self):
-        """Outside FIPS mode, new passwords use argon2id with authentik's parameters"""
+    def test_opt_in_uses_argon2id(self):
+        """After opting in, new passwords use argon2id with authentik's parameters"""
         hasher = get_hasher("default")
         self.assertIsInstance(hasher, Argon2idPasswordHasher)
         params = hasher.decode(hasher.encode("password", hasher.salt()))["params"]

@@ -157,8 +157,7 @@ compliance:
     enabled: false
 
 password_hashing:
-  # auto: argon2id, or pbkdf2 with compliance.fips.enabled
-  algorithm: auto
+  algorithm: pbkdf2
   argon2:
     memory_mib: 64
     time_cost: 2

@@ -58,11 +58,8 @@ Combine these controls to slow down credential stuffing:
 
 ### Password storage
 
-authentik stores local passwords as [Argon2id hashes](../core/password-hashes.mdx#default-hash). Argon2id makes each guess at a stolen hash use its full memory, which limits how many guesses a GPU can run in parallel. The default memory cost is 64 MiB per hash.
+authentik defaults to PBKDF2-SHA256 for local passwords. Outside FIPS mode, consider Argon2id when your servers have enough memory for overlapping password checks during peak traffic. Its memory cost limits how many offline guesses a GPU can run in parallel. Follow [Evaluate login capacity](../core/password-hashes.mdx#evaluate-login-capacity) before enabling it or raising its memory cost.
 
-- Raising [`AUTHENTIK_PASSWORD_HASHING__ARGON2__MEMORY_MIB`](../install-config/configuration/configuration.mdx#authentik_password_hashing__argon2__memory_mib) makes offline guessing slower still, and increases the memory needed by overlapping hashes. Measure peak server memory under your expected login load before raising it.
-- authentik refuses to start with Argon2id settings below OWASP's minimums.
-- With FIPS compliance mode turned on, authentik uses PBKDF2-SHA256, because Argon2 isn't FIPS-approved. Passwords hashed with Argon2 are rehashed with PBKDF2-SHA256 the next time each user logs in.
 - None of this slows down online guessing against the login page. Use the controls in [Brute-force resistance](#brute-force-resistance) for that.
 
 ## Sessions

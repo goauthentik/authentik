@@ -852,11 +852,10 @@ Defaults to `null`.
 
 The hash for new passwords. Existing passwords are rehashed with it the next time the user logs in. See [Password hashes](../../core/password-hashes.mdx#default-hash).
 
-- `auto`: Argon2id, or PBKDF2-SHA256 when `AUTHENTIK_COMPLIANCE__FIPS__ENABLED` is `true`.
 - `argon2id`: Argon2id. authentik doesn't start if FIPS compliance mode is also turned on, because Argon2 isn't FIPS-approved.
-- `pbkdf2`: PBKDF2-SHA256.
+- `pbkdf2`: PBKDF2-SHA256 (default).
 
-Defaults to `auto`.
+See [Enable Argon2id](../../core/password-hashes.mdx#enable-argon2id) for setup and capacity testing.
 
 ### `AUTHENTIK_PASSWORD_HASHING__ARGON2__MEMORY_MIB`:ak-version[2027.2]
 

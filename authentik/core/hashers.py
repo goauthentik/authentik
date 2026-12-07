@@ -8,7 +8,7 @@ from authentik.lib.config import CONFIG
 HASHER_ARGON2ID = "authentik.core.hashers.Argon2idPasswordHasher"
 HASHER_PBKDF2 = "django.contrib.auth.hashers.PBKDF2PasswordHasher"
 
-ALGORITHMS = ("auto", "argon2id", "pbkdf2")
+ALGORITHMS = ("argon2id", "pbkdf2")
 # OWASP's minimum Argon2id memory in MiB for each number of passes. More passes beyond
 # the last row don't lower the minimum further.
 # https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#argon2id
@@ -51,11 +51,11 @@ class Argon2idPasswordHasher(Argon2PasswordHasher):
     parallelism = 1
 
 
-def password_hashers(fips: bool, algorithm: str = "auto") -> list[str]:
+def password_hashers(fips: bool, algorithm: str = "pbkdf2") -> list[str]:
     """`PASSWORD_HASHERS`: the first hashes new passwords, and existing hashes are rehashed
     with it on the next successful login. The rest remain so existing hashes still verify.
 
-    `auto` is Argon2id, or PBKDF2 in FIPS mode. Argon2 isn't FIPS-approved, and
+    Argon2id requires explicit opt-in outside FIPS mode. Argon2 isn't FIPS-approved, and
     argon2-cffi doesn't go through OpenSSL, so FIPS mode wouldn't stop it."""
     algorithm = algorithm.lower()
     if algorithm not in ALGORITHMS:
@@ -65,11 +65,12 @@ def password_hashers(fips: bool, algorithm: str = "auto") -> list[str]:
         )
     if algorithm == "argon2id" and fips:
         raise ImproperlyConfigured(
-            "password_hashing.algorithm argon2id isn't FIPS-approved. Use auto or pbkdf2 "
+            "password_hashing.algorithm argon2id isn't FIPS-approved. Use pbkdf2 "
             "with compliance.fips.enabled."
         )
-    use_pbkdf2 = algorithm == "pbkdf2" or (algorithm == "auto" and fips)
-    preferred = [HASHER_PBKDF2, HASHER_ARGON2ID] if use_pbkdf2 else [HASHER_ARGON2ID, HASHER_PBKDF2]
+    preferred = [HASHER_PBKDF2, HASHER_ARGON2ID]
+    if algorithm == "argon2id":
+        preferred.reverse()
     return [
         *preferred,
         "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
