@@ -40,12 +40,32 @@ class WebAuthnRPConfigSerializer(ModelSerializer):
             raise ValidationError(_("A WebAuthn RP config with this RP ID already exists."))
         return rp_id
 
+    def validate_origins(self, origins: list[str]) -> list[str]:
+        """Keep every brand using this config, the default brand included, on a domain the
+        browser accepts the RP ID for"""
+        if not self.instance:
+            return origins
+        rp_config = WebAuthnRPConfig(rp_id=self.instance.rp_id, origins=origins)
+        uncovered = [
+            brand.domain
+            for brand in self.instance.brands.order_by("domain")
+            if not rp_config.is_valid_for_domain(brand.domain)
+        ]
+        if uncovered:
+            raise ValidationError(
+                _("These brands use this config and need their origin listed: {domains}").format(
+                    domains=", ".join(f"https://{domain}" for domain in uncovered)
+                )
+            )
+        return origins
+
     class Meta:
         model = WebAuthnRPConfig
         fields = [
             "rp_config_uuid",
             "name",
             "rp_id",
+            "origins",
         ]
 
 

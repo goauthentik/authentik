@@ -50,6 +50,36 @@ export function additionalAcceptedOriginsField(name: string, origins: string[] =
     </ak-form-element-horizontal>`;
 }
 
+export function relatedOriginsField(name: string, origins: string[] = []) {
+    return html`<ak-form-element-horizontal
+        label=${msg("Related origins", { id: "webauthn-rp-config.related-origins.label" })}
+        name=${name}
+    >
+        <ak-array-input
+            .items=${origins}
+            .newItem=${() => ""}
+            .row=${(origin: string) => html`
+                <ak-text-input
+                    name="origin"
+                    label=${msg("Origin", { id: "webauthn.additional-origins.entry.label" })}
+                    .value=${origin}
+                    @change=${forwardOriginChange}
+                    input-hint="code"
+                    placeholder="https://login.example.net"
+                    required
+                    style="width: 100%"
+                ></ak-text-input>
+            `}
+        ></ak-array-input>
+        <p class="pf-c-form__helper-text">
+            ${msg(
+                "Origins outside the RP ID's domain that may use it, such as https://login.example.net. Browsers check them against https://<RP ID>/.well-known/webauthn, which authentik serves when the RP ID's domain is routed to it. Every listed origin can use passkeys for this RP ID, so only list origins you control.",
+                { id: "webauthn-rp-config.related-origins.description" },
+            )}
+        </p>
+    </ak-form-element-horizontal>`;
+}
+
 export function deviceTypeRestrictionPair(item: WebAuthnDeviceType): DualSelectPair {
     const label = item.description ? item.description : item.aaguid;
 

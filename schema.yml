@@ -55820,6 +55820,14 @@ components:
             be a domain, not a public suffix such as co.uk. Cannot be changed after
             creation, as doing so invalidates all credentials registered for it.
           pattern: ^[a-z\u00a1-\uffff0-9](?:[a-z\u00a1-\uffff0-9-]{0,61}[a-z\u00a1-\uffff0-9])?(?:\.(?!-)[a-z\u00a1-\uffff0-9-]{1,63}(?<!-))*\.(?!-)(?:[a-z\u00a1-\uffff-]{2,63}|xn--[a-z0-9]{1,59})(?<!-)\.?$
+        origins:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Origins outside the RP ID's domain that may use it, such as
+            https://login.example.net. Listed at https://<RP ID>/.well-known/webauthn,
+            which browsers check before allowing them to use the RP ID.
     Permission:
       type: object
       description: Global permission
@@ -64129,6 +64137,13 @@ components:
             be a domain, not a public suffix such as co.uk. Cannot be changed after
             creation, as doing so invalidates all credentials registered for it.
           pattern: ^[a-z\u00a1-\uffff0-9](?:[a-z\u00a1-\uffff0-9-]{0,61}[a-z\u00a1-\uffff0-9])?(?:\.(?!-)[a-z\u00a1-\uffff0-9-]{1,63}(?<!-))*\.(?!-)(?:[a-z\u00a1-\uffff-]{2,63}|xn--[a-z0-9]{1,59})(?<!-)\.?$
+        origins:
+          type: array
+          items:
+            type: string
+          description: Origins outside the RP ID's domain that may use it, such as
+            https://login.example.net. Listed at https://<RP ID>/.well-known/webauthn,
+            which browsers check before allowing them to use the RP ID.
       required:
       - name
       - rp_config_uuid
@@ -64147,6 +64162,14 @@ components:
             be a domain, not a public suffix such as co.uk. Cannot be changed after
             creation, as doing so invalidates all credentials registered for it.
           pattern: ^[a-z\u00a1-\uffff0-9](?:[a-z\u00a1-\uffff0-9-]{0,61}[a-z\u00a1-\uffff0-9])?(?:\.(?!-)[a-z\u00a1-\uffff0-9-]{1,63}(?<!-))*\.(?!-)(?:[a-z\u00a1-\uffff-]{2,63}|xn--[a-z0-9]{1,59})(?<!-)\.?$
+        origins:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Origins outside the RP ID's domain that may use it, such as
+            https://login.example.net. Listed at https://<RP ID>/.well-known/webauthn,
+            which browsers check before allowing them to use the RP ID.
       required:
       - name
       - rp_id

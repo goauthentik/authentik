@@ -15297,6 +15297,16 @@
                     "minLength": 1,
                     "title": "Rp id",
                     "description": "WebAuthn Relying Party ID that credentials are bound to. Must be a domain, not a public suffix such as co.uk. Cannot be changed after creation, as doing so invalidates all credentials registered for it."
+                },
+                "origins": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Origins"
+                    },
+                    "title": "Origins",
+                    "description": "Origins outside the RP ID's domain that may use it, such as https://login.example.net. Listed at https://<RP ID>/.well-known/webauthn, which browsers check before allowing them to use the RP ID."
                 }
             },
             "required": []

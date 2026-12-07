@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.postgres.fields.array import ArrayField
 from django.core.validators import validate_domain_name
 from django.db import models
+from django.http.request import split_domain_port
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
 from django.views import View
@@ -18,7 +19,10 @@ from authentik.core.types import UserSettingSerializer
 from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.stages.authenticator.models import Device
-from authentik.stages.authenticator_webauthn.utils import validate_webauthn_origin
+from authentik.stages.authenticator_webauthn.utils import (
+    validate_related_origin,
+    validate_webauthn_origin,
+)
 
 UNKNOWN_DEVICE_TYPE_AAGUID = "00000000-0000-0000-0000-000000000000"
 
@@ -28,7 +32,8 @@ class WebAuthnRPConfig(SerializerModel):
 
     Without a config, the RP ID is the request's host, so a passkey only works on the domain it
     was registered on. Brands that share a config send its RP ID instead, so a passkey works on
-    every brand served under that domain."""
+    every brand served under that domain, and on the related origins the config lists
+    (WebAuthn Level 3 Related Origin Requests)."""
 
     rp_config_uuid = models.UUIDField(primary_key=True, editable=False, default=uuid4)
 
@@ -42,12 +47,34 @@ class WebAuthnRPConfig(SerializerModel):
             "invalidates all credentials registered for it."
         ),
     )
+    origins = ArrayField(
+        models.TextField(validators=[validate_related_origin]),
+        default=list,
+        db_default=[],
+        blank=True,
+        help_text=_(
+            "Origins outside the RP ID's domain that may use it, such as "
+            "https://login.example.net. Listed at https://<RP ID>/.well-known/webauthn, which "
+            "browsers check before allowing them to use the RP ID."
+        ),
+    )
+
+    def is_related_origin(self, origin: str) -> bool:
+        """Whether `origin` is one of this config's related origins"""
+        return origin.lower() in self.origins
 
     def is_valid_rp_id_for(self, host: str) -> bool:
         """Whether a browser on `host` accepts this RP ID, which must be the host itself or
         one of its parent domains."""
         host = host.lower()
         return host == self.rp_id or host.endswith(f".{self.rp_id}")
+
+    def is_valid_for_domain(self, domain: str) -> bool:
+        """Whether a browser on a brand's `domain`, a host with an optional port, accepts this
+        RP ID: the host is the RP ID or one of its subdomains, or its origin is a related
+        origin."""
+        hostname, _port = split_domain_port(domain)
+        return self.is_valid_rp_id_for(hostname) or self.is_related_origin(f"https://{domain}")
 
     @property
     def serializer(self) -> type[BaseSerializer]:

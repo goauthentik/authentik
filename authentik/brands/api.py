@@ -3,7 +3,6 @@
 from typing import Any, get_args
 
 from django.db import models
-from django.http.request import split_domain_port
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.extensions import OpenApiSerializerFieldExtension
 from drf_spectacular.plumbing import build_basic_type, build_object_type
@@ -56,20 +55,21 @@ class BrandSerializer(ModelSerializer):
 
     def _validate_webauthn_rp_config(self, attrs: dict[str, Any]):
         """authentik uses a brand's WebAuthn RP config only on the brand's own domain, the
-        default brand included (see `get_rp_config`), and browsers only accept an RP ID that is
-        the page's hostname or one of its parent domains."""
+        default brand included (see `get_rp_config`). Browsers only accept an RP ID that is the
+        page's hostname or one of its parent domains, or that lists the page's origin as a
+        related origin."""
         rp_config = attrs.get(
             "webauthn_rp_config", getattr(self.instance, "webauthn_rp_config", None)
         )
         domain = attrs.get("domain", getattr(self.instance, "domain", ""))
-        hostname, _port = split_domain_port(domain)
-        if not rp_config or rp_config.is_valid_rp_id_for(hostname):
+        if not rp_config or rp_config.is_valid_for_domain(domain):
             return
         raise ValidationError(
             {
                 "webauthn_rp_config": _(
-                    "The RP ID {rp_id} must be this brand's domain or one of its parent domains."
-                ).format(rp_id=rp_config.rp_id)
+                    "The RP ID {rp_id} must be this brand's domain or one of its parent "
+                    "domains, or the config must list https://{domain} as a related origin."
+                ).format(rp_id=rp_config.rp_id, domain=domain)
             }
         )
 

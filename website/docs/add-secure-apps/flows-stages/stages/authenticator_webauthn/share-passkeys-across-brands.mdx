@@ -6,17 +6,21 @@ authentik_version: "2027.2"
 
 By default, authentik uses the hostname of the request as the WebAuthn Relying Party ID (RP ID). A passkey or security key is bound to the RP ID it was registered under, so each [brand](../../../../customize/branding/index.mdx) on its own domain keeps its own passkeys. A passkey registered on `auth.example.com` doesn't work on `login.example.com`.
 
-A **WebAuthn RP config** gives brands a fixed RP ID. Every brand that uses the same config sends the same RP ID, so a passkey registered on one of them works on all of them.
+A **WebAuthn RP config** gives brands a fixed RP ID. Every brand that uses the same config sends the same RP ID, so a passkey registered on one of them works on all of them. Brands can share an RP ID when they're under the same parent domain, or, using [Related Origin Requests](https://www.w3.org/TR/webauthn-3/#sctn-related-origins), across different domains.
 
 ## How it works
 
 Browsers accept an RP ID that is the page's hostname or one of its parent domains. A brand served on `auth.example.com` can use the RP ID `auth.example.com` or `example.com`, but not `login.example.com` or `example.net`.
 
-When a brand has a WebAuthn RP config, authentik sends the config's RP ID for registration and authentication on the brand's domain, exactly as it's set on the brand. On any other host the brand serves, authentik uses the request's hostname, as it does without a config. This includes subdomains of the brand's domain and, for the default brand, every host that no other brand matches.
+For other origins, the browser fetches `https://<RP ID>/.well-known/webauthn` and accepts the RP ID only if that document lists the page's origin. The config's **Related origins** are the origins this document lists, and authentik serves it when requests for the RP ID's domain reach authentik.
+
+When a brand has a WebAuthn RP config, authentik sends the config's RP ID for registration and authentication on the brand's domain, exactly as it's set on the brand, as long as the browser accepts it there: the domain is the RP ID's domain or one of its subdomains, or its origin is a related origin. On any other host the brand serves, authentik uses the request's hostname, as it does without a config. This includes subdomains of the brand's domain and, for the default brand, every host that no other brand matches.
 
 :::info Why only the brand's domain
 authentik builds the origin it expects in a WebAuthn ceremony from the request's hostname. If authentik used the shared RP ID on any host under it, a page on such a host, for example a subdomain that serves user content, could ask the user's passkey to sign in and relay the response to authentik. Using the shared RP ID only on brand domains means authentik accepts ceremonies only from domains you configured.
 :::
+
+authentik still checks that each WebAuthn response was made on the origin of the request that receives it. A related origin lets a page use the shared RP ID; it doesn't let one brand accept a response made on another brand's page.
 
 ## Configure a shared RP ID
 
@@ -27,6 +31,37 @@ authentik builds the origin it expects in a WebAuthn ceremony from the request's
 5. Navigate to **System** > **Brands**, edit each brand that should share passkeys, and select the config under **Other global settings** > **WebAuthn RP Config**. To use the config on the default brand, first set the default brand's **Domain** to the domain it's served on.
 
 Passkey prompts show the RP ID, not the brand's domain.
+
+## Share passkeys across different domains
+
+To share passkeys between brands on different domains, such as `auth.example.com` and `login.example.net`:
+
+1. Create a WebAuthn RP config as described above, with the RP ID `example.com`.
+2. Under **Related origins**, add the exact origin of each brand outside `example.com`, for example `https://login.example.net`. An origin is `https://` followed by the hostname, and a port if it isn't 443, with no path or trailing slash. Wildcards aren't supported.
+3. Make sure requests for `https://example.com/.well-known/webauthn` reach authentik. If the RP ID's domain is served by something else, publish this document there instead, with the same origins:
+
+    ```json
+    {
+        "origins": ["https://login.example.net"]
+    }
+    ```
+
+4. Assign the config to each brand.
+
+A brand on a domain outside the RP ID must have its origin listed, and you can't remove an origin while a brand on it uses the config.
+
+To let a native Android app use the shared RP ID, add its `android:apk-key-hash:` origin to the **Additional accepted origins** of the [setup](./index.mdx#additional-accepted-origins) and [validation](../authenticator_validate/index.mdx#additional-accepted-origins) stages. Related origins only cover web origins.
+
+### Requirements and limitations
+
+- The browser must support Related Origin Requests: Chrome and Edge 128 and later, Safari 18 and later. On other browsers, passkeys work on the RP ID's domain and its subdomains, but registration and authentication on related origins fail.
+- Some passkey providers don't support Related Origin Requests and don't offer stored passkeys on related origins.
+- Browsers only need to support related origins on up to five registrable domain labels. For example, `example.net` and `example.co.uk` both count as the label `example`.
+- When authentik is served under a path (`web.path`), it serves the document under that path too. Browsers only fetch `/.well-known/webauthn` from the root of the domain, so configure your reverse proxy to forward it.
+
+### Security considerations
+
+Every related origin can use passkeys for the RP ID. If a domain you list expires or is taken over, its new owner can ask users for their passkeys for every brand that shares the config. Keep the list short, and remove origins when you stop using the domain.
 
 ## Credentials registered before the change
 
