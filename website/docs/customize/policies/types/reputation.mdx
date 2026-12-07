@@ -17,9 +17,9 @@ authentik tracks a reputation score over time:
 
 The policy passes when the score is at or below the configured threshold.
 
-authentik stores a separate score for each combination of client IP and username. Each of these scores is kept between the **Reputation: lower limit** and **Reputation: upper limit** [system settings](../../../sys-mgmt/settings.mdx#reputation-lower-limit) (`-5` and `5` by default). The policy adds up all scores that match the IP and/or username it checks, and compares that sum to the threshold.
+authentik stores a separate score for each combination of client IP and submitted identifier. The identifier is normally the username, but when no matching user is found it is whatever was typed, such as an email address or a name that doesn't exist. Each of these scores is kept between the **Reputation: lower limit** and **Reputation: upper limit** [system settings](../../../sys-mgmt/settings.mdx#reputation-lower-limit) (`-5` and `5` by default). The policy adds up all scores that match the IP and/or username it checks, and compares that sum to the threshold. Scores stored for an identifier that matched no user only count through the IP match, because **Check Username** matches on the user's actual username.
 
-As a result, if you set the threshold below the lower limit, failed logins from a single IP against a single username can never reach it. The policy then only triggers when several scores add up, for example when the same IP fails logins for several usernames and **Check IP** is enabled.
+As a result, if you set the threshold below the lower limit, failed logins from a single IP against a single username can never reach it. The policy then only triggers when several scores add up, for example when the same IP fails logins for several usernames and **Check IP** is enabled, or when the same username fails logins from several IPs and **Check Username** is enabled. A changed limit applies to an existing score only when that score is next updated, so older scores can stay outside the new limit until then or until they expire.
 
 In practice, this is usually used to show an extra challenge only when a request looks risky. For example, you can bind a CAPTCHA stage so it runs only for low-reputation requests.
 
