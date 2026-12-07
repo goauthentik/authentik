@@ -159,6 +159,41 @@ export const Transforms: Story = {
     `,
 };
 
+const iconAnimationPairs: [string, string][] = [
+    ["action.import", "spin"],
+    ["action.test", "beat"],
+    ["action.permissions", "fade"],
+    ["action.delete", "beat-fade"],
+    ["action.edit", "flip"],
+    ["action.copy", "flip-down"],
+    ["action.reveal", "shake"],
+    ["action.download", "bounce"],
+];
+
+export const AnimationEffects: Story = {
+    parameters: {
+        docs: {
+            description: {
+                story: "Icon component with various animation effects. Animations respect prefers-reduced-motion settings.",
+            },
+        },
+    },
+    render: () => html`
+        <div
+            style="padding: 2rem; display: grid; gap: 2rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));"
+        >
+            ${iconAnimationPairs.map(
+                ([name, effect]) => html`
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <ak-i icon=${name} effect=${effect} style="font-size: 1.5rem;"></ak-i>
+                        <code>${name}: ${effect}</code>
+                    </div>
+                `,
+            )}
+        </div>
+    `,
+};
+
 export const RenderModes: Story = {
     parameters: describe(
         "`svg` draws inline SVG. `mask` and `bg` draw the SVG as a CSS image; only `mask` honors `currentColor`, so the `bg` icon below ignores the purple. `style` picks `mask` or `bg` from the body. Image modes can render poorly on Safari.",
