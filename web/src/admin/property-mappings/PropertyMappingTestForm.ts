@@ -78,24 +78,23 @@ export class PropertyMappingTestForm extends Form<PropertyMappingTestRequest> {
 
     protected renderResult(): SlottedTemplateResult {
         return html`<ak-form-element-horizontal>
+            ${AKLabel(
+                {
+                    slot: "label",
+                    className: "pf-c-form__group-label",
+                    htmlFor: "result",
+                },
+                msg("Result"),
+            )}
             ${
                 this.result?.successful
-                    ? html`${AKLabel(
-                              {
-                                  slot: "label",
-                                  className: "pf-c-form__group-label",
-                                  htmlFor: "result",
-                              },
-                              msg("Result"),
-                          )}
-
-                          <ak-code-editor
-                              id="result"
-                              mode="javascript"
-                              readonly
-                              value="${ifDefined(this.result?.result)}"
-                          >
-                          </ak-code-editor>`
+                    ? html`<ak-code-editor
+                          id="result"
+                          mode="javascript"
+                          readonly
+                          value="${ifDefined(this.result?.result)}"
+                      >
+                      </ak-code-editor>`
                     : html`<div class="pf-c-form__group-label">
                           <div class="c-form__horizontal-group">
                               <span class="pf-c-form__label-text">
