@@ -1,7 +1,6 @@
 # -*- text -*-
-# Copyright (C) 2023 The FreeRADIUS Server project and contributors
+# Copyright (C) 2019 The FreeRADIUS Server project and contributors
 # This work is licensed under CC-BY version 4.0 https://creativecommons.org/licenses/by/4.0
-# Version $Id$
 #
 #	Attributes and values defined in RFC 2869.
 #	http://www.ietf.org/rfc/rfc2869.txt
@@ -13,7 +12,7 @@ ATTRIBUTE	Acct-Output-Gigawords			53	integer
 
 ATTRIBUTE	Event-Timestamp				55	date
 
-ATTRIBUTE	ARAP-Password				70	octets[16]
+ATTRIBUTE	ARAP-Password				70	octets[16] secret
 ATTRIBUTE	ARAP-Features				71	octets[14]
 ATTRIBUTE	ARAP-Zone-Access			72	integer
 ATTRIBUTE	ARAP-Security				73	integer

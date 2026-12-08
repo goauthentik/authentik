@@ -1,7 +1,6 @@
 # -*- text -*-
-# Copyright (C) 2023 The FreeRADIUS Server project and contributors
+# Copyright (C) 2019 The FreeRADIUS Server project and contributors
 # This work is licensed under CC-BY version 4.0 https://creativecommons.org/licenses/by/4.0
-# Version $Id$
 #
 #	Attributes and values defined in RFC 3576.
 #	http://www.ietf.org/rfc/rfc3576.txt
@@ -24,6 +23,7 @@ VALUE	Error-Cause			NAS-Identification-Mismatch 403
 VALUE	Error-Cause			Invalid-Request		404
 VALUE	Error-Cause			Unsupported-Service	405
 VALUE	Error-Cause			Unsupported-Extension	406
+VALUE	Error-Cause			Invalid-Attribute-Value	407
 VALUE	Error-Cause			Administratively-Prohibited 501
 VALUE	Error-Cause			Proxy-Request-Not-Routable 502
 VALUE	Error-Cause			Session-Context-Not-Found 503

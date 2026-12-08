@@ -1,7 +1,6 @@
 # -*- text -*-
-# Copyright (C) 2023 The FreeRADIUS Server project and contributors
+# Copyright (C) 2019 The FreeRADIUS Server project and contributors
 # This work is licensed under CC-BY version 4.0 https://creativecommons.org/licenses/by/4.0
-# Version $Id$
 #
 #	Attributes and values defined in RFC 2868.
 #	http://www.ietf.org/rfc/rfc2868.txt
@@ -13,7 +12,7 @@ ATTRIBUTE	Tunnel-Medium-Type			65	integer	has_tag
 ATTRIBUTE	Tunnel-Client-Endpoint			66	string	has_tag
 ATTRIBUTE	Tunnel-Server-Endpoint			67	string	has_tag
 
-ATTRIBUTE	Tunnel-Password				69	string	has_tag,encrypt=Tunnel-Password
+ATTRIBUTE	Tunnel-Password				69	string	has_tag,encrypt=2
 
 ATTRIBUTE	Tunnel-Private-Group-Id			81	string	has_tag
 ATTRIBUTE	Tunnel-Assignment-Id			82	string	has_tag

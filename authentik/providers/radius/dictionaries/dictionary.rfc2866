@@ -1,7 +1,6 @@
 # -*- text -*-
-# Copyright (C) 2023 The FreeRADIUS Server project and contributors
+# Copyright (C) 2019 The FreeRADIUS Server project and contributors#
 # This work is licensed under CC-BY version 4.0 https://creativecommons.org/licenses/by/4.0
-# Version $Id$
 #
 #	Attributes and values defined in RFC 2866.
 #	http://www.ietf.org/rfc/rfc2866.txt
@@ -25,6 +24,7 @@ ATTRIBUTE	Acct-Link-Count				51	integer
 
 VALUE	Acct-Status-Type		Start			1
 VALUE	Acct-Status-Type		Stop			2
+VALUE	Acct-Status-Type		Alive			3   # dup
 VALUE	Acct-Status-Type		Interim-Update		3
 VALUE	Acct-Status-Type		Accounting-On		7
 VALUE	Acct-Status-Type		Accounting-Off		8

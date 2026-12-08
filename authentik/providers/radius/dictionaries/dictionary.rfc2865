@@ -1,7 +1,6 @@
 # -*- text -*-
-# Copyright (C) 2023 The FreeRADIUS Server project and contributors
+# Copyright (C) 2019 The FreeRADIUS Server project and contributors
 # This work is licensed under CC-BY version 4.0 https://creativecommons.org/licenses/by/4.0
-# Version $Id$
 #
 #	Attributes and values defined in RFC 2865.
 #	http://www.ietf.org/rfc/rfc2865.txt
@@ -9,8 +8,8 @@
 #	$Id$
 #
 ATTRIBUTE	User-Name				1	string
-ATTRIBUTE	User-Password				2	string encrypt=User-Password
-ATTRIBUTE	CHAP-Password				3	octets
+ATTRIBUTE	User-Password				2	string encrypt=1
+ATTRIBUTE	CHAP-Password				3	octets secret
 ATTRIBUTE	NAS-IP-Address				4	ipaddr
 ATTRIBUTE	NAS-Port				5	integer
 ATTRIBUTE	Service-Type				6	integer

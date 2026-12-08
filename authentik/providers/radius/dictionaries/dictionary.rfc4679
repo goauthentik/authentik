@@ -1,7 +1,6 @@
 # -*- text -*-
-# Copyright (C) 2023 The FreeRADIUS Server project and contributors
+# Copyright (C) 2019 The FreeRADIUS Server project and contributors
 # This work is licensed under CC-BY version 4.0 https://creativecommons.org/licenses/by/4.0
-# Version $Id$
 #
 #	Attributes and values defined in RFC 4679.
 #	http://www.ietf.org/rfc/rfc4679.txt
@@ -13,8 +12,22 @@ VENDOR		ADSL-Forum			3561
 
 BEGIN-VENDOR	ADSL-Forum
 
-ATTRIBUTE	Agent-Circuit-Id			1	octets
-ATTRIBUTE	Agent-Remote-Id				2	octets
+#
+#  Glue attribute to allow decoding of ADSL-Form vendor specific
+#  DHCP options.
+#
+ATTRIBUTE	ADSL-Forum-DHCP-Vendor-Specific		255	tlv
+ATTRIBUTE	ADSL-Forum-Device-Manufacturer-OUI	255.1	octets
+ATTRIBUTE	ADSL-Forum-Device-Serial-Number		255.2	string
+ATTRIBUTE	ADSL-Forum-Device-Product-Class		255.3	string
+ATTRIBUTE	ADSL-Forum-Gateway-Manufacturer-OUI	255.4	octets
+
+#
+#  The first two attributes are prefixed with "ADSL-" because of
+#  conflicting names in dictionary.redback.
+#
+ATTRIBUTE	ADSL-Agent-Circuit-Id			1	octets
+ATTRIBUTE	ADSL-Agent-Remote-Id			2	octets
 ATTRIBUTE	Actual-Data-Rate-Upstream		129	integer
 ATTRIBUTE	Actual-Data-Rate-Downstream		130	integer
 ATTRIBUTE	Minimum-Data-Rate-Upstream		131	integer
