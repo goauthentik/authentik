@@ -1,6 +1,7 @@
 """Test authorize view"""
 
 from datetime import timedelta
+from http import HTTPStatus
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -534,18 +535,8 @@ class TestAuthorize(OAuthTestCase):
         Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
         return auth_flow.slug
 
-    def _post_authorize(self, client: Client, url: str, data: dict[str, str]):
-        """POST an authorization request the way a cross-origin RP form does"""
-        return client.post(
-            url,
-            urlencode(data),
-            content_type="application/x-www-form-urlencoded",
-            HTTP_ORIGIN="https://client.example",
-        )
-
     def test_authorize_post_redirects_to_get(self):
         """A form POST is answered with a 303 to the equivalent GET, without a CSRF check"""
-        self._create_max_age_provider()
         url = reverse("authentik_providers_oauth2:authorize")
         data = {
             "client_id": "test",
@@ -553,48 +544,71 @@ class TestAuthorize(OAuthTestCase):
             "response_type": "code",
             "state": "post-state",
         }
-        response = self._post_authorize(Client(enforce_csrf_checks=True), url, data)
-        self.assertEqual(response.status_code, 303)
+        response = Client(enforce_csrf_checks=True).post(
+            url,
+            urlencode(data),
+            content_type="application/x-www-form-urlencoded",
+            HTTP_ORIGIN="https://client.example",
+        )
+        self.assertEqual(response.status_code, HTTPStatus.SEE_OTHER)
         location = urlparse(response.url)
         self.assertEqual(location.path, url)
         self.assertEqual(parse_qs(location.query), {key: [value] for key, value in data.items()})
 
     def test_authorize_post_body_overrides_query(self):
         """Body parameters take precedence over query parameters, which are kept"""
-        self._create_max_age_provider()
         url = reverse("authentik_providers_oauth2:authorize")
-        response = self._post_authorize(
-            Client(enforce_csrf_checks=True),
+        response = Client(enforce_csrf_checks=True).post(
             f"{url}?state=query-state&ui_locales=de",
-            {
-                "client_id": "test",
-                "redirect_uri": "foo://localhost",
-                "response_type": "code",
-                "state": "body-state",
-            },
+            urlencode(
+                {
+                    "client_id": "test",
+                    "redirect_uri": "foo://localhost",
+                    "response_type": "code",
+                    "state": "body-state",
+                }
+            ),
+            content_type="application/x-www-form-urlencoded",
+            HTTP_ORIGIN="https://client.example",
         )
-        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response.status_code, HTTPStatus.SEE_OTHER)
         query = parse_qs(urlparse(response.url).query)
         self.assertEqual(query["state"], ["body-state"])
         self.assertEqual(query["ui_locales"], ["de"])
 
     def test_authorize_post_login_roundtrip(self):
         """A POST from an unauthenticated user keeps its parameters across login"""
-        flow_slug = self._create_max_age_provider()
+        authentication_flow = create_test_flow()
+        FlowStageBinding.objects.create(
+            target=authentication_flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=10,
+        )
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id="test",
+            authorization_flow=create_test_flow(),
+            authentication_flow=authentication_flow,
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "foo://localhost")],
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+        )
+        Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
         client = Client(enforce_csrf_checks=True)
-        url = reverse("authentik_providers_oauth2:authorize")
-        response = self._post_authorize(
-            client,
-            url,
-            {
-                "client_id": "test",
-                "redirect_uri": "foo://localhost",
-                "response_type": "code",
-                "state": "post-state",
-            },
+        response = client.post(
+            reverse("authentik_providers_oauth2:authorize"),
+            urlencode(
+                {
+                    "client_id": "test",
+                    "redirect_uri": "foo://localhost",
+                    "response_type": "code",
+                    "state": "post-state",
+                }
+            ),
+            content_type="application/x-www-form-urlencoded",
+            HTTP_ORIGIN="https://client.example",
         )
         response = client.get(response.url)
-        self.assertIn(flow_slug, response.url)
+        self.assertIn(authentication_flow.slug, response.url)
         next_url = parse_qs(urlparse(response.url).query)["next"][0]
         self.assertEqual(parse_qs(urlparse(next_url).query)["state"], ["post-state"])
         self.assertNotIn(SESSION_KEY_POST, client.session)

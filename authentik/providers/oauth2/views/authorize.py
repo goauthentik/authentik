@@ -3,6 +3,7 @@
 from base64 import urlsafe_b64decode
 from dataclasses import InitVar, dataclass, field
 from datetime import timedelta
+from http import HTTPStatus
 from json import JSONDecodeError, dumps, loads
 from re import error as RegexError
 from re import fullmatch
@@ -558,7 +559,7 @@ class AuthorizationFlowInitView(PolicyAccessView):
         for key, values in request.POST.lists():
             params.setlist(key, values)
         response = HttpResponseRedirect(f"{request.path}?{params.urlencode()}")
-        response.status_code = 303
+        response.status_code = HTTPStatus.SEE_OTHER
         return response
 
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
