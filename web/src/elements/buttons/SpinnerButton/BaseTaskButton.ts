@@ -1,22 +1,20 @@
+import "#elements/Spinner";
+import PFButton from "@patternfly/patternfly/components/Button/button.css";
+import PFSpinner from "@patternfly/patternfly/components/Spinner/spinner.css";
+
 import { ERROR_CLASS, PROGRESS_CLASS, SUCCESS_CLASS } from "#common/constants";
 import { PFSize } from "#common/enums";
 
 import { AKElement } from "#elements/Base";
 import { ifPresent } from "#elements/utils/attributes";
-import { CustomEmitterElement } from "#elements/utils/eventEmitter";
 
 import { Task, TaskStatus } from "@lit/task";
 import { css, html } from "lit";
 import { property } from "lit/decorators.js";
 
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFSpinner from "@patternfly/patternfly/components/Spinner/spinner.css";
-import PFBase from "@patternfly/patternfly/patternfly-base.css";
-
 // `pointer-events: none` makes the button inaccessible during the processing phase.
 
 const buttonStyles = [
-    PFBase,
     PFButton,
     PFSpinner,
     css`
@@ -25,6 +23,9 @@ const buttonStyles = [
         }
         #spinner-button.working {
             pointer-events: none;
+        }
+        #spinner-button.pf-m-in-progress.pf-m-plain slot::slotted(*) {
+            visibility: hidden;
         }
 
         .pf-c-button {
@@ -46,7 +47,9 @@ const StatusMap = {
     [TaskStatus.ERROR]: ERROR_CLASS,
 } as const satisfies Record<TaskStatus, string>;
 
-const SPINNER_TIMEOUT = 1000 * 1.5; // milliseconds
+const SPINNER_TIMEOUT = 1000 * 1.5;
+
+// milliseconds
 
 /**
  * BaseTaskButton
@@ -56,17 +59,27 @@ const SPINNER_TIMEOUT = 1000 * 1.5; // milliseconds
  * but overriding onSuccess() or onFailure() means that you must either call `onComplete` if you
  * want to preserve the TaskButton's "reset after completion" semantics, or inside `onSuccess` and
  * `onFailure` call their `super.` equivalents.
- *
  */
 
-export abstract class BaseTaskButton extends CustomEmitterElement(AKElement) {
-    eventPrefix = "ak-button";
+export abstract class BaseTaskButton<R = unknown> extends AKElement {
+    public eventPrefix = "ak-button";
 
-    static styles = [...buttonStyles];
+    /**
+     * Dispatch `${eventPrefix}-${suffix}`, bubbling and crossing shadow roots.
+     */
+    #dispatch(suffix: "click" | "success" | "failure" | "reset", detail: object = {}): void {
+        this.dispatchEvent(
+            new CustomEvent(`${this.eventPrefix}-${suffix}`, {
+                bubbles: true,
+                composed: true,
+                detail,
+            }),
+        );
+    }
 
-    callAction!: () => Promise<unknown>;
+    public static styles = [...buttonStyles];
 
-    actionTask: Task;
+    public callAction?(): Promise<R>;
 
     @property({ type: Boolean })
     public disabled = false;
@@ -74,61 +87,60 @@ export abstract class BaseTaskButton extends CustomEmitterElement(AKElement) {
     @property({ type: String })
     public label: string | null = null;
 
-    constructor() {
-        super();
-        this.onSuccess = this.onSuccess.bind(this);
-        this.onError = this.onError.bind(this);
-        this.onClick = this.onClick.bind(this);
-        this.actionTask = this.buildTask();
-    }
+    protected buildTask() {
+        return new Task<[], R>(this, {
+            task: () => {
+                if (typeof this.callAction !== "function") {
+                    throw new TypeError("No action defined for SpinnerButton");
+                }
 
-    buildTask() {
-        return new Task(this, {
-            task: () => this.callAction(),
+                return this.callAction();
+            },
             args: () => [],
             autoRun: false,
-            onComplete: (r: unknown) => this.onSuccess(r),
-            onError: (r: unknown) => this.onError(r),
+            onComplete: (r: R) => this.onSuccess(r),
+            onError: (error) => this.onError(error),
         });
     }
 
-    onComplete() {
+    protected actionTask: Task = this.buildTask();
+
+    protected onComplete() {
         setTimeout(() => {
-            this.dispatchCustomEvent(`${this.eventPrefix}-reset`);
+            this.#dispatch("reset");
             // set-up for the next task...
             this.actionTask = this.buildTask();
             this.requestUpdate();
         }, SPINNER_TIMEOUT);
     }
 
-    onSuccess(r: unknown) {
-        this.dispatchCustomEvent(`${this.eventPrefix}-success`, {
-            result: r,
-        });
+    protected onSuccess(result: R): void {
+        this.#dispatch("success", { result });
+
         this.onComplete();
     }
 
-    onError(error: unknown) {
-        this.dispatchCustomEvent(`${this.eventPrefix}-failure`, {
-            error,
-        });
+    protected onError(error: unknown) {
+        this.#dispatch("failure", { error });
+
         this.onComplete();
     }
 
-    onClick() {
+    protected onClick() {
         // Don't accept clicks when a task is in progress..
         if (this.actionTask.status === TaskStatus.PENDING) {
             return;
         }
-        this.dispatchCustomEvent(`${this.eventPrefix}-click`);
+
+        this.#dispatch("click");
         this.actionTask.run();
     }
 
-    private spinner = html`<span class="pf-c-button__progress">
+    #spinner = html`<span class="pf-c-button__progress">
         <ak-spinner size=${PFSize.Medium}></ak-spinner>
     </span>`;
 
-    get buttonClasses() {
+    public get buttonClasses() {
         return [
             ...this.classList,
             StatusMap[this.actionTask.status],
@@ -138,7 +150,7 @@ export abstract class BaseTaskButton extends CustomEmitterElement(AKElement) {
             .trim();
     }
 
-    render() {
+    protected override render() {
         return html`<button
             id="spinner-button"
             part="spinner-button"
@@ -150,7 +162,7 @@ export abstract class BaseTaskButton extends CustomEmitterElement(AKElement) {
             ?disabled=${this.disabled}
         >
             ${this.actionTask.render({
-                pending: () => this.spinner,
+                pending: () => this.#spinner,
             })}
             <slot></slot>
         </button>`;

@@ -3,12 +3,14 @@
 from collections import OrderedDict
 
 from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import Subquery
+from django.db.models.constants import LOOKUP_SEP
+from django.db.models.functions import Coalesce
 from django_filters.filters import BooleanFilter, ModelMultipleChoiceFilter
 from django_filters.filterset import FilterSet
 from rest_framework.exceptions import ValidationError
 from rest_framework.serializers import PrimaryKeyRelatedField
 from rest_framework.viewsets import ModelViewSet
-from structlog.stdlib import get_logger
 
 from authentik.core.api.groups import PartialUserSerializer
 from authentik.core.api.used_by import UsedByMixin
@@ -16,8 +18,6 @@ from authentik.core.api.users import PartialGroupSerializer
 from authentik.core.api.utils import ModelSerializer
 from authentik.policies.api.policies import PolicySerializer
 from authentik.policies.models import PolicyBinding, PolicyBindingModel
-
-LOGGER = get_logger()
 
 
 class PolicyBindingModelForeignKey(PrimaryKeyRelatedField):
@@ -30,19 +30,26 @@ class PolicyBindingModelForeignKey(PrimaryKeyRelatedField):
     def to_internal_value(self, data):
         if self.pk_field is not None:
             data = self.pk_field.to_internal_value(data)
+        queryset = self.get_queryset()
         try:
-            # Due to inheritance, a direct DB lookup for the primary key
-            # won't return anything. This is because the direct lookup
-            # checks the PK of PolicyBindingModel (for example),
-            # but we get given the Primary Key of the inheriting class
-            for model in self.get_queryset().select_subclasses().all():
-                if str(model.pk) == str(data):
-                    return model
-            # as a fallback we still try a direct lookup
-            return self.get_queryset().get_subclass(pk=data)
+            # Some `PolicyBindingModel`s declare their own pk, others don't. This `Coalesce` makes
+            # sure we can deal with either, essentially by trying them all. Don't worry, it's fast.
+            pbm_uuid_lookups = [queryset.model._base_manager.filter(pk=data).values("pk")]
+            for path in queryset.select_subclasses().subclasses:
+                subclass = queryset.model
+                for accessor in path.split(LOOKUP_SEP):
+                    subclass = subclass._meta.get_field(accessor).related_model
+                remote_field = subclass._meta.pk.remote_field
+                if not (remote_field and remote_field.parent_link):
+                    pbm_uuid_lookups.append(
+                        subclass._base_manager.filter(pk=data).values("pbm_uuid")
+                    )
+            return queryset.get_subclass(
+                pk=Coalesce(*(Subquery(lookup.order_by()) for lookup in pbm_uuid_lookups))
+            )
         except ObjectDoesNotExist:
             self.fail("does_not_exist", pk_value=data)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             self.fail("incorrect_type", data_type=type(data).__name__)
 
     def to_representation(self, value):
@@ -60,9 +67,11 @@ class PolicyBindingSerializer(ModelSerializer):
         required=True,
     )
 
-    policy_obj = PolicySerializer(required=False, read_only=True, source="policy")
-    group_obj = PartialGroupSerializer(required=False, read_only=True, source="group")
-    user_obj = PartialUserSerializer(required=False, read_only=True, source="user")
+    policy_obj = PolicySerializer(required=False, allow_null=True, read_only=True, source="policy")
+    group_obj = PartialGroupSerializer(
+        required=False, allow_null=True, read_only=True, source="group"
+    )
+    user_obj = PartialUserSerializer(required=False, allow_null=True, read_only=True, source="user")
 
     class Meta:
         model = PolicyBinding
@@ -77,10 +86,17 @@ class PolicyBindingSerializer(ModelSerializer):
             "target",
             "negate",
             "enabled",
+            "dry_run",
             "order",
             "timeout",
             "failure_result",
+            "expires",
+            "expiring",
         ]
+        extra_kwargs = {
+            "expires": {"read_only": True},
+            "expiring": {"read_only": True},
+        }
 
     def validate(self, attrs: OrderedDict) -> OrderedDict:
         """Check that either policy, group or user is set."""

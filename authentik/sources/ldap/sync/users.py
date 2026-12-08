@@ -1,6 +1,7 @@
 """Sync LDAP Users into authentik"""
 
 from collections.abc import Generator
+from typing import Any
 
 from django.core.exceptions import FieldError
 from django.db.utils import IntegrityError
@@ -12,8 +13,10 @@ from authentik.core.expression.exceptions import (
 )
 from authentik.core.models import User
 from authentik.core.sources.mapper import SourceMapper
+from authentik.core.sources.matcher import Action
 from authentik.events.models import Event, EventAction
 from authentik.lib.sync.outgoing.exceptions import StopSync
+from authentik.lib.utils.errors import exception_to_dict
 from authentik.sources.ldap.models import (
     LDAP_UNIQUENESS,
     LDAPSource,
@@ -54,12 +57,32 @@ class UserLDAPSynchronizer(BaseLDAPSynchronizer):
             **kwargs,
         )
 
+    @staticmethod
+    def get_account_properties(
+        attributes: dict[str, Any],
+        syncers: tuple[MicrosoftActiveDirectory, FreeIPA],
+    ) -> dict[str, bool]:
+        """Combine directory restrictions, leaving unmapped account status unchanged."""
+        # Evaluate every handler so one cannot override another's restriction or hide an error.
+        account_states = [
+            state
+            for syncer in syncers
+            if (state := syncer.get_account_active(attributes)) is not None
+        ]
+        if not account_states:
+            return {}
+        return {"is_active": all(account_states)}
+
     def sync(self, page_data: list) -> int:
         """Iterate over all LDAP Users and create authentik_core.User instances"""
         if not self._source.sync_users:
             self._task.info("User syncing is disabled for this Source")
             return -1
         user_count = 0
+
+        ms_ad_syncer = MicrosoftActiveDirectory(self._source, self._task)
+        freeipa_syncer = FreeIPA(self._source, self._task)
+
         for user in page_data:
             if (attributes := self.get_attributes(user)) is None:
                 continue
@@ -83,38 +106,63 @@ class UserLDAPSynchronizer(BaseLDAPSynchronizer):
                         ldap=attributes,
                     ).items()
                 }
-                self._logger.debug("Writing user with attributes", **defaults)
+                defaults.update(
+                    self.get_account_properties(attributes, (ms_ad_syncer, freeipa_syncer))
+                )
+                self._logger.debug("Writing user with attributes", attributes=defaults)
                 if "username" not in defaults:
                     raise IntegrityError("Username was not set by propertymappings")
-                ak_user, created = User.update_or_create_attributes(
-                    {f"attributes__{LDAP_UNIQUENESS}": uniq}, defaults
-                )
-                if not UserLDAPSourceConnection.objects.filter(
-                    source=self._source, identifier=uniq
-                ):
-                    UserLDAPSourceConnection.objects.create(
-                        source=self._source, user=ak_user, identifier=uniq
-                    )
+                action, connection = self.matcher.get_user_action(uniq, defaults)
+                created = False
+                if action == Action.ENROLL:
+                    # Legacy fallback, in case the user only has an `ldap_uniq` attribute set, but
+                    # no source connection exists yet
+                    legacy_user = User.objects.filter(
+                        **{
+                            f"attributes__{LDAP_UNIQUENESS}": uniq,
+                        }
+                    ).first()
+                    if legacy_user and LDAP_UNIQUENESS in legacy_user.attributes:
+                        connection = UserLDAPSourceConnection(
+                            source=self._source,
+                            user=legacy_user,
+                            identifier=legacy_user.attributes.get(LDAP_UNIQUENESS),
+                        )
+                        ak_user = legacy_user
+                        # Switch the action to update the attributes
+                        action = Action.AUTH
+                    else:
+                        ak_user = User.objects.create(**defaults)
+                        created = True
+                        connection.user = ak_user
+                    connection.save()
+
+                if action in (Action.AUTH, Action.LINK):
+                    ak_user = connection.user
+                    ak_user.update_attributes(defaults)
+                    connection.save()
+                elif action == Action.DENY:
+                    continue
             except PropertyMappingExpressionException as exc:
                 raise StopSync(exc, None, exc.mapping) from exc
             except SkipObjectException:
                 continue
             except (IntegrityError, FieldError, TypeError, AttributeError) as exc:
+                self._logger.debug("failed to create user", exc=exc)
                 Event.new(
                     EventAction.CONFIGURATION_ERROR,
                     message=(
-                        f"Failed to create user: {str(exc)} "
-                        "To merge new user with existing user, set the user's "
-                        f"Attribute '{LDAP_UNIQUENESS}' to '{uniq}'"
+                        "Failed to create user; "
+                        "To merge new user with existing user, connect it via the LDAP Source's "
+                        "'Synced Users' tab."
                     ),
+                    exception=exception_to_dict(exc),
                     source=self._source,
                     dn=user_dn,
                 ).save()
             else:
                 self._logger.debug("Synced User", user=ak_user.username, created=created)
                 user_count += 1
-                MicrosoftActiveDirectory(self._source, self._task).sync(
-                    attributes, ak_user, created
-                )
-                FreeIPA(self._source, self._task).sync(attributes, ak_user, created)
+                ms_ad_syncer.sync(attributes, ak_user, created)
+                freeipa_syncer.sync(attributes, ak_user, created)
         return user_count

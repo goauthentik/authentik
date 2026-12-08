@@ -1,5 +1,4 @@
 import "./ak-spinner-button.js";
-
 import AKSpinnerButton from "./ak-spinner-button.js";
 
 import { Meta } from "@storybook/web-components";
@@ -29,11 +28,11 @@ export default metadata;
 
 export const ButtonWithSuccess = () => {
     const run = () =>
-        new Promise<void>(function (resolve) {
-            setTimeout(function () {
+        new Promise<void>((resolve) =>
+            setTimeout(() => {
                 resolve();
-            }, 3000);
-        });
+            }, 3000),
+        );
 
     return html`<div style="padding: 4em">
         <ak-spinner-button class="pf-m-primary" .callAction=${run}>3 Seconds</ak-spinner-button>
@@ -42,7 +41,7 @@ export const ButtonWithSuccess = () => {
 
 export const ButtonWithReject = () => {
     const run = () =>
-        new Promise((resolve, reject) => {
+        new Promise((_resolve, reject) => {
             setTimeout(() => {
                 reject("Rejected!");
             }, 3000);

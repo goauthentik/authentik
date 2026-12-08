@@ -1,5 +1,6 @@
 """authentik consent stage"""
 
+from hmac import compare_digest
 from uuid import uuid4
 
 from django.http import HttpRequest, HttpResponse
@@ -14,7 +15,7 @@ from authentik.flows.challenge import (
     ChallengeResponse,
     WithUserInfoChallenge,
 )
-from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_PENDING_USER
+from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
 from authentik.flows.stage import ChallengeStageView
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.stages.consent.models import ConsentMode, ConsentStage, UserConsent
@@ -23,7 +24,7 @@ PLAN_CONTEXT_CONSENT = "consent"
 PLAN_CONTEXT_CONSENT_HEADER = "consent_header"
 PLAN_CONTEXT_CONSENT_PERMISSIONS = "consent_permissions"
 PLAN_CONTEXT_CONSENT_EXTRA_PERMISSIONS = "consent_additional_permissions"
-SESSION_KEY_CONSENT_TOKEN = "authentik/stages/consent/token"  # nosec
+PLAN_CONTEXT_CONSENT_TOKEN = "goauthentik.io/stages/consent/token"  # nosec
 
 
 class ConsentPermissionSerializer(PassiveSerializer):
@@ -50,7 +51,9 @@ class ConsentChallengeResponse(ChallengeResponse):
     token = CharField(required=True)
 
     def validate_token(self, token: str):
-        if token != self.stage.executor.request.session[SESSION_KEY_CONSENT_TOKEN]:
+        if not compare_digest(
+            token, self.stage.executor.plan.context.get(PLAN_CONTEXT_CONSENT_TOKEN, "")
+        ):
             raise ValidationError(_("Invalid consent token, re-showing prompt"))
         return token
 
@@ -62,7 +65,7 @@ class ConsentStageView(ChallengeStageView):
 
     def get_challenge(self) -> Challenge:
         token = str(uuid4())
-        self.request.session[SESSION_KEY_CONSENT_TOKEN] = token
+        self.executor.plan.context[PLAN_CONTEXT_CONSENT_TOKEN] = token
         data = {
             "permissions": self.executor.plan.context.get(PLAN_CONTEXT_CONSENT_PERMISSIONS, []),
             "additional_permissions": self.executor.plan.context.get(
@@ -77,7 +80,7 @@ class ConsentStageView(ChallengeStageView):
 
     def should_always_prompt(self) -> bool:
         """Check if the current request should require a prompt for non consent reasons,
-        i.e. this stage injected from another stage, mode is always requireed or no application
+        i.e. this stage injected from another stage, mode is always required or no application
         is set."""
         current_stage: ConsentStage = self.executor.current_stage
         # Make this StageView work when injected, in which case `current_stage` is an instance
@@ -99,12 +102,8 @@ class ConsentStageView(ChallengeStageView):
             return super().get(request, *args, **kwargs)
         application = self.executor.plan.context[PLAN_CONTEXT_APPLICATION]
 
-        user = self.request.user
-        if PLAN_CONTEXT_PENDING_USER in self.executor.plan.context:
-            user = self.executor.plan.context[PLAN_CONTEXT_PENDING_USER]
-
-        consent: UserConsent | None = UserConsent.filter_not_expired(
-            user=user, application=application
+        consent: UserConsent | None = UserConsent.objects.filter(
+            user=self.get_pending_user(), application=application
         ).first()
         self.executor.plan.context[PLAN_CONTEXT_CONSENT] = consent
 
@@ -138,7 +137,7 @@ class ConsentStageView(ChallengeStageView):
 
         if not self.executor.plan.context.get(PLAN_CONTEXT_CONSENT, None):
             self.executor.plan.context[PLAN_CONTEXT_CONSENT] = UserConsent(
-                user=self.request.user,
+                user=self.get_pending_user(),
                 application=application,
             )
         consent: UserConsent = self.executor.plan.context[PLAN_CONTEXT_CONSENT]
@@ -147,5 +146,13 @@ class ConsentStageView(ChallengeStageView):
             consent.expiring = False
         if current_stage.mode == ConsentMode.EXPIRING:
             consent.expires = now() + timedelta_from_string(current_stage.consent_expire_in)
+        # Expired consents are hidden from the default manager but might not have been
+        # cleaned up yet, in which case they'd conflict with the unique constraint
+        UserConsent.objects.including_expired().filter(
+            user=consent.user,
+            application=application,
+            expiring=True,
+            expires__lt=now(),
+        ).exclude(pk=consent.pk).delete()
         consent.save()
         return self.executor.stage_ok()

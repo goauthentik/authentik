@@ -1,8 +1,18 @@
 """Enterprise app config"""
 
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 
+from authentik.admin.flags import Flag
 from authentik.enterprise.apps import EnterpriseConfig
+
+
+class AuditIncludeExpandedDiff(Flag[bool], key="enterprise_audit_include_expanded_diff"):
+    default = False
+    visibility = "none"
+    description = _(
+        "Include additional information in audit logs, may incur a performance penalty."
+    )
 
 
 class AuthentikEnterpriseAuditConfig(EnterpriseConfig):

@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 from django.http.response import HttpResponse
+from django.test import TestCase
 from django.urls.base import reverse
 from rest_framework.test import APITestCase
 
@@ -16,7 +17,7 @@ from authentik.flows.planner import FlowPlan
 from authentik.flows.views.executor import SESSION_KEY_PLAN
 
 
-class FlowTestCase(APITestCase):
+class _FlowTestCase:
     """Helpers for testing flows and stages."""
 
     def assertStageResponse(
@@ -32,8 +33,10 @@ class FlowTestCase(APITestCase):
         self.assertIsNotNone(raw_response["component"])
         if flow:
             self.assertIn("flow_info", raw_response)
-            self.assertEqual(
-                raw_response["flow_info"]["cancel_url"], reverse("authentik_flows:cancel")
+            self.assertTrue(
+                raw_response["flow_info"]["cancel_url"].startswith(
+                    reverse("authentik_flows:cancel")
+                )
             )
             # We don't check the flow title since it will most likely go
             # through ChallengeStageView.format_title() so might not match 1:1
@@ -45,6 +48,14 @@ class FlowTestCase(APITestCase):
         for key, expected in kwargs.items():
             self.assertEqual(raw_response[key], expected)
         return raw_response
+
+    def get_flow_plan(self) -> FlowPlan | None:
+        return self.client.session.get(SESSION_KEY_PLAN)
+
+    def set_flow_plan(self, plan: FlowPlan):
+        session = self.client.session
+        session[SESSION_KEY_PLAN] = plan
+        session.save()
 
     def assertStageRedirects(self, response: HttpResponse, to: str) -> dict[str, Any]:
         """Wrapper around assertStageResponse that checks for a redirect"""
@@ -58,3 +69,11 @@ class FlowTestCase(APITestCase):
                 yield lambda: self.client.session.get(SESSION_KEY_PLAN)
         finally:
             pass
+
+
+class FlowTestCase(_FlowTestCase, TestCase):
+    """Flow test case with a standard Django client"""
+
+
+class APIFlowTestCase(_FlowTestCase, APITestCase):
+    """Flow test case with a DRF client"""

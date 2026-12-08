@@ -1,21 +1,24 @@
 """Test validator stage"""
 
 from time import sleep
+from unittest import skipIf
+from unittest.mock import patch
 
-from django.test.client import RequestFactory
+from cryptography.hazmat.backends.openssl.backend import backend
 from django.urls.base import reverse
 from rest_framework.serializers import ValidationError
 from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
 from webauthn.helpers.bytes_to_base64url import bytes_to_base64url
+from webauthn.helpers.cose import COSEAlgorithmIdentifier
 
-from authentik.core.tests.utils import create_test_admin_user, create_test_flow
-from authentik.flows.models import FlowStageBinding, NotConfiguredAction
+from authentik.core.tests.utils import RequestFactory, create_test_admin_user, create_test_flow
+from authentik.events.models import Event, EventAction
+from authentik.flows.models import Flow, FlowDesignation, FlowStageBinding, NotConfiguredAction
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
 from authentik.flows.stage import StageView
-from authentik.flows.tests import FlowTestCase
+from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.views.executor import SESSION_KEY_PLAN, FlowExecutorView
 from authentik.lib.generators import generate_id
-from authentik.lib.tests.utils import get_request
 from authentik.stages.authenticator_validate.challenge import (
     get_challenge_for_device,
     get_webauthn_challenge_without_user,
@@ -30,14 +33,16 @@ from authentik.stages.authenticator_webauthn.models import (
     UserVerification,
     WebAuthnDevice,
     WebAuthnDeviceType,
+    WebAuthnHint,
 )
 from authentik.stages.authenticator_webauthn.stage import PLAN_CONTEXT_WEBAUTHN_CHALLENGE
 from authentik.stages.authenticator_webauthn.tasks import webauthn_mds_import
+from authentik.stages.authenticator_webauthn.tests.credentials import SoftwareCredential
 from authentik.stages.identification.models import IdentificationStage, UserFields
 from authentik.stages.user_login.models import UserLoginStage
 
 
-class AuthenticatorValidateStageWebAuthnTests(FlowTestCase):
+class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
     """Test validator stage"""
 
     def setUp(self) -> None:
@@ -86,7 +91,7 @@ class AuthenticatorValidateStageWebAuthnTests(FlowTestCase):
 
     def test_device_challenge_webauthn(self):
         """Test webauthn"""
-        request = get_request("/")
+        request = self.request_factory.get("/")
         request.user = self.user
 
         webauthn_device = WebAuthnDevice.objects.create(
@@ -135,7 +140,7 @@ class AuthenticatorValidateStageWebAuthnTests(FlowTestCase):
         """Test webauthn (getting device challenges with a webauthn
         device that is not allowed due to aaguid restrictions)"""
         webauthn_mds_import.send(force=True).get_result()
-        request = get_request("/")
+        request = self.request_factory.get("/")
         request.user = self.user
 
         WebAuthnDevice.objects.create(
@@ -179,7 +184,7 @@ class AuthenticatorValidateStageWebAuthnTests(FlowTestCase):
 
     def test_raw_get_challenge(self):
         """Test webauthn"""
-        request = get_request("/")
+        request = self.request_factory.get("/")
         request.user = self.user
 
         stage = AuthenticatorValidateStage.objects.create(
@@ -232,7 +237,7 @@ class AuthenticatorValidateStageWebAuthnTests(FlowTestCase):
 
     def test_get_challenge_userless(self):
         """Test webauthn (userless)"""
-        request = get_request("/")
+        request = self.request_factory.get("/")
         stage = AuthenticatorValidateStage.objects.create(
             name=generate_id(), webauthn_user_verification=UserVerification.PREFERRED
         )
@@ -257,6 +262,105 @@ class AuthenticatorValidateStageWebAuthnTests(FlowTestCase):
         self.assertEqual(challenge["rpId"], "testserver")
         self.assertEqual(challenge["timeout"], 60000)
         self.assertEqual(challenge["userVerification"], "preferred")
+
+    def test_device_challenge_webauthn_with_hints(self):
+        """Test that webauthn hints are included in authentication challenge"""
+        request = self.request_factory.get("/")
+        request.user = self.user
+
+        webauthn_device = WebAuthnDevice.objects.create(
+            user=self.user,
+            public_key=bytes_to_base64url(b"qwerqwerqre"),
+            credential_id=bytes_to_base64url(b"foobarbaz"),
+            sign_count=0,
+            rp_id=generate_id(),
+        )
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            last_auth_threshold="milliseconds=0",
+            not_configured_action=NotConfiguredAction.CONFIGURE,
+            device_classes=[DeviceClasses.WEBAUTHN],
+            webauthn_user_verification=UserVerification.PREFERRED,
+            webauthn_hints=[WebAuthnHint.CLIENT_DEVICE, WebAuthnHint.HYBRID],
+        )
+        plan = FlowPlan("")
+        stage_view = AuthenticatorValidateStageView(
+            FlowExecutorView(flow=None, current_stage=stage, plan=plan), request=request
+        )
+        challenge = get_challenge_for_device(stage_view, stage, webauthn_device)
+        self.assertEqual(challenge["hints"], ["client-device", "hybrid"])
+
+    def test_device_challenge_webauthn_no_hints(self):
+        """Test that hints key is absent when no hints configured"""
+        request = self.request_factory.get("/")
+        request.user = self.user
+
+        webauthn_device = WebAuthnDevice.objects.create(
+            user=self.user,
+            public_key=bytes_to_base64url(b"qwerqwerqre"),
+            credential_id=bytes_to_base64url(b"foobarbaz"),
+            sign_count=0,
+            rp_id=generate_id(),
+        )
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            last_auth_threshold="milliseconds=0",
+            not_configured_action=NotConfiguredAction.CONFIGURE,
+            device_classes=[DeviceClasses.WEBAUTHN],
+            webauthn_user_verification=UserVerification.PREFERRED,
+        )
+        plan = FlowPlan("")
+        stage_view = AuthenticatorValidateStageView(
+            FlowExecutorView(flow=None, current_stage=stage, plan=plan), request=request
+        )
+        challenge = get_challenge_for_device(stage_view, stage, webauthn_device)
+        self.assertNotIn("hints", challenge)
+
+    def test_get_challenge_userless_with_hints(self):
+        """Test that hints are included in userless/passwordless challenge"""
+        request = self.request_factory.get("/")
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            webauthn_user_verification=UserVerification.PREFERRED,
+            webauthn_hints=[WebAuthnHint.SECURITY_KEY, WebAuthnHint.CLIENT_DEVICE],
+        )
+        plan = FlowPlan("")
+        stage_view = AuthenticatorValidateStageView(
+            FlowExecutorView(flow=None, current_stage=stage, plan=plan), request=request
+        )
+        challenge = get_webauthn_challenge_without_user(stage_view, stage)
+        self.assertEqual(challenge["hints"], ["security-key", "client-device"])
+
+    def test_device_challenge_webauthn_hints_order_preserved(self):
+        """Test that hint order is preserved in authentication challenge"""
+        request = self.request_factory.get("/")
+        request.user = self.user
+
+        webauthn_device = WebAuthnDevice.objects.create(
+            user=self.user,
+            public_key=bytes_to_base64url(b"qwerqwerqre"),
+            credential_id=bytes_to_base64url(b"foobarbaz"),
+            sign_count=0,
+            rp_id=generate_id(),
+        )
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            last_auth_threshold="milliseconds=0",
+            not_configured_action=NotConfiguredAction.CONFIGURE,
+            device_classes=[DeviceClasses.WEBAUTHN],
+            webauthn_user_verification=UserVerification.PREFERRED,
+            webauthn_hints=[
+                WebAuthnHint.HYBRID,
+                WebAuthnHint.SECURITY_KEY,
+                WebAuthnHint.CLIENT_DEVICE,
+            ],
+        )
+        plan = FlowPlan("")
+        stage_view = AuthenticatorValidateStageView(
+            FlowExecutorView(flow=None, current_stage=stage, plan=plan), request=request
+        )
+        challenge = get_challenge_for_device(stage_view, stage, webauthn_device)
+        self.assertEqual(challenge["hints"], ["hybrid", "security-key", "client-device"])
 
     def test_validate_challenge_unrestricted(self):
         """Test webauthn authentication (unrestricted webauthn device)"""
@@ -420,6 +524,86 @@ class AuthenticatorValidateStageWebAuthnTests(FlowTestCase):
             },
         )
 
+    def test_validate_challenge_malformed(self):
+        """Test that an assertion whose fields can't be decoded is rejected as an invalid
+        device"""
+        flow = create_test_flow()
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            not_configured_action=NotConfiguredAction.CONFIGURE,
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        plan = FlowPlan(flow.pk.hex)
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = b"\x01" * 64
+        stage_view = AuthenticatorValidateStageView(
+            FlowExecutorView(flow=flow, current_stage=stage, plan=plan),
+            request=self.request_factory.get("/"),
+        )
+        for field, value in (
+            ("rawId", "a"),
+            ("clientDataJSON", "a"),
+            ("authenticatorData", "a"),
+            ("signature", "\u00e9"),
+            ("userHandle", "a"),
+            ("userHandle", "\u00e9"),
+        ):
+            assertion = {
+                "id": "QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+                "rawId": "QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+                "type": "public-key",
+                "response": {
+                    "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+                    "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAABQ",
+                    "signature": "MEQCIFNlrHf9ablJAalXLWkrqvHB8oIu8kwvRpH3X3rbJVpI",
+                    "userHandle": None,
+                },
+            }
+            if field == "rawId":
+                assertion[field] = value
+            else:
+                assertion["response"][field] = value
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ValidationError) as cm:
+                    validate_challenge_webauthn(assertion, stage_view, self.user)
+                self.assertEqual(str(cm.exception.detail[0]), "Invalid device")
+                self.assertEqual(cm.exception.detail[0].code, "invalid")
+
+    def test_validate_challenge_malformed_userless(self):
+        """Test that a malformed assertion in a passwordless flow gets a validation error"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            not_configured_action=NotConfiguredAction.DENY,
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        FlowStageBinding.objects.create(target=flow, stage=stage, order=0)
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        response = self.client.get(url)
+        self.assertStageResponse(response, flow, component="ak-stage-authenticator-validate")
+
+        response = self.client.post(
+            url,
+            data={
+                "webauthn": {
+                    "id": "QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+                    "rawId": "a",
+                    "type": "public-key",
+                    "response": {
+                        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+                        "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAABQ",
+                        "signature": "MEQCIFNlrHf9ablJAalXLWkrqvHB8oIu8kwvRpH3X3rbJVpI",
+                        "userHandle": None,
+                    },
+                },
+            },
+        )
+        self.assertStageResponse(
+            response,
+            flow,
+            component="ak-stage-authenticator-validate",
+            response_errors={"webauthn": [{"string": "Invalid device", "code": "invalid"}]},
+        )
+
     def test_validate_challenge_userless(self):
         """Test webauthn"""
         device = WebAuthnDevice.objects.create(
@@ -491,9 +675,58 @@ class AuthenticatorValidateStageWebAuthnTests(FlowTestCase):
         )
         self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
 
+    def test_validate_challenge_single_use(self):
+        """Test that a challenge is removed after an assertion verifies"""
+        device = WebAuthnDevice.objects.create(
+            user=self.user,
+            public_key=(
+                "pQECAyYgASFYIF-N4GvQJdTJMAmTOxFX9_boL00zBiSrP0DY9xvJl_FF"
+                "IlggnyZloVSVofdJNTLMeMdjQHgW2Rzmd5_Xt5AWtNztcdo"
+            ),
+            credential_id="X43ga9Al1MkwCZM7EXD1r8Sxj7aXnNsuR013XM7he4kZ-GS9TaA-u3i36wsswjPm",
+            sign_count=2,
+            rp_id=generate_id(),
+        )
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            not_configured_action=NotConfiguredAction.CONFIGURE,
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        plan = FlowPlan("")
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = base64url_to_bytes(
+            "aCC6ak_DP45xMH1qyxzUM5iC2xc4QthQb09v7m4qDBmY8FvWvhxFzSuFlDYQmclrh5fWS5q0TPxgJGF4vimcFQ"
+        )
+        request = self.request_factory.post("/", SERVER_NAME="localhost", SERVER_PORT="9000")
+        request.user = self.user
+        stage_view = StageView(FlowExecutorView(current_stage=stage, plan=plan), request=request)
+        assertion = {
+            "id": "X43ga9Al1MkwCZM7EXD1r8Sxj7aXnNsuR013XM7he4kZ-GS9TaA-u3i36wsswjPm",
+            "rawId": "X43ga9Al1MkwCZM7EXD1r8Sxj7aXnNsuR013XM7he4kZ-GS9TaA-u3i36wsswjPm",
+            "type": "public-key",
+            "assertionClientExtensions": "{}",
+            "response": {
+                "clientDataJSON": (
+                    "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiYUNDN"
+                    "mFrX0RQNDV4TUgxcXl4elVNNWlDMnhjNFF0aFFiMDl2N200cURCbV"
+                    "k4RnZXdmh4RnpTdUZsRFlRbWNscmg1ZldTNXEwVFB4Z0pHRjR2aW1"
+                    "jRlEiLCJvcmlnaW4iOiJodHRwOi8vbG9jYWxob3N0OjkwMDAiLCJj"
+                    "cm9zc09yaWdpbiI6ZmFsc2V9"
+                ),
+                "signature": (
+                    "MEQCIAHQCGfE_PX1z6mBDaXUNqK_NrllhXylNOmETUD3Khv9AiBTl"
+                    "rX3GDRj5OaOfTToOwUwAhtd74tu0T6DZAVHPb_hlQ=="
+                ),
+                "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAABg==",
+                "userHandle": None,
+            },
+        }
+
+        self.assertEqual(validate_challenge_webauthn(assertion, stage_view, self.user), device)
+        self.assertNotIn(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, plan.context)
+
     def test_validate_challenge_invalid(self):
         """Test webauthn"""
-        request = get_request("/")
+        request = self.request_factory.get("/")
         request.user = self.user
 
         WebAuthnDevice.objects.create(
@@ -517,7 +750,7 @@ class AuthenticatorValidateStageWebAuthnTests(FlowTestCase):
         plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = base64url_to_bytes(
             "g98I51mQvZXo5lxLfhrD2zfolhZbLRyCgqkkYap1jwSaJ13BguoJWCF9_Lg3AgO4Wh-Bqa556JE20oKsYbl6RA"
         )
-        request = get_request("/")
+        request = self.request_factory.get("/")
 
         stage_view = AuthenticatorValidateStageView(
             FlowExecutorView(flow=flow, current_stage=stage, plan=plan), request=request
@@ -551,3 +784,251 @@ class AuthenticatorValidateStageWebAuthnTests(FlowTestCase):
                 stage_view,
                 self.user,
             )
+
+    def _validate_unavailable_algorithm(
+        self, alg: COSEAlgorithmIdentifier, public_key_class: str, fips_enabled: bool
+    ) -> str:
+        """Authenticate with a credential whose public key cryptography refuses to load, as it
+        does for Ed25519 and ML-DSA under the validated OpenSSL FIPS provider"""
+        credential = SoftwareCredential(rp_id="localhost", origin="http://localhost:9000", alg=alg)
+        device = WebAuthnDevice.objects.create(
+            user=self.user,
+            public_key=bytes_to_base64url(credential.cose_public_key),
+            credential_id=bytes_to_base64url(credential.credential_id),
+            sign_count=0,
+            rp_id="localhost",
+        )
+        flow = create_test_flow()
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            not_configured_action=NotConfiguredAction.CONFIGURE,
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        challenge = b"\x03" * 64
+        plan = FlowPlan(flow.pk.hex)
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = challenge
+        request = self.request_factory.get("/")
+        request.META["SERVER_NAME"] = "localhost"
+        request.META["SERVER_PORT"] = "9000"
+        stage_view = AuthenticatorValidateStageView(
+            FlowExecutorView(flow=flow, current_stage=stage, plan=plan), request=request
+        )
+        with (
+            patch(
+                f"webauthn.helpers.decoded_public_key_to_cryptography.{public_key_class}."
+                "from_public_bytes",
+                side_effect=ValueError(f"An {public_key_class} is 32 bytes long"),
+            ),
+            patch(
+                "authentik.stages.authenticator_validate.challenge.backend._fips_enabled",
+                fips_enabled,
+            ),
+            self.assertRaises(ValidationError) as cm,
+        ):
+            validate_challenge_webauthn(
+                credential.assertion_response(challenge), stage_view, self.user
+            )
+        # The user sees a generic error; the details go to the log and the event
+        self.assertEqual(
+            str(cm.exception.detail[0]),
+            "Invalid security key. Please re-register or contact an administrator.",
+        )
+        event = Event.objects.filter(
+            action=EventAction.LOGIN_FAILED, context__stage__pk=stage.pk.hex
+        ).first()
+        self.assertIsNotNone(event)
+        self.assertEqual(event.context["fips_enabled"], fips_enabled)
+        self.assertIn(event.context["algorithm"], ("EdDSA (Ed25519)", "ML-DSA-44"))
+        device.refresh_from_db()
+        self.assertEqual(device.sign_count, 0)
+        return event.context["message"]
+
+    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
+    def test_validate_challenge_unavailable_algorithm_eddsa(self):
+        """cryptography raises its misleading key-length ValueError directly for Ed25519;
+        with FIPS enabled the event names the key type and FIPS"""
+        detail = self._validate_unavailable_algorithm(
+            COSEAlgorithmIdentifier.EDDSA, "Ed25519PublicKey", fips_enabled=True
+        )
+        self.assertEqual(
+            detail, "Cannot log in with EdDSA (Ed25519) security key while FIPS mode is enabled"
+        )
+
+    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
+    def test_validate_challenge_unavailable_algorithm_mldsa(self):
+        """py_webauthn wraps the ML-DSA failure in its own UnsupportedPublicKey; without FIPS
+        the event still names the key type"""
+        detail = self._validate_unavailable_algorithm(
+            COSEAlgorithmIdentifier.ML_DSA_44, "MLDSA44PublicKey", fips_enabled=False
+        )
+        self.assertEqual(
+            detail,
+            "Cannot log in with ML-DSA-44 security key: the key type is not available in the "
+            "current OpenSSL configuration",
+        )
+
+    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
+    def test_validate_challenge_mldsa(self):
+        """Test webauthn authentication with an ML-DSA-44 (FIPS 204) credential"""
+        credential = SoftwareCredential(rp_id="localhost", origin="http://localhost:9000")
+        device = WebAuthnDevice.objects.create(
+            user=self.user,
+            public_key=bytes_to_base64url(credential.cose_public_key),
+            credential_id=bytes_to_base64url(credential.credential_id),
+            sign_count=0,
+            rp_id="localhost",
+        )
+        flow = create_test_flow()
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            not_configured_action=NotConfiguredAction.CONFIGURE,
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        challenge = b"\x02" * 64
+        session = self.client.session
+        plan = FlowPlan(flow_pk=flow.pk.hex)
+        plan.append_stage(stage)
+        plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+        plan.context[PLAN_CONTEXT_DEVICE_CHALLENGES] = [
+            {
+                "device_class": device.__class__.__name__.lower().replace("device", ""),
+                "device_uid": device.pk,
+                "challenge": {},
+                "last_used": None,
+            }
+        ]
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = challenge
+        session[SESSION_KEY_PLAN] = plan
+        session.save()
+
+        response = self.client.post(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            data={"webauthn": credential.assertion_response(challenge)},
+            SERVER_NAME="localhost",
+            SERVER_PORT="9000",
+        )
+        self.assertEqual(response.status_code, 302)
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+        device.refresh_from_db()
+        self.assertEqual(device.sign_count, 1)
+
+    def _plan_at_webauthn_stage(self, pending_user: bool = True) -> Flow:
+        """Create a flow with its plan stored in the session, currently at a WebAuthn
+        validation stage"""
+        WebAuthnDevice.objects.create(
+            user=self.user,
+            public_key=(
+                "pQECAyYgASFYIGsBLkklToCQkT7qJT_bJYN1sEc1oJdbnmoOc43i0J"
+                "H6IlggLTXytuhzFVYYAK4PQNj8_coGrbbzSfUxdiPAcZTQCyU"
+            ),
+            credential_id="QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+            sign_count=4,
+            rp_id=generate_id(),
+        )
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            not_configured_action=NotConfiguredAction.DENY,
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        session = self.client.session
+        plan = FlowPlan(flow_pk=flow.pk.hex)
+        plan.append_stage(stage)
+        plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
+        if pending_user:
+            plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+        session[SESSION_KEY_PLAN] = plan
+        session.save()
+        return flow
+
+    def _render_stage(self, flow: Flow) -> dict:
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            SERVER_NAME="localhost",
+            SERVER_PORT="9000",
+        )
+        self.assertStageResponse(response, flow, component="ak-stage-authenticator-validate")
+        return self.client.session[SESSION_KEY_PLAN].context
+
+    def test_render_reuses_webauthn_challenge(self):
+        """Test that rendering the stage again doesn't replace the pending challenge"""
+        flow = self._plan_at_webauthn_stage()
+
+        first = self._render_stage(flow)
+        second = self._render_stage(flow)
+
+        self.assertIsNotNone(first[PLAN_CONTEXT_WEBAUTHN_CHALLENGE])
+        self.assertEqual(
+            first[PLAN_CONTEXT_WEBAUTHN_CHALLENGE], second[PLAN_CONTEXT_WEBAUTHN_CHALLENGE]
+        )
+        self.assertEqual(
+            first[PLAN_CONTEXT_DEVICE_CHALLENGES], second[PLAN_CONTEXT_DEVICE_CHALLENGES]
+        )
+
+    def test_render_reuses_webauthn_challenge_userless(self):
+        """Test that rendering the stage again doesn't replace the pending challenge
+        (user-less)"""
+        flow = self._plan_at_webauthn_stage(pending_user=False)
+
+        first = self._render_stage(flow)
+        second = self._render_stage(flow)
+
+        self.assertIsNotNone(first[PLAN_CONTEXT_WEBAUTHN_CHALLENGE])
+        self.assertEqual(
+            first[PLAN_CONTEXT_WEBAUTHN_CHALLENGE], second[PLAN_CONTEXT_WEBAUTHN_CHALLENGE]
+        )
+
+    def test_validate_challenge_after_render(self):
+        """Test that a response to a challenge is still accepted after the stage was
+        rendered again (e.g. by another tab), and that the challenge can't be answered
+        again afterwards"""
+        flow = self._plan_at_webauthn_stage()
+        session = self.client.session
+        plan: FlowPlan = session[SESSION_KEY_PLAN]
+        # The challenge the assertion below was signed for
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = base64url_to_bytes(
+            "g98I51mQvZXo5lxLfhrD2zfolhZbLRyCgqkkYap1jwSaJ13BguoJWCF9_Lg3AgO4Wh-Bqa556JE20oKsYbl6RA"
+        )
+        session[SESSION_KEY_PLAN] = plan
+        session.save()
+
+        # Render the stage twice, e.g. the original tab and another tab
+        self._render_stage(flow)
+        self._render_stage(flow)
+
+        response = self.client.post(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            data={
+                "webauthn": {
+                    "id": "QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+                    "rawId": "QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+                    "type": "public-key",
+                    "assertionClientExtensions": "{}",
+                    "response": {
+                        "clientDataJSON": (
+                            "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZzk4STUxbVF2Wlhv"
+                            "NWx4TGZockQyemZvbGhaYkxSeUNncWtrWWFwMWp3U2FKMTNCZ3VvSldDRjlfTGcz"
+                            "QWdPNFdoLUJxYTU1NkpFMjBvS3NZYmw2UkEiLCJvcmlnaW4iOiJodHRwOi8vbG9j"
+                            "YWxob3N0OjkwMDAiLCJjcm9zc09yaWdpbiI6ZmFsc2UsIm90aGVyX2tleXNfY2Fu"
+                            "X2JlX2FkZGVkX2hlcmUiOiJkbyBub3QgY29tcGFyZSBjbGllbnREYXRhSlNPTiBh"
+                            "Z2FpbnN0IGEgdGVtcGxhdGUuIFNlZSBodHRwczovL2dvby5nbC95YWJQZXgifQ=="
+                        ),
+                        "signature": (
+                            "MEQCIFNlrHf9ablJAalXLWkrqvHB8oIu8kwvRpH3X3rbJVpI"
+                            "AiAqtOK6mIZPk62kZN0OzFsHfuvu_RlOl7zlqSNzDdz_Ag=="
+                        ),
+                        "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAABQ==",
+                        "userHandle": None,
+                    },
+                },
+            },
+            SERVER_NAME="localhost",
+            SERVER_PORT="9000",
+        )
+        self.assertEqual(response.status_code, 302)
+        plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+        self.assertNotIn(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, plan.context)

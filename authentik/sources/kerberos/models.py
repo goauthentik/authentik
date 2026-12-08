@@ -1,36 +1,38 @@
 """authentik Kerberos Source Models"""
 
 import os
+from base64 import b64decode
 from pathlib import Path
 from tempfile import gettempdir
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import gssapi
 import pglock
 from django.db import connection, models
-from django.db.models.fields import b64decode
 from django.http import HttpRequest
 from django.shortcuts import reverse
 from django.templatetags.static import static
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
-from kadmin import KAdmin, KAdminApiVersion
-from kadmin.exceptions import PyKAdminException
+from kadmin import KAdm5Variant, KAdmin, KAdminApiVersion
+from kadmin import exceptions as kadmin_exceptions
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
 
 from authentik.core.models import (
     GroupSourceConnection,
     PropertyMapping,
-    Source,
     UserSourceConnection,
     UserTypes,
 )
 from authentik.core.types import UILoginButton, UserSettingSerializer
 from authentik.flows.challenge import RedirectChallenge
+from authentik.lib.config import advisory_lock_db_alias
+from authentik.lib.sync.incoming.models import IncomingSyncSource
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
-from authentik.tasks.schedules.models import ScheduledModel
+
+if TYPE_CHECKING:
+    import gssapi
 
 LOGGER = get_logger()
 
@@ -43,10 +45,9 @@ _kadmin_connections: dict[str, Any] = {}
 class KAdminType(models.TextChoices):
     MIT = "MIT"
     HEIMDAL = "Heimdal"
-    OTHER = "other"
 
 
-class KerberosSource(ScheduledModel, Source):
+class KerberosSource(IncomingSyncSource):
     """Federate Kerberos realm with authentik"""
 
     realm = models.TextField(help_text=_("Kerberos realm"), unique=True)
@@ -55,7 +56,7 @@ class KerberosSource(ScheduledModel, Source):
         help_text=_("Custom krb5.conf to use. Uses the system one by default"),
     )
     kadmin_type = models.TextField(
-        choices=KAdminType.choices, default=KAdminType.OTHER, help_text=_("KAdmin server type")
+        choices=KAdminType.choices, default=KAdminType.MIT, help_text=_("KAdmin server type")
     )
 
     sync_users = models.BooleanField(
@@ -135,7 +136,7 @@ class KerberosSource(ScheduledModel, Source):
     def icon_url(self) -> str:
         icon = super().icon_url
         if not icon:
-            return static("authentik/sources/kerberos.png")
+            return static("authentik/sources/kerberos/light.png")
         return icon
 
     @property
@@ -170,7 +171,9 @@ class KerberosSource(ScheduledModel, Source):
                 }
             ),
             name=self.name,
-            icon_url=self.icon_url,
+            icon_url=self.get_icon_url(request, use_cache=False) or self.icon_url,
+            icon_themed_urls=self.get_icon_themed_urls(request, use_cache=False),
+            promoted=self.promoted,
         )
 
     def ui_user_settings(self) -> UserSettingSerializer | None:
@@ -183,6 +186,7 @@ class KerberosSource(ScheduledModel, Source):
                     kwargs={"source_slug": self.slug},
                 ),
                 "icon_url": self.icon_url,
+                "icon_themed_urls": self.icon_themed_urls,
             }
         )
 
@@ -193,6 +197,7 @@ class KerberosSource(ScheduledModel, Source):
             lock_id=f"goauthentik.io/{connection.schema_name}/sources/kerberos/sync/{self.slug}",
             timeout=0,
             side_effect=pglock.Return,
+            using=advisory_lock_db_alias(),
         )
 
     def get_base_user_properties(self, principal: str, **kwargs):
@@ -218,14 +223,7 @@ class KerberosSource(ScheduledModel, Source):
     @property
     def tempdir(self) -> Path:
         """Get temporary storage for Kerberos files"""
-        path = (
-            Path(gettempdir())
-            / "authentik"
-            / connection.schema_name
-            / "sources"
-            / "kerberos"
-            / str(self.pk)
-        )
+        path = Path(gettempdir()) / "authentik" / "sources" / "kerberos" / str(self.pk)
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
         return path
 
@@ -239,13 +237,14 @@ class KerberosSource(ScheduledModel, Source):
         return str(conf_path)
 
     def _kadmin_init(self) -> KAdmin | None:
-        api_version = None
+        variant = KAdm5Variant.MitClient
+        api_version = KAdminApiVersion.Version2
         match self.kadmin_type:
             case KAdminType.MIT:
+                variant = KAdm5Variant.MitClient
                 api_version = KAdminApiVersion.Version4
             case KAdminType.HEIMDAL:
-                api_version = KAdminApiVersion.Version2
-            case KAdminType.OTHER:
+                variant = KAdm5Variant.HeimdalClient
                 api_version = KAdminApiVersion.Version2
         # kadmin doesn't use a ccache for its connection
         # as such, we don't need to create a separate ccache for each source
@@ -253,6 +252,7 @@ class KerberosSource(ScheduledModel, Source):
             return None
         if self.sync_password:
             return KAdmin.with_password(
+                variant,
                 self.sync_principal,
                 self.sync_password,
                 api_version=api_version,
@@ -265,12 +265,14 @@ class KerberosSource(ScheduledModel, Source):
                 keytab_path.write_bytes(b64decode(self.sync_keytab))
                 keytab = f"FILE:{keytab_path}"
             return KAdmin.with_keytab(
+                variant,
                 self.sync_principal,
                 keytab,
                 api_version=api_version,
             )
         if self.sync_ccache:
             return KAdmin.with_ccache(
+                variant,
                 self.sync_principal,
                 self.sync_ccache,
                 api_version=api_version,
@@ -285,9 +287,9 @@ class KerberosSource(ScheduledModel, Source):
                 _kadmin_connections[str(self.pk)] = self._kadmin_init()
         return _kadmin_connections.get(str(self.pk), None)
 
-    def check_connection(self) -> dict[str, str]:
+    def check_connection(self) -> dict[str, str | bool]:
         """Check Kerberos Connection"""
-        status = {"status": "ok"}
+        status: dict[str, str | bool] = {"status": "ok"}
         if not self.sync_users:
             return status
         with Krb5ConfContext(self):
@@ -297,7 +299,7 @@ class KerberosSource(ScheduledModel, Source):
                     status["status"] = "no connection"
                     return status
                 status["principal_exists"] = kadm.principal_exists(self.sync_principal)
-            except PyKAdminException as exc:
+            except kadmin_exceptions.PyKAdminException as exc:
                 status["status"] = str(exc)
         return status
 
@@ -329,6 +331,8 @@ class KerberosSource(ScheduledModel, Source):
 
     def get_gssapi_creds(self) -> gssapi.creds.Credentials | None:
         """Get GSSAPI credentials for this source"""
+        import gssapi
+
         try:
             name = None
             if self.spnego_server_name:
@@ -372,6 +376,8 @@ class Krb5ConfContext:
 
 class KerberosSourcePropertyMapping(PropertyMapping):
     """Map Kerberos Property to User object attribute"""
+
+    expression_allowed_types = [dict]
 
     @property
     def component(self) -> str:

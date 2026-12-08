@@ -6,48 +6,54 @@ import "#elements/buttons/SpinnerButton/index";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
+import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 
-import { DEFAULT_CONFIG } from "#common/api/config";
+import { aki } from "#common/api/client";
 
-import { PFColor } from "#elements/Label";
+import { ModalInvokerButton } from "#elements/dialogs";
 import { PaginatedResponse, TableColumn } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
 import { SlottedTemplateResult } from "#elements/types";
 
-import {
-    CertificateKeyPair,
-    CryptoApi,
-    RbacPermissionsAssignedByUsersListModelEnum,
-} from "@goauthentik/api";
+import { CryptoCertificateGenerateForm } from "#admin/crypto/CertificateGenerateForm";
+import { CryptoCertificateForm } from "#admin/crypto/CertificateKeyPairForm";
+
+import { CertificateKeyPair, CryptoApi, ModelEnum } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { CSSResult, html, nothing, TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
-
-import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
+import { CSSResult, html, nothing } from "lit";
+import { customElement } from "lit/decorators.js";
 
 @customElement("ak-crypto-certificate-list")
 export class CertificateKeyPairListPage extends TablePage<CertificateKeyPair> {
-    expandable = true;
-    checkbox = true;
-    clearOnRefresh = true;
+    public static override verboseName = msg("Certificate-Key Pair", {
+        id: "certificate-key-pairs.verbose-name.label",
+    });
+    public static override verboseNamePlural = msg("Certificate-Key Pairs", {
+        id: "certificate-key-pairs.verbose-name-plural.label",
+    });
+
+    static styles: CSSResult[] = [...super.styles, PFDescriptionList];
+
+    public override expandable = true;
+    public override checkbox = true;
+    public override clearOnRefresh = true;
+    public override searchPlaceholder = msg("Search for a certificate or key name...");
 
     protected override searchEnabled = true;
+
     public pageTitle = msg("Certificate-Key Pairs");
     public pageDescription = msg(
         "Import certificates of external providers or create certificates to sign requests with.",
     );
     public pageIcon = "pf-icon pf-icon-key";
 
-    @property()
-    order = "name";
-
-    static styles: CSSResult[] = [...super.styles, PFDescriptionList];
+    public override order = "name";
 
     async apiEndpoint(): Promise<PaginatedResponse<CertificateKeyPair>> {
-        return new CryptoApi(DEFAULT_CONFIG).cryptoCertificatekeypairsList(
-            await this.defaultEndpointConfig(),
-        );
+        return aki(CryptoApi).cryptoCertificatekeypairsList({
+            ...(await this.defaultEndpointConfig()),
+        });
     }
 
     protected columns: TableColumn[] = [
@@ -57,10 +63,10 @@ export class CertificateKeyPairListPage extends TablePage<CertificateKeyPair> {
         [msg("Actions"), null, msg("Row Actions")],
     ];
 
-    renderToolbarSelected(): TemplateResult {
+    protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
+
         return html`<ak-forms-delete-bulk
-            objectLabel=${msg("Certificate-Key Pair(s)")}
             .objects=${this.selectedElements}
             .metadata=${(item: CertificateKeyPair) => {
                 return [
@@ -69,12 +75,12 @@ export class CertificateKeyPairListPage extends TablePage<CertificateKeyPair> {
                 ];
             }}
             .usedBy=${(item: CertificateKeyPair) => {
-                return new CryptoApi(DEFAULT_CONFIG).cryptoCertificatekeypairsUsedByList({
+                return aki(CryptoApi).cryptoCertificatekeypairsUsedByList({
                     kpUuid: item.pk,
                 });
             }}
             .delete=${(item: CertificateKeyPair) => {
-                return new CryptoApi(DEFAULT_CONFIG).cryptoCertificatekeypairsDestroy({
+                return aki(CryptoApi).cryptoCertificatekeypairsDestroy({
                     kpUuid: item.pk,
                 });
             }}
@@ -85,36 +91,42 @@ export class CertificateKeyPairListPage extends TablePage<CertificateKeyPair> {
         </ak-forms-delete-bulk>`;
     }
 
-    row(item: CertificateKeyPair): SlottedTemplateResult[] {
+    protected override row(item: CertificateKeyPair): SlottedTemplateResult[] {
         let managedSubText = msg("Managed by authentik");
+
         if (item.managed && item.managed.startsWith("goauthentik.io/crypto/discovered")) {
             managedSubText = msg("Managed by authentik (Discovered)");
         }
-        let color = PFColor.Green;
+
+        let color = "green";
+
         if (item.certExpiry) {
             const now = new Date();
             const inAMonth = new Date();
             inAMonth.setDate(inAMonth.getDate() + 30);
+
             if (item.certExpiry <= inAMonth) {
-                color = PFColor.Orange;
+                color = "orange";
             }
+
             if (item.certExpiry <= now) {
-                color = PFColor.Red;
+                color = "red";
             }
         }
+
         return [
             html`<div>${item.name}</div>
                 ${item.managed ? html`<small>${managedSubText}</small>` : nothing}`,
             html`<ak-status-label
                 type="info"
                 ?good=${item.privateKeyAvailable}
-                good-label=${msg(str`Yes (${item.privateKeyType?.toUpperCase()})`)}
+                good-label=${msg(str`Yes (${item.keyType?.toUpperCase()})`)}
             >
             </ak-status-label>`,
             html`<ak-label color=${color}> ${item.certExpiry?.toLocaleString()} </ak-label>`,
             html`<div>
                 <ak-forms-modal>
-                    <span slot="submit">${msg("Update")}</span>
+                    <span slot="submit">${msg("Save Changes")}</span>
                     <span slot="header">${msg("Update Certificate-Key Pair")}</span>
                     <ak-crypto-certificate-form slot="form" .instancePk=${item.pk}>
                     </ak-crypto-certificate-form>
@@ -125,7 +137,7 @@ export class CertificateKeyPairListPage extends TablePage<CertificateKeyPair> {
                     </button>
                 </ak-forms-modal>
                 <ak-rbac-object-permission-modal
-                    model=${RbacPermissionsAssignedByUsersListModelEnum.AuthentikCryptoCertificatekeypair}
+                    model=${ModelEnum.AuthentikCryptoCertificatekeypair}
                     objectPk=${item.pk}
                 >
                 </ak-rbac-object-permission-modal>
@@ -133,7 +145,7 @@ export class CertificateKeyPairListPage extends TablePage<CertificateKeyPair> {
         ];
     }
 
-    renderExpanded(item: CertificateKeyPair): TemplateResult {
+    protected override renderExpanded(item: CertificateKeyPair): SlottedTemplateResult {
         return html`<dl class="pf-c-description-list pf-m-horizontal">
             <div class="pf-c-description-list__group">
                 <dt class="pf-c-description-list__term">
@@ -176,39 +188,30 @@ export class CertificateKeyPairListPage extends TablePage<CertificateKeyPair> {
                         >
                             ${msg("Download Certificate")}
                         </a>
-                        ${item.privateKeyAvailable
-                            ? html`<a
-                                  class="pf-c-button pf-m-secondary"
-                                  target="_blank"
-                                  href=${item.privateKeyDownloadUrl}
-                              >
-                                  ${msg("Download Private key")}
-                              </a>`
-                            : nothing}
+                        ${
+                            item.privateKeyAvailable
+                                ? html`<a
+                                      class="pf-c-button pf-m-secondary"
+                                      target="_blank"
+                                      href=${item.privateKeyDownloadUrl}
+                                  >
+                                      ${msg("Download Private key")}
+                                  </a>`
+                                : nothing
+                        }
                     </div>
                 </dd>
             </div>
         </dl>`;
     }
 
-    renderObjectCreate(): TemplateResult {
-        return html`
-            <ak-forms-modal>
-                <span slot="submit">${msg("Import")}</span>
-                <span slot="header">${msg("Import Existing Certificate-Key Pair")}</span>
-                <ak-crypto-certificate-form slot="form"> </ak-crypto-certificate-form>
-                <button slot="trigger" class="pf-c-button pf-m-primary">${msg("Import")}</button>
-            </ak-forms-modal>
-            <ak-forms-modal>
-                <span slot="submit">${msg("Generate")}</span>
-                <span slot="header">${msg("Generate New Certificate-Key Pair")}</span>
-                <ak-crypto-certificate-generate-form slot="form">
-                </ak-crypto-certificate-generate-form>
-                <button slot="trigger" class="pf-c-button pf-m-secondary">
-                    ${msg("Generate")}
-                </button>
-            </ak-forms-modal>
-        `;
+    protected override renderObjectCreate(): SlottedTemplateResult {
+        return [
+            ModalInvokerButton(CryptoCertificateForm),
+            ModalInvokerButton(CryptoCertificateGenerateForm, null, {
+                kind: "secondary",
+            }),
+        ];
     }
 }
 

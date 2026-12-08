@@ -1,9 +1,12 @@
+import "#elements/Spinner";
 import { EVENT_REFRESH } from "#common/constants";
 import { PFSize } from "#common/enums";
 import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
 
 import { AggregateCard } from "#elements/cards/AggregateCard";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { P4Disposition } from "#styles/patternfly/constants";
 
 import { msg } from "@lit/localize";
 import { html, nothing, PropertyValues } from "lit";
@@ -12,6 +15,7 @@ import { state } from "lit/decorators.js";
 export interface AdminStatus {
     icon: string;
     message?: SlottedTemplateResult;
+    tone: P4Disposition;
 }
 
 /**
@@ -20,6 +24,9 @@ export interface AdminStatus {
  * @template T - Type of the primary data value used in the card
  */
 export abstract class AdminStatusCard<T> extends AggregateCard {
+    // Neutral (gray) banner while loading, until the first status resolves
+    public override tone: P4Disposition = P4Disposition.Neutral;
+
     // Current data value state
     @state()
     value?: T;
@@ -62,6 +69,7 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
             })
             .catch(async (error: unknown) => {
                 this.status = undefined;
+                this.tone = P4Disposition.Neutral;
                 this.error = await parseAPIResponseError(error);
             });
     }
@@ -70,7 +78,8 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
      * Lit lifecycle method: Determine if component should update
      *
      * @param changed - Map of changed properties
-     * @returns boolean indicating if update should proceed
+     *
+     * @returns Boolean indicating if update should proceed
      */
     shouldUpdate(changed: PropertyValues<this>) {
         if (changed.has("value") && this.value !== undefined) {
@@ -78,16 +87,19 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
             this.getStatus(this.value)
                 .then((status) => {
                     this.status = status;
+                    this.tone = status.tone;
                     this.error = undefined;
                 })
                 .catch(async (error: unknown) => {
                     this.status = undefined;
+                    this.tone = P4Disposition.Warning;
                     this.error = await parseAPIResponseError(error);
                 });
 
             // Prevent immediate re-render if only value changed
             if (changed.size === 1) return false;
         }
+
         return true;
     }
 
@@ -104,6 +116,7 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
      * Render status state
      *
      * @param status - AdminStatus object containing icon and message
+     *
      * @returns TemplateResult for status display
      */
     private renderStatus(status: AdminStatus): SlottedTemplateResult {
@@ -119,15 +132,16 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
      * Render error state
      *
      * @param error - Error message to display
+     *
      * @returns TemplateResult for error display
      */
     private renderError(error: string): SlottedTemplateResult {
-        return html`
-            <h2 role="alert" aria-live="assertive">
+        return html`<div class="status-container">
+            <h2 class="status-heading" role="alert" aria-live="assertive">
                 <i aria-hidden="true" class="fa fa-times"></i>${msg("Failed to fetch")}
             </h2>
             <p class="subtext">${error}</p>
-        `;
+        </div>`;
     }
 
     /**
@@ -136,7 +150,13 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
      * @returns TemplateResult for loading spinner
      */
     private renderLoading(): SlottedTemplateResult {
-        return html`<ak-spinner size="${PFSize.Large}"></ak-spinner>`;
+        return html`<div class="status-container">
+            <h2 class="status-heading">
+                <ak-spinner size="${PFSize.Large}"></ak-spinner>
+            </h2>
+            <!-- Reserve the status message's line so the card doesn't grow once loaded -->
+            <p class="subtext" aria-hidden="true">&nbsp;</p>
+        </div> `;
     }
 
     /**

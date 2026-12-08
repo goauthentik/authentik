@@ -5,12 +5,11 @@ import { css, html, LitElement } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ref, RefOrCallback } from "lit/directives/ref.js";
 
-import PFBase from "@patternfly/patternfly/patternfly-base.css";
-
 /**
  * Finds the main content element within a given context.
  *
  * @param context - The element to start searching from
+ *
  * @returns The main content element, if any.
  */
 export function findMainContent(context: HTMLElement): HTMLElement | null {
@@ -49,7 +48,6 @@ export function findMainContent(context: HTMLElement): HTMLElement | null {
 export class AKSkipToContent extends AKElement {
     static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
     static styles = [
-        PFBase,
         css`
             [part="show-on-focus"] {
                 position: absolute !important;
@@ -94,7 +92,7 @@ export class AKSkipToContent extends AKElement {
      *
      * ```ts
      * function render() {
-     *   return html`<main ${AKSkipToContent.ref}></main>`;
+     *     return html`<main ${AKSkipToContent.ref}></main>`;
      * }
      * ```
      *
@@ -134,6 +132,7 @@ export class AKSkipToContent extends AKElement {
 
         if (!targetElement) {
             console.warn(`Could not find target element for skip to content`);
+
             return;
         }
 

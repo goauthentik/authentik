@@ -1,19 +1,22 @@
 """flow planner tests"""
 
+from pickle import dumps, loads  # nosec
 from unittest.mock import MagicMock, Mock, PropertyMock, patch
 
-from django.contrib.auth.models import AnonymousUser
-from django.contrib.sessions.middleware import SessionMiddleware
 from django.core.cache import cache
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponseBadRequest, QueryDict
 from django.shortcuts import redirect
-from django.test import RequestFactory, TestCase
+from django.test import TestCase
 from django.urls import reverse
-from guardian.shortcuts import get_anonymous_user
 
 from authentik.blueprints.tests import reconcile_app
 from authentik.core.models import User
-from authentik.core.tests.utils import create_test_admin_user, create_test_flow
+from authentik.core.tests.utils import (
+    RequestFactory,
+    create_test_admin_user,
+    create_test_flow,
+    dummy_get_response,
+)
 from authentik.flows.exceptions import EmptyFlowException, FlowNonApplicableException
 from authentik.flows.markers import ReevaluateMarker, StageMarker
 from authentik.flows.models import (
@@ -24,13 +27,15 @@ from authentik.flows.models import (
 )
 from authentik.flows.planner import (
     PLAN_CONTEXT_IS_REDIRECTED,
+    PLAN_CONTEXT_IS_RESTORED,
     PLAN_CONTEXT_PENDING_USER,
+    FlowPlan,
     FlowPlanner,
     cache_key,
 )
 from authentik.flows.stage import StageView
+from authentik.flows.views.executor import SESSION_KEY_GET, SESSION_KEY_PLAN
 from authentik.lib.generators import generate_id
-from authentik.lib.tests.utils import dummy_get_response
 from authentik.outposts.apps import MANAGED_OUTPOST
 from authentik.outposts.models import Outpost
 from authentik.policies.dummy.models import DummyPolicy
@@ -57,7 +62,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        request.user = get_anonymous_user()
 
         with self.assertRaises(EmptyFlowException):
             planner = FlowPlanner(flow)
@@ -70,7 +74,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        request.user = AnonymousUser()
         planner = FlowPlanner(flow)
         planner.allow_empty_flows = True
         planner.plan(request)
@@ -94,7 +97,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        request.user = AnonymousUser()
         planner = FlowPlanner(flow)
         planner.allow_empty_flows = True
 
@@ -113,7 +115,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        request.user = AnonymousUser()
         with self.assertRaises(FlowNonApplicableException):
             planner = FlowPlanner(flow)
             planner.allow_empty_flows = True
@@ -125,13 +126,28 @@ class TestFlowPlanner(TestCase):
             HTTP_X_AUTHENTIK_OUTPOST_TOKEN=outpost.token.key,
             HTTP_X_AUTHENTIK_REMOTE_IP="1.2.3.4",
         )
-        request.user = AnonymousUser()
         middleware = ClientIPMiddleware(dummy_get_response)
         middleware(request)
 
         planner = FlowPlanner(flow)
         planner.allow_empty_flows = True
         planner.plan(request)
+
+    def test_authentication_require_token(self):
+        """Test flow authentication (require_token)"""
+        flow = create_test_flow()
+        flow.authentication = FlowAuthenticationRequirement.REQUIRE_TOKEN
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        planner = FlowPlanner(flow)
+        planner.allow_empty_flows = True
+
+        with self.assertRaises(FlowNonApplicableException):
+            planner.plan(request)
+
+        context = {PLAN_CONTEXT_IS_RESTORED: True}
+        planner.plan(request, context)
 
     @patch(
         "authentik.policies.engine.PolicyEngine.result",
@@ -143,7 +159,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        request.user = get_anonymous_user()
 
         with self.assertRaises(FlowNonApplicableException):
             planner = FlowPlanner(flow)
@@ -159,7 +174,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        request.user = get_anonymous_user()
 
         planner = FlowPlanner(flow)
         planner.plan(request)
@@ -169,9 +183,34 @@ class TestFlowPlanner(TestCase):
         self.assertEqual(CACHE_MOCK.set.call_count, 1)  # Ensure nothing is written to cache
         self.assertEqual(CACHE_MOCK.get.call_count, 2)  # Get is called twice
 
+    def test_planner_stage_configuration_not_cached(self):
+        """Test that stage configuration plans, which are never read from the cache,
+        aren't written to it"""
+        flow = create_test_flow(FlowDesignation.STAGE_CONFIGURATION)
+        FlowStageBinding.objects.create(
+            target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
+        )
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        FlowPlanner(flow).plan(request)
+        self.assertEqual(cache.keys(f"{cache_key(flow)}*"), [])
+
+    def test_planner_stage_cached_on_binding(self):
+        """Test that the plan carries subclassed stages, so the executor doesn't re-query them"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        stage = DummyStage.objects.create(name=generate_id())
+        FlowStageBinding.objects.create(target=flow, stage=stage, order=0)
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        plan = loads(dumps(FlowPlanner(flow).plan(request)))  # nosec
+        with self.assertNumQueries(0):
+            self.assertIsInstance(plan.bindings[0].stage, DummyStage)
+
     def test_planner_default_context(self):
         """Test planner with default_context"""
-        flow = create_test_flow()
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
         FlowStageBinding.objects.create(
             target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
         )
@@ -185,6 +224,26 @@ class TestFlowPlanner(TestCase):
         planner.plan(request, default_context={PLAN_CONTEXT_PENDING_USER: user})
         key = cache_key(flow, user)
         self.assertTrue(cache.get(key) is not None)
+
+    def test_dry_run_policy_does_not_block_plan(self):
+        """A failing dry-run policy does not block flow planning."""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        stage_binding = FlowStageBinding.objects.create(
+            target=flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        policy = DummyPolicy.objects.create(
+            name=generate_id(), result=False, wait_min=0, wait_max=1
+        )
+        PolicyBinding.objects.create(target=flow, policy=policy, order=0, dry_run=True)
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+
+        plan = FlowPlanner(flow).plan(request)
+
+        self.assertEqual(plan.bindings, [stage_binding])
 
     def test_planner_marker_reevaluate(self):
         """Test that the planner creates the proper marker"""
@@ -200,7 +259,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        request.user = get_anonymous_user()
 
         planner = FlowPlanner(flow)
         plan = planner.plan(request)
@@ -230,11 +288,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        request.user = get_anonymous_user()
-
-        middleware = SessionMiddleware(dummy_get_response)
-        middleware.process_request(request)
-        request.session.save()
 
         # Here we patch the dummy policy to evaluate to true so the stage is included
         with patch("authentik.policies.dummy.models.DummyPolicy.passes", POLICY_RETURN_TRUE):
@@ -256,11 +309,7 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        middleware = SessionMiddleware(dummy_get_response)
-        middleware.process_request(request)
-        request.session.save()
 
-        request.user = AnonymousUser()
         planner = FlowPlanner(flow)
         planner.allow_empty_flows = True
         plan = planner.plan(request)
@@ -277,10 +326,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        middleware = SessionMiddleware(dummy_get_response)
-        middleware.process_request(request)
-        request.session.save()
-        request.user = AnonymousUser()
         planner = FlowPlanner(flow)
         planner.allow_empty_flows = True
         plan = planner.plan(request)
@@ -296,6 +341,40 @@ class TestFlowPlanner(TestCase):
             "https://authentik.company",
         )
 
+    def test_to_redirect_skip_keeps_session_plan(self):
+        """Direct execution leaves the session's flow state to the flow that owns it, even when
+        the direct stage completes or cancels its plan."""
+        flow = create_test_flow()
+        flow.authentication = FlowAuthenticationRequirement.NONE
+        other_plan = FlowPlan(flow_pk=create_test_flow().pk.hex)
+        other_get = QueryDict("next=%2Fother%2F")
+
+        for completion in ["stage_ok", "cancel"]:
+            with self.subTest(completion=completion):
+                request = self.request_factory.get(
+                    reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+                )
+                request.session[SESSION_KEY_PLAN] = other_plan
+                request.session[SESSION_KEY_GET] = other_get
+                planner = FlowPlanner(flow)
+                planner.allow_empty_flows = True
+                plan = planner.plan(request)
+
+                class TStageView(StageView):
+                    completion_method = completion
+
+                    def dispatch(self, request: HttpRequest, *args, **kwargs):
+                        getattr(self.executor, self.completion_method)()
+                        return HttpResponseBadRequest()
+
+                plan.append_stage(in_memory_stage(TStageView))
+
+                response = plan.to_redirect(request, flow, allowed_silent_types=[TStageView])
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIs(request.session[SESSION_KEY_PLAN], other_plan)
+                self.assertEqual(request.session[SESSION_KEY_GET], other_get)
+
     def test_to_redirect_skip_stage(self):
         """Test to_redirect and skipping the flow executor
         (with a stage bound that cannot be skipped)"""
@@ -309,7 +388,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        request.user = AnonymousUser()
         planner = FlowPlanner(flow)
         planner.allow_empty_flows = True
         plan = planner.plan(request)
@@ -333,7 +411,6 @@ class TestFlowPlanner(TestCase):
         request = self.request_factory.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
-        request.user = AnonymousUser()
         planner = FlowPlanner(flow)
         planner.allow_empty_flows = True
         plan = planner.plan(request)

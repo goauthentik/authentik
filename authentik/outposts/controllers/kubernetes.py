@@ -8,7 +8,7 @@ from kubernetes.client.configuration import Configuration
 from kubernetes.client.exceptions import OpenApiException
 from kubernetes.config.config_exception import ConfigException
 from kubernetes.config.incluster_config import load_incluster_config
-from kubernetes.config.kube_config import load_kube_config_from_dict
+from kubernetes.config.kube_config import KubeConfigLoader, load_kube_config_from_dict
 from urllib3.exceptions import HTTPError
 from yaml import dump_all
 
@@ -18,7 +18,7 @@ from authentik.outposts.controllers.base import BaseClient, BaseController, Cont
 from authentik.outposts.controllers.k8s.base import KubernetesObjectReconciler
 from authentik.outposts.controllers.k8s.deployment import DeploymentReconciler
 from authentik.outposts.controllers.k8s.secret import SecretReconciler
-from authentik.outposts.controllers.k8s.service import ServiceReconciler
+from authentik.outposts.controllers.k8s.service import MetricsServiceReconciler, ServiceReconciler
 from authentik.outposts.controllers.k8s.service_monitor import PrometheusServiceMonitorReconciler
 from authentik.outposts.models import (
     KubernetesServiceConnection,
@@ -26,6 +26,16 @@ from authentik.outposts.models import (
     OutpostServiceConnectionState,
     ServiceConnectionInvalid,
 )
+
+
+def check_kubeconfig_user(kubeconfig: dict):
+    """Refuse credential plugins, auth providers and token files for the current context's user"""
+    user = KubeConfigLoader(config_dict=kubeconfig)._user
+    if not user:
+        return
+    for key in ("exec", "auth-provider", "tokenFile"):
+        if key in user:
+            raise ConfigException(f"Unsupported kubeconfig user credential: {key}")
 
 
 class KubernetesClient(ApiClient, BaseClient):
@@ -37,6 +47,7 @@ class KubernetesClient(ApiClient, BaseClient):
             if connection.local:
                 load_incluster_config(client_configuration=config)
             else:
+                check_kubeconfig_user(connection.kubeconfig)
                 load_kube_config_from_dict(connection.kubeconfig, client_configuration=config)
             config.verify_ssl = connection.verify_ssl
             super().__init__(config)
@@ -49,7 +60,7 @@ class KubernetesClient(ApiClient, BaseClient):
             api_instance = VersionApi(self)
             version: VersionInfo = api_instance.get_code()
             return OutpostServiceConnectionState(version=version.git_version, healthy=True)
-        except (OpenApiException, HTTPError, ServiceConnectionInvalid):
+        except OpenApiException, HTTPError, ServiceConnectionInvalid:
             return OutpostServiceConnectionState(version="", healthy=False)
 
 
@@ -74,6 +85,7 @@ class KubernetesController(BaseController):
             SecretReconciler.reconciler_name(): SecretReconciler,
             DeploymentReconciler.reconciler_name(): DeploymentReconciler,
             ServiceReconciler.reconciler_name(): ServiceReconciler,
+            MetricsServiceReconciler.reconciler_name(): MetricsServiceReconciler,
             PrometheusServiceMonitorReconciler.reconciler_name(): (
                 PrometheusServiceMonitorReconciler
             ),
@@ -82,6 +94,7 @@ class KubernetesController(BaseController):
             SecretReconciler.reconciler_name(),
             DeploymentReconciler.reconciler_name(),
             ServiceReconciler.reconciler_name(),
+            MetricsServiceReconciler.reconciler_name(),
             PrometheusServiceMonitorReconciler.reconciler_name(),
         ]
 

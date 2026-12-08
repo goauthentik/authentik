@@ -1,5 +1,4 @@
 import "./styles.css";
-
 import styles from "./styles.module.css";
 
 import { pluckPathnameAffixes, useRedirectEntries } from "#theme/NotFound/Content/utils.ts";
@@ -8,10 +7,11 @@ import { RewriteIndex } from "@goauthentik/docusaurus-theme/redirects";
 
 import { Redirect } from "@docusaurus/router";
 import Translate from "@docusaurus/Translate";
+import useIsBrowser from "@docusaurus/useIsBrowser";
 import Heading from "@theme/Heading";
 import type { Props } from "@theme/NotFound/Content";
 import clsx from "clsx";
-import React, { memo, useEffect, useState } from "react";
+import React, { memo, useEffect } from "react";
 
 const NotFound: React.FC<Props> = ({ className }) => {
     return (
@@ -49,12 +49,12 @@ const RedirectFound: React.FC<RedirectFoundProps> = ({ nextURL, className }) => 
     const usingRouter = nextURL.startsWith("/");
 
     useEffect(() => {
-        console.log("Redirecting...", { nextURL, usingRouter });
+        console.debug("Redirecting...", { nextURL, usingRouter });
 
         if (usingRouter) return;
 
         window.location.assign(nextURL);
-    }, []);
+    }, [nextURL, usingRouter]);
 
     return (
         <main
@@ -95,12 +95,9 @@ const RedirectFound: React.FC<RedirectFoundProps> = ({ nextURL, className }) => 
 };
 
 const NotFoundContentRouter: React.FC<Props> = (props) => {
-    const [routeURL, setRouteURL] = useState<URL>();
+    const browser = useIsBrowser();
+    const routeURL = browser ? new URL(window.location.href) : undefined;
     const redirects = useRedirectEntries();
-
-    useEffect(() => {
-        setRouteURL(new URL(window.location.href));
-    }, []);
 
     if (typeof routeURL === "undefined") {
         return null;
@@ -112,15 +109,16 @@ const NotFoundContentRouter: React.FC<Props> = (props) => {
 
     // Is there somewhere to redirect to that isn't the current pathname?
     if (!destination || destination === pathname) {
-        console.log("No redirect found", { pathname, suffix, destination });
+        console.debug("No redirect found", { pathname, suffix, destination });
 
         return <NotFound {...props} />;
     }
 
     const nextURL = destination + suffix;
 
-    console.log("Redirect found", { pathname, suffix, destination, nextURL });
+    console.debug("Redirect found", { pathname, suffix, destination, nextURL });
 
+    // eslint-disable-next-line react-hooks/immutability
     document.documentElement.dataset.redirect = "pending";
 
     return <RedirectFound nextURL={nextURL} {...props} />;

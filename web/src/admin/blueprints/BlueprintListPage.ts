@@ -1,72 +1,94 @@
+/**
+ * @file Display the table of Blueprints, along with their status and tasks associated with each one
+ */
+
 import "#admin/blueprints/BlueprintForm";
 import "#admin/rbac/ObjectPermissionModal";
 import "#components/ak-status-label";
+import "#admin/blueprints/BlueprintImportForm";
 import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
-import "#elements/tasks/TaskList";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
-
-import { DEFAULT_CONFIG } from "#common/api/config";
+import "#elements/ak-mdx/ak-mdx";
+import { aki } from "#common/api/client";
 import { EVENT_REFRESH } from "#common/constants";
+import { docLink } from "#common/global";
 
+import { IconEditButton, modalInvoker, ModalInvokerButton } from "#elements/dialogs";
+import { IconPermissionButton } from "#elements/dialogs/components/IconPermissionButton";
 import { PaginatedResponse, TableColumn, Timestamp } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { taskCard } from "#components/tasks/taskCard";
+
+import { BlueprintForm } from "#admin/blueprints/BlueprintForm";
 
 import {
     BlueprintInstance,
     BlueprintInstanceStatusEnum,
     ManagedApi,
     ModelEnum,
-    RbacPermissionsAssignedByUsersListModelEnum,
 } from "@goauthentik/api";
 
+import { guard } from "lit-html/directives/guard.js";
+import { match, P } from "ts-pattern";
+
 import { msg, str } from "@lit/localize";
-import { CSSResult, html, nothing, TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { html } from "lit";
+import { customElement } from "lit/decorators.js";
 
-import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
+const Status = BlueprintInstanceStatusEnum;
 
-export function BlueprintStatus(blueprint?: BlueprintInstance): string {
-    if (!blueprint) return "";
-    switch (blueprint.status) {
-        case BlueprintInstanceStatusEnum.Successful:
-            return msg("Successful");
-        case BlueprintInstanceStatusEnum.Orphaned:
-            return msg("Orphaned");
-        case BlueprintInstanceStatusEnum.Warning:
-            return msg("Warning");
-        case BlueprintInstanceStatusEnum.Error:
-            return msg("Error");
-    }
-    return msg("Unknown");
+export const BlueprintStatus = (blueprint?: BlueprintInstance) =>
+    match<BlueprintInstance | undefined, string>(blueprint)
+        .with(P.nullish, () => "")
+        .with({ status: Status.Successful }, () => msg("Successful"))
+        .with({ status: Status.Orphaned }, () => msg("Orphaned"))
+        .with({ status: Status.Warning }, () => msg("Warning"))
+        .with({ status: Status.Error }, () => msg("Error"))
+        .otherwise(() => msg("Unknown"));
+
+const BlueprintDescriptionProperty = "blueprints.goauthentik.io/description";
+const BLUEPRINT_MODEL = ModelEnum.AuthentikBlueprintsBlueprintinstance;
+
+export function formatBlueprintDescription(item: BlueprintInstance): string | null {
+    const { labels = {} } = (item.metadata || {}) as {
+        labels?: Record<string, string | undefined>;
+    };
+
+    return labels[BlueprintDescriptionProperty] || null;
 }
 
 @customElement("ak-blueprint-list")
 export class BlueprintListPage extends TablePage<BlueprintInstance> {
+    public static override verboseName = msg("Blueprint", {
+        id: "blueprints.verbose-name.label",
+    });
+    public static override verboseNamePlural = msg("Blueprints", {
+        id: "blueprints.verbose-name-plural.label",
+    });
+
     protected override searchEnabled = true;
+
     public pageTitle = msg("Blueprints");
     public pageDescription = msg("Automate and template configuration within authentik.");
     public pageIcon = "pf-icon pf-icon-blueprint";
 
-    expandable = true;
-    checkbox = true;
-    clearOnRefresh = true;
+    public override expandable = true;
+    public override checkbox = true;
+    public override clearOnRefresh = true;
+    public override searchPlaceholder = msg("Search for a blueprint by name or path...");
 
-    @property()
-    order = "name";
+    public override order = "name";
 
-    static styles: CSSResult[] = [...super.styles, PFDescriptionList];
-
-    async apiEndpoint(): Promise<PaginatedResponse<BlueprintInstance>> {
-        return new ManagedApi(DEFAULT_CONFIG).managedBlueprintsList(
-            await this.defaultEndpointConfig(),
-        );
+    protected override async apiEndpoint(): Promise<PaginatedResponse<BlueprintInstance>> {
+        return aki(ManagedApi).managedBlueprintsList(await this.defaultEndpointConfig());
     }
 
-    protected columns: TableColumn[] = [
+    protected override columns: TableColumn[] = [
         [msg("Name"), "name"],
         [msg("Status"), "status"],
         [msg("Last applied"), "last_applied"],
@@ -74,21 +96,21 @@ export class BlueprintListPage extends TablePage<BlueprintInstance> {
         [msg("Actions"), null, msg("Row Actions")],
     ];
 
-    renderToolbarSelected(): TemplateResult {
+    protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
+
         return html`<ak-forms-delete-bulk
-            objectLabel=${msg("Blueprint(s)")}
             .objects=${this.selectedElements}
             .metadata=${(item: BlueprintInstance) => {
                 return [{ key: msg("Name"), value: item.name }];
             }}
             .usedBy=${(item: BlueprintInstance) => {
-                return new ManagedApi(DEFAULT_CONFIG).managedBlueprintsUsedByList({
+                return aki(ManagedApi).managedBlueprintsUsedByList({
                     instanceUuid: item.pk,
                 });
             }}
             .delete=${(item: BlueprintInstance) => {
-                return new ManagedApi(DEFAULT_CONFIG).managedBlueprintsDestroy({
+                return aki(ManagedApi).managedBlueprintsDestroy({
                     instanceUuid: item.pk,
                 });
             }}
@@ -99,83 +121,41 @@ export class BlueprintListPage extends TablePage<BlueprintInstance> {
         </ak-forms-delete-bulk>`;
     }
 
-    renderExpanded(item: BlueprintInstance): TemplateResult {
-        const [appLabel, modelName] = ModelEnum.AuthentikBlueprintsBlueprintinstance.split(".");
-
-        return html`<dl class="pf-c-description-list pf-m-horizontal">
-                <div class="pf-c-description-list__group">
-                    <dt class="pf-c-description-list__term">
-                        <span class="pf-c-description-list__text">${msg("Path")}</span>
-                    </dt>
-                    <dd class="pf-c-description-list__description">
-                        <div class="pf-c-description-list__text">
-                            <pre>${item.path}</pre>
-                        </div>
-                    </dd>
-                </div>
-            </dl>
-            <dl class="pf-c-description-list pf-m-horizontal">
-                <div class="pf-c-description-list__group">
-                    <dt class="pf-c-description-list__term">
-                        <span class="pf-c-description-list__text">${msg("Tasks")}</span>
-                    </dt>
-                    <dd class="pf-c-description-list__description">
-                        <div class="pf-c-description-list__text">
-                            <ak-task-list
-                                .relObjAppLabel=${appLabel}
-                                .relObjModel=${modelName}
-                                .relObjId="${item.pk}"
-                            ></ak-task-list>
-                        </div>
-                    </dd>
-                </div>
-            </dl>`;
+    protected override renderExpanded(item: BlueprintInstance): SlottedTemplateResult {
+        return taskCard(BLUEPRINT_MODEL, item.pk);
     }
 
-    row(item: BlueprintInstance): SlottedTemplateResult[] {
-        let description = undefined;
-        const descKey = "blueprints.goauthentik.io/description";
-        if (
-            item.metadata &&
-            item.metadata.labels &&
-            Object.hasOwn(item.metadata?.labels, descKey)
-        ) {
-            description = item.metadata?.labels[descKey];
-        }
+    protected override row(item: BlueprintInstance): SlottedTemplateResult[] {
+        const description = formatBlueprintDescription(item);
+        const { pk, name, path, enabled, lastApplied } = item;
+        const urlLabel = path && path.startsWith("oci://") ? msg("OCI manifest") : msg("Path");
+
         return [
-            html`<div>${item.name}</div>
-                ${description ? html`<small>${description}</small>` : nothing}`,
-            html`${BlueprintStatus(item)}`,
-            Timestamp(item.lastApplied),
-            html`<ak-status-label ?good=${item.enabled}></ak-status-label>`,
-            html`<div>
-                <ak-forms-modal>
-                    <span slot="submit">${msg("Update")}</span>
-                    <span slot="header">${msg("Update Blueprint")}</span>
-                    <ak-blueprint-form slot="form" .instancePk=${item.pk}> </ak-blueprint-form>
-                    <button
-                        slot="trigger"
-                        class="pf-c-button pf-m-plain"
-                        aria-label=${msg(str`Edit "${item.name}" blueprint`)}
-                    >
-                        <pf-tooltip position="top" content=${msg("Edit")}>
-                            <i class="fas fa-edit" aria-hidden="true"></i>
-                        </pf-tooltip>
-                    </button>
-                </ak-forms-modal>
-                <ak-rbac-object-permission-modal
-                    label=${item.name}
-                    model=${RbacPermissionsAssignedByUsersListModelEnum.AuthentikBlueprintsBlueprintinstance}
-                    objectPk=${item.pk}
-                >
-                </ak-rbac-object-permission-modal>
+            html`<div>${name}</div>
+                ${
+                    description
+                        ? html`<small><ak-mdx .content=${description}></ak-mdx></small>`
+                        : null
+                }
+                ${path ? html`<div><small>${urlLabel}:&nbsp;${path}</small></div>` : null}`,
+
+            BlueprintStatus(item),
+            Timestamp(lastApplied),
+            html`<ak-status-label ?good=${enabled}></ak-status-label>`,
+            html`<div class="ak-c-table__actions">
+                ${IconEditButton(BlueprintForm, pk, name)}
+                ${IconPermissionButton(name, {
+                    model: ModelEnum.AuthentikBlueprintsBlueprintinstance,
+                    objectPk: pk,
+                })}
+
                 <ak-action-button
                     class="pf-m-plain"
-                    label=${msg(str`Apply "${item.name}" blueprint`)}
+                    label=${msg(str`Apply "${name}" blueprint`)}
                     .apiRequest=${() => {
-                        return new ManagedApi(DEFAULT_CONFIG)
+                        return aki(ManagedApi)
                             .managedBlueprintsApplyCreate({
-                                instanceUuid: item.pk,
+                                instanceUuid: pk,
                             })
                             .then(() => {
                                 this.dispatchEvent(
@@ -195,15 +175,36 @@ export class BlueprintListPage extends TablePage<BlueprintInstance> {
         ];
     }
 
-    renderObjectCreate(): TemplateResult {
-        return html`
-            <ak-forms-modal>
-                <span slot="submit">${msg("Create")}</span>
-                <span slot="header">${msg("Create Blueprint Instance")}</span>
-                <ak-blueprint-form slot="form"> </ak-blueprint-form>
-                <button slot="trigger" class="pf-c-button pf-m-primary">${msg("Create")}</button>
-            </ak-forms-modal>
-        `;
+    protected override renderObjectCreate(): SlottedTemplateResult {
+        return guard([], () => {
+            return [
+                ModalInvokerButton(BlueprintForm),
+                html`<button
+                    class="pf-c-button pf-m-primary"
+                    type="button"
+                    ${modalInvoker(() => {
+                        return html`<ak-blueprint-import-form>
+                            <a
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                href=${docLink("/customize/blueprints/working_with_blueprints/")}
+                                slot="read-more-link"
+                                >${msg("Flow Examples")}</a
+                            >
+                            <span slot="banner-warning">
+                                ${msg(
+                                    "Warning: Blueprint files may contain objects such as users, policies and expression.",
+                                )}<br />${msg(
+                                    "You should only import files from trusted sources and review blueprints before importing them.",
+                                )}
+                            </span>
+                        </ak-blueprint-import-form>`;
+                    })}
+                >
+                    ${msg("Import")}
+                </button>`,
+            ];
+        });
     }
 }
 

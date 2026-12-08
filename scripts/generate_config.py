@@ -26,27 +26,28 @@ def generate_local_config() -> dict[str, Any]:
         "blueprints_dir": "./blueprints",
         "cert_discovery_dir": "./certs",
         "events": {
-            "processors": {
-                "geoip": "tests/GeoLite2-City-Test.mmdb",
-                "asn": "tests/GeoLite2-ASN-Test.mmdb",
+            "context_processors": {
+                "geoip": "tests/geoip/GeoLite2-City-Test.mmdb",
+                "asn": "tests/geoip/GeoLite2-ASN-Test.mmdb",
             }
         },
         "storage": {
-            "media": {
-                "backend": "file",
-                "s3": {
-                    "endpoint": "http://localhost:8020",
-                    "access_key": "accessKey1",
-                    "secret_key": "secretKey1",
-                    "bucket_name": "authentik-media",
-                    "custom_domain": "localhost:8020/authentik-media",
-                    "secure_urls": False,
-                },
+            "backend": "file",
+            "s3": {
+                "endpoint": "http://localhost:8020",
+                "access_key": "accessKey1",
+                "secret_key": "secretKey1",
+                "bucket_name": "authentik-media",
+                "custom_domain": "localhost:8020/authentik-media",
+                "secure_urls": False,
             },
         },
         "tenants": {
             "enabled": False,
             "api_key": generate_id(),
+        },
+        "web": {
+            "base_url": "http://localhost:9000",
         },
         "worker": {
             "processes": 1,
@@ -61,8 +62,7 @@ if __name__ == "__main__":
     config_file_name = "local.env.yml"
 
     with open(config_file_name, "w", encoding="utf-8") as _config:
-        _config.write(
-            """
+        _config.write("""
 # Local authentik configuration overrides
 #
 # https://docs.goauthentik.io/docs/install-config/configuration/
@@ -73,8 +73,7 @@ if __name__ == "__main__":
 # make gen-dev-config
 # ```
 
-"""
-        )
+""")
 
         safe_dump(
             generate_local_config(),
@@ -82,8 +81,7 @@ if __name__ == "__main__":
             default_flow_style=False,
         )
 
-    print(
-        f"""
+    print(f"""
 ---
 
 Generated configuration file: {config_file_name}
@@ -93,5 +91,4 @@ For more information on how to use this configuration, see:
 https://docs.goauthentik.io/docs/install-config/configuration/
 
 ---
-"""
-    )
+""")

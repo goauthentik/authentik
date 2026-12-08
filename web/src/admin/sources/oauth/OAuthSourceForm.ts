@@ -1,30 +1,33 @@
-import "#admin/common/ak-flow-search/ak-source-flow-search";
+import "#components/ak-file-search-input";
 import "#components/ak-radio-input";
 import "#components/ak-secret-textarea-input";
 import "#components/ak-slug-input";
-import "#elements/CodeMirror";
+import "#components/ak-text-input";
+import "#components/ak-switch-input";
+import "#elements/CodeEditor";
 import "#elements/ak-dual-select/ak-dual-select-dynamic-selected-provider";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/Radio";
 import "#elements/forms/SearchSelect/index";
-
 import { propertyMappingsProvider, propertyMappingsSelector } from "./OAuthSourceFormHelpers.js";
 
-import { config, DEFAULT_CONFIG } from "#common/api/config";
+import { aki } from "#common/api/client";
 
-import { CodeMirrorMode } from "#elements/CodeMirror";
-import { CapabilitiesEnum, WithCapabilitiesConfig } from "#elements/mixins/capabilities";
 import { SlottedTemplateResult } from "#elements/types";
+import { ifPreviousValue } from "#elements/utils/properties";
 
 import { iconHelperText, placeholderHelperText } from "#admin/helperText";
 import { policyEngineModes } from "#admin/policies/PolicyEngineModes";
 import { BaseSourceForm } from "#admin/sources/BaseSourceForm";
+import {
+    AKSourceAuthenticationFlowField,
+    AKSourceEnrollmentFlowField,
+} from "#admin/sources/components/flow-fields";
 import { GroupMatchingModeToLabel, UserMatchingModeToLabel } from "#admin/sources/oauth/utils";
 
 import {
     AuthorizationCodeAuthMethodEnum,
-    FlowsInstancesListDesignationEnum,
     GroupMatchingModeEnum,
     OAuthSource,
     OAuthSourceRequest,
@@ -32,12 +35,13 @@ import {
     ProviderTypeEnum,
     SourcesApi,
     SourceType,
+    UsageEnum,
     UserMatchingModeEnum,
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, nothing, PropertyValues, TemplateResult } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { html, nothing, TemplateResult } from "lit";
+import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 const authorizationCodeAuthMethodOptions = [
@@ -69,82 +73,66 @@ const pkceMethodOptions = [
 ];
 
 @customElement("ak-source-oauth-form")
-export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuthSource>) {
-    async loadInstance(pk: string): Promise<OAuthSource> {
-        const source = await new SourcesApi(DEFAULT_CONFIG).sourcesOauthRetrieve({
+export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
+    @property({ attribute: false, useDefault: true, hasChanged: ifPreviousValue })
+    public providerType: SourceType | null = null;
+
+    @property({ attribute: "model-name", useDefault: true, hasChanged: ifPreviousValue })
+    public modelName: string | null = null;
+
+    //#region Lifecycle
+
+    protected async loadInstance(pk: string): Promise<OAuthSource> {
+        const source = await aki(SourcesApi).sourcesOauthRetrieve({
             slug: pk,
         });
+
         this.providerType = source.type;
-        this.clearIcon = false;
+
         return source;
     }
 
-    _modelName?: string;
+    protected load(): Promise<void> {
+        if (!this.modelName) return Promise.resolve();
 
-    @property()
-    modelName?: string;
+        return this.fetchProviderType(this.modelName);
+    }
 
-    @property({ attribute: false })
-    providerType: SourceType | null = null;
-
-    @state()
-    clearIcon = false;
-
-    async send(data: OAuthSource): Promise<OAuthSource> {
+    protected async send(data: OAuthSource): Promise<OAuthSource> {
         data.providerType = (this.providerType?.name || "") as ProviderTypeEnum;
-        let source: OAuthSource;
+
         if (this.instance) {
-            source = await new SourcesApi(DEFAULT_CONFIG).sourcesOauthPartialUpdate({
+            return aki(SourcesApi).sourcesOauthPartialUpdate({
                 slug: this.instance.slug,
                 patchedOAuthSourceRequest: data,
             });
-        } else {
-            source = await new SourcesApi(DEFAULT_CONFIG).sourcesOauthCreate({
-                oAuthSourceRequest: data as unknown as OAuthSourceRequest,
-            });
         }
-        const c = await config();
-        if (c.capabilities.includes(CapabilitiesEnum.CanSaveMedia)) {
-            const icon = this.files().get("icon");
-            if (icon || this.clearIcon) {
-                await new SourcesApi(DEFAULT_CONFIG).sourcesAllSetIconCreate({
-                    slug: source.slug,
-                    file: icon,
-                    clear: this.clearIcon,
-                });
-            }
-        } else {
-            await new SourcesApi(DEFAULT_CONFIG).sourcesAllSetIconUrlCreate({
-                slug: source.slug,
-                filePathRequest: {
-                    url: data.icon || "",
-                },
-            });
-        }
-        return source;
+
+        return aki(SourcesApi).sourcesOauthCreate({
+            oAuthSourceRequest: data as unknown as OAuthSourceRequest,
+        });
     }
 
-    fetchProviderType(v: string | undefined) {
-        new SourcesApi(DEFAULT_CONFIG)
+    protected fetchProviderType(modelName: string): Promise<void> {
+        return aki(SourcesApi)
             .sourcesOauthSourceTypesList({
-                name: v?.replace("oauthsource", ""),
+                name: modelName?.replace("oauthsource", ""),
             })
             .then((type) => {
                 this.providerType = type[0];
             });
     }
 
-    willUpdate(changedProperties: PropertyValues<this>) {
-        if (changedProperties.has("modelName")) {
-            this.fetchProviderType(this.modelName);
-        }
-    }
+    //#endregion
 
-    renderUrlOptions(): SlottedTemplateResult {
+    //#region Render
+
+    protected renderUrlOptions(): SlottedTemplateResult {
         if (!this.providerType?.urlsCustomizable) {
             return nothing;
         }
-        return html` <ak-form-group open label="${msg("URL settings")}">
+
+        return html`<ak-form-group open label="${msg("URL settings")}">
             <div class="pf-c-form">
                 <ak-form-element-horizontal
                     label=${msg("Authorization URL")}
@@ -152,9 +140,11 @@ export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuth
                 >
                     <input
                         type="text"
-                        value="${this.instance?.authorizationUrl ??
-                        this.providerType.authorizationUrl ??
-                        ""}"
+                        value="${
+                            this.instance?.authorizationUrl ??
+                            this.providerType.authorizationUrl ??
+                            ""
+                        }"
                         class="pf-c-form-control pf-m-monospace"
                         autocomplete="off"
                         spellcheck="false"
@@ -166,9 +156,9 @@ export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuth
                 <ak-form-element-horizontal label=${msg("Access token URL")} name="accessTokenUrl">
                     <input
                         type="url"
-                        value="${this.instance?.accessTokenUrl ??
-                        this.providerType.accessTokenUrl ??
-                        ""}"
+                        value="${
+                            this.instance?.accessTokenUrl ?? this.providerType.accessTokenUrl ?? ""
+                        }"
                         class="pf-c-form-control pf-m-monospace"
                         autocomplete="off"
                         spellcheck="false"
@@ -189,76 +179,86 @@ export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuth
                         ${msg("URL used by authentik to get user information.")}
                     </p>
                 </ak-form-element-horizontal>
-                ${this.providerType.requestTokenUrl
-                    ? html`<ak-form-element-horizontal
-                          label=${msg("Request token URL")}
-                          name="requestTokenUrl"
-                      >
-                          <input
-                              type="url"
-                              value="${this.instance?.requestTokenUrl ?? ""}"
-                              class="pf-c-form-control pf-m-monospace"
-                              autocomplete="off"
-                          />
-                          <p class="pf-c-form__helper-text">
-                              ${msg(
-                                  "URL used to request the initial token. This URL is only required for OAuth 1.",
-                              )}
-                          </p>
-                      </ak-form-element-horizontal> `
-                    : nothing}
-                ${this.providerType.name === ProviderTypeEnum.Openidconnect ||
-                this.providerType.oidcWellKnownUrl !== ""
-                    ? html`<ak-form-element-horizontal
-                          label=${msg("OIDC Well-known URL")}
-                          name="oidcWellKnownUrl"
-                      >
-                          <input
-                              type="url"
-                              value="${this.instance?.oidcWellKnownUrl ??
-                              this.providerType.oidcWellKnownUrl ??
-                              ""}"
-                              class="pf-c-form-control pf-m-monospace"
-                              autocomplete="off"
-                              spellcheck="false"
-                          />
-                          <p class="pf-c-form__helper-text">
-                              ${msg(
-                                  "OIDC well-known configuration URL. Can be used to automatically configure the URLs above.",
-                              )}
-                          </p>
-                      </ak-form-element-horizontal>`
-                    : nothing}
-                ${this.providerType.name === ProviderTypeEnum.Openidconnect ||
-                this.providerType.oidcJwksUrl !== ""
-                    ? html`<ak-form-element-horizontal
-                              label=${msg("OIDC JWKS URL")}
-                              name="oidcJwksUrl"
+                ${
+                    this.providerType.requestTokenUrl
+                        ? html`<ak-form-element-horizontal
+                              label=${msg("Request token URL")}
+                              name="requestTokenUrl"
                           >
                               <input
                                   type="url"
-                                  value="${this.instance?.oidcJwksUrl ??
-                                  this.providerType.oidcJwksUrl ??
-                                  ""}"
+                                  value="${this.instance?.requestTokenUrl ?? ""}"
+                                  class="pf-c-form-control pf-m-monospace"
+                                  autocomplete="off"
+                              />
+                              <p class="pf-c-form__helper-text">
+                                  ${msg(
+                                      "URL used to request the initial token. This URL is only required for OAuth 1.",
+                                  )}
+                              </p>
+                          </ak-form-element-horizontal> `
+                        : nothing
+                }
+                ${
+                    this.providerType.name === ProviderTypeEnum.Openidconnect ||
+                    this.providerType.oidcWellKnownUrl !== ""
+                        ? html`<ak-form-element-horizontal
+                              label=${msg("OIDC Well-known URL")}
+                              name="oidcWellKnownUrl"
+                          >
+                              <input
+                                  type="url"
+                                  value="${
+                                      this.instance?.oidcWellKnownUrl ??
+                                      this.providerType.oidcWellKnownUrl ??
+                                      ""
+                                  }"
                                   class="pf-c-form-control pf-m-monospace"
                                   autocomplete="off"
                                   spellcheck="false"
                               />
                               <p class="pf-c-form__helper-text">
                                   ${msg(
-                                      "JSON Web Key URL. Keys from the URL will be used to validate JWTs from this source.",
+                                      "OIDC well-known configuration URL. Can be used to automatically configure the URLs above.",
                                   )}
                               </p>
-                          </ak-form-element-horizontal>
-                          <ak-form-element-horizontal label=${msg("OIDC JWKS")} name="oidcJwks">
-                              <ak-codemirror
-                                  mode=${CodeMirrorMode.JavaScript}
-                                  value="${JSON.stringify(this.instance?.oidcJwks ?? {})}"
-                              >
-                              </ak-codemirror>
-                              <p class="pf-c-form__helper-text">${msg("Raw JWKS data.")}</p>
                           </ak-form-element-horizontal>`
-                    : nothing}
+                        : nothing
+                }
+                ${
+                    this.providerType.name === ProviderTypeEnum.Openidconnect ||
+                    this.providerType.oidcJwksUrl !== ""
+                        ? html`<ak-form-element-horizontal
+                                  label=${msg("OIDC JWKS URL")}
+                                  name="oidcJwksUrl"
+                              >
+                                  <input
+                                      type="url"
+                                      value="${
+                                          this.instance?.oidcJwksUrl ??
+                                          this.providerType.oidcJwksUrl ??
+                                          ""
+                                      }"
+                                      class="pf-c-form-control pf-m-monospace"
+                                      autocomplete="off"
+                                      spellcheck="false"
+                                  />
+                                  <p class="pf-c-form__helper-text">
+                                      ${msg(
+                                          "JSON Web Key URL. Keys from the URL will be used to validate JWTs from this source.",
+                                      )}
+                                  </p>
+                              </ak-form-element-horizontal>
+                              <ak-form-element-horizontal label=${msg("OIDC JWKS")} name="oidcJwks">
+                                  <ak-code-editor
+                                      mode="javascript"
+                                      value="${JSON.stringify(this.instance?.oidcJwks ?? {})}"
+                                  >
+                                  </ak-code-editor>
+                                  <p class="pf-c-form__helper-text">${msg("Raw JWKS data.")}</p>
+                              </ak-form-element-horizontal>`
+                        : nothing
+                }
                 <ak-radio-input
                     label=${msg("PKCE Method")}
                     name="pkce"
@@ -268,54 +268,54 @@ export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuth
                     help=${msg("Configure Proof Key for Code Exchange for this source.")}
                 >
                 </ak-radio-input>
-                ${this.providerType.name === ProviderTypeEnum.Openidconnect
-                    ? html`<ak-radio-input
-                          label=${msg("Authorization code authentication method")}
-                          name="authorizationCodeAuthMethod"
-                          required
-                          .options=${authorizationCodeAuthMethodOptions}
-                          .value=${this.instance?.authorizationCodeAuthMethod}
-                          help=${msg(
-                              "How to perform authentication during an authorization_code token request flow",
-                          )}
-                      >
-                      </ak-radio-input>`
-                    : nothing}
+                ${
+                    this.providerType.name === ProviderTypeEnum.Openidconnect
+                        ? html`<ak-radio-input
+                              label=${msg("Authorization code authentication method")}
+                              name="authorizationCodeAuthMethod"
+                              required
+                              .options=${authorizationCodeAuthMethodOptions}
+                              .value=${this.instance?.authorizationCodeAuthMethod}
+                              help=${msg(
+                                  "How to perform authentication during an authorization_code token request flow",
+                              )}
+                          >
+                          </ak-radio-input>`
+                        : nothing
+                }
             </div>
         </ak-form-group>`;
     }
 
-    renderForm(): TemplateResult {
-        return html` <ak-form-element-horizontal label=${msg("Name")} required name="name">
-                <input
-                    type="text"
-                    value="${ifDefined(this.instance?.name)}"
-                    class="pf-c-form-control"
-                    required
-                />
-            </ak-form-element-horizontal>
+    protected override renderForm(): TemplateResult {
+        return html`<ak-text-input
+                label=${msg("Source Name")}
+                placeholder=${msg("Type a name for this source...")}
+                required
+                name="name"
+                value="${ifDefined(this.instance?.name)}"
+            ></ak-text-input>
             <ak-slug-input
                 name="slug"
+                placeholder=${msg("e.g. my-oauth-source")}
                 value=${ifDefined(this.instance?.slug)}
                 label=${msg("Slug")}
                 required
                 input-hint="code"
             ></ak-slug-input>
-            <ak-form-element-horizontal name="enabled">
-                <label class="pf-c-switch">
-                    <input
-                        class="pf-c-switch__input"
-                        type="checkbox"
-                        ?checked=${this.instance?.enabled ?? true}
-                    />
-                    <span class="pf-c-switch__toggle">
-                        <span class="pf-c-switch__toggle-icon">
-                            <i class="fas fa-check" aria-hidden="true"></i>
-                        </span>
-                    </span>
-                    <span class="pf-c-switch__label">${msg("Enabled")}</span>
-                </label>
-            </ak-form-element-horizontal>
+            <ak-switch-input
+                name="enabled"
+                label=${msg("Enabled")}
+                ?checked=${this.instance?.enabled ?? true}
+            ></ak-switch-input>
+            <ak-switch-input
+                name="promoted"
+                label=${msg("Promoted")}
+                ?checked=${this.instance?.promoted ?? false}
+                help=${msg(
+                    "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.",
+                )}
+            ></ak-switch-input>
             <ak-form-element-horizontal
                 label=${msg("User matching mode")}
                 required
@@ -324,36 +324,41 @@ export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuth
                 <select class="pf-c-form-control">
                     <option
                         value=${UserMatchingModeEnum.Identifier}
-                        ?selected=${this.instance?.userMatchingMode ===
-                        UserMatchingModeEnum.Identifier}
+                        ?selected=${
+                            this.instance?.userMatchingMode === UserMatchingModeEnum.Identifier
+                        }
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.EmailLink}
-                        ?selected=${this.instance?.userMatchingMode ===
-                        UserMatchingModeEnum.EmailLink}
+                        ?selected=${
+                            this.instance?.userMatchingMode === UserMatchingModeEnum.EmailLink
+                        }
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailLink)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.EmailDeny}
-                        ?selected=${this.instance?.userMatchingMode ===
-                        UserMatchingModeEnum.EmailDeny}
+                        ?selected=${
+                            this.instance?.userMatchingMode === UserMatchingModeEnum.EmailDeny
+                        }
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailDeny)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.UsernameLink}
-                        ?selected=${this.instance?.userMatchingMode ===
-                        UserMatchingModeEnum.UsernameLink}
+                        ?selected=${
+                            this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameLink
+                        }
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameLink)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.UsernameDeny}
-                        ?selected=${this.instance?.userMatchingMode ===
-                        UserMatchingModeEnum.UsernameDeny}
+                        ?selected=${
+                            this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameDeny
+                        }
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameDeny)}
                     </option>
@@ -367,22 +372,25 @@ export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuth
                 <select class="pf-c-form-control">
                     <option
                         value=${GroupMatchingModeEnum.Identifier}
-                        ?selected=${this.instance?.groupMatchingMode ===
-                        GroupMatchingModeEnum.Identifier}
+                        ?selected=${
+                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.Identifier
+                        }
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                     </option>
                     <option
                         value=${GroupMatchingModeEnum.NameLink}
-                        ?selected=${this.instance?.groupMatchingMode ===
-                        GroupMatchingModeEnum.NameLink}
+                        ?selected=${
+                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameLink
+                        }
                     >
                         ${GroupMatchingModeToLabel(GroupMatchingModeEnum.NameLink)}
                     </option>
                     <option
                         value=${GroupMatchingModeEnum.NameDeny}
-                        ?selected=${this.instance?.groupMatchingMode ===
-                        GroupMatchingModeEnum.NameDeny}
+                        ?selected=${
+                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameDeny
+                        }
                     >
                         ${GroupMatchingModeToLabel(GroupMatchingModeEnum.NameDeny)}
                     </option>
@@ -398,54 +406,14 @@ export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuth
                 />
                 <p class="pf-c-form__helper-text">${placeholderHelperText}</p>
             </ak-form-element-horizontal>
-            ${this.can(CapabilitiesEnum.CanSaveMedia)
-                ? html`<ak-form-element-horizontal label=${msg("Icon")} name="icon">
-                          <input type="file" value="" class="pf-c-form-control" />
-                          ${this.instance?.icon
-                              ? html`
-                                    <p class="pf-c-form__helper-text">
-                                        ${msg("Currently set to:")} ${this.instance?.icon}
-                                    </p>
-                                `
-                              : nothing}
-                      </ak-form-element-horizontal>
-                      ${this.instance?.icon
-                          ? html`
-                                <ak-form-element-horizontal>
-                                    <label class="pf-c-switch">
-                                        <input
-                                            class="pf-c-switch__input"
-                                            type="checkbox"
-                                            @change=${(ev: Event) => {
-                                                const target = ev.target as HTMLInputElement;
-                                                this.clearIcon = target.checked;
-                                            }}
-                                        />
-                                        <span class="pf-c-switch__toggle">
-                                            <span class="pf-c-switch__toggle-icon">
-                                                <i class="fas fa-check" aria-hidden="true"></i>
-                                            </span>
-                                        </span>
-                                        <span class="pf-c-switch__label">
-                                            ${msg("Clear icon")}
-                                        </span>
-                                    </label>
-                                    <p class="pf-c-form__helper-text">
-                                        ${msg("Delete currently set icon.")}
-                                    </p>
-                                </ak-form-element-horizontal>
-                            `
-                          : nothing}`
-                : html`<ak-form-element-horizontal label=${msg("Icon")} name="icon">
-                      <input
-                          type="text"
-                          value="${this.instance?.icon ?? ""}"
-                          class="pf-c-form-control pf-m-monospace"
-                          autocomplete="off"
-                          spellcheck="false"
-                      />
-                      <p class="pf-c-form__helper-text">${iconHelperText}</p>
-                  </ak-form-element-horizontal>`}
+            <ak-file-search-input
+                name="icon"
+                label=${msg("Icon")}
+                .value=${this.instance?.icon}
+                .usage=${UsageEnum.Media}
+                blankable
+                help=${iconHelperText}
+            ></ak-file-search-input>
 
             <ak-form-group open label="${msg("Protocol settings")}">
                 <div class="pf-c-form">
@@ -468,8 +436,9 @@ export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuth
                         label=${msg("Consumer secret")}
                         name="consumerSecret"
                         input-hint="code"
-                        help=${msg("Also known as Client Secret.")}
-                        ?required=${!this.instance}
+                        help=${msg(
+                            "Also known as Client Secret. Can be left empty for public clients using PKCE.",
+                        )}
                         ?revealed=${!this.instance}
                     ></ak-secret-textarea-input>
                     <ak-form-element-horizontal label=${msg("Scopes")} name="additionalScopes">
@@ -527,34 +496,8 @@ export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuth
             </ak-form-group>
             <ak-form-group label="${msg("Flow settings")}">
                 <div class="pf-c-form">
-                    <ak-form-element-horizontal
-                        label=${msg("Authentication flow")}
-                        name="authenticationFlow"
-                    >
-                        <ak-source-flow-search
-                            flowType=${FlowsInstancesListDesignationEnum.Authentication}
-                            .currentFlow=${this.instance?.authenticationFlow}
-                            .instanceId=${this.instance?.pk}
-                            fallback="default-source-authentication"
-                        ></ak-source-flow-search>
-                        <p class="pf-c-form__helper-text">
-                            ${msg("Flow to use when authenticating existing users.")}
-                        </p>
-                    </ak-form-element-horizontal>
-                    <ak-form-element-horizontal
-                        label=${msg("Enrollment flow")}
-                        name="enrollmentFlow"
-                    >
-                        <ak-source-flow-search
-                            flowType=${FlowsInstancesListDesignationEnum.Enrollment}
-                            .currentFlow=${this.instance?.enrollmentFlow}
-                            .instanceId=${this.instance?.pk}
-                            fallback="default-source-enrollment"
-                        ></ak-source-flow-search>
-                        <p class="pf-c-form__helper-text">
-                            ${msg("Flow to use when enrolling new users.")}
-                        </p>
-                    </ak-form-element-horizontal>
+                    ${AKSourceAuthenticationFlowField({ value: this.instance?.authenticationFlow, sourcePk: this.instance?.pk })}
+                    ${AKSourceEnrollmentFlowField({ value: this.instance?.enrollmentFlow, sourcePk: this.instance?.pk })}
                 </div>
             </ak-form-group>
             <ak-form-group label=${msg("Advanced settings")}>
@@ -573,6 +516,8 @@ export class OAuthSourceForm extends WithCapabilitiesConfig(BaseSourceForm<OAuth
                 </div>
             </ak-form-group>`;
     }
+
+    //#endregion
 }
 
 declare global {

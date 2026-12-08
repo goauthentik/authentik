@@ -5,20 +5,23 @@ from urllib.parse import quote_plus
 
 import xmlsec
 from django.http import HttpRequest
+from django.urls import reverse
 from lxml import etree  # nosec
 from lxml.etree import Element  # nosec
 
-from authentik.providers.saml.utils import get_random_id
-from authentik.providers.saml.utils.encoding import deflate_and_base64_encode
-from authentik.providers.saml.utils.time import get_time_string
-from authentik.sources.saml.models import SAMLBindingTypes, SAMLSource
-from authentik.sources.saml.processors.constants import (
+from authentik.common.saml.constants import (
     DIGEST_ALGORITHM_TRANSLATION_MAP,
     NS_MAP,
     NS_SAML_ASSERTION,
     NS_SAML_PROTOCOL,
+    SAML_BINDING_POST,
     SIGN_ALGORITHM_TRANSFORM_MAP,
 )
+from authentik.lib.xml import remove_xml_newlines
+from authentik.providers.saml.utils import get_random_id
+from authentik.providers.saml.utils.encoding import deflate_and_base64_encode
+from authentik.providers.saml.utils.time import get_time_string
+from authentik.sources.saml.models import SAMLBindingTypes, SAMLSource
 
 SESSION_KEY_REQUEST_ID = "authentik/sources/saml/request_id"
 
@@ -57,18 +60,20 @@ class RequestProcessor:
     def get_auth_n(self) -> Element:
         """Get full AuthnRequest"""
         auth_n_request = Element(f"{{{NS_SAML_PROTOCOL}}}AuthnRequest", nsmap=NS_MAP)
-        auth_n_request.attrib["AssertionConsumerServiceURL"] = self.source.build_full_url(
-            self.http_request
+        auth_n_request.attrib["AssertionConsumerServiceURL"] = self.http_request.build_absolute_uri(
+            reverse("authentik_sources_saml:acs", kwargs={"source_slug": self.source.slug})
         )
         auth_n_request.attrib["Destination"] = self.source.sso_url
         auth_n_request.attrib["ID"] = self.request_id
         auth_n_request.attrib["IssueInstant"] = self.issue_instant
-        auth_n_request.attrib["ProtocolBinding"] = SAMLBindingTypes(self.source.binding_type).uri
+        auth_n_request.attrib["ProtocolBinding"] = SAML_BINDING_POST
         auth_n_request.attrib["Version"] = "2.0"
+        if self.source.force_authn:
+            auth_n_request.attrib["ForceAuthn"] = "true"
         # Create issuer object
         auth_n_request.append(self.get_issuer())
 
-        if self.source.signing_kp:
+        if self.source.signing_kp and self.source.binding_type != SAMLBindingTypes.REDIRECT:
             sign_algorithm_transform = SIGN_ALGORITHM_TRANSFORM_MAP.get(
                 self.source.signature_algorithm, xmlsec.constants.TransformRsaSha1
             )
@@ -89,7 +94,7 @@ class RequestProcessor:
         (used for POST Bindings)"""
         auth_n_request = self.get_auth_n()
 
-        if self.source.signing_kp:
+        if self.source.signing_kp and self.source.binding_type != SAMLBindingTypes.REDIRECT:
             xmlsec.tree.add_ids(auth_n_request, ["ID"])
 
             ctx = xmlsec.SignatureContext()
@@ -119,7 +124,7 @@ class RequestProcessor:
             key_info = xmlsec.template.ensure_key_info(signature_node)
             xmlsec.template.add_x509_data(key_info)
 
-            ctx.sign(signature_node)
+            ctx.sign(remove_xml_newlines(auth_n_request, signature_node))
 
         return etree.tostring(auth_n_request).decode()
 

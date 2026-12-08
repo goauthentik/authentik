@@ -1,5 +1,7 @@
-import "#components/ak-hidden-text-input";
+import "#components/ak-radio-input";
+import "#components/ak-secret-text-input";
 import "#components/ak-number-input";
+import "#components/ak-switch-input";
 import "#elements/utils/TimeDeltaHelp";
 import "#components/ak-text-input";
 import "#elements/ak-dual-select/ak-dual-select-dynamic-selected-provider";
@@ -7,21 +9,18 @@ import "#elements/ak-dual-select/ak-dual-select-provider";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/Radio";
-import "#elements/forms/SearchSelect/index";
-
-import { DEFAULT_CONFIG } from "#common/api/config";
+import { aki } from "#common/api/client";
 
 import { BaseProviderForm } from "#admin/providers/BaseProviderForm";
+import { AKSyncedGroupsField } from "#admin/providers/components/synced-groups-field";
 import {
     propertyMappingsProvider,
     propertyMappingsSelector,
 } from "#admin/providers/microsoft_entra/MicrosoftEntraProviderFormHelpers";
 
 import {
-    CoreApi,
-    CoreGroupsListRequest,
-    Group,
     MicrosoftEntraProvider,
+    MicrosoftEntraProviderRequest,
     OutgoingSyncDeleteAction,
     ProvidersApi,
 } from "@goauthentik/api";
@@ -33,30 +32,28 @@ import { ifDefined } from "lit/directives/if-defined.js";
 
 @customElement("ak-provider-microsoft-entra-form")
 export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEntraProvider> {
-    loadInstance(pk: number): Promise<MicrosoftEntraProvider> {
-        return new ProvidersApi(DEFAULT_CONFIG).providersMicrosoftEntraRetrieve({
-            id: pk,
-        });
-    }
+    protected endpoints = {
+        load: (id: number) => aki(ProvidersApi).providersMicrosoftEntraRetrieve({ id }),
+        create: (microsoftEntraProviderRequest: MicrosoftEntraProvider) =>
+            aki(ProvidersApi).providersMicrosoftEntraCreate({
+                microsoftEntraProviderRequest:
+                    microsoftEntraProviderRequest as unknown as MicrosoftEntraProviderRequest,
+            }),
+        update: (id: number, patchedMicrosoftEntraProviderRequest: MicrosoftEntraProvider) =>
+            aki(ProvidersApi).providersMicrosoftEntraPartialUpdate({
+                id,
+                patchedMicrosoftEntraProviderRequest,
+            }),
+    };
 
-    async send(data: MicrosoftEntraProvider): Promise<MicrosoftEntraProvider> {
-        if (this.instance) {
-            return new ProvidersApi(DEFAULT_CONFIG).providersMicrosoftEntraUpdate({
-                id: this.instance.pk,
-                microsoftEntraProviderRequest: data,
-            });
-        }
-        return new ProvidersApi(DEFAULT_CONFIG).providersMicrosoftEntraCreate({
-            microsoftEntraProviderRequest: data,
-        });
-    }
-
-    renderForm(): TemplateResult {
-        return html` <ak-form-element-horizontal label=${msg("Name")} required name="name">
+    protected override renderForm(): TemplateResult {
+        return html` <ak-form-element-horizontal label=${msg("Provider Name")} required name="name">
                 <input
                     type="text"
                     value="${ifDefined(this.instance?.name)}"
                     class="pf-c-form-control"
+                    placeholder=${msg("Type a provider name...")}
+                    spellcheck="false"
                     required
                 />
             </ak-form-element-horizontal>
@@ -73,16 +70,15 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                             ${msg("Client ID for the app registration.")}
                         </p>
                     </ak-form-element-horizontal>
-                    <ak-hidden-text-input
+                    <ak-secret-text-input
                         name="clientSecret"
                         label=${msg("Client Secret")}
-                        autocomplete="off"
-                        value="${this.instance?.clientSecret ?? ""}"
                         input-hint="code"
-                        required
+                        ?required=${!this.instance}
+                        ?revealed=${!this.instance}
                         .help=${msg("Client secret for the app registration.")}
                     >
-                    </ak-hidden-text-input>
+                    </ak-secret-text-input>
                     <ak-form-element-horizontal label=${msg("Tenant ID")} required name="tenantId">
                         <input
                             type="text"
@@ -104,6 +100,14 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                                 value: OutgoingSyncDeleteAction.Delete,
                                 default: true,
                                 description: html`${msg("User is deleted")}`,
+                            },
+                            {
+                                label: msg("Suspend", { id: "common.actions.suspend.label" }),
+                                value: OutgoingSyncDeleteAction.Suspend,
+                                description: html`${msg(
+                                    "User is suspended, and connection to user in authentik is removed.",
+                                    { id: "providers.user-deletion.suspend.description" },
+                                )}`,
                             },
                             {
                                 label: msg("Do Nothing"),
@@ -140,78 +144,24 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                         help=${msg("Determines what authentik will do when a Group is deleted.")}
                     >
                     </ak-radio-input>
-                    <ak-form-element-horizontal name="dryRun">
-                        <label class="pf-c-switch">
-                            <input
-                                class="pf-c-switch__input"
-                                type="checkbox"
-                                ?checked=${this.instance?.dryRun ?? false}
-                            />
-                            <span class="pf-c-switch__toggle">
-                                <span class="pf-c-switch__toggle-icon">
-                                    <i class="fas fa-check" aria-hidden="true"></i>
-                                </span>
-                            </span>
-                            <span class="pf-c-switch__label">${msg("Enable dry-run mode")}</span>
-                        </label>
-                        <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "When enabled, mutating requests will be dropped and logged instead.",
-                            )}
-                        </p>
-                    </ak-form-element-horizontal>
+                    <ak-switch-input
+                        name="dryRun"
+                        label=${msg("Enable dry-run mode")}
+                        ?checked=${this.instance?.dryRun ?? false}
+                        help=${msg(
+                            "When enabled, mutating requests will be dropped and logged instead.",
+                        )}
+                    ></ak-switch-input>
                 </div>
             </ak-form-group>
-            <ak-form-group open label="${msg("User filtering")}">
+            <ak-form-group open label="${msg("Filtering")}">
                 <div class="pf-c-form">
-                    <ak-form-element-horizontal name="excludeUsersServiceAccount">
-                        <label class="pf-c-switch">
-                            <input
-                                class="pf-c-switch__input"
-                                type="checkbox"
-                                ?checked=${this.instance?.excludeUsersServiceAccount ?? true}
-                            />
-                            <span class="pf-c-switch__toggle">
-                                <span class="pf-c-switch__toggle-icon">
-                                    <i class="fas fa-check" aria-hidden="true"></i>
-                                </span>
-                            </span>
-                            <span class="pf-c-switch__label"
-                                >${msg("Exclude service accounts")}</span
-                            >
-                        </label>
-                    </ak-form-element-horizontal>
-                    <ak-form-element-horizontal label=${msg("Group")} name="filterGroup">
-                        <ak-search-select
-                            .fetchObjects=${async (query?: string): Promise<Group[]> => {
-                                const args: CoreGroupsListRequest = {
-                                    ordering: "name",
-                                    includeUsers: false,
-                                };
-                                if (query !== undefined) {
-                                    args.search = query;
-                                }
-                                const groups = await new CoreApi(DEFAULT_CONFIG).coreGroupsList(
-                                    args,
-                                );
-                                return groups.results;
-                            }}
-                            .renderElement=${(group: Group): string => {
-                                return group.name;
-                            }}
-                            .value=${(group: Group | undefined): string | undefined => {
-                                return group ? group.pk : undefined;
-                            }}
-                            .selected=${(group: Group): boolean => {
-                                return group.pk === this.instance?.filterGroup;
-                            }}
-                            blankable
-                        >
-                        </ak-search-select>
-                        <p class="pf-c-form__helper-text">
-                            ${msg("Only sync users within the selected group.")}
-                        </p>
-                    </ak-form-element-horizontal>
+                    <ak-switch-input
+                        name="excludeUsersServiceAccount"
+                        label=${msg("Exclude service accounts")}
+                        ?checked=${this.instance?.excludeUsersServiceAccount ?? true}
+                    ></ak-switch-input>
+                    ${AKSyncedGroupsField({ groupFilters: this.instance?.groupFilters })}
                 </div>
             </ak-form-group>
             <ak-form-group open label="${msg("Attribute mapping")}">
@@ -273,6 +223,12 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                             <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
                     >
                     </ak-text-input>
+                    <ak-switch-input
+                        name="discoveryEnabled"
+                        label=${msg("Enable automatic discovery of remote resources.")}
+                        ?checked=${this.instance?.discoveryEnabled ?? true}
+                    >
+                    </ak-switch-input>
                 </div>
             </ak-form-group>`;
     }

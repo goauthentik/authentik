@@ -1,32 +1,27 @@
-import "#elements/CodeMirror";
+import "#elements/CodeEditor";
 import "#elements/forms/HorizontalFormElement";
 import "#flow/stages/prompt/PromptStage";
+import "#components/ak-switch-input";
+import PFTitle from "@patternfly/patternfly/components/Title/title.css";
+import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
-import { DEFAULT_CONFIG } from "#common/api/config";
-import { parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
+import { aki } from "#common/api/client";
+import { parseAPIResponseError } from "#common/errors/network";
 
-import { CodeMirrorMode } from "#elements/CodeMirror";
 import { ModelForm } from "#elements/forms/ModelForm";
 import { SlottedTemplateResult } from "#elements/types";
 
-import { StageHost } from "#flow/stages/base";
+import { AKFormErrors, ErrorProp } from "#components/ak-field-errors";
 
-import {
-    instanceOfValidationError,
-    Prompt,
-    PromptChallenge,
-    PromptTypeEnum,
-    StagesApi,
-} from "@goauthentik/api";
+import type { StageHost } from "#flow/types";
+
+import { Prompt, PromptChallenge, PromptTypeEnum, StagesApi } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
 import { CSSResult, html, nothing, TemplateResult } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { map } from "lit/directives/map.js";
-
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 class PreviewStageHost implements StageHost {
     challenge = undefined;
@@ -35,6 +30,7 @@ class PreviewStageHost implements StageHost {
     brand = undefined;
     async submit(payload: unknown): Promise<boolean> {
         this.promptForm.previewResult = payload;
+
         return false;
     }
 
@@ -43,57 +39,66 @@ class PreviewStageHost implements StageHost {
 
 @customElement("ak-prompt-form")
 export class PromptForm extends ModelForm<Prompt, string> {
-    @state()
-    preview?: PromptChallenge;
+    public static override verboseName = msg("Prompt");
+    public static override verboseNamePlural = msg("Prompts");
 
     @state()
-    previewError?: string[];
+    protected preview: PromptChallenge | null = null;
 
     @state()
-    previewResult: unknown;
+    protected previewError: ErrorProp | null = null;
+
+    @property({ attribute: false })
+    public previewResult: unknown;
+
+    public override reset(): void {
+        super.reset();
+
+        this.preview = null;
+        this.previewError = null;
+        this.previewResult = null;
+    }
 
     send(data: Prompt): Promise<unknown> {
         if (this.instance) {
-            return new StagesApi(DEFAULT_CONFIG).stagesPromptPromptsUpdate({
+            return aki(StagesApi).stagesPromptPromptsUpdate({
                 promptUuid: this.instance.pk || "",
                 promptRequest: data,
             });
         }
-        return new StagesApi(DEFAULT_CONFIG).stagesPromptPromptsCreate({
+
+        return aki(StagesApi).stagesPromptPromptsCreate({
             promptRequest: data,
         });
     }
 
     async loadInstance(pk: string): Promise<Prompt> {
-        const prompt = await new StagesApi(DEFAULT_CONFIG).stagesPromptPromptsRetrieve({
+        const prompt = await aki(StagesApi).stagesPromptPromptsRetrieve({
             promptUuid: pk,
         });
+
         await this.refreshPreview(prompt);
+
         return prompt;
     }
 
     async refreshPreview(prompt?: Prompt): Promise<void> {
-        if (!prompt) {
-            prompt = this.serialize();
-            if (!prompt) {
-                return;
-            }
+        const promptRequest = prompt || this.toJSON();
+
+        if (!promptRequest) {
+            return;
         }
 
-        return new StagesApi(DEFAULT_CONFIG)
+        return aki(StagesApi)
             .stagesPromptPromptsPreviewCreate({
-                promptRequest: prompt,
+                promptRequest,
             })
             .then((nextPreview) => {
                 this.preview = nextPreview;
-                this.previewError = undefined;
+                this.previewError = null;
             })
             .catch(async (error: unknown) => {
-                const parsedError = await parseAPIResponseError(error);
-
-                this.previewError = instanceOfValidationError(parsedError)
-                    ? parsedError.nonFieldErrors
-                    : [pluckErrorDetail(parsedError, msg("Failed to preview prompt"))];
+                this.previewError = await parseAPIResponseError(error);
             });
     }
 
@@ -113,6 +118,7 @@ export class PromptForm extends ModelForm<Prompt, string> {
         // Only check if we should update once a second, to prevent spamming API requests
         // when many fields are edited
         const minUpdateDelay = 1000;
+
         this._timer = setInterval(() => {
             if (this._shouldRefresh) {
                 this.refreshPreview();
@@ -136,6 +142,7 @@ export class PromptForm extends ModelForm<Prompt, string> {
             [PromptTypeEnum.Username, msg("Username: Same as Text input, but checks for and prevents duplicate usernames.")],
             [PromptTypeEnum.Email, msg("Email: Text field with Email type.")],
             [PromptTypeEnum.Password, msg("Password: Masked input, multiple inputs of this type on the same prompt need to be identical.")],
+            [PromptTypeEnum.PasswordViewable, msg("Password w/show button: Masked input w/show button, multiple inputs of this type on the same prompt need to be identical.")],
             [PromptTypeEnum.Number, msg("Number")],
             [PromptTypeEnum.Checkbox, msg("Checkbox")],
             [PromptTypeEnum.RadioButtonGroup, msg("Radio Button Group (fixed choice)")],
@@ -146,9 +153,14 @@ export class PromptForm extends ModelForm<Prompt, string> {
             [PromptTypeEnum.Separator, msg("Separator: Static Separator Line")],
             [PromptTypeEnum.Hidden, msg("Hidden: Hidden field, can be used to insert data into form.")],
             [PromptTypeEnum.Static, msg("Static: Static value, displayed as-is.")],
+            [PromptTypeEnum.AlertInfo, msg("Alert (Info): Static alert box with info styling")],
+            [PromptTypeEnum.AlertWarning, msg("Alert (Warning): Static alert box with warning styling")],
+            [PromptTypeEnum.AlertDanger, msg("Alert (Danger): Static alert box with danger styling")],
             [PromptTypeEnum.AkLocale, msg("authentik: Locale: Displays a list of locales authentik supports.")],
         ];
+
         const currentType = this.instance?.type;
+
         return html` ${map(
             promptTypesWithLabels,
             ([promptType, label]) =>
@@ -158,7 +170,7 @@ export class PromptForm extends ModelForm<Prompt, string> {
         )}`;
     }
 
-    renderForm(): TemplateResult {
+    protected override renderForm(): TemplateResult {
         return html`<div class="pf-l-grid pf-m-gutter">
             <div class="pf-l-grid__item pf-m-6-col pf-c-form pf-m-horizontal">
                 ${this.renderEditForm()}
@@ -180,26 +192,30 @@ export class PromptForm extends ModelForm<Prompt, string> {
                         </ak-stage-prompt>
                     </div>
                 </div>
-                ${this.previewError
-                    ? html`
-                          <div class="pf-c-card pf-l-grid__item pf-m-12-col">
-                              <div class="pf-c-card__body">${msg("Preview errors")}</div>
-                              <div class="pf-c-card__body">
-                                  ${this.previewError.map((err) => html`<pre>${err}</pre>`)}
+                ${
+                    this.previewError
+                        ? html`
+                              <div class="pf-c-card pf-l-grid__item pf-m-12-col">
+                                  <div class="pf-c-card__body">${msg("Preview errors")}</div>
+                                  <div class="pf-c-card__body">
+                                      ${AKFormErrors({ errors: [this.previewError] })}
+                                  </div>
                               </div>
-                          </div>
-                      `
-                    : nothing}
-                ${this.previewResult
-                    ? html`
-                          <div class="pf-c-card pf-l-grid__item pf-m-12-col">
-                              <div class="pf-c-card__body">${msg("Data preview")}</div>
-                              <div class="pf-c-card__body">
-                                  <pre>${JSON.stringify(this.previewResult, undefined, 4)}</pre>
+                          `
+                        : nothing
+                }
+                ${
+                    this.previewResult
+                        ? html`
+                              <div class="pf-c-card pf-l-grid__item pf-m-12-col">
+                                  <div class="pf-c-card__body">${msg("Data preview")}</div>
+                                  <div class="pf-c-card__body">
+                                      <pre>${JSON.stringify(this.previewResult, undefined, 4)}</pre>
+                                  </div>
                               </div>
-                          </div>
-                      `
-                    : nothing}
+                          `
+                        : nothing
+                }
             </div>
         `;
     }
@@ -264,59 +280,33 @@ export class PromptForm extends ModelForm<Prompt, string> {
                     ${this.renderTypes()}
                 </select>
             </ak-form-element-horizontal>
-            <ak-form-element-horizontal name="required">
-                <label class="pf-c-switch">
-                    <input
-                        class="pf-c-switch__input"
-                        type="checkbox"
-                        ?checked=${this.instance?.required ?? false}
-                        @change=${() => {
-                            this._shouldRefresh = true;
-                        }}
-                    />
-                    <span class="pf-c-switch__toggle">
-                        <span class="pf-c-switch__toggle-icon">
-                            <i class="fas fa-check" aria-hidden="true"></i>
-                        </span>
-                    </span>
-                    <span class="pf-c-switch__label">${msg("Required")}</span>
-                </label>
-            </ak-form-element-horizontal>
-            <ak-form-element-horizontal name="placeholderExpression">
-                <label class="pf-c-switch">
-                    <input
-                        class="pf-c-switch__input"
-                        type="checkbox"
-                        ?checked=${this.instance?.placeholderExpression ?? false}
-                        @change=${() => {
-                            this._shouldRefresh = true;
-                        }}
-                    />
-                    <span class="pf-c-switch__toggle">
-                        <span class="pf-c-switch__toggle-icon">
-                            <i class="fas fa-check" aria-hidden="true"></i>
-                        </span>
-                    </span>
-                    <span class="pf-c-switch__label"
-                        >${msg("Interpret placeholder as expression")}</span
-                    >
-                </label>
-                <p class="pf-c-form__helper-text">
-                    ${msg(
-                        `When checked, the placeholder will be evaluated in the same way a property mapping is.
-            If the evaluation fails, the placeholder itself is returned.`,
-                    )}
-                </p>
-            </ak-form-element-horizontal>
+            <ak-switch-input
+                name="required"
+                ?checked=${this.instance?.required ?? false}
+                @change=${() => {
+                    this._shouldRefresh = true;
+                }}
+                label=${msg("Required")}
+            ></ak-switch-input>
+            <ak-switch-input
+                name="placeholderExpression"
+                ?checked=${this.instance?.placeholderExpression ?? false}
+                @change=${() => {
+                    this._shouldRefresh = true;
+                }}
+                label=${msg("Interpret placeholder as expression")}
+                help=${msg(`When checked, the placeholder will be evaluated in the same way a property mapping is.
+            If the evaluation fails, the placeholder itself is returned.`)}
+            ></ak-switch-input>
             <ak-form-element-horizontal label=${msg("Placeholder")} name="placeholder">
-                <ak-codemirror
-                    mode=${CodeMirrorMode.Python}
+                <ak-code-editor
+                    mode="python"
                     value="${ifDefined(this.instance?.placeholder)}"
                     @change=${() => {
                         this._shouldRefresh = true;
                     }}
                 >
-                </ak-codemirror>
+                </ak-code-editor>
                 <p class="pf-c-form__helper-text">
                     ${msg(
                         `Optionally provide a short hint that describes the expected input value.
@@ -325,35 +315,19 @@ export class PromptForm extends ModelForm<Prompt, string> {
                     )}
                 </p>
             </ak-form-element-horizontal>
-            <ak-form-element-horizontal name="initialValueExpression">
-                <label class="pf-c-switch">
-                    <input
-                        class="pf-c-switch__input"
-                        type="checkbox"
-                        ?checked=${this.instance?.initialValueExpression ?? false}
-                    />
-                    <span class="pf-c-switch__toggle">
-                        <span class="pf-c-switch__toggle-icon">
-                            <i class="fas fa-check" aria-hidden="true"></i>
-                        </span>
-                    </span>
-                    <span class="pf-c-switch__label"
-                        >${msg("Interpret initial value as expression")}</span
-                    >
-                </label>
-                <p class="pf-c-form__helper-text">
-                    ${msg(
-                        `When checked, the initial value will be evaluated in the same way a property mapping is.
-            If the evaluation fails, the initial value itself is returned.`,
-                    )}
-                </p>
-            </ak-form-element-horizontal>
+            <ak-switch-input
+                name="initialValueExpression"
+                ?checked=${this.instance?.initialValueExpression ?? false}
+                @change=${() => {
+                    this._shouldRefresh = true;
+                }}
+                label=${msg("Interpret initial value as expression")}
+                help=${msg(`When checked, the initial value will be evaluated in the same way a property mapping is.
+            If the evaluation fails, the initial value itself is returned.`)}
+            ></ak-switch-input>
             <ak-form-element-horizontal label=${msg("Initial value")} name="initialValue">
-                <ak-codemirror
-                    mode=${CodeMirrorMode.Python}
-                    value="${ifDefined(this.instance?.initialValue)}"
-                >
-                </ak-codemirror>
+                <ak-code-editor mode="python" value="${ifDefined(this.instance?.initialValue)}">
+                </ak-code-editor>
                 <p class="pf-c-form__helper-text">
                     ${msg(
                         `Optionally pre-fill the input with an initial value.
@@ -363,14 +337,14 @@ export class PromptForm extends ModelForm<Prompt, string> {
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal label=${msg("Help text")} name="subText">
-                <ak-codemirror
-                    mode=${CodeMirrorMode.HTML}
+                <ak-code-editor
+                    mode="html"
                     value="${ifDefined(this.instance?.subText)}"
                     @change=${() => {
                         this._shouldRefresh = true;
                     }}
                 >
-                </ak-codemirror>
+                </ak-code-editor>
                 <p class="pf-c-form__helper-text">${msg("Any HTML can be used.")}</p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal label=${msg("Order")} required name="order">

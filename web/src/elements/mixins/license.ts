@@ -3,10 +3,9 @@ import { createMixin } from "#elements/types";
 import { type LicenseSummary, LicenseSummaryStatusEnum } from "@goauthentik/api";
 
 import { consume, Context, createContext } from "@lit/context";
+import { property } from "lit/decorators.js";
 
-export const LicenseContext = createContext<LicenseSummary>(
-    Symbol.for("authentik-license-context"),
-);
+export const LicenseContext = createContext<LicenseSummary>(Symbol("authentik-license-context"));
 
 export type LicenseContext = Context<symbol, LicenseSummary>;
 
@@ -39,7 +38,8 @@ export const WithLicenseSummary = createMixin<LicenseMixin>(
                 context: LicenseContext,
                 subscribe,
             })
-            public readonly licenseSummary: LicenseSummary | null = null;
+            @property({ attribute: false })
+            public licenseSummary: LicenseSummary | null = null;
 
             get hasEnterpriseLicense() {
                 return (

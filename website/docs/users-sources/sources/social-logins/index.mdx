@@ -1,68 +1,59 @@
 ---
-title: Federated Identity Providers
-sidebar_label: Identity Providers
+title: Log in to authentik with external identity providers
+sidebar_label: External identity providers
+description: "Let users log in to authentik with an existing social login or enterprise identity provider account."
 tags: [saml, oauth]
 ---
 
-Configuring authentik with a federated identity provider allows users to authenticate with their existing credentials, such as social logins or enterprise identity providers.
+Configuring authentik with an external identity provider, also called a federated identity provider, lets users log in to authentik with an account that they already have, such as a social login or an enterprise identity provider account. For example, users can log in to authentik with their Entra ID or Google Workspace account.
 
-Typically, identity providers use protocols such as [OAuth 2.0](https://en.wikipedia.org/wiki/OAuth), or [Security Assertion Markup Language](https://en.wikipedia.org/wiki/Security_Assertion_Markup_Language) (<abbr>SAML</abbr>). These protocols allow authentik to act as a Service Provider (<abbr>SP</abbr>), delegating the authentication process to the Identity Provider (<abbr>IP</abbr>). The choice of protocol depends on the provider and the level of integration desired.
+External identity providers are configured in authentik as [sources](../index.mdx). To let users log in to _other applications_ with their authentik credentials, use a [provider](../../../add-secure-apps/providers/index.mdx) instead.
 
-## IdP Initiated Single Sign-On
+Typically, identity providers use protocols such as [OAuth 2.0](https://en.wikipedia.org/wiki/OAuth) or [Security Assertion Markup Language](https://en.wikipedia.org/wiki/Security_Assertion_Markup_Language) (<abbr>SAML</abbr>). These protocols allow authentik to act as a service provider (<abbr>SP</abbr>), delegating the authentication process to the identity provider (<abbr>IdP</abbr>). The choice of protocol depends on what the identity provider supports and the level of integration desired.
 
-In this scenario, a user is logged on to the IdP and attempts to access a resource on a remote SP server. In this example, the IdP would be Google, Facebook, or another social login provider. The SP would be authentik, acting as a service provider.
+## How it works
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant User
-    participant IdP as Identity Provider
-    participant SP as authentik
-    participant Browser
-
-    User->>IdP: Log in
-    User->>SP: Access resource
-    SP->>IdP: Request SAML assertion
-    IdP->>IdP: Authenticate user
-    IdP->>SP: Return SAML assertion
-    SP->>Browser: Redirect to resource
-```
-
-In short, the user logs in to the IdP, requests access to a resource on the SP, and is redirected to the SP with a SAML assertion. The SP validates the assertion and establishes a session for the user.
-
-## SP Initiated Single Sign-On
-
-In this scenario a user attempts to access a protected resource directly on an SP Web site without being logged on. The user does not have an account on the SP site, but does have a federated account managed by a third-party IdP. The SP sends an authentication request to the IdP. Both the request and the returned SAML assertion are sent through the user’s browser via HTTP POST.
+The following diagram shows a typical login with an external identity provider:
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant User
-    participant IdP as Identity Provider
-    participant SP as authentik
-    participant Browser
+    participant authentik
+    participant IdP as External identity provider
 
-    User->>SP: Access resource
-    SP->>IdP: Request SAML assertion
-    IdP->>IdP: Authenticate user
-    IdP->>SP: Return SAML assertion
-    SP->>Browser: Redirect to resource
+    User->>authentik: Select the identity provider on the login page
+    authentik->>IdP: Redirect the user to the identity provider
+    User->>IdP: Log in with existing credentials
+    IdP->>authentik: Redirect the user back with their identity
+    authentik->>User: Log the user in to authentik
 ```
 
-In short, the user requests access to a resource on the SP, the SP requests a SAML assertion from the IdP, the IdP authenticates the user and returns a SAML assertion, and the SP establishes a session for the user.
+SAML identity providers can also start the login themselves, for example from an app portal. For details, see [SP-initiated and IdP-initiated login](../protocols/saml/index.mdx#sp-initiated-and-idp-initiated-login).
 
-## Configuring authentik
+When a user comes back from the identity provider, authentik does one of the following:
 
-While we provide detailed guides for popular services like Google, GitHub, and Azure AD, you can configure any standards-compliant provider using the same basic process.
+- **Log in**: if the user has logged in through this source before, authentik runs the source's **Authentication flow**.
+- **Enroll**: if authentik doesn't know the user yet, it runs the source's **Enrollment flow**, which typically creates the user and logs them in. If the source has no enrollment flow, new users can't enroll through it.
+- **Link**: a user who is already logged in to authentik can connect the source to their account under [**Connected services**](../../user/user-interface.mdx#connected-services).
 
-authentik supports most identity providers that implement standard OAuth 2.0 or SAML 2.0 protocols. While each provider may have their own administrative interface, the core information needed is consistent - typically OAuth client credentials or SAML metadata.
+The source's **User matching mode** decides what happens when a new user from the source has the same email address or username as an existing authentik user: authentik can link the two accounts, or deny enrollment. Linking by email address is only safe if the identity provider verifies email addresses, and linking by username is only safe if no other source can create users with the same username.
 
-Our provider-specific guides walk you through any unique steps needed for each service.
+To send users to an OAuth or SAML source partway through another flow, use the :ak-enterprise [Source stage](../../../add-secure-apps/flows-stages/stages/source/index.mdx).
+
+## Configure authentik
+
+While we provide detailed guides for popular services such as Google, GitHub, and Microsoft Entra ID, you can configure any standards-compliant identity provider using the same basic process.
+
+authentik supports most identity providers that implement standard OAuth 2.0 or SAML 2.0 protocols. While each identity provider has its own administrative interface, the core information needed is consistent, typically OAuth client credentials or SAML metadata. For an identity provider without a dedicated guide, use the generic [OAuth source](../protocols/oauth/index.mdx) or [SAML source](../protocols/saml/index.mdx).
+
+Our service-specific guides walk you through any unique steps needed for each service.
 
 ## See also
 
-- [Google Identity Providers](./google/index.mdx)
-- [Application Providers](./../../../add-secure-apps/providers/index.mdx)
+- [Log in to authentik with Google](./google/index.mdx)
+- [Providers](../../../add-secure-apps/providers/index.mdx)
+- [Sources and providers](../../../core/concepts.mdx#sources-and-providers)
 
 ## External references
 

@@ -1,275 +1,310 @@
-import "#admin/groups/GroupForm";
+import "#admin/groups/ak-group-form";
 import "#admin/policies/PolicyBindingForm";
-import "#admin/policies/PolicyWizard";
+import "#admin/policies/ak-policy-wizard";
 import "#admin/rbac/ObjectPermissionModal";
 import "#admin/users/UserForm";
 import "#components/ak-status-label";
 import "#elements/Tabs";
+import "#elements/Label";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
-import "#elements/forms/ProxyForm";
+import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
+import { aki } from "#common/api/client";
+import { PolicyBindingCheckTarget, PolicyBindingCheckTargetToLabel } from "#common/policies/utils";
 
-import { DEFAULT_CONFIG } from "#common/api/config";
-import { PFSize } from "#common/enums";
-
-import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
+import { IconEditButton, IconEditButtonByTagName, modalInvoker } from "#elements/dialogs";
+import { IconPermissionButton } from "#elements/dialogs/components/IconPermissionButton";
+import { toAdminInterface } from "#elements/router/core/interfaces";
+import { PaginatedResponse, Table, TableColumn, Timestamp } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
+import { StrictUnsafe } from "#elements/utils/unsafe";
 
-import { PolicyBindingNotice } from "#admin/policies/PolicyBindingForm";
+import { GroupForm } from "#admin/groups/ak-group-form";
+import { PolicyWizard } from "#admin/policies/ak-policy-wizard";
+import { PolicyBindingForm, PolicyBindingNotice } from "#admin/policies/PolicyBindingForm";
 import { policyEngineModes } from "#admin/policies/PolicyEngineModes";
-import { PolicyBindingCheckTarget, PolicyBindingCheckTargetToLabel } from "#admin/policies/utils";
+import { UserForm } from "#admin/users/UserForm";
 
-import {
-    PoliciesApi,
-    PolicyBinding,
-    RbacPermissionsAssignedByUsersListModelEnum,
-} from "@goauthentik/api";
+import { EventActions, ModelEnum, PoliciesApi, PolicyBinding } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { CSSResult, html, nothing, TemplateResult } from "lit";
+import { css, CSSResult, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { ifDefined } from "lit/directives/if-defined.js";
 
-import PFSpacing from "@patternfly/patternfly/utilities/Spacing/spacing.css";
+export function getPolicyUserGroupRowLabel(item: PolicyBinding): string {
+    if (item.policy) {
+        return msg(str`Policy ${item.policyObj?.name}`);
+    } else if (item.group) {
+        return msg(str`Group ${item.groupObj?.name}`);
+    } else if (item.user) {
+        return msg(str`User ${item.userObj?.name || item.userObj?.username}`);
+    }
+
+    return msg("-");
+}
+
+export function getPolicyUserGroupRow(item: PolicyBinding): SlottedTemplateResult {
+    const label = getPolicyUserGroupRowLabel(item);
+
+    if (item.user) {
+        return html` <a href=${toAdminInterface(`identity/users/${item.user}`)}> ${label} </a> `;
+    }
+
+    if (item.group) {
+        return html` <a href=${toAdminInterface(`identity/groups/${item.group}`)}> ${label} </a> `;
+    }
+
+    return html`${label}`;
+}
+
+export const defaultAllowedTypes = [
+    PolicyBindingCheckTarget.Policy,
+    PolicyBindingCheckTarget.Group,
+    PolicyBindingCheckTarget.User,
+];
 
 @customElement("ak-bound-policies-list")
-export class BoundPoliciesList extends Table<PolicyBinding> {
-    @property()
-    target?: string;
+export class BoundPoliciesList<T extends PolicyBinding = PolicyBinding> extends Table<T> {
+    public static override verboseName = msg("Policy binding", {
+        id: "policy-bindings.verbose-name.label",
+    });
+    public static override verboseNamePlural = msg("Policy bindings", {
+        id: "policy-bindings.verbose-name-plural.label",
+    });
 
-    @property()
-    policyEngineMode: string = "";
-
-    @property({ type: Array })
-    allowedTypes: PolicyBindingCheckTarget[] = [
-        PolicyBindingCheckTarget.policy,
-        PolicyBindingCheckTarget.group,
-        PolicyBindingCheckTarget.user,
+    public static styles: CSSResult[] = [
+        ...super.styles,
+        css`
+            /* Align policy engine description to left padding of the card title */
+            .policy-desc {
+                padding-left: var(--pf-global--spacer--lg);
+            }
+        `,
     ];
 
+    @property({ type: String })
+    public target: string | null = null;
+
+    @property({ type: String })
+    public policyEngineMode: string = "";
+
     @property({ type: Array })
-    typeNotices: PolicyBindingNotice[] = [];
+    public allowedTypes: PolicyBindingCheckTarget[] = defaultAllowedTypes;
 
-    checkbox = true;
-    clearOnRefresh = true;
+    @property({ type: Array })
+    public typeNotices: PolicyBindingNotice[] = [];
 
-    order = "order";
+    @property({ type: Boolean, attribute: "no-wizard" })
+    public noWizard = false;
 
-    static get styles(): CSSResult[] {
-        return super.styles.concat(PFSpacing);
-    }
+    public override checkbox = true;
+    public override clearOnRefresh = true;
+
+    public override order = "order";
+
+    protected bindingEditForm = "ak-policy-binding-form";
 
     get allowedTypesLabel(): string {
         return this.allowedTypes.map((ct) => PolicyBindingCheckTargetToLabel(ct)).join(" / ");
     }
 
-    async apiEndpoint(): Promise<PaginatedResponse<PolicyBinding>> {
-        return new PoliciesApi(DEFAULT_CONFIG).policiesBindingsList({
+    protected override async apiEndpoint(): Promise<PaginatedResponse<T>> {
+        return aki(PoliciesApi).policiesBindingsList({
             ...(await this.defaultEndpointConfig()),
             target: this.target || "",
-        });
+        }) as Promise<PaginatedResponse<T>>;
     }
 
     protected override rowLabel(item: PolicyBinding): string | null {
         return item.order?.toString() ?? null;
     }
 
-    protected columns: TableColumn[] = [
+    protected override columns: TableColumn[] = [
         [msg("Order"), "order"],
         [this.allowedTypesLabel],
         [msg("Enabled"), "enabled"],
+        [msg("Mode", { id: "policies.bindings.mode.label" })],
+        [msg("Expiring"), "expires"],
         [msg("Timeout"), "timeout"],
         [msg("Actions"), null, msg("Row Actions")],
     ];
 
-    getPolicyUserGroupRowLabel(item: PolicyBinding): string {
-        if (item.policy) {
-            return msg(str`Policy ${item.policyObj?.name}`);
-        } else if (item.group) {
-            return msg(str`Group ${item.groupObj?.name}`);
-        } else if (item.user) {
-            return msg(str`User ${item.userObj?.name}`);
+    protected getObjectEditButton(item: PolicyBinding): SlottedTemplateResult {
+        if (item.policyObj) {
+            return IconEditButtonByTagName(item.policyObj.component, item.policyObj.pk);
         }
-        return msg("-");
+
+        if (item.groupObj) {
+            return IconEditButton(GroupForm, item.groupObj.pk);
+        }
+
+        if (item.userObj) {
+            return IconEditButton(UserForm, item.userObj.pk);
+        }
+
+        return null;
     }
 
-    getPolicyUserGroupRow(item: PolicyBinding): TemplateResult {
-        const label = this.getPolicyUserGroupRowLabel(item);
-        if (item.user) {
-            return html` <a href=${`#/identity/users/${item.user}`}> ${label} </a> `;
+    protected renderDryRunEventsButton(item: PolicyBinding): SlottedTemplateResult {
+        if (!item.dryRun) {
+            return nothing;
         }
-        if (item.group) {
-            return html` <a href=${`#/identity/groups/${item.group}`}> ${label} </a> `;
-        }
-        return html`${label}`;
-    }
 
-    getObjectEditButton(item: PolicyBinding): SlottedTemplateResult {
-        if (item.policy) {
-            return html`<ak-forms-modal>
-                <span slot="submit">${msg("Update")}</span>
-                <span slot="header">${msg(str`Update ${item.policyObj?.name}`)}</span>
-                <ak-proxy-form
-                    slot="form"
-                    .args=${{
-                        instancePk: item.policyObj?.pk,
-                    }}
-                    type=${ifDefined(item.policyObj?.component)}
-                >
-                </ak-proxy-form>
-                <button slot="trigger" class="pf-c-button pf-m-secondary">
-                    ${msg("Edit Policy")}
-                </button>
-            </ak-forms-modal>`;
-        } else if (item.group) {
-            return html`<ak-forms-modal>
-                <span slot="submit">${msg("Update")}</span>
-                <span slot="header">${msg("Update Group")}</span>
-                <ak-group-form slot="form" .instancePk=${item.groupObj?.pk}> </ak-group-form>
-                <button slot="trigger" class="pf-c-button pf-m-secondary">
-                    ${msg("Edit Group")}
-                </button>
-            </ak-forms-modal>`;
-        } else if (item.user) {
-            return html`<ak-forms-modal>
-                <span slot="submit">${msg("Update")}</span>
-                <span slot="header">${msg("Update User")}</span>
-                <ak-user-form slot="form" .instancePk=${item.userObj?.pk}> </ak-user-form>
-                <button slot="trigger" class="pf-c-button pf-m-secondary">
-                    ${msg("Edit User")}
-                </button>
-            </ak-forms-modal>`;
-        }
-        return nothing;
-    }
+        const bindingUuid = item.pk.replaceAll("-", "");
 
-    renderToolbarSelected(): TemplateResult {
-        const disabled = this.selectedElements.length < 1;
-        return html`<ak-forms-delete-bulk
-            objectLabel=${msg("Policy binding(s)")}
-            .objects=${this.selectedElements}
-            .metadata=${(item: PolicyBinding) => {
-                return [
-                    { key: msg("Order"), value: item.order.toString() },
-                    {
-                        key: this.allowedTypesLabel,
-                        value: this.getPolicyUserGroupRowLabel(item),
-                    },
-                ];
-            }}
-            .usedBy=${(item: PolicyBinding) => {
-                return new PoliciesApi(DEFAULT_CONFIG).policiesBindingsUsedByList({
-                    policyBindingUuid: item.pk,
-                });
-            }}
-            .delete=${(item: PolicyBinding) => {
-                return new PoliciesApi(DEFAULT_CONFIG).policiesBindingsDestroy({
-                    policyBindingUuid: item.pk,
-                });
-            }}
+        // prettier-ignore
+        const akqlQuery =
+            `action = "${EventActions.PolicyExecution}" and context.dry_run = True and context.binding.pk = "${bindingUuid}"`;
+
+        const label = msg("View dry-run results", {
+            id: "policies.bindings.dry-run.view-results.label",
+        });
+
+        return html`<a
+            class="pf-c-button pf-m-plain"
+            aria-label=${label}
+            href=${toAdminInterface("events/log", { q: akqlQuery })}
         >
-            <button ?disabled=${disabled} slot="trigger" class="pf-c-button pf-m-danger">
-                ${msg("Delete")}
-            </button>
-        </ak-forms-delete-bulk>`;
+            <pf-tooltip position="top" content=${label}>
+                <i class="fas fa-vial" aria-hidden="true"></i>
+            </pf-tooltip>
+        </a>`;
     }
 
-    row(item: PolicyBinding): SlottedTemplateResult[] {
+    protected override renderToolbarSelected(): SlottedTemplateResult {
+        const disabled = this.selectedElements.length < 1;
+
+        return html`<ak-spinner-button .callAction=${this.refreshListener} class="pf-m-secondary">
+                ${msg("Refresh")}</ak-spinner-button
+            ><ak-forms-delete-bulk
+                .objects=${this.selectedElements}
+                .metadata=${(item: PolicyBinding) => {
+                    return [
+                        { key: msg("Order"), value: item.order.toString() },
+                        {
+                            key: this.allowedTypesLabel,
+                            value: getPolicyUserGroupRowLabel(item),
+                        },
+                    ];
+                }}
+                .usedBy=${(item: PolicyBinding) => {
+                    return aki(PoliciesApi).policiesBindingsUsedByList({
+                        policyBindingUuid: item.pk,
+                    });
+                }}
+                .delete=${(item: PolicyBinding) => {
+                    return aki(PoliciesApi).policiesBindingsDestroy({
+                        policyBindingUuid: item.pk,
+                    });
+                }}
+            >
+                <button ?disabled=${disabled} slot="trigger" class="pf-c-button pf-m-danger">
+                    ${msg("Delete")}
+                </button>
+            </ak-forms-delete-bulk>`;
+    }
+
+    protected renderNewPolicyButton(): SlottedTemplateResult {
+        if (this.noWizard || !this.allowedTypes.includes(PolicyBindingCheckTarget.Policy)) {
+            return html`<button
+                type="button"
+                class="pf-c-button pf-m-primary"
+                ${modalInvoker(() => {
+                    return StrictUnsafe<PolicyBindingForm>(this.bindingEditForm, {
+                        allowedTypes: this.allowedTypes,
+                        typeNotices: this.typeNotices,
+                        targetPk: this.target || "",
+                    });
+                })}
+            >
+                ${msg("Bind existing group/user")}
+            </button>`;
+        }
+
+        return html`<button
+            class="pf-c-button pf-m-primary"
+            type="button"
+            aria-description="${msg("Open the wizard to create a new policy.")}"
+            ${modalInvoker(PolicyWizard, {
+                showBindingPage: true,
+                bindingTarget: this.target,
+            })}
+        >
+            ${msg("Create or bind...")}
+        </button>`;
+    }
+
+    protected override row(item: PolicyBinding): SlottedTemplateResult[] {
         return [
             html`<pre>${item.order}</pre>`,
-            html`${this.getPolicyUserGroupRow(item)}`,
+            html`${getPolicyUserGroupRow(item)}`,
             html`<ak-status-label type="warning" ?good=${item.enabled}></ak-status-label>`,
+            item.dryRun
+                ? html`<ak-label color="pf-m-blue" icon="fa-vial">
+                      ${msg("Dry-run", { id: "policies.bindings.dry-run.label" })}
+                  </ak-label>`
+                : html`<ak-label icon="fa-shield-alt">
+                      ${msg("Enforced", { id: "policies.bindings.enforced.label" })}
+                  </ak-label>`,
+            item.expiring ? Timestamp(item.expires) : "-",
             html`${item.timeout}`,
-            html` ${this.getObjectEditButton(item)}
-                <ak-forms-modal size=${PFSize.Medium}>
-                    <span slot="submit">${msg("Update")}</span>
-                    <span slot="header">${msg("Update Binding")}</span>
-                    <ak-policy-binding-form
-                        slot="form"
-                        .instancePk=${item.pk}
-                        .allowedTypes=${this.allowedTypes}
-                        .typeNotices=${this.typeNotices}
-                        targetPk=${ifDefined(this.target)}
-                    >
-                    </ak-policy-binding-form>
-                    <button slot="trigger" class="pf-c-button pf-m-secondary">
-                        ${msg("Edit Binding")}
-                    </button>
-                </ak-forms-modal>
-                <ak-rbac-object-permission-modal
-                    model=${RbacPermissionsAssignedByUsersListModelEnum.AuthentikPoliciesPolicybinding}
-                    objectPk=${item.pk}
-                >
-                </ak-rbac-object-permission-modal>`,
+            html`<div class="ak-c-table__actions">
+                ${this.getObjectEditButton(item)}
+                ${IconEditButtonByTagName(this.bindingEditForm, item.pk, null, {
+                    modalProps: {
+                        // @ts-expect-error Attribute passthrough does not handle generics well
+                        allowedTypes: this.allowedTypes,
+                        typeNotices: this.typeNotices,
+                        targetPk: this.target || "",
+                    },
+                    iconName: "fa-link",
+                })}
+                ${IconPermissionButton(getPolicyUserGroupRowLabel(item), {
+                    model: ModelEnum.AuthentikPoliciesPolicybinding,
+                    objectPk: item.pk,
+                })}
+                ${this.renderDryRunEventsButton(item)}
+            </div>`,
         ];
     }
 
-    renderEmpty(): TemplateResult {
+    protected override renderEmpty(): SlottedTemplateResult {
         return super.renderEmpty(
             html`<ak-empty-state icon="pf-icon-module"
                 ><span>${msg("No Policies bound.")}</span>
                 <div slot="body">${msg("No policies are currently bound to this object.")}</div>
-                <fieldset class="pf-c-form__group pf-m-action" slot="primary">
+                <div class="pf-c-form__group pf-m-action" slot="primary">
                     <legend class="sr-only">${msg("Policy actions")}</legend>
-                    <ak-policy-wizard
-                        createText=${msg("Create and bind Policy")}
-                        showBindingPage
-                        bindingTarget=${ifDefined(this.target)}
-                    ></ak-policy-wizard>
-                    <ak-forms-modal size=${PFSize.Medium}>
-                        <span slot="submit">${msg("Create")}</span>
-                        <span slot="header">${msg("Create Binding")}</span>
-                        <ak-policy-binding-form
-                            slot="form"
-                            targetPk=${ifDefined(this.target)}
-                            .allowedTypes=${this.allowedTypes}
-                            .typeNotices=${this.typeNotices}
-                        >
-                        </ak-policy-binding-form>
-                        <button slot="trigger" class="pf-c-button pf-m-primary">
-                            ${msg("Bind existing policy/group/user")}
-                        </button>
-                    </ak-forms-modal>
-                </fieldset>
+                    ${this.renderNewPolicyButton()}
+                </div>
             </ak-empty-state>`,
         );
     }
 
-    renderToolbar(): TemplateResult {
-        return html`${this.allowedTypes.includes(PolicyBindingCheckTarget.policy)
-                ? html`<ak-policy-wizard
-                      createText=${msg("Create and bind Policy")}
-                      showBindingPage
-                      bindingTarget=${ifDefined(this.target)}
-                  ></ak-policy-wizard>`
-                : nothing}
-            <ak-forms-modal size=${PFSize.Medium}>
-                <span slot="submit">${msg("Create")}</span>
-                <span slot="header">${msg("Create Binding")}</span>
-                <ak-policy-binding-form
-                    slot="form"
-                    targetPk=${ifDefined(this.target)}
-                    .allowedTypes=${this.allowedTypes}
-                    .typeNotices=${this.typeNotices}
-                >
-                </ak-policy-binding-form>
-                <button slot="trigger" class="pf-c-button pf-m-primary">
-                    ${msg(str`Bind existing ${this.allowedTypesLabel}`)}
-                </button>
-            </ak-forms-modal> `;
+    renderToolbar(): SlottedTemplateResult {
+        return this.renderNewPolicyButton();
     }
 
     renderPolicyEngineMode() {
         const policyEngineMode = policyEngineModes.find(
             (pem) => pem.value === this.policyEngineMode,
         );
+
         if (policyEngineMode === undefined) {
             return nothing;
         }
-        return html`<p class="pf-u-ml-md">
-            ${msg(str`The currently selected policy engine mode is ${policyEngineMode.label}:`)}
-            ${policyEngineMode.description}
-        </p>`;
+
+        return html`${
+                this.findSlotted("description")
+                    ? html`<p class="policy-desc">
+                          <slot name="description"></slot>
+                      </p>`
+                    : nothing
+            }
+            <p class="policy-desc">
+                ${msg(str`The currently selected policy engine mode is ${policyEngineMode.label}:`)}
+                ${policyEngineMode.description}
+            </p>`;
     }
 
     renderToolbarContainer(): SlottedTemplateResult {

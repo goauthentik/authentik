@@ -5,13 +5,14 @@ import "#elements/buttons/TokenCopyButton/index";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
 import "#user/user-settings/tokens/UserTokenForm";
-import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
+import "#elements/ak-tooltip";
+import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 
-import { DEFAULT_CONFIG } from "#common/api/config";
-import { intentToLabel } from "#common/labels";
+import { aki } from "#common/api/client";
+import { formatIntentLabel } from "#common/labels";
 import { formatElapsedTime } from "#common/temporal";
-import { me } from "#common/users";
 
+import { IconTokenCopyButton } from "#elements/buttons/IconTokenCopyButton";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -21,26 +22,39 @@ import { msg } from "@lit/localize";
 import { CSSResult, html, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
-import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
-
 @customElement("ak-user-token-list")
 export class UserTokenList extends Table<Token> {
+    public static override verboseName = msg("Token", { id: "tokens.verbose-name.label" });
+    public static override verboseNamePlural = msg("Tokens", {
+        id: "tokens.verbose-name-plural.label",
+    });
+
     protected override searchEnabled = true;
 
-    expandable = true;
-    checkbox = true;
-    clearOnRefresh = true;
+    public override expandable = true;
+    public override checkbox = true;
+    public override clearOnRefresh = true;
 
-    @property()
-    order = "expires";
+    @property({ type: String })
+    public override order = "expires";
+
+    public override label = msg("User Tokens");
+    protected override emptyStateMessage = msg("No User Tokens enrolled.");
 
     async apiEndpoint(): Promise<PaginatedResponse<Token>> {
-        return new CoreApi(DEFAULT_CONFIG).coreTokensList({
+        let { currentUser } = this;
+
+        if (!currentUser) {
+            const session = await this.refreshSession();
+            currentUser = session ? session.user : null;
+        }
+
+        return aki(CoreApi).coreTokensList({
             ...(await this.defaultEndpointConfig()),
             managed: "",
             // The user might have access to other tokens that aren't for their user
             // but only show tokens for their user here
-            userUsername: (await me()).user.username,
+            userUsername: currentUser?.username,
         });
     }
 
@@ -59,20 +73,20 @@ export class UserTokenList extends Table<Token> {
     renderToolbar(): TemplateResult {
         return html`
             <ak-forms-modal>
-                <span slot="submit">${msg("Create")}</span>
-                <span slot="header">${msg("Create Token")}</span>
+                <span slot="submit">${msg("Create Token")}</span>
+                <span slot="header">${msg("New Token")}</span>
                 <ak-user-token-form intent=${IntentEnum.Api} slot="form"> </ak-user-token-form>
                 <button slot="trigger" class="pf-c-button pf-m-secondary">
-                    ${msg("Create Token")}
+                    ${msg("New Token")}
                 </button>
             </ak-forms-modal>
             <ak-forms-modal>
-                <span slot="submit">${msg("Create")}</span>
-                <span slot="header">${msg("Create App password")}</span>
+                <span slot="submit">${msg("Create App Password")}</span>
+                <span slot="header">${msg("New App Password")}</span>
                 <ak-user-token-form intent=${IntentEnum.AppPassword} slot="form">
                 </ak-user-token-form>
                 <button slot="trigger" class="pf-c-button pf-m-secondary">
-                    ${msg("Create App password")}
+                    ${msg("New App Password")}
                 </button>
             </ak-forms-modal>
             ${super.renderToolbar()}
@@ -80,6 +94,13 @@ export class UserTokenList extends Table<Token> {
     }
 
     renderExpanded(item: Token): TemplateResult {
+        const expiration = (item: Token) => {
+            return html`<ak-tooltip placement="top">
+                <span>${formatElapsedTime(item.expires!)}</span>
+                <span slot="tooltip">${item.expires?.toLocaleString()}</span>
+            </ak-tooltip>`;
+        };
+
         return html`<dl class="pf-c-description-list pf-m-horizontal">
             <div class="pf-c-description-list__group">
                 <dt class="pf-c-description-list__term">
@@ -105,14 +126,7 @@ export class UserTokenList extends Table<Token> {
                 </dt>
                 <dd class="pf-c-description-list__description">
                     <div class="pf-c-description-list__text">
-                        ${item.expiring
-                            ? html`<pf-tooltip
-                                  position="top"
-                                  .content=${item.expires?.toLocaleString()}
-                              >
-                                  ${formatElapsedTime(item.expires!)}
-                              </pf-tooltip>`
-                            : msg("-")}
+                        ${item.expiring ? expiration(item) : msg("-")}
                     </div>
                 </dd>
             </div>
@@ -122,7 +136,7 @@ export class UserTokenList extends Table<Token> {
                 </dt>
                 <dd class="pf-c-description-list__description">
                     <div class="pf-c-description-list__text">
-                        ${intentToLabel(item.intent ?? IntentEnum.Api)}
+                        ${formatIntentLabel(item.intent ?? IntentEnum.Api)}
                     </div>
                 </dd>
             </div>
@@ -131,12 +145,12 @@ export class UserTokenList extends Table<Token> {
 
     renderToolbarSelected(): TemplateResult {
         const disabled = this.selectedElements.length < 1;
+
         return html`<ak-forms-delete-bulk
-            objectLabel=${msg("Token(s)")}
             .objects=${this.selectedElements}
             .metadata=${(item: Token) => [{ key: msg("Identifier"), value: item.identifier }]}
             .delete=${(item: Token) =>
-                new CoreApi(DEFAULT_CONFIG).coreTokensDestroy({
+                aki(CoreApi).coreTokensDestroy({
                     identifier: item.identifier,
                 })}
         >
@@ -151,7 +165,7 @@ export class UserTokenList extends Table<Token> {
             html`<span class="pf-m-monospace">${item.identifier}</span>`,
             html`
                 <ak-forms-modal>
-                    <span slot="submit">${msg("Update")}</span>
+                    <span slot="submit">${msg("Save Changes")}</span>
                     <span slot="header">${msg("Update Token")}</span>
                     <ak-user-token-form
                         intent=${item.intent ?? IntentEnum.Api}
@@ -159,20 +173,21 @@ export class UserTokenList extends Table<Token> {
                         .instancePk=${item.identifier}
                     >
                     </ak-user-token-form>
-                    <button slot="trigger" class="pf-c-button pf-m-plain">
-                        <pf-tooltip position="top" content=${msg("Edit")}>
-                            <i aria-hidden="true" class="fas fa-edit"></i>
-                        </pf-tooltip>
-                    </button>
+                    <span slot="trigger">
+                        <ak-tooltip placement="top">
+                            <button
+                                aria-label=${msg("Edit token", {
+                                    id: "user.tokens.edit-button.aria-label",
+                                })}
+                                class="pf-c-button pf-m-plain"
+                            >
+                                <i aria-hidden="true" class="fas fa-edit"></i>
+                            </button>
+                            <span slot="tooltip">${msg("Edit")}</span>
+                        </ak-tooltip>
+                    </span>
                 </ak-forms-modal>
-                <ak-token-copy-button
-                    class="pf-c-button pf-m-plain"
-                    identifier="${item.identifier}"
-                >
-                    <pf-tooltip position="top" content=${msg("Copy token")}>
-                        <i class="fas fa-copy" aria-hidden="true"></i>
-                    </pf-tooltip>
-                </ak-token-copy-button>
+                ${IconTokenCopyButton(item)}
             `,
         ];
     }

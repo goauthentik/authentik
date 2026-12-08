@@ -1,23 +1,143 @@
 """identification tests"""
 
+from json import loads
+
 from django.urls import reverse
 from requests_mock import Mocker
 from rest_framework.exceptions import ValidationError
 
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow
+from authentik.enterprise.tests import enterprise_test
 from authentik.flows.models import FlowDesignation, FlowStageBinding
-from authentik.flows.tests import FlowTestCase
+from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER
+from authentik.flows.tests import APIFlowTestCase
 from authentik.lib.generators import generate_id
 from authentik.sources.oauth.models import OAuthSource
+from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage, DeviceClasses
+from authentik.stages.authenticator_webauthn.models import WebAuthnDevice
 from authentik.stages.captcha.models import CaptchaStage
+from authentik.stages.captcha.stage import (
+    PLAN_CONTEXT_CAPTCHA_PRIVATE_KEY,
+    PLAN_CONTEXT_CAPTCHA_SITE_KEY,
+)
 from authentik.stages.captcha.tests import RECAPTCHA_PRIVATE_KEY, RECAPTCHA_PUBLIC_KEY
 from authentik.stages.identification.api import IdentificationStageSerializer
 from authentik.stages.identification.models import IdentificationStage, UserFields
 from authentik.stages.password import BACKEND_INBUILT
-from authentik.stages.password.models import PasswordStage
+from authentik.stages.password.models import PasswordDevice, PasswordStage
 
 
-class TestIdentificationStage(FlowTestCase):
+class TestIdentificationStagePasskey(APIFlowTestCase):
+    """Passkey authentication tests"""
+
+    def setUp(self):
+        super().setUp()
+        self.user = create_test_admin_user()
+        self.flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        self.webauthn_stage = AuthenticatorValidateStage.objects.create(
+            name="webauthn-validate",
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        self.stage = IdentificationStage.objects.create(
+            name="identification",
+            user_fields=[UserFields.E_MAIL],
+            webauthn_stage=self.webauthn_stage,
+        )
+        FlowStageBinding.objects.create(target=self.flow, stage=self.stage, order=0)
+        self.device = WebAuthnDevice.objects.create(
+            user=self.user,
+            name="Test Passkey",
+            credential_id="test-credential-id",
+            public_key="test-public-key",
+            sign_count=0,
+            rp_id="testserver",
+        )
+
+    def test_passkey_auth_success(self):
+        """Test passkey sets device, user, backend and updates last_used"""
+        from unittest.mock import patch
+
+        # Get challenge to initialize session
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        self.client.get(url)
+
+        with patch(
+            "authentik.stages.identification.stage.validate_challenge_webauthn",
+            return_value=self.device,
+        ):
+            response = self.client.post(
+                url, {"passkey": {"id": "test"}}, content_type="application/json"
+            )
+
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+        # Verify device last_used was updated
+        self.device.refresh_from_db()
+        self.assertIsNotNone(self.device.last_used)
+
+    def test_passkey_challenge_disabled(self):
+        """Test that passkey challenge is not included when webauthn_stage is not set"""
+        self.stage.webauthn_stage = None
+        self.stage.save()
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertIsNone(data.get("passkey_challenge"))
+
+    def test_passkey_challenge_enabled(self):
+        """Test that passkey challenge is included when webauthn_stage is set"""
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertIsNotNone(data.get("passkey_challenge"))
+        passkey_challenge = data["passkey_challenge"]
+        self.assertIn("challenge", passkey_challenge)
+        self.assertIn("rpId", passkey_challenge)
+        self.assertEqual(passkey_challenge["allowCredentials"], [])
+
+    def test_passkey_challenge_generation(self):
+        """Test passkey challenge is generated correctly"""
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertIsNotNone(data.get("passkey_challenge"))
+
+    def test_passkey_no_uid_field_required(self):
+        """Test that uid_field is not required when passkey is provided"""
+        # Get the challenge first to set up the session
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        )
+        self.assertEqual(response.status_code, 200)
+
+        # Submit without uid_field but with passkey (invalid passkey will fail validation)
+        form_data = {
+            "passkey": {
+                "id": "invalid",
+                "rawId": "invalid",
+                "type": "public-key",
+                "response": {
+                    "clientDataJSON": "invalid",
+                    "authenticatorData": "invalid",
+                    "signature": "invalid",
+                },
+            }
+        }
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        response = self.client.post(url, form_data, content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertIn("response_errors", data)
+        errors = data.get("response_errors", {})
+        self.assertNotIn("uid_field", errors)
+
+
+class TestIdentificationStage(APIFlowTestCase):
     """Identification tests"""
 
     def setUp(self):
@@ -25,7 +145,7 @@ class TestIdentificationStage(FlowTestCase):
         self.user = create_test_admin_user()
 
         # OAuthSource for the login view
-        source = OAuthSource.objects.create(name="test", slug="test")
+        self.source = OAuthSource.objects.create(name=generate_id(), slug=generate_id())
 
         self.flow = create_test_flow(FlowDesignation.AUTHENTICATION)
         self.stage = IdentificationStage.objects.create(
@@ -33,7 +153,7 @@ class TestIdentificationStage(FlowTestCase):
             user_fields=[UserFields.E_MAIL],
             pretend_user_exists=False,
         )
-        self.stage.sources.set([source])
+        self.stage.sources.set([self.source])
         self.stage.save()
         FlowStageBinding.objects.create(
             target=self.flow,
@@ -47,6 +167,46 @@ class TestIdentificationStage(FlowTestCase):
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
         )
         self.assertEqual(response.status_code, 200)
+
+    def test_source_icon_themed_urls(self):
+        """Test themed icon URLs of login sources"""
+        sources = [
+            # Built-in default icon
+            OAuthSource(provider_type="github"),
+            # Built-in icon picked in the file picker
+            OAuthSource(icon="/static/authentik/sources/github/%(theme)s.svg"),
+            OAuthSource(icon="https://example.com/logo-%(theme)s.svg"),
+            OAuthSource(icon="https://example.com/logo.png"),
+        ]
+        for idx, source in enumerate(sources):
+            source.name = f"{idx}-{generate_id()}"
+            source.slug = generate_id()
+            source.save()
+        self.stage.sources.set(sources)
+
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        )
+
+        self.assertEqual(
+            [source["icon_themed_urls"] for source in loads(response.content)["sources"]],
+            [
+                # Default icons are relative, like their icon_url
+                {
+                    "light": "/static/authentik/sources/github/light.svg",
+                    "dark": "/static/authentik/sources/github/dark.svg",
+                },
+                {
+                    "light": "http://testserver/static/authentik/sources/github/light.svg",
+                    "dark": "http://testserver/static/authentik/sources/github/dark.svg",
+                },
+                {
+                    "light": "https://example.com/logo-light.svg",
+                    "dark": "https://example.com/logo-dark.svg",
+                },
+                None,
+            ],
+        )
 
     def test_valid_with_email(self):
         """Test with valid email, check that URL redirects back to itself"""
@@ -91,15 +251,54 @@ class TestIdentificationStage(FlowTestCase):
                 {
                     "challenge": {
                         "component": "xak-flow-redirect",
-                        "to": "/source/oauth/login/test/",
+                        "to": f"/source/oauth/login/{self.source.slug}/",
+                        "final_redirect": False,
                     },
-                    "icon_url": "/static/authentik/sources/default.svg",
-                    "name": "test",
+                    "icon_url": "/static/authentik/sources/default/light.svg",
+                    "icon_themed_urls": {
+                        "light": "/static/authentik/sources/default/light.svg",
+                        "dark": "/static/authentik/sources/default/dark.svg",
+                    },
+                    "name": self.source.name,
+                    "promoted": False,
                 }
             ],
             show_source_labels=False,
             user_fields=["email"],
         )
+
+    @enterprise_test()
+    def test_invalid_with_password_lockout(self):
+        """Test lockout applies to a password embedded in identification"""
+        pw_stage = PasswordStage.objects.create(
+            name="password-lockout",
+            backends=[BACKEND_INBUILT],
+            failed_attempts_before_lockout=2,
+            last_attempt_warning_message="One attempt remains.",
+            lockout_message="Password locked.",
+        )
+        self.stage.password_stage = pw_stage
+        self.stage.save(update_fields=("password_stage",))
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        form_data = {
+            "uid_field": self.user.email,
+            "password": self.user.username + "test",
+        }
+
+        response = self.client.post(url, form_data)
+        self.assertEqual(
+            response.json()["response_errors"]["non_field_errors"][0]["string"],
+            "One attempt remains.",
+        )
+
+        response = self.client.post(url, form_data)
+        self.assertStageResponse(
+            response,
+            self.flow,
+            component="ak-stage-access-denied",
+            error_message="Password locked.",
+        )
+        self.assertTrue(PasswordDevice.objects.get(user=self.user).locked)
 
     def test_invalid_with_password_pretend(self):
         """Test with invalid email and invalid password in single step (with pretend_user_exists)"""
@@ -126,10 +325,16 @@ class TestIdentificationStage(FlowTestCase):
                 {
                     "challenge": {
                         "component": "xak-flow-redirect",
-                        "to": "/source/oauth/login/test/",
+                        "to": f"/source/oauth/login/{self.source.slug}/",
+                        "final_redirect": False,
                     },
-                    "icon_url": "/static/authentik/sources/default.svg",
-                    "name": "test",
+                    "icon_url": "/static/authentik/sources/default/light.svg",
+                    "icon_themed_urls": {
+                        "light": "/static/authentik/sources/default/light.svg",
+                        "dark": "/static/authentik/sources/default/dark.svg",
+                    },
+                    "name": self.source.name,
+                    "promoted": False,
                 }
             ],
             show_source_labels=False,
@@ -160,6 +365,53 @@ class TestIdentificationStage(FlowTestCase):
         response = self.client.post(url, form_data)
         self.assertEqual(response.status_code, 200)
         self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+
+    @Mocker()
+    def test_valid_with_captcha_override(self, mock: Mocker):
+        """Test embedded captcha with overridden site and private keys"""
+        mock.post(
+            "https://www.recaptcha.net/recaptcha/api/siteverify",
+            json={
+                "success": True,
+                "score": 0.5,
+            },
+        )
+        configured_site_key = generate_id()
+        captcha_stage = CaptchaStage.objects.create(
+            name="captcha",
+            public_key=configured_site_key,
+            private_key=generate_id(),
+        )
+        self.stage.captcha_stage = captcha_stage
+        self.stage.save()
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+
+        response = self.client.get(url)
+        challenge = self.assertStageResponse(response, self.flow)
+        self.assertEqual(challenge["captcha_stage"]["site_key"], configured_site_key)
+
+        site_key = generate_id()
+        private_key = generate_id()
+        plan = self.get_flow_plan()
+        plan.context.update(
+            {
+                PLAN_CONTEXT_CAPTCHA_SITE_KEY: site_key,
+                PLAN_CONTEXT_CAPTCHA_PRIVATE_KEY: private_key,
+            }
+        )
+        self.set_flow_plan(plan)
+
+        response = self.client.get(url)
+        challenge = self.assertStageResponse(response, self.flow)
+        self.assertEqual(challenge["captcha_stage"]["site_key"], site_key)
+
+        response = self.client.post(
+            url,
+            {"uid_field": self.user.email, "captcha_token": "PASSED"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+        self.assertIn(private_key, mock.request_history[0].text)
 
     @Mocker()
     def test_invalid_with_captcha(self, mock: Mocker):
@@ -200,10 +452,16 @@ class TestIdentificationStage(FlowTestCase):
                 {
                     "challenge": {
                         "component": "xak-flow-redirect",
-                        "to": "/source/oauth/login/test/",
+                        "to": f"/source/oauth/login/{self.source.slug}/",
+                        "final_redirect": False,
                     },
-                    "icon_url": "/static/authentik/sources/default.svg",
-                    "name": "test",
+                    "icon_url": "/static/authentik/sources/default/light.svg",
+                    "icon_themed_urls": {
+                        "light": "/static/authentik/sources/default/light.svg",
+                        "dark": "/static/authentik/sources/default/dark.svg",
+                    },
+                    "name": self.source.name,
+                    "promoted": False,
                 }
             ],
             show_source_labels=False,
@@ -255,10 +513,16 @@ class TestIdentificationStage(FlowTestCase):
                 {
                     "challenge": {
                         "component": "xak-flow-redirect",
-                        "to": "/source/oauth/login/test/",
+                        "to": f"/source/oauth/login/{self.source.slug}/",
+                        "final_redirect": False,
                     },
-                    "icon_url": "/static/authentik/sources/default.svg",
-                    "name": "test",
+                    "icon_url": "/static/authentik/sources/default/light.svg",
+                    "icon_themed_urls": {
+                        "light": "/static/authentik/sources/default/light.svg",
+                        "dark": "/static/authentik/sources/default/dark.svg",
+                    },
+                    "name": self.source.name,
+                    "promoted": False,
                 }
             ],
             show_source_labels=False,
@@ -317,10 +581,16 @@ class TestIdentificationStage(FlowTestCase):
                 {
                     "challenge": {
                         "component": "xak-flow-redirect",
-                        "to": "/source/oauth/login/test/",
+                        "to": f"/source/oauth/login/{self.source.slug}/",
+                        "final_redirect": False,
                     },
-                    "icon_url": "/static/authentik/sources/default.svg",
-                    "name": "test",
+                    "icon_url": "/static/authentik/sources/default/light.svg",
+                    "icon_themed_urls": {
+                        "light": "/static/authentik/sources/default/light.svg",
+                        "dark": "/static/authentik/sources/default/dark.svg",
+                    },
+                    "name": self.source.name,
+                    "promoted": False,
                 }
             ],
             user_fields=[],
@@ -363,12 +633,18 @@ class TestIdentificationStage(FlowTestCase):
             primary_action="Log in",
             sources=[
                 {
-                    "icon_url": "/static/authentik/sources/default.svg",
-                    "name": "test",
+                    "icon_url": "/static/authentik/sources/default/light.svg",
+                    "icon_themed_urls": {
+                        "light": "/static/authentik/sources/default/light.svg",
+                        "dark": "/static/authentik/sources/default/dark.svg",
+                    },
+                    "name": self.source.name,
                     "challenge": {
                         "component": "xak-flow-redirect",
-                        "to": "/source/oauth/login/test/",
+                        "to": f"/source/oauth/login/{self.source.slug}/",
+                        "final_redirect": False,
                     },
+                    "promoted": False,
                 }
             ],
         )
@@ -402,10 +678,16 @@ class TestIdentificationStage(FlowTestCase):
                 {
                     "challenge": {
                         "component": "xak-flow-redirect",
-                        "to": "/source/oauth/login/test/",
+                        "to": f"/source/oauth/login/{self.source.slug}/",
+                        "final_redirect": False,
                     },
-                    "icon_url": "/static/authentik/sources/default.svg",
-                    "name": "test",
+                    "icon_url": "/static/authentik/sources/default/light.svg",
+                    "icon_themed_urls": {
+                        "light": "/static/authentik/sources/default/light.svg",
+                        "dark": "/static/authentik/sources/default/dark.svg",
+                    },
+                    "name": self.source.name,
+                    "promoted": False,
                 }
             ],
         )
@@ -429,10 +711,16 @@ class TestIdentificationStage(FlowTestCase):
                 {
                     "challenge": {
                         "component": "xak-flow-redirect",
-                        "to": "/source/oauth/login/test/",
+                        "to": f"/source/oauth/login/{self.source.slug}/",
+                        "final_redirect": False,
                     },
-                    "icon_url": "/static/authentik/sources/default.svg",
-                    "name": "test",
+                    "icon_url": "/static/authentik/sources/default/light.svg",
+                    "icon_themed_urls": {
+                        "light": "/static/authentik/sources/default/light.svg",
+                        "dark": "/static/authentik/sources/default/dark.svg",
+                    },
+                    "name": self.source.name,
+                    "promoted": False,
                 }
             ],
         )
@@ -459,3 +747,44 @@ class TestIdentificationStage(FlowTestCase):
                     "sources": [],
                 }
             ).is_valid(raise_exception=True)
+
+    def test_prefill(self):
+        """Username prefill from existing flow context"""
+        pw_stage = PasswordStage.objects.create(name=generate_id(), backends=[BACKEND_INBUILT])
+        self.stage.password_stage = pw_stage
+        self.stage.save()
+
+        self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        )
+
+        plan = self.get_flow_plan()
+        plan.context[PLAN_CONTEXT_PENDING_USER_IDENTIFIER] = "foo"
+        self.set_flow_plan(plan)
+        with self.assertFlowFinishes() as plan:
+            response = self.client.get(
+                reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertStageResponse(
+                response,
+                self.flow,
+                component="ak-stage-identification",
+                pending_user_identifier="foo",
+            )
+
+    def test_prefill_simple(self):
+        """Username prefill from existing flow context"""
+        self.stage.pretend_user_exists = True
+        self.stage.save()
+
+        self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        )
+        plan = self.get_flow_plan()
+        plan.context[PLAN_CONTEXT_PENDING_USER_IDENTIFIER] = "foo"
+        self.set_flow_plan(plan)
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        )
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))

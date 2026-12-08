@@ -1,51 +1,47 @@
 import "#components/ak-status-label";
 import "#elements/EmptyState";
+import "#elements/timestamp/ak-timestamp";
+import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 
 import { formatElapsedTime } from "#common/temporal";
 
-import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
+import { StaticTable } from "#elements/table/StaticTable";
+import { TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { P4Disposition } from "#styles/patternfly/constants";
 
 import { LogEvent, LogLevelEnum } from "@goauthentik/api";
 
-import { msg } from "@lit/localize";
-import { CSSResult, html, nothing, TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { match, P } from "ts-pattern";
 
-import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
+import { msg } from "@lit/localize";
+import { CSSResult, html } from "lit";
+import { customElement } from "lit/decorators.js";
+
+const LogLevelError = P.union(LogLevelEnum.Critical, LogLevelEnum.Error, LogLevelEnum.Exception);
+
+const LogLevelWarning = P.union(LogLevelEnum.Warn, LogLevelEnum.Warning);
+
+const logLevelToStatus = (logLevel: LogLevelEnum) =>
+    match(logLevel)
+        .with(LogLevelError, () => P4Disposition.Error)
+        .with(LogLevelWarning, () => P4Disposition.Warning)
+        .otherwise(() => P4Disposition.Info);
 
 @customElement("ak-log-viewer")
-export class LogViewer extends Table<LogEvent> {
-    @property({ attribute: false })
-    logs?: LogEvent[] = [];
+export class LogViewer extends StaticTable<LogEvent> {
+    public static styles: CSSResult[] = [...super.styles, PFDescriptionList];
 
-    expandable = true;
-    paginated = false;
+    public override expandable = true;
 
-    static styles: CSSResult[] = [...super.styles, PFDescriptionList];
-
-    async apiEndpoint(): Promise<PaginatedResponse<LogEvent>> {
-        return {
-            pagination: {
-                next: 0,
-                previous: 0,
-                count: this.logs?.length || 0,
-                current: 1,
-                totalPages: 1,
-                startIndex: 1,
-                endIndex: this.logs?.length || 0,
-            },
-            results: this.logs || [],
-        };
-    }
-
-    renderEmpty(): TemplateResult {
+    protected override renderEmpty(): SlottedTemplateResult {
         return super.renderEmpty(
             html`<ak-empty-state><span>${msg("No log messages.")}</span> </ak-empty-state>`,
         );
     }
 
-    renderExpanded(item: LogEvent): TemplateResult {
+    protected override renderExpanded(item: LogEvent): SlottedTemplateResult {
         return html`<dl class="pf-c-description-list pf-m-horizontal">
             <div class="pf-c-description-list__group">
                 <dt class="pf-c-description-list__term">
@@ -70,8 +66,8 @@ export class LogViewer extends Table<LogEvent> {
         </dl>`;
     }
 
-    renderToolbarContainer(): SlottedTemplateResult {
-        return nothing;
+    protected override renderToolbarContainer(): SlottedTemplateResult {
+        return null;
     }
 
     protected columns: TableColumn[] = [
@@ -81,33 +77,19 @@ export class LogViewer extends Table<LogEvent> {
         [msg("Logger")],
     ];
 
-    statusForItem(item: LogEvent): string {
-        switch (item.logLevel) {
-            case LogLevelEnum.Critical:
-            case LogLevelEnum.Error:
-            case LogLevelEnum.Exception:
-                return "error";
-            case LogLevelEnum.Warn:
-            case LogLevelEnum.Warning:
-                return "warning";
-            default:
-                return "info";
-        }
-    }
-
     protected override rowLabel(item: LogEvent): string {
         return formatElapsedTime(item.timestamp);
     }
 
-    row(item: LogEvent): SlottedTemplateResult[] {
+    protected override row(item: LogEvent): SlottedTemplateResult[] {
         return [
-            html`${formatElapsedTime(item.timestamp)}`,
+            html`<ak-timestamp .timestamp=${item.timestamp} refresh></ak-timestamp>`,
             html`<ak-status-label
-                type=${this.statusForItem(item)}
+                type=${logLevelToStatus(item.logLevel)}
                 bad-label=${item.logLevel}
             ></ak-status-label>`,
-            html`${item.event}`,
-            html`${item.logger}`,
+            item.event,
+            item.logger,
         ];
     }
 }

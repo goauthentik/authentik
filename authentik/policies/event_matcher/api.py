@@ -1,13 +1,14 @@
 """Event Matcher Policy API"""
 
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import ChoiceField
 from rest_framework.viewsets import ModelViewSet
 
 from authentik.core.api.used_by import UsedByMixin
+from authentik.lib.api import app_choices, model_choices
 from authentik.policies.api.policies import PolicySerializer
-from authentik.policies.event_matcher.models import EventMatcherPolicy, app_choices, model_choices
+from authentik.policies.event_matcher.models import EventMatcherPolicy
 
 
 class EventMatcherPolicySerializer(PolicySerializer):
@@ -34,23 +35,15 @@ class EventMatcherPolicySerializer(PolicySerializer):
     )
 
     def validate(self, attrs: dict) -> dict:
-        if (
-            attrs["action"] == ""
-            and attrs["client_ip"] == ""
-            and attrs["app"] == ""
-            and attrs["model"] == ""
-        ):
+        criteria = ["action", "client_ip", "app", "model", "query"]
+        # A partial update omits unchanged criteria, so fall back to the stored values
+        if not any(attrs.get(field, getattr(self.instance, field, None)) for field in criteria):
             raise ValidationError(_("At least one criteria must be set."))
         return super().validate(attrs)
 
     class Meta:
         model = EventMatcherPolicy
-        fields = PolicySerializer.Meta.fields + [
-            "action",
-            "client_ip",
-            "app",
-            "model",
-        ]
+        fields = PolicySerializer.Meta.fields + ["action", "client_ip", "app", "model", "query"]
 
 
 class EventMatcherPolicyViewSet(UsedByMixin, ModelViewSet):

@@ -1,28 +1,27 @@
 /**
- * @file Docusaurus theme configuration for the authentik website.
- *
  * @import { UserThemeConfig as UserThemeConfigCommon } from "@docusaurus/theme-common";
  * @import { UserThemeConfig as UserThemeConfigAlgolia } from "@docusaurus/theme-search-algolia";
- * @import { NavbarItemOverrides } from "./navbar.js"
+ *
+ * @import {NavbarItemOverrides} from "./navbar.js"
+ * @file Docusaurus theme configuration for the authentik website.
  */
-import { deepmerge } from "deepmerge-ts";
-import { themes as prismThemes } from "prism-react-renderer";
 
 import { createNavbarItems } from "./navbar.js";
+
+import { deepmerge } from "deepmerge-ts";
+import { themes as prismThemes } from "prism-react-renderer";
 
 //#region Types
 
 /**
  * @typedef {Object} UserThemeConfigExtra
  * @property {Partial<NavbarItemOverrides>} [navbarReplacements] The replacements for the navbar.
- *
  */
 
 /**
  * Combined theme configuration for Docusaurus, Algolia, and our own configuration.
  *
  * @typedef {UserThemeConfigCommon & UserThemeConfigAlgolia} UserThemeConfig
- *
  */
 
 //#endregion
@@ -39,7 +38,9 @@ export function formatCopyright() {
 /**
  * Creates a Prisma configuration for Docusaurus.
  *
- * @param {Partial<UserThemeConfigCommon['prism']>} overrides - Overrides for the default Prisma configuration.
+ * @param {Partial<UserThemeConfigCommon['prism']>} overrides - Overrides for the default Prisma
+ *   configuration.
+ *
  * @returns {UserThemeConfigCommon['prism']}
  */
 export function createPrismConfig(overrides = {}) {
@@ -68,7 +69,9 @@ export function createPrismConfig(overrides = {}) {
 /**
  * Creates a theme configuration for Docusaurus.
  *
- * @param {Partial<UserThemeConfig & UserThemeConfigExtra>} overrides - Overrides for the default theme configuration.
+ * @param {Partial<UserThemeConfig & UserThemeConfigExtra>} overrides - Overrides for the default
+ *   theme configuration.
+ *
  * @returns {UserThemeConfig}
  */
 export function createThemeConfig({ prism, navbarReplacements, ...overrides } = {}) {
@@ -85,8 +88,10 @@ export function createThemeConfig({ prism, navbarReplacements, ...overrides } = 
             respectPrefersColorScheme: true,
         },
         algolia: {
+            indexName: "goauthentik",
             appId: "36ROD0O0FV",
             apiKey: "727db511300ca9aec5425645bbbddfb5",
+            contextualSearch: true,
         },
         footer: {
             copyright: `Copyright © ${new Date().getFullYear()} Authentik Security Inc. Built with Docusaurus.`,

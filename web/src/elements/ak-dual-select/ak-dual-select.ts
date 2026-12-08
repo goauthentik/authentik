@@ -1,22 +1,20 @@
 import "./components/ak-dual-select-available-pane.js";
 import "./components/ak-dual-select-controls.js";
 import "./components/ak-dual-select-selected-pane.js";
-import "./components/ak-pagination.js";
-import "./components/ak-search-bar.js";
-
+import "#elements/Paginator";
 import { AkDualSelectAvailablePane } from "./components/ak-dual-select-available-pane.js";
 import { AkDualSelectSelectedPane } from "./components/ak-dual-select-selected-pane.js";
+import "./components/ak-search-bar.js";
+
 import { globalVariables, mainStyles } from "./components/styles.js";
-import {
-    BasePagination,
-    DualSelectEventType,
-    DualSelectPair,
-    SearchbarEventDetail,
-    SearchbarEventSource,
-} from "./types.js";
+import { DualSelectEvent, SearchbarEvent } from "./events.js";
+import { DualSelectEventType, DualSelectPair, SearchbarEventSource } from "./types.js";
+import PFButton from "@patternfly/patternfly/components/Button/button.css";
+
+import { plural } from "#common/ui/locale/plurals";
 
 import { AKElement } from "#elements/Base";
-import { CustomEmitterElement, CustomListenerElement } from "#elements/utils/eventEmitter";
+import { pageBounds } from "#elements/Paginator";
 
 import { match } from "ts-pattern";
 
@@ -27,9 +25,6 @@ import type { Ref } from "lit/directives/ref.js";
 import { createRef, ref } from "lit/directives/ref.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFBase from "@patternfly/patternfly/patternfly-base.css";
-
 function localeComparator(a: DualSelectPair, b: DualSelectPair) {
     const aSortBy = String(a[2] || a[0]);
     const bSortBy = String(b[2] || b[0]);
@@ -37,7 +32,7 @@ function localeComparator(a: DualSelectPair, b: DualSelectPair) {
     return aSortBy.localeCompare(bSortBy);
 }
 
-function keyfinder(key: string) {
+function keyfinder(key: string | number) {
     return ([k]: DualSelectPair) => k === key;
 }
 
@@ -52,22 +47,21 @@ const DelegatedEvents = [
 ] as const satisfies DualSelectEventType[];
 
 /**
+ * @fires ak-dual-select-change - A custom change event with the current `selected` list.
  * @element ak-dual-select
  *
  * A master (but independent) component that shows two lists-- one of "available options" and one of
  * "selected options".  The Available Options panel supports pagination if it receives a valid and
  * active pagination object (based on Django's pagination object) from the invoking component.
- *
- * @fires ak-dual-select-change - A custom change event with the current `selected` list.
  */
 @customElement("ak-dual-select")
-export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKElement)) {
-    static styles = [PFBase, PFButton, globalVariables, mainStyles];
+export class AkDualSelect extends AKElement {
+    static styles = [PFButton, globalVariables, mainStyles];
 
     //#region Properties
 
     /**
-     * The list of options to *currently* show.
+     * The list of options to _currently_ show.
      *
      * Note that this is not *all* the options,
      * only the currently shown list of options from a pagination collection.
@@ -82,14 +76,33 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
     @property({ type: Array })
     selected: DualSelectPair[] = [];
 
-    @property({ type: Object })
-    pages?: BasePagination;
+    @property({ type: Number, attribute: "item-count" })
+    itemCount = 0;
+
+    @property({ type: Number, attribute: "items-per-page" })
+    itemsPerPage = 20;
+
+    @property({ type: Number })
+    page = 1;
 
     @property({ attribute: "available-label" })
     availableLabel = msg("Available options");
 
     @property({ attribute: "selected-label" })
     selectedLabel = msg("Selected options");
+
+    @property({ type: Boolean, attribute: "no-search" })
+    noSearch = false;
+
+    @property({ type: Boolean, attribute: "no-status" })
+    noStatus = false;
+
+    /**
+     * When true, the selected pane preserves insertion order instead of sorting alphabetically.
+     * Use this when the order of selected items is meaningful (e.g. priority-based lists).
+     */
+    @property({ type: Boolean, attribute: "preserve-order" })
+    preserveOrder = false;
 
     //#endregion
 
@@ -98,7 +111,7 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
     @state()
     protected selectedFilter: string = "";
 
-    #selectedKeys: Set<string> = new Set();
+    #selectedKeys: Set<string | number> = new Set();
 
     //#endregion
 
@@ -116,14 +129,14 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
         super();
 
         for (const eventName of DelegatedEvents) {
-            this.addCustomListener(eventName, this.#moveListener);
+            this.addEventListener(eventName, this.#moveListener);
         }
 
-        this.addCustomListener("ak-dual-select-move", () => {
+        this.addEventListener(DualSelectEventType.Move, () => {
             this.requestUpdate();
         });
 
-        this.addCustomListener("ak-search", this.#searchListener);
+        this.addEventListener(SearchbarEvent.eventName, this.#searchListener);
     }
 
     willUpdate(changedProperties: PropertyValues<this>) {
@@ -141,20 +154,22 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
 
     //#region Event Listeners
 
-    #moveListener = (event: CustomEvent<string>) => {
+    #moveListener = (event: DualSelectEvent<(typeof DelegatedEvents)[number]>) => {
+        const key = event.detail;
+
         match(event.type)
             .with(DualSelectEventType.AddSelected, () => this.addSelected())
             .with(DualSelectEventType.RemoveSelected, () => this.removeSelected())
             .with(DualSelectEventType.AddAll, () => this.addAllVisible())
             .with(DualSelectEventType.RemoveAll, () => this.removeAllVisible())
             .with(DualSelectEventType.DeleteAll, () => this.removeAll())
-            .with(DualSelectEventType.AddOne, () => this.addOne(event.detail))
-            .with(DualSelectEventType.RemoveOne, () => this.removeOne(event.detail))
+            .with(DualSelectEventType.AddOne, () => key !== undefined && this.addOne(key))
+            .with(DualSelectEventType.RemoveOne, () => key !== undefined && this.removeOne(key))
             .otherwise(() => {
                 throw new Error(`Expected move event here, got ${event.type}`);
             });
 
-        this.dispatchCustomEvent(DualSelectEventType.Change, { value: this.value });
+        this.dispatchEvent(new DualSelectEvent(DualSelectEventType.Change, { value: this.value }));
 
         event.stopPropagation();
     };
@@ -175,10 +190,11 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
         this.availablePane.value!.clearMove();
     }
 
-    protected addOne(key: string) {
+    protected addOne(key: string | number) {
         const requested = this.options.find(keyfinder(key));
 
         if (!requested) return;
+
         if (this.selected.find(keyfinder(requested[0]))) return;
 
         this.selected = [...this.selected, requested];
@@ -188,7 +204,7 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
     // updating the list of currently visible options;
     protected addAllVisible() {
         // Create a new array of all current options and selected, and de-dupe.
-        const selected = new Map<string, DualSelectPair>([
+        const selected = new Map<string | number, DualSelectPair>([
             ...this.options.map((pair) => [pair[0], pair] as const),
             ...this.selected.map((pair) => [pair[0], pair] as const),
         ]);
@@ -208,7 +224,7 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
         this.selectedPane.value!.clearMove();
     }
 
-    protected removeOne(key: string) {
+    protected removeOne(key: string | number) {
         this.selected = this.selected.filter(([k]) => k !== key);
     }
 
@@ -226,12 +242,12 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
         this.selectedPane.value!.clearMove();
     }
 
-    #searchListener = (event: CustomEvent<SearchbarEventDetail>) => {
+    #searchListener = (event: SearchbarEvent) => {
         const { source, value } = event.detail;
 
         match(source)
             .with(SearchbarEventSource.Available, () => {
-                this.dispatchCustomEvent(DualSelectEventType.Search, value);
+                this.dispatchEvent(new DualSelectEvent(DualSelectEventType.Search, value));
             })
             .with(SearchbarEventSource.Selected, () => {
                 this.selectedFilter = value;
@@ -269,7 +285,7 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
     }
 
     get needPagination() {
-        return (this.pages?.next ?? 0) > 0 || (this.pages?.previous ?? 0) > 0;
+        return pageBounds(this.itemCount, this.itemsPerPage, this.page).totalPages > 1;
     }
 
     //#endregion
@@ -282,9 +298,11 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
                 ? this.selected
                 : this.selected.filter(([_k, v, s]) => {
                       const value = s !== undefined ? s : v;
+
                       if (typeof value !== "string") {
                           throw new Error("Filter only works when there's a string comparator");
                       }
+
                       return value.toLowerCase().includes(this.selectedFilter.toLowerCase());
                   });
 
@@ -293,14 +311,45 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
         const selectedTotal = selected.length;
 
         const availableStatus =
-            availableCount > 0 ? msg(str`${availableCount} item(s) marked to add.`) : "&nbsp;";
+            availableCount > 0
+                ? plural(availableCount, {
+                      one: (formattedCount) =>
+                          msg(str`${formattedCount} item marked to add.`, {
+                              id: "dual-select.status.marked-to-add.one",
+                          }),
+                      other: (formattedCount) =>
+                          msg(str`${formattedCount} items marked to add.`, {
+                              id: "dual-select.status.marked-to-add.other",
+                          }),
+                  })
+                : "&nbsp;";
 
-        const selectedTotalStatus = msg(str`${selectedTotal} item(s) selected.`);
+        const selectedTotalStatus = plural(selectedTotal, {
+            one: (formattedCount) =>
+                msg(str`${formattedCount} item selected.`, {
+                    id: "dual-select.status.selected.one",
+                }),
+            other: (formattedCount) =>
+                msg(str`${formattedCount} items selected.`, {
+                    id: "dual-select.status.selected.other",
+                }),
+        });
 
-        const selectedCountStatus =
-            selectedCount > 0 ? "  " + msg(str`${selectedCount} item(s) marked to remove.`) : "";
+        const selectedCountStatus = plural(selectedCount, {
+            one: (formattedCount) =>
+                msg(str`${formattedCount} item marked to remove.`, {
+                    id: "dual-select.status.marked-to-remove.one",
+                }),
+            other: (formattedCount) =>
+                msg(str`${formattedCount} items marked to remove.`, {
+                    id: "dual-select.status.marked-to-remove.other",
+                }),
+        });
 
-        const selectedStatus = `${selectedTotalStatus} ${selectedCountStatus}`;
+        const selectedStatus =
+            selectedCount > 0
+                ? `${selectedTotalStatus} ${selectedCountStatus}`
+                : selectedTotalStatus;
 
         return html`
             <div class="ak-dual-list-selector">
@@ -312,25 +361,40 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
                             </div>
                         </div>
                     </div>
-                    <ak-search-bar
-                        placeholder=${msg(str`Search ${this.availableLabel}...`)}
-                        name="ak-dual-list-available-search"
-                    ></ak-search-bar>
-                    <div class="pf-c-dual-list-selector__status">
-                        <span
-                            class="pf-c-dual-list-selector__status-text"
-                            id="basic-available-status-text"
-                            >${unsafeHTML(availableStatus)}</span
-                        >
-                    </div>
+                    ${
+                        this.noSearch
+                            ? nothing
+                            : html`<ak-search-bar
+                                  placeholder=${msg(str`Search ${this.availableLabel}...`)}
+                                  name="ak-dual-list-available-search"
+                              ></ak-search-bar>`
+                    }
+                    ${
+                        this.noStatus
+                            ? nothing
+                            : html`<div class="pf-c-dual-list-selector__status">
+                                  <span
+                                      class="pf-c-dual-list-selector__status-text"
+                                      id="basic-available-status-text"
+                                      >${unsafeHTML(availableStatus)}</span
+                                  >
+                              </div>`
+                    }
                     <ak-dual-select-available-pane
                         ${ref(this.availablePane)}
                         .options=${this.options}
                         .selected=${this.#selectedKeys}
                     ></ak-dual-select-available-pane>
-                    ${this.needPagination
-                        ? html`<ak-pagination .pages=${this.pages}></ak-pagination>`
-                        : nothing}
+                    ${
+                        this.needPagination
+                            ? html`<ak-paginator
+                                  compact
+                                  item-count=${this.itemCount}
+                                  items-per-page=${this.itemsPerPage}
+                                  page=${this.page}
+                              ></ak-paginator>`
+                            : nothing
+                    }
                 </div>
                 <ak-dual-select-controls
                     ?add-active=${(this.availablePane.value?.moveable.length ?? 0) > 0}
@@ -349,21 +413,31 @@ export class AkDualSelect extends CustomEmitterElement(CustomListenerElement(AKE
                             </div>
                         </div>
                     </div>
-                    <ak-search-bar
-                        placeholder=${msg(str`Search ${this.selectedLabel}...`)}
-                        name="ak-dual-list-selected-search"
-                    ></ak-search-bar>
-                    <div class="pf-c-dual-list-selector__status">
-                        <span
-                            class="pf-c-dual-list-selector__status-text"
-                            id="basic-available-status-text"
-                            >${unsafeHTML(selectedStatus)}</span
-                        >
-                    </div>
+                    ${
+                        this.noSearch
+                            ? nothing
+                            : html`<ak-search-bar
+                                  placeholder=${msg(str`Search ${this.selectedLabel}...`)}
+                                  name="ak-dual-list-selected-search"
+                              ></ak-search-bar>`
+                    }
+                    ${
+                        this.noStatus
+                            ? nothing
+                            : html`<div
+                                  class="pf-c-dual-list-selector__status ak-dual-list-selector__status--selected"
+                              >
+                                  <span class="pf-c-dual-list-selector__status-text"
+                                      >${selectedStatus}</span
+                                  >
+                              </div>`
+                    }
 
                     <ak-dual-select-selected-pane
                         ${ref(this.selectedPane)}
-                        .selected=${selected.toSorted(localeComparator)}
+                        .selected=${
+                            this.preserveOrder ? selected : selected.toSorted(localeComparator)
+                        }
                     ></ak-dual-select-selected-pane>
                 </div>
             </div>

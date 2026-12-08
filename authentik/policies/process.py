@@ -2,17 +2,16 @@
 
 from multiprocessing import get_context
 from multiprocessing.connection import Connection
+from time import perf_counter
 
 from django.core.cache import cache
-from sentry_sdk import start_span
-from sentry_sdk.tracing import Span
+from django.db import DatabaseError
 from structlog.stdlib import get_logger
 
 from authentik.events.models import Event, EventAction
 from authentik.lib.config import CONFIG
+from authentik.lib.tracing import Span, active_tracer
 from authentik.lib.utils.errors import exception_to_dict
-from authentik.lib.utils.reflection import class_to_path
-from authentik.policies.apps import HIST_POLICIES_EXECUTION_TIME
 from authentik.policies.exceptions import PolicyException
 from authentik.policies.models import PolicyBinding
 from authentik.policies.types import CACHE_PREFIX, PolicyRequest, PolicyResult
@@ -22,6 +21,29 @@ LOGGER = get_logger()
 FORK_CTX = get_context("fork")
 CACHE_TIMEOUT = CONFIG.get_int("cache.timeout_policies")
 PROCESS_CLASS = FORK_CTX.Process
+
+
+def create_policy_event(
+    binding: PolicyBinding,
+    request: PolicyRequest,
+    action: str,
+    message: str,
+    **kwargs,
+) -> None:
+    """Create an event with common values from a policy request and binding."""
+    event = Event.new(
+        action=action,
+        message=message,
+        **({"policy_uuid": binding.policy_id.hex} if binding.policy_id else {}),
+        binding=binding,
+        request=request,
+        **kwargs,
+    )
+    if request.http_request:
+        event.from_http(request.http_request, user=request.user)
+    else:
+        event.set_user(request.user)
+        event.save()
 
 
 def cache_key(binding: PolicyBinding, request: PolicyRequest) -> str:
@@ -40,16 +62,19 @@ class PolicyProcess(PROCESS_CLASS):
     connection: Connection
     binding: PolicyBinding
     request: PolicyRequest
+    use_cache: bool
 
     def __init__(
         self,
         binding: PolicyBinding,
         request: PolicyRequest,
         connection: Connection | None,
+        use_cache: bool = True,
     ):
         super().__init__()
         self.binding = binding
         self.request = request
+        self.use_cache = use_cache
         if not isinstance(self.request, PolicyRequest):
             raise ValueError(f"{self.request} is not a Policy Request.")
         if connection:
@@ -57,19 +82,7 @@ class PolicyProcess(PROCESS_CLASS):
 
     def create_event(self, action: str, message: str, **kwargs):
         """Create event with common values from `self.request` and `self.binding`."""
-        event = Event.new(
-            action=action,
-            message=message,
-            policy_uuid=self.binding.policy.policy_uuid.hex,
-            binding=self.binding,
-            request=self.request,
-            **kwargs,
-        )
-        event.set_user(self.request.user)
-        if self.request.http_request:
-            event.from_http(self.request.http_request)
-        else:
-            event.save()
+        create_policy_event(self.binding, self.request, action, message, **kwargs)
 
     def execute(self) -> PolicyResult:
         """Run actual policy, returns result"""
@@ -85,13 +98,16 @@ class PolicyProcess(PROCESS_CLASS):
             # Invert result if policy.negate is set
             if self.binding.negate:
                 policy_result.passing = not policy_result.passing
-            if self.binding.policy and not self.request.debug:
+            if self.binding.policy and not self.request.debug and not self.binding.dry_run:
                 if self.binding.policy.execution_logging:
-                    self.create_event(
-                        EventAction.POLICY_EXECUTION,
-                        message="Policy Execution",
-                        result=policy_result,
-                    )
+                    try:
+                        self.create_event(
+                            EventAction.POLICY_EXECUTION,
+                            message="Policy Execution",
+                            result=policy_result,
+                        )
+                    except DatabaseError as exc:
+                        LOGGER.warning("Failed to log policy execution", exc=exc)
         except PolicyException as exc:
             # Either use passed original exception or whatever we have
             src_exc = exc.src_exc if exc.src_exc else exc
@@ -105,10 +121,23 @@ class PolicyProcess(PROCESS_CLASS):
             LOGGER.debug("P_ENG(proc): error, using failure result", exc=src_exc)
             policy_result = PolicyResult(self.binding.failure_result, str(src_exc))
         policy_result.source_binding = self.binding
-        should_cache = self.request.should_cache
+        if self.binding.dry_run and not self.request.debug:
+            self.create_event(
+                EventAction.POLICY_EXECUTION,
+                message="Policy Execution (dry run)",
+                result=policy_result,
+                dry_run=True,
+                cached=False,
+            )
+        # Engines bypass the cache when the result depends on request context the key
+        # doesn't capture, so it mustn't be served to anyone else either
+        should_cache = self.use_cache and self.request.should_cache
         if should_cache:
             key = cache_key(self.binding, self.request)
-            cache.set(key, policy_result, CACHE_TIMEOUT)
+            try:
+                cache.set(key, policy_result, CACHE_TIMEOUT)
+            except DatabaseError as exc:
+                LOGGER.warning("Failed to cache policy result", exc=exc)
         LOGGER.debug(
             "P_ENG(proc): finished",
             policy=self.binding.policy,
@@ -123,18 +152,9 @@ class PolicyProcess(PROCESS_CLASS):
 
     def profiling_wrapper(self):
         """Run with profiling enabled"""
-        with (
-            start_span(
-                op="authentik.policy.process.execute",
-            ) as span,
-            HIST_POLICIES_EXECUTION_TIME.labels(
-                binding_order=self.binding.order,
-                binding_target_type=self.binding.target_type,
-                binding_target_name=self.binding.target_name,
-                object_type=class_to_path(self.request.obj.__class__) if self.request.obj else "",
-                mode="execute_process",
-            ).time(),
-        ):
+        with active_tracer().start_span(
+            op="authentik.policy.process.execute",
+        ) as span:
             span: Span
             span.set_data("policy", self.binding.policy)
             span.set_data("request", self.request)
@@ -142,8 +162,15 @@ class PolicyProcess(PROCESS_CLASS):
 
     def run(self):  # pragma: no cover
         """Task wrapper to run policy checking"""
+        result = None
         try:
-            self.connection.send(self.profiling_wrapper())
+            start = perf_counter()
+            result = self.profiling_wrapper()
+            end = perf_counter()
+            result._exec_time = max((end - start), 0)
         except Exception as exc:  # noqa
             LOGGER.warning("Policy failed to run", exc=exc)
-            self.connection.send(PolicyResult(False, str(exc)))
+            result = PolicyResult(self.binding.failure_result, str(exc))
+            result.source_binding = self.binding
+        finally:
+            self.connection.send(result)

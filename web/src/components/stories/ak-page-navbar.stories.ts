@@ -1,5 +1,4 @@
 import "#components/ak-page-navbar";
-
 import { DefaultBrand } from "#common/ui/config";
 
 import { AKPageNavbar } from "#components/ak-page-navbar";
@@ -40,9 +39,9 @@ declare global {
 }
 
 export const SimplePageNavbar = () => {
-    return html` <story-ak-page-navbar open @sidebar-toggle=${() => {}}> </story-ak-page-navbar> `;
+    return html`<story-ak-page-navbar></story-ak-page-navbar>`;
 };
 
 export const PageNavbarWithIcon = () => {
-    return html` <story-ak-page-navbar open @sidebar-toggle=${() => {}}> </story-ak-page-navbar> `;
+    return html`<story-ak-page-navbar></story-ak-page-navbar>`;
 };

@@ -26,7 +26,7 @@ def convert_string_to_integer_format(apps, schema_editor):
                 minutes_value = int(td.total_seconds() / 60)
                 stage.token_expiry = minutes_value
                 stage.save(using=db_alias)
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 # If the string can't be parsed or converted properly, skip
                 pass
 
@@ -43,7 +43,7 @@ class Migration(migrations.Migration):
             name="token_expiry",
             field=models.TextField(
                 default="minutes=30",
-                help_text="Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).",
+                help_text="Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).",
                 validators=[authentik.lib.utils.time.timedelta_string_validator],
             ),
         ),

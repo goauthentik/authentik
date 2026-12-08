@@ -4,7 +4,6 @@ from typing import Any, Self
 from uuid import uuid4
 
 from django.db import models
-from django.db.models import QuerySet
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from dramatiq.actor import Actor
@@ -12,16 +11,17 @@ from requests.auth import AuthBase
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
 
-from authentik.core.models import BackchannelProvider, Group, PropertyMapping, User, UserTypes
-from authentik.lib.models import SerializerModel
+from authentik.core.models import BackchannelProvider, Group, PropertyMapping, User
+from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.lib.sync.outgoing.base import BaseOutgoingSyncClient
-from authentik.lib.sync.outgoing.models import OutgoingSyncProvider
-from authentik.providers.scim.clients.auth import SCIMTokenAuth
+from authentik.lib.sync.outgoing.models import OutgoingSyncObjectQueryMixin, OutgoingSyncProvider
+from authentik.lib.utils.time import timedelta_from_string, timedelta_string_validator
+from authentik.providers.scim.clients.auth import SCIMBasicAuth, SCIMTokenAuth
 
 LOGGER = get_logger()
 
 
-class SCIMProviderUser(SerializerModel):
+class SCIMProviderUser(InternallyManagedMixin, SerializerModel):
     """Mapping of a user and provider to a SCIM user ID"""
 
     id = models.UUIDField(primary_key=True, editable=False, default=uuid4)
@@ -43,7 +43,7 @@ class SCIMProviderUser(SerializerModel):
         return f"SCIM Provider User {self.user_id} to {self.provider_id}"
 
 
-class SCIMProviderGroup(SerializerModel):
+class SCIMProviderGroup(InternallyManagedMixin, SerializerModel):
     """Mapping of a group and provider to a SCIM user ID"""
 
     id = models.UUIDField(primary_key=True, editable=False, default=uuid4)
@@ -69,7 +69,9 @@ class SCIMAuthenticationMode(models.TextChoices):
     """SCIM authentication modes"""
 
     TOKEN = "token", _("Token")
-    OAUTH = "oauth", _("OAuth")
+    BASIC = "basic", _("Basic")
+    OAUTH_SILENT = "oauth", _("OAuth (Silent)")
+    OAUTH_INTERACTIVE = "oauth_interactive", _("OAuth (interactive)")
 
 
 class SCIMCompatibilityMode(models.TextChoices):
@@ -79,15 +81,22 @@ class SCIMCompatibilityMode(models.TextChoices):
     AWS = "aws", _("AWS")
     SLACK = "slack", _("Slack")
     SALESFORCE = "sfdc", _("Salesforce")
+    GITLAB = "gitlab", _("GitLab")
+    WEBEX = "webex", _("Webex")
+    VCENTER = "vcenter", _("vCenter")
 
 
-class SCIMProvider(OutgoingSyncProvider, BackchannelProvider):
+class SCIMProvider(OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, BackchannelProvider):
     """SCIM 2.0 provider to create users and groups in external applications"""
 
     exclude_users_service_account = models.BooleanField(default=False)
 
-    filter_group = models.ForeignKey(
-        "authentik_core.group", on_delete=models.SET_DEFAULT, default=None, null=True
+    group_filters = models.ManyToManyField(
+        "authentik_core.group",
+        default=None,
+        blank=True,
+        help_text=_("Group filters used to define sync-scope for groups."),
+        through="SCIMProviderGroupFilter",
     )
 
     url = models.TextField(help_text=_("Base URL to SCIM requests, usually ends in /v2"))
@@ -97,6 +106,12 @@ class SCIMProvider(OutgoingSyncProvider, BackchannelProvider):
     )
 
     token = models.TextField(help_text=_("Authentication token"), blank=True)
+    auth_basic_user = models.TextField(
+        help_text=_("Username used for Basic authentication"), blank=True
+    )
+    auth_basic_password = models.TextField(
+        help_text=_("Password used for Basic authentication"), blank=True
+    )
     auth_oauth = models.ForeignKey(
         "authentik_sources_oauth.OAuthSource",
         on_delete=models.SET_DEFAULT,
@@ -108,7 +123,7 @@ class SCIMProvider(OutgoingSyncProvider, BackchannelProvider):
         blank=True, default=dict, help_text=_("Additional OAuth parameters, such as grant_type")
     )
     auth_oauth_user = models.ForeignKey(
-        "authentik_core.User", on_delete=models.CASCADE, default=None, null=True
+        "authentik_core.User", on_delete=models.SET_NULL, default=None, null=True
     )
 
     verify_certificates = models.BooleanField(default=True)
@@ -118,6 +133,7 @@ class SCIMProvider(OutgoingSyncProvider, BackchannelProvider):
         default=None,
         blank=True,
         help_text=_("Property mappings used for group creation/updating."),
+        through="SCIMProviderGroupPropertyMapping",
     )
 
     compatibility_mode = models.CharField(
@@ -127,9 +143,21 @@ class SCIMProvider(OutgoingSyncProvider, BackchannelProvider):
         verbose_name=_("SCIM Compatibility Mode"),
         help_text=_("Alter authentik behavior for vendor-specific SCIM implementations."),
     )
+    service_provider_config_cache_timeout = models.TextField(
+        default="hours=1",
+        validators=[timedelta_string_validator],
+        help_text=_(
+            "Cache duration for ServiceProviderConfig responses. Set minutes=0 to disable."
+        ),
+    )
 
     def scim_auth(self) -> AuthBase:
-        if self.auth_mode == SCIMAuthenticationMode.OAUTH:
+        if self.auth_mode == SCIMAuthenticationMode.BASIC:
+            return SCIMBasicAuth(self)
+        if self.auth_mode in [
+            SCIMAuthenticationMode.OAUTH_SILENT,
+            SCIMAuthenticationMode.OAUTH_INTERACTIVE,
+        ]:
             try:
                 from authentik.enterprise.providers.scim.auth_oauth2 import SCIMOAuthAuth
 
@@ -140,7 +168,7 @@ class SCIMProvider(OutgoingSyncProvider, BackchannelProvider):
 
     @property
     def icon_url(self) -> str | None:
-        return static("authentik/sources/scim.png")
+        return static("authentik/sources/scim/light.svg")
 
     @property
     def sync_actor(self) -> Actor:
@@ -161,26 +189,31 @@ class SCIMProvider(OutgoingSyncProvider, BackchannelProvider):
             return SCIMGroupClient(self)
         raise ValueError(f"Invalid model {model}")
 
-    def get_object_qs(self, type: type[User | Group]) -> QuerySet[User | Group]:
-        if type == User:
-            # Get queryset of all users with consistent ordering
-            # according to the provider's settings
-            base = User.objects.all().exclude_anonymous()
-            if self.exclude_users_service_account:
-                base = base.exclude(type=UserTypes.SERVICE_ACCOUNT).exclude(
-                    type=UserTypes.INTERNAL_SERVICE_ACCOUNT
-                )
-            if self.filter_group:
-                base = base.filter(ak_groups__in=[self.filter_group])
-            return base.order_by("pk")
-        if type == Group:
-            # Get queryset of all groups with consistent ordering
-            return Group.objects.all().order_by("pk")
-        raise ValueError(f"Invalid type {type}")
+    def save(self, *args, **kwargs):
+        from django.core.cache import cache
+
+        cache_key = f"goauthentik.io/providers/scim/{self.pk}/service_provider_config"
+        cache.delete(cache_key)
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get_object_mappings(cls, obj: User | Group) -> list[tuple[str, str]]:
+        if isinstance(obj, User):
+            return list(obj.scimprovideruser_set.values_list("provider__pk", "scim_id"))
+        if isinstance(obj, Group):
+            return list(obj.scimprovidergroup_set.values_list("provider__pk", "scim_id"))
+        raise ValueError(f"Invalid type {type(obj)}")
 
     @property
     def component(self) -> str:
         return "ak-provider-scim-form"
+
+    @property
+    def service_provider_config_cache_timeout_seconds(self) -> int:
+        return max(
+            0,
+            int(timedelta_from_string(self.service_provider_config_cache_timeout).total_seconds()),
+        )
 
     @property
     def serializer(self) -> type[Serializer]:
@@ -196,8 +229,50 @@ class SCIMProvider(OutgoingSyncProvider, BackchannelProvider):
         verbose_name_plural = _("SCIM Providers")
 
 
+class SCIMProviderGroupFilter(SimpleThroughModel):
+    group = models.ForeignKey(Group, on_delete=models.CASCADE)
+    scim_provider = models.ForeignKey(
+        SCIMProvider, on_delete=models.CASCADE, db_column="scimprovider_id"
+    )
+
+    class Meta:
+        db_table = "authentik_providers_scim_scimprovider_group_filters"
+        unique_together = (("group", "scim_provider"),)
+        verbose_name = _("SCIM Provider Group Filter")
+        verbose_name_plural = _("SCIM Provider Group Filters")
+
+    def __str__(self):
+        return (
+            f"SCIMProviderGroupFilter for SCIMProvider {self.scim_provider_id} "
+            f"and Group {self.group_id}."
+        )
+
+
+class SCIMProviderGroupPropertyMapping(SimpleThroughModel):
+    property_mapping = models.ForeignKey(
+        PropertyMapping, on_delete=models.CASCADE, db_column="propertymapping_id"
+    )
+    scim_provider = models.ForeignKey(
+        SCIMProvider, on_delete=models.CASCADE, db_column="scimprovider_id"
+    )
+
+    class Meta:
+        db_table = "authentik_providers_scim_scimprovider_property_mappings_group"
+        unique_together = (("property_mapping", "scim_provider"),)
+        verbose_name = _("SCIMProvider Group Property Mapping")
+        verbose_name_plural = _("SCIMProvider Group Property Mappings")
+
+    def __str__(self):
+        return (
+            f"SCIMProviderGroupPropertyMapping for SCIMProvider {self.scim_provider_id} "
+            f"and PropertyMapping {self.property_mapping_id}."
+        )
+
+
 class SCIMMapping(PropertyMapping):
     """Map authentik data to outgoing SCIM requests"""
+
+    expression_allowed_types = [dict]
 
     @property
     def component(self) -> str:

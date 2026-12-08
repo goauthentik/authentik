@@ -1,38 +1,91 @@
 import "#elements/EmptyState";
 import "#user/LibraryApplication/index";
+import "#elements/ak-tooltip";
 import "./ak-library-application-empty-list.js";
-import "./ak-library-application-list.js";
-import "./ak-library-application-search-empty.js";
-import "./ak-library-application-search.js";
-
 import Styles from "./ak-library-impl.css";
-import {
-    LibraryPageSearchEmpty,
-    LibraryPageSearchReset,
-    LibraryPageSearchSelected,
-    LibraryPageSearchUpdated,
-} from "./events.js";
+import AKLibraryApplicationListStyles from "./ApplicationList.css";
+import { AKLibraryApplicationList } from "./ApplicationList.js";
 import { appHasLaunchUrl } from "./LibraryPageImpl.utils.js";
-import type { PageUIConfig } from "./types.js";
+import { ViewMode } from "./types.js";
+import PFButton from "@patternfly/patternfly/components/Button/button.css";
+import PFCard from "@patternfly/patternfly/components/Card/card.css";
+import PFContent from "@patternfly/patternfly/components/Content/content.css";
+import PFDivider from "@patternfly/patternfly/components/Divider/divider.css";
+import PFDropdown from "@patternfly/patternfly/components/Dropdown/dropdown.css";
+import PFEmptyState from "@patternfly/patternfly/components/EmptyState/empty-state.css";
+import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
+import PFPage from "@patternfly/patternfly/components/Page/page.css";
+import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
+import PFDisplay from "@patternfly/patternfly/utilities/Display/display.css";
+import PFSpacing from "@patternfly/patternfly/utilities/Spacing/spacing.css";
 
+import { StorageAccessor } from "#common/storage/accessor";
+import type { PersistenceKey } from "#common/storage/shared";
+import { plural } from "#common/ui/locale/plurals";
 import { groupBy } from "#common/utils";
 
 import { AKSkipToContent } from "#elements/a11y/ak-skip-to-content";
 import { AKElement } from "#elements/Base";
-import { bound } from "#elements/decorators/bound";
+import { intersectionObserver } from "#elements/decorators/intersection-observer";
+import { canAccessAdmin, WithSession } from "#elements/mixins/session";
+import { navigate } from "#elements/router/core/navigation";
+import { SlottedTemplateResult } from "#elements/types";
 import { ifPresent } from "#elements/utils/attributes";
+import { FocusTarget } from "#elements/utils/focus";
+import { isInteractiveElement } from "#elements/utils/interactivity";
+import { isFirefox } from "#elements/utils/useragent";
 
 import type { Application } from "@goauthentik/api";
 
-import { msg } from "@lit/localize";
-import { html, nothing } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import Fuse from "fuse.js";
 
-import PFContent from "@patternfly/patternfly/components/Content/content.css";
-import PFEmptyState from "@patternfly/patternfly/components/EmptyState/empty-state.css";
-import PFPage from "@patternfly/patternfly/components/Page/page.css";
-import PFBase from "@patternfly/patternfly/patternfly-base.css";
-import PFDisplay from "@patternfly/patternfly/utilities/Display/display.css";
+import { msg, str } from "@lit/localize";
+import { html, nothing, PropertyValues } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
+import { guard } from "lit/directives/guard.js";
+import { createRef } from "lit/directives/ref.js";
+
+function createViewToggleContent(
+    viewMode: ViewMode,
+): [label: string, template: SlottedTemplateResult] {
+    if (viewMode === ViewMode.Grid) {
+        return [
+            msg("Switch to list view", {
+                id: "user.library.view-toggle.to-list",
+                desc: "Tooltip on the library view toggle when grid view is active",
+            }),
+            html`<svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="ak-c-vector-icon"
+                fill="currentColor"
+                aria-hidden="true"
+                viewBox="0 0 32 32"
+            >
+                <path
+                    d="M10 6h18v2H10zM10 24h18v2H10zM10 15h18v2H10zM4 15h2v2H4zM4 6h2v2H4zM4 24h2v2H4z"
+                />
+            </svg>`,
+        ];
+    }
+
+    return [
+        msg("Switch to grid view", {
+            id: "user.library.view-toggle.to-grid",
+            desc: "Tooltip on the library view toggle when list view is active",
+        }),
+        html`<svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="ak-c-vector-icon"
+            fill="currentColor"
+            aria-hidden="true"
+            viewBox="0 0 32 32"
+        >
+            <path
+                d="M12 4H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 8H6V6h6ZM26 4h-6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 8h-6V6h6ZM12 18H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2m0 8H6v-6h6ZM26 18h-6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2m0 8h-6v-6h6Z"
+            />
+        </svg>`,
+    ];
+}
 
 /**
  * List of Applications available
@@ -41,180 +94,515 @@ import PFDisplay from "@patternfly/patternfly/utilities/Display/display.css";
  * apps: a list of the applications available to the user.
  *
  * Aggregates two functions:
- *   - Display the list of applications available to the user
- *   - Filter that list using the search bar
  *
+ * - Display the list of applications available to the user
+ * - Filter that list using the search bar
  */
 @customElement("ak-library-impl")
-export class LibraryPage extends AKElement {
+export class LibraryPage extends WithSession(AKElement) {
+    // TODO: Remove the migration in 2027.2 or later. See #27036
+    static readonly ViewModeStorage = StorageAccessor.local("ak:library:view_mode").migrateFrom(
+        "library-view-mode" as PersistenceKey,
+    );
+
+    /**
+     * Maximum number of items to show in the datalist for search suggestions.
+     */
+    static readonly MAX_DATA_LIST_ITEMS = 5;
+    /**
+     * Whether to enable the datalist for search suggestions.
+     *
+     * @remarks
+     *   Disabled on Firefox due to performance issues between renders.
+     */
+    static DataListEnabled = !isFirefox();
+
     static styles = [
         // ---
-        PFBase,
+
         PFDisplay,
         PFEmptyState,
         PFPage,
         PFContent,
+        PFFormControl,
+        PFButton,
+        PFCard,
+        PFDivider,
+        PFDropdown,
+        PFGrid,
+        PFSpacing,
+        AKLibraryApplicationListStyles,
         Styles,
     ];
 
-    /**
-     * Controls showing the "Switch to Admin" button.
-     *
-     * @attr
-     */
-    @property({ type: Boolean })
-    public admin = false;
+    //#region Properties
 
     /**
-     * The *complete* list of applications for this user. Not paginated.
+     * Controls showing the "Switch to Admin" button.
+     */
+    public get admin() {
+        return canAccessAdmin(this.currentUser);
+    }
+
+    #applications: Application[] = [];
+
+    /**
+     * The _complete_ list of applications for this user. Not paginated.
      *
      * @attr
      */
     @property({ attribute: false, type: Array })
-    public apps: Application[] = [];
+    public get apps(): Application[] {
+        return this.#applications;
+    }
+
+    public set apps(value: Application[]) {
+        this.#applications = value;
+
+        this.fuse.setCollection(this.searchEnabled ? this.#applications : []);
+    }
+
+    public get searchEnabled(): boolean {
+        return this.uiConfig.enabledFeatures.search ?? true;
+    }
+
+    //#endregion
+
+    //#region State
+
+    protected autofocusTarget = new FocusTarget<HTMLInputElement>();
+    public override focus = () => this.autofocusTarget.focus({ preventScroll: true });
+
+    protected get selectedApp(): Application | null {
+        if (!this.query) return null;
+
+        return this.visibleApplications[0] || null;
+    }
+
+    @intersectionObserver()
+    public visible = false;
+
+    @state()
+    protected visibleApplications: Application[] = [];
+
+    @state()
+    protected viewMode: ViewMode = LibraryPage.ViewModeStorage.read(ViewMode.Grid);
 
     /**
-     * The aggregate uiConfig, derived from user, brand, and instance data.
-     *
-     * @attr
+     * The active element to select when the user presses Enter outside of a form.
      */
-    @property({ attribute: false })
-    public uiConfig!: PageUIConfig;
+    protected targetRef = createRef<HTMLElement>();
 
-    @state()
-    protected selectedApp: Application | null = null;
+    #query: string | null = null;
 
-    @state()
-    filteredApps: Application[] = [];
+    protected get query(): string | null {
+        return this.#query;
+    }
 
-    public pageTitle = msg("My Applications");
+    protected set query(nextQuery: string | null) {
+        this.#query = nextQuery;
 
-    connectedCallback() {
+        if (nextQuery && this.searchEnabled) {
+            this.visibleApplications = this.fuse
+                .search(nextQuery)
+                .map((result) => result.item)
+                .filter(appHasLaunchUrl);
+        } else {
+            this.visibleApplications = this.apps.filter(appHasLaunchUrl);
+        }
+
+        const url = new URL(window.location.href);
+
+        if (this.#query) {
+            url.searchParams.set("q", this.#query);
+        } else {
+            url.searchParams.delete("q");
+        }
+
+        navigate(url, { mode: "replace" });
+    }
+
+    protected fuse = new Fuse<Application>([], {
+        keys: [
+            { name: "name", weight: 3 },
+            "slug",
+            "group",
+            { name: "metaDescription", weight: 0.5 },
+            { name: "metaPublisher", weight: 0.5 },
+        ],
+        findAllMatches: true,
+        includeScore: true,
+        shouldSort: true,
+        ignoreFieldNorm: true,
+        threshold: 0.3,
+    });
+
+    public pageTitle = msg("Application Dashboard");
+
+    //#region Lifecycle
+
+    constructor() {
+        super();
+        this.#gridModeMatcher = matchMedia("(width > 768px)");
+
+        this.#gridModeMatcher.addEventListener("change", this.#gridModeMediaQueryListener, {
+            passive: true,
+        });
+    }
+
+    public override connectedCallback() {
         super.connectedCallback();
-        this.filteredApps = this.apps;
-        if (this.filteredApps === undefined) {
-            throw new Error(
-                "Application.results should never be undefined when passed to the Library Page.",
-            );
-        }
-        this.addEventListener(LibraryPageSearchUpdated.eventName, this.searchUpdated);
-        this.addEventListener(LibraryPageSearchReset.eventName, this.searchReset);
-        this.addEventListener(LibraryPageSearchEmpty.eventName, this.searchEmpty);
-        this.addEventListener(LibraryPageSearchSelected.eventName, this.launchRequest);
+
+        this.query = new URLSearchParams(window.location.search).get("q") || "";
+
+        this.addEventListener(
+            "focus",
+            this.autofocusTarget.toEventListener({
+                preventScroll: true,
+            }),
+        );
+
+        document.addEventListener("visibilitychange", this.#visibilityListener);
+
+        window.addEventListener("keydown", this.#rootKeyDownListener);
+
+        this.synchronizeViewModeWithMediaQuery();
     }
 
-    disconnectedCallback() {
-        this.removeEventListener(LibraryPageSearchUpdated.eventName, this.searchUpdated);
-        this.removeEventListener(LibraryPageSearchReset.eventName, this.searchReset);
-        this.removeEventListener(LibraryPageSearchEmpty.eventName, this.searchEmpty);
-        this.removeEventListener(LibraryPageSearchSelected.eventName, this.launchRequest);
+    public override disconnectedCallback() {
         super.disconnectedCallback();
+
+        document.removeEventListener("visibilitychange", this.#visibilityListener);
+        window.removeEventListener("keydown", this.#rootKeyDownListener);
     }
 
-    @bound
-    searchUpdated(event: LibraryPageSearchUpdated) {
-        event.stopPropagation();
-        const apps = event.apps;
-        if (apps.length <= 0) {
-            throw new Error(
-                "LibaryPageSearchUpdated had empty results body. This must not happen.",
-            );
-        }
-        this.filteredApps = apps;
-        this.selectedApp = apps[0];
+    public override firstUpdated(changedProperties: PropertyValues<this>): void {
+        super.firstUpdated(changedProperties);
+
+        requestAnimationFrame(() => {
+            this.focus();
+            const { target } = this.autofocusTarget;
+
+            if (!target) return;
+
+            // Place cursor at end of input.
+            target.selectionEnd = target.value.length;
+            target.selectionStart = target.value.length;
+        });
     }
 
-    @bound
-    launchRequest(event: LibraryPageSearchSelected) {
-        event.stopPropagation();
-        if (!this.selectedApp?.launchUrl) {
+    //#endregion
+
+    //#region Event Listeners
+
+    #inputListener = (event: KeyboardEvent) => {
+        const inputElement = event.target as HTMLInputElement;
+
+        this.query = inputElement.value;
+    };
+
+    /**
+     * Open the row `targetRef` points at, once the render that binds it has run.
+     *
+     * `selectedApp` is null while the query is empty, so no row carries the ref
+     * until a query exists. Committing a search from empty dispatches `input`
+     * and `change` in the same task: the query setter has narrowed
+     * `visibleApplications` synchronously, but Lit's re-render — and with it the
+     * ref binding — is still pending. Reading `targetRef` before awaiting would
+     * find the previous render's element, or nothing at all on a first search.
+     */
+    async #openSelected(): Promise<void> {
+        await this.updateComplete;
+
+        const target = this.targetRef.value;
+
+        if (!target) return;
+
+        target.focus();
+        target.click();
+    }
+
+    #changeListener = () => {
+        if (this.visibleApplications.length !== 1) return;
+
+        this.#openSelected();
+    };
+
+    #submitListener = (event: SubmitEvent) => {
+        event.preventDefault();
+
+        this.#openSelected();
+    };
+
+    #rootKeyDownListener = (event: KeyboardEvent) => {
+        if (event.defaultPrevented || event.key !== "Enter") {
             return;
         }
-        if (!this.selectedApp.openInNewTab) {
-            window.location.assign(this.selectedApp?.launchUrl);
-        } else {
-            window.open(this.selectedApp.launchUrl);
+
+        if (this.autofocusTarget.target?.matches(":focus")) {
+            // Let the input handle the event.
+            return;
         }
+
+        if (this.renderRoot instanceof ShadowRoot) {
+            const focusedElement = this.renderRoot.activeElement;
+
+            if (isInteractiveElement(focusedElement)) {
+                focusedElement.click();
+            }
+        }
+    };
+
+    #visibilityListener = () => {
+        if (document.visibilityState !== "visible") return;
+
+        if (!this.visible) return;
+
+        this.focus();
+    };
+
+    #synchronizeViewModeAnimationFrame = -1;
+
+    #gridModeMatcher: MediaQueryList;
+    #gridModeMediaQueryListener = (event: MediaQueryListEvent) => {
+        cancelAnimationFrame(this.#synchronizeViewModeAnimationFrame);
+
+        this.#synchronizeViewModeAnimationFrame = requestAnimationFrame(() => {
+            this.synchronizeViewModeWithMediaQuery(event.matches);
+        });
+    };
+
+    protected synchronizeViewModeWithMediaQuery(matches = this.#gridModeMatcher.matches) {
+        if (!matches) {
+            this.viewMode = ViewMode.List;
+
+            return;
+        }
+
+        this.viewMode = LibraryPage.ViewModeStorage.read(ViewMode.Grid);
     }
 
-    @bound
-    searchReset(event: LibraryPageSearchReset) {
-        event.stopPropagation();
-        this.filteredApps = this.apps;
-        this.selectedApp = null;
-    }
+    //#endregion
 
-    @bound
-    searchEmpty(event: LibraryPageSearchEmpty) {
-        event.stopPropagation();
-        this.filteredApps = [];
-        this.selectedApp = null;
-    }
+    //#region Rendering
 
     renderApps() {
-        const { selectedApp } = this;
-        const { layout, background } = this.uiConfig;
+        const { currentUser, selectedApp } = this;
+        const { layout, theme, enabledFeatures } = this.uiConfig;
 
-        const groupedApps = groupBy(
-            this.filteredApps.filter(appHasLaunchUrl),
-            (app) => app.group || "",
-        ).sort(([groupLabelA, groupAppsA], [groupLabelB, groupAppsB]) => {
-            if (selectedApp) {
-                if (groupAppsA.includes(selectedApp)) return -1;
-                if (groupAppsB.includes(selectedApp)) return 1;
-            }
+        const editable = currentUser?.isSuperuser && enabledFeatures.applicationEdit;
 
-            return groupLabelA.localeCompare(groupLabelB);
+        const groupedApps = groupBy(this.visibleApplications, (app) => app.group || "").sort(
+            ([groupLabelA, groupAppsA], [groupLabelB, groupAppsB]) => {
+                if (selectedApp) {
+                    if (groupAppsA.includes(selectedApp)) return -1;
+
+                    if (groupAppsB.includes(selectedApp)) return 1;
+                }
+
+                return groupLabelA.localeCompare(groupLabelB);
+            },
+        );
+
+        return AKLibraryApplicationList({
+            editable,
+            layout: layout.type,
+            viewMode: this.viewMode,
+            background: theme.cardBackground,
+            selectedApp,
+            groupedApps,
+            targetRef: this.targetRef,
         });
-
-        return html`<ak-library-application-list
-            layout=${layout}
-            background=${ifPresent(background)}
-            .selected=${ifPresent(selectedApp)}
-            .apps=${groupedApps}
-        ></ak-library-application-list>`;
     }
 
-    renderSearch() {
-        return html`<ak-library-application-search
-            class="search-container"
-            .apps=${this.apps}
-        ></ak-library-application-search>`;
+    #viewToggleListener = () => {
+        const next = this.viewMode === ViewMode.Grid ? ViewMode.List : ViewMode.Grid;
+        this.viewMode = next;
+
+        LibraryPage.ViewModeStorage.write(next);
+    };
+
+    protected renderViewToggle(): SlottedTemplateResult {
+        const { viewMode } = this;
+
+        return guard([viewMode], () => {
+            const [tooltipContent, icon] = createViewToggleContent(viewMode);
+
+            return html`<ak-tooltip class="library-view-toggle-tooltip" placement="top">
+                <button
+                    id="library-view-toggle-button"
+                    class="pf-c-button pf-m-plain library-view-toggle"
+                    part="view-toggle"
+                    type="button"
+                    aria-labelledby="library-view-toggle-label"
+                    aria-pressed=${viewMode === ViewMode.List}
+                    @click=${this.#viewToggleListener}
+                >
+                    ${icon}
+                </button>
+                <span slot="tooltip" id="library-view-toggle-label">${tooltipContent}</span>
+            </ak-tooltip>`;
+        });
     }
 
-    renderNoAppsFound() {
-        return html`<ak-library-application-search-empty></ak-library-application-search-empty>`;
+    protected renderSearch() {
+        const showDataList = LibraryPage.DataListEnabled && this.viewMode === ViewMode.Grid;
+
+        return html`<search title=${msg("Applications")}>
+            <form @submit=${this.#submitListener} id="application-search-form">
+                <input
+                    ${this.autofocusTarget.toRef()}
+                    part="search-input"
+                    name="application-search"
+                    id="application-search-input"
+                    @input=${this.#inputListener}
+                    @change=${this.#changeListener}
+                    type="search"
+                    autocomplete="off"
+                    spellcheck="false"
+                    class="pf-c-form-control"
+                    autofocus
+                    placeholder=${msg("Search for an application by name...")}
+                    value=${ifPresent(this.query)}
+                    list=${ifPresent(showDataList, "application-search-options")}
+                    aria-describedby="search-action-hint"
+                />
+                ${this.renderDataList(showDataList)}
+
+                <span id="search-action-hint" class="sr-only">
+                    ${
+                        this.selectedApp
+                            ? msg(str`Press Enter to open ${this.selectedApp.name}`, {
+                                  id: "user.library.search.enter-to-open-hint",
+                                  desc: "Screen reader hint to inform the user they can open the selected application by pressing Enter",
+                              })
+                            : msg("Type to filter applications", {
+                                  id: "user.library.search.type-to-filter-hint",
+                                  desc: "Screen reader hint to inform the user they can filter the application list by typing",
+                              })
+                    }
+                </span>
+            </form>
+        </search>`;
     }
 
-    renderSearchEmpty() {
-        return nothing;
+    protected renderDataList(showDataList = LibraryPage.DataListEnabled) {
+        if (!showDataList) {
+            return nothing;
+        }
+
+        return html`<datalist id="application-search-options">
+            ${this.visibleApplications.slice(0, LibraryPage.MAX_DATA_LIST_ITEMS).map((app) => {
+                return html`<option value=${app.name}></option>`;
+            })}
+        </datalist>`;
     }
 
-    renderState() {
+    protected renderNoAppsFound() {
+        return html`<div class="pf-c-empty-state pf-m-full-height" tabindex="-1">
+            <div class="pf-c-empty-state__content">
+                <i class="fas fa-cubes pf-c-empty-state__icon" aria-hidden="true"></i>
+                <h3 class="pf-c-title pf-m-lg" id="no-results-title">
+                    ${msg("Search returned no results.")}
+                </h3>
+            </div>
+        </div>`;
+    }
+
+    protected renderState() {
         if (!this.apps.some(appHasLaunchUrl)) {
             return html`<ak-library-application-empty-list
                 ?admin=${this.admin}
             ></ak-library-application-empty-list>`;
         }
-        return this.filteredApps.some(appHasLaunchUrl) // prettier-ignore
-            ? this.renderApps()
-            : this.renderNoAppsFound();
+
+        if (this.visibleApplications.length) {
+            return this.renderApps();
+        }
+
+        return this.renderNoAppsFound();
     }
 
-    render() {
+    protected renderApplicationStatusOutput() {
+        const count = this.visibleApplications.length;
+        const { query } = this;
+
+        return guard([count, query], () => {
+            let message: string;
+
+            if (query) {
+                // We must present the count within the label to ensure that the screen reader
+                // considers the update significant enough to read on each change,
+                // rather than the on just the first render.
+                message = plural(count, {
+                    one: (formattedCount) =>
+                        msg(str`${formattedCount} application found for "${query}"`, {
+                            id: "user.library.application-count.search-result.one",
+                        }),
+                    other: (formattedCount) =>
+                        msg(str`${formattedCount} applications found for "${query}"`, {
+                            id: "user.library.application-count.search-result.other",
+                        }),
+                });
+            } else {
+                message = plural(count, {
+                    one: (formattedCount) =>
+                        msg(str`${formattedCount} application available`, {
+                            id: "user.library.application-count.available.one",
+                        }),
+                    other: (formattedCount) =>
+                        msg(str`${formattedCount} applications available`, {
+                            id: "user.library.application-count.available.other",
+                        }),
+                });
+            }
+
+            return html`<output
+                class="sr-only"
+                for="application-search-input"
+                form="application-search-form"
+                aria-live="polite"
+            >
+                <p>${message}</p>
+                <p>
+                    ${
+                        this.selectedApp
+                            ? msg(str`Press Enter to open ${this.selectedApp.name}`, {
+                                  id: "user.library.application-count.enter-to-open-hint",
+                                  desc: "Screen reader hint to inform the user they can open the selected application by pressing Enter",
+                              })
+                            : nothing
+                    }
+                </p>
+            </output>`;
+        });
+    }
+
+    protected override render() {
+        const hasApps = this.apps.some(appHasLaunchUrl);
+
         return html`<div class="pf-c-page__main">
             <div class="pf-c-page__header pf-c-content">
-                <h1 class="pf-c-page__title">${msg("My applications")}</h1>
-                ${this.uiConfig.searchEnabled ? this.renderSearch() : nothing}
+                <h1 class="pf-c-page__title">${msg("Application Dashboard")}</h1>
+                ${hasApps ? this.renderViewToggle() : null}
+                ${this.searchEnabled ? this.renderSearch() : null}
             </div>
             <main
                 ${AKSkipToContent.ref}
-                tabindex="-1"
                 id="main-content"
                 class="pf-c-page__main-section"
+                aria-label=${msg("Application list")}
             >
-                ${this.renderState()}
+                ${this.renderApplicationStatusOutput()} ${this.renderState()}
             </main>
         </div>`;
+    }
+
+    //#endregion
+}
+
+declare global {
+    interface HTMLElementTagNameMap {
+        "ak-library-impl": LibraryPage;
     }
 }

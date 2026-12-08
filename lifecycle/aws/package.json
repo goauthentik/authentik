@@ -6,11 +6,20 @@
     "scripts": {
         "aws-cfn": "cross-env CI=false cdk synth --version-reporting=false > template.yaml"
     },
-    "engines": {
-        "node": ">=20"
-    },
     "devDependencies": {
-        "aws-cdk": "^2.1031.0",
+        "aws-cdk": "^2.1148.1",
         "cross-env": "^10.1.0"
-    }
+    },
+    "devEngines": {
+        "runtime": {
+            "name": "node",
+            "version": "^24.22.3 || >=26.13.1",
+            "onFail": "error"
+        }
+    },
+    "engines": {
+        "node": "^24.22.3 || >=26.13.1",
+        "pnpm": ">=12.4.0"
+    },
+    "packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975"
 }

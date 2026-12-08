@@ -1,5 +1,4 @@
 import "../ak-visibility-toggle.js";
-
 import { type VisibilityToggle, type VisibilityToggleProps } from "../ak-visibility-toggle.js";
 
 import type { Meta, StoryObj } from "@storybook/web-components";
@@ -18,7 +17,7 @@ const metadata: Meta<VisibilityToggleProps> = {
 # Visibility Toggle Component
 
 A straightforward two-state iconic button for toggling the visibility of sensitive content such as passwords, private keys, or other secret information.
-                
+
 - Use for sensitive content that users might want to temporarily reveal
 - There are default hide/show messages for screen readers, but they can be overridden
 - Clients always handle the state
@@ -77,6 +76,7 @@ const Template: Story = {
 
 // Password field integration example
 export const PasswordFieldExample: Story = {
+    ...Template,
     args: {
         showMessage: "Reveal password",
         hideMessage: "Conceal password",
@@ -90,6 +90,7 @@ export const PasswordFieldExample: Story = {
             const passwordField = document.querySelector("#demo-password") as HTMLInputElement;
 
             toggle.open = isVisible;
+
             if (passwordField) {
                 passwordField.type = isVisible ? "text" : "password";
             }

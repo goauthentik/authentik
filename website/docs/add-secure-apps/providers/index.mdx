@@ -1,21 +1,35 @@
 ---
 title: Providers
-slug: /providers
+slug: /add-secure-apps/providers
+sidebar_position: 2
 ---
 
 import DocCardList from "@theme/DocCardList";
 
-A Provider is an authentication method, a service that is used by authentik to authenticate the user for the associated application. Common Providers are OpenID Connect (OIDC)/OAuth2, LDAP, SAML, a generic proxy provider, and others.
+A provider connects authentik to an application, and the application trusts authentik to tell it who its users are. Most providers log users in to the application, with authentik as the identity provider (IdP). Other providers provision users and groups from authentik into the application.
 
-Providers are the "other half" of [applications](../applications/index.md). They typically exist in a 1-to-1 relationship; each application needs a provider and every provider can be used with one application.
+To let users log in _to authentik_ with an account from another system, such as Google or Entra ID, use a [source](../../users-sources/sources/index.mdx) instead. For how the two differ, see [Sources and providers](../../core/concepts.mdx#sources-and-providers).
 
-You can create a new provider in the Admin interface, or you can use the [**Create with Provider** option](../applications/manage_apps.mdx#create-an-application-and-provider-pair) to create a new application and its provider at the same time.
+## What providers do
 
-Applications can use additional providers to augment the functionality of the main provider. For more information, see [Backchannel providers](../applications/manage_apps.mdx#backchannel-providers).
+Each provider type connects authentik to an application in one of these ways:
 
-When you create certain types of providers, you need to select specific [flows](../flows-stages/flow/index.md) to apply to users who access authentik via the provider. To learn more, refer to our [default flow documentation](../flows-stages/flow/examples/default_flows.md).
+- **Single sign-on**: with an [OAuth2/OIDC](./oauth2/index.mdx), [SAML](./saml/index.mdx), or [WS-Federation](./wsfed/index.mdx) provider, the application sends users to authentik to log in, and authentik sends them back with their identity. You can create a SAML provider from the application's SP metadata file; see [Import SP SAML metadata](./saml/index.mdx#import-sp-saml-metadata).
+- **LDAP and RADIUS**: applications that use [LDAP](./ldap/index.mdx) or [RADIUS](./radius/index.mdx) connect to an [outpost](../outposts/index.mdx), which looks up and authenticates authentik users.
+- **Proxy**: with a [Proxy provider](./proxy/index.mdx), an outpost sits in front of an application that doesn't support single sign-on, and only lets users through after they log in to authentik.
+- **Remote access**: with a [RAC provider](./rac/index.mdx), users open RDP, SSH, or VNC connections to remote machines in their browser. An outpost makes the connection.
+- **Provisioning**: [SCIM](./scim/index.mdx), [Google Workspace](./gws/index.mdx), and [Entra ID](./entra/index.mdx) providers create and update users and groups, including group memberships, in the application or directory. Property mappings decide which attributes authentik sends.
+- **Security events**: an [SSF provider](./ssf/index.mdx) sends security events, such as revoked sessions or changed credentials, to applications that subscribe to them.
 
-You can also create a SAML provider by uploading an SP metadata XML file that contains the service provider's configuration data. SAML metadata is used to share configuration information between the Identity Provider (IdP) and the Service Provider (SP). An SP metadata XML file typically contains the SP certificate, the entity ID, the Assertion Consumer Service URL (ACS URL), and a log out URL (SingleLogoutService).
+## Providers and applications
+
+Providers are the "other half" of [applications](../applications/index.mdx). Each application has at most one main provider, set in the application's **Provider** field, and a provider can be the main provider of only one application. To create an application and its main provider together, navigate to **Applications** > **Applications** in the Admin interface and click [**New Application**](../applications/manage_apps.mdx#create-an-application-and-provider-pair).
+
+An application can also have [backchannel providers](../applications/manage_apps.mdx#backchannel-providers), which add to what the main provider does. For example, an application that logs users in through an OAuth2 provider can use a SCIM provider to provision those users. An application can have several backchannel providers, and each backchannel provider belongs to one application.
+
+Providers use [flows](../flows-stages/flow/index.mdx) at different points, for example when a user logs in, authorizes the application, or logs out. Some provider types require you to select certain flows. If you leave a provider's authentication flow empty, authentik uses the authentication flow of the current [brand](../../customize/branding/index.mdx), or, if the brand has none, the first authentication flow by slug that the user is allowed to use. For details, see [Default flows](../flows-stages/flow/default-flows.mdx).
+
+[Provider property mappings](./property-mappings/index.mdx) control which user and group data authentik sends to the application, for example a user's groups in a SAML attribute.
 
 To learn more about each provider type, refer to the documentation for each provider:
 

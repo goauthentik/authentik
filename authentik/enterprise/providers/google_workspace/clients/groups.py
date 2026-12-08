@@ -44,20 +44,13 @@ class GoogleWorkspaceGroupClient(
             email=f"{slugify(obj.name)}@{self.provider.default_group_email_domain}",
         )
 
-    def delete(self, obj: Group):
+    def delete(self, identifier: str):
         """Delete group"""
-        google_group = GoogleWorkspaceProviderGroup.objects.filter(
-            provider=self.provider, group=obj
-        ).first()
-        if not google_group:
-            self.logger.debug("Group does not exist in Google, skipping")
-            return None
-        with transaction.atomic():
-            if self.provider.group_delete_action == OutgoingSyncDeleteAction.DELETE:
-                self._request(
-                    self.directory_service.groups().delete(groupKey=google_group.google_id)
-                )
-            google_group.delete()
+        GoogleWorkspaceProviderGroup.objects.filter(
+            provider=self.provider, google_id=identifier
+        ).delete()
+        if self.provider.group_delete_action == OutgoingSyncDeleteAction.DELETE:
+            return self._request(self.directory_service.groups().delete(groupKey=identifier))
 
     def create(self, group: Group):
         """Create group from scratch and create a connection object"""
@@ -66,13 +59,19 @@ class GoogleWorkspaceGroupClient(
         with transaction.atomic():
             try:
                 response = self._request(self.directory_service.groups().insert(body=google_group))
-            except ObjectExistsSyncException:
+            except ObjectExistsSyncException as exc:
                 # group already exists in google workspace, so we can connect them manually
                 # for groups we need to fetch the group from google as we connect on
                 # ID and not group email
-                group_data = self._request(
-                    self.directory_service.groups().get(groupKey=google_group["email"])
-                )
+                try:
+                    group_data = self._request(
+                        self.directory_service.groups().get(groupKey=google_group["email"])
+                    )
+                except NotFoundSyncException:
+                    group_data = None
+                # A user has the address, or it is an alias of another group
+                if not group_data or group_data["email"].lower() != google_group["email"].lower():
+                    raise exc
                 return GoogleWorkspaceProviderGroup.objects.create(
                     provider=self.provider,
                     group=group,
@@ -141,6 +140,10 @@ class GoogleWorkspaceGroupClient(
                     )
             except ObjectExistsSyncException:
                 pass
+            except NotFoundSyncException:
+                # A user who isn't a member anymore doesn't need to be removed
+                if direction != Direction.remove:
+                    raise
             except TransientSyncException:
                 raise
 

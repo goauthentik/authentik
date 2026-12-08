@@ -1,17 +1,31 @@
 {
     "name": "@goauthentik/esbuild-plugin-live-reload",
-    "version": "1.2.2",
+    "version": "3.2.0",
     "description": "ESBuild + browser refresh. Build completes, page reloads.",
+    "keywords": [
+        "authentik",
+        "browser",
+        "esbuild",
+        "live-reload",
+        "refresh",
+        "reload"
+    ],
     "license": "MIT",
-    "scripts": {
-        "build": "npm run build:types && npm run build:docs",
-        "build:docs": "typedoc",
-        "build:types": "tsc -p .",
-        "prettier": "prettier --cache --write -u .",
-        "prettier-check": "prettier --cache --check -u ."
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/goauthentik/authentik.git",
+        "directory": "packages/esbuild-plugin-live-reload"
     },
-    "main": "index.js",
+    "files": [
+        "./index.js",
+        "client/**/*",
+        "plugin/**/*",
+        "shared/**/*",
+        "out/**/*"
+    ],
     "type": "module",
+    "main": "index.js",
+    "types": "./out/index.d.ts",
     "exports": {
         "./package.json": "./package.json",
         ".": {
@@ -26,55 +40,62 @@
             "types": "./out/client/index.d.ts",
             "import": "./client/index.js"
         },
+        "./client/types": "./client/types.d.ts",
         "./plugin": {
             "types": "./out/plugin/index.d.ts",
             "import": "./plugin/index.js"
         }
     },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "npm run build:types && npm run build:docs",
+        "build:docs": "typedoc",
+        "build:types": "tsc -p .",
+        "fix": "run-s lint format",
+        "check": "run-s lint:check format:check",
+        "format": "oxfmt --write .",
+        "format:check": "oxfmt --check .",
+        "lint": "oxlint --fix",
+        "lint:check": "oxlint --max-warnings=0"
+    },
     "dependencies": {
         "find-free-ports": "^3.1.1"
     },
     "devDependencies": {
-        "@goauthentik/prettier-config": "^3.1.0",
-        "@goauthentik/tsconfig": "^1.0.4",
-        "@types/node": "^24.3.1",
-        "esbuild": "^0.25.9",
-        "pino": "^10.0.0",
-        "prettier": "^3.6.2",
-        "prettier-plugin-packagejson": "^2.5.19",
-        "typedoc": "^0.28.12",
-        "typedoc-plugin-markdown": "^4.8.1",
-        "typescript": "^5.9.2"
+        "@goauthentik/logger-js": "link:../logger-js",
+        "@goauthentik/oxfmt-config": "link:../oxfmt-config",
+        "@goauthentik/oxlint-config": "link:../oxlint-config",
+        "@goauthentik/tsconfig": "link:../tsconfig",
+        "@types/node": "catalog:",
+        "esbuild": "catalog:",
+        "npm-run-all": "^4.1.5",
+        "oxfmt": "catalog:",
+        "oxlint": "catalog:",
+        "typedoc": "^0.28.20",
+        "typedoc-plugin-markdown": "^4.14.1",
+        "typescript": "catalog:"
     },
     "peerDependencies": {
-        "esbuild": "^0.25.9"
+        "@goauthentik/logger-js": "^3.0.0",
+        "esbuild": "^0.28.1"
+    },
+    "peerDependenciesMeta": {
+        "@goauthentik/logger-js": {
+            "optional": true
+        }
+    },
+    "devEngines": {
+        "runtime": {
+            "name": "node",
+            "version": "^24.22.3 || >=26.13.1",
+            "onFail": "error"
+        }
     },
     "engines": {
-        "node": ">=24"
+        "node": "^24.22.3 || >=26.13.1",
+        "pnpm": ">=12.4.0"
     },
-    "keywords": [
-        "esbuild",
-        "live-reload",
-        "browser",
-        "refresh",
-        "reload",
-        "authentik"
-    ],
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/goauthentik/authentik.git",
-        "directory": "packages/esbuild-plugin-live-reload"
-    },
-    "types": "./out/index.d.ts",
-    "files": [
-        "./index.js",
-        "client/**/*",
-        "plugin/**/*",
-        "shared/**/*",
-        "out/**/*"
-    ],
-    "prettier": "@goauthentik/prettier-config",
-    "publishConfig": {
-        "access": "public"
-    }
+    "packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975"
 }

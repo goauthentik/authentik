@@ -1,26 +1,58 @@
-import { OwnPropertyRecord, Writeable } from "#common/types";
+import type { OwnPropertyRecord, Writeable } from "#common/types";
 
-import type { LitElement, nothing, ReactiveControllerHost, TemplateResult } from "lit";
+import type { DirectiveResult } from "lit-html/directive.js";
+
+import type { Context, ContextProvider, ContextType } from "@lit/context";
+import type {
+    LitElement,
+    nothing,
+    ReactiveController,
+    ReactiveControllerHost,
+    TemplateResult,
+} from "lit";
 
 //#region HTML Helpers
+
+export const AKElementTagPrefix = `ak-`;
+
+export type AKElementTagPrefix = `ak-${string}`;
+
+/**
+ * A utility type to extract registered tag names from {@linkcode HTMLElementTagNameMap}
+ * i.e. those starting with `ak-`.
+ */
+export type CustomElementTagName = Extract<keyof HTMLElementTagNameMap, AKElementTagPrefix>;
+
+export type CustomHTMLElementTagNameMap = {
+    [K in CustomElementTagName]: HTMLElementTagNameMap[K];
+};
 
 /**
  * Utility type to extract a record of tag names which correspond to a given type.
  *
  * This is useful when selecting a subset of elements that share a common base class.
+ *
+ * ```ts
+ * declare global {
+ *     interface HTMLElementTagNameMap {
+ *         "ak-foo-form": FooForm;
+ *         "ak-bar-form": BarForm;
+ *         "ak-baz-form": BazForm;
+ *     }
+ * }
+ *
+ * type FormElements = HTMLElementTagNamesOf<Form>;
+ * ```
  */
-export type HTMLElementTagNameMapOf<T> = {
-    [K in keyof HTMLElementTagNameMap as HTMLElementTagNameMap[K] extends T
-        ? K
-        : never]: HTMLElementTagNameMap[K];
-};
+export type ElementTagNamesOf<T, Map = CustomHTMLElementTagNameMap> = {
+    [K in keyof Map]: Map[K] extends T ? K : never;
+}[keyof Map];
 
 //#endregion
 
 //#region Element Properties
 
 /**
- *
  * Given an element and a base class, pluck the properties not defined on the base class.
  */
 export type TemplatedProperties<
@@ -60,35 +92,85 @@ export type LitPropertyKey<K> = K extends string ? `.${K}` | `?${K}` | K : K;
  * @template P The type of the props object.
  * @param props The props object.
  * @param children The children to render.
+ *
  * @returns The rendered template.
  */
 export type LitFC<P> = (
     props: P,
     children?: null | SlottedTemplateResult,
-) => SlottedTemplateResult | SlottedTemplateResult[];
+) => SlottedTemplateResult | SlottedTemplateResult[] | null;
 
 //#endregion
 
 //#region Host/Controller
 
+export interface ReactiveContextController<
+    T extends Context<unknown, unknown> = Context<unknown, unknown>,
+    Host extends object = object,
+> extends ReactiveController {
+    context: ContextProvider<T>;
+    host: ReactiveElementHost<Host>;
+    refresh(): Promise<ContextType<T> | null>;
+}
+
 /**
- * A custom element which may be used as a host for a ReactiveController.
+ * A registry mapping context keys to their respective ReactiveControllers.
+ */
+export interface ContextControllerRegistryMap {
+    get<T extends Context<unknown, unknown>>(
+        key: T,
+    ): ReactiveContextController<T, object> | undefined;
+
+    set<T extends Context<unknown, unknown>>(
+        key: ContextType<T>,
+        controller: ReactiveContextController<T, object>,
+    ): void;
+    delete<T extends Context<unknown, unknown>>(key: ContextType<T>): void;
+}
+
+export interface ReactiveControllerHostRegistry extends ReactiveControllerHost {
+    contextControllers: ContextControllerRegistryMap;
+}
+
+/**
+ * A custom element which may be used as a host for a {@linkcode ReactiveController}.
  *
  * @remarks
  *
- * This type is derived from an internal type in Lit.
+ *   This type is derived from an internal type in Lit.
  */
-export type ReactiveElementHost<T> = Partial<ReactiveControllerHost & Writeable<T>> & HTMLElement;
+export type ReactiveElementHost<T> = Partial<ReactiveControllerHostRegistry & Writeable<T>> &
+    HTMLElement;
 
 //#endregion
 
 //#region Constructors
 
+/**
+ * A type representing an abstract constructor.
+ */
+export type AbstractConstructor<T = unknown> = abstract new (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ...args: any[]
+) => T;
+
+/**
+ * A type representing a constructor.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Constructor<T = unknown> = new (...args: any[]) => T;
+
+/**
+ * A type representing an abstract {@linkcode LitElement} constructor.
+ */
 export type AbstractLitElementConstructor<T = unknown> = abstract new (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ...args: any[]
 ) => LitElement & T;
 
+/**
+ * A type representing a {@linkcode LitElement} constructor.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type LitElementConstructor<T = unknown> = new (...args: any[]) => LitElement & T;
 
@@ -97,17 +179,29 @@ export type LitElementConstructor<T = unknown> = new (...args: any[]) => LitElem
 //#region Mixins
 
 /**
+ * A utility type to extract the public static members of a class, excluding the constructor.
+ *
+ * This is used to ensure that when we create a mixin, we don't accidentally lose any static members
+ * of the superclass.
+ */
+type PublicStaticsOf<T> = Pick<T, keyof T>;
+
+/**
  * A constructor that has been extended with a mixin.
  */
 export type ConstructorWithMixin<SuperClass, Mixin> =
     // Is the superclass abstract?
     SuperClass extends abstract new (...args: never[]) => unknown
-        ? // Lift the abstractness to of the mixin.
-          new (...args: ConstructorParameters<SuperClass>) => InstanceType<SuperClass> & Mixin
+        ? // Lift the abstractness to the mixin.
+          PublicStaticsOf<SuperClass> & {
+              new (...args: ConstructorParameters<SuperClass>): InstanceType<SuperClass> & Mixin;
+          }
         : // Is the superclass **not** abstract?
           SuperClass extends new (...args: never[]) => unknown
           ? // So shall be the mixin.
-            new (...args: ConstructorParameters<SuperClass>) => InstanceType<SuperClass> & Mixin
+            PublicStaticsOf<SuperClass> & {
+                new (...args: ConstructorParameters<SuperClass>): InstanceType<SuperClass> & Mixin;
+            }
           : never;
 
 /**
@@ -131,8 +225,8 @@ export interface CreateMixinInit<C = unknown> {
 /**
  * Create a mixin for a LitElement.
  *
- * @param mixinCallback The callback that will be called to create the mixin.
  * @template Mixin The mixin class to union with the superclass.
+ * @param mixinCallback The callback that will be called to create the mixin.
  */
 export function createMixin<Mixin, C = unknown>(
     mixinCallback: (init: CreateMixinInit<C>) => unknown,
@@ -144,8 +238,8 @@ export function createMixin<Mixin, C = unknown>(
         /**
          * Whether or not to subscribe to the context.
          *
-         * Should the context be explicitly reset, all active web components that are
-         * currently active and subscribed to the context will automatically have a `requestUpdate()`
+         * Should the context be explicitly reset, all active web components that are currently
+         * active and subscribed to the context will automatically have a `requestUpdate()`
          * triggered with the new configuration.
          */
         subscribe?: boolean,
@@ -162,17 +256,18 @@ export function createMixin<Mixin, C = unknown>(
 //#region Search/List types
 
 /**
- * authentik's list types (ak-dual-select, ak-list-select, ak-search-select) all take a tuple of two
+ * authentik's list types (ak-dual-select, ak-search-select) all take a tuple of two
  * or three items, or a collection of groups of such tuples. In order to push dynamic checking
  * around, we also allow the inclusion of a fourth component, which is just a scratchpad the
  * developer can use for their own reasons.
  *
  * The displayed element for our list can be a TemplateResult.
  *
- * If it is, we *strongly* recommend that you include the `sortBy` string as well, which is used for sorting but is also used for our autocomplete element (ak-search-select),
- * both for tracking the user's input and for what we display in the autocomplete input box.
+ * If it is, we _strongly_ recommend that you include the `sortBy` string as well, which is used for
+ * sorting but is also used for our autocomplete element (ak-search-select), both for tracking the
+ * user's input and for what we display in the autocomplete input box.
  *
- * Note that this is a *tuple*, not a record or map!
+ * Note that this is a _tuple_, not a record or map!
  */
 export type SelectOption<T = never> = [
     /**
@@ -186,10 +281,10 @@ export type SelectOption<T = never> = [
     /**
      * A string or TemplateResult used to describe the option.
      */
-    desc?: string | TemplateResult,
+    desc: SlottedTemplateResult,
     /**
      * The object the key represents; used by some specific apps. API layers may use
-     *   this as a way to find the referenced object, rather than the string and keeping a local map.
+     * this as a way to find the referenced object, rather than the string and keeping a local map.
      */
     localMapping?: T,
 ];
@@ -208,13 +303,11 @@ export type SelectFlat<T = never> = {
 
 /**
  * A search group consists of a group name and a collection of SelectTuples.
- *
  */
 export type SelectGroup<T = never> = { name: string; options: SelectOption<T>[] };
 
 /**
  * A grouped search is an array of SelectGroups, of course!
- *
  */
 export type SelectGrouped<T = never> = {
     grouped: true;
@@ -224,9 +317,9 @@ export type SelectGrouped<T = never> = {
 /**
  * Internally, we only work with these two, but we have the `SelectOptions` variant
  * below to support the case where you just want to pass in an array of SelectTuples.
- *
  */
 export type GroupedOptions<T = never> = SelectGrouped<T> | SelectFlat<T>;
+
 export type SelectOptions<T = never> = SelectOption<T>[] | GroupedOptions<T>;
 
 //#endregion
@@ -236,7 +329,45 @@ export type SelectOptions<T = never> = SelectOption<T>[] | GroupedOptions<T>;
  *
  * - A string, which will be rendered as text.
  * - A TemplateResult, which will be rendered as HTML.
- * - `nothing`, which will not be rendered.
+ * - `nothing` or `null`, which will not be rendered.
  */
-export type SlottedTemplateResult = string | TemplateResult | typeof nothing;
+export type SlottedTemplateResult =
+    | string
+    | TemplateResult
+    | typeof nothing
+    | null
+    | DirectiveResult
+    | HTMLElement;
+
 export type Spread = { [key: string]: unknown };
+
+/**
+ * For builder functions, valid data attributes that can be placed on custom components.
+ */
+
+export type DataRecord = {
+    [key: `data-${string}`]: string | boolean;
+};
+
+/**
+ * For builder functions, aria attributes that can be placed on custom components.
+ */
+
+export type AriaRecord = {
+    [key: `aria-${string}`]: string;
+};
+
+/**
+ * This may be overkill.
+ */
+
+type _ElementRestBase = DataRecord & AriaRecord;
+
+export interface ElementRest extends _ElementRestBase {
+    id?: string;
+    class?: string;
+    style?: string;
+    slot?: string;
+    title?: string;
+    part?: string;
+}

@@ -1,22 +1,27 @@
 """WebAuthn stage"""
 
-from json import loads
+from dataclasses import dataclass
 from uuid import UUID
 
+from cryptography.hazmat.primitives.serialization import Encoding
+from cryptography.x509 import load_der_x509_certificate
 from django.http import HttpRequest, HttpResponse
 from django.http.request import QueryDict
-from django.utils.translation import gettext as __
 from django.utils.translation import gettext_lazy as _
 from rest_framework.fields import CharField
 from rest_framework.serializers import ValidationError
-from webauthn import options_to_json
+from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
 from webauthn.helpers.bytes_to_base64url import bytes_to_base64url
 from webauthn.helpers.exceptions import WebAuthnException
+from webauthn.helpers.options_to_json_dict import options_to_json_dict
+from webauthn.helpers.parse_attestation_object import parse_attestation_object
 from webauthn.helpers.structs import (
     AttestationConveyancePreference,
     AuthenticatorAttachment,
     AuthenticatorSelectionCriteria,
     PublicKeyCredentialCreationOptions,
+    PublicKeyCredentialDescriptor,
+    PublicKeyCredentialHint,
     ResidentKeyRequirement,
     UserVerificationRequirement,
 )
@@ -28,22 +33,31 @@ from webauthn.registration.verify_registration_response import (
 
 from authentik.core.api.utils import JSONDictField
 from authentik.core.models import User
+from authentik.crypto.models import fingerprint_sha256
 from authentik.flows.challenge import (
     Challenge,
     ChallengeResponse,
     WithUserInfoChallenge,
 )
 from authentik.flows.stage import ChallengeStageView
+from authentik.stages.authenticator_webauthn.algorithms import supported_pub_key_algs
 from authentik.stages.authenticator_webauthn.models import (
     UNKNOWN_DEVICE_TYPE_AAGUID,
     AuthenticatorWebAuthnStage,
     WebAuthnDevice,
     WebAuthnDeviceType,
 )
-from authentik.stages.authenticator_webauthn.utils import get_origin, get_rp_id
+from authentik.stages.authenticator_webauthn.utils import get_expected_origins, get_rp_id
 
 PLAN_CONTEXT_WEBAUTHN_CHALLENGE = "goauthentik.io/stages/authenticator_webauthn/challenge"
 PLAN_CONTEXT_WEBAUTHN_ATTEMPT = "goauthentik.io/stages/authenticator_webauthn/attempt"
+
+
+@dataclass
+class VerifiedRegistrationData:
+    registration: VerifiedRegistration
+    attest_cert: str | None = None
+    attest_cert_fingerprint: str | None = None
 
 
 class AuthenticatorWebAuthnChallenge(WithUserInfoChallenge):
@@ -62,36 +76,61 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
     request: HttpRequest
     user: User
 
-    def validate_response(self, response: dict) -> dict:
+    def validate_response(self, response: dict) -> VerifiedRegistrationData:
         """Validate webauthn challenge response"""
         challenge = self.stage.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE]
+        stage: AuthenticatorWebAuthnStage = self.stage.executor.current_stage
 
         try:
             registration: VerifiedRegistration = verify_registration_response(
                 credential=response,
                 expected_challenge=challenge,
                 expected_rp_id=get_rp_id(self.request),
-                expected_origin=get_origin(self.request),
+                expected_origin=get_expected_origins(
+                    self.request, stage.additional_accepted_origins
+                ),
+                supported_pub_key_algs=supported_pub_key_algs(),
             )
-        except WebAuthnException as exc:
+        # py_webauthn does not wrap cryptography's ValueError when an attestation certificate
+        # fails to parse, which happens with authenticators that ship non-DER certificates
+        except (WebAuthnException, ValueError) as exc:
             self.stage.logger.warning("registration failed", exc=exc)
-            raise ValidationError(f"Registration failed. Error: {exc}") from None
+            raise ValidationError(
+                "Registration failed. Please contact your administrator."
+            ) from None
 
-        credential_id_exists = WebAuthnDevice.objects.filter(
+        registration_data = VerifiedRegistrationData(registration)
+
+        att_obj = parse_attestation_object(registration.attestation_object)
+        if (
+            att_obj
+            and att_obj.att_stmt
+            and att_obj.att_stmt.x5c is not None
+            and len(att_obj.att_stmt.x5c) > 0
+        ):
+            # android-key attestation verifies with OpenSSL, which accepts certificates that
+            # cryptography rejects. The registration is valid, so only skip storing the certificate
+            try:
+                cert = load_der_x509_certificate(att_obj.att_stmt.x5c[0])
+            except ValueError as exc:
+                self.stage.logger.warning("failed to parse attestation certificate", exc=exc)
+            else:
+                registration_data.attest_cert = cert.public_bytes(
+                    encoding=Encoding.PEM,
+                ).decode("utf-8")
+                registration_data.attest_cert_fingerprint = fingerprint_sha256(cert)
+
+        if WebAuthnDevice.objects.filter(
             credential_id=bytes_to_base64url(registration.credential_id)
-        ).first()
-        if credential_id_exists:
+        ).exists():
             raise ValidationError("Credential ID already exists.")
 
-        stage: AuthenticatorWebAuthnStage = self.stage.executor.current_stage
         aaguid = registration.aaguid
         allowed_aaguids = stage.device_type_restrictions.values_list("aaguid", flat=True)
         if allowed_aaguids.exists():
             invalid_error = ValidationError(
-                _(
-                    "Invalid device type. Contact your {brand} administrator for help.".format(
-                        brand=self.stage.request.brand.branding_title
-                    )
+                _("Invalid device type. Contact your {brand} administrator for help.").format(
+                    brand=self.stage.request.brand.branding_title
                 )
             )
             # If there are any restrictions set and we didn't get an aaguid, invalid
@@ -103,11 +142,11 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
                 UUID(UNKNOWN_DEVICE_TYPE_AAGUID) in allowed_aaguids
                 and not WebAuthnDeviceType.objects.filter(aaguid=aaguid).exists()
             ):
-                return registration
+                return registration_data
             # Otherwise just check if the given aaguid is in the allowed aaguids
             if UUID(aaguid) not in allowed_aaguids:
                 raise invalid_error
-        return registration
+        return registration_data
 
 
 class AuthenticatorWebAuthnStageView(ChallengeStageView):
@@ -128,8 +167,36 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
         if authenticator_attachment:
             authenticator_attachment = AuthenticatorAttachment(str(authenticator_attachment))
 
+        hints = [PublicKeyCredentialHint(h) for h in stage.hints] or None
+
+        # For compatibility with older user agents that don't support hints,
+        # auto-infer authenticatorAttachment from hints when not explicitly set.
+        # https://w3c.github.io/webauthn/#enum-hints
+        if hints and not authenticator_attachment:
+            hint_values = set(stage.hints)
+            cross_platform = {"security-key", "hybrid"}
+            platform = {"client-device"}
+            if hint_values <= cross_platform:
+                authenticator_attachment = AuthenticatorAttachment.CROSS_PLATFORM
+            elif hint_values <= platform:
+                authenticator_attachment = AuthenticatorAttachment.PLATFORM
+
+        rp_id = get_rp_id(self.request)
+
+        # Let the authenticator itself refuse to register a credential it already holds for this
+        # user. Only confirmed devices count; an unconfirmed one is not usable and must not block
+        # re-enrolling the same authenticator.
+        exclude_credentials = [
+            PublicKeyCredentialDescriptor(id=base64url_to_bytes(credential_id))
+            for credential_id in WebAuthnDevice.objects.filter(
+                user=user, rp_id=rp_id, confirmed=True
+            )
+            .order_by("pk")
+            .values_list("credential_id", flat=True)
+        ]
+
         registration_options: PublicKeyCredentialCreationOptions = generate_registration_options(
-            rp_id=get_rp_id(self.request),
+            rp_id=rp_id,
             rp_name=self.request.brand.branding_title,
             user_id=user.uid.encode("utf-8"),
             user_name=user.username,
@@ -140,12 +207,15 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
                 authenticator_attachment=authenticator_attachment,
             ),
             attestation=AttestationConveyancePreference.DIRECT,
+            exclude_credentials=exclude_credentials,
+            hints=hints,
+            supported_pub_key_algs=supported_pub_key_algs(),
         )
 
         self.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = registration_options.challenge
         return AuthenticatorWebAuthnChallenge(
             data={
-                "registration": loads(options_to_json(registration_options)),
+                "registration": options_to_json_dict(registration_options),
             }
         )
 
@@ -164,38 +234,34 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
             and self.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_ATTEMPT] >= stage.max_attempts
         ):
             return self.executor.stage_invalid(
-                __(
-                    "Exceeded maximum attempts. "
-                    "Contact your {brand} administrator for help.".format(
-                        brand=self.request.brand.branding_title
-                    )
+                _("Exceeded maximum attempts. Contact your {brand} administrator for help.").format(
+                    brand=self.request.brand.branding_title
                 )
             )
         return super().challenge_invalid(response)
 
     def challenge_valid(self, response: ChallengeResponse) -> HttpResponse:
         # Webauthn Challenge has already been validated
-        webauthn_credential: VerifiedRegistration = response.validated_data["response"]
-        existing_device = WebAuthnDevice.objects.filter(
-            credential_id=bytes_to_base64url(webauthn_credential.credential_id)
+        webauthn_credential: VerifiedRegistrationData = response.validated_data["response"]
+        name = "WebAuthn Device"
+        device_type = WebAuthnDeviceType.objects.filter(
+            aaguid=webauthn_credential.registration.aaguid
         ).first()
-        if not existing_device:
-            name = "WebAuthn Device"
-            device_type = WebAuthnDeviceType.objects.filter(
-                aaguid=webauthn_credential.aaguid
-            ).first()
-            if device_type and device_type.description:
-                name = device_type.description
-            WebAuthnDevice.objects.create(
-                name=name,
-                user=self.get_pending_user(),
-                public_key=bytes_to_base64url(webauthn_credential.credential_public_key),
-                credential_id=bytes_to_base64url(webauthn_credential.credential_id),
-                sign_count=webauthn_credential.sign_count,
-                rp_id=get_rp_id(self.request),
-                device_type=device_type,
-                aaguid=webauthn_credential.aaguid,
-            )
-        else:
-            return self.executor.stage_invalid("Device with Credential ID already exists.")
+        if device_type and device_type.description:
+            name = device_type.description
+        WebAuthnDevice.objects.create(
+            name=name,
+            user=self.get_pending_user(),
+            public_key=bytes_to_base64url(webauthn_credential.registration.credential_public_key),
+            credential_id=bytes_to_base64url(webauthn_credential.registration.credential_id),
+            sign_count=webauthn_credential.registration.sign_count,
+            rp_id=get_rp_id(self.request),
+            device_type=device_type,
+            aaguid=webauthn_credential.registration.aaguid,
+            attestation_certificate_pem=webauthn_credential.attest_cert,
+            attestation_certificate_fingerprint=webauthn_credential.attest_cert_fingerprint,
+        )
+        # The registration challenge has been answered. Remove it, as the authenticator validation
+        # stage uses the same key and keeps a pending challenge until it's answered
+        self.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
         return self.executor.stage_ok()

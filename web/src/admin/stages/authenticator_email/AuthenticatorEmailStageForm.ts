@@ -1,22 +1,20 @@
 import "#components/ak-secret-text-input";
+import "#components/ak-text-input";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/Radio";
-import "#elements/forms/SearchSelect/index";
-
-import { DEFAULT_CONFIG } from "#common/api/config";
+import "#elements/utils/TimeDeltaHelp";
+import "#components/ak-switch-input";
+import { aki } from "#common/api/client";
 
 import { SlottedTemplateResult } from "#elements/types";
 
-import { RenderFlowOption } from "#admin/flows/utils";
+import { AKFlowSearch } from "#admin/common/ak-flow-search/AKFlowSearch";
 import { BaseStageForm } from "#admin/stages/BaseStageForm";
 
 import {
     AuthenticatorEmailStage,
-    Flow,
-    FlowsApi,
-    FlowsInstancesListDesignationEnum,
-    FlowsInstancesListRequest,
+    FlowDesignationEnum,
     StagesApi,
     TypeCreate,
 } from "@goauthentik/api";
@@ -29,15 +27,17 @@ import { ifDefined } from "lit/directives/if-defined.js";
 @customElement("ak-stage-authenticator-email-form")
 export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmailStage> {
     async loadInstance(pk: string): Promise<AuthenticatorEmailStage> {
-        const stage = await new StagesApi(DEFAULT_CONFIG).stagesAuthenticatorEmailRetrieve({
+        const stage = await aki(StagesApi).stagesAuthenticatorEmailRetrieve({
             stageUuid: pk,
         });
+
         this.showConnectionSettings = !stage.useGlobalSettings;
+
         return stage;
     }
 
     async load(): Promise<void> {
-        this.templates = await new StagesApi(DEFAULT_CONFIG).stagesEmailTemplatesList();
+        this.templates = await aki(StagesApi).stagesEmailTemplatesList();
     }
 
     templates?: TypeCreate[];
@@ -47,12 +47,13 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
 
     async send(data: AuthenticatorEmailStage): Promise<AuthenticatorEmailStage> {
         if (this.instance) {
-            return new StagesApi(DEFAULT_CONFIG).stagesAuthenticatorEmailUpdate({
+            return aki(StagesApi).stagesAuthenticatorEmailUpdate({
                 stageUuid: this.instance.pk || "",
                 authenticatorEmailStageRequest: data,
             });
         }
-        return new StagesApi(DEFAULT_CONFIG).stagesAuthenticatorEmailCreate({
+
+        return aki(StagesApi).stagesAuthenticatorEmailCreate({
             authenticatorEmailStageRequest: data,
         });
     }
@@ -61,6 +62,7 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
         if (!this.showConnectionSettings) {
             return nothing;
         }
+
         return html`<ak-form-group open label="${msg("Connection settings")}">
             <div class="pf-c-form">
                 <ak-form-element-horizontal label=${msg("SMTP Host")} required name="host">
@@ -93,36 +95,18 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
                     ?revealed=${!this.instance}
                 ></ak-secret-text-input>
 
-                <ak-form-element-horizontal name="useTls">
-                    <label class="pf-c-switch">
-                        <input
-                            class="pf-c-switch__input"
-                            type="checkbox"
-                            ?checked=${this.instance?.useTls ?? true}
-                        />
-                        <span class="pf-c-switch__toggle">
-                            <span class="pf-c-switch__toggle-icon">
-                                <i class="fas fa-check" aria-hidden="true"></i>
-                            </span>
-                        </span>
-                        <span class="pf-c-switch__label">${msg("Use TLS")}</span>
-                    </label>
-                </ak-form-element-horizontal>
-                <ak-form-element-horizontal name="useSsl">
-                    <label class="pf-c-switch">
-                        <input
-                            class="pf-c-switch__input"
-                            type="checkbox"
-                            ?checked=${this.instance?.useSsl ?? false}
-                        />
-                        <span class="pf-c-switch__toggle">
-                            <span class="pf-c-switch__toggle-icon">
-                                <i class="fas fa-check" aria-hidden="true"></i>
-                            </span>
-                        </span>
-                        <span class="pf-c-switch__label">${msg("Use SSL")}</span>
-                    </label>
-                </ak-form-element-horizontal>
+                <ak-switch-input
+                    name="useTls"
+                    label=${msg("Use TLS")}
+                    ?checked=${this.instance?.useTls ?? true}
+                >
+                </ak-switch-input>
+                <ak-switch-input
+                    name="useSsl"
+                    label=${msg("Use SSL")}
+                    ?checked=${this.instance?.useSsl ?? false}
+                >
+                </ak-switch-input>
                 <ak-form-element-horizontal label=${msg("Timeout")} required name="timeout">
                     <input
                         type="number"
@@ -150,16 +134,20 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
         </ak-form-group>`;
     }
 
-    renderForm(): TemplateResult {
+    protected override renderForm(): TemplateResult {
         return html` <span> ${msg("Stage used to configure an email-based authenticator.")}</span>
-            <ak-form-element-horizontal label=${msg("Name")} required name="name">
-                <input
-                    type="text"
-                    value="${this.instance?.name ?? ""}"
-                    class="pf-c-form-control"
-                    required
-                />
-            </ak-form-element-horizontal>
+            <ak-text-input
+                label=${msg("Stage Name", {
+                    id: "stage.name.label",
+                })}
+                required
+                name="name"
+                value=${this.instance?.name || ""}
+                placeholder=${msg("Type a name for this stage...", {
+                    id: "stage.name.placeholder",
+                })}
+                ?autofocus=${!this.instance}
+            ></ak-text-input>
             <ak-form-element-horizontal
                 label=${msg("Authenticator type name")}
                 ?required=${false}
@@ -176,30 +164,18 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
                     )}
                 </p>
             </ak-form-element-horizontal>
-            <ak-form-element-horizontal name="useGlobalSettings">
-                <label class="pf-c-switch">
-                    <input
-                        class="pf-c-switch__input"
-                        type="checkbox"
-                        ?checked=${this.instance?.useGlobalSettings ?? true}
-                        @change=${(ev: Event) => {
-                            const target = ev.target as HTMLInputElement;
-                            this.showConnectionSettings = !target.checked;
-                        }}
-                    />
-                    <span class="pf-c-switch__toggle">
-                        <span class="pf-c-switch__toggle-icon">
-                            <i class="fas fa-check" aria-hidden="true"></i>
-                        </span>
-                    </span>
-                    <span class="pf-c-switch__label">${msg("Use global connection settings")}</span>
-                </label>
-                <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "When enabled, global email connection settings will be used and connection settings below will be ignored.",
-                    )}
-                </p>
-            </ak-form-element-horizontal>
+            <ak-switch-input
+                name="useGlobalSettings"
+                ?checked=${this.instance?.useGlobalSettings ?? true}
+                @change=${(ev: Event) => {
+                    const target = ev.target as HTMLInputElement;
+                    this.showConnectionSettings = !target.checked;
+                }}
+                label=${msg("Use global connection settings")}
+                help=${msg(
+                    "When enabled, global email connection settings will be used and connection settings below will be ignored.",
+                )}
+            ></ak-switch-input>
             ${this.renderConnectionSettings()}
             <ak-form-group open label="${msg("Stage-specific settings")}">
                 <div class="pf-c-form">
@@ -226,45 +202,20 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).",
-                            )}
+                            ${msg("Time the token sent is valid.")}
                         </p>
+                        <ak-utils-time-delta-help></ak-utils-time-delta-help>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
                         label=${msg("Configuration flow")}
                         name="configureFlow"
                     >
-                        <ak-search-select
-                            .fetchObjects=${async (query?: string): Promise<Flow[]> => {
-                                const args: FlowsInstancesListRequest = {
-                                    ordering: "slug",
-                                    designation:
-                                        FlowsInstancesListDesignationEnum.StageConfiguration,
-                                };
-                                if (query !== undefined) {
-                                    args.search = query;
-                                }
-                                const flows = await new FlowsApi(DEFAULT_CONFIG).flowsInstancesList(
-                                    args,
-                                );
-                                return flows.results;
-                            }}
-                            .renderElement=${(flow: Flow): string => {
-                                return RenderFlowOption(flow);
-                            }}
-                            .renderDescription=${(flow: Flow): TemplateResult => {
-                                return html`${flow.name}`;
-                            }}
-                            .value=${(flow: Flow | undefined): string | undefined => {
-                                return flow?.pk;
-                            }}
-                            .selected=${(flow: Flow): boolean => {
-                                return this.instance?.configureFlow === flow.pk;
-                            }}
-                            blankable
-                        >
-                        </ak-search-select>
+                        ${AKFlowSearch({
+                            name: "configureFlow",
+                            flowType: FlowDesignationEnum.StageConfiguration,
+                            value: this.instance?.configureFlow,
+                            blankable: true,
+                        })}
                         <p class="pf-c-form__helper-text">
                             ${msg(
                                 "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.",
@@ -276,18 +227,22 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
                             class="pf-c-form-control"
                             ?disabled=${!this.templates || this.templates.length === 0}
                         >
-                            ${this.templates && this.templates.length > 0
-                                ? this.templates.map((template: TypeCreate) => {
-                                      return html`<option
-                                          value="${template.name}"
-                                          ?selected=${this.instance?.template === template.name ||
-                                          (!this.instance?.template &&
-                                              template.name === "email/email_otp.html")}
-                                      >
-                                          ${template.description}
-                                      </option>`;
-                                  })
-                                : html`<option value="">${msg("Loading templates...")}</option>`}
+                            ${
+                                this.templates && this.templates.length > 0
+                                    ? this.templates.map((template: TypeCreate) => {
+                                          return html`<option
+                                              value="${template.name}"
+                                              ?selected=${
+                                                  this.instance?.template === template.name ||
+                                                  (!this.instance?.template &&
+                                                      template.name === "email/email_otp.html")
+                                              }
+                                          >
+                                              ${template.description}
+                                          </option>`;
+                                      })
+                                    : html`<option value="">${msg("Loading templates...")}</option>`
+                            }
                         </select>
                         <p class="pf-c-form__helper-text">
                             ${msg("Template used for the verification email.")}

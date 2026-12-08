@@ -8,6 +8,7 @@ from typing import TypedDict
 
 from cryptography.hazmat.backends.openssl.backend import backend
 from django.conf import settings
+from django.db import Error, connection
 from django.utils.timezone import now
 from django.views.debug import SafeExceptionReporterFilter
 from drf_spectacular.utils import extend_schema
@@ -17,13 +18,22 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from authentik import authentik_full_version
+from authentik.admin.utils import get_system_settings
 from authentik.core.api.utils import PassiveSerializer
-from authentik.enterprise.license import LicenseKey
 from authentik.lib.config import CONFIG
 from authentik.lib.utils.reflection import get_env
 from authentik.outposts.apps import MANAGED_OUTPOST
 from authentik.outposts.models import Outpost
 from authentik.rbac.permissions import HasPermission
+
+
+def fips_enabled():
+    try:
+        from authentik.enterprise.license import LicenseKey
+
+        return backend._fips_enabled if LicenseKey.get_total().status().is_valid else None
+    except ModuleNotFoundError:
+        return None
 
 
 class RuntimeDict(TypedDict):
@@ -39,6 +49,17 @@ class RuntimeDict(TypedDict):
     authentik_version: str
 
 
+class PostgreSQLDict(TypedDict):
+    """PostgreSQL information"""
+
+    version: str
+    jit: str
+    jit_source: str
+    ssl: bool
+    ssl_version: str | None
+    ssl_cipher: str | None
+
+
 class SystemInfoSerializer(PassiveSerializer):
     """Get system information."""
 
@@ -50,6 +71,8 @@ class SystemInfoSerializer(PassiveSerializer):
     server_time = SerializerMethodField()
     embedded_outpost_disabled = SerializerMethodField()
     embedded_outpost_host = SerializerMethodField()
+    base_url = SerializerMethodField()
+    postgresql = SerializerMethodField(allow_null=True)
 
     def get_http_headers(self, request: Request) -> dict[str, str]:
         """Get HTTP Request headers"""
@@ -80,9 +103,7 @@ class SystemInfoSerializer(PassiveSerializer):
             "architecture": platform.machine(),
             "authentik_version": authentik_full_version(),
             "environment": get_env(),
-            "openssl_fips_enabled": (
-                backend._fips_enabled if LicenseKey.get_total().status().is_valid else None
-            ),
+            "openssl_fips_enabled": fips_enabled(),
             "openssl_version": OPENSSL_VERSION,
             "platform": platform.platform(),
             "python_version": python_version,
@@ -107,6 +128,35 @@ class SystemInfoSerializer(PassiveSerializer):
         if not outposts.exists():  # pragma: no cover
             return ""
         return outposts.first().config.authentik_host
+
+    def get_base_url(self, request: Request) -> str:
+        """Configured external base URL. Can be empty"""
+        return get_system_settings().base_url
+
+    def get_postgresql(self, request: Request) -> PostgreSQLDict:
+        """PostgreSQL information for this request's database connection"""
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT current_setting('server_version'), s.setting, s.source, "
+                    "ssl.ssl, ssl.version, ssl.cipher FROM pg_settings s "
+                    "LEFT JOIN pg_stat_ssl ssl ON ssl.pid = pg_backend_pid() "
+                    "WHERE s.name = 'jit'"
+                )
+                row = cursor.fetchone()
+        except Error:
+            return None
+        if row is None:
+            return None
+        version, jit, jit_source, ssl, ssl_version, ssl_cipher = row
+        return {
+            "version": version,
+            "jit": jit,
+            "jit_source": jit_source,
+            "ssl": bool(ssl),
+            "ssl_version": ssl_version,
+            "ssl_cipher": ssl_cipher,
+        }
 
 
 class SystemView(APIView):

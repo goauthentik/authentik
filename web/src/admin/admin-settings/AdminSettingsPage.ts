@@ -1,26 +1,11 @@
 import "#admin/admin-settings/AdminSettingsForm";
-import "#components/events/ObjectChangelog";
-import "#elements/CodeMirror";
+import "#admin/events/ObjectChangelog";
+import "#elements/CodeEditor";
 import "#elements/EmptyState";
 import "#elements/Tabs";
 import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/ak-spinner-button";
 import "#elements/forms/ModalForm";
-
-import { DEFAULT_CONFIG } from "#common/api/config";
-
-import { AKElement } from "#elements/Base";
-
-import { setPageDetails } from "#components/ak-page-navbar";
-
-import { AdminSettingsForm } from "#admin/admin-settings/AdminSettingsForm";
-
-import { AdminApi, Settings } from "@goauthentik/api";
-
-import { msg } from "@lit/localize";
-import { html, nothing, PropertyValues } from "lit";
-import { customElement, query, state } from "lit/decorators.js";
-
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
@@ -30,12 +15,24 @@ import PFForm from "@patternfly/patternfly/components/Form/form.css";
 import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
 import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
-import PFBase from "@patternfly/patternfly/patternfly-base.css";
+
+import { aki } from "#common/api/client";
+import { globalAK } from "#common/global";
+
+import { AKElement } from "#elements/Base";
+import { setPageDetails } from "#elements/router/meta";
+
+import { AdminSettingsForm } from "#admin/admin-settings/AdminSettingsForm";
+
+import { AdminApi, Settings } from "@goauthentik/api";
+
+import { msg, str } from "@lit/localize";
+import { html, nothing, PropertyValues } from "lit";
+import { customElement, query, state } from "lit/decorators.js";
 
 @customElement("ak-admin-settings")
 export class AdminSettingsPage extends AKElement {
     static styles = [
-        PFBase,
         PFButton,
         PFPage,
         PFGrid,
@@ -53,53 +50,57 @@ export class AdminSettingsPage extends AKElement {
     @state()
     protected settings?: Settings;
 
-    constructor() {
-        super();
-
+    public override connectedCallback(): void {
+        super.connectedCallback();
         this.#refresh();
-
-        this.addEventListener("ak-admin-setting-changed", this.#refresh);
     }
 
     #refresh = () => {
-        return new AdminApi(DEFAULT_CONFIG).adminSettingsRetrieve().then((settings) => {
-            this.settings = settings;
+        return aki(AdminApi)
+            .adminSettingsRetrieve()
+            .then((settings) => {
+                this.settings = settings;
+            });
+    };
+
+    renderBanner() {
+        // Double the delta to account for variance in multiple server instances
+        const delta = globalAK().config.cacheTimeoutSystemSettings * 2;
+
+        const formatted = new Intl.DurationFormat("default", {
+            style: "long",
+        }).format({
+            seconds: delta,
         });
-    };
 
-    #save = () => {
-        return this.form?.submit(new SubmitEvent("submit")).then(this.#refresh);
-    };
-
-    #reset = () => {
-        return this.form?.reset();
-    };
+        return html`<div class="pf-c-banner pf-m-info">
+            ${msg(str`Changes to system settings will take up to ${formatted} to become effective.`)}
+        </div>`;
+    }
 
     render() {
         if (!this.settings) return nothing;
 
         return html`
-            <section class="pf-c-page__main-section pf-m-no-padding-mobile pf-l-grid pf-m-gutter">
+            ${this.renderBanner()}
+            <main class="pf-c-page__main-section pf-m-no-padding-mobile pf-l-grid pf-m-gutter">
                 <div class="pf-c-card">
                     <div class="pf-c-card__body">
-                        <ak-admin-settings-form id="form" .settings=${this.settings}>
+                        <ak-admin-settings-form
+                            id="form"
+                            .settings=${this.settings}
+                            @ak-form-submitted=${{ handleEvent: this.#refresh, passive: true }}
+                        >
                         </ak-admin-settings-form>
                     </div>
-                    <div class="pf-c-card__footer">
-                        <ak-spinner-button .callAction=${this.#save} class="pf-m-primary"
-                            >${msg("Save")}</ak-spinner-button
-                        >
-                        <ak-spinner-button .callAction=${this.#reset} class="pf-m-secondary"
-                            >${msg("Cancel")}</ak-spinner-button
-                        >
-                    </div>
                 </div>
-            </section>
+            </main>
         `;
     }
 
     updated(changed: PropertyValues<this>) {
         super.updated(changed);
+
         setPageDetails({
             icon: "fa fa-cog",
             header: msg("System settings"),

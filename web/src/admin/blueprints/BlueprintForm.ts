@@ -1,15 +1,20 @@
 import "#components/ak-text-input";
-import "#components/ak-toggle-group";
-import "#elements/CodeMirror";
+import "#elements/ToggleGroup";
+import "#components/ak-switch-input";
+import "#elements/CodeEditor";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/forms/SearchSelect/index";
+import PFContent from "@patternfly/patternfly/components/Content/content.css";
+import PFAlignment from "@patternfly/patternfly/utilities/Alignment/alignment.css";
 
-import { DEFAULT_CONFIG } from "#common/api/config";
+import { aki } from "#common/api/client";
 import { docLink } from "#common/global";
 
-import { CodeMirrorMode } from "#elements/CodeMirror";
 import { ModelForm } from "#elements/forms/ModelForm";
+import { SearchSelectSource } from "#elements/forms/SearchSelect/shared";
+import { ToggleGroupEvent } from "#elements/ToggleGroup";
+
+import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { BlueprintFile, BlueprintInstance, ManagedApi } from "@goauthentik/api";
 
@@ -20,29 +25,55 @@ import { CSSResult, html, nothing, TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
-import PFContent from "@patternfly/patternfly/components/Content/content.css";
-
-enum blueprintSource {
-    file = "file",
-    oci = "oci",
-    internal = "internal",
+export enum BlueprintSource {
+    Upload = "upload",
+    File = "file",
+    OCI = "oci",
+    Internal = "internal",
 }
+
+/**
+ * A search select source for the blueprint files available to the server.
+ */
+export const blueprintFileSource: SearchSelectSource<BlueprintFile> = {
+    fetchObjects: async (query) => {
+        const files = await aki(ManagedApi).managedBlueprintsAvailableList();
+
+        return files.filter((file) => (query ? file.path.includes(query) : true));
+    },
+    keyOf: (file) => file.path,
+    labelOf: (file) => (file.meta?.name ? `${file.path} (${file.meta.name})` : file.path),
+};
 
 @customElement("ak-blueprint-form")
 export class BlueprintForm extends ModelForm<BlueprintInstance, string> {
+    static styles: CSSResult[] = [...super.styles, PFAlignment, PFContent];
+
+    public static override verboseName = msg("Blueprint");
+    public static override verboseNamePlural = msg("Blueprints");
+
     @state()
-    source: blueprintSource = blueprintSource.file;
+    protected source: BlueprintSource = BlueprintSource.File;
+
+    public override reset(): void {
+        super.reset();
+
+        this.source = BlueprintSource.File;
+    }
 
     async loadInstance(pk: string): Promise<BlueprintInstance> {
-        const inst = await new ManagedApi(DEFAULT_CONFIG).managedBlueprintsRetrieve({
+        const inst = await aki(ManagedApi).managedBlueprintsRetrieve({
             instanceUuid: pk,
         });
+
         if (inst.path?.startsWith("oci://")) {
-            this.source = blueprintSource.oci;
+            this.source = BlueprintSource.OCI;
         }
+
         if (inst.content !== "") {
-            this.source = blueprintSource.internal;
+            this.source = BlueprintSource.Internal;
         }
+
         return inst;
     }
 
@@ -52,21 +83,20 @@ export class BlueprintForm extends ModelForm<BlueprintInstance, string> {
             : msg("Successfully created instance.");
     }
 
-    static styles: CSSResult[] = [...super.styles, PFContent];
-
     async send(data: BlueprintInstance): Promise<BlueprintInstance> {
         if (this.instance?.pk) {
-            return new ManagedApi(DEFAULT_CONFIG).managedBlueprintsUpdate({
+            return aki(ManagedApi).managedBlueprintsUpdate({
                 instanceUuid: this.instance.pk,
                 blueprintInstanceRequest: data,
             });
         }
-        return new ManagedApi(DEFAULT_CONFIG).managedBlueprintsCreate({
+
+        return aki(ManagedApi).managedBlueprintsCreate({
             blueprintInstanceRequest: data,
         });
     }
 
-    renderForm(): TemplateResult {
+    protected override renderForm(): TemplateResult {
         return html` <ak-form-element-horizontal label=${msg("Name")} required name="name">
                 <input
                     type="text"
@@ -75,123 +105,99 @@ export class BlueprintForm extends ModelForm<BlueprintInstance, string> {
                     required
                 />
             </ak-form-element-horizontal>
-            <ak-form-element-horizontal name="enabled">
-                <label class="pf-c-switch">
-                    <input
-                        class="pf-c-switch__input"
-                        type="checkbox"
-                        ?checked=${this.instance?.enabled ?? true}
-                    />
-                    <span class="pf-c-switch__toggle">
-                        <span class="pf-c-switch__toggle-icon">
-                            <i class="fas fa-check" aria-hidden="true"></i>
-                        </span>
-                    </span>
-                    <span class="pf-c-switch__label">${msg("Enabled")}</span>
-                </label>
-                <p class="pf-c-form__helper-text">
-                    ${msg("Disabled blueprints are never applied.")}
-                </p>
-            </ak-form-element-horizontal>
+            <ak-switch-input
+                name="enabled"
+                label=${msg("Enabled")}
+                ?checked=${this.instance?.enabled ?? true}
+                help=${msg("Disabled blueprints are never applied.")}
+            >
+            </ak-switch-input>
             <div class="pf-c-card pf-m-selectable pf-m-selected">
-                <div class="pf-c-card__body">
+                <div class="pf-c-card__body pf-u-text-align-center">
                     <ak-toggle-group
                         value=${this.source}
-                        @ak-toggle=${(ev: CustomEvent<{ value: blueprintSource }>) => {
-                            this.source = ev.detail.value;
+                        @ak-toggle=${(ev: ToggleGroupEvent<BlueprintSource>) => {
+                            this.source = ev.value;
                         }}
                     >
-                        <option value=${blueprintSource.file}>${msg("Local path")}</option>
-                        <option value=${blueprintSource.oci}>${msg("OCI Registry")}</option>
-                        <option value=${blueprintSource.internal}>${msg("Internal")}</option>
+                        <option value=${BlueprintSource.File}>${msg("Local path")}</option>
+                        <option value=${BlueprintSource.OCI}>${msg("OCI Registry")}</option>
+                        <option value=${BlueprintSource.Internal}>${msg("Internal")}</option>
                     </ak-toggle-group>
                 </div>
                 <div class="pf-c-card__footer">
-                    ${this.source === blueprintSource.file
-                        ? html`<ak-form-element-horizontal label=${msg("Path")} name="path">
-                              <ak-search-select
-                                  .fetchObjects=${async (
-                                      query?: string,
-                                  ): Promise<BlueprintFile[]> => {
-                                      const items = await new ManagedApi(
-                                          DEFAULT_CONFIG,
-                                      ).managedBlueprintsAvailableList();
-                                      return items.filter((item) =>
-                                          query ? item.path.includes(query) : true,
-                                      );
-                                  }}
-                                  .renderElement=${(item: BlueprintFile): string => {
-                                      const name = item.path;
-                                      if (item.meta && item.meta.name) {
-                                          return `${name} (${item.meta.name})`;
-                                      }
-                                      return name;
-                                  }}
-                                  .value=${(
-                                      item: BlueprintFile | undefined,
-                                  ): string | undefined => {
-                                      return item?.path;
-                                  }}
-                                  .selected=${(item: BlueprintFile): boolean => {
-                                      return this.instance?.path === item.path;
-                                  }}
-                                  blankable
+                    ${
+                        this.source === BlueprintSource.File
+                            ? html`<ak-form-element-horizontal label=${msg("Path")} name="path">
+                                  ${AKSearchSelect({
+                                      name: "path",
+                                      emptyValue: "",
+                                      source: blueprintFileSource,
+                                      value: this.instance?.path,
+                                      blankable: true,
+                                  })}
+                              </ak-form-element-horizontal>`
+                            : nothing
+                    }
+                    ${
+                        this.source === BlueprintSource.OCI
+                            ? html`<ak-text-input
+                                  name="path"
+                                  label=${msg("OCI URL")}
+                                  input-hint="code"
+                                  required
+                                  placeholder="oci://..."
+                                  value="${ifDefined(this.instance?.path)}"
+                                  .bighelp=${html`<p class="pf-c-form__helper-text">
+                                          ${msg(
+                                              html` A valid OCI manifest URL, prefixed with the
+                                                  protocol e.g.&nbsp;<code
+                                                      >oci://registry.domain.tld/path/to/manifest</code
+                                                  >`,
+                                          )}
+                                      </p>
+                                      <p class="pf-c-form__helper-text">
+                                          <span>
+                                              ${msg("Read more about")}&nbsp;
+                                              <a
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  href=${docLink(
+                                                      "/customize/blueprints/#storage---oci",
+                                                  )}
+                                                  >${msg("OCI Support")}</a
+                                              >.
+                                          </span>
+                                      </p> `}
                               >
-                              </ak-search-select>
-                          </ak-form-element-horizontal>`
-                        : nothing}
-                    ${this.source === blueprintSource.oci
-                        ? html` <ak-text-input
-                              name="path"
-                              label=${msg("OCI URL")}
-                              input-hint="code"
-                              required
-                              placeholder="oci://..."
-                              value="${ifDefined(this.instance?.path)}"
-                              .bighelp=${html`<p class="pf-c-form__helper-text">
-                                      ${msg(
-                                          html` A valid OCI manifest URL, prefixed with the protocol
-                                              e.g.&nbsp;<code
-                                                  >oci://registry.domain.tld/path/to/manifest</code
-                                              >`,
-                                      )}
-                                  </p>
-                                  <p class="pf-c-form__helper-text">
-                                      <span>
-                                          ${msg("Read more about")}&nbsp;
-                                          <a
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              href=${docLink(
-                                                  "/customize/blueprints/#storage---oci",
-                                              )}
-                                              >${msg("OCI Support")}</a
-                                          >.
-                                      </span>
-                                  </p> `}
-                          >
-                          </ak-text-input>`
-                        : nothing}
-                    ${this.source === blueprintSource.internal
-                        ? html`<ak-form-element-horizontal label=${msg("Blueprint")} name="content">
-                              <ak-codemirror
-                                  mode=${CodeMirrorMode.YAML}
-                                  raw
-                                  value="${ifDefined(this.instance?.content)}"
-                              ></ak-codemirror>
-                          </ak-form-element-horizontal>`
-                        : nothing}
+                              </ak-text-input>`
+                            : nothing
+                    }
+                    ${
+                        this.source === BlueprintSource.Internal
+                            ? html`<ak-form-element-horizontal
+                                  label=${msg("Blueprint")}
+                                  name="content"
+                              >
+                                  <ak-code-editor
+                                      mode="yaml"
+                                      raw
+                                      value="${ifDefined(this.instance?.content)}"
+                                  ></ak-code-editor>
+                              </ak-form-element-horizontal>`
+                            : nothing
+                    }
                 </div>
             </div>
 
             <ak-form-group label="${msg("Additional settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal label=${msg("Context")} name="context">
-                        <ak-codemirror
-                            mode=${CodeMirrorMode.YAML}
+                        <ak-code-editor
+                            mode="yaml"
                             value="${YAML.stringify(this.instance?.context ?? {})}"
                         >
-                        </ak-codemirror>
+                        </ak-code-editor>
                         <p class="pf-c-form__helper-text">
                             ${msg("Configure the blueprint context, used for templating.")}
                         </p>

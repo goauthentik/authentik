@@ -1,5 +1,4 @@
 import "../Alert.js";
-
 import { AKAlert, type IAlert } from "../Alert.js";
 
 import type { Meta, StoryObj } from "@storybook/web-components";
@@ -42,7 +41,9 @@ Note that the content of an alert _must_ be a valid HTML component; plain text d
         inline: { control: "boolean" },
         level: { control: "text" },
         icon: { control: "text" },
-        // @ts-ignore
+        // @ts-expect-error Typescript is unaware that arguments for components
+        // are treated as properties, and properties are typically renamed to lower case,
+        // even if the variable is not.
         message: { control: "text" },
     },
 };
@@ -55,7 +56,7 @@ export const DefaultStory: StoryObj = {
         message: "You should be alarmed.",
     },
 
-    // @ts-ignore
+    // @ts-expect-error Storybook cannot infer the type here.
     render: ({ inline, level, icon, message }: IAlertForTesting) => {
         return html`
             <style>
@@ -74,18 +75,28 @@ export const DefaultStory: StoryObj = {
 
 export const SuccessAlert = {
     ...DefaultStory,
-    args: { ...DefaultStory, ...{ level: "success", message: "He's a tribute to your genius!" } },
+    args: {
+        ...DefaultStory,
+        level: "success",
+        message: "He's a tribute to your genius!",
+    },
 };
 
 export const InfoAlert = {
     ...DefaultStory,
     args: {
         ...DefaultStory,
-        ...{ level: "info", icon: "fa-coffee", message: "It is time for coffee." },
+        level: "info",
+        icon: "fa-coffee",
+        message: "It is time for coffee.",
     },
 };
 
 export const DangerAlert = {
     ...DefaultStory,
-    args: { ...DefaultStory, ...{ level: "danger", message: "Danger, Will Robinson!  Danger!" } },
+    args: {
+        ...DefaultStory,
+        level: "danger",
+        message: "Danger, Will Robinson!  Danger!",
+    },
 };

@@ -1,9 +1,11 @@
 """authentik stage Base view"""
 
 from typing import TYPE_CHECKING
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
+from django.contrib.messages import get_messages
 from django.http import HttpRequest
 from django.http.request import QueryDict
 from django.http.response import HttpResponse
@@ -11,24 +13,31 @@ from django.urls import reverse
 from django.views.generic.base import View
 from prometheus_client import Histogram
 from rest_framework.request import Request
-from sentry_sdk import start_span
 from structlog.stdlib import BoundLogger, get_logger
 
-from authentik.core.models import Application, User
+from authentik.common.oauth.constants import PLAN_CONTEXT_POST_LOGOUT_REDIRECT_URI
+from authentik.core.models import Application, User, UserTypes
 from authentik.flows.challenge import (
     AccessDeniedChallenge,
     Challenge,
     ChallengeResponse,
     ContextualFlowInfo,
+    FlowMessageSerializer,
     HttpChallengeResponse,
     RedirectChallenge,
     SessionEndChallenge,
     WithUserInfoChallenge,
 )
 from authentik.flows.exceptions import StageInvalidException
-from authentik.flows.models import InvalidResponseAction
-from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_PENDING_USER
+from authentik.flows.models import Flow, InvalidResponseAction
+from authentik.flows.planner import (
+    PLAN_CONTEXT_APPLICATION,
+    PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD,
+    PLAN_CONTEXT_PENDING_USER,
+    FlowPlan,
+)
 from authentik.lib.avatars import DEFAULT_AVATAR, get_avatar
+from authentik.lib.tracing import active_tracer
 from authentik.lib.utils.reflection import class_to_path
 
 if TYPE_CHECKING:
@@ -40,18 +49,58 @@ HIST_FLOWS_STAGE_TIME = Histogram(
     "Duration taken by different parts of stages",
     ["stage_type", "method"],
 )
+LOGGER = get_logger()
+
+
+def _get_pending_user(plan: FlowPlan | None, request: HttpRequest, for_display=False) -> User:
+    """Either show the matched User object or show what the user entered,
+    based on what the earlier stage (mostly IdentificationStage) set.
+    _USER_IDENTIFIER overrides the first User, as PENDING_USER is used for
+    other things besides the form display.
+
+    If no user is pending, returns request.user"""
+    if not plan:
+        return request.user
+    if PLAN_CONTEXT_PENDING_USER_IDENTIFIER in plan.context and for_display:
+        return User(
+            username=plan.context.get(PLAN_CONTEXT_PENDING_USER_IDENTIFIER),
+            email="",
+        )
+    if PLAN_CONTEXT_PENDING_USER in plan.context:
+        return plan.context[PLAN_CONTEXT_PENDING_USER]
+    return request.user
+
+
+def format_flow_title(plan: FlowPlan | None, flow: Flow, request: HttpRequest) -> str:
+    """Allow usage of placeholder in flow title."""
+    data = {
+        "app": "",
+        "user": "",
+    }
+    if plan:
+        data["app"] = plan.context.get(PLAN_CONTEXT_APPLICATION, "")
+        user = _get_pending_user(plan, request, for_display=True)
+        # Before the user is identified this is the AnonymousUser, which has no name to show
+        if not user.is_anonymous:
+            data["user"] = user
+    try:
+        return flow.title % data
+
+    except Exception as exc:  # noqa
+        LOGGER.warning("failed to template title", exc=exc)
+        return flow.title
 
 
 class StageView(View):
     """Abstract Stage"""
 
-    executor: "FlowExecutorView"
+    executor: FlowExecutorView
 
     request: HttpRequest = None
 
     logger: BoundLogger
 
-    def __init__(self, executor: "FlowExecutorView", **kwargs):
+    def __init__(self, executor: FlowExecutorView, **kwargs):
         self.executor = executor
         current_stage = getattr(self.executor, "current_stage", None)
         self.logger = get_logger().bind(
@@ -61,22 +110,7 @@ class StageView(View):
         super().__init__(**kwargs)
 
     def get_pending_user(self, for_display=False) -> User:
-        """Either show the matched User object or show what the user entered,
-        based on what the earlier stage (mostly IdentificationStage) set.
-        _USER_IDENTIFIER overrides the first User, as PENDING_USER is used for
-        other things besides the form display.
-
-        If no user is pending, returns request.user"""
-        if not self.executor.plan:
-            return self.request.user
-        if PLAN_CONTEXT_PENDING_USER_IDENTIFIER in self.executor.plan.context and for_display:
-            return User(
-                username=self.executor.plan.context.get(PLAN_CONTEXT_PENDING_USER_IDENTIFIER),
-                email="",
-            )
-        if PLAN_CONTEXT_PENDING_USER in self.executor.plan.context:
-            return self.executor.plan.context[PLAN_CONTEXT_PENDING_USER]
-        return self.request.user
+        return _get_pending_user(self.executor.plan, self.request, for_display=for_display)
 
     def cleanup(self):
         """Cleanup session"""
@@ -130,7 +164,7 @@ class ChallengeStageView(StageView):
                 )
                 return self.executor.restart_flow(keep_context)
             with (
-                start_span(
+                active_tracer().start_span(
                     op="authentik.flow.stage.challenge_invalid",
                     name=self.__class__.__name__,
                 ),
@@ -140,7 +174,7 @@ class ChallengeStageView(StageView):
             ):
                 return self.challenge_invalid(challenge)
         with (
-            start_span(
+            active_tracer().start_span(
                 op="authentik.flow.stage.challenge_valid",
                 name=self.__class__.__name__,
             ),
@@ -150,23 +184,19 @@ class ChallengeStageView(StageView):
         ):
             return self.challenge_valid(challenge)
 
-    def format_title(self) -> str:
-        """Allow usage of placeholder in flow title."""
-        if not self.executor.plan:
-            return self.executor.flow.title
-        try:
-            return self.executor.flow.title % {
-                "app": self.executor.plan.context.get(PLAN_CONTEXT_APPLICATION, ""),
-                "user": self.get_pending_user(for_display=True),
-            }
+    @property
+    def cancel_url(self) -> str:
+        from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_GET
 
-        except Exception as exc:  # noqa
-            self.logger.warning("failed to template title", exc=exc)
-            return self.executor.flow.title
+        next_param = self.request.session.get(SESSION_KEY_GET, {}).get(NEXT_ARG_NAME)
+        url = reverse("authentik_flows:cancel")
+        if next_param:
+            return f"{url}?{urlencode({NEXT_ARG_NAME: next_param})}"
+        return url
 
     def _get_challenge(self, *args, **kwargs) -> Challenge:
         with (
-            start_span(
+            active_tracer().start_span(
                 op="authentik.flow.stage.get_challenge",
                 name=self.__class__.__name__,
             ),
@@ -175,21 +205,36 @@ class ChallengeStageView(StageView):
             ).time(),
         ):
             challenge = self.get_challenge(*args, **kwargs)
-        with start_span(
+        with active_tracer().start_span(
             op="authentik.flow.stage._get_challenge",
             name=self.__class__.__name__,
         ):
             if not hasattr(challenge, "initial_data"):
                 challenge.initial_data = {}
             if "flow_info" not in challenge.initial_data:
-                flow_info = ContextualFlowInfo(
-                    data={
-                        "title": self.format_title(),
-                        "background": self.executor.flow.background_url(self.request),
-                        "cancel_url": reverse("authentik_flows:cancel"),
-                        "layout": self.executor.flow.layout,
-                    }
-                )
+                messages = []
+                if self.request is not None and not isinstance(challenge, RedirectChallenge):
+                    messages = get_messages(self.request)
+                # Flow payloads can outlive the previous signed media JWT, so
+                # refreshes must mint fresh URLs instead of reusing cached ones.
+                flow_info_data = {
+                    "title": format_flow_title(
+                        self.executor.plan, self.executor.flow, self.request
+                    ),
+                    "background": self.executor.flow.background_url(use_cache=False),
+                    "background_themed_urls": self.executor.flow.background_themed_urls(
+                        use_cache=False,
+                    ),
+                    "cancel_url": self.cancel_url,
+                    "layout": self.executor.flow.layout,
+                    "messages": FlowMessageSerializer(messages, many=True).data,
+                }
+                plan_context = getattr(self.executor.plan, "context", {})
+                if PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD in plan_context:
+                    flow_info_data["continuous_login_hold"] = plan_context[
+                        PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD
+                    ]
+                flow_info = ContextualFlowInfo(data=flow_info_data)
                 flow_info.is_valid()
                 challenge.initial_data["flow_info"] = flow_info.data
             if isinstance(challenge, WithUserInfoChallenge):
@@ -246,7 +291,7 @@ class AccessDeniedStage(ChallengeStageView):
 
     error_message: str | None
 
-    def __init__(self, executor: "FlowExecutorView", error_message: str | None = None, **kwargs):
+    def __init__(self, executor: FlowExecutorView, error_message: str | None = None, **kwargs):
         super().__init__(executor, **kwargs)
         self.error_message = error_message
 
@@ -286,7 +331,24 @@ class SessionEndStage(ChallengeStageView):
     that the user is likely to take after signing out of a provider."""
 
     def get_challenge(self, *args, **kwargs) -> Challenge:
+        # Check for OIDC post_logout_redirect_uri in context
+        post_logout_redirect_uri = self.executor.plan.context.get(
+            PLAN_CONTEXT_POST_LOGOUT_REDIRECT_URI
+        )
+
+        if post_logout_redirect_uri:
+            self.logger.debug(
+                "SessionEndStage redirecting to post_logout_redirect_uri",
+                redirect_url=post_logout_redirect_uri,
+            )
+            return RedirectChallenge(
+                data={
+                    "to": post_logout_redirect_uri,
+                },
+            )
+
         if not self.request.user.is_authenticated:
+            # User is logged out with no redirect URI - go to default
             return RedirectChallenge(
                 data={
                     "to": reverse("authentik_core:root-redirect"),
@@ -297,9 +359,14 @@ class SessionEndStage(ChallengeStageView):
             "component": "ak-stage-session-end",
             "brand_name": self.request.brand.branding_title,
         }
+        if self.get_pending_user().type == UserTypes.INTERNAL:
+            data["overview_url"] = self.request.build_absolute_uri(
+                reverse("authentik_core:root-redirect")
+            )
         if application:
             data["application_name"] = application.name
-            data["application_launch_url"] = application.get_launch_url(self.get_pending_user())
+            if launch_url := application.get_launch_url(self.get_pending_user()):
+                data["application_launch_url"] = launch_url
         if self.request.brand.flow_invalidation:
             data["invalidation_flow_url"] = reverse(
                 "authentik_core:if-flow",

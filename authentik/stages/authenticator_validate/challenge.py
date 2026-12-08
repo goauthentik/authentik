@@ -1,23 +1,25 @@
 """Validation stage challenge checking"""
 
-from json import loads
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
+from cryptography.exceptions import InternalError, UnsupportedAlgorithm
+from cryptography.hazmat.backends.openssl.backend import backend
+from django.db import transaction
 from django.http import HttpRequest
 from django.http.response import Http404
 from django.shortcuts import get_object_or_404
-from django.utils.translation import gettext as __
 from django.utils.translation import gettext_lazy as _
 from rest_framework.fields import CharField, ChoiceField, DateTimeField
 from rest_framework.serializers import ValidationError
 from structlog.stdlib import get_logger
-from webauthn import options_to_json
 from webauthn.authentication.generate_authentication_options import generate_authentication_options
 from webauthn.authentication.verify_authentication_response import verify_authentication_response
 from webauthn.helpers import parse_authentication_credential_json
 from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
-from webauthn.helpers.exceptions import InvalidAuthenticationResponse, InvalidJSONStructure
+from webauthn.helpers.exceptions import UnsupportedAlgorithm as WebAuthnUnsupportedAlgorithm
+from webauthn.helpers.exceptions import UnsupportedPublicKey, WebAuthnException
+from webauthn.helpers.options_to_json_dict import options_to_json_dict
 from webauthn.helpers.structs import PublicKeyCredentialType, UserVerificationRequirement
 
 from authentik.core.api.utils import JSONDictField, PassiveSerializer
@@ -25,24 +27,27 @@ from authentik.core.models import Application, User
 from authentik.core.signals import login_failed
 from authentik.events.middleware import audit_ignore
 from authentik.events.models import Event, EventAction
+from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
 from authentik.flows.stage import StageView
-from authentik.flows.views.executor import SESSION_KEY_APPLICATION_PRE
 from authentik.lib.utils.email import mask_email
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.root.middleware import ClientIPMiddleware
-from authentik.stages.authenticator import match_token
-from authentik.stages.authenticator.models import Device
+from authentik.stages.authenticator import devices_for_user
+from authentik.stages.authenticator.models import Device, ThrottlingMixin
 from authentik.stages.authenticator_duo.models import AuthenticatorDuoStage, DuoDevice
 from authentik.stages.authenticator_email.models import EmailDevice
 from authentik.stages.authenticator_sms.models import SMSDevice
 from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage, DeviceClasses
+from authentik.stages.authenticator_webauthn.algorithms import credential_key_type
 from authentik.stages.authenticator_webauthn.models import UserVerification, WebAuthnDevice
 from authentik.stages.authenticator_webauthn.stage import PLAN_CONTEXT_WEBAUTHN_CHALLENGE
-from authentik.stages.authenticator_webauthn.utils import get_origin, get_rp_id
+from authentik.stages.authenticator_webauthn.utils import get_expected_origins, get_rp_id
+from authentik.stages.password.stage import PLAN_CONTEXT_METHOD_ARGS
 
-LOGGER = get_logger()
 if TYPE_CHECKING:
     from authentik.stages.authenticator_validate.stage import AuthenticatorValidateStageView
+
+LOGGER = get_logger()
 
 
 class DeviceChallenge(PassiveSerializer):
@@ -55,7 +60,7 @@ class DeviceChallenge(PassiveSerializer):
 
 
 def get_challenge_for_device(
-    stage_view: "AuthenticatorValidateStageView", stage: AuthenticatorValidateStage, device: Device
+    stage_view: AuthenticatorValidateStageView, stage: AuthenticatorValidateStage, device: Device
 ) -> dict:
     """Generate challenge for a single device"""
     if isinstance(device, WebAuthnDevice):
@@ -67,13 +72,13 @@ def get_challenge_for_device(
 
 
 def get_webauthn_challenge_without_user(
-    stage_view: "AuthenticatorValidateStageView", stage: AuthenticatorValidateStage
+    stage_view: AuthenticatorValidateStageView, stage: AuthenticatorValidateStage
 ) -> dict:
     """Same as `get_webauthn_challenge`, but allows any client device. We can then later check
     who the device belongs to."""
-    stage_view.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
     authentication_options = generate_authentication_options(
         rp_id=get_rp_id(stage_view.request),
+        challenge=stage_view.executor.plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
         allow_credentials=[],
         user_verification=UserVerificationRequirement(stage.webauthn_user_verification),
     )
@@ -81,17 +86,18 @@ def get_webauthn_challenge_without_user(
         authentication_options.challenge
     )
 
-    return loads(options_to_json(authentication_options))
+    options_dict = options_to_json_dict(authentication_options)
+    if stage.webauthn_hints:
+        options_dict["hints"] = list(stage.webauthn_hints)
+    return options_dict
 
 
 def get_webauthn_challenge(
-    stage_view: "AuthenticatorValidateStageView",
+    stage_view: AuthenticatorValidateStageView,
     stage: AuthenticatorValidateStage,
     device: WebAuthnDevice | None = None,
 ) -> dict:
     """Send the client a challenge that we'll check later"""
-    stage_view.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
-
     allowed_credentials = []
 
     if device:
@@ -102,6 +108,7 @@ def get_webauthn_challenge(
 
     authentication_options = generate_authentication_options(
         rp_id=get_rp_id(stage_view.request),
+        challenge=stage_view.executor.plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
         allow_credentials=allowed_credentials,
         user_verification=UserVerificationRequirement(stage.webauthn_user_verification),
     )
@@ -110,7 +117,10 @@ def get_webauthn_challenge(
         authentication_options.challenge
     )
 
-    return loads(options_to_json(authentication_options))
+    options_dict = options_to_json_dict(authentication_options)
+    if stage.webauthn_hints:
+        options_dict["hints"] = list(stage.webauthn_hints)
+    return options_dict
 
 
 def select_challenge(request: HttpRequest, device: Device):
@@ -131,20 +141,68 @@ def select_challenge_email(request: HttpRequest, device: EmailDevice):
     """Send Email"""
     valid_secs: int = timedelta_from_string(device.stage.token_expiry).total_seconds()
     device.generate_token(valid_secs=valid_secs)
-    device.stage.send(device)
+    device.stage.send(request, device)
 
 
-def validate_challenge_code(code: str, stage_view: StageView, user: User) -> Device:
-    """Validate code-based challenges. We test against every device, on purpose, as
-    the user mustn't choose between totp and static devices."""
-    device = match_token(user, code)
+def validate_challenge_code(
+    code: str, stage_view: StageView, user: User, challenges: list[dict]
+) -> Device:
+    """Validate code-based challenges against eligible devices.
+
+    TOTP and static challenges represent all of the user's devices of that class,
+    while email and SMS challenges are bound to a specific device.
+    """
+    stage = stage_view.executor.current_stage
+    class_wide_challenges = {
+        challenge["device_class"]
+        for challenge in challenges
+        if challenge["device_class"] in (DeviceClasses.TOTP, DeviceClasses.STATIC)
+    }
+    device_specific_challenges = {
+        (challenge["device_class"], challenge["device_uid"])
+        for challenge in challenges
+        if challenge["device_class"] in (DeviceClasses.EMAIL, DeviceClasses.SMS)
+    }
+
+    # audit_ignore decorator to prevent them being logged during authentication,
+    # and to send them via SSF
+
+    with transaction.atomic(), audit_ignore():
+        for device in devices_for_user(user, for_verify=True):
+            device_class = DeviceClasses.from_model_label(device.model_label())
+            if device_class not in stage.device_classes:
+                continue
+            if device_class in (DeviceClasses.TOTP, DeviceClasses.STATIC):
+                # One challenge covers all enrolled devices of this class.
+                if device_class not in class_wide_challenges:
+                    continue
+            elif device_class in (DeviceClasses.EMAIL, DeviceClasses.SMS):
+                # Delivery-based codes must belong to the challenged device.
+                if (device_class, str(device.pk)) not in device_specific_challenges:
+                    continue
+            else:
+                # Other device classes cannot authenticate through the code field.
+                continue
+            if isinstance(device, ThrottlingMixin):
+                throttling_factor = stage.get_throttling_factor(device_class)
+                if throttling_factor is not None:
+                    device.set_throttle_factor(throttling_factor)
+            if device.verify_token(code):
+                break
+        else:
+            device = None
+
     if not device:
         login_failed.send(
             sender=__name__,
             credentials={"username": user.username},
             request=stage_view.request,
             stage=stage_view.executor.current_stage,
-            device_class=DeviceClasses.TOTP.value,
+            context={
+                PLAN_CONTEXT_METHOD_ARGS: {
+                    "device_class": DeviceClasses.TOTP.value,
+                }
+            },
         )
         raise ValidationError(
             _("Invalid Token. Please ensure the time on your device is accurate and try again.")
@@ -152,11 +210,17 @@ def validate_challenge_code(code: str, stage_view: StageView, user: User) -> Dev
     return device
 
 
-def validate_challenge_webauthn(data: dict, stage_view: StageView, user: User) -> Device:
+def validate_challenge_webauthn(
+    data: dict,
+    stage_view: StageView,
+    user: User,
+    stage: AuthenticatorValidateStage | None = None,
+) -> Device:
     """Validate WebAuthn Challenge"""
     request = stage_view.request
     challenge = stage_view.executor.plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE)
-    stage: AuthenticatorValidateStage = stage_view.executor.current_stage
+    stage = stage or stage_view.executor.current_stage
+
     if "MinuteMaid" in request.META.get("HTTP_USER_AGENT", ""):
         # Workaround for Android sign-in, when signing into Google Workspace on android while
         # adding the account to the system (not in Chrome), for some reason `type` is not set
@@ -165,7 +229,9 @@ def validate_challenge_webauthn(data: dict, stage_view: StageView, user: User) -
         data.setdefault("type", PublicKeyCredentialType.PUBLIC_KEY)
     try:
         credential = parse_authentication_credential_json(data)
-    except InvalidJSONStructure as exc:
+    # py_webauthn wraps most decoding errors in InvalidAuthenticationResponse, but not those of
+    # userHandle, which raise ValueError
+    except (WebAuthnException, ValueError) as exc:
         LOGGER.warning("Invalid WebAuthn challenge response", exc=exc)
         raise ValidationError("Invalid device", "invalid") from None
 
@@ -186,10 +252,8 @@ def validate_challenge_webauthn(data: dict, stage_view: StageView, user: User) -
         and not stage.webauthn_allowed_device_types.filter(pk=device.device_type.pk).exists()
     ):
         raise ValidationError(
-            _(
-                "Invalid device type. Contact your {brand} administrator for help.".format(
-                    brand=stage_view.request.brand.branding_title
-                )
+            _("Invalid device type. Contact your {brand} administrator for help.").format(
+                brand=stage_view.request.brand.branding_title
             ),
             "invalid",
         )
@@ -198,24 +262,67 @@ def validate_challenge_webauthn(data: dict, stage_view: StageView, user: User) -
             credential=credential,
             expected_challenge=challenge,
             expected_rp_id=get_rp_id(request),
-            expected_origin=get_origin(request),
+            expected_origin=get_expected_origins(
+                request, stage.webauthn_additional_accepted_origins
+            ),
             credential_public_key=base64url_to_bytes(device.public_key),
             credential_current_sign_count=device.sign_count,
             require_user_verification=stage.webauthn_user_verification == UserVerification.REQUIRED,
         )
-    except InvalidAuthenticationResponse as exc:
-        LOGGER.warning("Assertion failed", exc=exc)
+    except (WebAuthnException, ValueError, InternalError, UnsupportedAlgorithm) as exc:
+        error = _("Assertion failed")
+        event_context = {}
+        if isinstance(
+            exc,
+            ValueError
+            | InternalError
+            | UnsupportedAlgorithm
+            | UnsupportedPublicKey
+            | WebAuthnUnsupportedAlgorithm,
+        ):
+            # TODO: Remove when OpenSSL/FIPS is updated
+            # The credential's public key could not be loaded or used because its algorithm has
+            # no implementation in the current OpenSSL configuration, for example an Ed25519 or
+            # ML-DSA credential under the validated FIPS provider. cryptography reports a missing
+            # Ed25519 implementation as a key-length ValueError; py_webauthn wraps the ML-DSA
+            # failure in UnsupportedPublicKey.
+            key_type = credential_key_type(base64url_to_bytes(device.public_key))
+            fips_enabled = backend._fips_enabled
+            if fips_enabled:
+                detail = f"Cannot log in with {key_type} security key while FIPS mode is enabled"
+            else:
+                detail = (
+                    f"Cannot log in with {key_type} security key: the key type is not available "
+                    "in the current OpenSSL configuration"
+                )
+            LOGGER.warning(
+                detail, key_type=key_type, fips_enabled=fips_enabled, device=device, exc=exc
+            )
+            # The user gets a generic error; the details are for administrators in the log and
+            # event. Event context keys containing "key" are masked, hence "algorithm".
+            error = _("Invalid security key. Please re-register or contact an administrator.")
+            event_context = {"message": detail, "algorithm": key_type, "fips_enabled": fips_enabled}
+        else:
+            LOGGER.warning("Assertion failed", exc=exc)
         login_failed.send(
             sender=__name__,
             credentials={"username": user.username},
             request=stage_view.request,
             stage=stage_view.executor.current_stage,
-            device=device,
-            device_class=DeviceClasses.WEBAUTHN.value,
-            device_type=device.device_type,
+            context={
+                PLAN_CONTEXT_METHOD_ARGS: {
+                    "device": device,
+                    "device_class": DeviceClasses.WEBAUTHN.value,
+                    "device_type": device.device_type,
+                },
+                **event_context,
+            },
         )
-        raise ValidationError("Assertion failed") from exc
+        raise ValidationError(error) from exc
 
+    # Challenges are single-use. The generators reuse a pending challenge until an assertion
+    # verifies, so consume it here for every caller before accepting another assertion.
+    stage_view.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
     with audit_ignore():
         device.set_sign_count(authentication_verification.new_sign_count)
     return device
@@ -231,11 +338,11 @@ def validate_challenge_duo(device_pk: int, stage_view: StageView, user: User) ->
 
     # Get additional context for push
     pushinfo = {
-        __("Domain"): stage_view.request.get_host(),
+        str(_("Domain")): stage_view.request.get_host(),
     }
-    if SESSION_KEY_APPLICATION_PRE in stage_view.request.session:
-        pushinfo[__("Application")] = stage_view.request.session.get(
-            SESSION_KEY_APPLICATION_PRE, Application()
+    if PLAN_CONTEXT_APPLICATION in stage_view.executor.plan.context:
+        pushinfo[str(_("Application"))] = stage_view.executor.plan.context.get(
+            PLAN_CONTEXT_APPLICATION, Application()
         ).name
 
     try:
@@ -243,12 +350,8 @@ def validate_challenge_duo(device_pk: int, stage_view: StageView, user: User) ->
             "auto",
             user_id=device.duo_user_id,
             ipaddr=ClientIPMiddleware.get_client_ip(stage_view.request),
-            type=__(
-                "{brand_name} Login request".format_map(
-                    {
-                        "brand_name": stage_view.request.brand.branding_title,
-                    }
-                )
+            type=_("{brand_name} Login request").format(
+                brand_name=stage_view.request.brand.branding_title
             ),
             display_username=user.username,
             device="auto",
@@ -262,8 +365,12 @@ def validate_challenge_duo(device_pk: int, stage_view: StageView, user: User) ->
                 credentials={"username": user.username},
                 request=stage_view.request,
                 stage=stage_view.executor.current_stage,
-                device_class=DeviceClasses.DUO.value,
-                duo_response=response,
+                context={
+                    PLAN_CONTEXT_METHOD_ARGS: {
+                        "device_class": DeviceClasses.DUO.value,
+                        "duo_response": response,
+                    }
+                },
             )
             raise ValidationError("Duo denied access", code="denied")
         return device

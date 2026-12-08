@@ -1,55 +1,44 @@
-import socket
-from http.server import BaseHTTPRequestHandler
-from time import sleep
+from collections.abc import Callable
 from typing import Any, cast
 
-import pglock
-from django.db import OperationalError, connections
-from django.utils.timezone import now
+from django.conf import settings
+from django.db import OperationalError
 from django_dramatiq_postgres.middleware import (
     CurrentTask as BaseCurrentTask,
 )
-from django_dramatiq_postgres.middleware import HTTPServer
 from django_dramatiq_postgres.middleware import (
     MetricsMiddleware as BaseMetricsMiddleware,
 )
 from dramatiq.broker import Broker
 from dramatiq.message import Message
 from dramatiq.middleware import Middleware
+from prometheus_client import CollectorRegistry
 from psycopg.errors import Error
 from structlog.stdlib import get_logger
 
-from authentik import authentik_full_version
 from authentik.events.models import Event, EventAction
-from authentik.lib.sentry import should_ignore_exception
+from authentik.lib.tracing.exceptions import should_ignore_exception
 from authentik.lib.utils.reflection import class_to_path
-from authentik.tasks.models import Task, TaskLog, TaskStatus, WorkerStatus
-from authentik.tenants.models import Tenant
-from authentik.tenants.utils import get_current_tenant
+from authentik.root.signals import post_startup, pre_startup, startup
+from authentik.tasks.models import Task, TaskLog, TaskStatus
 
 LOGGER = get_logger()
 HEALTHCHECK_LOGGER = get_logger("authentik.worker").bind()
 DB_ERRORS = (OperationalError, Error)
 
 
+class StartupSignalsMiddleware(Middleware):
+    def after_process_boot(self, broker: Broker):
+        _startup_sender = type("WorkerStartup", (object,), {})
+        pre_startup.send(sender=_startup_sender)
+        startup.send(sender=_startup_sender)
+        post_startup.send(sender=_startup_sender)
+
+
 class CurrentTask(BaseCurrentTask):
     @classmethod
     def get_task(cls) -> Task:
         return cast(Task, super().get_task())
-
-
-class TenantMiddleware(Middleware):
-    def before_enqueue(self, broker: Broker, message: Message, delay: int):
-        message.options["model_create_defaults"]["tenant"] = get_current_tenant()
-
-    def before_process_message(self, broker: Broker, message: Message):
-        task: Task = message.options["task"]
-        task.tenant.activate()
-
-    def after_process_message(self, *args, **kwargs):
-        Tenant.deactivate()
-
-    after_skip_message = after_process_message
 
 
 class ModelDataMiddleware(Middleware):
@@ -172,85 +161,34 @@ class DescriptionMiddleware(Middleware):
         return {"description"}
 
 
-class _healthcheck_handler(BaseHTTPRequestHandler):
-    def log_request(self, code="-", size="-"):
-        HEALTHCHECK_LOGGER.info(
-            self.path,
-            method=self.command,
-            status=code,
-        )
-
-    def log_error(self, format, *args):
-        HEALTHCHECK_LOGGER.warning(format, *args)
-
-    def do_HEAD(self):
-        try:
-            for db_conn in connections.all():
-                # Force connection reload
-                db_conn.connect()
-                _ = db_conn.cursor()
-            self.send_response(200)
-        except DB_ERRORS:  # pragma: no cover
-            self.send_response(503)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
-        self.send_header("Content-Length", "0")
-        self.end_headers()
-
-    do_GET = do_HEAD
-
-
-class WorkerHealthcheckMiddleware(Middleware):
-    @property
-    def forks(self):
-        from authentik.tasks.forks import worker_healthcheck
-
-        return [worker_healthcheck]
-
-    @staticmethod
-    def run(addr: str, port: int):
-        try:
-            httpd = HTTPServer((addr, port), _healthcheck_handler)
-            httpd.serve_forever()
-        except OSError as exc:
-            get_logger(__name__, type(WorkerHealthcheckMiddleware)).warning(
-                "Port is already in use, not starting healthcheck server",
-                exc=exc,
-            )
-
-
-class WorkerStatusMiddleware(Middleware):
-    @property
-    def forks(self):
-        from authentik.tasks.forks import worker_status
-
-        return [worker_status]
-
-    @staticmethod
-    def run():
-        status = WorkerStatus.objects.create(
-            hostname=socket.gethostname(),
-            version=authentik_full_version(),
-        )
-        while True:
-            try:
-                WorkerStatusMiddleware.keep(status)
-            except DB_ERRORS:  # pragma: no cover
-                sleep(10)
-                pass
-
-    @staticmethod
-    def keep(status: WorkerStatus):
-        lock_id = f"goauthentik.io/worker/status/{status.pk}"
-        with pglock.advisory(lock_id, side_effect=pglock.Raise):
-            while True:
-                status.last_seen = now()
-                status.save(update_fields=("last_seen",))
-                sleep(30)
-
-
 class MetricsMiddleware(BaseMetricsMiddleware):
     @property
-    def forks(self):
-        from authentik.tasks.forks import worker_metrics
+    def forks(self) -> list[Callable[[], None]]:
+        return []
 
-        return [worker_metrics]
+    @property
+    def registry(self) -> CollectorRegistry | None:
+        # Tests create a new broker (and middleware) per test, which would otherwise
+        # register duplicate collectors in the global registry
+        if settings.TEST:
+            return None
+        return super().registry
+
+    def before_worker_boot(self, broker: Broker, worker: Any) -> None:
+        if settings.TEST:
+            return super().before_worker_boot(broker, worker)
+
+        from prometheus_client import values
+        from prometheus_client.values import MultiProcessValue
+
+        values.ValueClass = MultiProcessValue(lambda: worker.worker_id)
+
+        return super().before_worker_boot(broker, worker)
+
+    def after_worker_shutdown(self, broker: Broker, worker: Any) -> None:
+        if settings.TEST:
+            return
+
+        from prometheus_client import multiprocess
+
+        multiprocess.mark_process_dead(worker.worker_id)

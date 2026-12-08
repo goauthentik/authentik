@@ -1,3 +1,8 @@
+import PFEmptyState from "@patternfly/patternfly/components/EmptyState/empty-state.css";
+import PFProgressStepper from "@patternfly/patternfly/components/ProgressStepper/progress-stepper.css";
+import PFTitle from "@patternfly/patternfly/components/Title/title.css";
+import PFBullseye from "@patternfly/patternfly/layouts/Bullseye/bullseye.css";
+
 import { EVENT_REFRESH } from "#common/constants";
 
 import { WizardAction } from "#elements/wizard/Wizard";
@@ -8,12 +13,6 @@ import { ResponseError } from "@goauthentik/api";
 import { msg } from "@lit/localize";
 import { CSSResult, html, nothing, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
-
-import PFEmptyState from "@patternfly/patternfly/components/EmptyState/empty-state.css";
-import PFProgressStepper from "@patternfly/patternfly/components/ProgressStepper/progress-stepper.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-import PFBullseye from "@patternfly/patternfly/layouts/Bullseye/bullseye.css";
-import PFBase from "@patternfly/patternfly/patternfly-base.css";
 
 export enum ActionState {
     pending = "pending",
@@ -30,7 +29,7 @@ export interface ActionStateBundle {
 
 @customElement("ak-wizard-page-action")
 export class ActionWizardPage extends WizardPage {
-    static styles: CSSResult[] = [PFBase, PFBullseye, PFEmptyState, PFTitle, PFProgressStepper];
+    static styles: CSSResult[] = [PFBullseye, PFEmptyState, PFTitle, PFProgressStepper];
 
     @property({ attribute: false })
     states: ActionStateBundle[] = [];
@@ -38,27 +37,32 @@ export class ActionWizardPage extends WizardPage {
     @property({ attribute: false })
     currentStep?: ActionStateBundle;
 
-    activeCallback = async (): Promise<void> => {
-        this.states = [];
+    #finished = false;
 
-        this.host.actions.map((act, idx) => {
-            this.states.push({
-                action: act,
-                state: ActionState.pending,
-                idx: idx,
-            });
-        });
+    public override get canAdvance(): boolean {
+        return this.#finished;
+    }
+
+    activeCallback = async (): Promise<void> => {
+        this.#finished = false;
+
+        this.states = this.host.actions.map((act, idx) => ({
+            action: act,
+            state: ActionState.pending,
+            idx,
+        }));
 
         this.host.canBack = false;
-        this.host.canCancel = false;
+        this.host.cancelable = false;
 
         await this.run();
 
         // Ensure wizard is closable, even when run() failed
-        this.host.isValid = true;
+        this.#finished = true;
+        this.host.requestUpdate();
     };
 
-    public label = msg("Apply changes");
+    public headline = msg("Apply changes");
 
     async run(): Promise<void> {
         this.currentStep = this.states[0];
@@ -69,6 +73,7 @@ export class ActionWizardPage extends WizardPage {
             this.currentStep = bundle;
             this.currentStep.state = ActionState.running;
             this.requestUpdate();
+
             try {
                 await bundle.action.run();
 
@@ -91,8 +96,6 @@ export class ActionWizardPage extends WizardPage {
             }
         }
 
-        this.host.isValid = true;
-
         this.dispatchEvent(
             new CustomEvent(EVENT_REFRESH, {
                 bubbles: true,
@@ -111,6 +114,7 @@ export class ActionWizardPage extends WizardPage {
                         <ol class="pf-c-progress-stepper pf-m-vertical">
                             ${this.states.map((state) => {
                                 let cls = "";
+
                                 switch (state.state) {
                                     case ActionState.pending:
                                         cls = "pf-m-pending";
@@ -125,9 +129,11 @@ export class ActionWizardPage extends WizardPage {
                                         cls = "pf-m-danger";
                                         break;
                                 }
+
                                 if (state.idx === this.currentStep?.idx) {
                                     cls += " pf-m-current";
                                 }
+
                                 return html` <li class="pf-c-progress-stepper__step ${cls}">
                                     <div class="pf-c-progress-stepper__step-connector">
                                         <span class="pf-c-progress-stepper__step-icon">
@@ -138,13 +144,15 @@ export class ActionWizardPage extends WizardPage {
                                         <div class="pf-c-progress-stepper__step-title">
                                             ${state.action.displayName}
                                         </div>
-                                        ${state.action.subText
-                                            ? html`<div
-                                                  class="pf-c-progress-stepper__step-description"
-                                              >
-                                                  ${state.action.subText}
-                                              </div>`
-                                            : nothing}
+                                        ${
+                                            state.action.subText
+                                                ? html`<div
+                                                      class="pf-c-progress-stepper__step-description"
+                                                  >
+                                                      ${state.action.subText}
+                                                  </div>`
+                                                : nothing
+                                        }
                                     </div>
                                 </li>`;
                             })}

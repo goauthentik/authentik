@@ -7,26 +7,25 @@ from django.contrib import messages
 from django.core import mail
 from django.core.mail.backends.locmem import EmailBackend
 from django.core.mail.backends.smtp import EmailBackend as SMTPEmailBackend
-from django.test import RequestFactory
 from django.urls import reverse
 from django.utils.http import urlencode
 
 from authentik.brands.models import Brand
-from authentik.core.tests.utils import create_test_admin_user, create_test_flow
+from authentik.core.models import User
+from authentik.core.tests.utils import RequestFactory, create_test_admin_user, create_test_flow
 from authentik.flows.markers import StageMarker
 from authentik.flows.models import FlowDesignation, FlowStageBinding, FlowToken
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
-from authentik.flows.tests import FlowTestCase
+from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.views.executor import QS_KEY_TOKEN, SESSION_KEY_PLAN, FlowExecutorView
 from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id
-from authentik.lib.tests.utils import get_request
-from authentik.stages.consent.stage import SESSION_KEY_CONSENT_TOKEN
+from authentik.stages.consent.stage import PLAN_CONTEXT_CONSENT_TOKEN
 from authentik.stages.email.models import EmailStage
 from authentik.stages.email.stage import PLAN_CONTEXT_EMAIL_OVERRIDE, EmailStageView
 
 
-class TestEmailStage(FlowTestCase):
+class TestEmailStage(APIFlowTestCase):
     """Email tests"""
 
     def setUp(self):
@@ -105,6 +104,61 @@ class TestEmailStage(FlowTestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].subject, "authentik")
         self.assertEqual(mail.outbox[0].to, [f"{self.user.name} <{self.user.email}>"])
+        self.assertEqual(FlowToken.objects.filter(user=self.user).count(), 1)
+
+    def test_synthetic_pending_user(self):
+        """Test that synthetic users get the sent-email challenge without a token or email."""
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+
+        for designation in (FlowDesignation.AUTHENTICATION, FlowDesignation.RECOVERY):
+            with self.subTest(designation=designation):
+                self.flow.designation = designation
+                self.flow.save(update_fields=["designation"])
+                pending_user = User(
+                    username="unknown",
+                    email="unknown@example.com",
+                )
+                self.assertIsNone(pending_user.pk)
+
+                plan = FlowPlan(
+                    flow_pk=self.flow.pk.hex,
+                    bindings=[self.binding],
+                    markers=[StageMarker()],
+                )
+                plan.context[PLAN_CONTEXT_PENDING_USER] = pending_user
+
+                session = self.client.session
+                session[SESSION_KEY_PLAN] = plan
+                session.save()
+
+                response = self.client.get(url)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertStageResponse(response, self.flow, component="ak-stage-email")
+                self.assertEqual(FlowToken.objects.filter(flow=self.flow).count(), 0)
+                self.assertEqual(len(mail.outbox), 0)
+
+    @patch(
+        "authentik.stages.email.models.EmailStage.backend_class",
+        PropertyMock(return_value=EmailBackend),
+    )
+    def test_pending_user_without_email(self):
+        """Test that a user without an email address gets the sent-email challenge
+        without a token or email, the same as a synthetic user."""
+        self.user.email = ""
+        self.user.save()
+        plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+        session = self.client.session
+        session[SESSION_KEY_PLAN] = plan
+        session.save()
+
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertStageResponse(response, self.flow, component="ak-stage-email")
+        self.assertEqual(FlowToken.objects.filter(user=self.user).count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
 
     @patch(
         "authentik.stages.email.models.EmailStage.backend_class",
@@ -176,7 +230,7 @@ class TestEmailStage(FlowTestCase):
                     kwargs={"flow_slug": self.flow.slug},
                 ),
                 data={
-                    "token": self.client.session[SESSION_KEY_CONSENT_TOKEN],
+                    "token": self.get_flow_plan().context[PLAN_CONTEXT_CONSENT_TOKEN],
                 },
                 follow=True,
             )
@@ -410,7 +464,7 @@ class TestEmailStage(FlowTestCase):
         session.save()
 
         url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
-        request = get_request(url, user=self.user)
+        request = self.factory.get(url, user=self.user)
         request.session = session
 
         request.brand = Brand.objects.create(domain="foo-domain.com", default=True)
@@ -465,3 +519,30 @@ class TestEmailStage(FlowTestCase):
                 "Too many account verification attempts. Please try again after 5 minutes.",
                 message_list[-1].message,
             )
+
+    @patch(
+        "authentik.stages.email.models.EmailStage.backend_class",
+        PropertyMock(return_value=EmailBackend),
+    )
+    def test_initial_send_rate_limited_on_flow_restart(self):
+        """Tests that restarting the flow does not bypass the rate limit
+        applied to resending the email."""
+        self.stage.recovery_max_attempts = 2
+        self.stage.recovery_cache_timeout = "minutes=10"
+        self.stage.save()
+
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        # Each iteration simulates a full flow restart by seeding a fresh plan,
+        # so the initial email is attempted every time
+        for expected_mails in (1, 2, 2):
+            plan = FlowPlan(
+                flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()]
+            )
+            plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+            session = self.client.session
+            session[SESSION_KEY_PLAN] = plan
+            session.save()
+
+            response = self.client.get(url)
+            self.assertStageResponse(response, self.flow, component="ak-stage-email")
+            self.assertEqual(len(mail.outbox), expected_mails)

@@ -1,32 +1,13 @@
 import "#admin/providers/RelatedApplicationButton";
 import "#admin/providers/rac/ConnectionTokenList";
-import "#admin/providers/rac/EndpointForm";
-import "#admin/providers/rac/EndpointList";
 import "#admin/providers/rac/RACProviderForm";
-import "#admin/rbac/ObjectPermissionsPage";
+import "#admin/rbac/ak-rbac-object-permission-page";
 import "#components/ak-status-label";
-import "#components/events/ObjectChangelog";
-import "#elements/CodeMirror";
+import "#admin/events/ObjectChangelog";
+import "#elements/CodeEditor";
 import "#elements/Tabs";
 import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/index";
-
-import { DEFAULT_CONFIG } from "#common/api/config";
-import { EVENT_REFRESH } from "#common/constants";
-
-import { AKElement } from "#elements/Base";
-import { SlottedTemplateResult } from "#elements/types";
-
-import {
-    ProvidersApi,
-    RACProvider,
-    RbacPermissionsAssignedByUsersListModelEnum,
-} from "@goauthentik/api";
-
-import { msg } from "@lit/localize";
-import { CSSResult, html, nothing, PropertyValues } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
-
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
@@ -37,18 +18,22 @@ import PFFormControl from "@patternfly/patternfly/components/FormControl/form-co
 import PFList from "@patternfly/patternfly/components/List/list.css";
 import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
-import PFBase from "@patternfly/patternfly/patternfly-base.css";
+
+import { aki } from "#common/api/client";
+import { EVENT_REFRESH } from "#common/constants";
+
+import { AKElement } from "#elements/Base";
+import { SlottedTemplateResult } from "#elements/types";
+
+import { ModelEnum, ProvidersApi, RACProvider } from "@goauthentik/api";
+
+import { msg } from "@lit/localize";
+import { CSSResult, html, PropertyValues } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
 
 @customElement("ak-provider-rac-view")
 export class RACProviderViewPage extends AKElement {
-    @property({ type: Number })
-    providerID?: number;
-
-    @state()
-    provider?: RACProvider;
-
     static styles: CSSResult[] = [
-        PFBase,
         PFButton,
         PFPage,
         PFGrid,
@@ -61,32 +46,40 @@ export class RACProviderViewPage extends AKElement {
         PFBanner,
     ];
 
+    @property({ type: Number })
+    public providerID?: number;
+
+    @state()
+    protected provider?: RACProvider;
+
     constructor() {
         super();
+
         this.addEventListener(EVENT_REFRESH, () => {
             if (!this.provider?.pk) return;
             this.providerID = this.provider?.pk;
         });
     }
 
-    fetchProvider(id: number) {
-        new ProvidersApi(DEFAULT_CONFIG)
+    protected fetchProvider(id: number) {
+        return aki(ProvidersApi)
             .providersRacRetrieve({ id })
             .then((prov) => (this.provider = prov));
     }
 
-    willUpdate(changedProperties: PropertyValues<this>) {
+    protected override willUpdate(changedProperties: PropertyValues<this>) {
         if (changedProperties.has("providerID") && this.providerID) {
             this.fetchProvider(this.providerID);
         }
     }
 
-    render(): SlottedTemplateResult {
+    protected override render(): SlottedTemplateResult {
         if (!this.provider) {
-            return nothing;
+            return null;
         }
+
         return html`<main>
-            <ak-tabs>
+            <ak-tabs routed>
                 <div
                     role="tabpanel"
                     tabindex="0"
@@ -99,35 +92,17 @@ export class RACProviderViewPage extends AKElement {
                 <div
                     role="tabpanel"
                     tabindex="0"
-                    slot="page-connections"
-                    id="page-connections"
-                    aria-label="${msg("Connections")}"
-                    class="pf-c-page__main-section pf-m-no-padding-mobile"
-                >
-                    <div class="pf-c-card">
-                        <div class="pf-c-card__body">
-                            <ak-rac-connection-token-list
-                                .provider=${this.provider}
-                            ></ak-rac-connection-token-list>
-                        </div>
-                    </div>
-                </div>
-                <div
-                    role="tabpanel"
-                    tabindex="0"
                     slot="page-changelog"
                     id="page-changelog"
                     aria-label="${msg("Changelog")}"
                     class="pf-c-page__main-section pf-m-no-padding-mobile"
                 >
                     <div class="pf-c-card">
-                        <div class="pf-c-card__body">
-                            <ak-object-changelog
-                                targetModelPk=${this.provider?.pk || ""}
-                                targetModelName=${this.provider?.metaModelName || ""}
-                            >
-                            </ak-object-changelog>
-                        </div>
+                        <ak-object-changelog
+                            targetModelPk=${this.provider?.pk || ""}
+                            targetModelName=${this.provider?.metaModelName || ""}
+                        >
+                        </ak-object-changelog>
                     </div>
                 </div>
                 <ak-rbac-object-permission-page
@@ -136,27 +111,32 @@ export class RACProviderViewPage extends AKElement {
                     slot="page-permissions"
                     id="page-permissions"
                     aria-label="${msg("Permissions")}"
-                    model=${RbacPermissionsAssignedByUsersListModelEnum.AuthentikProvidersRacRacprovider}
+                    model=${ModelEnum.AuthentikProvidersRacRacprovider}
                     objectPk=${this.provider.pk}
                 ></ak-rbac-object-permission-page>
             </ak-tabs>
         </main>`;
     }
 
-    renderTabOverview(): SlottedTemplateResult {
+    protected renderTabOverview(): SlottedTemplateResult {
         if (!this.provider) {
-            return nothing;
+            return null;
         }
-        return html`${this.provider?.assignedApplicationName
-                ? nothing
-                : html`<div slot="header" class="pf-c-banner pf-m-warning">
-                      ${msg("Warning: Provider is not used by an Application.")}
-                  </div>`}
-            ${this.provider?.outpostSet.length < 1
-                ? html`<div slot="header" class="pf-c-banner pf-m-warning">
-                      ${msg("Warning: Provider is not used by any Outpost.")}
-                  </div>`
-                : nothing}
+
+        return html`${
+                this.provider?.assignedApplicationName
+                    ? null
+                    : html`<div slot="header" class="pf-c-banner pf-m-warning">
+                          ${msg("Warning: Provider is not used by an Application.")}
+                      </div>`
+            }
+            ${
+                this.provider?.outpostSet.length < 1
+                    ? html`<div slot="header" class="pf-c-banner pf-m-warning">
+                          ${msg("Warning: Provider is not used by any Outpost.")}
+                      </div>`
+                    : null
+            }
             <div class="pf-c-page__main-section pf-m-no-padding-mobile pf-l-grid pf-m-gutter">
                 <div class="pf-c-card pf-l-grid__item pf-m-12-col">
                     <div class="pf-c-card__body">
@@ -189,7 +169,7 @@ export class RACProviderViewPage extends AKElement {
                     </div>
                     <div class="pf-c-card__footer">
                         <ak-forms-modal>
-                            <span slot="submit">${msg("Update")}</span>
+                            <span slot="submit">${msg("Save Changes")}</span>
                             <span slot="header">${msg("Update RAC Provider")}</span>
                             <ak-provider-rac-form slot="form" .instancePk=${this.provider.pk || 0}>
                             </ak-provider-rac-form>
@@ -200,9 +180,11 @@ export class RACProviderViewPage extends AKElement {
                     </div>
                 </div>
                 <div class="pf-c-card pf-l-grid__item pf-m-12-col">
-                    <div class="pf-c-card__title">${msg("Endpoints")}</div>
-                    <div class="pf-c-card__body">
-                        <ak-rac-endpoint-list .provider=${this.provider}> </ak-rac-endpoint-list>
+                    <div class="pf-c-card__title">${msg("Connections")}</div>
+                    <div class="pf-c-card">
+                        <ak-rac-connection-token-list
+                            .provider=${this.provider}
+                        ></ak-rac-connection-token-list>
                     </div>
                 </div>
             </div>`;

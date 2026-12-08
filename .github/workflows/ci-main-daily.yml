@@ -6,24 +6,30 @@ on:
   schedule:
     # Every night at 3am
     - cron: "0 3 * * *"
+  pull_request:
+    paths:
+      # Needs to refer to itself
+      - .github/workflows/ci-main-daily.yml
 
 jobs:
   test-container:
-    if: ${{ github.repository != 'goauthentik/authentik-internal' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
         version:
           - docs
-          - version-2025-4
-          - version-2025-2
+          - version-2026-5
+          - version-2026-8
     steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
       - run: |
-          current="$(pwd)"
+          set -euo pipefail
           dir="/tmp/authentik/${{ matrix.version }}"
-          mkdir -p $dir
-          cd $dir
-          wget https://${{ matrix.version }}.goauthentik.io/docker-compose.yml
-          ${current}/scripts/test_docker.sh
+          wget "https://${{ matrix.version }}.goauthentik.io/compose.yml" -O /tmp/compose.yml
+          # Test the release that the compose file runs, with that release's own script
+          tag="$(grep -m1 -o 'AUTHENTIK_TAG:-[^}]*' /tmp/compose.yml)"
+          tag="${tag#AUTHENTIK_TAG:-}"
+          git clone --depth 1 --branch "version/${tag}" https://github.com/goauthentik/authentik.git "${dir}"
+          cp /tmp/compose.yml "${dir}/lifecycle/container/compose.yml"
+          cd "${dir}"
+          ./scripts/test_docker.sh

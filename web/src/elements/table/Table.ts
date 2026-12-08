@@ -1,39 +1,13 @@
+import "#elements/ak-progress-bar";
 import "#elements/EmptyState";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/chips/Chip";
 import "#elements/chips/ChipGroup";
-import "#elements/table/TablePagination";
+import "#elements/Paginator";
 import "#elements/table/TableSearch";
 import "#elements/timestamp/ak-timestamp";
-
 import { BaseTableListRequest, TableLike } from "./shared.js";
 import { renderTableColumn, TableColumn } from "./TableColumn.js";
-
-import { EVENT_REFRESH } from "#common/constants";
-import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
-import { uiConfig } from "#common/ui/config";
-import { GroupResult } from "#common/utils";
-
-import { AKElement } from "#elements/Base";
-import { WithLicenseSummary } from "#elements/mixins/license";
-import { getURLParam, updateURLParams } from "#elements/router/RouteMatch";
-import Styles from "#elements/table/Table.css";
-import { SlottedTemplateResult } from "#elements/types";
-import { ifPresent } from "#elements/utils/attributes";
-import { isEventTargetingListener } from "#elements/utils/pointer";
-
-import { Pagination } from "@goauthentik/api";
-
-import { kebabCase } from "change-case";
-
-import { msg, str } from "@lit/localize";
-import { CSSResult, html, nothing, PropertyValues, TemplateResult } from "lit";
-import { property, state } from "lit/decorators.js";
-import { classMap } from "lit/directives/class-map.js";
-import { ifDefined } from "lit/directives/if-defined.js";
-import { createRef, ref } from "lit/directives/ref.js";
-import { repeat } from "lit/directives/repeat.js";
-
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFDropdown from "@patternfly/patternfly/components/Dropdown/dropdown.css";
 import PFPagination from "@patternfly/patternfly/components/Pagination/pagination.css";
@@ -41,17 +15,50 @@ import PFSwitch from "@patternfly/patternfly/components/Switch/switch.css";
 import PFTable from "@patternfly/patternfly/components/Table/table.css";
 import PFToolbar from "@patternfly/patternfly/components/Toolbar/toolbar.css";
 import PFBullseye from "@patternfly/patternfly/layouts/Bullseye/bullseye.css";
-import PFBase from "@patternfly/patternfly/patternfly-base.css";
+
+import type { NamedEntityElement } from "#common/api/entities";
+import type { PaginatedResponse } from "#common/api/responses";
+import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
+import { AKRefreshEvent } from "#common/events";
+import { truncateWords } from "#common/strings";
+import { plural } from "#common/ui/locale/plurals";
+import { GroupResult } from "#common/utils";
+
+import { AKElement } from "#elements/Base";
+import { intersectionObserver } from "#elements/decorators/intersection-observer";
+import {
+    isTransclusionParentElement,
+    type TransclusionChildElement,
+    TransclusionChildSymbol,
+} from "#elements/dialogs/shared";
+import { WithSession } from "#elements/mixins/session";
+import { PageChangeEvent, toPaginator } from "#elements/Paginator";
+import { getSearchParam, updateSearchParams } from "#elements/router/core/search-params";
+import { AKTableRefreshEvent } from "#elements/table/events";
+import Styles from "#elements/table/Table.css";
+import { TableSearchForm } from "#elements/table/TableSearch";
+import { SlottedTemplateResult } from "#elements/types";
+import { ifPresent } from "#elements/utils/attributes";
+import { isInteractiveElement } from "#elements/utils/interactivity";
+import { isEventTargetingListener } from "#elements/utils/pointer";
+import { dateProperty } from "#elements/utils/properties";
+
+import { ConsoleLogger, Logger } from "#logger/browser";
+import AKFadeIn from "#styles/authentik/components/Modifiers/fade-in.css";
+
+import { kebabCase } from "change-case";
+
+import { msg, str } from "@lit/localize";
+import { CSSResult, html, nothing, PropertyValues } from "lit";
+import { property, state } from "lit/decorators.js";
+import { classMap } from "lit/directives/class-map.js";
+import { guard } from "lit/directives/guard.js";
+import { createRef, ref } from "lit/directives/ref.js";
 
 export * from "./shared.js";
 export * from "./TableColumn.js";
 
-export interface PaginatedResponse<T> {
-    pagination: Pagination;
-    autocomplete?: { [key: string]: string };
-
-    results: Array<T>;
-}
+export type { PaginatedResponse };
 
 export function hasPrimaryKey<T extends string | number = string | number>(
     item: object,
@@ -69,12 +76,66 @@ export type TableInstance = InstanceType<typeof Table> & {
     columns: TableColumn[];
 };
 
-export abstract class Table<T extends object>
-    extends WithLicenseSummary(AKElement)
-    implements TableLike
+export type RowType =
+    | SlottedTemplateResult
+    | [template: SlottedTemplateResult, options: ColumnOptions];
+
+export interface ColumnOptions {
+    style?: string;
+}
+
+export interface PaginatorOptions {
+    compact?: boolean;
+}
+
+/**
+ * A base table component that handles fetching, pagination, selection, and grouping of data.
+ *
+ * @template T The type of the items to display in the table.
+ * @template D An optional `toJSON()` result type.
+ */
+// Dev-only guard: warns when two connected searchable tables claim the same
+// search parameter on one document (they would clobber each other's `?q=`).
+const connectedSearchParams = new Map<string, number>();
+
+function registerSearchParam(param: string): void {
+    if (process.env.NODE_ENV === "production") {
+        return;
+    }
+
+    const next = (connectedSearchParams.get(param) ?? 0) + 1;
+
+    connectedSearchParams.set(param, next);
+
+    if (next > 1) {
+        console.warn(
+            `Multiple connected tables share the search parameter "${param}". ` +
+                `Set a distinct \`search-param\` on all but one.`,
+        );
+    }
+}
+
+function unregisterSearchParam(param: string): void {
+    if (process.env.NODE_ENV === "production") {
+        return;
+    }
+
+    const next = (connectedSearchParams.get(param) ?? 1) - 1;
+
+    if (next <= 0) {
+        connectedSearchParams.delete(param);
+    } else {
+        connectedSearchParams.set(param, next);
+    }
+}
+
+export abstract class Table<T extends object, D = T>
+    extends WithSession(AKElement)
+    implements TableLike, TransclusionChildElement
 {
+    declare ["constructor"]: NamedEntityElement;
+
     static styles: CSSResult[] = [
-        PFBase,
         PFTable,
         PFBullseye,
         PFButton,
@@ -82,10 +143,24 @@ export abstract class Table<T extends object>
         PFToolbar,
         PFDropdown,
         PFPagination,
+        AKFadeIn,
         Styles,
     ];
 
+    public static verboseName: string = msg("Object");
+    public static verboseNamePlural: string = msg("Objects");
+
+    public [TransclusionChildSymbol] = true;
+
+    //#region Abstract members
+
+    /**
+     * The API endpoint to fetch data from.
+     *
+     * @abstract
+     */
     protected abstract apiEndpoint(): Promise<PaginatedResponse<T>>;
+
     /**
      * The columns to display in the table.
      *
@@ -98,12 +173,98 @@ export abstract class Table<T extends object>
      *
      * @abstract
      */
-    protected abstract row(item: T): SlottedTemplateResult[];
+    protected abstract row(item: T): RowType[];
+
+    //#endregion
+
+    //#region Protected Properties
+
+    #verboseName: string | null = null;
+
+    /**
+     * Optional singular label for the type of entity this form creates/edits.
+     *
+     * Overrides the static `verboseName` property for this instance.
+     */
+    @property({ type: String, attribute: "verbose-name" })
+    public set verboseName(value: string | null) {
+        this.#verboseName = value;
+
+        if (isTransclusionParentElement(this.parentElement)) {
+            this.parentElement.slottedElementUpdatedAt = new Date();
+        }
+    }
+
+    public get verboseName(): string | null {
+        return this.#verboseName || this.constructor.verboseName || null;
+    }
+
+    #verboseNamePlural: string | null = null;
+
+    /**
+     * Optional plural label for the type of entity this form creates/edits.
+     *
+     * Overrides the static `verboseNamePlural` property for this instance.
+     */
+    @property({ type: String, attribute: "verbose-name-plural" })
+    public set verboseNamePlural(value: string | null) {
+        this.#verboseNamePlural = value;
+
+        if (isTransclusionParentElement(this.parentElement)) {
+            this.parentElement.slottedElementUpdatedAt = new Date();
+        }
+    }
+
+    public get verboseNamePlural(): string | null {
+        return this.#verboseNamePlural || this.constructor.verboseNamePlural || null;
+    }
+
+    /**
+     * An optional message to display when the table is empty and no search is applied.
+     * If not provided, a default message will be used.
+     */
+    protected emptyStateMessage: string | null = null;
+
+    /**
+     * Whether the table is currently fetching data.
+     */
+    @state()
+    protected loading = false;
+
+    /**
+     * A timestamp of the last attempt to refresh the table data.
+     */
+    @property(dateProperty)
+    public lastRefreshedAt: Date | null = null;
+
+    /**
+     * Logger instance for this table.
+     */
+    protected logger: Logger;
+
+    /**
+     * A cached grouping of the last fetched results.
+     *
+     * @see {@linkcode Table.fetch}
+     */
+    @state()
+    protected groups: GroupResult<T>[] = [];
+
+    @state()
+    protected expandedElements = new Set<string | number>();
+
+    @state()
+    protected error: APIError | null = null;
+
+    //#endregion
+
+    //#region Private Members
 
     /**
      * The total number of defined and additional columns in the table.
      */
-    #columnCount = 0;
+    @state()
+    protected columnCount = 0;
 
     #columnIDs = new WeakMap<TableColumn, string>();
 
@@ -111,9 +272,10 @@ export abstract class Table<T extends object>
         let nextColumnCount = this.columns.length;
 
         if (this.checkbox) nextColumnCount += 1;
+
         if (this.expandable) nextColumnCount += 1;
 
-        this.#columnCount = nextColumnCount;
+        this.columnCount = nextColumnCount;
 
         for (const column of this.columns) {
             const [label] = column;
@@ -125,19 +287,36 @@ export abstract class Table<T extends object>
         }
     }
 
-    @state()
-    protected loading = false;
+    /**
+     * Timestamp of when a fetch was requested, but deferred due to the table not being visible.
+     */
+    #deferredRefreshRequestAt: Date | null = null;
 
-    @state()
-    protected lastRefreshedAt: Date | null = null;
+    #synchronizeRefreshSchedule(): Promise<void> {
+        if (!this.visible) {
+            return Promise.resolve();
+        }
 
-    #pageParam = `${this.tagName.toLowerCase()}-page`;
-    #searchParam = `${this.tagName.toLowerCase()}-search`;
+        if (!this.#deferredRefreshRequestAt) {
+            return Promise.resolve();
+        }
+
+        return this.fetch();
+    }
+
+    readonly #pageParam: string;
+
+    /**
+     * A mapping of the current items to their respective identifiers.
+     */
+    #itemKeys = new WeakMap<T, string | number>();
+
+    //#endregion
 
     @property({ type: Boolean })
     public supportsQL: boolean = false;
 
-    //#region Properties
+    //#region Public Properties
 
     @property({ type: String })
     public toolbarLabel: string | null = null;
@@ -145,17 +324,31 @@ export abstract class Table<T extends object>
     @property({ type: String })
     public label: string | null = null;
 
+    /**
+     * The name of the form, used for JSON serialization.
+     */
+    @property({ type: String, useDefault: true })
+    public name: string | null = null;
+
     @property({ attribute: false })
     public data: PaginatedResponse<T> | null = null;
 
-    @property({ type: Number })
-    public page = getURLParam(this.#pageParam, 1);
+    @property({ type: Number, useDefault: true })
+    public page = 1;
+
+    /**
+     * Method to convert an object into a string or number as a unique key the table can use to
+     * communicate objects back to client code. Provide or override when <T>.pk exists but may not
+     * be unique.
+     */
+    @property({ type: Object })
+    public makeItemKey = (i: T) => (hasPrimaryKey(i) ? i.pk : JSON.stringify(i));
 
     /**
      * Set if your `selectedElements` use of the selection box is to enable bulk-delete,
      * so that stale data is cleared out when the API returns a new list minus the deleted entries.
      *
-     * @prop
+     * @property
      */
     @property({ attribute: "clear-on-refresh", type: Boolean, reflect: true })
     public clearOnRefresh = false;
@@ -170,46 +363,29 @@ export abstract class Table<T extends object>
     public checkbox = false;
 
     @property({ type: Boolean })
-    public clickable = false;
-
-    @property({ type: Boolean })
     public radioSelect = false;
 
     @property({ type: Boolean })
     public checkboxChip = false;
 
-    #itemKeys = new WeakMap<T, string | number>();
+    @property({ type: String, attribute: "display-box", reflect: true, useDefault: true })
+    public displayBox: "contents" | "block" = "block";
 
+    /**
+     * Whether the table is visible in the viewport.
+     */
+    @intersectionObserver()
+    public visible = false;
+
+    /**
+     * A mapping of item keys to selected items.
+     */
     @property({ attribute: false })
+    public selectedMap = new Map<string | number, T>();
+
     public get selectedElements(): T[] {
-        const items = this.data?.results ?? [];
-
-        return items.filter((item) => {
-            const itemKey = this.#itemKeys.get(item);
-
-            if (!itemKey) return false;
-
-            return this.#selectedElements.has(itemKey);
-        });
+        return Array.from(this.selectedMap.values());
     }
-
-    public set selectedElements(value: Iterable<T>) {
-        const nextSelected = new Map<string | number, T>();
-
-        for (const item of value) {
-            const itemKey = hasPrimaryKey(item) ? item.pk : JSON.stringify(item);
-
-            this.#itemKeys.set(item, itemKey);
-
-            if (this.#selectedElements.has(itemKey)) {
-                nextSelected.set(itemKey, item);
-            }
-        }
-
-        this.#selectedElements = nextSelected;
-    }
-
-    #selectedElements = new Map<string | number, T>();
 
     @property({ type: Boolean })
     public paginated = true;
@@ -217,56 +393,167 @@ export abstract class Table<T extends object>
     @property({ type: Boolean })
     public expandable = false;
 
-    @property({ attribute: false })
-    public searchLabel?: string;
+    @property({ type: String, attribute: "row-class" })
+    public rowClassNames = `${this.checkbox || this.expandable ? "pf-m-hoverable" : ""}`;
 
-    @property({ attribute: false })
-    public searchPlaceholder?: string;
+    @property({ type: String, attribute: "search-label" })
+    public searchLabel: string | null = null;
+
+    @property({ type: String, attribute: "search-placeholder" })
+    public searchPlaceholder: string | null = null;
+
+    /**
+     * The search parameter this table's search and page are serialized to.
+     *
+     * This is used to synchronize the table's state with the URL,
+     * allowing for deep-linking and back/forward navigation.
+     */
+    @property({ type: String, attribute: "search-param" })
+    public searchParam: string | null = null;
+
+    //#endregion
+
+    //#region Public methods
+
+    /**
+     * An overridable method to convert selected items to a custom JSON format,
+     * for example when used in a modal with a confirm button.
+     *
+     * By default, it returns the selected elements as an array, but it can be customized to return
+     * any data structure needed.
+     */
+    public toJSON(): D[] {
+        return this.selectedElements as unknown as D[];
+    }
+
+    public clearSearch = () => {
+        this.data = null;
+        this.searchInputRef.value?.reset();
+        this.requestUpdate("search");
+
+        return this.fetch();
+    };
+
+    /**
+     * An overridable method for formatting the empty state message when no objects are found.
+     */
+    public formatEmptyStateMessage(): string {
+        if (this.searchEnabled && this.search) {
+            const singularNoun = this.verboseName?.toLocaleLowerCase() || msg("object");
+
+            return msg(str`No ${singularNoun} matches "${truncateWords(this.search, 50)}"`, {
+                id: "table.emptyState.search",
+                desc: "Empty state message when no objects match the search query, where the entity singular is interpolated, followed by the search query truncated to 50 characters.",
+            });
+        }
+
+        if (this.emptyStateMessage) {
+            return this.emptyStateMessage;
+        }
+
+        const pluralNoun = this.verboseNamePlural?.toLocaleLowerCase() || msg("objects");
+
+        return msg(str`No ${pluralNoun} found.`, {
+            id: "table.emptyState.default",
+            desc: "Empty state message when no objects are found, where the entity plural is interpolated.",
+        });
+    }
+
+    public formatSearchPlaceholder(): string {
+        if (this.searchPlaceholder) {
+            return this.searchPlaceholder;
+        }
+
+        const pluralNoun = this.verboseNamePlural?.toLocaleLowerCase() || msg("objects");
+
+        return msg(str`Search for ${pluralNoun}...`, {
+            id: "table.search.placeholder",
+            desc: "Placeholder text for the search input, where the entity plural is interpolated.",
+        });
+    }
 
     //#endregion
 
     //#region Lifecycle
 
-    @state()
-    protected expandedElements = new Set<string | number>();
+    protected selectAllCheckboxRef = createRef<HTMLInputElement>();
+    protected searchInputRef = createRef<TableSearchForm>();
 
-    @state()
-    protected error: APIError | null = null;
+    protected refreshListener = (event?: Event) => {
+        this.logger.debug("Received refresh event:", event);
 
-    #selectAllCheckboxRef = createRef<HTMLInputElement>();
-
-    #refreshListener = () => {
-        return this.fetch();
+        return this.fetch().then(() => {
+            this.dispatchEvent(new AKTableRefreshEvent(this));
+        });
     };
+
+    constructor() {
+        super();
+
+        const { localName } = this;
+
+        this.#pageParam = `${localName}-page`;
+
+        this.logger = ConsoleLogger.prefix(localName);
+    }
 
     public override connectedCallback(): void {
         super.connectedCallback();
-        this.addEventListener(EVENT_REFRESH, this.#refreshListener);
 
-        if (this.searchEnabled) {
-            this.search = getURLParam(this.#searchParam, "");
+        this.addEventListener(AKRefreshEvent.eventName, this.refreshListener);
+        window.addEventListener("submit", this.refreshListener);
+
+        if (this.searchParam) {
+            this.page = getSearchParam(this.#pageParam, 1);
+
+            if (this.searchEnabled) {
+                this.search = getSearchParam(this.searchParam, "");
+                registerSearchParam(this.searchParam);
+            }
         }
+
+        // Use `fetch()` rather than `#synchronizeRefreshSchedule()` here: the
+        // latter only flushes a *previously deferred* refresh and would no-op
+        // when a parent (e.g. `AKModal`) has already forced `visible = true`
+        // before the first update cycle, leaving the table empty on open.
+        this.fetch();
     }
 
     public override disconnectedCallback(): void {
         super.disconnectedCallback();
-        this.removeEventListener(EVENT_REFRESH, this.#refreshListener);
+        this.removeEventListener(AKRefreshEvent.eventName, this.refreshListener);
+        window.removeEventListener("submit", this.refreshListener);
+
+        if (this.searchEnabled && this.searchParam) {
+            unregisterSearchParam(this.searchParam);
+        }
     }
 
-    protected willUpdate(changedProperties: PropertyValues<this>): void {
+    protected override willUpdate(changedProperties: PropertyValues<this>): void {
+        super.willUpdate(changedProperties);
+
+        const { searchParam } = this;
+
+        if (!searchParam || !isInteractiveElement(this)) {
+            return;
+        }
+
         if (changedProperties.has("page")) {
-            updateURLParams({
-                [this.#pageParam]: this.page,
+            updateSearchParams({
+                [this.#pageParam]: this.page === 1 ? null : this.page,
             });
         }
+
         if (changedProperties.has("search")) {
-            updateURLParams({
-                [this.#searchParam]: this.search,
+            updateSearchParams({
+                [searchParam]: this.search,
             });
         }
     }
 
     protected override updated(changedProperties: PropertyValues<this>): void {
+        super.updated(changedProperties);
+
         if (
             (changedProperties as PropertyValues<TableInstance>).has("columns") ||
             changedProperties.has("checkbox") ||
@@ -274,41 +561,78 @@ export abstract class Table<T extends object>
         ) {
             this.#synchronizeColumnProperties();
         }
-    }
 
-    firstUpdated(): void {
-        this.fetch();
+        if (changedProperties.has("visible") && this.hasUpdated) {
+            this.#synchronizeRefreshSchedule();
+        }
     }
 
     //#endregion
 
-    async defaultEndpointConfig(): Promise<BaseTableListRequest> {
+    protected async defaultEndpointConfig(): Promise<BaseTableListRequest> {
         return {
             ordering: this.order,
             page: this.page,
-            pageSize: (await uiConfig()).pagination.perPage,
+            pageSize: this.uiConfig.pagination.perPage,
             search: this.searchEnabled ? this.search || "" : undefined,
         };
     }
 
-    public fetch(): Promise<void> {
-        if (this.loading) {
+    /**
+     * The fetch currently in flight, if any.
+     */
+    #inFlightFetch: Promise<void> | null = null;
+
+    /**
+     * A fetch requested while another was in flight, run once that one settles.
+     */
+    #queuedFetch: Promise<void> | null = null;
+
+    /**
+     * Fetch data from the API endpoint.
+     *
+     * @see {@linkcode apiEndpoint}
+     * @todo Make this protected.
+     */
+    public async fetch(): Promise<void> {
+        if (!this.visible) {
+            if (this.#deferredRefreshRequestAt) {
+                this.logger.debug("Skipping fetch; already scheduled");
+
+                return Promise.resolve();
+            }
+
+            this.logger.debug("Scheduling fetch for when table becomes visible");
+            this.#deferredRefreshRequestAt = new Date();
+
             return Promise.resolve();
+        }
+
+        if (this.#inFlightFetch) {
+            // Rerun with the latest parameters, e.g. a search typed during the first load.
+            this.#queuedFetch ??= this.#inFlightFetch.then(() => {
+                this.#queuedFetch = null;
+
+                return this.fetch();
+            });
+
+            return this.#queuedFetch;
         }
 
         this.loading = true;
 
-        return this.apiEndpoint()
+        this.#inFlightFetch = this.apiEndpoint()
             .then((data) => {
                 this.data = data;
                 this.error = null;
+
+                this.groups = this.groupBy(this.data.results);
 
                 this.page = this.data.pagination.current;
                 const nextExpanded = new Set<string | number>();
 
                 for (const result of data.results) {
-                    const itemKey = hasPrimaryKey(result) ? result.pk : JSON.stringify(result);
-
+                    const itemKey = this.makeItemKey(result);
                     this.#itemKeys.set(result, itemKey);
 
                     if (this.expandedElements.has(itemKey)) {
@@ -319,10 +643,10 @@ export abstract class Table<T extends object>
                 this.expandedElements = nextExpanded;
 
                 if (this.clearOnRefresh) {
-                    if (this.#selectedElements.size) {
-                        this.#selectedElements.clear();
+                    if (this.selectedMap.size) {
+                        this.selectedMap = new Map();
 
-                        const selectAllCheckbox = this.#selectAllCheckboxRef.value;
+                        const selectAllCheckbox = this.selectAllCheckboxRef.value;
 
                         if (selectAllCheckbox) {
                             selectAllCheckbox.checked = false;
@@ -337,38 +661,46 @@ export abstract class Table<T extends object>
                 this.error = await parseAPIResponseError(error);
             })
             .finally(() => {
+                this.#inFlightFetch = null;
                 this.loading = false;
                 this.lastRefreshedAt = new Date();
+                this.#deferredRefreshRequestAt = null;
                 this.requestUpdate();
             });
+
+        return this.#inFlightFetch;
     }
 
     //#region Render
 
-    protected renderLoading(): TemplateResult {
+    protected renderLoading(): SlottedTemplateResult {
+        return guard(
+            [this.loading, this.columnCount],
+            () =>
+                html`<tr role="presentation" class="ak-fade-in ak-m-delayed">
+                    <td role="presentation" colspan=${this.columnCount}>
+                        <div class="pf-l-bullseye">
+                            <ak-empty-state default-label></ak-empty-state>
+                        </div>
+                    </td>
+                </tr>`,
+        );
+    }
+
+    protected renderEmpty(inner?: SlottedTemplateResult): SlottedTemplateResult {
         return html`<tr role="presentation">
-            <td role="presentation" colspan=${this.#columnCount}>
+            <td role="presentation" colspan=${this.columnCount}>
                 <div class="pf-l-bullseye">
-                    <ak-empty-state default-label></ak-empty-state>
+                    ${
+                        inner ??
+                        html`<ak-empty-state
+                            ><span>${this.formatEmptyStateMessage()}</span>
+                            <div slot="primary">${this.renderObjectCreate()}</div>
+                        </ak-empty-state>`
+                    }
                 </div>
             </td>
         </tr>`;
-    }
-
-    protected renderEmpty(inner?: SlottedTemplateResult): TemplateResult {
-        return html`
-            <tr role="presentation">
-                <td role="presentation" colspan=${this.#columnCount}>
-                    <div class="pf-l-bullseye">
-                        ${inner ??
-                        html`<ak-empty-state
-                            ><span>${msg("No objects found.")}</span>
-                            <div slot="primary">${this.renderObjectCreate()}</div>
-                        </ak-empty-state>`}
-                    </div>
-                </td>
-            </tr>
-        `;
     }
 
     /**
@@ -399,8 +731,8 @@ export abstract class Table<T extends object>
     /**
      * An overridable event listener when a row is clicked.
      *
-     * @bound
      * @abstract
+     * @bound
      */
     protected rowClickListener(item: T, event?: InputEvent | PointerEvent): void {
         if (event?.defaultPrevented) {
@@ -435,7 +767,9 @@ export abstract class Table<T extends object>
         if (this.error) {
             return this.renderEmpty(this.renderError());
         }
-        if (this.loading && this.data === null) {
+
+        // No response yet, including while the first fetch is deferred until the table is visible.
+        if (this.data === null) {
             return this.renderLoading();
         }
 
@@ -443,53 +777,35 @@ export abstract class Table<T extends object>
             return this.renderEmpty();
         }
 
-        const groups = this.groupBy(this.data.results);
-
-        if (groups.length === 1) {
-            const [firstGroup] = groups;
+        if (this.groups.length === 1) {
+            const [firstGroup] = this.groups;
             const [groupKey, groupItems] = firstGroup;
 
             if (!groupKey) {
                 return html`<tbody>
-                    ${repeat(
-                        groupItems,
-                        (item, itemIndex) => this.#itemKeys.get(item) ?? itemIndex,
-                        (item, itemIndex) =>
-                            this.#renderRowGroupItem(item, itemIndex, groupItems, 0, groups),
+                    ${groupItems.map((item, itemIndex) =>
+                        this.#renderRowGroupItem(item, itemIndex, groupItems, 0),
                     )}
                 </tbody>`;
             }
         }
 
-        return repeat(
-            groups,
-            ([group]) => group,
-            ([group, items], groupIndex) => {
-                const groupHeaderID = `table-group-${groupIndex}`;
+        return this.groups.map(([groupName, items], groupIndex) => {
+            const groupHeaderID = `table-group-${groupIndex}`;
 
-                return html`<thead>
-                        <tr>
-                            <th id=${groupHeaderID} scope="colgroup" colspan=${this.#columnCount}>
-                                ${group}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${repeat(
-                            items,
-                            (item, itemIndex) => this.#itemKeys.get(item) ?? itemIndex,
-                            (item, itemIndex) =>
-                                this.#renderRowGroupItem(
-                                    item,
-                                    itemIndex,
-                                    items,
-                                    groupIndex,
-                                    groups,
-                                ),
-                        )}
-                    </tbody>`;
-            },
-        ) as SlottedTemplateResult[];
+            return html`<thead>
+                    <tr>
+                        <th id=${groupHeaderID} scope="colgroup" colspan=${this.columnCount}>
+                            ${groupName}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${items.map((item, itemIndex) =>
+                        this.#renderRowGroupItem(item, itemIndex, items, groupIndex),
+                    )}
+                </tbody>`;
+        });
     }
 
     //#region Expansion
@@ -508,9 +824,11 @@ export abstract class Table<T extends object>
             this.expandedElements.delete(itemKey);
         } else {
             this.expandedElements.add(itemKey);
+
             requestAnimationFrame(() => {
                 currentTarget?.scrollIntoView({
                     behavior: "smooth",
+                    block: "center",
                 });
             });
         }
@@ -521,10 +839,10 @@ export abstract class Table<T extends object>
     };
 
     #selectItemListener(item: T, event?: InputEvent | PointerEvent) {
-        const { target, currentTarget } = event ?? {};
+        const { target } = event ?? {};
 
         const itemKey = this.#itemKeys.get(item);
-        const selected = !!(itemKey && this.#selectedElements.has(itemKey));
+        const selected = !!(itemKey && this.selectedMap.has(itemKey));
         let checked: boolean;
 
         if (target instanceof HTMLInputElement) {
@@ -542,22 +860,22 @@ export abstract class Table<T extends object>
 
         if (itemKey) {
             if (checked) {
-                this.#selectedElements.set(itemKey, item);
+                this.selectedMap.set(itemKey, item);
             } else {
-                this.#selectedElements.delete(itemKey);
+                this.selectedMap.delete(itemKey);
             }
+
+            this.requestUpdate("selectedMap");
         }
 
-        const selectAllCheckbox = this.#selectAllCheckboxRef.value;
+        const selectAllCheckbox = this.selectAllCheckboxRef.value;
         const pageItemCount = this.data?.results?.length ?? 0;
-        const selectedCount = this.#selectedElements.size;
+        const selectedCount = this.selectedMap.size;
 
         if (selectAllCheckbox) {
             selectAllCheckbox.checked = pageItemCount !== 0 && selectedCount !== 0;
             selectAllCheckbox.indeterminate = selectedCount !== 0 && selectedCount < pageItemCount;
         }
-
-        this.requestUpdate();
     }
 
     //#region Grouping
@@ -569,23 +887,24 @@ export abstract class Table<T extends object>
     #renderRowGroupItem(
         item: T,
         rowIndex: number,
-        items: T[],
+        _items: T[],
         groupIndex: number,
-        groups: GroupResult<T>[],
-    ): TemplateResult {
-        const groupHeaderID = groups.length > 1 ? `table-group-${groupIndex}` : null;
+    ): SlottedTemplateResult {
+        const groupHeaderID = this.groups.length > 1 ? `table-group-${groupIndex}` : null;
 
         const itemKey = this.#itemKeys.get(item);
         const expanded = !!(itemKey && this.expandedElements.has(itemKey));
-        const selected = !!(itemKey && this.#selectedElements.has(itemKey));
+        const selected = !!(itemKey && this.selectedMap.has(itemKey));
 
-        const rowLabel = this.rowLabel(item) || `#${rowIndex + 1}`;
-        const rowKey = `row-${groupIndex}-${rowIndex}`;
+        const memoizedCheckbox = guard([this.checkbox, item, selected], () => {
+            if (!this.checkbox) {
+                return nothing;
+            }
 
-        const selectItem = this.#selectItemListener.bind(this, item);
+            const rowLabel = this.rowLabel(item) || `#${rowIndex + 1}`;
+            const selectItem = this.#selectItemListener.bind(this, item);
 
-        const renderCheckbox = () =>
-            html`<td class="pf-c-table__check" role="presentation" @click=${selectItem}>
+            return html`<td class="pf-c-table__check" role="presentation" @click=${selectItem}>
                 <label aria-label="${msg(str`Select "${rowLabel}" row`)}"
                     ><input
                         type="checkbox"
@@ -594,10 +913,15 @@ export abstract class Table<T extends object>
                         @click=${(event: PointerEvent) => event.stopPropagation()}
                 /></label>
             </td>`;
+        });
 
-        const expandItem = this.#toggleExpansion.bind(this, itemKey);
+        const memoizedExpansion = guard([this.expandable, itemKey, expanded], () => {
+            if (!this.expandable) {
+                return nothing;
+            }
 
-        const renderExpansion = () => {
+            const expandItem = this.#toggleExpansion.bind(this, itemKey);
+
             return html`<td
                 class="pf-c-table__toggle pf-m-pressable"
                 role="presentation"
@@ -609,14 +933,14 @@ export abstract class Table<T extends object>
                     })}"
                     @click=${expandItem}
                     aria-label=${expanded ? msg("Collapse row") : msg("Expand row")}
-                    aria-expanded=${expanded.toString()}
+                    aria-expanded=${expanded ? "true" : "false"}
                 >
                     <div class="pf-c-table__toggle-icon">
                         &nbsp;<i class="fas fa-angle-down" aria-hidden="true"></i>&nbsp;
                     </div>
                 </button>
             </td>`;
-        };
+        });
 
         let expansionContent: SlottedTemplateResult = nothing;
 
@@ -630,8 +954,7 @@ export abstract class Table<T extends object>
                     "pf-m-expanded": expanded,
                 })}"
             >
-                <td aria-hidden="true"></td>
-                <td colspan=${this.#columnCount - 1}>
+                <td colspan=${this.columnCount}>
                     <div class="pf-c-table__expandable-row-content">
                         ${this.renderExpanded(item)}
                     </div>
@@ -640,33 +963,33 @@ export abstract class Table<T extends object>
         }
 
         return html`
-            <tr
-                aria-selected=${selected.toString()}
-                class="${classMap({
-                    "pf-m-hoverable": this.checkbox || this.clickable,
-                })}"
-            >
-                ${this.checkbox ? renderCheckbox() : nothing}
-                ${this.expandable ? renderExpansion() : nothing}
-                ${repeat(
-                    this.row(item),
-                    (_cell, columnIndex) => columnIndex,
-                    (cell, columnIndex) => {
-                        const columnID = this.#columnIDs.get(this.columns[columnIndex]);
+            <tr aria-selected=${selected ? "true" : "false"} class="${this.rowClassNames}">
+                ${memoizedCheckbox} ${memoizedExpansion}
+                ${this.row(item).map((cell, columnIndex) => {
+                    const columnID = this.#columnIDs.get(this.columns[columnIndex]);
 
-                        const headers = groupHeaderID
-                            ? `${groupHeaderID} ${columnID}`.trim()
-                            : columnID;
+                    const headers = groupHeaderID
+                        ? `${groupHeaderID} ${columnID}`.trim()
+                        : columnID;
 
-                        return html`<td
-                            @click=${this.rowClickListener.bind(this, item)}
-                            class=${ifPresent(!columnID, "presentational")}
-                            headers=${ifPresent(headers)}
-                        >
-                            ${cell}
-                        </td>`;
-                    },
-                )}
+                    let cellTemplate: SlottedTemplateResult;
+                    let cellOptions: ColumnOptions = {};
+
+                    if (Array.isArray(cell)) {
+                        [cellTemplate, cellOptions] = cell;
+                    } else {
+                        cellTemplate = cell;
+                    }
+
+                    return html`<td
+                        @click=${this.rowClickListener.bind(this, item)}
+                        class=${ifPresent(!columnID, "presentational")}
+                        headers=${ifPresent(headers)}
+                        style="${ifPresent(cellOptions.style)}"
+                    >
+                        ${cellTemplate}
+                    </td>`;
+                })}
             </tr>
             ${expansionContent}
         `;
@@ -676,14 +999,9 @@ export abstract class Table<T extends object>
 
     //#region Toolbar
 
-    protected renderToolbar(): TemplateResult {
-        return html` ${this.renderObjectCreate()}
-            <ak-spinner-button
-                .callAction=${() => {
-                    return this.fetch();
-                }}
-                class="pf-m-secondary"
-            >
+    protected renderToolbar(): SlottedTemplateResult {
+        return html`${this.renderObjectCreate()}
+            <ak-spinner-button .callAction=${this.refreshListener} class="pf-m-secondary">
                 ${msg("Refresh")}</ak-spinner-button
             >`;
     }
@@ -722,17 +1040,19 @@ export abstract class Table<T extends object>
             aria-label="${label}"
             part="toolbar"
         >
-            ${primaryToolbar.length
-                ? html`<div class="pf-c-toolbar__content" part="toolbar-primary">
-                      ${primaryToolbar}
-                  </div>`
-                : nothing}
+            ${
+                primaryToolbar.length
+                    ? html`<div class="pf-c-toolbar__content" part="toolbar-primary">
+                          ${primaryToolbar}
+                      </div>`
+                    : nothing
+            }
 
             <div class="pf-c-toolbar__content" part="toolbar-secondary">
                 <div class="pf-c-toolbar__group">
                     ${this.renderToolbar()} ${this.renderToolbarSelected()}
                 </div>
-                ${this.renderTablePagination()}
+                ${this.renderTablePagination({ compact: true })}
             </div>
         </header>`;
     }
@@ -744,9 +1064,13 @@ export abstract class Table<T extends object>
     #searchListener = (value: string) => {
         this.search = value;
         this.page = 1;
-        this.fetch();
+
+        return this.fetch();
     };
 
+    /**
+     * Whether the search input should be rendered.
+     */
     protected searchEnabled = false;
 
     protected renderSearch(): SlottedTemplateResult {
@@ -754,19 +1078,18 @@ export abstract class Table<T extends object>
             return nothing;
         }
 
-        const isQL = this.supportsQL && this.hasEnterpriseLicense;
-
-        return html` <ak-table-search
-            class="pf-c-toolbar__item pf-m-search-filter ${isQL ? "ql" : ""}"
+        return html`<ak-table-search
+            ${ref(this.searchInputRef)}
+            exportparts="input:toolbar-search-input"
+            class="pf-c-toolbar__item pf-m-search-filter ${this.supportsQL ? "ql" : ""}"
             part="toolbar-search"
             .defaultValue=${this.search}
-            label=${ifDefined(this.searchLabel)}
-            placeholder=${ifDefined(this.searchPlaceholder)}
+            label=${ifPresent(this.searchLabel)}
+            placeholder=${ifPresent(this.formatSearchPlaceholder())}
             .onSearch=${this.#searchListener}
             .supportsQL=${this.supportsQL}
             .apiResponse=${this.data}
-        >
-        </ak-table-search>`;
+        ></ak-table-search>`;
     }
 
     //#endregion
@@ -774,15 +1097,16 @@ export abstract class Table<T extends object>
     //#region Chips
 
     #synchronizeCheckboxAll = () => {
-        const checkbox = this.#selectAllCheckboxRef.value;
+        const checkbox = this.selectAllCheckboxRef.value;
 
         if (!checkbox) return;
 
         checkbox.indeterminate = false;
 
+        const nextSelected = new Map<string | number, T>();
+
         if (checkbox.checked) {
             const items = this.data?.results || [];
-            const nextSelected = new Map<string | number, T>();
 
             for (const item of items) {
                 const itemKey = this.#itemKeys.get(item);
@@ -791,13 +1115,9 @@ export abstract class Table<T extends object>
                     nextSelected.set(itemKey, item);
                 }
             }
-
-            this.#selectedElements = nextSelected;
-        } else {
-            this.#selectedElements.clear();
         }
 
-        this.requestUpdate();
+        this.selectedMap = nextSelected;
     };
 
     /**
@@ -805,22 +1125,36 @@ export abstract class Table<T extends object>
      * "activate all on this page,"
      * "deactivate all on this page" with a single click.
      */
-    renderAllOnThisPageCheckbox(): TemplateResult {
-        const selectedCount = this.#selectedElements.size;
+    renderAllOnThisPageCheckbox(): SlottedTemplateResult {
+        const selectedCount = this.selectedMap.size;
         const pageItemCount = this.data?.results?.length ?? 0;
 
         const checked = pageItemCount !== 0 && selectedCount === pageItemCount;
+
         const indeterminate =
             pageItemCount !== 0 && selectedCount !== 0 && selectedCount < pageItemCount;
 
         return html`<th class="pf-c-table__check" role="presentation">
             <input
-                ${ref(this.#selectAllCheckboxRef)}
+                ${ref(this.selectAllCheckboxRef)}
                 name="select-all"
                 type="checkbox"
-                aria-label=${msg(
-                    str`Select all rows on page (${selectedCount} of ${pageItemCount} selected)`,
-                )}
+                aria-label=${plural(selectedCount, {
+                    one: (formattedCount) =>
+                        msg(
+                            str`Select all rows on page (${formattedCount} of ${pageItemCount} selected)`,
+                            {
+                                id: "table.select-all.aria-label.one",
+                            },
+                        ),
+                    other: (formattedCount) =>
+                        msg(
+                            str`Select all rows on page (${formattedCount} of ${pageItemCount} selected)`,
+                            {
+                                id: "table.select-all.aria-label.other",
+                            },
+                        ),
+                })}
                 .indeterminate=${indeterminate}
                 .checked=${checked}
                 @input=${this.#synchronizeCheckboxAll}
@@ -843,52 +1177,84 @@ export abstract class Table<T extends object>
         return this.checkbox && this.checkboxChip;
     }
 
-    protected renderChipGroup(): TemplateResult {
-        return html`<ak-chip-group>
-            ${Array.from(this.#selectedElements.values(), (item) => {
-                return html`<ak-chip>${this.renderSelectedChip(item)}</ak-chip>`;
+    protected renderChipGroup(): SlottedTemplateResult {
+        return html`<ak-chip-group
+            exportparts="chip-group:selected-chip-group"
+            class="selected-chips"
+        >
+            ${Array.from(this.selectedMap.values(), (item) => {
+                return html`<ak-chip exportparts="chip:selected-chip"
+                    >${this.renderSelectedChip(item)}</ak-chip
+                >`;
             })}
         </ak-chip-group>`;
+    }
+
+    onPageChange({ page }: PageChangeEvent) {
+        this.page = page;
+        this.fetch();
     }
 
     /**
      * A simple pagination display, shown at both the top and bottom of the page.
      */
-    protected renderTablePagination(): SlottedTemplateResult {
-        if (!this.paginated) return nothing;
+    protected renderTablePagination(
+        options: PaginatorOptions = { compact: false },
+    ): SlottedTemplateResult {
+        if (!this.paginated || !this.data || this.data?.pagination.totalPages < 2) {
+            return nothing;
+        }
 
-        const handler = (page: number) => {
-            this.page = page;
-            this.fetch();
-        };
+        const { compact } = options;
+        const { itemCount, itemsPerPage, page } = toPaginator(this.data?.pagination);
 
-        return html`
-            <ak-table-pagination
-                ?loading=${this.loading}
-                label=${ifPresent(this.label)}
-                class="pf-c-toolbar__item pf-m-pagination"
-                .pages=${this.data?.pagination}
-                .onPageChange=${handler}
-            >
-            </ak-table-pagination>
-        `;
+        return html`<ak-paginator
+            class="pf-c-toolbar__item pf-m-pagination"
+            ?compact=${Boolean(compact)}
+            ?disabled=${this.loading}
+            label=${ifPresent(this.label)}
+            item-count=${itemCount}
+            items-per-page=${itemsPerPage}
+            page=${page}
+            @ak-page-changed=${this.onPageChange}
+        ></ak-paginator>`;
     }
 
-    protected renderTable(): TemplateResult {
+    protected renderLoadingBar(): SlottedTemplateResult {
+        return guard([this.loading, this.label], () => {
+            if (!this.loading) return nothing;
+
+            return html`<ak-progress-bar
+                indeterminate
+                ?inert=${!this.loading}
+                label=${msg(str`Loading ${this.label ?? "table"} data`, {
+                    id: "table-loading-bar-label",
+                    desc: "Label for progress bar shown when table data is loading",
+                })}
+            ></ak-progress-bar>`;
+        });
+    }
+
+    protected renderTable(): SlottedTemplateResult {
         const totalItemCount = this.data?.pagination.count ?? -1;
 
         const renderBottomPagination = () =>
-            html`<div class="pf-c-pagination pf-m-bottom">
+            html`<div class="pf-c-pagination pf-m-bottom" part="pagination-bottom">
                 <ak-timestamp .timestamp=${this.lastRefreshedAt} refresh>
                     ${msg("Last refreshed")}
                 </ak-timestamp>
                 ${this.renderTablePagination()}
             </div>`;
 
-        return html`${this.needChipGroup ? this.renderChipGroup() : nothing}
+        return html`${this.renderLoadingBar()}${
+                this.needChipGroup ? this.renderChipGroup() : nothing
+            }
             ${this.renderToolbarContainer()}
             <div part="table-container">
                 <table
+                    part="table"
+                    aria-live="polite"
+                    aria-busy=${this.loading ? "true" : "false"}
                     aria-label=${this.label ? msg(str`${this.label} table`) : msg("Table content")}
                     aria-rowcount=${totalItemCount}
                     class="pf-c-table pf-m-compact pf-m-grid-md pf-m-expandable"
@@ -896,33 +1262,36 @@ export abstract class Table<T extends object>
                     <thead aria-label=${msg("Column actions")}>
                         <tr class="pf-c-table__header-row">
                             ${this.checkbox ? this.renderAllOnThisPageCheckbox() : nothing}
-                            ${this.expandable ? html`<td aria-hidden="true"></td>` : nothing}
-                            ${repeat(
-                                this.columns,
-                                ([label], idx) => label ?? idx,
-                                (column, idx) => {
-                                    const [label, orderBy, ariaLabel] = column;
-                                    const columnID = this.#columnIDs.get(column) ?? `column-${idx}`;
+                            ${
+                                this.expandable
+                                    ? html`<th
+                                          class="pf-c-table__toggle pf-m-pressable"
+                                          aria-hidden="true"
+                                      ></th>`
+                                    : nothing
+                            }
+                            ${this.columns.map((column, idx) => {
+                                const [label, orderBy, ariaLabel] = column;
+                                const columnID = this.#columnIDs.get(column) ?? `column-${idx}`;
 
-                                    return renderTableColumn({
-                                        label,
-                                        id: columnID,
-                                        ariaLabel,
-                                        orderBy,
-                                        table: this,
-                                        columnIndex: idx,
-                                    });
-                                },
-                            )}
+                                return renderTableColumn({
+                                    label,
+                                    id: columnID,
+                                    ariaLabel,
+                                    orderBy,
+                                    table: this,
+                                    columnIndex: idx,
+                                });
+                            })}
                         </tr>
                     </thead>
                     ${this.renderRows()}
                 </table>
             </div>
-            ${this.paginated ? renderBottomPagination() : nothing}`;
+            ${guard([this.paginated, this.lastRefreshedAt], renderBottomPagination)}`;
     }
 
-    render(): TemplateResult {
+    protected override render(): SlottedTemplateResult {
         return this.renderTable();
     }
 }

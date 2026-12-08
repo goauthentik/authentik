@@ -4,7 +4,6 @@ from typing import Any, Self
 from uuid import uuid4
 
 from django.db import models
-from django.db.models import QuerySet
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from dramatiq.actor import Actor
@@ -16,11 +15,14 @@ from authentik.core.models import (
     Group,
     PropertyMapping,
     User,
-    UserTypes,
 )
-from authentik.lib.models import SerializerModel
+from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.lib.sync.outgoing.base import BaseOutgoingSyncClient
-from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction, OutgoingSyncProvider
+from authentik.lib.sync.outgoing.models import (
+    OutgoingSyncDeleteAction,
+    OutgoingSyncObjectQueryMixin,
+    OutgoingSyncProvider,
+)
 
 
 def default_scopes() -> list[str]:
@@ -32,7 +34,7 @@ def default_scopes() -> list[str]:
     ]
 
 
-class GoogleWorkspaceProviderUser(SerializerModel):
+class GoogleWorkspaceProviderUser(InternallyManagedMixin, SerializerModel):
     """Mapping of a user and provider to a Google user ID"""
 
     id = models.UUIDField(primary_key=True, editable=False, default=uuid4)
@@ -58,7 +60,7 @@ class GoogleWorkspaceProviderUser(SerializerModel):
         return f"Google Workspace Provider User {self.user_id} to {self.provider_id}"
 
 
-class GoogleWorkspaceProviderGroup(SerializerModel):
+class GoogleWorkspaceProviderGroup(InternallyManagedMixin, SerializerModel):
     """Mapping of a group and provider to a Google group ID"""
 
     id = models.UUIDField(primary_key=True, editable=False, default=uuid4)
@@ -84,7 +86,9 @@ class GoogleWorkspaceProviderGroup(SerializerModel):
         return f"Google Workspace Provider Group {self.group_id} to {self.provider_id}"
 
 
-class GoogleWorkspaceProvider(OutgoingSyncProvider, BackchannelProvider):
+class GoogleWorkspaceProvider(
+    OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, BackchannelProvider
+):
     """Sync users from authentik into Google Workspace."""
 
     delegated_subject = models.EmailField()
@@ -100,6 +104,16 @@ class GoogleWorkspaceProvider(OutgoingSyncProvider, BackchannelProvider):
         choices=OutgoingSyncDeleteAction.choices, default=OutgoingSyncDeleteAction.DELETE
     )
 
+    group_filters = models.ManyToManyField(
+        "authentik_core.group",
+        default=None,
+        blank=True,
+        help_text=_("Group filters used to define sync-scope for groups."),
+        related_name="+",
+        through="GoogleWorkspaceProviderGroupFilter",
+    )
+
+    # Keep the legacy field for rolling upgrades and group deletion.
     filter_group = models.ForeignKey(
         "authentik_core.group", on_delete=models.SET_DEFAULT, default=None, null=True
     )
@@ -109,6 +123,7 @@ class GoogleWorkspaceProvider(OutgoingSyncProvider, BackchannelProvider):
         default=None,
         blank=True,
         help_text=_("Property mappings used for group creation/updating."),
+        through="GoogleWorkspaceProviderPropertyMappingsGroup",
     )
 
     @property
@@ -135,22 +150,17 @@ class GoogleWorkspaceProvider(OutgoingSyncProvider, BackchannelProvider):
             return GoogleWorkspaceGroupClient(self)
         raise ValueError(f"Invalid model {model}")
 
-    def get_object_qs(self, type: type[User | Group]) -> QuerySet[User | Group]:
-        if type == User:
-            # Get queryset of all users with consistent ordering
-            # according to the provider's settings
-            base = User.objects.all().exclude_anonymous()
-            if self.exclude_users_service_account:
-                base = base.exclude(type=UserTypes.SERVICE_ACCOUNT).exclude(
-                    type=UserTypes.INTERNAL_SERVICE_ACCOUNT
-                )
-            if self.filter_group:
-                base = base.filter(ak_groups__in=[self.filter_group])
-            return base.order_by("pk")
-        if type == Group:
-            # Get queryset of all groups with consistent ordering
-            return Group.objects.all().order_by("pk")
-        raise ValueError(f"Invalid type {type}")
+    @classmethod
+    def get_object_mappings(cls, obj: User | Group) -> list[tuple[str, str]]:
+        if isinstance(obj, User):
+            return list(
+                obj.googleworkspaceprovideruser_set.values_list("provider__pk", "google_id")
+            )
+        if isinstance(obj, Group):
+            return list(
+                obj.googleworkspaceprovidergroup_set.values_list("provider__pk", "google_id")
+            )
+        raise ValueError(f"Invalid type {type(obj)}")
 
     def google_credentials(self):
         return {
@@ -161,7 +171,7 @@ class GoogleWorkspaceProvider(OutgoingSyncProvider, BackchannelProvider):
 
     @property
     def icon_url(self) -> str | None:
-        return static("authentik/sources/google.svg")
+        return static("authentik/sources/google/light.svg")
 
     @property
     def component(self) -> str:
@@ -183,8 +193,55 @@ class GoogleWorkspaceProvider(OutgoingSyncProvider, BackchannelProvider):
         verbose_name_plural = _("Google Workspace Providers")
 
 
+class GoogleWorkspaceProviderGroupFilter(SimpleThroughModel):
+    group = models.ForeignKey(Group, on_delete=models.CASCADE)
+    google_workspace_provider = models.ForeignKey(
+        GoogleWorkspaceProvider,
+        on_delete=models.CASCADE,
+        db_column="googleworkspaceprovider_id",
+    )
+
+    class Meta:
+        db_table = "authentik_providers_google_workspace_group_filters"
+        unique_together = (("group", "google_workspace_provider"),)
+        verbose_name = _("Google Workspace Provider Group Filter")
+        verbose_name_plural = _("Google Workspace Provider Group Filters")
+
+    def __str__(self):
+        return (
+            f"GoogleWorkspaceProviderGroupFilter for GoogleWorkspaceProvider "
+            f"{self.google_workspace_provider_id} and Group {self.group_id}."
+        )
+
+
+class GoogleWorkspaceProviderPropertyMappingsGroup(SimpleThroughModel):
+    google_workspace_provider = models.ForeignKey(
+        GoogleWorkspaceProvider,
+        on_delete=models.CASCADE,
+        db_column="googleworkspaceprovider_id",
+    )
+    property_mapping = models.ForeignKey(
+        PropertyMapping, on_delete=models.CASCADE, db_column="propertymapping_id"
+    )
+
+    class Meta:
+        db_table = "authentik_providers_google_workspace_googleworkspaceprovide63d9"
+        unique_together = (("google_workspace_provider", "property_mapping"),)
+        verbose_name = _("Google Workspace Provider Property Mappings Group")
+        verbose_name_plural = _("Google Workspace Provider Property Mappings Groups")
+
+    def __str__(self):
+        return (
+            "GoogleWorkspaceProviderPropertyMappingsGroup for GoogleWorkspaceProvider "
+            f"{self.google_workspace_provider_id} "
+            f"and PropertyMapping {self.property_mapping_id}."
+        )
+
+
 class GoogleWorkspaceProviderMapping(PropertyMapping):
     """Map authentik data to outgoing Google requests"""
+
+    expression_allowed_types = [dict]
 
     @property
     def component(self) -> str:
