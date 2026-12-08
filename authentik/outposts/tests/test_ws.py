@@ -13,7 +13,9 @@ from django.utils.timezone import now
 from django_channels_postgres.models import GroupChannel, Message
 
 from authentik import authentik_version
-from authentik.core.tests.utils import create_test_flow
+from authentik.common.oauth.constants import SCOPE_AUTHENTIK_API
+from authentik.core.tests.utils import create_test_admin_user, create_test_flow
+from authentik.lib.generators import generate_id
 from authentik.outposts.consumer import (
     WebsocketMessage,
     WebsocketMessageInstruction,
@@ -21,6 +23,7 @@ from authentik.outposts.consumer import (
     build_outpost_group_instance,
 )
 from authentik.outposts.models import Outpost, OutpostType
+from authentik.providers.oauth2.models import AccessToken, OAuth2Provider
 from authentik.providers.proxy.models import ProxyProvider
 from authentik.root import websocket
 
@@ -61,6 +64,34 @@ class TestOutpostWS(TransactionTestCase):
         connected, _ = await communicator.connect()
         self.assertTrue(connected)
         await communicator.disconnect()
+
+    def api_access_token(self, thumbprint: str | None) -> AccessToken:
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(), client_id=generate_id(), authorization_flow=create_test_flow()
+        )
+        return AccessToken.objects.create(
+            user=create_test_admin_user(),
+            provider=provider,
+            token=generate_id(),
+            auth_time=now(),
+            _scope=SCOPE_AUTHENTIK_API,
+            _id_token="{}",
+            certificate_thumbprint=thumbprint,
+        )
+
+    async def test_auth_certificate_bound_token(self):
+        """A websocket can't present the client certificate, so a bound token is denied"""
+        for thumbprint, expected in ((None, True), ("A" * 43, False)):
+            with self.subTest(bound=thumbprint is not None):
+                access = await database_sync_to_async(self.api_access_token)(thumbprint)
+                communicator = WebsocketCommunicator(
+                    URLRouter(websocket.websocket_urlpatterns),
+                    f"/ws/outpost/{self.outpost.pk}/",
+                    [(b"authorization", f"Bearer {access.token}".encode())],
+                )
+                connected, _ = await communicator.connect()
+                self.assertEqual(connected, expected)
+                await communicator.disconnect()
 
     async def test_send(self):
         """Test sending of Hello"""

@@ -30,10 +30,16 @@ from authentik.crypto.validators import (
 from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import (
     AccessToken,
+    ClientType,
     OAuth2Provider,
     RedirectURIMatchingMode,
     RedirectURIType,
     ScopeMapping,
+)
+from authentik.providers.oauth2.mtls import (
+    SELF_SIGNED,
+    supported_auth_methods,
+    validate_client_metadata,
 )
 from authentik.providers.oauth2.utils import is_all_vschar
 from authentik.rbac.decorators import permission_required
@@ -53,6 +59,45 @@ class OAuth2ProviderSerializer(ProviderSerializer):
     """OAuth2Provider Serializer"""
 
     redirect_uris = RedirectURISerializer(many=True, source="_redirect_uris")
+
+    def validate_mtls_client_metadata(self, value):
+        try:
+            validate_client_metadata(value)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        method = value.get("token_endpoint_auth_method")
+        if value and method not in supported_auth_methods():
+            if method == SELF_SIGNED:
+                raise ValidationError(
+                    _(
+                        "Self-signed client certificates need "
+                        "AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE set to header. authentik's own "
+                        "TLS listener only accepts certificates issued by the brand's client "
+                        "certificate authorities."
+                    )
+                )
+            raise ValidationError(
+                _("Set AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE to tls or header.")
+            )
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        metadata = attrs.get(
+            "mtls_client_metadata", getattr(self.instance, "mtls_client_metadata", {})
+        )
+        client_type = attrs.get(
+            "client_type", getattr(self.instance, "client_type", ClientType.CONFIDENTIAL)
+        )
+        if metadata and client_type != ClientType.CONFIDENTIAL:
+            raise ValidationError(
+                {
+                    "mtls_client_metadata": _(
+                        "Certificate authentication requires a confidential client."
+                    )
+                }
+            )
+        return attrs
 
     def validate_client_id(self, secret: str) -> str:
         if not is_all_vschar(secret):
@@ -90,6 +135,9 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             "refresh_token_threshold",
             "refresh_token_revoke_family_on_reuse",
             "refresh_token_reuse_grace_period",
+            "tls_client_certificate_bound_access_tokens",
+            "mtls_client_metadata",
+            "mtls_trusted_cas",
             "include_claims_in_id_token",
             "signing_key",
             "encryption_key",

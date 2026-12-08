@@ -125,13 +125,19 @@ Dynamically registered clients can request the following grant types:
 
 The `token_endpoint_auth_method` value determines the client type:
 
-| Value                 | Client type  | Client secret            |
-| --------------------- | ------------ | ------------------------ |
-| `client_secret_basic` | Confidential | Returned in the response |
-| `client_secret_post`  | Confidential | Returned in the response |
-| `none`                | Public       | Not returned             |
+| Value                         | Client type  | Client secret            |
+| ----------------------------- | ------------ | ------------------------ |
+| `client_secret_basic`         | Confidential | Returned in the response |
+| `client_secret_post`          | Confidential | Returned in the response |
+| `tls_client_auth`             | Confidential | Not returned             |
+| `self_signed_tls_client_auth` | Confidential | Not returned             |
+| `none`                        | Public       | Not returned             |
 
 If the request contains an unsupported authentication-method value, authentik uses `client_secret_basic`.
+
+For certificate authentication, send the RFC 8705 method and its subject or public key metadata as top-level registration properties. Certificate-authenticated clients receive no client secret, so authentik signs their tokens with the parent provider's signing key. `tls_client_auth` clients also inherit the parent provider's trusted client certificate authorities at registration. The parent provider needs a signing key, and for `tls_client_auth` at least one trusted certificate authority. Otherwise, registration fails with `invalid_client_metadata`. `self_signed_tls_client_auth` also requires [`AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE`](../../../install-config/configuration/configuration.mdx#authentik_oauth2__mtls_certificate_source) set to `header`.
+
+Set `tls_client_certificate_bound_access_tokens` to `true` to require bound access tokens independently of the client authentication method. The default is `false`. See [Mutual TLS and certificate-bound tokens](./index.mdx#mutual-tls-and-certificate-bound-tokens).
 
 ### Registration request example
 

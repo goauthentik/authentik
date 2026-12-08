@@ -5,6 +5,7 @@ use jsonwebtoken::jwk::JwkSet;
 use reqwest::header::{HOST, HeaderName};
 use reqwest_middleware::{ClientWithMiddleware, RequestBuilder};
 use serde::Deserialize;
+use tracing::warn;
 use url::Url;
 
 use crate::outpost::proxy::claims::Claims;
@@ -98,6 +99,27 @@ struct IntrospectionResponse {
     claims: Claims,
     #[serde(default)]
     active: bool,
+    /// Confirmation claim of a sender-constrained token (RFC 7800, RFC 8705 §3.2).
+    #[serde(default)]
+    cnf: Option<serde_json::Value>,
+}
+
+impl IntrospectionResponse {
+    /// Claims of a token the outpost can accept as a bearer token.
+    ///
+    /// A token with a confirmation claim is only valid together with proof of the
+    /// key or client certificate it names. The outpost never checks that proof,
+    /// so it rejects such tokens instead of treating them as bearer tokens.
+    fn into_bearer_claims(self) -> Option<Claims> {
+        if !self.active {
+            return None;
+        }
+        if self.cnf.is_some() {
+            warn!("rejecting a sender-constrained token the outpost can't verify");
+            return None;
+        }
+        Some(self.claims)
+    }
 }
 
 /// Exchange an authorization code for an access token (used as the ID token).
@@ -187,11 +209,13 @@ pub(crate) async fn introspect_token(
     if !response.status().is_success() {
         return Ok(None);
     }
-    let introspection = response.json::<IntrospectionResponse>().await?;
-    if !introspection.active {
+    let Some(mut claims) = response
+        .json::<IntrospectionResponse>()
+        .await?
+        .into_bearer_claims()
+    else {
         return Ok(None);
-    }
-    let mut claims = introspection.claims;
+    };
     token.clone_into(&mut claims.raw_token);
     Ok(Some(claims))
 }
@@ -202,10 +226,42 @@ mod tests {
     use reqwest_middleware::{ClientBuilder, ClientWithMiddleware};
     use url::Url;
 
-    use super::{TokenHost, X_FORWARDED_PROTO};
+    use super::{IntrospectionResponse, TokenHost, X_FORWARDED_PROTO};
 
     fn client() -> ClientWithMiddleware {
         ClientBuilder::new(reqwest::Client::new()).build()
+    }
+
+    fn introspected(body: serde_json::Value) -> Option<String> {
+        serde_json::from_value::<IntrospectionResponse>(body)
+            .expect("valid introspection response")
+            .into_bearer_claims()
+            .map(|claims| claims.sub)
+    }
+
+    #[test]
+    fn accepts_active_bearer_tokens() {
+        assert_eq!(
+            introspected(serde_json::json!({"active": true, "sub": "user"})),
+            Some("user".to_owned()),
+        );
+        assert_eq!(
+            introspected(serde_json::json!({"active": false, "sub": "user"})),
+            None
+        );
+    }
+
+    #[test]
+    fn rejects_sender_constrained_tokens() {
+        for cnf in [
+            serde_json::json!({"x5t#S256": "A4DtL2JmUMhAsvJj5tKyn64SqzmuXbMrJa0n761y5v0"}),
+            serde_json::json!({"jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"}),
+        ] {
+            assert_eq!(
+                introspected(serde_json::json!({"active": true, "sub": "user", "cnf": cnf})),
+                None,
+            );
+        }
     }
 
     fn token_host(raw: &str) -> TokenHost {

@@ -30,6 +30,15 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     generate_client_secret,
 )
+from authentik.providers.oauth2.mtls import (
+    PKI,
+    SAN_TYPES,
+    SELF_SIGNED,
+    SUBJECT_DN,
+    certificate_matches,
+    supported_auth_methods,
+    validate_client_metadata,
+)
 
 LOGGER = get_logger()
 
@@ -37,11 +46,37 @@ AUTH_METHOD_TO_CLIENT_TYPE = {
     "client_secret_basic": ClientType.CONFIDENTIAL,
     "client_secret_post": ClientType.CONFIDENTIAL,
     "none": ClientType.PUBLIC,
+    PKI: ClientType.CONFIDENTIAL,
+    SELF_SIGNED: ClientType.CONFIDENTIAL,
 }
 
 
+def _client_auth_metadata(metadata: dict) -> tuple[str, dict, bool]:
+    auth_method = metadata.get("token_endpoint_auth_method", "client_secret_basic")
+    if not isinstance(auth_method, str):
+        raise ValueError("Invalid token_endpoint_auth_method.")
+    bound_tokens = metadata.get("tls_client_certificate_bound_access_tokens", False)
+    if not isinstance(bound_tokens, bool):
+        raise ValueError("Expected a boolean token-binding setting.")
+    mtls = {}
+    if auth_method in (PKI, SELF_SIGNED):
+        if auth_method not in supported_auth_methods():
+            raise ValueError(f"{auth_method} isn't supported by this server.")
+        # Keep only the fields that identify the certificate. A tls_client_auth client may also
+        # register jwks or jwks_uri for other purposes, such as signed request objects.
+        identity = (SUBJECT_DN, *SAN_TYPES) if auth_method == PKI else ("jwks", "jwks_uri")
+        mtls = {"token_endpoint_auth_method": auth_method} | {
+            key: metadata[key] for key in identity if key in metadata
+        }
+        validate_client_metadata(mtls)
+    return auth_method, mtls, bound_tokens
+
+
 def _dcr_error(error: str, description: str, status: int = 400) -> JsonResponse:
-    return JsonResponse({"error": error, "error_description": description}, status=status)
+    response = JsonResponse({"error": error, "error_description": description}, status=status)
+    if error == "invalid_token":
+        response["WWW-Authenticate"] = 'Bearer error="invalid_token"'
+    return response
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -60,9 +95,14 @@ class DynamicClientRegistrationView(View):
         if not raw_token:
             return None
         access_token = AccessToken.objects.filter(
-            token=raw_token, _scope__icontains=SCOPE_AUTHENTIK_DCR
+            token=raw_token,
+            _scope__icontains=SCOPE_AUTHENTIK_DCR,
         ).first()
-        if not access_token or SCOPE_AUTHENTIK_DCR not in access_token.scope:
+        if (
+            not access_token
+            or SCOPE_AUTHENTIK_DCR not in access_token.scope
+            or not certificate_matches(request, access_token.certificate_thumbprint)
+        ):
             return None
         return access_token
 
@@ -73,6 +113,22 @@ class DynamicClientRegistrationView(View):
         engine.mode = self.application.policy_engine_mode
         engine.build()
         return engine.result.passing
+
+    def _certificate_auth_ready(self, auth_method: str) -> bool:
+        """Certificate clients never receive a client secret, so their tokens are signed with the
+        parent's signing key, and a PKI client verifies its chain against the parent's CAs."""
+        if not self.provider.signing_key_id:
+            LOGGER.warning(
+                "DCR: certificate authentication needs a signing key", provider=self.provider.name
+            )
+            return False
+        if auth_method == PKI and not self.provider.mtls_trusted_cas.exists():
+            LOGGER.warning(
+                "DCR: tls_client_auth needs trusted certificate authorities",
+                provider=self.provider.name,
+            )
+            return False
+        return True
 
     def _unique_app_slug(self, base: str) -> str:
         slug = slugify(base)[:200] or "client"
@@ -123,7 +179,15 @@ class DynamicClientRegistrationView(View):
         ]
 
         # --- Resolve settings --------------------------------------------
-        auth_method = metadata.get("token_endpoint_auth_method", "client_secret_basic")
+        try:
+            auth_method, mtls, bound_tokens = _client_auth_metadata(metadata)
+        except ValueError as exc:
+            return _dcr_error("invalid_client_metadata", str(exc))
+        if mtls and not self._certificate_auth_ready(auth_method):
+            return _dcr_error(
+                "invalid_client_metadata",
+                f"{auth_method} isn't enabled for this registration endpoint.",
+            )
         client_type = AUTH_METHOD_TO_CLIENT_TYPE.get(auth_method, ClientType.CONFIDENTIAL)
 
         requested_grants = metadata.get("grant_types", [GrantType.AUTHORIZATION_CODE])
@@ -143,6 +207,9 @@ class DynamicClientRegistrationView(View):
             client_id=generate_id(),
             client_secret=generate_client_secret(),
             client_type=client_type,
+            mtls_client_metadata=mtls,
+            signing_key_id=self.provider.signing_key_id if mtls or bound_tokens else None,
+            tls_client_certificate_bound_access_tokens=bound_tokens,
             grant_types=grant_types,
             authorization_flow=self.dcr.override_authorization_flow
             or self.provider.authorization_flow,
@@ -155,6 +222,8 @@ class DynamicClientRegistrationView(View):
         )
         provider.redirect_uris = redirect_uris
         provider.save()
+        if auth_method == PKI:
+            provider.mtls_trusted_cas.set(self.provider.mtls_trusted_cas.all())
 
         if self.dcr.override_property_mappings.exists():
             provider.property_mappings.set(self.dcr.override_property_mappings.all())
@@ -205,7 +274,10 @@ class DynamicClientRegistrationView(View):
             ),
         }
 
-        if client_type == ClientType.CONFIDENTIAL:
+        response_data.update(mtls)
+        if "tls_client_certificate_bound_access_tokens" in metadata:
+            response_data["tls_client_certificate_bound_access_tokens"] = bound_tokens
+        if client_type == ClientType.CONFIDENTIAL and not mtls:
             response_data["client_secret"] = provider.client_secret
             response_data["client_secret_expires_at"] = 0
 

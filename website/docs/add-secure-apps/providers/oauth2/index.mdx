@@ -265,3 +265,47 @@ When no **Signing Key** is selected, authentik uses `HS256` and the provider’s
 authentik can also encrypt the JWTs it issues, producing JSON Web Encryption (JWE) tokens. To enable encryption, select an **Encryption Key** in the provider.
 
 authentik uses the `RSA-OAEP-256` key encryption algorithm with the `A256CBC-HS512` content encryption method.
+
+## Mutual TLS and certificate-bound tokens
+
+An OAuth2 provider can authenticate a client by its TLS certificate. It can also bind access tokens to the certificate presented at the token endpoint. Configure these two features independently under **Machine-to-Machine authentication settings**. [RFC 8705](https://www.rfc-editor.org/rfc/rfc8705.html)
+
+### Choose the certificate source
+
+authentik reads client certificates from one source, set with [`AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE`](../../../install-config/configuration/configuration.mdx#authentik_oauth2__mtls_certificate_source). It ignores certificates from the other source.
+
+- `tls` (default): the certificate the client presents in its TLS handshake with authentik. Clients connect to authentik's HTTPS listener directly, or through a load balancer that passes TLS through without terminating it. The listener requests a client certificate only when the brand has client certificate authorities configured, and it only accepts certificates that those authorities issued. Self-signed client authentication isn't available with this source.
+- `header`: the certificate that a TLS-terminating proxy sends in the `SSL-Client-Cert` header. Use this source when a proxy such as nginx terminates client TLS. authentik then ignores any certificate in its own TLS handshake, including one that the proxy presents. Any host that connects from an address in [`AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`](../../../install-config/configuration/configuration.mdx#authentik_listen__trusted_proxy_cidrs) can set this header, so restrict that setting to your proxy's addresses.
+
+For PKI client authentication, also select **Trusted client certificate authorities** on the provider. The provider uses these authorities to verify the client certificate chain for that specific OAuth client.
+
+To use the `header` source with nginx, configure the listener to request client certificates and set `proxy_set_header SSL-Client-Cert $ssl_client_escaped_cert;` in every location that proxies requests to authentik. This replaces any `SSL-Client-Cert` header the client sends. nginx doesn't inherit `proxy_set_header` directives into a location that defines its own, so check each location. nginx forwards only the leaf certificate, so select its issuing CA as a trusted authority for PKI client authentication. To accept self-signed client certificates, use `ssl_verify_client optional_no_ca` so that authentik can check the presented certificate against the client's registration.
+
+To use a dedicated TLS hostname, route its back-channel paths to authentik and set `AUTHENTIK_OAUTH2__MTLS_ENDPOINT_ORIGIN` to its HTTPS origin. Discovery then includes `mtls_endpoint_aliases`. Clients using mutual TLS use the advertised alias for each listed endpoint.
+
+### Authenticate a confidential client
+
+In **Mutual TLS client metadata**, set `token_endpoint_auth_method` and the client's expected identity. For example, this PKI registration authenticates a workload by its URI subject alternative name:
+
+```json
+{
+    "token_endpoint_auth_method": "tls_client_auth",
+    "tls_client_auth_san_uri": "spiffe://example.org/workload"
+}
+```
+
+Register exactly one of `tls_client_auth_subject_dn`, `tls_client_auth_san_dns`, `tls_client_auth_san_uri`, `tls_client_auth_san_ip`, or `tls_client_auth_san_email`. A renewed certificate with the same registered identity can authenticate if its chain validates against the configured authorities.
+
+For a self-signed client, use the `header` certificate source and set `token_endpoint_auth_method` to `self_signed_tls_client_auth`. Supply a public `jwks` containing the client certificate as the first `x5c` entry of its matching key, or supply a `jwks_uri` matching the HTTPS JWKS URL of an enabled OAuth source. authentik uses the source's refreshed key set. Register both certificates during an overlapping rotation.
+
+Clients authenticating with either method send their `client_id` as a form parameter and present their certificate during TLS. Leave **Mutual TLS client metadata** set to `{}` for clients using existing authentication methods.
+
+### Require sender-constrained tokens
+
+Enable **Require certificate-bound access tokens**. Each access token issued at the token endpoint then contains `cnf.x5t#S256`, the unpadded base64url SHA-256 digest of the DER-encoded leaf certificate. Introspection exposes the same binding. Public clients can bind tokens to a certificate that isn't registered as an OAuth credential. With the `tls` source, that certificate must be issued by one of the brand's client certificate authorities.
+
+A protected API validates the access token and compares the thumbprint to the certificate from its own TLS connection. Reject a missing or mismatched certificate with HTTP 401 and the Bearer error `invalid_token`. The client uses the same certificate for token issuance and resource access. A certificate from a browser login does not establish this binding.
+
+Outposts for proxy providers can't check a token's certificate, so they reject certificate-bound bearer tokens.
+
+A public client presents its original certificate when redeeming a bound refresh token, including after refresh token rotation. A confidential client using certificate authentication can refresh with a renewed certificate that satisfies its registration. Newly issued access tokens are bound to the certificate used for that request. Request access tokens at the token endpoint when binding is enabled; front-channel response types that issue access tokens are rejected.

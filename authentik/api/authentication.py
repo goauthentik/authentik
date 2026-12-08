@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import APIException, AuthenticationFailed
 from rest_framework.request import Request
 from structlog.stdlib import get_logger
 
@@ -18,6 +18,7 @@ from authentik.core.middleware import CTX_AUTH_VIA
 from authentik.core.models import Token, TokenIntents, User, UserTypes
 from authentik.lib.tracing import active_tracer
 from authentik.outposts.models import Outpost
+from authentik.providers.oauth2.mtls import certificate_matches
 
 if TYPE_CHECKING:
     from drf_spectacular.openapi import AutoSchema
@@ -85,6 +86,23 @@ class IPCUser(VirtualUser):
         return True
 
 
+class CertificateBindingError(APIException):
+    """RFC 8705 §3 resource response when the presented certificate does not match.
+
+    Not an AuthenticationFailed: DRF replaces the status and WWW-Authenticate header of those,
+    and RFC 6750 §3.1 needs a 401 with invalid_token. Callers outside DRF must catch it too."""
+
+    status_code = 401
+    default_detail = "The client certificate does not match the access token."
+    default_code = "invalid_token"
+    auth_header = 'Bearer error="invalid_token"'
+
+
+def require_certificate_binding(request, token) -> None:
+    if not certificate_matches(request, token.certificate_thumbprint):
+        raise CertificateBindingError()
+
+
 class TokenAuthentication(BaseAuthentication):
     """Token-based authentication using HTTP Bearer authentication"""
 
@@ -93,16 +111,18 @@ class TokenAuthentication(BaseAuthentication):
         """Token-based authentication using HTTP Bearer authentication"""
         auth = get_authorization_header(request)
 
-        user_ctx = self.bearer_auth(auth)
+        user_ctx = self.bearer_auth(auth, request)
         # None is only returned when the header isn't set.
         if not user_ctx:
             return None
 
         return user_ctx
 
-    def bearer_auth(self, raw_header: bytes) -> tuple[User, Any] | None:
+    def bearer_auth(
+        self, raw_header: bytes, request: Request | None = None
+    ) -> tuple[User, Any] | None:
         """raw_header in the Format of `Bearer ....`"""
-        user_ctx = self.auth_user_lookup(raw_header)
+        user_ctx = self.auth_user_lookup(raw_header, request)
         if not user_ctx:
             return None
         user, ctx = user_ctx
@@ -110,7 +130,9 @@ class TokenAuthentication(BaseAuthentication):
             raise AuthenticationFailed("Token invalid/expired")
         return user, ctx
 
-    def auth_user_lookup(self, raw_header: bytes) -> tuple[User, Any] | None:
+    def auth_user_lookup(
+        self, raw_header: bytes, request: Request | None = None
+    ) -> tuple[User, Any] | None:
         """raw_header in the Format of `Bearer ....`"""
         from authentik.providers.oauth2.models import AccessToken
 
@@ -126,11 +148,13 @@ class TokenAuthentication(BaseAuthentication):
             return key_token.user, key_token
         # then try to auth via JWT
         jwt_token = AccessToken.objects.filter(
-            token=auth_credentials, _scope__icontains=SCOPE_AUTHENTIK_API
+            token=auth_credentials,
+            _scope__icontains=SCOPE_AUTHENTIK_API,
         ).first()
         if jwt_token:
             # Double-check scopes, since they are saved in a single string
             # we want to check the parsed version too
+            require_certificate_binding(request, jwt_token)
             if SCOPE_AUTHENTIK_API not in jwt_token.scope:
                 raise AuthenticationFailed("Token invalid/expired")
             CTX_AUTH_VIA.set("jwt")
