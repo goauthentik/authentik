@@ -62172,6 +62172,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/UserExpirationRuleGroup'
           readOnly: true
+          nullable: true
         user_types:
           type: array
           items:
@@ -62801,6 +62802,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/PartialUser'
           readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -62819,6 +62821,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/PartialUserExpirationRule'
           readOnly: true
+          nullable: true
         generated:
           type: boolean
           readOnly: true
