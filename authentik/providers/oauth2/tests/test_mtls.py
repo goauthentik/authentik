@@ -15,6 +15,8 @@ from authentik.providers.oauth2.mtls import (
     supported_auth_methods,
 )
 from authentik.providers.oauth2.tests.mtls import (
+    PROXY_SECRET,
+    header_source,
     issue_certificate,
     proxy_headers,
     tls_peer_headers,
@@ -66,12 +68,31 @@ class TestCertificateSource(TestCase):
 
     def test_header_source_ignores_handshake(self):
         """A proxy's own TLS client certificate must not stand in for the client's."""
-        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+        with header_source():
             self.assertIsNone(self.thumbprint(**tls_peer_headers(self.proxy_cert)))
             expected = self.thumbprint(**proxy_headers(self.client_cert))
             self.assertIsNotNone(expected)
             both = tls_peer_headers(self.proxy_cert) | proxy_headers(self.client_cert)
             self.assertEqual(self.thumbprint(**both), expected)
+
+    def test_header_source_requires_proxy_secret(self):
+        """Any host in the trusted proxy CIDRs can set SSL-Client-Cert, but only the proxy
+        knows the secret."""
+        with header_source():
+            self.assertIsNotNone(self.thumbprint(**proxy_headers(self.client_cert)))
+            self.assertIsNone(self.thumbprint(**proxy_headers(self.client_cert, secret=None)))
+            self.assertIsNone(self.thumbprint(**proxy_headers(self.client_cert, secret="wrong")))
+            self.assertIsNone(
+                self.thumbprint(**proxy_headers(self.client_cert, secret=PROXY_SECRET + "x"))
+            )
+        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+            # Unset, the secret can't be matched, even by an empty header.
+            self.assertIsNone(self.thumbprint(**proxy_headers(self.client_cert, secret="")))
+            self.assertEqual(supported_auth_methods(), [])
+            short = "s" * 31
+            with CONFIG.patch("oauth2.mtls_proxy_secret", short):
+                self.assertIsNone(self.thumbprint(**proxy_headers(self.client_cert, secret=short)))
+                self.assertEqual(supported_auth_methods(), [])
 
     def test_unknown_source(self):
         with CONFIG.patch("oauth2.mtls_certificate_source", "x-forwarded-client-cert"):
@@ -82,5 +103,5 @@ class TestCertificateSource(TestCase):
     def test_supported_auth_methods(self):
         """The router's TLS listener only accepts certificates from the brand's authorities."""
         self.assertEqual(supported_auth_methods(), [PKI])
-        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+        with header_source():
             self.assertEqual(supported_auth_methods(), [PKI, SELF_SIGNED])

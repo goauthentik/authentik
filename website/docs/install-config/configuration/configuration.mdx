@@ -815,13 +815,17 @@ For complete setup examples, testing instructions, and TLS guidance, see the [Em
 Where authentik reads client certificates for OAuth2 mutual TLS client authentication and certificate-bound access tokens. authentik ignores certificates from the other source.
 
 - `tls` (default): the certificate the client presents in its TLS handshake with authentik.
-- `header`: the URL-encoded PEM certificate in the `SSL-Client-Cert` header, as nginx sets it from `$ssl_client_escaped_cert`. Any host that connects from an address in [`AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`](#authentik_listen__trusted_proxy_cidrs) can set this header. Only use this source behind a proxy that replaces the header on every request, and restrict that setting to the proxy's addresses.
+- `header`: the URL-encoded PEM certificate in the `SSL-Client-Cert` header, as nginx sets it from `$ssl_client_escaped_cert`. Only use this source behind a proxy that replaces the header on every request. Any host that connects from an address in [`AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`](#authentik_listen__trusted_proxy_cidrs) can set this header, so authentik also requires the proxy to send [`AUTHENTIK_OAUTH2__MTLS_PROXY_SECRET`](#authentik_oauth2__mtls_proxy_secret). Until you set that secret, authentik ignores the header and doesn't advertise mutual TLS client authentication.
 
 See [Mutual TLS and certificate-bound tokens](../../add-secure-apps/providers/oauth2/index.mdx#mutual-tls-and-certificate-bound-tokens).
 
 ### `AUTHENTIK_OAUTH2__MTLS_ENDPOINT_ORIGIN`
 
 Set this to the HTTPS origin of a dedicated mutual TLS listener, for example `https://mtls.authentik.company`. Route the same OAuth back-channel paths on that listener to authentik. Discovery then advertises those URLs under `mtls_endpoint_aliases`. The default is empty and clients use the ordinary endpoints. See [Mutual TLS and certificate-bound tokens](../../add-secure-apps/providers/oauth2/index.mdx#mutual-tls-and-certificate-bound-tokens).
+
+### `AUTHENTIK_OAUTH2__MTLS_PROXY_SECRET`
+
+A secret, at least 32 characters long, that your TLS-terminating proxy sends in the `X-Authentik-Proxy-Secret` header when [`AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE`](#authentik_oauth2__mtls_certificate_source) is `header`. authentik ignores `SSL-Client-Cert` on requests that don't carry this secret, so another host on the network can't present a client's certificate. Generate it with `openssl rand -hex 32`, and keep it as private as other credentials. The default is empty.
 
 ### `AUTHENTIK_OUTPOSTS`
 

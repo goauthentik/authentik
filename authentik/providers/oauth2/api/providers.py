@@ -27,6 +27,7 @@ from authentik.crypto.validators import (
     JWT_SIGNING_KEY_TYPES,
     KeyTypeValidator,
 )
+from authentik.lib.config import CONFIG
 from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import (
     AccessToken,
@@ -38,6 +39,7 @@ from authentik.providers.oauth2.models import (
 )
 from authentik.providers.oauth2.mtls import (
     SELF_SIGNED,
+    SOURCE_HEADER,
     supported_auth_methods,
     validate_client_metadata,
 )
@@ -67,6 +69,14 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             raise ValidationError(str(exc)) from exc
         method = value.get("token_endpoint_auth_method")
         if value and method not in supported_auth_methods():
+            if CONFIG.get("oauth2.mtls_certificate_source") == SOURCE_HEADER:
+                raise ValidationError(
+                    _(
+                        "Set AUTHENTIK_OAUTH2__MTLS_PROXY_SECRET to a random value of at least 32 "
+                        "characters, and configure your proxy to send it in the "
+                        "X-Authentik-Proxy-Secret header."
+                    )
+                )
             if method == SELF_SIGNED:
                 raise ValidationError(
                     _(
