@@ -29,8 +29,8 @@ class PartialUserExpirationRuleSerializer(PassiveSerializer):
 
 class UserOffboardingSerializer(EnterpriseRequiredMixin, ModelSerializer):
     user_obj = PartialUserSerializer(source="user", read_only=True)
-    created_by_obj = PartialUserSerializer(source="created_by", read_only=True)
-    rule_obj = PartialUserExpirationRuleSerializer(source="rule", read_only=True)
+    created_by_obj = PartialUserSerializer(source="created_by", read_only=True, allow_null=True)
+    rule_obj = PartialUserExpirationRuleSerializer(source="rule", read_only=True, allow_null=True)
 
     class Meta:
         model = UserOffboarding
