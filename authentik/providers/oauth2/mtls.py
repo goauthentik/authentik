@@ -1,6 +1,7 @@
 """RFC 8705 client authentication and certificate-bound tokens."""
 
 from base64 import b64decode, urlsafe_b64encode
+from hmac import compare_digest
 from ipaddress import ip_address
 from urllib.parse import unquote_to_bytes
 
@@ -17,13 +18,20 @@ from cryptography.x509.verification import (
 )
 from django.http import HttpRequest
 from jwt import PyJWTError
+from structlog.stdlib import get_logger
 
 from authentik.lib.config import CONFIG
 from authentik.lib.jwt_mldsa import key_from_jwk
 
+LOGGER = get_logger()
+
 # Where client certificates come from (`oauth2.mtls_certificate_source`).
 SOURCE_TLS = "tls"
 SOURCE_HEADER = "header"
+
+# The proxy sends `oauth2.mtls_proxy_secret` in this header alongside SSL-Client-Cert.
+PROXY_SECRET_HEADER = "X-Authentik-Proxy-Secret"
+PROXY_SECRET_MIN_LENGTH = 32
 
 PKI = "tls_client_auth"
 SELF_SIGNED = "self_signed_tls_client_auth"
@@ -44,9 +52,10 @@ def client_certificates(request: HttpRequest) -> list[x509.Certificate]:
     X-Forwarded-Client-Cert from the handshake, so no request can supply that chain itself.
 
     `header` reads the leaf that a TLS-terminating proxy sends in SSL-Client-Cert. The router
-    removes that header only from peers outside the trusted proxy CIDRs, so this source must be
-    enabled explicitly. It ignores the handshake, which would show a certificate the proxy
-    presents on its own connection to authentik rather than the client's.
+    removes that header only from peers outside the trusted proxy CIDRs, which by default cover
+    every private network, so the request must also carry the proxy secret. This source ignores
+    the handshake, which would show a certificate the proxy presents on its own connection to
+    authentik rather than the client's.
     """
     source = CONFIG.get("oauth2.mtls_certificate_source")
     try:
@@ -64,7 +73,7 @@ def client_certificates(request: HttpRequest) -> list[x509.Certificate]:
             return chain
         if source == SOURCE_HEADER:
             raw = request.headers.get("SSL-Client-Cert", "")
-            if not raw or "," in raw:
+            if not raw or not _sent_by_proxy(request) or "," in raw:
                 return []
             leaves = x509.load_pem_x509_certificates(unquote_to_bytes(raw))
             return leaves if len(leaves) == 1 else []
@@ -73,15 +82,38 @@ def client_certificates(request: HttpRequest) -> list[x509.Certificate]:
     return []
 
 
+def proxy_secret() -> str | None:
+    """The secret the TLS-terminating proxy must send, or None if it's unset or too short."""
+    secret = CONFIG.get("oauth2.mtls_proxy_secret", "")
+    if not isinstance(secret, str) or len(secret) < PROXY_SECRET_MIN_LENGTH:
+        return None
+    return secret
+
+
+def _sent_by_proxy(request: HttpRequest) -> bool:
+    secret = proxy_secret()
+    sent = request.headers.get(PROXY_SECRET_HEADER, "")
+    if secret and compare_digest(sent.encode(), secret.encode()):
+        return True
+    LOGGER.warning(
+        "Ignoring SSL-Client-Cert without a valid proxy secret",
+        header=PROXY_SECRET_HEADER,
+        secret_configured=secret is not None,
+        secret_sent=bool(sent),
+    )
+    return False
+
+
 def supported_auth_methods() -> list[str]:
     """Client authentication methods that can work with the configured certificate source.
 
     authentik's own TLS listener only accepts client certificates issued by the brand's client
-    certificate authorities, so self-signed certificates need a proxy that forwards them.
+    certificate authorities, so self-signed certificates need a proxy that forwards them. The
+    header source needs the proxy secret.
     """
     source = CONFIG.get("oauth2.mtls_certificate_source")
     if source == SOURCE_HEADER:
-        return [PKI, SELF_SIGNED]
+        return [PKI, SELF_SIGNED] if proxy_secret() else []
     if source == SOURCE_TLS:
         return [PKI]
     return []

@@ -13,7 +13,6 @@ from authentik.common.oauth.constants import SCOPE_AUTHENTIK_DCR
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_cert, create_test_flow, create_test_user
 from authentik.crypto.models import CertificateKeyPair
-from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.models import PolicyBinding
@@ -27,8 +26,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
-from authentik.providers.oauth2.mtls import SOURCE_HEADER
-from authentik.providers.oauth2.tests.mtls import as_jwks, issue_certificate
+from authentik.providers.oauth2.tests.mtls import as_jwks, header_source, issue_certificate
 
 
 class TestDynamicClientRegistration(TestCase):
@@ -438,7 +436,7 @@ class TestDynamicClientRegistration(TestCase):
         self.assertEqual(response.json()["error"], "invalid_client_metadata")
         self.assertNotIn("AUTHENTIK_", response.json()["error_description"])
 
-    @CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER)
+    @header_source()
     def test_registration_validates_self_signed_certificate_key(self):
         """RFC 8705 §2.2.2: the first x5c certificate must contain the registered JWK's key."""
         token = self._access_token().token

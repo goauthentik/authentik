@@ -1,6 +1,7 @@
 """Short-lived TLS identities for the RFC 8705 endpoint and proxy tests."""
 
 from base64 import b64encode, urlsafe_b64encode
+from contextlib import contextmanager
 from datetime import timedelta
 from urllib.parse import quote, quote_plus
 
@@ -12,7 +13,19 @@ from django.utils import timezone
 from jwt.algorithms import ECAlgorithm
 
 from authentik.lib.config import CONFIG
-from authentik.providers.oauth2.mtls import SOURCE_HEADER
+from authentik.providers.oauth2.mtls import PROXY_SECRET_HEADER, SOURCE_HEADER
+
+PROXY_SECRET = "test-proxy-secret-0123456789abcdef"
+
+
+@contextmanager
+def header_source():
+    """Read certificates from SSL-Client-Cert, sent by a proxy that knows the secret."""
+    with (
+        CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER),
+        CONFIG.patch("oauth2.mtls_proxy_secret", PROXY_SECRET),
+    ):
+        yield
 
 
 def issue_certificate(name, issuer=None, *, authority=False, names=()):
@@ -65,9 +78,12 @@ def tls_peer_headers(*chain):
     }
 
 
-def proxy_headers(cert):
-    """The header nginx sets from $ssl_client_escaped_cert."""
-    return {"SSL-Client-Cert": quote(cert.public_bytes(Encoding.PEM), safe="")}
+def proxy_headers(cert, secret=PROXY_SECRET):
+    """The headers nginx sets from $ssl_client_escaped_cert and the configured proxy secret."""
+    headers = {"SSL-Client-Cert": quote(cert.public_bytes(Encoding.PEM), safe="")}
+    if secret is not None:
+        headers[PROXY_SECRET_HEADER] = secret
+    return headers
 
 
 def certificate_headers(cert):

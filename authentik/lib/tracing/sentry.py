@@ -12,6 +12,7 @@ from sentry_sdk.integrations.dramatiq import DramatiqIntegration
 from sentry_sdk.integrations.socket import SocketIntegration
 from sentry_sdk.integrations.stdlib import StdlibIntegration
 from sentry_sdk.integrations.threading import ThreadingIntegration
+from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 from sentry_sdk.tracing import BAGGAGE_HEADER_NAME, SENTRY_TRACE_HEADER_NAME
 from structlog.stdlib import get_logger
 
@@ -46,6 +47,14 @@ def _traces_sampler(sampling_context: dict) -> float:
     if CONFIG.get_bool("debug"):
         return 1
     return float(CONFIG.get("error_reporting.sample_rate", 0.1))
+
+
+def _event_scrubber(send_pii: bool) -> EventScrubber:
+    """Sentry's default denylist, plus secrets in headers it doesn't recognize. The scrubber
+    compares keys in lowercase with underscores for dashes."""
+    return EventScrubber(
+        denylist=[*DEFAULT_DENYLIST, "x_authentik_proxy_secret"], send_default_pii=send_pii
+    )
 
 
 def _before_send(event: dict, hint: dict) -> dict | None:
@@ -84,10 +93,12 @@ class SentryTracer(Tracer):
                 "traces_sampler": _traces_sampler,
                 "profiles_sample_rate": float(CONFIG.get("error_reporting.sample_rate", 0.1)),
             }
+        send_pii = CONFIG.get_bool("error_reporting.send_pii", False)
         sentry_sdk.init(
             dsn=CONFIG.get("error_reporting.sentry_dsn"),
             environment=CONFIG.get("error_reporting.environment", "customer"),
-            send_default_pii=CONFIG.get_bool("error_reporting.send_pii", False),
+            send_default_pii=send_pii,
+            event_scrubber=_event_scrubber(send_pii),
             integrations=[
                 ArgvIntegration(),
                 DjangoIntegration(

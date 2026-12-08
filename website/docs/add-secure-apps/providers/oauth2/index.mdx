@@ -275,11 +275,18 @@ An OAuth2 provider can authenticate a client by its TLS certificate. It can also
 authentik reads client certificates from one source, set with [`AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE`](../../../install-config/configuration/configuration.mdx#authentik_oauth2__mtls_certificate_source). It ignores certificates from the other source.
 
 - `tls` (default): the certificate the client presents in its TLS handshake with authentik. Clients connect to authentik's HTTPS listener directly, or through a load balancer that passes TLS through without terminating it. The listener requests a client certificate only when the brand has client certificate authorities configured, and it only accepts certificates that those authorities issued. Self-signed client authentication isn't available with this source.
-- `header`: the certificate that a TLS-terminating proxy sends in the `SSL-Client-Cert` header. Use this source when a proxy such as nginx terminates client TLS. authentik then ignores any certificate in its own TLS handshake, including one that the proxy presents. Any host that connects from an address in [`AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`](../../../install-config/configuration/configuration.mdx#authentik_listen__trusted_proxy_cidrs) can set this header, so restrict that setting to your proxy's addresses.
+- `header`: the certificate that a TLS-terminating proxy sends in the `SSL-Client-Cert` header. Use this source when a proxy such as nginx terminates client TLS. authentik then ignores any certificate in its own TLS handshake, including one that the proxy presents. Any host that connects from an address in [`AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`](../../../install-config/configuration/configuration.mdx#authentik_listen__trusted_proxy_cidrs) can set this header, so the proxy must also send the secret from [`AUTHENTIK_OAUTH2__MTLS_PROXY_SECRET`](../../../install-config/configuration/configuration.mdx#authentik_oauth2__mtls_proxy_secret) in the `X-Authentik-Proxy-Secret` header. authentik ignores `SSL-Client-Cert` on requests without the secret.
 
 For PKI client authentication, also select **Trusted client certificate authorities** on the provider. The provider uses these authorities to verify the client certificate chain for that specific OAuth client.
 
-To use the `header` source with nginx, configure the listener to request client certificates and set `proxy_set_header SSL-Client-Cert $ssl_client_escaped_cert;` in every location that proxies requests to authentik. This replaces any `SSL-Client-Cert` header the client sends. nginx doesn't inherit `proxy_set_header` directives into a location that defines its own, so check each location. nginx forwards only the leaf certificate, so select its issuing CA as a trusted authority for PKI client authentication. To accept self-signed client certificates, use `ssl_verify_client optional_no_ca` so that authentik can check the presented certificate against the client's registration.
+To use the `header` source with nginx, configure the listener to request client certificates, and add these directives to every location that proxies requests to authentik:
+
+```nginx
+proxy_set_header SSL-Client-Cert $ssl_client_escaped_cert;
+proxy_set_header X-Authentik-Proxy-Secret "<proxy_secret>";
+```
+
+These directives replace any `SSL-Client-Cert` or `X-Authentik-Proxy-Secret` header that the client sends. nginx doesn't inherit `proxy_set_header` directives into a location that defines its own, so check each location. nginx forwards only the leaf certificate, so select its issuing CA as a trusted authority for PKI client authentication. To accept self-signed client certificates, use `ssl_verify_client optional_no_ca` so that authentik can check the presented certificate against the client's registration.
 
 To use a dedicated TLS hostname, route its back-channel paths to authentik and set `AUTHENTIK_OAUTH2__MTLS_ENDPOINT_ORIGIN` to its HTTPS origin. Discovery then includes `mtls_endpoint_aliases`. Clients using mutual TLS use the advertised alias for each listed endpoint.
 
