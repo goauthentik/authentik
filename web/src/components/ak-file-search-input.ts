@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/SearchSelect/ak-search-select";
 import HostStyles from "./ak-file-search-input.css";
@@ -189,7 +190,7 @@ export class AKFileSearchInput extends AKElement {
                     aria-label=${uploadLabel}
                     title=${uploadLabel}
                 >
-                    <i class="fas fa-upload" aria-hidden="true"></i>
+                    <ak-i icon="action.upload" aria-hidden="true"></ak-i>
                 </button>
             </div>
             <p class="pf-c-form__helper-text">

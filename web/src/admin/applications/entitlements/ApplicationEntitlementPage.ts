@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/applications/entitlements/ApplicationEntitlementForm";
 import "#admin/rbac/ObjectPermissionModal";
 import "#components/ak-status-label";
@@ -89,7 +90,7 @@ export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
                     </ak-application-entitlement-form>
                     <button slot="trigger" class="pf-c-button pf-m-plain">
                         <pf-tooltip position="top" content=${msg("Edit")}>
-                            <i class="fas fa-edit" aria-hidden="true"></i>
+                            <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                         </pf-tooltip>
                     </button>
                 </ak-forms-modal>

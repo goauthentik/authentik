@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/flows/FlowForm";
 import "#admin/blueprints/BlueprintImportForm";
 import "#elements/buttons/SpinnerButton/index";
@@ -112,7 +113,7 @@ export class FlowListPage extends TablePage<Flow> {
                     }}
                 >
                     <pf-tooltip position="top" content=${msg("Execute")}>
-                        <i class="fas fa-play" aria-hidden="true"></i>
+                        <ak-i icon="action.execute" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </button>
                 <a
@@ -121,7 +122,7 @@ export class FlowListPage extends TablePage<Flow> {
                     aria-label=${msg(str`Export "${item.name}"`)}
                 >
                     <pf-tooltip position="top" content=${msg("Export")}>
-                        <i class="fas fa-download" aria-hidden="true"></i>
+                        <ak-i icon="action.export" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </a>
             </div>`,

@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import Styles from "./styles.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -40,7 +41,7 @@ export class Chip extends AKElement {
                               }}
                           >
                               <pf-tooltip position="right" content=${msg("Remove item")}>
-                                  <i class="fas fa-times" aria-hidden="true"></i>
+                                  <ak-i icon="action.deselect" aria-hidden="true"></ak-i>
                               </pf-tooltip>
                           </button>`
                         : nothing

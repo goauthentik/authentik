@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 
 import { AKElement } from "#elements/Base";
@@ -51,7 +52,7 @@ export class FlowInspectorButton extends WithCapabilitiesConfig(AKElement) {
                   aria-controls="flow-inspector"
                   @click=${this.toggle}
               >
-                  <i class="fa fa-search-plus" aria-hidden="true"></i>
+                  <ak-i icon="action.inspect" aria-hidden="true"></ak-i>
               </button>`;
     }
 

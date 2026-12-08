@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { IconEditButton } from "#elements/dialogs/components/IconEditButton";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -25,7 +26,7 @@ export function IconTokenEditButton(token?: Token | null): SlottedTemplateResult
 
             return html`<pf-tooltip position="top" content=${label} @click=${stopEventPropagation}
                 ><button type="button" class="pf-c-button pf-m-plain" disabled aria-label=${label}>
-                    <i aria-hidden="true" class="fas fa-edit"></i>
+                    <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                 </button>
             </pf-tooltip>`;
         }

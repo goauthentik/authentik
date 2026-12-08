@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#components/ak-status-label";
 import "#elements/EmptyState";
 import "#elements/buttons/ActionButton/index";
@@ -113,7 +114,7 @@ export class SyncStatusCard extends AKElement {
                             });
                         }}
                     >
-                        <i class="fa fa-sync" aria-hidden="true"></i>
+                        <ak-i icon="action.refresh" aria-hidden="true"></ak-i>
                     </button>
                 </div>
                 <div class="pf-c-card__title">${msg("Sync status")}</div>

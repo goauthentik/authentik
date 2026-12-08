@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/forms/DeleteBulkForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import { aki } from "#common/api/client";
@@ -92,7 +93,7 @@ export class AdminUserAgentList extends Table<Agent> {
                         position="top"
                         content=${msg("Delete", { id: "agent.delete.tooltip" })}
                     >
-                        <i aria-hidden="true" class="fas fa-trash"></i>
+                        <ak-i icon="action.delete" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </button>
             </ak-forms-delete-bulk>`,

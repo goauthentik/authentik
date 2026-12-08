@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/crypto/CertificateGenerateForm";
 import "#admin/crypto/CertificateKeyPairForm";
 import "#admin/rbac/ObjectPermissionModal";
@@ -132,7 +133,7 @@ export class CertificateKeyPairListPage extends TablePage<CertificateKeyPair> {
                     </ak-crypto-certificate-form>
                     <button slot="trigger" class="pf-c-button pf-m-plain">
                         <pf-tooltip position="top" content=${msg("Edit")}>
-                            <i class="fas fa-edit" aria-hidden="true"></i>
+                            <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                         </pf-tooltip>
                     </button>
                 </ak-forms-modal>

@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/rbac/ObjectPermissionModal";
 import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/SpinnerButton/index";
@@ -100,7 +101,7 @@ export class DataExportListPage extends TablePage<DataExport> {
                 ? html`<div>
                       <a href="${item.fileUrl}">
                           <pf-tooltip position="top" content=${msg("Download")}>
-                              <i class="fas fa-download" aria-hidden="true"></i>
+                              <ak-i icon="action.download" aria-hidden="true"></ak-i>
                           </pf-tooltip>
                       </a>
                   </div>`

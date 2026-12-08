@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/rbac/ObjectPermissionModal";
 import "#admin/tokens/TokenForm";
 import "#components/ak-status-label";
@@ -152,7 +153,7 @@ export class AdminUserTokenList extends Table<Token> {
                                   position="top"
                                   content=${msg("Editing is disabled for managed tokens")}
                               >
-                                  <i class="fas fa-edit" aria-hidden="true"></i>
+                                  <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                               </pf-tooltip>
                           </button>`
                 }

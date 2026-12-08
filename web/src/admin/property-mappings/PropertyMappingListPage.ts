@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/property-mappings/PropertyMappingNotification";
 import "#admin/property-mappings/PropertyMappingProviderGoogleWorkspaceForm";
 import "#admin/property-mappings/PropertyMappingProviderMicrosoftEntraForm";
@@ -121,7 +122,7 @@ export class PropertyMappingListPage extends TablePage<PropertyMapping> {
                     )}
                 >
                     <pf-tooltip position="top" content=${msg("Test")}>
-                        <i class="fas fa-vial" aria-hidden="true"></i>
+                        <ak-i icon="action.test" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </button>
             </div>`,

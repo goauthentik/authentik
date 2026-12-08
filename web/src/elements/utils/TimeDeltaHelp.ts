@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFForm from "@patternfly/patternfly/components/Form/form.css";
 import PFList from "@patternfly/patternfly/components/List/list.css";
@@ -34,7 +35,7 @@ export class TimeDeltaHelp extends AKElement {
                     }
                 </span>
                 <pf-tooltip position="top">
-                    <i class="fa fa-question-circle" aria-hidden="true"></i>
+                    <ak-i icon="help.tooltip" aria-hidden="true"></ak-i>
                     <div slot="content">
                         ${msg("The following keywords are supported:")}
                         <ul class="pf-c-list">

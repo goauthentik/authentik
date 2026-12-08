@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/cards/SectionCard";
@@ -208,7 +209,7 @@ export class TaskList extends Table<Task> {
                       }}
                   >
                       <pf-tooltip position="top" content=${msg("Retry task")}>
-                          <i class="fas fa-redo" aria-hidden="true"></i>
+                          <ak-i icon="action.retry" aria-hidden="true"></ak-i>
                       </pf-tooltip>
                   </ak-action-button>`
                 : nothing,

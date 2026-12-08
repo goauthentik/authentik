@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/groups/ak-group-form";
 import "#admin/policies/PolicyBindingForm";
 import "#admin/policies/ak-policy-wizard";
@@ -166,7 +167,7 @@ export class BoundPoliciesList<T extends PolicyBinding = PolicyBinding> extends 
             href=${toAdminInterface("events/log", { q: akqlQuery })}
         >
             <pf-tooltip position="top" content=${label}>
-                <i class="fas fa-vial" aria-hidden="true"></i>
+                <ak-i icon="action.test" aria-hidden="true"></ak-i>
             </pf-tooltip>
         </a>`;
     }

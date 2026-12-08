@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 
@@ -154,7 +155,7 @@ export class Banner extends AKElement {
                               aria-label=${msg("Dismiss banner", { id: "banner.dismiss.aria-label" })}
                               @click=${this.dismiss}
                           >
-                              <i class="fas fa-times" aria-hidden="true"></i>
+                              <ak-i icon="action.close" aria-hidden="true"></ak-i>
                           </button>`
                         : null
                 }

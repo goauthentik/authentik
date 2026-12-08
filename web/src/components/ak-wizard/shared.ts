@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { msg, str } from "@lit/localize";
@@ -58,13 +59,13 @@ export const ButtonKindLabelRecord = {
 
         return html`${label}
             <span class="pf-c-button__icon pf-m-end">
-                <i class="fas fa-check" aria-hidden="true"></i>
+                <ak-i icon="action.finish" aria-hidden="true"></ak-i>
             </span>`;
     },
     finish: () => {
         return html`${msg("Finish")}
             <span class="pf-c-button__icon pf-m-end">
-                <i class="fas fa-check" aria-hidden="true"></i>
+                <ak-i icon="action.finish" aria-hidden="true"></ak-i>
             </span>`;
     },
     back: () => {

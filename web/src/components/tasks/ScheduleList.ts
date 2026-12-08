@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/forms/DeleteBulkForm";
@@ -128,7 +129,7 @@ export class ScheduleList extends Table<Schedule> {
                     }}
                 >
                     <pf-tooltip position="top" content=${msg("Run scheduled task now")}>
-                        <i class="fas fa-play" aria-hidden="true"></i>
+                        <ak-i icon="action.execute" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </ak-action-button>
                 <ak-forms-modal>
@@ -137,7 +138,7 @@ export class ScheduleList extends Table<Schedule> {
                     <ak-schedule-form slot="form" .instancePk=${item.id}> </ak-schedule-form>
                     <button slot="trigger" class="pf-c-button pf-m-plain">
                         <pf-tooltip position="top" content=${msg("Edit")}>
-                            <i class="fas fa-edit" aria-hidden="true"></i>
+                            <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                         </pf-tooltip>
                     </button>
                 </ak-forms-modal>`,

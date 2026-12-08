@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/stages/register";
 import "#admin/rbac/ObjectPermissionModal";
 import "#elements/forms/DeleteBulkForm";
@@ -84,7 +85,7 @@ export class StageListPage extends TablePage<Stage> {
             ${modalInvoker(DuoDeviceImportForm, { instancePk: stage.pk })}
         >
             <pf-tooltip position="top" content=${msg("Import devices")}>
-                <i class="fas fa-file-import" aria-hidden="true"></i>
+                <ak-i icon="action.import" aria-hidden="true"></ak-i>
             </pf-tooltip>
         </button>`;
     }

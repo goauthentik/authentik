@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { NavigationEventInit, WizardNavigationEvent } from "./events.js";
 import {
     ButtonKindClassnameRecord,
@@ -306,7 +307,7 @@ export abstract class WizardStep extends AKElement {
             aria-label="${msg("Close")}"
             @click=${() => this.requestClose("cancel")}
         >
-            <i class="fas fa-times" aria-hidden="true"></i>
+            <ak-i icon="action.close" aria-hidden="true"></ak-i>
         </button>`;
     }
 

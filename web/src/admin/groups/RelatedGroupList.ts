@@ -186,7 +186,7 @@ export class RelatedGroupList extends Table<Group> {
                 ${modalInvoker(GroupForm, { instancePk: item.pk })}
             >
                 <pf-tooltip position="top" content=${msg("Edit")}>
-                    <i class="fas fa-edit" aria-hidden="true"></i>
+                    <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                 </pf-tooltip>
             </button>`,
         ];

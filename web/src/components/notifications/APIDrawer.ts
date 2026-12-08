@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/timestamp/ak-timestamp";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
@@ -108,7 +109,7 @@ export class APIDrawer extends AKElement {
                                 type="button"
                                 aria-label=${msg("Close API drawer")}
                             >
-                                <i class="fas fa-times" aria-hidden="true"></i>
+                                <ak-i icon="action.close" aria-hidden="true"></ak-i>
                             </button>
                         </div>
                     </div>

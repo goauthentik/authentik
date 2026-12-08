@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { SlottedTemplateResult } from "../types.js";
 import PFBackdrop from "@patternfly/patternfly/components/Backdrop/backdrop.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -140,7 +141,7 @@ export abstract class ModalButton extends AKElement {
                         type="button"
                         aria-label=${msg("Close dialog")}
                     >
-                        <i class="fas fa-times" aria-hidden="true"></i>
+                        <ak-i icon="action.close" aria-hidden="true"></ak-i>
                     </button>
                     ${this.renderModalInner()}
                 </div>

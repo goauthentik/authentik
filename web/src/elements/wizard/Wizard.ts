@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/wizard/ActionWizardPage";
 import "#elements/LoadingOverlay";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -439,7 +440,7 @@ export class AKWizard<S = Record<string, unknown>> extends AKElement {
                     aria-label="${msg("Cancel wizard")}"
                     @click=${() => this.requestClose("cancel")}
                 >
-                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <ak-i icon="action.close" aria-hidden="true"></ak-i>
                 </button>`,
                 header
                     ? html`<h1

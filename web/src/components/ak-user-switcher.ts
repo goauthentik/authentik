@@ -210,7 +210,7 @@ export class UserSwitcher extends WithSession(AKElement) {
                         role="menuitem"
                         href=${`${globalAK().api.base}flows/-/default/invalidation/`}
                     >
-                        <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+                        <ak-i icon="action.sign-out" aria-hidden="true"></ak-i>
                         ${msg("Sign out current user", {
                             id: "user-switcher.actions.sign-out-current.label",
                         })}

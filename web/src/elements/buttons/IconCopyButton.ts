@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/Spinner";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import { ClipboardItemSource, writeToClipboard } from "#common/clipboard";
@@ -52,7 +53,7 @@ export function IconCopyButton({
         aria-label=${buttonLabel}
     >
         <pf-tooltip position="top" content=${tooltipLabel}>
-            <i class="fas fa-copy" aria-hidden="true"></i>
+            <ak-i icon="action.copy" aria-hidden="true"></ak-i>
         </pf-tooltip>
     </button>`;
 }

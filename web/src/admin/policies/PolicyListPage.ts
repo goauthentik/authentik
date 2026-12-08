@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/policies/PolicyTestForm";
 import "#elements/Label";
 import "#admin/policies/ak-policy-wizard";
@@ -105,7 +106,7 @@ export class PolicyListPage extends TablePage<Policy> {
                     )}
                 >
                     <pf-tooltip position="top" content=${msg("Test")}>
-                        <i class="fas fa-vial" aria-hidden="true"></i>
+                        <ak-i icon="action.test" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </button>
             </div>`,

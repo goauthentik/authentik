@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/cards/AggregateCard";
 import "#elements/forms/DeleteBulkForm";
 import "#admin/endpoints/devices/DeviceAddHowTo";
@@ -162,7 +163,7 @@ export class DeviceListPage extends TablePage<EndpointDevice> {
                 ${modalInvoker(EndpointDeviceForm, { instancePk: item.deviceUuid })}
             >
                 <pf-tooltip position="top" content=${msg("Edit")}>
-                    <i class="fas fa-edit" aria-hidden="true"></i>
+                    <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                 </pf-tooltip>
             </button>`,
         ];

@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import Styles from "./ak-modal.css";
 import DialogStyles from "./dialog.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -491,7 +492,7 @@ export class AKModal extends AKElement implements TransclusionParentElement {
             type="button"
             aria-label=${msg("Close dialog")}
         >
-            <i class="fas fa-times" aria-hidden="true"></i>
+            <ak-i icon="action.close" aria-hidden="true"></ak-i>
         </button>`;
     }
 

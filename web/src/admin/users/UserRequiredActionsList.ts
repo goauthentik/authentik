@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/SearchSelect/index";
@@ -208,7 +209,7 @@ export class UserRequiredActionsList extends Table<RequiredActionRow> {
                         position="top"
                         content=${msg("Remove", { id: "user-required-actions.remove.label" })}
                     >
-                        <i class="fas fa-trash" aria-hidden="true"></i>
+                        <ak-i icon="action.delete" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </button>
             </ak-forms-delete-bulk>`,

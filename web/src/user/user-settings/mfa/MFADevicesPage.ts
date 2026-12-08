@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/buttons/Dropdown";
 import "#elements/buttons/ModalButton";
 import "#elements/buttons/TokenCopyButton/index";
@@ -179,7 +180,7 @@ export class MFADevicesPage extends Table<Device> {
                     <span slot="trigger">
                         <ak-tooltip placement="top">
                             <button aria-label=${msg("Edit device")} class="pf-c-button pf-m-plain">
-                                <i class="fas fa-edit" aria-hidden="true"></i>
+                                <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                             </button>
                             <span slot="tooltip">${msg("Edit")}</span>
                         </ak-tooltip>

@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
 import PFAlertGroup from "@patternfly/patternfly/components/AlertGroup/alert-group.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -137,7 +138,7 @@ export class Message extends AKElement {
                         type="button"
                         @click=${this.onDismiss}
                     >
-                        <i class="fas fa-times" aria-hidden="true"></i>
+                        <ak-i icon="action.close" aria-hidden="true"></ak-i>
                     </button>
                 </div>
             </div>

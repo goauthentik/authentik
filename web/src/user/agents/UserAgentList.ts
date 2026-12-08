@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/buttons/ModalButton";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
@@ -110,7 +111,7 @@ export class UserAgentList extends Table<Agent> {
                             position="top"
                             content=${msg("Delete", { id: "agent.delete.tooltip" })}
                         >
-                            <i aria-hidden="true" class="fas fa-trash"></i>
+                            <ak-i icon="action.delete" aria-hidden="true"></ak-i>
                         </pf-tooltip>
                     </button>
                 </ak-forms-delete-bulk>`,

@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import { modalInvoker } from "#elements/dialogs/directives";
 import type { DialogInit } from "#elements/dialogs/shared";
@@ -36,7 +37,7 @@ export function IconPermissionButton(
         ${modalInvoker(ObjectPermissionsPageForm, modalProps, options)}
     >
         <pf-tooltip position="top" content=${msg("Permissions")}>
-            <i aria-hidden="true" class="fas fa-lock"></i>
+            <ak-i icon="action.permissions" aria-hidden="true"></ak-i>
         </pf-tooltip>
     </button>`;
 }

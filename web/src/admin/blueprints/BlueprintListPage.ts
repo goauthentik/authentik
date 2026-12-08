@@ -2,6 +2,7 @@
  * @file Display the table of Blueprints, along with their status and tasks associated with each one
  */
 
+import "#elements/ak-i";
 import "#admin/blueprints/BlueprintForm";
 import "#admin/rbac/ObjectPermissionModal";
 import "#components/ak-status-label";
@@ -168,7 +169,7 @@ export class BlueprintListPage extends TablePage<BlueprintInstance> {
                     }}
                 >
                     <pf-tooltip position="top" content=${msg("Apply")}>
-                        <i class="fas fa-play" aria-hidden="true"></i>
+                        <ak-i icon="action.execute" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </ak-action-button>
             </div>`,

@@ -2,6 +2,7 @@
  * @file Display the table of available Notification Transports, with pending tasks for each
  */
 
+import "#elements/ak-i";
 import "#admin/events/TransportForm";
 import "#admin/rbac/ObjectPermissionModal";
 import "#elements/buttons/ActionButton/index";
@@ -106,7 +107,7 @@ export class TransportListPage extends TablePage<NotificationTransport> {
                     }}
                 >
                     <pf-tooltip position="top" content=${msg("Test")}>
-                        <i class="fas fa-vial" aria-hidden="true"></i>
+                        <ak-i icon="action.test" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </ak-action-button>
             </div>`,

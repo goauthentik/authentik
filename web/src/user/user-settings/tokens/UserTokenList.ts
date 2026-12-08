@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#components/ak-status-label";
 import "#elements/buttons/Dropdown";
 import "#elements/buttons/ModalButton";
@@ -181,7 +182,7 @@ export class UserTokenList extends Table<Token> {
                                 })}
                                 class="pf-c-button pf-m-plain"
                             >
-                                <i aria-hidden="true" class="fas fa-edit"></i>
+                                <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                             </button>
                             <span slot="tooltip">${msg("Edit")}</span>
                         </ak-tooltip>

@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/Progress";
 import PFAbout from "@patternfly/patternfly/components/AboutModalBox/about-modal-box.css";
 
@@ -194,7 +195,7 @@ export class AboutModal extends WithLicenseSummary(WithBrandConfig(AKModal)) {
                     @click=${this.closeListener}
                     aria-label=${msg("Close dialog")}
                 >
-                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <ak-i icon="action.close" aria-hidden="true"></ak-i>
                 </button>
             </div>
             <div class="pf-c-about-modal-box__brand" part="brand">

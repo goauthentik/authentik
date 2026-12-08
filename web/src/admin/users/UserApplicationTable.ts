@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/AppIcon";
 import "#elements/forms/ModalForm";
 import "#admin/applications/ApplicationForm";
@@ -66,7 +67,7 @@ export class UserApplicationTable extends Table<Application> {
                     </ak-application-form>
                     <button slot="trigger" class="pf-c-button pf-m-plain">
                         <pf-tooltip position="top" content=${msg("Edit")}>
-                            <i class="fas fa-edit" aria-hidden="true"></i>
+                            <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                         </pf-tooltip>
                     </button>
                 </ak-forms-modal>

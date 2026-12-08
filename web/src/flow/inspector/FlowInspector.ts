@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/EmptyState";
 import "#elements/Expand";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -97,7 +98,7 @@ export class FlowInspector extends AKElement {
                             type="button"
                             aria-label=${msg("Close flow inspector")}
                         >
-                            <i class="fas fa-times" aria-hidden="true"></i>
+                            <ak-i icon="action.close" aria-hidden="true"></ak-i>
                         </button>
                     </div>
                 </div>

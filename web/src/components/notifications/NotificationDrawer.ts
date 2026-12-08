@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/EmptyState";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -113,7 +114,7 @@ export class NotificationDrawer extends WithNotifications(WithSession(AKElement)
                     @click=${() => this.markAsRead(item.pk)}
                     aria-label=${msg("Mark as read")}
                 >
-                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <ak-i icon="action.close" aria-hidden="true"></ak-i>
                 </button>
             </div>
             ${this.renderNotificationBody(item)}
@@ -228,7 +229,7 @@ export class NotificationDrawer extends WithNotifications(WithSession(AKElement)
                             })}
                             ?disabled=${!unreadCount}
                         >
-                            <i class="fa fa-trash" aria-hidden="true"></i>
+                            <ak-i icon="action.clear" aria-hidden="true"></ak-i>
                         </button>
                         <button
                             @click=${AKDrawerChangeEvent.dispatchNotificationsToggle}
@@ -238,7 +239,7 @@ export class NotificationDrawer extends WithNotifications(WithSession(AKElement)
                                 id: "notification-drawer-close",
                             })}
                         >
-                            <i class="fas fa-times" aria-hidden="true"></i>
+                            <ak-i icon="action.close" aria-hidden="true"></ak-i>
                         </button>
                     </div>
                 </header>

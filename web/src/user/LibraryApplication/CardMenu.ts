@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/AppIcon";
 import "#user/LibraryApplication/RACLaunchDeviceModal";
 import "#elements/buttons/Dropdown";
@@ -101,7 +102,7 @@ export const CardMenu: LitFC<CardMenuProps> = ({
                               href=${editURL.toString()}
                               class="pf-c-dropdown__menu-item"
                           >
-                              <i class="fas fa-edit" aria-hidden="true"></i>
+                              <ak-i icon="action.edit" aria-hidden="true"></ak-i>
                               &nbsp;${msg(str`Edit application...`)}</a
                           >
                       </li>`
