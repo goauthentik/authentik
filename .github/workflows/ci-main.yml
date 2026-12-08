@@ -196,6 +196,11 @@ jobs:
           # (migrating to stable only needs Python + the database); pnpm/node is
           # set up again for the current checkout below.
           dependencies: "system,python,runtime"
+          # The second setup call below switches UV_CACHE_DIR to the current
+          # checkout's Python version, and setup-uv's post step reads
+          # UV_CACHE_DIR. Saving here would store the current branch's wheels
+          # under the stable checkout's cache key.
+          save-uv-cache: "false"
       - name: run migrations to stable
         run: |
           docker ps
