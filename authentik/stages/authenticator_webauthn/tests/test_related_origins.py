@@ -1,7 +1,9 @@
 """WebAuthn RP configs with related origins: one RP ID shared across registrable domains"""
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import connection
 from django.test import SimpleTestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from webauthn.helpers.cose import COSEAlgorithmIdentifier
 
@@ -34,7 +36,11 @@ class TestRelatedOriginValidation(SimpleTestCase):
     """Related origins must match the browser's serialization exactly"""
 
     def test_valid(self):
-        for origin in ["https://login.company.net", "https://login.company.net:8443"]:
+        for origin in [
+            "https://login.company.net",
+            "https://login.company.net:8443",
+            "https://xn--bcher-kva.example",
+        ]:
             with self.subTest(origin=origin):
                 validate_related_origin(origin)
 
@@ -53,6 +59,9 @@ class TestRelatedOriginValidation(SimpleTestCase):
             "https://192.0.2.1",
             "https://login.company.net:notaport",
             "android:apk-key-hash:abc",
+            "https://[login.company.net",
+            "https://b\u00fccher.example",
+            "https://\u2100.com",
         ]:
             with self.subTest(origin=origin), self.assertRaises(DjangoValidationError):
                 validate_related_origin(origin)
@@ -82,7 +91,7 @@ class TestRelatedOriginsAPI(APIFlowTestCase):
 
     def test_removing_used_origin(self):
         """An origin a brand depends on can't be removed while the brand uses the config"""
-        Brand.objects.create(domain="login.company.net", webauthn_rp_config=self.config)
+        Brand.objects.create(domain="Login.Company.net", webauthn_rp_config=self.config)
         url = reverse(
             "authentik_api:webauthnrpconfig-detail", kwargs={"pk": self.config.rp_config_uuid}
         )
@@ -116,10 +125,61 @@ class TestRelatedOriginsAPI(APIFlowTestCase):
         url = reverse(
             "authentik_api:webauthnrpconfig-detail", kwargs={"pk": self.config.rp_config_uuid}
         )
-        response = self.client.patch(
-            url, data={"origins": ["https://login.company.net/"]}, format="json"
+        for origin in [
+            "https://login.company.net/",
+            "https://[login.company.net",
+            "https://b\u00fccher.example",
+        ]:
+            with self.subTest(origin=origin):
+                response = self.client.patch(url, data={"origins": [origin]}, format="json")
+                self.assertEqual(response.status_code, 400, response.content)
+
+    def test_error_suggests_origin(self):
+        """The brand error suggests the origin in the form related origins accept"""
+        for domain, suggestion in [
+            ("Other.Company.net", "https://other.company.net"),
+            ("other.company.net:8443", "https://other.company.net:8443"),
+            ("sso-default", None),
+        ]:
+            with self.subTest(domain=domain):
+                response = self.client.post(
+                    reverse("authentik_api:brand-list"),
+                    data={"domain": domain, "webauthn_rp_config": self.config.pk},
+                )
+                self.assertEqual(response.status_code, 400)
+                message = response.json()["webauthn_rp_config"][0]
+                if suggestion:
+                    self.assertIn(f"must list {suggestion} as a related origin", message)
+                else:
+                    self.assertNotIn("related origin", message)
+
+    def test_validation_locks_config(self):
+        """Assigning a brand and changing origins both lock the config, so concurrent requests
+        can't each pass validation against the other's old state"""
+        config_url = reverse(
+            "authentik_api:webauthnrpconfig-detail", kwargs={"pk": self.config.rp_config_uuid}
         )
-        self.assertEqual(response.status_code, 400)
+        requests = [
+            lambda: self.client.post(
+                reverse("authentik_api:brand-list"),
+                data={"domain": "login.company.net", "webauthn_rp_config": self.config.pk},
+            ),
+            lambda: self.client.patch(
+                config_url,
+                data={"origins": ["https://login.company.net", "https://sso.company.org"]},
+                format="json",
+            ),
+        ]
+        for send in requests:
+            with CaptureQueriesContext(connection) as queries:
+                response = send()
+            self.assertLess(response.status_code, 300, response.content)
+            self.assertTrue(
+                any(
+                    "FOR UPDATE" in query["sql"] and "webauthnrpconfig" in query["sql"]
+                    for query in queries.captured_queries
+                )
+            )
 
 
 class TestRelatedOriginsRPID(APIFlowTestCase):

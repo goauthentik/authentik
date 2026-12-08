@@ -27,25 +27,43 @@ def validate_webauthn_origin(value: str) -> None:
 
 def validate_related_origin(value: str) -> None:
     """Related origins are compared exactly against the origin the browser serializes:
-    `https://`, a lowercase domain name and a port only when it isn't 443."""
-    parsed = urlsplit(value)
+    `https://`, a lowercase ASCII domain name and a port only when it isn't 443."""
+    if not value.isascii():
+        raise ValidationError(
+            _(
+                "Enter internationalized domain names in their punycode (xn--) form, which is "
+                "how browsers send them."
+            )
+        )
     try:
+        parsed = urlsplit(value)
         port = parsed.port
         validate_domain_name(parsed.hostname or "")
     except ValueError, ValidationError:
-        port, valid = None, False
+        valid = False
     else:
-        valid = parsed.scheme == "https"
-    canonical = f"https://{parsed.hostname}"
-    if port and port != HTTPS_DEFAULT_PORT:
-        canonical += f":{port}"
-    if not valid or value != canonical:
+        canonical = f"https://{parsed.hostname}"
+        if port and port != HTTPS_DEFAULT_PORT:
+            canonical += f":{port}"
+        valid = parsed.scheme == "https" and value == canonical
+    if not valid:
         raise ValidationError(
             _(
                 "Enter an origin such as https://login.example.net: https, a lowercase domain "
                 "name, and no path, wildcard or default port."
             )
         )
+
+
+def related_origin_for_domain(domain: str) -> str | None:
+    """The origin a browser sends on a brand's `domain`, a host with an optional port, or None
+    when that origin can't be a related origin"""
+    origin = f"https://{domain.lower()}"
+    try:
+        validate_related_origin(origin)
+    except ValidationError:
+        return None
+    return origin
 
 
 REQUEST_KEY_RP_CONFIG = "_authentik_webauthn_rp_config"

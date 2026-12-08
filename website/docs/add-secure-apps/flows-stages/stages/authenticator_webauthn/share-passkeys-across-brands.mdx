@@ -56,7 +56,7 @@ To let a native Android app use the shared RP ID, add its `android:apk-key-hash:
 
 - The browser must support Related Origin Requests: Chrome and Edge 128 and later, Safari 18 and later. On other browsers, passkeys work on the RP ID's domain and its subdomains, but registration and authentication on related origins fail.
 - Some passkey providers don't support Related Origin Requests and don't offer stored passkeys on related origins.
-- Browsers only need to support related origins on up to five registrable domain labels. For example, `example.net` and `example.co.uk` both count as the label `example`.
+- Browsers only need to support related origins on up to five registrable domain labels, and ignore origins after the fifth label in the list. For example, `example.net` and `example.co.uk` both count as the label `example`. authentik doesn't check this limit, so make sure each brand's origin is within the first five labels.
 - When authentik is served under a path (`web.path`), it serves the document under that path too. Browsers only fetch `/.well-known/webauthn` from the root of the domain, so configure your reverse proxy to forward it.
 
 ### Security considerations

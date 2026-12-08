@@ -61,7 +61,7 @@ export function relatedOriginsField(name: string, origins: string[] = []) {
             .row=${(origin: string) => html`
                 <ak-text-input
                     name="origin"
-                    label=${msg("Origin", { id: "webauthn.additional-origins.entry.label" })}
+                    label=${msg("Origin", { id: "webauthn-rp-config.related-origins.entry.label" })}
                     .value=${origin}
                     @change=${forwardOriginChange}
                     input-hint="code"

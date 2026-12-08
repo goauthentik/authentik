@@ -1,12 +1,18 @@
 """WebAuthnRPConfig API Views"""
 
+from typing import Any
+
+from django.db import transaction
 from django.utils.translation import gettext_lazy as _
+from rest_framework.request import Request
+from rest_framework.response import Response
 from rest_framework.serializers import ValidationError
 from rest_framework.viewsets import ModelViewSet
 
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import ModelSerializer
 from authentik.stages.authenticator_webauthn.models import WebAuthnRPConfig
+from authentik.stages.authenticator_webauthn.utils import related_origin_for_domain
 
 
 class WebAuthnRPConfigSerializer(ModelSerializer):
@@ -45,6 +51,8 @@ class WebAuthnRPConfigSerializer(ModelSerializer):
         browser accepts the RP ID for"""
         if not self.instance:
             return origins
+        # Keep brands from being assigned to this config until these origins are saved
+        WebAuthnRPConfig.get_locked(self.instance.pk)
         rp_config = WebAuthnRPConfig(rp_id=self.instance.rp_id, origins=origins)
         uncovered = [
             brand.domain
@@ -53,8 +61,10 @@ class WebAuthnRPConfigSerializer(ModelSerializer):
         ]
         if uncovered:
             raise ValidationError(
-                _("These brands use this config and need their origin listed: {domains}").format(
-                    domains=", ".join(f"https://{domain}" for domain in uncovered)
+                _("These brands use this config and need their origin listed: {origins}").format(
+                    origins=", ".join(
+                        related_origin_for_domain(domain) or domain for domain in uncovered
+                    )
                 )
             )
         return origins
@@ -77,3 +87,8 @@ class WebAuthnRPConfigViewSet(UsedByMixin, ModelViewSet):
     filterset_fields = ["name", "rp_id"]
     search_fields = ["name", "rp_id"]
     ordering = ["name"]
+
+    # Validating origins locks the config until they're saved
+    @transaction.atomic
+    def update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return super().update(request, *args, **kwargs)

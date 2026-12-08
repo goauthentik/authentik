@@ -1,12 +1,13 @@
 """WebAuthn stage"""
 
-from uuid import uuid4
+from typing import Self
+from uuid import UUID, uuid4
 
 from cryptography.x509 import Certificate, load_pem_x509_certificate
 from django.contrib.auth import get_user_model
 from django.contrib.postgres.fields.array import ArrayField
 from django.core.validators import validate_domain_name
-from django.db import models
+from django.db import models, router, transaction
 from django.http.request import split_domain_port
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
@@ -20,6 +21,7 @@ from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.stages.authenticator.models import Device
 from authentik.stages.authenticator_webauthn.utils import (
+    related_origin_for_domain,
     validate_related_origin,
     validate_webauthn_origin,
 )
@@ -74,7 +76,20 @@ class WebAuthnRPConfig(SerializerModel):
         RP ID: the host is the RP ID or one of its subdomains, or its origin is a related
         origin."""
         hostname, _port = split_domain_port(domain)
-        return self.is_valid_rp_id_for(hostname) or self.is_related_origin(f"https://{domain}")
+        origin = related_origin_for_domain(domain)
+        return self.is_valid_rp_id_for(hostname) or (
+            origin is not None and self.is_related_origin(origin)
+        )
+
+    @classmethod
+    def get_locked(cls, pk: UUID) -> Self | None:
+        """Fetch a config, locked until the transaction ends, so that a brand assignment and a
+        change to the config's origins can't each pass validation against the other's old
+        state"""
+        configs = cls.objects.filter(pk=pk)
+        if transaction.get_connection(router.db_for_write(cls)).in_atomic_block:
+            configs = configs.select_for_update()
+        return configs.first()
 
     @property
     def serializer(self) -> type[BaseSerializer]:
