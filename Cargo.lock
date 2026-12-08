@@ -273,7 +273,7 @@ dependencies = [
  "hyper-unix-socket",
  "hyper-util",
  "jsonwebtoken",
- "metrics 0.24.6",
+ "metrics",
  "metrics-exporter-prometheus",
  "moka",
  "nix 0.32.0",
@@ -2357,19 +2357,9 @@ checksum = "f8ca58f447f06ed17d5fc4043ce1b10dd205e060fb3ce5b979b8ed8e59ff3f79"
 
 [[package]]
 name = "metrics"
-version = "0.24.6"
+version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "89550ee9f79e88fef3119de263694973a8adb26c21d75322164fb8c493039fe2"
-dependencies = [
- "portable-atomic",
- "rapidhash",
-]
-
-[[package]]
-name = "metrics"
-version = "0.25.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eb1b882a87a42420c952fbb7173ff4fa5d380b51eb26c95bf77435811201db7a"
+checksum = "ddbb68b0f5966fd46a635378ab73f7b65b2023f4e8b2d9cb85bc4c2cc186b395"
 dependencies = [
  "portable-atomic",
  "rapidhash",
@@ -2384,7 +2374,7 @@ dependencies = [
  "base64 0.23.1",
  "evmap",
  "indexmap",
- "metrics 0.25.1",
+ "metrics",
  "metrics-util",
  "quanta",
  "thiserror 2.0.21",
@@ -2399,7 +2389,7 @@ dependencies = [
  "crossbeam-utils",
  "hashbrown 0.17.2",
  "loom",
- "metrics 0.25.1",
+ "metrics",
  "quanta",
  "rand 0.10.4",
  "rand_xoshiro",
