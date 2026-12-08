@@ -3,7 +3,7 @@ import { css } from "lit";
 export const styles = css`
     :host {
         display: inline-block;
-        vertical-align: 0;
+        vertical-align: var(--ak-c-icon--VerticalAlign, -0.125em);
         color: var(--ak-c-icon--Color);
         /* Fallbacks keep the icon at 1em where the root tokens aren't loaded. */
         height: var(--ak-c-icon--Height, 1em);
@@ -15,10 +15,6 @@ export const styles = css`
     :host([height]) {
         width: auto;
         height: auto;
-    }
-
-    :host([inline]) {
-        vertical-align: var(--ak-c-icon--m-inline--VerticalAlign);
     }
 
     :host([hidden]) {

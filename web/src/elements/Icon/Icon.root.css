@@ -2,7 +2,8 @@
     --ak-c-icon--Width: 1em;
     --ak-c-icon--Height: 1em;
     --ak-c-icon--Color: inherit;
-    --ak-c-icon--m-inline--VerticalAlign: -0.125em;
+    /* Drops the 1em box so the glyph centers on capitals, as the icon font's 0.125em descent did. */
+    --ak-c-icon--VerticalAlign: -0.125em;
     --ak-c-icon--m-sm--Width: var(--pf-global--icon--FontSize--sm);
     --ak-c-icon--m-sm--Height: var(--pf-global--icon--FontSize--sm);
     --ak-c-icon--m-md--Width: var(--pf-global--icon--FontSize--md);

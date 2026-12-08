@@ -6,6 +6,7 @@ import "#admin/users/UserImpersonateForm";
 import "#admin/users/UserPasswordForm";
 import "#admin/users/UserResetEmailForm";
 import "#components/ak-status-label";
+import "#elements/ak-i";
 import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/Dropdown";
 import "#elements/forms/DeleteBulkForm";
@@ -164,7 +165,7 @@ export class AddRelatedUserForm extends Form<{ users: number[] }> {
                         @click=${this.openUserSelectionModal}
                     >
                         <pf-tooltip position="right" content=${msg("Add users")}>
-                            <i class="fas fa-plus" aria-hidden="true"></i>
+                            <ak-i icon="action.add" aria-hidden="true"></ak-i>
                         </pf-tooltip>
                     </button>
                 </div>

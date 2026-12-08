@@ -42,10 +42,6 @@ navigating authentik.
             control: { type: "select" },
             description: "Render mode. Unset means inline SVG, unless 'purify' requires an image",
         },
-        inline: {
-            control: "boolean",
-            description: "Aligns the icon with the text baseline",
-        },
         size: {
             options: [undefined, ...iconSizes],
             control: { type: "select" },
@@ -78,7 +74,6 @@ navigating authentik.
     },
     args: {
         icon: "action.add",
-        inline: false,
     },
 };
 
@@ -172,14 +167,16 @@ export const Variants: Story = {
     `,
 };
 
-export const Inline: Story = {
+export const Alignment: Story = {
     parameters: describe(
-        "The `inline` attribute shifts the icon down to sit on the text baseline.",
+        "Icons drop 0.125em below the baseline so they center on capitals, beside text or alone in a button. Set `--ak-c-icon--VerticalAlign` to override.",
     ),
     render: () => html`
         <div style="padding: 2rem; font-size: 1.5rem; display: grid; gap: 1rem;">
-            <p>Without inline: <ak-i icon="action.download"></ak-i> Download</p>
-            <p>With inline: <ak-i icon="action.download" inline></ak-i> Download</p>
+            <p><ak-i icon="action.download"></ak-i> Download</p>
+            <p style="--ak-c-icon--VerticalAlign: baseline">
+                <ak-i icon="action.download"></ak-i> Download (on the baseline)
+            </p>
         </div>
     `,
 };

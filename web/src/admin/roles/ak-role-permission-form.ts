@@ -1,5 +1,6 @@
 import "#admin/rbac/ak-rbac-permission-table";
 import "#elements/ToggleGroup";
+import "#elements/ak-i";
 import "#elements/chips/Chip";
 import "#elements/chips/ChipGroup";
 import "#elements/forms/HorizontalFormElement";
@@ -81,7 +82,7 @@ export class RolePermissionForm extends ModelForm<RolePermissionAssign, number> 
                         @click=${this.openSelectPermissionsModal}
                     >
                         <pf-tooltip position="top" content=${msg("Select permissions")}>
-                            <i class="fas fa-plus" aria-hidden="true"></i>
+                            <ak-i icon="action.add" aria-hidden="true"></ak-i>
                         </pf-tooltip>
                     </button>
 

@@ -1,6 +1,7 @@
 import "#admin/roles/ak-role-form";
 import "#admin/users/ak-user-role-table";
 import "#components/ak-status-label";
+import "#elements/ak-i";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/HorizontalFormElement";
@@ -97,7 +98,7 @@ export class AddRelatedRoleForm extends Form<{ roles: string[] }> {
                     @click=${this.openRolesSelectionModal}
                 >
                     <pf-tooltip position="top" content=${msg("Add role")}>
-                        <i class="fas fa-plus" aria-hidden="true"></i>
+                        <ak-i icon="action.add" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </button>
                 <div class="pf-c-form-control">

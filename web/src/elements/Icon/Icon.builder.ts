@@ -12,7 +12,6 @@ import { ifDefined } from "lit/directives/if-defined.js";
 export type IconProps = ElementRest & {
     icon: IconName | IconifyIcon;
     mode?: IconRenderMode;
-    inline?: boolean;
     size?: IconSize;
     variant?: IconVariant;
     effect?: IconEffect;
@@ -30,27 +29,14 @@ export type IconProps = ElementRest & {
  * @see {@link Icon} - The underlying web component
  */
 export function akIcon(options: IconProps) {
-    const {
-        icon,
-        mode,
-        inline,
-        size,
-        variant,
-        effect,
-        width,
-        height,
-        rotate,
-        flip,
-        label,
-        ...rest
-    } = options;
+    const { icon, mode, size, variant, effect, width, height, rotate, flip, label, ...rest } =
+        options;
 
     return html`
         <ak-i
             ${spread(rest)}
             .icon=${icon}
             mode=${ifDefined(mode)}
-            ?inline=${inline}
             size=${ifDefined(size)}
             variant=${ifDefined(variant)}
             effect=${ifDefined(effect)}

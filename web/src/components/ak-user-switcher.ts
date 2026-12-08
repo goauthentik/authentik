@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/buttons/Dropdown";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -194,7 +195,7 @@ export class UserSwitcher extends WithSession(AKElement) {
                                   type="button"
                                   @click=${() => this.startSwitch()}
                               >
-                                  <i class="fas fa-plus" aria-hidden="true"></i>
+                                  <ak-i icon="action.add" aria-hidden="true"></ak-i>
                                   ${msg("Add another user", {
                                       id: "user-switcher.actions.add-user.label",
                                   })}

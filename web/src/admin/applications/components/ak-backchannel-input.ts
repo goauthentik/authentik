@@ -1,4 +1,5 @@
 import "#admin/applications/ak-provider-table";
+import "#elements/ak-i";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/chips/Chip";
 import "#elements/chips/ChipGroup";
@@ -98,7 +99,7 @@ export class AkBackchannelProvidersInput extends AKElement {
                         @click=${this.openSelectBackchannelProvidersModal}
                     >
                         ${this.tooltip ? this.tooltip : nothing}
-                        <i class="fas fa-plus" aria-hidden="true"></i>
+                        <ak-i icon="action.add" aria-hidden="true"></ak-i>
                     </button>
                     <div class="pf-c-form-control">
                         <ak-chip-group
