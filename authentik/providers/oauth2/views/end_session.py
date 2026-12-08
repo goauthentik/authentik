@@ -79,7 +79,7 @@ class EndSessionView(PolicyAccessView):
             provider = OAuth2Provider.objects.get(pk=self.provider.pk)
             key, alg = provider.jwt_key
             if alg != JWTAlgorithms.HS256:
-                key = provider.signing_key.public_key
+                key = provider.issuer_provider.signing_key.public_key
             try:
                 jwt_decode(
                     id_token_hint,

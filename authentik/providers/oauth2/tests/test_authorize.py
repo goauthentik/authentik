@@ -274,6 +274,21 @@ class TestAuthorize(OAuthTestCase):
             )
             OAuthAuthorizationParams.from_request(request)
         self.assertEqual(cm.exception.error, "request_not_supported")
+        # Request objects by reference are rejected the same way (OIDC Core 6.2)
+        with self.assertRaises(AuthorizeError) as cm:
+            request = self.factory.get(
+                "/",
+                data={
+                    "response_type": "code",
+                    "client_id": "test",
+                    "redirect_uri": "http://local.invalid/Foo",
+                    "request_uri": "https://local.invalid/request-object",
+                    "state": "foo",
+                },
+            )
+            OAuthAuthorizationParams.from_request(request)
+        self.assertEqual(cm.exception.error, "request_uri_not_supported")
+        self.assertEqual(cm.exception.state, "foo")
 
     def test_invalid_redirect_uri_missing(self):
         """test missing redirect URI"""

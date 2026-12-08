@@ -375,6 +375,34 @@ class OAuth2Provider(WebfingerProvider, Provider):
         related_name="oauth2provider_encryption_key_set",
     )
 
+    dcr_parent = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        default=None,
+        related_name="dcr_children",
+        verbose_name=_("Dynamic client registration parent"),
+        help_text=_(
+            "Provider this client was dynamically registered through. The issuer, signing key "
+            "and encryption key of the parent are used, so that tokens issued to the client "
+            "match the OpenID configuration the client discovered."
+        ),
+    )
+    registration_access_token = models.TextField(
+        blank=True,
+        default="",
+        help_text=_(
+            "Bearer token a dynamically registered client uses to read, update or delete "
+            "its registration (RFC 7592)."
+        ),
+    )
+    registration_metadata = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=_("Client metadata accepted when the client was dynamically registered."),
+    )
+
     jwt_federation_sources = models.ManyToManyField(
         OAuthSource,
         verbose_name=_(
@@ -389,9 +417,22 @@ class OAuth2Provider(WebfingerProvider, Provider):
         "OAuth2Provider", blank=True, default=None, through="OAuth2ProviderJWTFederationProvider"
     )
 
+    @property
+    def issuer_provider(self) -> OAuth2Provider:
+        """Provider whose issuer, signing key and encryption key are used for tokens.
+
+        A dynamically registered client discovered the OpenID configuration of the provider it
+        registered through, so its tokens must carry that provider's issuer and be verifiable
+        with that provider's JWKS."""
+        if self.dcr_parent_id:
+            return self.dcr_parent
+        return self
+
     @cached_property
     def jwt_key(self) -> tuple[str | PrivateKeyTypes, str]:
         """Get either the configured certificate or the client secret"""
+        if self.dcr_parent_id:
+            return self.dcr_parent.jwt_key
         if not self.signing_key:
             # No Certificate at all, assume HS256
             return self.client_secret, JWTAlgorithms.HS256
@@ -408,6 +449,8 @@ class OAuth2Provider(WebfingerProvider, Provider):
 
     def get_issuer(self, request: HttpRequest) -> str | None:
         """Get issuer, based on request"""
+        if self.dcr_parent_id:
+            return self.dcr_parent.get_issuer(request)
         if self.issuer_mode == IssuerMode.GLOBAL:
             return request.build_absolute_uri(reverse("authentik_core:root-redirect"))
         try:
@@ -500,19 +543,21 @@ class OAuth2Provider(WebfingerProvider, Provider):
             parameter. See RFC7515 Section 4.1.9. If not set fallback to the default of `JWT`.
         """
         headers = {}
-        if self.signing_key:
-            headers["kid"] = self.signing_key.kid
+        issuer_provider = self.issuer_provider
+        if issuer_provider.signing_key:
+            headers["kid"] = issuer_provider.signing_key.kid
         if jwt_type is not None:
             headers["typ"] = jwt_type
         key, alg = self.jwt_key
         encoded = encode(payload, key, algorithm=alg, headers=headers)
-        if self.encryption_key:
+        if issuer_provider.encryption_key:
             return self.encrypt(encoded)
         return encoded
 
     def encrypt(self, raw: str) -> str:
         """Encrypt JWT"""
-        key = JWK.from_pem(self.encryption_key.certificate_data.encode())
+        encryption_key = self.issuer_provider.encryption_key
+        key = JWK.from_pem(encryption_key.certificate_data.encode())
         jwe = JWE(
             raw,
             json_encode(
@@ -520,7 +565,7 @@ class OAuth2Provider(WebfingerProvider, Provider):
                     "alg": "RSA-OAEP-256",
                     "enc": "A256CBC-HS512",
                     "typ": "JWE",
-                    "kid": self.encryption_key.kid,
+                    "kid": encryption_key.kid,
                 }
             ),
         )
