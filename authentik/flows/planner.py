@@ -342,8 +342,9 @@ class FlowPlanner:
             if default_context:
                 plan.context = default_context
             # Check Flow policies
+            # Tiebreak on pk so bindings with the same order are planned deterministically
             bindings = list(
-                FlowStageBinding.objects.filter(target__pk=self.flow.pk).order_by("order")
+                FlowStageBinding.objects.filter(target__pk=self.flow.pk).order_by("order", "pk")
             )
             stages = {
                 stage.pk: stage
