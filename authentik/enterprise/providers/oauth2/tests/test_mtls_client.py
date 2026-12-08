@@ -29,6 +29,7 @@ from authentik.providers.oauth2.tests.mtls import (
     as_jwks,
     certificate_headers,
     enterprise_license,
+    header_source,
     issue_certificate,
     proxy_headers,
     thumbprint,
@@ -128,10 +129,14 @@ class TestMutualTLSClient(OAuthTestCase):
     def test_self_signed_endpoints_and_rotation(self):
         """§2.2: possession of an exact registered certificate authenticates the client."""
         # Self-signed certificates only reach authentik through a proxy.
-        self.enterContext(CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER))
+        self.enterContext(header_source())
         _, leaf = issue_certificate("client")
         _, other = issue_certificate("client")
         self.register(SELF_SIGNED, jwks=as_jwks(leaf))
+        # Another host in the trusted proxy CIDRs can set SSL-Client-Cert, but not the secret.
+        for secret in (None, "wrong"):
+            response = self.issue(headers=proxy_headers(leaf, secret=secret))
+            self.assertEqual(response.json()["error"], "invalid_client")
         response = self.issue(leaf)
         self.assertEqual(response.status_code, 200)
         raw = response.json()["access_token"]
@@ -153,7 +158,7 @@ class TestMutualTLSClient(OAuthTestCase):
 
     def test_self_signed_validity(self):
         """§6.3: a certificate outside its validity period does not authenticate."""
-        self.enterContext(CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER))
+        self.enterContext(header_source())
         now = timezone.now()
         _, expired = issue_certificate("client", not_valid_after=now - timedelta(hours=1))
         _, future = issue_certificate("client", not_valid_before=now + timedelta(hours=1))
@@ -208,7 +213,7 @@ class TestMutualTLSClient(OAuthTestCase):
         self.register(SELF_SIGNED, jwks=as_jwks(leaf))
         url = reverse("authentik_providers_oauth2:device")
         params = {"client_id": self.provider.client_id}
-        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+        with header_source():
             self.assertEqual(self.client.post(url, params).json()["error"], "invalid_client")
             response = self.client.post(url, params, headers=proxy_headers(leaf))
         self.assertEqual(response.status_code, 200, response.content)
@@ -314,10 +319,16 @@ class TestMutualTLSClient(OAuthTestCase):
         self.assertEqual(
             self.client.get(userinfo, headers=auth | proxy_headers(leaf)).status_code, 401
         )
-        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+        with header_source():
             # The proxy's own TLS client certificate is not the client's.
             self.assertEqual(
                 self.client.get(userinfo, headers=auth | tls_peer_headers(leaf)).status_code, 401
+            )
+            forged = auth | proxy_headers(leaf, secret="wrong")
+            self.assertEqual(self.client.get(userinfo, headers=forged).status_code, 401)
+            # The binding matches, so only the token's missing openid scope stops this request.
+            self.assertEqual(
+                self.client.get(userinfo, headers=auth | proxy_headers(leaf)).status_code, 403
             )
             both = tls_peer_headers(proxy) | proxy_headers(leaf)
             self.assertEqual(
@@ -343,6 +354,12 @@ class TestMutualTLSClient(OAuthTestCase):
         self.assertEqual(response.status_code, 400, response.content)
         self.assertIn("AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE", response.content.decode())
         with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+            response = self.client.patch(
+                url, {"mtls_client_metadata": metadata}, content_type="application/json"
+            )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn("AUTHENTIK_OAUTH2__MTLS_PROXY_SECRET", response.content.decode())
+        with header_source():
             response = self.client.patch(
                 url, {"mtls_client_metadata": metadata}, content_type="application/json"
             )

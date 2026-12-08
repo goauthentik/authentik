@@ -6,9 +6,11 @@ from rest_framework.exceptions import ValidationError
 from authentik.crypto.models import CertificateKeyPair
 from authentik.enterprise.license import LicenseKey
 from authentik.enterprise.providers.oauth2.mtls import (
+    SOURCE_HEADER,
     supported_auth_methods,
     validate_client_metadata,
 )
+from authentik.lib.config import CONFIG
 from authentik.providers.oauth2.models import ClientType
 from authentik.providers.oauth2.mtls import SELF_SIGNED
 
@@ -31,6 +33,14 @@ class OAuth2ProviderSerializerMixin:
             raise ValidationError(str(exc)) from exc
         method = value.get("token_endpoint_auth_method")
         if value and method not in supported_auth_methods():
+            if CONFIG.get("oauth2.mtls_certificate_source") == SOURCE_HEADER:
+                raise ValidationError(
+                    _(
+                        "Set AUTHENTIK_OAUTH2__MTLS_PROXY_SECRET to a random value of at least 32 "
+                        "characters, and configure your proxy to send it in the "
+                        "X-Authentik-Proxy-Secret header."
+                    )
+                )
             if method == SELF_SIGNED:
                 raise ValidationError(
                     _(

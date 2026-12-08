@@ -18,6 +18,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+from authentik.providers.oauth2.tests.mtls import header_source
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 from authentik.providers.oauth2.views.provider import ProviderInfoView, claims_cache_key
 
@@ -74,11 +75,19 @@ class TestProviderInfo(OAuthTestCase):
             info["token_endpoint_auth_methods_supported"],
             ["client_secret_post", "client_secret_basic", "tls_client_auth"],
         )
-        with CONFIG.patch("oauth2.mtls_certificate_source", "header"):
+        with header_source():
             info = self.get_info()
         self.assertEqual(
             info["token_endpoint_auth_methods_supported"][2:],
             ["tls_client_auth", "self_signed_tls_client_auth"],
+        )
+        # The header source advertises nothing until the proxy secret is set.
+        with CONFIG.patch("oauth2.mtls_certificate_source", "header"):
+            info = self.get_info()
+        self.assertFalse(info["tls_client_certificate_bound_access_tokens"])
+        self.assertEqual(
+            info["token_endpoint_auth_methods_supported"],
+            ["client_secret_post", "client_secret_basic"],
         )
         with CONFIG.patch("oauth2.mtls_certificate_source", "invalid"):
             info = self.get_info()
