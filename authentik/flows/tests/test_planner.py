@@ -144,7 +144,7 @@ class TestFlowPlanner(TestCase):
             {
                 "goauthentik.io/outpost/radius": "true",
                 "goauthentik.io/outpost/radius/rfc2865/calling_station_id": "192.0.2.7",
-                # Must not override the outpost instance
+                # Kept under its full key, must not override the outpost instance
                 "goauthentik.io/outpost/instance": "foo",
                 # Parameters without the outpost prefix are ignored
                 "foo": "bar",
@@ -162,6 +162,7 @@ class TestFlowPlanner(TestCase):
             plan.context[PLAN_CONTEXT_OUTPOST],
             {
                 "instance": outpost,
+                "goauthentik.io/outpost/instance": "foo",
                 "goauthentik.io/outpost/radius": "true",
                 "goauthentik.io/outpost/radius/rfc2865/calling_station_id": "192.0.2.7",
             },
