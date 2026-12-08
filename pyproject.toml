@@ -188,6 +188,7 @@ select = [
   "PL",  # pylint
   "BLE", # flake8-blind-except
   "INT", # flake8-gettext
+  "TID", # flake8-tidy-imports
 ]
 ignore = [
   "DJ001",   # Avoid using `null=True` on string-based fields,
@@ -204,6 +205,12 @@ extend-function-names = [
   "npgettext",
   "npgettext_lazy",
 ]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"authentik.flows.storage.SESSION_KEY_PLAN".msg = "Use `FlowExecution` instead of accessing the session directly"
+"authentik.flows.storage.SESSION_KEY_GET".msg = "Use `FlowExecution` instead of accessing the session directly"
+"authentik.flows.storage.SESSION_KEY_POST".msg = "Use `FlowExecution` instead of accessing the session directly"
+"authentik.flows.storage.SESSION_KEY_HISTORY".msg = "Use `FlowExecution` instead of accessing the session directly"
 
 [tool.ruff.lint.pylint]
 max-args = 7
