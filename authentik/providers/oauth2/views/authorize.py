@@ -522,9 +522,9 @@ class AuthorizationFlowInitView(PolicyAccessView):
                         "Activating language from oidc ui_locales", locale=selected_language
                     )
                     break
-            translation.activate(selected_language)
-        response = super().dispatch(request, *args, **kwargs)
         if selected_language:
+            with translation.override(selected_language):
+                response = super().dispatch(request, *args, **kwargs)
             response.set_cookie(
                 settings.LANGUAGE_COOKIE_NAME,
                 selected_language,
@@ -542,7 +542,8 @@ class AuthorizationFlowInitView(PolicyAccessView):
                 response["Location"] = urlunparse(
                     parsed_url._replace(query=urlencode(args, quote_via=quote, doseq=True))
                 )
-        return response
+            return response
+        return super().dispatch(request, *args, **kwargs)
 
     def dispatch(self, request: HttpRequest, *args, **kwargs):
         if request.method == "POST":
