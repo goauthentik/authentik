@@ -87,7 +87,7 @@ html[data-theme="light"] body {
 html[data-theme="dark"] body {
     color-scheme: dark;
 
-    &:has(ak-flow-executor) {
+    &:has(ak-flow) {
         background-color: var(--pf-global--BackgroundColor--150);
     }
 }

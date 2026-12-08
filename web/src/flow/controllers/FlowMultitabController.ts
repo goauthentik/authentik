@@ -1,5 +1,3 @@
-import type { Interface } from "#elements/Interface";
-
 import { continuousLoginExit } from "#flow/tabs/continuous-login";
 import { AKMultiTabEvent } from "#flow/tabs/events";
 import {
@@ -12,7 +10,7 @@ import { ChallengeTypes, IdentificationChallenge } from "@goauthentik/api";
 import { ReactiveController, ReactiveControllerHost } from "lit";
 
 type MultitabControllerHost = ReactiveControllerHost &
-    Interface & { challenge: ChallengeTypes | null };
+    HTMLElement & { challenge: ChallengeTypes | null };
 
 const isChallenge = (v: unknown): v is ChallengeTypes =>
     v !== null && typeof v === "object" && "component" in v;

@@ -1,12 +1,10 @@
-import type { Interface } from "#elements/Interface";
-
 import { StageHost } from "#flow/types";
 
 import { FlowChallengeResponseRequest } from "@goauthentik/api";
 
 import { ReactiveController, ReactiveControllerHost } from "lit";
 
-type MessageControllerHost = ReactiveControllerHost & Interface & StageHost;
+type MessageControllerHost = ReactiveControllerHost & HTMLElement & StageHost;
 
 interface MessageEvent {
     data: {

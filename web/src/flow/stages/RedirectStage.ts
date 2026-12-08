@@ -46,12 +46,13 @@ export class RedirectStage extends BaseStage<RedirectChallenge, FlowChallengeRes
         return new URL(this.challenge?.to || "", this.ownerDocument.baseURI).toString();
     }
 
-    // The current implementation expects the button and the stage to share the same DOM context,
-    // and the same rootNode. If that changes, this will need to be updated.
     public get promptUser(): boolean {
-        return !!(this.getRootNode() as Element | undefined)?.querySelector(
-            "ak-flow-inspector-button",
-        )?.open;
+        return Boolean(
+            this.ownerDocument.getElementById("flow-drawer")?.hasAttribute("expanded") ||
+            this.ownerDocument
+                .querySelector("ak-flow")
+                ?.shadowRoot?.querySelector("ak-flow-inspector-button")?.open,
+        );
     }
 
     protected keydownListener = (event: KeyboardEvent): void => {

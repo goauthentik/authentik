@@ -34,7 +34,7 @@ export async function mountPromptStage(fields: StagePrompt[]) {
     const submit = vi.fn<StageHost["submit"]>().mockResolvedValue(true);
     const stage = document.createElement("ak-stage-prompt") as PromptStage;
 
-    stage.host = { loading: false, submit };
+    stage.host = { submit };
     stage.challenge = { component: "ak-stage-prompt", fields };
 
     document.body.append(stage);

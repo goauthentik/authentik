@@ -92,7 +92,6 @@ export interface SubmitRequest {
 export interface StageHost {
     challenge?: unknown;
     flowSlug?: string;
-    loading: boolean;
     reset?: () => void;
     refresh?: () => Promise<boolean>;
     submit(payload: unknown, options?: SubmitOptions): Promise<boolean>;

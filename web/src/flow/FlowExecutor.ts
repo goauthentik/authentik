@@ -1,40 +1,26 @@
-import "#elements/LoadingOverlay";
-import "#elements/locale/ak-locale-select";
-import "#flow/components/ak-brand-footer";
 import "#flow/components/ak-flow-card";
-import "#flow/inspector/FlowInspectorButton";
 import "#flow/tabs/broadcast";
 import { FlowIframeMessageController } from "./controllers/FlowIframeMessageController";
 import { FlowMultitabController } from "./controllers/FlowMultitabController";
-import Styles from "./FlowExecutor.css" with { type: "bundled-text" };
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFDrawer from "@patternfly/patternfly/components/Drawer/drawer.css";
-import PFEmptyState from "@patternfly/patternfly/components/EmptyState/empty-state.css";
-import PFList from "@patternfly/patternfly/components/List/list.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFSpinner from "@patternfly/patternfly/components/Spinner/spinner.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
 import { aki } from "#common/api/client";
 import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
 import { FlowMeta, globalAK } from "#common/global";
-import { applyBackgroundImageProperty, resolveThemedUrl } from "#common/theme";
 
-import { Interface } from "#elements/Interface";
-import { showAPIErrorMessage, showMessage } from "#elements/messages/MessageContainer";
+import { AKElement } from "#elements/Base";
+import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { LitPropertyRecord, SlottedTemplateResult } from "#elements/types";
 import { exportParts } from "#elements/utils/attributes";
-import { ThemedImage } from "#elements/utils/images";
-import { createSlot } from "#elements/utils/slots";
 
 import {
     AKFlowAdvanceEvent,
+    AKFlowInfoUpdateEvent,
+    AKFlowLoadingEvent,
     AKFlowSubmitRequest,
     AKFlowUpdateChallengeRequest,
 } from "#flow/events";
 import { StageMapping } from "#flow/FlowExecutorStageFactory";
-import { flowMessages } from "#flow/messages";
 import { BaseStage } from "#flow/stages/base";
 import { CAPTCHA_SLOT } from "#flow/stages/captcha/shared";
 import type { FlowChallengeResponseRequestBody, StageHost, SubmitOptions } from "#flow/types";
@@ -53,8 +39,7 @@ import {
 import { spread } from "@open-wc/lit-helpers";
 import { match } from "ts-pattern";
 
-import { msg } from "@lit/localize";
-import { CSSResult, html, PropertyValues } from "lit";
+import { css, CSSResult, html, PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { guard } from "lit/directives/guard.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
@@ -65,7 +50,7 @@ import { html as staticHTML, unsafeStatic } from "lit/static-html.js";
 
 const { flow } = globalAK();
 
-const DefaultFlowMeta: FlowMeta = {
+export const DefaultFlowMeta: FlowMeta = {
     ...flow,
     layout: flow?.layout || FlowLayoutEnum.Stacked,
     title: flow?.title ?? "",
@@ -74,40 +59,26 @@ const DefaultFlowMeta: FlowMeta = {
 /**
  * An executor for authentik flows.
  *
+ * Fetches and submits challenges, and renders the stage for the current one.
+ * Page layout belongs to `ak-flow`, which hosts
+ * this element and listens for its events.
+ *
+ * @fires {AKFlowInfoUpdateEvent} ak-flow-info-update-event - When the challenge's flow info
+ *   changes.
+ * @fires {AKFlowLoadingEvent} ak-flow-loading-event - When a request to the server starts.
+ * @fires {AKFlowAdvanceEvent} ak-flow-advance - On window, when the flow moves to another stage.
  * @property {ChallengeTypes | null} challenge - The current challenge to render.
  * @attr {string} slug - The slug of the flow to execute.
- * @part main - The main container for the flow content.
- * @part content - The container for the stage content.
- * @part content-iframe - The iframe element when using a frame background layout.
- * @part footer - The footer container.
- * @part locale-select - The locale select component.
- * @part branding - The branding element, used for the background image in some layouts.
- * @slot overlay-card - Loading overlay placed over the card.
- * @slot overlay-viewport - Loading overlay placed over the viewport, used on small screens and sidebar layouts.
- * @part challenge-additional-actions - Container in stages which have additional actions.
- * @part challenge-footer-band - Container for the stage footer, used for additional actions in some stages.
- * @part challenge-source-icon - The icon of a source on the identification stage.
- * @part locale-select-label - The label of the locale select component.
- * @part locale-select-select - The select element of the locale select component.
  */
 @customElement("ak-flow-executor")
-export class FlowExecutor extends WithBrandConfig(Interface) implements StageHost {
-    public static readonly DefaultLayout: FlowLayoutEnum = DefaultFlowMeta.layout;
-
-    //#region Styles
-
+export class FlowExecutor extends WithBrandConfig(AKElement) implements StageHost {
     static styles: CSSResult[] = [
-        PFEmptyState,
-        PFLogin,
-        PFDrawer,
-        PFButton,
-        PFTitle,
-        PFList,
-        PFSpinner,
-        Styles,
+        css`
+            :host {
+                display: block;
+            }
+        `,
     ];
-
-    //#endregion
 
     //#region Properties
 
@@ -116,12 +87,6 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
 
     @property({ attribute: false })
     public challenge: ChallengeTypes | null = null;
-
-    @property({ type: Boolean })
-    public loading = true;
-
-    @property({ type: String, attribute: "data-layout", useDefault: true, reflect: true })
-    public layout: FlowLayoutEnum = FlowExecutor.DefaultLayout;
 
     //#endregion
 
@@ -136,14 +101,6 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
 
     // Listen for authentik state-change events from other tabs
     #flowMultitabController = new FlowMultitabController(this);
-
-    //#endregion
-
-    // #region Slots
-
-    #overlayCardSlot = createSlot("overlay-card", this.ownerDocument);
-    #overlayViewportSlot = createSlot("overlay-viewport", this.ownerDocument);
-    #footerSlot = createSlot("footer", this.ownerDocument);
 
     //#endregion
 
@@ -178,38 +135,6 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
         this.addEventListener(AKFlowSubmitRequest.eventName, this.handleSubordinateSubmit);
     }
 
-    /**
-     * Synchronize flow info such as background image with the current state.
-     */
-    get #layoutUsesSidebarFrames() {
-        return (
-            this.layout === FlowLayoutEnum.SidebarLeftFrameBackground ||
-            this.layout === FlowLayoutEnum.SidebarRightFrameBackground
-        );
-    }
-
-    #synchronizeFlowInfo() {
-        if (!this.flowInfo || this.#layoutUsesSidebarFrames) return;
-
-        const background = resolveThemedUrl(
-            this.activeTheme,
-            this.flowInfo.backgroundThemedUrls,
-            this.flowInfo.background,
-        );
-
-        // Storybook has a different document structure, so we need to adjust the target accordingly.
-        const target =
-            import.meta.env.AK_BUNDLER === "storybook"
-                ? this.closest<HTMLDivElement>(".docs-story")
-                : this.ownerDocument.body;
-
-        applyBackgroundImageProperty(background, { target });
-
-        for (const message of flowMessages(this.challenge?.flowInfo?.messages)) {
-            showMessage(message);
-        }
-    }
-
     //#region Listeners
 
     private setFlowErrorChallenge(error: APIError) {
@@ -227,13 +152,14 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
             return false;
         }
 
-        this.loading = true;
+        const request = this.#api.flowsExecutorGet({
+            flowSlug: this.flowSlug,
+            query: window.location.search.substring(1),
+        });
 
-        return this.#api
-            .flowsExecutorGet({
-                flowSlug: this.flowSlug,
-                query: window.location.search.substring(1),
-            })
+        this.dispatchEvent(new AKFlowLoadingEvent(request));
+
+        return request
             .then((challenge) => {
                 this.challenge = challenge;
 
@@ -245,9 +171,6 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
                 this.setFlowErrorChallenge(parsedError);
 
                 return false;
-            })
-            .finally(() => {
-                this.loading = false;
             });
     };
 
@@ -259,22 +182,11 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
         });
     }
 
-    protected synchronizeTitle(): void {
-        this.setTitle(this.challenge?.flowInfo?.title);
-    }
-
-    // DOM post-processing has to happen after the render.
     protected override updated(changedProperties: PropertyValues<this>) {
         super.updated(changedProperties);
 
-        this.synchronizeTitle();
-
         if (changedProperties.has("challenge") && this.challenge?.flowInfo) {
-            this.layout = this.challenge?.flowInfo?.layout || FlowExecutor.DefaultLayout;
-        }
-
-        if (changedProperties.has("flowInfo") || changedProperties.has("activeTheme")) {
-            this.#synchronizeFlowInfo();
+            this.dispatchEvent(new AKFlowInfoUpdateEvent(this.challenge.flowInfo));
         }
     }
 
@@ -306,16 +218,17 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
             component: this.challenge.component as FlowChallengeResponseRequest["component"],
         } as FlowChallengeResponseRequest;
 
+        const request = this.#api.flowsExecutorSolve({
+            flowSlug: this.flowSlug,
+            query: window.location.search.substring(1),
+            flowChallengeResponseRequest,
+        });
+
         if (!options?.invisible) {
-            this.loading = true;
+            this.dispatchEvent(new AKFlowLoadingEvent(request));
         }
 
-        return this.#api
-            .flowsExecutorSolve({
-                flowSlug: this.flowSlug,
-                query: window.location.search.substring(1),
-                flowChallengeResponseRequest,
-            })
+        return request
             .then((challenge) => {
                 window.dispatchEvent(new AKFlowAdvanceEvent());
 
@@ -334,15 +247,12 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
                 this.setFlowErrorChallenge(error);
 
                 return false;
-            })
-            .finally(() => {
-                this.loading = false;
             });
     };
 
     //#region Render Challenge
 
-    protected async renderChallenge(challenge: ChallengeTypes) {
+    protected async renderChallenge(challenge: ChallengeTypes): Promise<TemplateResult> {
         const stageEntry = StageMapping.registry.get(challenge.component);
 
         // The special cases!
@@ -394,7 +304,7 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
         </${unsafeStatic(tag)}>`;
     }
 
-    protected renderChallengeError(error: unknown): SlottedTemplateResult {
+    protected renderChallengeError(error: unknown): TemplateResult {
         const detail = pluckErrorDetail(error);
 
         // eslint-disable-next-line no-console
@@ -419,80 +329,14 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
         </ak-flow-card>`;
     }
 
-    protected renderFrameBackground(): SlottedTemplateResult {
-        return guard([this.layout, this.challenge], () => {
-            if (!this.#layoutUsesSidebarFrames) return;
-
-            const src = this.challenge?.flowInfo?.background;
-
-            if (!src) return null;
-
-            return html`
-                <div class="ak-c-login__content" part="content">
-                    <iframe
-                        class="ak-c-login__content-iframe"
-                        part="content-iframe"
-                        name="flow-content-frame"
-                        src=${src}
-                    ></iframe>
-                </div>
-            `;
-        });
-    }
-
-    protected renderFooter(): SlottedTemplateResult {
-        return guard([this.layout], () => {
-            return html`<footer
-                aria-label=${msg("Site footer")}
-                name="site-footer"
-                part="footer"
-                class="pf-c-login__footer ${
-                    this.layout === FlowLayoutEnum.Stacked ? "pf-m-dark" : ""
-                }"
-            >
-                ${this.#footerSlot}
-            </footer>`;
-        });
-    }
-
     protected override render(): SlottedTemplateResult {
-        const { challenge, loading } = this;
-        const overlaysVisible = loading && challenge;
+        const { challenge } = this;
 
-        return html`<div class="pf-c-login" data-layout=${this.layout} part="login">
-            <ak-locale-select
-                part="locale-select"
-                exportparts="label:locale-select-label,select:locale-select-select"
-                class="pf-m-dark"
-            ></ak-locale-select>
-            ${this.renderFrameBackground()}
-            <header class="pf-c-login__header">
-                <ak-flow-inspector-button></ak-flow-inspector-button>
-            </header>
-            <main
-                data-layout=${this.layout}
-                class="pf-c-login__main"
-                aria-label=${msg("Authentication form")}
-                part="main"
-            >
-                <div class="pf-c-login__main-header pf-c-brand" part="branding">
-                    ${ThemedImage({
-                        src: this.brandingLogo,
-                        alt: msg("authentik Logo"),
-                        className: "branding-logo",
-                        theme: this.activeTheme,
-                        themedUrls: this.brandingLogoThemedUrls,
-                    })}
-                </div>
-                ${overlaysVisible ? this.#overlayCardSlot : null}
-                ${guard([challenge], () => {
-                    return challenge?.component
-                        ? until(this.renderChallenge(challenge))
-                        : this.renderLoading();
-                })}
-            </main>
-            ${overlaysVisible ? this.#overlayViewportSlot : null} ${this.renderFooter()}
-        </div>`;
+        return guard([challenge], () => {
+            return challenge?.component
+                ? until(this.renderChallenge(challenge))
+                : this.renderLoading();
+        });
     }
 
     //#endregion
