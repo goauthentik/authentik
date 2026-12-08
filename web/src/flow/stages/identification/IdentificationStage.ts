@@ -3,14 +3,6 @@ import "#elements/EmptyState";
 import "#flow/components/ak-flow-card";
 import "#flow/components/ak-flow-password-input";
 import "#flow/stages/captcha/CaptchaStage";
-import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { renderSourceIcon } from "#elements/sources/utils";
 
 import { AKFormErrors } from "#components/ak-field-errors";
@@ -21,14 +13,11 @@ import AutoRedirect from "#flow/stages/identification/controllers/AutoRedirectCo
 import CaptchaDisplayController from "#flow/stages/identification/controllers/CaptchaDisplayController";
 import RememberMeController from "#flow/stages/identification/controllers/RememberMeController";
 import WebauthnController from "#flow/stages/identification/controllers/WebauthnController";
-import Styles from "#flow/stages/identification/styles.css";
 import {
     compareLoginSource,
     createOrListFormatter,
     formatUIFieldLabel,
 } from "#flow/stages/identification/utils";
-
-import AKFieldset from "#styles/authentik/components/Fieldset/fieldset.css";
 
 import {
     FlowDesignationEnum,
@@ -51,29 +40,11 @@ type IdentificationFooter = Partial<Pick<IdentificationChallenge, "enrollUrl" | 
 
 export type IdentificationHost = IdentificationStage & ReactiveControllerHost;
 
-export const PasswordManagerPrefill: {
-    password?: string;
-    totp?: string;
-} = {};
-
 @customElement("ak-stage-identification")
 export class IdentificationStage extends BaseStage<
     IdentificationChallenge,
     IdentificationChallengeResponseRequest
 > {
-    static styles = [
-        PFAlert,
-        PFInputGroup,
-        PFLogin,
-        PFForm,
-        PFFormControl,
-        PFTitle,
-        PFButton,
-        AKFieldset,
-        ...RememberMeController.styles,
-        Styles,
-    ];
-
     /**
      * The ID of the identifier input field, used for accessibility and focus management.
      *
@@ -81,8 +52,6 @@ export class IdentificationStage extends BaseStage<
      */
     @property({ type: String, attribute: "input-id" })
     public inputID = "ak-identifier-input";
-
-    #form?: HTMLFormElement;
 
     public defaultUserIdentification: string | null = null;
 
@@ -116,8 +85,6 @@ export class IdentificationStage extends BaseStage<
             this.#prepareRememberMeFrame = requestAnimationFrame(() => {
                 this.prepareRememberMeController();
             });
-
-            this.#createHelperForm();
 
             this.focus();
         }
@@ -168,110 +135,6 @@ export class IdentificationStage extends BaseStage<
     }
 
     //#endregion
-
-    //#region Helper Form
-
-    #createHelperForm(): void {
-        const compatMode = "ShadyDOM" in window;
-        this.#form = document.createElement("form");
-        document.documentElement.appendChild(this.#form);
-
-        // Only add the additional username input if we're in a shadow dom
-        // otherwise it just confuses browsers
-        if (!compatMode) {
-            // This is a workaround for the fact that we're in a shadow dom
-            // adapted from https://github.com/home-assistant/frontend/issues/3133
-            const username = document.createElement("input");
-            username.setAttribute("type", "text");
-            username.setAttribute("name", "username"); // username as name for high compatibility
-            username.setAttribute("autocomplete", "username");
-
-            username.onkeyup = (ev: Event) => {
-                const el = ev.target as HTMLInputElement;
-
-                (this.shadowRoot || this)
-                    .querySelectorAll<HTMLInputElement>("input[name=uidField]")
-                    .forEach((input) => {
-                        input.value = el.value;
-                        // Because we assume only one input field exists that matches this
-                        // call focus so the user can press enter
-                        input.focus();
-                    });
-            };
-
-            this.#form.appendChild(username);
-        }
-
-        // Only add the password field when we don't already show a password field
-        if (!compatMode && !this.challenge?.passwordFields) {
-            const password = document.createElement("input");
-            password.setAttribute("type", "password");
-            password.setAttribute("name", "password");
-            password.setAttribute("autocomplete", "current-password");
-
-            password.onkeyup = (event: KeyboardEvent) => {
-                if (event.key === "Enter") {
-                    event.preventDefault();
-                    this.submitForm();
-                }
-
-                const el = event.target as HTMLInputElement;
-                // Because the password field is not actually on this page,
-                // and we want to 'prefill' the password for the user,
-                // save it globally
-                PasswordManagerPrefill.password = el.value;
-
-                // Because password managers fill username, then password,
-                // we need to re-focus the uid_field here too
-                (this.shadowRoot || this)
-                    .querySelectorAll<HTMLInputElement>("input[name=uidField]")
-                    .forEach((input) => {
-                        // Because we assume only one input field exists that matches this
-                        // call focus so the user can press enter
-                        input.focus();
-                    });
-            };
-
-            this.#form.appendChild(password);
-        }
-
-        const totp = document.createElement("input");
-
-        totp.setAttribute("type", "text");
-        totp.setAttribute("name", "code");
-        totp.setAttribute("autocomplete", "one-time-code");
-
-        totp.onkeyup = (event: KeyboardEvent) => {
-            if (event.key === "Enter") {
-                event.preventDefault();
-                this.submitForm();
-            }
-
-            const el = event.target as HTMLInputElement;
-            // Because the totp field is not actually on this page,
-            // and we want to 'prefill' the totp for the user,
-            // save it globally
-            PasswordManagerPrefill.totp = el.value;
-
-            // Because totp managers fill username, then password, then optionally,
-            // we need to re-focus the uid_field here too
-            (this.shadowRoot || this)
-                .querySelectorAll<HTMLInputElement>("input[name=uidField]")
-                .forEach((input) => {
-                    // Because we assume only one input field exists that matches this
-                    // call focus so the user can press enter
-                    input.focus();
-                });
-        };
-
-        this.#form.appendChild(totp);
-    }
-
-    //#endregion
-
-    protected override onSubmitSuccess(): void {
-        this.#form?.remove();
-    }
 
     protected override onSubmitFailure(): void {
         this.#captcha.onFailure();
@@ -337,7 +200,6 @@ export class IdentificationStage extends BaseStage<
             class="pf-c-form__group"
             .errors=${challenge.responseErrors?.password}
             ?allow-show-password=${allowShowPassword}
-            prefill=${PasswordManagerPrefill.password ?? ""}
             required
         ></ak-flow-input-password> `;
     }
@@ -486,9 +348,11 @@ export class IdentificationStage extends BaseStage<
             ${
                 enrollUrl
                     ? html`<div class="pf-c-login__main-footer-band-item">
-                          ${msg("Need an account?")}
-                          <a href="${enrollUrl}" data-ouia-component-id="enroll"
-                              >${msg("Sign up.")}</a
+                          <span
+                              >${msg("Need an account?")}
+                              <a href="${enrollUrl}" data-ouia-component-id="enroll"
+                                  >${msg("Sign up.")}</a
+                              ></span
                           >
                       </div>`
                     : nothing

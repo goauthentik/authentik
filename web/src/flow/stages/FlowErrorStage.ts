@@ -1,11 +1,6 @@
 import "#elements/EmptyState";
 import "#flow/FormStatic";
 import "#flow/components/ak-flow-card";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { SlottedTemplateResult } from "#elements/types";
 
 import { BaseStage } from "#flow/stages/base";
@@ -13,27 +8,11 @@ import { BaseStage } from "#flow/stages/base";
 import { FlowChallengeResponseRequest, FlowErrorChallenge } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { css, CSSResult, html, nothing } from "lit";
+import { html, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 
 @customElement("ak-stage-flow-error")
 export class FlowErrorStage extends BaseStage<FlowErrorChallenge, FlowChallengeResponseRequest> {
-    static styles: CSSResult[] = [
-        PFLogin,
-        PFForm,
-        PFFormControl,
-        PFTitle,
-        css`
-            pre {
-                overflow-x: scroll;
-                max-width: calc(
-                    35rem - var(--pf-c-login__main-body--PaddingRight) -
-                        var(--pf-c-login__main-body--PaddingRight)
-                );
-            }
-        `,
-    ];
-
     protected render(): SlottedTemplateResult {
         if (!this.challenge) {
             return nothing;

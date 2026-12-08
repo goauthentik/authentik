@@ -1,18 +1,13 @@
 import "#flow/components/ak-flow-card";
 import "#elements/Divider";
 import { loadTelegramWidget, TelegramUserResponse } from "./utils";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
 import { BaseStage } from "#flow/stages/base";
 
 import { TelegramChallengeResponseRequest, TelegramLoginChallenge } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { CSSResult, html, TemplateResult } from "lit";
+import { html, TemplateResult } from "lit";
 import { customElement } from "lit/decorators.js";
 import { createRef, ref } from "lit/directives/ref.js";
 
@@ -21,15 +16,6 @@ export class TelegramLogin extends BaseStage<
     TelegramLoginChallenge,
     TelegramChallengeResponseRequest
 > {
-    static styles: CSSResult[] = [
-        // ---
-        PFLogin,
-        PFForm,
-        PFFormControl,
-        PFButton,
-        PFTitle,
-    ];
-
     btnRef = createRef();
 
     firstUpdated(): void {

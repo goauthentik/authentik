@@ -1,10 +1,4 @@
 import "#flow/components/ak-flow-card";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { SlottedTemplateResult } from "#elements/types";
 
 import { BaseStage } from "#flow/stages/base";
@@ -19,7 +13,7 @@ import {
 import { FlowChallengeResponseRequest, RedirectChallenge } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { css, CSSResult, html, nothing, PropertyValues, TemplateResult } from "lit";
+import { html, nothing, PropertyValues, TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 
 @customElement("ak-stage-redirect")
@@ -28,19 +22,6 @@ export class RedirectStage extends BaseStage<RedirectChallenge, FlowChallengeRes
     startedRedirect = false;
 
     #keydownController: AbortController | null = null;
-
-    static styles: CSSResult[] = [
-        PFLogin,
-        PFForm,
-        PFButton,
-        PFFormControl,
-        PFTitle,
-        css`
-            code {
-                word-break: break-all;
-            }
-        `,
-    ];
 
     getURL(): string {
         return new URL(this.challenge?.to || "", this.ownerDocument.baseURI).toString();

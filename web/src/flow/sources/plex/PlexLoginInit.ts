@@ -1,12 +1,6 @@
 import "#elements/EmptyState";
 import "#flow/components/ak-flow-card";
 import "#elements/Divider";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { aki } from "#common/api/client";
 import { globalAK } from "#common/global";
 import { PlexAPIClient, popupCenterScreen } from "#common/helpers/plex";
@@ -22,7 +16,7 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { CSSResult, html, TemplateResult } from "lit";
+import { html, TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 
 @customElement("ak-flow-source-plex")
@@ -32,8 +26,6 @@ export class PlexLoginInit extends BaseStage<
 > {
     @state()
     authUrl?: string;
-
-    static styles: CSSResult[] = [PFLogin, PFForm, PFFormControl, PFButton, PFTitle];
 
     async firstUpdated(): Promise<void> {
         const authInfo = await PlexAPIClient.getPin(this.challenge?.clientId || "");

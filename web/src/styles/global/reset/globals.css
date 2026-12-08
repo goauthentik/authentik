@@ -68,12 +68,6 @@ body {
 
 /* #endregion */
 
-html > form > input {
-    position: absolute;
-    top: -2000px;
-    left: -2000px;
-}
-
 /* #region Light Theme */
 
 html[data-theme="light"] body {

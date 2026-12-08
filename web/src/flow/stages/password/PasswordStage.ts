@@ -1,29 +1,19 @@
 import "#flow/FormStatic";
 import "#flow/components/ak-flow-card";
 import "#flow/components/ak-flow-password-input";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { ErrorProp } from "#components/ak-field-errors";
 
 import { FlowUserDetails } from "#flow/FormStatic";
 import { BaseStage } from "#flow/stages/base";
-import { PasswordManagerPrefill } from "#flow/stages/identification/IdentificationStage";
 
 import { PasswordChallenge, PasswordChallengeResponseRequest } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { CSSResult, html, TemplateResult } from "lit";
+import { html, TemplateResult } from "lit";
 import { customElement } from "lit/decorators.js";
 
 @customElement("ak-stage-password")
 export class PasswordStage extends BaseStage<PasswordChallenge, PasswordChallengeResponseRequest> {
-    static styles: CSSResult[] = [PFLogin, PFInputGroup, PFForm, PFFormControl, PFButton, PFTitle];
-
     #errors(field: string): ErrorProp[] | undefined {
         const errors = this.challenge?.responseErrors?.[field];
 
@@ -49,7 +39,6 @@ export class PasswordStage extends BaseStage<PasswordChallenge, PasswordChalleng
                     class="pf-c-form__group"
                     .errors=${this.#errors("password")}
                     ?allow-show-password=${!!this.challenge?.allowShowPassword}
-                    prefill=${PasswordManagerPrefill.password ?? ""}
                     required
                 ></ak-flow-input-password>
                 <fieldset class="ak-c-fieldset pf-c-form__group pf-m-action">

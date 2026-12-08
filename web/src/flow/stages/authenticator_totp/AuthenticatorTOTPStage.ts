@@ -2,13 +2,6 @@ import "#flow/FormStatic";
 import "#flow/components/ak-flow-card";
 import "webcomponent-qr-code";
 import "#types/qr-code";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { writeToClipboard } from "#common/clipboard";
 
 import { SlottedTemplateResult } from "#elements/types";
@@ -25,7 +18,7 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { css, CSSResult, html, nothing } from "lit";
+import { html, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 
 @customElement("ak-stage-authenticator-totp")
@@ -33,29 +26,6 @@ export class AuthenticatorTOTPStage extends BaseStage<
     AuthenticatorTOTPChallenge,
     AuthenticatorTOTPChallengeResponseRequest
 > {
-    static styles: CSSResult[] = [
-        PFLogin,
-        PFForm,
-        PFFormControl,
-        PFInputGroup,
-        PFTitle,
-        PFButton,
-        css`
-            .qr-container {
-                display: flex;
-                flex-direction: column;
-                place-items: center;
-            }
-            .qr-buttons {
-                display: flex;
-                gap: 0.5rem;
-                flex-wrap: wrap;
-                justify-content: center;
-                margin-top: 1rem;
-            }
-        `,
-    ];
-
     #copyTOTPToClipboard = (event: Event): void => {
         event.preventDefault();
 

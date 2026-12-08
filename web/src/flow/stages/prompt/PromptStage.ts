@@ -1,15 +1,5 @@
 import "#elements/Divider";
 import "#flow/components/ak-flow-card";
-import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFCheck from "@patternfly/patternfly/components/Check/check.css";
-import PFContent from "@patternfly/patternfly/components/Content/content.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
 import "#flow/components/ak-prompt-showable-password";
 
@@ -18,7 +8,6 @@ import { SlottedTemplateResult } from "#elements/types";
 import { AKFormErrors } from "#components/ak-field-errors";
 import { AKLabel } from "#components/ak-label";
 
-import { ShowablePasswordStyles } from "#flow/components/ak-prompt-showable-password";
 import { BaseStage } from "#flow/stages/base";
 import { LocalePrompt } from "#flow/stages/prompt/components/locale";
 
@@ -31,7 +20,7 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { css, CSSResult, html } from "lit";
+import { html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 
@@ -45,28 +34,6 @@ import { unsafeHTML } from "lit/directives/unsafe-html.js";
 export class PromptStage extends WithCapabilitiesConfig(
     BaseStage<PromptChallenge, PromptChallengeResponseRequest>,
 ) {
-    static shadowRootOptions: ShadowRootInit = BaseStage.shadowRootOptions;
-
-    static styles: CSSResult[] = [
-        PFLogin,
-        PFAlert,
-        PFContent,
-        PFForm,
-        PFFormControl,
-        PFInputGroup,
-        PFTitle,
-        PFButton,
-        PFCheck,
-        ShowablePasswordStyles,
-        css`
-            textarea {
-                min-height: 4em;
-                max-height: 15em;
-                resize: vertical;
-            }
-        `,
-    ];
-
     protected isAlertPromptType(prompt: StagePrompt): boolean {
         return (
             prompt.type === PromptTypeEnum.AlertInfo ||

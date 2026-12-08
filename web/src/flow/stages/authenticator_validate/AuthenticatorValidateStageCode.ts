@@ -5,7 +5,6 @@ import { AKFormErrors } from "#components/ak-field-errors";
 import { AKLabel } from "#components/ak-label";
 
 import { BaseDeviceStage } from "#flow/stages/authenticator_validate/base";
-import { PasswordManagerPrefill } from "#flow/stages/identification/IdentificationStage";
 
 import {
     AuthenticatorValidationChallenge,
@@ -14,7 +13,7 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, LitElement, TemplateResult } from "lit";
+import { html, TemplateResult } from "lit";
 import { customElement } from "lit/decorators.js";
 
 @customElement("ak-stage-authenticator-validate-code")
@@ -22,8 +21,6 @@ export class AuthenticatorValidateStageWebCode extends BaseDeviceStage<
     AuthenticatorValidationChallenge,
     AuthenticatorValidationChallengeResponseRequest
 > {
-    static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
-
     render(): TemplateResult {
         const staticDevice = this.deviceChallenge?.deviceClass === DeviceClassesEnum.Static;
 
@@ -51,7 +48,6 @@ export class AuthenticatorValidateStageWebCode extends BaseDeviceStage<
                     spellcheck="false"
                     autocomplete="one-time-code"
                     class="pf-c-form-control pf-m-monospace"
-                    value="${PasswordManagerPrefill.totp || ""}"
                     required
                 />
                 <div class="pf-c-form__helper-text" id="validation-code-help">

@@ -3,16 +3,6 @@
  */
 
 /**
- * The slot a CAPTCHA widget's container is projected through.
- *
- * reCAPTCHA and hCaptcha resolve their internals through `document`, so a container whose
- * `getRootNode()` is a `ShadowRoot` can never finish verifying. The container therefore
- * lives in the flow executor's light DOM — in the document tree — and is forwarded down to
- * the stage through a chain of slots, which projects it into the card without moving it.
- */
-export const CAPTCHA_SLOT = "captcha";
-
-/**
  * CAPTCHA vendor identifiers.
  */
 export const CaptchaVendor = {

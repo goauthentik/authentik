@@ -22,7 +22,6 @@ import {
 } from "#flow/events";
 import { StageMapping } from "#flow/FlowExecutorStageFactory";
 import { BaseStage } from "#flow/stages/base";
-import { CAPTCHA_SLOT } from "#flow/stages/captcha/shared";
 import type { FlowChallengeResponseRequestBody, StageHost, SubmitOptions } from "#flow/types";
 import { submitAutosubmitChallenge } from "#flow/utils/autosubmit";
 
@@ -39,7 +38,7 @@ import {
 import { spread } from "@open-wc/lit-helpers";
 import { match } from "ts-pattern";
 
-import { css, CSSResult, html, PropertyValues, TemplateResult } from "lit";
+import { html, PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { guard } from "lit/directives/guard.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
@@ -59,8 +58,8 @@ export const DefaultFlowMeta: FlowMeta = {
 /**
  * An executor for authentik flows.
  *
- * Fetches and submits challenges, and renders the stage for the current one.
- * Page layout belongs to `ak-flow`, which hosts
+ * Fetches and submits challenges, and renders the stage for the current one
+ * into its own light DOM. Page layout belongs to `ak-flow`, which hosts
  * this element and listens for its events.
  *
  * @fires {AKFlowInfoUpdateEvent} ak-flow-info-update-event - When the challenge's flow info
@@ -72,13 +71,9 @@ export const DefaultFlowMeta: FlowMeta = {
  */
 @customElement("ak-flow-executor")
 export class FlowExecutor extends WithBrandConfig(AKElement) implements StageHost {
-    static styles: CSSResult[] = [
-        css`
-            :host {
-                display: block;
-            }
-        `,
-    ];
+    protected override createRenderRoot() {
+        return this;
+    }
 
     //#region Properties
 
@@ -297,11 +292,7 @@ export class FlowExecutor extends WithBrandConfig(AKElement) implements StageHos
                 .exhaustive(),
         );
 
-        // Forwarded so a stage can project light-DOM content of ours into its own shadow
-        // root. A stage whose shadow root has no matching slot simply renders nothing here.
-        return staticHTML`<${unsafeStatic(tag)} ${props}>
-            <slot name="${unsafeStatic(CAPTCHA_SLOT)}" slot="${unsafeStatic(CAPTCHA_SLOT)}"></slot>
-        </${unsafeStatic(tag)}>`;
+        return staticHTML`<${unsafeStatic(tag)} ${props}></${unsafeStatic(tag)}>`;
     }
 
     protected renderChallengeError(error: unknown): TemplateResult {

@@ -2,13 +2,6 @@ import "#flow/components/ak-flow-card";
 import "#flow/stages/authenticator_validate/AuthenticatorValidateStageCode";
 import "#flow/stages/authenticator_validate/AuthenticatorValidateStageDuo";
 import "#flow/stages/authenticator_validate/AuthenticatorValidateStageWebAuthn";
-import Styles from "./AuthenticatorValidateStage.css";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { aki } from "#common/api/client";
 
 import { SlottedTemplateResult } from "#elements/types";
@@ -19,7 +12,6 @@ import {
     shouldResetSelectedChallenge,
 } from "#flow/stages/authenticator_validate/challenge-selection";
 import { BaseStage } from "#flow/stages/base";
-import { PasswordManagerPrefill } from "#flow/stages/identification/IdentificationStage";
 import type { StageHost, SubmitOptions } from "#flow/types";
 
 import {
@@ -33,7 +25,7 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { CSSResult, html, nothing, PropertyValues, TemplateResult } from "lit";
+import { html, nothing, PropertyValues, TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 
@@ -108,16 +100,6 @@ export class AuthenticatorValidateStage
     >
     implements StageHost
 {
-    static styles: CSSResult[] = [
-        // ---
-        PFLogin,
-        PFForm,
-        PFFormControl,
-        PFTitle,
-        PFButton,
-        Styles,
-    ];
-
     #api = aki(FlowsApi);
 
     public flowSlug = "";
@@ -213,19 +195,6 @@ export class AuthenticatorValidateStage
         // If user only has a single device, autoselect that device.
         if (this.challenge.deviceChallenges.length === 1) {
             this.selectedDeviceChallenge = this.challenge.deviceChallenges[0];
-
-            return;
-        }
-
-        // If TOTP is allowed from the backend and we have a pre-filled value
-        // from the password manager, autoselect TOTP.
-        const totpChallenge = this.challenge.deviceChallenges.find(
-            (challenge) => challenge.deviceClass === DeviceClassesEnum.Totp,
-        );
-
-        if (PasswordManagerPrefill.totp && totpChallenge) {
-            this.logger.debug("Found prefill TOTP code to select");
-            this.selectedDeviceChallenge = totpChallenge;
 
             return;
         }

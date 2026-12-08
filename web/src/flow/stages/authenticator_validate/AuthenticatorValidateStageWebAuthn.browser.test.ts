@@ -95,7 +95,7 @@ function createStage() {
 }
 
 const retryButton = (stage: HTMLElement) =>
-    Array.from(stage.shadowRoot?.querySelectorAll("button") ?? []).find((button) =>
+    Array.from(stage.querySelectorAll("button")).find((button) =>
         button.textContent?.includes("Retry authentication"),
     );
 
@@ -105,7 +105,7 @@ const authenticateButton = (stage: HTMLElement) =>
     );
 
 const spinning = (stage: HTMLElement) =>
-    stage.shadowRoot?.querySelector("ak-empty-state")?.hasAttribute("loading") ?? false;
+    stage.querySelector("ak-empty-state")?.hasAttribute("loading") ?? false;
 
 describe("AuthenticatorValidateStageWebAuthn", () => {
     it("renders a spinner and no retry before the first challenge", async () => {
@@ -113,7 +113,7 @@ describe("AuthenticatorValidateStageWebAuthn", () => {
 
         await stage.updateComplete;
 
-        expect(stage.shadowRoot?.textContent).toContain("Authenticating...");
+        expect(stage.textContent).toContain("Authenticating...");
         expect(spinning(stage)).toBe(true);
         expect(retryButton(stage)).toBeUndefined();
     });
@@ -145,7 +145,7 @@ describe("AuthenticatorValidateStageWebAuthn", () => {
         await vi.waitFor(() => expect(retryButton(stage)).toBeDefined());
 
         expect(spinning(stage)).toBe(false);
-        expect(stage.shadowRoot?.textContent).toContain("cancelled or timed out");
+        expect(stage.textContent).toContain("cancelled or timed out");
         expect(submit).not.toHaveBeenCalled();
     });
 
@@ -190,7 +190,7 @@ describe("AuthenticatorValidateStageWebAuthn", () => {
 
         await stage.updateComplete;
 
-        expect(stage.shadowRoot?.textContent).toContain("Invalid assertion");
+        expect(stage.textContent).toContain("Invalid assertion");
         expect(retryButton(stage)).toBeDefined();
         expect(credentialsGet).not.toHaveBeenCalled();
     });
@@ -204,7 +204,7 @@ describe("AuthenticatorValidateStageWebAuthn", () => {
 
         await stage.updateComplete;
 
-        expect(stage.shadowRoot?.textContent).toContain("Failed to authenticate");
+        expect(stage.textContent).toContain("Failed to authenticate");
     });
 
     it("waits for a user click when userActivation is inactive", async () => {
