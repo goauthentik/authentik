@@ -81,7 +81,7 @@ other_user = ak_user_by(username="other_user")
 other_user = ak_user_by(attributes__<custom_attribute_name>="<value>")
 ```
 
-### `ak_user_has_authenticator(user: User, device_type: Optional[str] = None) -> bool`
+### `ak_user_has_authenticator(user: User, device_type: Optional[str] = None, webauthn_rp_id: Optional[str] = None) -> bool`
 
 Check if a user has any authenticator devices. Only fully validated devices are counted.
 
@@ -92,10 +92,23 @@ Optionally, you can filter by a specific device type. The following options are 
 - `static`
 - `webauthn`
 
+Optionally, set `webauthn_rp_id` to ignore WebAuthn devices that were enrolled for a different RP ID. The comparison ignores case. Other device types are not affected. This is useful with multiple brands, where a WebAuthn device only works for the RP ID it was enrolled with. :ak-version[2027.2]
+
 Example:
 
 ```python
 return ak_user_has_authenticator(request.user)
+```
+
+```python
+# Only count WebAuthn devices that work for the RP ID of the current request
+from authentik.stages.authenticator_webauthn.utils import get_rp_id
+
+return ak_user_has_authenticator(
+    request.user,
+    "webauthn",
+    webauthn_rp_id=get_rp_id(request.http_request),
+)
 ```
 
 ### `ak_create_event(action: str, **kwargs) -> None`
