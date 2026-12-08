@@ -328,6 +328,7 @@ version = "2027.2.0-rc1"
 dependencies = [
  "aws-lc-rs",
  "chrono",
+ "percent-encoding",
  "reqwest",
  "reqwest-middleware",
  "rustls",
