@@ -8603,7 +8603,7 @@ paths:
           items:
             type: string
             minLength: 1
-        description: Timedelta, format of 'weeks=3;days=2;hours=3,seconds=2'
+        description: Timedelta, format of 'weeks=3;days=2;hours=3;seconds=2'
         required: true
       - $ref: '#/components/parameters/QueryPaginationOrdering'
       - $ref: '#/components/parameters/QuerySearch'
@@ -37604,7 +37604,7 @@ components:
           type: string
         token_expiry:
           type: string
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
       required:
@@ -37665,7 +37665,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
           minLength: 1
@@ -39539,6 +39539,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FlowMessage'
+        continuous_login_hold:
+          type: boolean
       required:
       - cancel_url
       - layout
@@ -41076,7 +41078,7 @@ components:
           maxLength: 254
         token_expiry:
           type: string
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
         template:
@@ -41140,7 +41142,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
           minLength: 1
@@ -46824,8 +46826,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -46864,8 +46866,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -47201,6 +47203,17 @@ components:
           description: 'When refreshing a token, if the refresh token is valid for
             less than this duration, it will be renewed. When set to seconds=0, token
             will always be renewed. (Format: hours=1;minutes=2;seconds=3).'
+        refresh_token_revoke_family_on_reuse:
+          type: boolean
+          description: When a refresh token which has already been rotated is used
+            again, revoke all refresh and access tokens issued from the same authorization.
+            Reuse indicates that the token may have been stolen.
+        refresh_token_reuse_grace_period:
+          type: string
+          description: 'Allow the most recently rotated refresh token to be used again
+            for this duration without revoking its family, for clients which retry
+            or send concurrent refresh requests. Only applies when revoking the family
+            on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -47331,6 +47344,18 @@ components:
           description: 'When refreshing a token, if the refresh token is valid for
             less than this duration, it will be renewed. When set to seconds=0, token
             will always be renewed. (Format: hours=1;minutes=2;seconds=3).'
+        refresh_token_revoke_family_on_reuse:
+          type: boolean
+          description: When a refresh token which has already been rotated is used
+            again, revoke all refresh and access tokens issued from the same authorization.
+            Reuse indicates that the token may have been stolen.
+        refresh_token_reuse_grace_period:
+          type: string
+          minLength: 1
+          description: 'Allow the most recently rotated refresh token to be used again
+            for this duration without revoking its family, for clients which retry
+            or send concurrent refresh requests. Only applies when revoking the family
+            on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -51455,7 +51480,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
           minLength: 1
@@ -52036,7 +52061,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
           minLength: 1
@@ -53259,8 +53284,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -53430,6 +53455,18 @@ components:
           description: 'When refreshing a token, if the refresh token is valid for
             less than this duration, it will be renewed. When set to seconds=0, token
             will always be renewed. (Format: hours=1;minutes=2;seconds=3).'
+        refresh_token_revoke_family_on_reuse:
+          type: boolean
+          description: When a refresh token which has already been rotated is used
+            again, revoke all refresh and access tokens issued from the same authorization.
+            Reuse indicates that the token may have been stolen.
+        refresh_token_reuse_grace_period:
+          type: string
+          minLength: 1
+          description: 'Allow the most recently rotated refresh token to be used again
+            for this duration without revoking its family, for clients which retry
+            or send concurrent refresh requests. Only applies when revoking the family
+            on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -54925,7 +54962,7 @@ components:
         event_retention:
           type: string
           minLength: 1
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
@@ -57560,6 +57597,8 @@ components:
         final_redirect:
           type: boolean
           default: false
+        continuous_login_hold:
+          type: boolean
       required:
       - to
     RedirectChallengeResponseRequest:
@@ -60297,7 +60336,7 @@ components:
           description: Enable the ability for users to change their username.
         event_retention:
           type: string
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
@@ -60391,7 +60430,7 @@ components:
         event_retention:
           type: string
           minLength: 1
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0

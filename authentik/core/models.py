@@ -515,18 +515,22 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
     def all_app_entitlements(self) -> QuerySet[ApplicationEntitlement]:
         """Get all entitlements this user is assigned, regardless of access to the application."""
         all_groups = self.all_groups()
-        return ApplicationEntitlement.objects.filter(
-            Q(
-                Q(bindings__user=self) | Q(bindings__group__in=all_groups),
-                bindings__negate=False,
+        return (
+            ApplicationEntitlement.objects.filter(
+                Q(
+                    Q(bindings__user=self) | Q(bindings__group__in=all_groups),
+                    bindings__negate=False,
+                )
+                | Q(
+                    Q(~Q(bindings__user=self), bindings__user__isnull=False)
+                    | Q(~Q(bindings__group__in=all_groups), bindings__group__isnull=False),
+                    bindings__negate=True,
+                ),
+                bindings__enabled=True,
             )
-            | Q(
-                Q(~Q(bindings__user=self), bindings__user__isnull=False)
-                | Q(~Q(bindings__group__in=all_groups), bindings__group__isnull=False),
-                bindings__negate=True,
-            ),
-            bindings__enabled=True,
-        ).order_by("name")
+            .distinct()
+            .order_by("name")
+        )
 
     def app_entitlements_attributes(self, app: Application | None) -> dict:
         """Get a dictionary containing all merged attributes from app entitlements for `app`."""
@@ -1626,7 +1630,8 @@ class ObjectAttribute(SerializerModel, ManagedModel, CreatedUpdatedModel):
             if not all(re.fullmatch(self.regex, str(v)) for v in values):
                 raise ValidationError({err_key: _("Value does not match configured pattern.")})
 
-        if not self.is_array and self.is_unique:
+        # A blank text value means "not set", so two objects without one do not clash
+        if not self.is_array and self.is_unique and value != "":
             model: type[models.Model] = self.object_type.model_class()
             lookup_key = f"attributes__{self.key.replace('.', '__')}"
             existing = model.objects.filter(**{lookup_key: value})

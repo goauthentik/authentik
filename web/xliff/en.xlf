@@ -464,9 +464,6 @@
 <trans-unit id="s50911ec1c8aee99a">
   <source>No matching events could be found.</source>
 </trans-unit>
-<trans-unit id="sd2fa988f1774cfde">
-  <source>System Status</source>
-</trans-unit>
 <trans-unit id="s113c05ef9996ca4b">
   <source>Embedded outpost is not configured correctly.</source>
 </trans-unit>
@@ -530,9 +527,6 @@
 <trans-unit id="s2ceb11be2290bb1b">
   <source>Cancel</source>
 </trans-unit>
-<trans-unit id="s0914f91b3f985f0f">
-  <source>Synchronization status chart</source>
-</trans-unit>
 <trans-unit id="s477de089b505a6ea">
   <source>SCIM Provider</source>
 </trans-unit>
@@ -548,26 +542,8 @@
 <trans-unit id="s334b3924d2bd5d55">
   <source>Kerberos Source</source>
 </trans-unit>
-<trans-unit id="s8a75e83497a183a2">
-  <source>Healthy</source>
-</trans-unit>
 <trans-unit id="sbf9c5c5a8e5efad4">
   <source>Failed</source>
-</trans-unit>
-<trans-unit id="se4cd073c125382af">
-  <source>Unsynced / N/A</source>
-</trans-unit>
-<trans-unit id="s3f01dbc864d2a8b9">
-  <source>Outpost status chart</source>
-</trans-unit>
-<trans-unit id="sfeb82261bcf99edd">
-  <source>Healthy outposts</source>
-</trans-unit>
-<trans-unit id="s21b3058faf874368">
-  <source>Outdated outposts</source>
-</trans-unit>
-<trans-unit id="s51f92b6fa76656ca">
-  <source>Unhealthy outposts</source>
 </trans-unit>
 <trans-unit id="s74d86eb7e5a10fdf">
   <source>Operation failed to complete</source>
@@ -604,9 +580,6 @@
 </trans-unit>
 <trans-unit id="s3d197283cb019b5a">
   <source>Overview</source>
-</trans-unit>
-<trans-unit id="s8763a33c3d46aaf5">
-  <source>Outpost status</source>
 </trans-unit>
 <trans-unit id="scc286303aa9c6cb0">
   <source>Sync status</source>
@@ -898,9 +871,6 @@
 </trans-unit>
 <trans-unit id="sb80507bed88545a6">
   <source>An application name is required</source>
-</trans-unit>
-<trans-unit id="s39c052006b2b141a">
-  <source>Not a valid URL</source>
 </trans-unit>
 <trans-unit id="s317f3ab0da3d068a">
   <source>Not a valid slug</source>
@@ -2335,9 +2305,6 @@
 </trans-unit>
 <trans-unit id="s1d30ff9ba938e68d">
   <source>Wait (max)</source>
-</trans-unit>
-<trans-unit id="s303b5e552246e613">
-  <source>Matches an event against a set of criteria. If any of the configured values match, the policy passes.</source>
 </trans-unit>
 <trans-unit id="s890810efbe103cbc">
   <source>Match created events with this action type. When left empty, all action types will be matched.</source>
@@ -4094,12 +4061,6 @@ doesn't pass when either or both of the selected options are equal or above the 
 <trans-unit id="sf232d42142eacc23">
   <source>When enabled, the invitation will be deleted after usage.</source>
 </trans-unit>
-<trans-unit id="sa4a8086275475714">
-  <source>Select an enrollment flow</source>
-</trans-unit>
-<trans-unit id="s839cb09cb2193da9">
-  <source>Link to use the invitation.</source>
-</trans-unit>
 <trans-unit id="s8226f48cb1a80997">
   <source>Invitations</source>
 </trans-unit>
@@ -4339,9 +4300,6 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="sc12c90b1da0f3a47">
   <source>Token expiration</source>
-</trans-unit>
-<trans-unit id="sc264a82f9c710f14">
-  <source>Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).</source>
 </trans-unit>
 <trans-unit id="se47baf2fd16b9d2b">
   <source>Template</source>
@@ -5247,9 +5205,6 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="sa65f772cfc5aa67e">
   <source>Selected Transports</source>
-</trans-unit>
-<trans-unit id="s7b18721be331241e">
-  <source>Select which transports should be used to notify the user. If none are selected, the notification will only be shown in the authentik UI.</source>
 </trans-unit>
 <trans-unit id="scd0cfe87af6f2ff2">
   <source>Severity</source>
@@ -8937,9 +8892,6 @@ doesn't pass when either or both of the selected options are equal or above the 
 <trans-unit id="s39689ea96631ed97">
   <source>Scheduled for</source>
 </trans-unit>
-<trans-unit id="scae52d94b155a605">
-  <source>Scheduled by</source>
-</trans-unit>
 <trans-unit id="sdaf25bddf0323e13">
   <source>Cancel Offboardings</source>
 </trans-unit>
@@ -11247,6 +11199,332 @@ doesn't pass when either or both of the selected options are equal or above the 
 <group id="users.revoke-sessions.success" restype="x-gettext-plurals">
 </group>
 <group id="groups.add-user.success" restype="x-gettext-plurals">
+</group>
+<group id="users.add-related.success" restype="x-gettext-plurals">
+</group>
+<group id="lifecycle.review.min-reviewers.single-group" restype="x-gettext-plurals">
+</group>
+<group id="lifecycle.review.min-reviewers.multiple-groups" restype="x-gettext-plurals">
+</group>
+<group id="outposts.health.summary" restype="x-gettext-plurals">
+</group>
+<group id="policies.bound-to.label" restype="x-gettext-plurals">
+</group>
+<trans-unit id="s5f43a3c7cff0f261">
+  <source>Synced groups</source>
+</trans-unit>
+<trans-unit id="s71ddb643af08f9a4">
+  <source>Only these groups are synced. If empty, all groups are synced. This does not limit which users are synced; users are synced based on access to the application.</source>
+</trans-unit>
+<group id="request-rules.target-count.label" restype="x-gettext-plurals">
+</group>
+<group id="roles.add-user.success" restype="x-gettext-plurals">
+</group>
+<group id="stages.duo.import.success" restype="x-gettext-plurals">
+</group>
+<group id="invitations.send-email.success" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.user-count" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="user-required-actions.object.label" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.marked-to-add" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.selected" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.marked-to-remove" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.error" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.error" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.error" restype="x-gettext-plurals">
+</group>
+<group id="data-view.summary.item-count" restype="x-gettext-plurals">
+</group>
+<group id="data-view.summary.key-count" restype="x-gettext-plurals">
+</group>
+<group id="table.select-all.aria-label" restype="x-gettext-plurals">
+</group>
+<group id="rac.connection.failed" restype="x-gettext-plurals">
+</group>
+<group id="rac.connection.reconnecting" restype="x-gettext-plurals">
+</group>
+<group id="user.library.application-count.search-result" restype="x-gettext-plurals">
+</group>
+<group id="user.library.application-count.available" restype="x-gettext-plurals">
+</group>
+<group id="notifications.unread-count.label" restype="x-gettext-plurals">
+</group>
+<group id="used-by.count" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.success" restype="x-gettext-plurals">
+</group>
+<group id="groups.add-user.success" restype="x-gettext-plurals">
+</group>
+<group id="users.add-related.success" restype="x-gettext-plurals">
+</group>
+<group id="lifecycle.review.min-reviewers.single-group" restype="x-gettext-plurals">
+</group>
+<group id="lifecycle.review.min-reviewers.multiple-groups" restype="x-gettext-plurals">
+</group>
+<group id="outposts.health.summary" restype="x-gettext-plurals">
+</group>
+<group id="policies.bound-to.label" restype="x-gettext-plurals">
+</group>
+<group id="request-rules.target-count.label" restype="x-gettext-plurals">
+</group>
+<group id="roles.add-user.success" restype="x-gettext-plurals">
+</group>
+<group id="stages.duo.import.success" restype="x-gettext-plurals">
+</group>
+<trans-unit id="sfbc8178e8443f351">
+  <source>Invitation Actions</source>
+</trans-unit>
+<trans-unit id="se1fba44a9b284052">
+  <source>Invitation Link</source>
+</trans-unit>
+<group id="invitations.send-email.success" restype="x-gettext-plurals">
+</group>
+<trans-unit id="sc81f99ca8730a4a6">
+  <source>jessie.lorem@example.com, kelly.ipsum@example.com...</source>
+</trans-unit>
+<trans-unit id="s1058145f6bb44ba3">
+  <source>Type optional CC addresses...</source>
+</trans-unit>
+<trans-unit id="sff2f12d2d4a5cbd3">
+  <source>Type optional BCC addresses...</source>
+</trans-unit>
+<group id="users.revoke-sessions.user-count" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="user-required-actions.object.label" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.marked-to-add" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.selected" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.marked-to-remove" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.error" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.error" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.error" restype="x-gettext-plurals">
+</group>
+<group id="data-view.summary.item-count" restype="x-gettext-plurals">
+</group>
+<group id="data-view.summary.key-count" restype="x-gettext-plurals">
+</group>
+<group id="table.select-all.aria-label" restype="x-gettext-plurals">
+</group>
+<group id="rac.connection.failed" restype="x-gettext-plurals">
+</group>
+<group id="rac.connection.reconnecting" restype="x-gettext-plurals">
+</group>
+<group id="user.library.application-count.search-result" restype="x-gettext-plurals">
+</group>
+<group id="user.library.application-count.available" restype="x-gettext-plurals">
+</group>
+<group id="notifications.unread-count.label" restype="x-gettext-plurals">
+</group>
+<group id="used-by.count" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.success" restype="x-gettext-plurals">
+</group>
+<group id="groups.add-user.success" restype="x-gettext-plurals">
+</group>
+<group id="users.add-related.success" restype="x-gettext-plurals">
+</group>
+<group id="lifecycle.review.min-reviewers.single-group" restype="x-gettext-plurals">
+</group>
+<group id="lifecycle.review.min-reviewers.multiple-groups" restype="x-gettext-plurals">
+</group>
+<group id="outposts.health.summary" restype="x-gettext-plurals">
+</group>
+<group id="policies.bound-to.label" restype="x-gettext-plurals">
+</group>
+<group id="request-rules.target-count.label" restype="x-gettext-plurals">
+</group>
+<group id="roles.add-user.success" restype="x-gettext-plurals">
+</group>
+<group id="stages.duo.import.success" restype="x-gettext-plurals">
+</group>
+<group id="invitations.send-email.success" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.user-count" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="user-required-actions.object.label" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.marked-to-add" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.selected" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.marked-to-remove" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.error" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.error" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.error" restype="x-gettext-plurals">
+</group>
+<group id="data-view.summary.item-count" restype="x-gettext-plurals">
+</group>
+<group id="data-view.summary.key-count" restype="x-gettext-plurals">
+</group>
+<group id="table.select-all.aria-label" restype="x-gettext-plurals">
+</group>
+<group id="rac.connection.failed" restype="x-gettext-plurals">
+</group>
+<group id="rac.connection.reconnecting" restype="x-gettext-plurals">
+</group>
+<group id="user.library.application-count.search-result" restype="x-gettext-plurals">
+</group>
+<group id="user.library.application-count.available" restype="x-gettext-plurals">
+</group>
+<group id="notifications.unread-count.label" restype="x-gettext-plurals">
+</group>
+<group id="used-by.count" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.success" restype="x-gettext-plurals">
+</group>
+<trans-unit id="admin-overview.outposts.legend.healthy">
+  <source>Healthy</source>
+</trans-unit>
+<trans-unit id="admin-overview.outposts.legend.outdated">
+  <source>Outdated</source>
+</trans-unit>
+<trans-unit id="admin-overview.outposts.legend.unreachable">
+  <source>Unreachable</source>
+</trans-unit>
+<trans-unit id="sfd3a8dd910be7353">
+  <source>No outposts configured.</source>
+</trans-unit>
+<group id="admin-overview.outposts.summary" restype="x-gettext-plurals">
+  <trans-unit id="admin-overview.outposts.summary[0]" xml:space="preserve">
+    <source>of <x id="0" equiv-text="${total}"/> instance healthy</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.outposts.summary[1]" xml:space="preserve">
+    <source>of <x id="0" equiv-text="${total}"/> instances healthy</source>
+  </trans-unit>
+</group>
+<group id="admin-overview.outposts.count" restype="x-gettext-plurals">
+  <trans-unit id="admin-overview.outposts.count[0]" xml:space="preserve">
+    <source>1 outpost</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.outposts.count[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${outposts}"/> outposts</source>
+  </trans-unit>
+</group>
+<group id="admin-overview.outposts.instances" restype="x-gettext-plurals">
+  <trans-unit id="admin-overview.outposts.instances[0]" xml:space="preserve">
+    <source>1 instance</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.outposts.instances[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${instances}"/> instances</source>
+  </trans-unit>
+</group>
+<trans-unit id="admin-overview.status-rollup.badge.attention">
+  <source><x id="0" equiv-text="${bad}"/> need attention</source>
+</trans-unit>
+<trans-unit id="admin-overview.status-rollup.badge.ok">
+  <source>All OK</source>
+</trans-unit>
+<trans-unit id="admin-overview.sync.legend.synced">
+  <source>Synced</source>
+</trans-unit>
+<trans-unit id="admin-overview.sync.legend.syncing">
+  <source>Syncing</source>
+</trans-unit>
+<trans-unit id="admin-overview.sync.legend.overdue">
+  <source>Overdue</source>
+</trans-unit>
+<trans-unit id="admin-overview.sync.legend.failed">
+  <source>Failed</source>
+</trans-unit>
+<trans-unit id="s2647669cbb89a554">
+  <source>Nothing configured to sync.</source>
+</trans-unit>
+<trans-unit id="admin-overview.sync.summary">
+  <source>of <x id="0" equiv-text="${total}"/> synced on schedule</source>
+</trans-unit>
+<group id="admin-overview.sync.count" restype="x-gettext-plurals">
+  <trans-unit id="admin-overview.sync.count[0]" xml:space="preserve">
+    <source>1 integration</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.sync.count[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${total}"/> integrations</source>
+  </trans-unit>
+</group>
+<trans-unit id="sb73df1324dcf22da">
+  <source>No data yet.</source>
+</trans-unit>
+<trans-unit id="s8540368dd0594cc7">
+  <source>System exceptions, exceptions in tasks/policies/property mappings</source>
+</trans-unit>
+<trans-unit id="s3dd3cfdcffee59e7">
+  <source>Select which transports should be used to notify the user. Select a transport in Local mode to show the notification in the authentik UI. If none are selected, no notification is created.</source>
+</trans-unit>
+<group id="groups.add-user.success" restype="x-gettext-plurals">
   <trans-unit id="groups.add-user.success[0]" xml:space="preserve">
     <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> group.</source>
   </trans-unit>
@@ -11278,6 +11556,240 @@ doesn't pass when either or both of the selected options are equal or above the 
     <source>At least <x id="0" equiv-text="${formattedCount}"/> users from these groups: <x id="1" equiv-text="${groupList}"/>.</source>
   </trans-unit>
 </group>
+<trans-unit id="offboarding.source.all">
+  <source>All</source>
+</trans-unit>
+<trans-unit id="offboarding.source.manual">
+  <source>Manual</source>
+</trans-unit>
+<trans-unit id="offboarding.source.automatic">
+  <source>Expiration rule</source>
+</trans-unit>
+<trans-unit id="offboarding.source.rule-fallback">
+  <source>Expiration rule</source>
+</trans-unit>
+<trans-unit id="offboarding.source.rule-deleted">
+  <source>Expiration rule (deleted)</source>
+</trans-unit>
+<trans-unit id="user-expiration.form.verbose-name">
+  <source>User Expiration Rule</source>
+</trans-unit>
+<trans-unit id="user-expiration.form.verbose-name-plural">
+  <source>User Expiration Rules</source>
+</trans-unit>
+<trans-unit id="user-expiration.delete-confirmation.title">
+  <source>Confirm account deletion</source>
+</trans-unit>
+<trans-unit id="user-expiration.delete-confirmation.description">
+  <source>Save "<x id="0" equiv-text="${data.name}"/>" as an enabled delete rule?</source>
+</trans-unit>
+<trans-unit id="user-expiration.delete-confirmation.warning">
+  <source>This can permanently delete matching accounts, including users with an offboarding already scheduled. Deleted accounts cannot be restored.</source>
+</trans-unit>
+<trans-unit id="user-expiration.delete-confirmation.preview.description">
+  <source>Preview your changes before proceeding.</source>
+</trans-unit>
+<trans-unit id="common.actions.cancel">
+  <source>Cancel</source>
+</trans-unit>
+<trans-unit id="user-expiration.delete-confirmation.submit">
+  <source>Save delete rule</source>
+</trans-unit>
+<trans-unit id="user-expiration.form.update.success">
+  <source>Successfully updated expiration rule.</source>
+</trans-unit>
+<trans-unit id="user-expiration.form.create.success">
+  <source>Successfully created expiration rule.</source>
+</trans-unit>
+<trans-unit id="user-expiration.form.preview.label">
+  <source>Preview changes</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.name.label">
+  <source>Name</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.name.placeholder">
+  <source>Type a name for this expiration rule...</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.activity-basis.label">
+  <source>Activity basis</source>
+</trans-unit>
+<trans-unit id="user-expiration.activity-basis.last-login.label">
+  <source>Last login</source>
+</trans-unit>
+<trans-unit id="user-expiration.activity-basis.last-login.description">
+  <source>Use the user's recorded last login.</source>
+</trans-unit>
+<trans-unit id="user-expiration.activity-basis.successful-events.label">
+  <source>Last activity</source>
+</trans-unit>
+<trans-unit id="user-expiration.activity-basis.successful-events.description">
+  <source>Also count successful authentication, application authorization, and OAuth refreshes. OAuth grants using an app password count as activity. Failed requests and requests using a static API token do not count. Recorded activity includes a five-minute allowance before expiration.</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.activity-basis.description">
+  <source>Activity is stored independently of event retention. Preview the effect before changing this setting.</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.activity-basis.docs-link">
+  <source>Learn how activity is measured.</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.group.label">
+  <source>Group</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.group.description">
+  <source>Only expire members of this group, including members of its child groups. Leave empty to apply the rule to every user.</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.user-types.label">
+  <source>User types</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.user-types.description">
+  <source>Only expire users of these types. Service accounts are excluded by default.</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.inactivity-duration.label">
+  <source>Inactivity duration</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.inactivity-duration.description">
+  <source>How long a user may be inactive before they expire, using the selected activity basis. The account creation date is the baseline for users who have never been active.</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.exclude-superusers.label">
+  <source>Exclude superusers</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.exclude-superusers.description">
+  <source>Never expire members of a superuser group.</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.warn-before.label">
+  <source>Warning period</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.warn-before.placeholder">
+  <source>e.g. days=7</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.warn-before.description">
+  <source>Schedule the offboarding and notify the user this long before they expire. Leave empty to expire users without warning. Must be shorter than the inactivity duration.</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.notification-transports.label">
+  <source>Notification transports</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.notification-transports.available-label">
+  <source>Available Transports</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.notification-transports.selected-label">
+  <source>Selected Transports</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.notification-transports.description">
+  <source>Select which transports should be used to warn the user. If none are selected, the notification is only shown in the authentik UI.</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.policy-engine-mode.label">
+  <source>Policy engine mode</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.policy-engine-mode.description">
+  <source>How the policies bound to this rule are combined. A user is only expired if they pass them.</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.enabled.label">
+  <source>Enabled</source>
+</trans-unit>
+<trans-unit id="user-expiration.field.enabled.description">
+  <source>New rules start disabled so you can preview them and bind policies before enabling them. Disabling a rule stops expiration and removes its pending offboardings shortly after saving.</source>
+</trans-unit>
+<trans-unit id="user-expiration.verbose-name.label">
+  <source>Expiration Rule</source>
+</trans-unit>
+<trans-unit id="user-expiration.verbose-name-plural.label">
+  <source>Expiration Rules</source>
+</trans-unit>
+<trans-unit id="user-expiration.list.search-placeholder">
+  <source>Search for an expiration rule by name...</source>
+</trans-unit>
+<trans-unit id="user-expiration.list.title">
+  <source>User Expiration Rules</source>
+</trans-unit>
+<trans-unit id="user-expiration.list.description">
+  <source>Automatically deactivate or delete users who have been inactive for a configurable period.</source>
+</trans-unit>
+<trans-unit id="user-expiration.column.applies-to">
+  <source>Applies to</source>
+</trans-unit>
+<trans-unit id="common.table.actions">
+  <source>Actions</source>
+</trans-unit>
+<trans-unit id="common.actions.delete">
+  <source>Delete</source>
+</trans-unit>
+<trans-unit id="user-expiration.scope.all-users">
+  <source>All users</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.trigger">
+  <source>Preview</source>
+</trans-unit>
+<trans-unit id="user-expiration.policies.description">
+  <source>Users must pass these policies to be expired. With no bindings, every user in scope is expired.</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.empty">
+  <source>No additional users would be scheduled.</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.more">
+  <source>and <x id="0" equiv-text="${hidden}"/> more</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.removed.label">
+  <source>Removed</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.sessions.revoke">
+  <source>Revoke sessions</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.sessions.keep">
+  <source>Keep sessions</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.tokens.revoke">
+  <source>Revoke tokens</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.tokens.keep">
+  <source>Keep tokens</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.before.label">
+  <source>Before:</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.after.label">
+  <source>After:</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.error">
+  <source>The preview could not be loaded.</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.unsaved.description">
+  <source>This previews your unsaved changes as if the rule were enabled.</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.saved.description">
+  <source>This previews the saved rule as if it were enabled.</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.read-only.description">
+  <source>Preview does not save changes or send warnings.</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.new.title">
+  <source>New offboardings</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.count">
+  <source>The next run of this rule would schedule an offboarding for <x id="0" equiv-text="${count}"/> user(s).</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.pending.count">
+  <source>Existing offboardings: <x id="0" equiv-text="${updated.count}"/> updated, <x id="1" equiv-text="${takenOver.count}"/> taken over from other rules, <x id="2" equiv-text="${removed.count}"/> removed.</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.updated.title">
+  <source>Pending offboardings updated</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.taken-over.title">
+  <source>Pending offboardings taken over from other rules</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.removed.title">
+  <source>Pending offboardings removed</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.exclusions">
+  <source>Manual offboardings and exemptions from canceled offboardings are not changed. Existing offboardings with unchanged settings are not listed.</source>
+</trans-unit>
+<trans-unit id="user-expiration.preview.header">
+  <source>Expiration preview</source>
+</trans-unit>
+<trans-unit id="common.form.actions">
+  <source>Form actions</source>
+</trans-unit>
+<trans-unit id="common.actions.close">
+  <source>Close</source>
+</trans-unit>
 <group id="outposts.health.summary" restype="x-gettext-plurals">
   <trans-unit id="outposts.health.summary[0]" xml:space="preserve">
     <source><x id="0" equiv-text="${healthyCount}"/>/<x id="1" equiv-text="${formattedCount}"/> instance is healthy.</source>
@@ -11286,6 +11798,9 @@ doesn't pass when either or both of the selected options are equal or above the 
     <source><x id="0" equiv-text="${healthyCount}"/>/<x id="1" equiv-text="${formattedCount}"/> instances are healthy.</source>
   </trans-unit>
 </group>
+<trans-unit id="policies.event-matcher.description">
+  <source>Matches an event against a set of criteria. If all of the configured values match, the policy passes.</source>
+</trans-unit>
 <group id="policies.bound-to.label" restype="x-gettext-plurals">
   <trans-unit id="policies.bound-to.label[0]" xml:space="preserve">
     <source>Assigned to <x id="0" equiv-text="${formattedCount}"/> object.</source>
@@ -11294,12 +11809,6 @@ doesn't pass when either or both of the selected options are equal or above the 
     <source>Assigned to <x id="0" equiv-text="${formattedCount}"/> objects.</source>
   </trans-unit>
 </group>
-<trans-unit id="s5f43a3c7cff0f261">
-  <source>Synced groups</source>
-</trans-unit>
-<trans-unit id="s71ddb643af08f9a4">
-  <source>Only these groups are synced. If empty, all groups are synced. This does not limit which users are synced; users are synced based on access to the application.</source>
-</trans-unit>
 <group id="request-rules.target-count.label" restype="x-gettext-plurals">
   <trans-unit id="request-rules.target-count.label[0]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> object</source>
@@ -11316,6 +11825,9 @@ doesn't pass when either or both of the selected options are equal or above the 
     <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> roles.</source>
   </trans-unit>
 </group>
+<trans-unit id="s946a93c38d62252f">
+  <source>Expiration Rules</source>
+</trans-unit>
 <group id="stages.duo.import.success" restype="x-gettext-plurals">
   <trans-unit id="stages.duo.import.success[0]" xml:space="preserve">
     <source>Successfully imported <x id="0" equiv-text="${formattedCount}"/> device.</source>
@@ -11348,6 +11860,24 @@ doesn't pass when either or both of the selected options are equal or above the 
     <source>Are you sure you want to revoke all sessions for <x id="0" equiv-text="${formattedCount}"/> users?</source>
   </trans-unit>
 </group>
+<trans-unit id="user-expiration.cancel.trigger.label">
+  <source>Cancel Expiration</source>
+</trans-unit>
+<trans-unit id="user-expiration.cancel.tooltip">
+  <source>Expires on <x id="0" equiv-text="${offboarding.scheduledAt.toLocaleString()}"/> due to inactivity (rule <x id="1" equiv-text="${ruleName}"/>)</source>
+</trans-unit>
+<trans-unit id="user-expiration.cancel.header">
+  <source>Cancel scheduled expiration</source>
+</trans-unit>
+<trans-unit id="offboarding.column.scheduled-by">
+  <source>Scheduled by</source>
+</trans-unit>
+<trans-unit id="user-expiration.cancel.scheduled-by">
+  <source>expiration rule <x id="0" equiv-text="${ruleName}"/></source>
+</trans-unit>
+<trans-unit id="user-expiration.cancel.exemption.description">
+  <source>Canceling exempts this user from automatic expiration until their recorded last login advances. Application access and token refreshes do not end this exemption, even for Last activity rules. If they never log in again, they remain exempt.</source>
+</trans-unit>
 <group id="user-required-actions.object.label" restype="x-gettext-plurals">
   <trans-unit id="user-required-actions.object.label[0]" xml:space="preserve">
     <source>Required action</source>

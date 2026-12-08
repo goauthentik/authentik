@@ -30,16 +30,16 @@ nodeLinker: hoisted
 # `scripts/node/lint-catalogs.ts` keeps them in sync with the other workspace roots.
 catalog:
   "@playwright/test": "^1.65.1"
-  oxfmt: "0.79.0"
-  oxlint: "^1.94.0"
-  "@types/node": "^26.6.6"
-  "@vitest/browser": "^5.1.1"
-  "@vitest/browser-playwright": "^5.1.1"
+  oxfmt: "0.80.0"
+  oxlint: "^1.95.0"
+  "@types/node": "^26.6.11"
+  "@vitest/browser": "^5.1.2"
+  "@vitest/browser-playwright": "^5.1.2"
   esbuild: "^0.28.2"
   playwright: "^1.65.1"
   typescript: "^6.0.3"
   vite: "^8.3.5"
-  vitest: "^5.1.1"
+  vitest: "^5.1.2"
 
 overrides:
   "@goauthentik/esbuild-plugin-live-reload>esbuild": "catalog:"

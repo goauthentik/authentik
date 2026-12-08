@@ -103,7 +103,7 @@ class EmailStage(Stage):
     token_expiry = models.TextField(
         default="minutes=30",
         validators=[timedelta_string_validator],
-        help_text=_("Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."),
+        help_text=_("Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."),
     )
     subject = models.TextField(default="authentik")
     template = models.TextField(default=EmailTemplates.PASSWORD_RESET)
