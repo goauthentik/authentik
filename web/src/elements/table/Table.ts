@@ -936,7 +936,7 @@ export abstract class Table<T extends object, D = T>
                     aria-expanded=${expanded ? "true" : "false"}
                 >
                     <div class="pf-c-table__toggle-icon">
-                        &nbsp;<i class="fas fa-angle-down" aria-hidden="true"></i>&nbsp;
+                        &nbsp;<i class="fas fa-angle-right" aria-hidden="true"></i>&nbsp;
                     </div>
                 </button>
             </td>`;

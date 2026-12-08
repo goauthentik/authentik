@@ -18,6 +18,9 @@
 }
 
 .pf-c-table {
+    --pf-c-table__toggle--c-button__toggle-icon--Rotate: 0;
+    --pf-c-table__toggle--c-button--m-expanded__toggle-icon--Rotate: 90deg;
+
     --pf-global--primary-color--100: var(--pf-global--primary-color--300);
     --pf-c-table--m-compact__expandable-row-content--PaddingTop: var(--pf-global--spacer--sm);
     --pf-c-table--m-compact__expandable-row-content--PaddingBottom: var(--pf-global--spacer--sm);
