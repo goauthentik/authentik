@@ -6,17 +6,17 @@
 # Translators:
 # Marc Schmitt, 2025
 # Daniel Nylander <po@danielnylander.se>, 2026
-# Teffen Ellis, 2026
 # Johan Davidsson, 2026
+# Teffen Ellis, 2026
 # 
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 00:14+0000\n"
+"POT-Creation-Date: 2026-11-28 00:12+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
-"Last-Translator: Johan Davidsson, 2026\n"
+"Last-Translator: Teffen Ellis, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/authentik/teams/119923/sv_SE/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1394,89 +1394,78 @@ msgstr "Certifikatutfärdare för Microsoft Intune-anslutning"
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Select at least one user type."
-msgstr "Välj minst en användartyp."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Internal service accounts cannot be expired."
-msgstr "Interna tjänstekonton kan inte förfalla."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Inactivity duration must be positive."
-msgstr "Varaktigheten för inaktivitet måste vara positiv."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be positive."
-msgstr "Varningsperioden måste vara positiv."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "A warning period is required for notifications."
-msgstr "En förvarningstid krävs för meddelanden."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be shorter than the inactivity duration."
-msgstr "Varningsperioden måste vara kortare än inaktivitetslängden."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last login"
-msgstr "Senaste inloggning"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last activity"
-msgstr "Senaste aktivitet"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Measure inactivity from the last login or successful user activity."
 msgstr ""
-"Mät inaktivitet utifrån den senaste inloggningen eller lyckade "
-"användaraktiviteten."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Only expire members of this group (including descendant groups). Leave empty"
 " to apply to every user."
 msgstr ""
-"Låt endast medlemskap för medlemmar i denna grupp (inklusive undergrupper) "
-"löpa ut. Lämna tomt för att tillämpa på alla användare."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Only expire users of these types. Service accounts are excluded by default."
 msgstr ""
-"Låt endast användare av dessa typer löpa ut. Tjänstekonton undantas som "
-"standard."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "How long a user may be inactive before they are expired."
 msgstr ""
-"Hur länge en användare kan vara inaktiv innan användaren anses utgången."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Schedule the offboarding and notify the user this long before they expire. "
 "Leave empty to expire users without warning."
 msgstr ""
-"Schemalägg avvecklingen och meddela användaren så här lång tid innan kontot "
-"upphör. Lämna tomt om användarkonton ska upphöra utan förvarning."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Select which transports should be used to warn the user. If none are "
 "selected, the notification will only be shown in the authentik UI."
 msgstr ""
-"Välj vilka kanaler som ska användas för att varna användaren. Om inget väljs"
-" kommer aviseringen endast att visas i authentiks användargränssnitt."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Never expire members of a superuser group."
-msgstr "Låt aldrig medlemmar i en superanvändargrupp löpa ut."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule"
-msgstr "Regel för användarens utgångsdatum"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rules"
-msgstr "Regler för användarens utgångsdatum"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 #, python-format
@@ -1484,24 +1473,22 @@ msgid ""
 "User %(username)s will be offboarded (%(action)s) on %(scheduled_at)s due to"
 " inactivity"
 msgstr ""
-"Användaren %(username)s kommer att avregistreras (%(action)s) den "
-"%(scheduled_at)s på grund av inaktivitet"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transport"
-msgstr "Transport för meddelanden om användarutgångsregel"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transports"
-msgstr "Transporter för meddelanden om användarutgångsregel"
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply all enabled user expiration rules."
-msgstr "Tillämpa alla aktiverade regler för användarutgång."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply user expiration rule."
-msgstr "Tillämpa regel för användarutgång."
+msgstr ""
 
 #: authentik/enterprise/lifecycle/offboarding/actions.py
 #, python-format
@@ -1792,11 +1779,11 @@ msgstr "Google Workspace-leverantörer"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filter"
-msgstr "Filter för Google Workspace-leverantörsgrupp"
+msgstr ""
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filters"
-msgstr "Filter för Google Workspace-leverantörsgrupper"
+msgstr ""
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Property Mappings Group"
@@ -1885,11 +1872,11 @@ msgstr "Microsoft Entra-leverantörer"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filter"
-msgstr "Gruppfilter för Microsoft Entra-leverantör"
+msgstr ""
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filters"
-msgstr "Gruppfilter för Microsoft Entra-leverantörer"
+msgstr ""
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Property Mappings Group"
@@ -3407,29 +3394,6 @@ msgstr ""
 
 #: authentik/providers/oauth2/models.py
 msgid ""
-"When a refresh token which has already been rotated is used again, revoke "
-"all refresh and access tokens issued from the same authorization. Reuse "
-"indicates that the token may have been stolen."
-msgstr ""
-"Om en uppdateringstoken som redan har bytts ut används på nytt, ska alla "
-"uppdaterings- och åtkomsttoken som utfärdats utifrån samma auktorisering "
-"återkallas. Att en token används igen tyder på att den kan ha blivit stulen."
-
-#: authentik/providers/oauth2/models.py
-msgid ""
-"Allow the most recently rotated refresh token to be used again for this "
-"duration without revoking its family, for clients which retry or send "
-"concurrent refresh requests. Only applies when revoking the family on reuse "
-"is enabled. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"Tillåt att den senast roterade uppdateringstoken (refresh token) används "
-"igen under denna tidsperiod utan att hela dess familj återkallas; detta är "
-"avsett för klienter som gör nya försök eller skickar samtidiga förfrågningar"
-" om uppdatering. Gäller endast när återkallelse av hela familjen vid "
-"återanvändning är aktiverad. (Format: hours=1;minutes=2;seconds=3)."
-
-#: authentik/providers/oauth2/models.py
-msgid ""
 "Configure what data should be used as unique User Identifier. For most "
 "cases, the default should be fine."
 msgstr ""
@@ -3639,19 +3603,16 @@ msgid "Handle backchannel logout notifications dispatched via signal"
 msgstr "Hantera backchannel-utloggningsmeddelanden som skickas via signal"
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
-#: authentik/providers/saml/templates/if/saml_form_post.html
 msgid "Redirecting..."
 msgstr "Omdirigerar …"
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
-#: authentik/providers/saml/templates/if/saml_form_post.html
 msgid ""
 "Your browser does not support JavaScript, please click below to continue."
 msgstr ""
 "Din webbläsare saknar stöd för JavaScript. Klicka nedan för att fortsätta."
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
-#: authentik/providers/saml/templates/if/saml_form_post.html
 #: authentik/stages/identification/stage.py
 msgid "Continue"
 msgstr "Fortsätt"
@@ -4201,19 +4162,14 @@ msgstr ""
 "{provider_acs_url}."
 
 #: authentik/providers/saml/views/flows.py
+msgid "Invalid sp_binding specified"
+msgstr "Ogiltig sp_binding angiven"
+
 #: authentik/providers/saml/views/sp_slo.py
 #: authentik/providers/saml/views/sso.py
 #: authentik/providers/saml/views/unified.py
 msgid "The SAML request payload is missing."
 msgstr "SAML-förfrågans nyttolast saknas."
-
-#: authentik/providers/saml/views/flows.py
-msgid "Failed to process SAML assertion."
-msgstr "Kunde inte bearbeta SAML-påståendet."
-
-#: authentik/providers/saml/views/flows.py
-msgid "Invalid sp_binding specified"
-msgstr "Ogiltig sp_binding angiven"
 
 #: authentik/providers/saml/views/unified.py
 #, python-brace-format
@@ -6394,8 +6350,6 @@ msgid ""
 "Password with show button: Masked input w/show button, multiple inputs of "
 "this type on the same prompt need to be identical."
 msgstr ""
-"Lösenord med visningsknapp: Maskerad inmatning med visningsknapp, om flera "
-"sådana fält förekommer i samma formulär måste de vara identiska."
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a group of radio buttons."
