@@ -215,7 +215,7 @@
         "cronstrue": "^3.43.0",
         "date-fns": "^4.4.0",
         "deepmerge-ts": "^8.0.2",
-        "dompurify": "^3.5.0",
+        "dompurify": "^3.5.1",
         "esbuild": "catalog:",
         "eslint-plugin-lit": "^2.3.1",
         "eslint-plugin-wc": "^3.1.0",
