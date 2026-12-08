@@ -86,6 +86,19 @@ class TestBindingsAPI(APITestCase):
             {"target": [f'Invalid pk "{target}" - object does not exist.']},
         )
 
+    def test_target_not_uuid(self):
+        """Test binding to a target that isn't a UUID"""
+        target = generate_id()
+        response = self.client.post(
+            reverse("authentik_api:policybinding-list"),
+            data={"target": target, "user": self.user.pk, "order": 0},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertJSONEqual(
+            response.content.decode(),
+            {"target": [f"“{target}” is not a valid UUID."]},
+        )
+
     def test_target_single_query(self):
         """Test that resolving a target by its own primary key takes a single query"""
         stage_binding = FlowStageBinding.objects.create(
