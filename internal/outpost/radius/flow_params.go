@@ -9,9 +9,9 @@ import (
 
 const (
 	FlowParamRadius           = "goauthentik.io/outpost/radius"
-	FlowParamCallingStationID = FlowParamRadius + "/calling_station_id"
-	FlowParamNASIdentifier    = FlowParamRadius + "/nas_identifier"
-	FlowParamNASIPAddress     = FlowParamRadius + "/nas_ip_address"
+	FlowParamCallingStationID = FlowParamRadius + "/rfc2865/calling_station_id"
+	FlowParamNASIdentifier    = FlowParamRadius + "/rfc2865/nas_identifier"
+	FlowParamNASIPAddress     = FlowParamRadius + "/rfc2865/nas_ip_address"
 )
 
 // addFlowParams marks the flow as started by the RADIUS outpost and passes
