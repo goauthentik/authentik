@@ -7,16 +7,15 @@
 # Marc Schmitt, 2026
 # i p, 2026
 # Oleksandr Byba, 2026
-# Oles Mikula, 2026
 # 
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 00:14+0000\n"
+"POT-Creation-Date: 2026-12-02 00:12+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
-"Last-Translator: Oles Mikula, 2026\n"
+"Last-Translator: Oleksandr Byba, 2026\n"
 "Language-Team: Ukrainian (Ukraine) (https://app.transifex.com/authentik/teams/119923/uk_UA/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3412,29 +3411,6 @@ msgstr ""
 "Під час оновлення токена, якщо токен оновлення дійсний менше цієї "
 "тривалості, його буде оновлено. Якщо встановлено seconds=0, токен "
 "оновлюватиметься завжди. (Формат: hours=1;minutes=2;seconds=3)."
-
-#: authentik/providers/oauth2/models.py
-msgid ""
-"When a refresh token which has already been rotated is used again, revoke "
-"all refresh and access tokens issued from the same authorization. Reuse "
-"indicates that the token may have been stolen."
-msgstr ""
-"Якщо refresh-токен, який уже було замінено, використано знову, відкликати "
-"всі refresh- і access-токени з тієї самої авторизації. Повторне використання"
-" свідчить, що токен міг бути викрадений."
-
-#: authentik/providers/oauth2/models.py
-msgid ""
-"Allow the most recently rotated refresh token to be used again for this "
-"duration without revoking its family, for clients which retry or send "
-"concurrent refresh requests. Only applies when revoking the family on reuse "
-"is enabled. (Format: hours=1;minutes=2;seconds=3)."
-msgstr ""
-"Дозволити повторно використати останній замінений refresh-токен протягом "
-"цього часу без відкликання його сімейства — для клієнтів, які повторюють "
-"запити або надсилають паралельні refresh-запити. Застосовується лише якщо "
-"ввімкнено відкликання сімейства при повторному використанні. (Формат: "
-"hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
 msgid ""
