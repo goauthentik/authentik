@@ -503,7 +503,7 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
         if request and hasattr(request, "brand"):
             always_merger.merge(final_attributes, deepcopy(request.brand.attributes))
         for group in self.all_groups().order_by("name"):
-            always_merger.merge(final_attributes, group.attributes)
+            always_merger.merge(final_attributes, deepcopy(group.attributes))
         always_merger.merge(final_attributes, self.attributes)
         return final_attributes
 
