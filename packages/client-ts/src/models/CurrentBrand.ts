@@ -47,8 +47,6 @@ export interface CurrentBrand {
     flowRequest?: string;
     readonly defaultLocale: string;
     flags: CurrentBrandFlags;
-    readonly uiIconCatalogs: { [key: string]: string };
-    readonly uiIconAliases: { [key: string]: string };
 }
 
 /**
@@ -133,20 +131,6 @@ export function instanceOfCurrentBrand(value: object): value is CurrentBrand {
     )
         return false;
     if (!("flags" in value) || value["flags"] === undefined) return false;
-    if (
-        (!("uiIconCatalogs" in (value as Record<string, any>)) &&
-            !("ui_icon_catalogs" in (value as Record<string, any>))) ||
-        ((value as Record<string, any>)["uiIconCatalogs"] === undefined &&
-            (value as Record<string, any>)["ui_icon_catalogs"] === undefined)
-    )
-        return false;
-    if (
-        (!("uiIconAliases" in (value as Record<string, any>)) &&
-            !("ui_icon_aliases" in (value as Record<string, any>))) ||
-        ((value as Record<string, any>)["uiIconAliases"] === undefined &&
-            (value as Record<string, any>)["ui_icon_aliases"] === undefined)
-    )
-        return false;
     return true;
 }
 
@@ -182,8 +166,6 @@ export function CurrentBrandFromJSONTyped(json: any, ignoreDiscriminator: boolea
         flowRequest: json["flow_request"] == null ? undefined : json["flow_request"],
         defaultLocale: json["default_locale"],
         flags: CurrentBrandFlagsFromJSON(json["flags"]),
-        uiIconCatalogs: json["ui_icon_catalogs"],
-        uiIconAliases: json["ui_icon_aliases"],
     };
 }
 
@@ -199,8 +181,6 @@ export function CurrentBrandToJSONTyped(
         | "uiFooterLinks"
         | "uiTheme"
         | "defaultLocale"
-        | "uiIconCatalogs"
-        | "uiIconAliases"
     > | null,
     ignoreDiscriminator: boolean = false,
 ): any {

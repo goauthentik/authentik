@@ -6,6 +6,12 @@ import { getIconData } from "@iconify/utils/lib/icon-set/get-icon";
 const DEFAULT_CATALOGS: readonly IconifyJSON[] = [Actions as unknown as IconifyJSON];
 
 /**
+ * The icon and alias names the bundled catalogs define. Names from a catalog added at runtime
+ * aren't in it, so `akIcon()` can't take them; give those to `<ak-i icon="…">` instead.
+ */
+export type IconName = keyof typeof Actions.icons | keyof typeof Actions.aliases;
+
+/**
  * @class IconRegistry Holds the global (or at least SPA-level) Icon catalog. Event targets, it
  *   turns out, don't have to be DOM objects if all they're doing is issuing events.
  */

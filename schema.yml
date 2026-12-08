@@ -39873,16 +39873,6 @@ components:
           required:
           - flows_continuous_login
           readOnly: true
-        ui_icon_catalogs:
-          type: object
-          additionalProperties:
-            type: string
-          readOnly: true
-        ui_icon_aliases:
-          type: object
-          additionalProperties:
-            type: string
-          readOnly: true
       required:
       - branding_custom_css
       - branding_favicon
@@ -39895,8 +39885,6 @@ components:
       - flags
       - matched_domain
       - ui_footer_links
-      - ui_icon_aliases
-      - ui_icon_catalogs
       - ui_theme
     CustomPermission:
       type: object

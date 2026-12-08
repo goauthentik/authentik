@@ -11,7 +11,6 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.fields import (
     CharField,
     ChoiceField,
-    DictField,
     ListField,
     SerializerMethodField,
 )
@@ -162,32 +161,6 @@ class CurrentBrandSerializer(PassiveSerializer):
 
     default_locale = CharField(read_only=True)
     flags = SerializerMethodField()
-    ui_icon_catalogs = SerializerMethodField()
-    ui_icon_aliases = SerializerMethodField()
-
-    @staticmethod
-    def _icon_settings(brand: Brand, key: str) -> dict[str, str]:
-        """The string entries of `settings.icons.<key>`.
-
-        Attributes are free-form and this renders on every page, so malformed values are
-        dropped instead of failing the page."""
-        try:
-            values = brand.attributes["settings"]["icons"][key]
-        except KeyError, TypeError:
-            return {}
-        if not isinstance(values, dict):
-            return {}
-        return {name: value for name, value in values.items() if isinstance(value, str)}
-
-    @extend_schema_field(DictField(child=CharField()))
-    def get_ui_icon_catalogs(self, brand: Brand) -> dict[str, str]:
-        """URL of the icon catalog for each icon prefix, from `settings.icons.catalogs`"""
-        return self._icon_settings(brand, "catalogs")
-
-    @extend_schema_field(DictField(child=CharField()))
-    def get_ui_icon_aliases(self, brand: Brand) -> dict[str, str]:
-        """Icon (`prefix:name`) for each semantic icon name, from `settings.icons.aliases`"""
-        return self._icon_settings(brand, "aliases")
 
     @extend_schema_field(field=PublicFlagsField)
     def get_flags(self, _):

@@ -35,11 +35,37 @@ export type IconStatus = "loading" | "rendered" | "failed";
 // Safari, which is why we abandoned it in the last experiment.
 export type IconRenderMode = "svg" | "bg" | "mask" | "style";
 
+// These next three (Effect, Size, Variant) are documented here, but because they're pure CSS that
+// take effect due to settings on the tag, they have no corresponding fields on the component.
+export const iconEffects = [
+    "beat",
+    "bounce",
+    "fade",
+    "beat-fade",
+    "flip",
+    "flip-down",
+    "shake",
+    "spin",
+] as const;
+
+export type IconEffect = (typeof iconEffects)[number];
+
+export const iconSizes = ["sm", "md", "lg", "xl"] as const;
+
+export type IconSize = (typeof iconSizes)[number];
+
+export const iconVariants = ["danger", "warning", "success", "info"] as const;
+
+export type IconVariant = (typeof iconVariants)[number];
+
 const imageMode = (body: string) => (body.includes("currentColor") ? "mask" : "bg");
 
-// In SVG `width`, a bare number in a pixel count.
+// In SVG `width`, a bare number is a pixel count.
 const toCSSSize = (value?: string) =>
     value ? value + (/^[-0-9.]+$/.test(value) ? "px" : "") : "inherit";
+
+// Each unknown icon is only reported once no matter how often it's requested
+const reportedNames = new Set<string>();
 
 // These are stripped by `purify`, but they're allowed in an image because they're sandboxed by the
 // CSS renderer and can't reach out to do structural damage.
@@ -62,13 +88,10 @@ export class Icon extends LitElement {
     @property({ type: String, reflect: true })
     public mode: IconRenderMode | null = null;
 
-    @property({ type: Boolean, reflect: true })
-    public inline = false;
-
-    @property({ type: String })
+    @property({ type: String, reflect: true })
     public width: string | null = null;
 
-    @property({ type: String })
+    @property({ type: String, reflect: true })
     public height: string | null = null;
 
     @property({ type: String })
@@ -124,6 +147,12 @@ export class Icon extends LitElement {
         }
 
         this.data = iconRegistry.findIcon(icon);
+
+        if (!this.data && process.env.NODE_ENV !== "production" && !reportedNames.has(icon)) {
+            reportedNames.add(icon);
+
+            console.warn(`ak-i: no catalog in iconRegistry has an icon named "${icon}"`);
+        }
     }
 
     #catalogsChanged = () => {
@@ -155,10 +184,14 @@ export class Icon extends LitElement {
     }
 
     get customisations(): IconifyIconCustomisations {
+        // If one size is given but the other isn't, setting the unset one to `null` is Iconfiy's
+        // token to the customizer to derive the aspect ratio.
+        const sized = Boolean(this.width || this.height);
+
         const customisations = {
             ...defaultIconCustomisations,
-            width: this.width || null,
-            height: this.height || null,
+            width: this.width || (sized ? null : "unset"),
+            height: this.height || (sized ? null : "unset"),
             rotate: rotateFromString(this.rotate ?? ""),
         };
 

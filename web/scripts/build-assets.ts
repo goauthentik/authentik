@@ -52,19 +52,6 @@ const assets: SourceDestinationPair[] = [
         require.resolve("maplibre-gl/dist/maplibre-gl-worker.mjs"),
         "./assets/maps/maplibre-gl-worker.mjs",
     ],
-    // The default `ak-icon` catalogs, served as published; see `brandIconCatalogs`.
-    [
-        require.resolve("@iconify-json/fa7-solid/icons.json"),
-        "./assets/icon-catalogs/fa7-solid.json",
-    ],
-    [
-        require.resolve("@iconify-json/fa7-regular/icons.json"),
-        "./assets/icon-catalogs/fa7-regular.json",
-    ],
-    [
-        require.resolve("@iconify-json/fa7-brands/icons.json"),
-        "./assets/icon-catalogs/fa7-brands.json",
-    ],
 ];
 
 // Bundled hexworld basemap. Both the archive and the Latin Noto Sans glyph
