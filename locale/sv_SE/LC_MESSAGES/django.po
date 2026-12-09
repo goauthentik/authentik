@@ -206,7 +206,7 @@ msgstr "Valideringsfel"
 
 #: authentik/blueprints/api.py
 msgid "Blueprint file does not exist"
-msgstr "Blueprintfilen finns inte"
+msgstr "Filen för konfigurationsmallen finns inte"
 
 #: authentik/blueprints/api.py
 msgid "Context must be valid JSON"
@@ -218,11 +218,11 @@ msgstr "Kontexten måste vara ett JSON-objekt"
 
 #: authentik/blueprints/api.py
 msgid "Failed to validate blueprint"
-msgstr "Det gick inte att validera blueprint"
+msgstr "Det gick inte att validera konfigurationsmallen"
 
 #: authentik/blueprints/api.py
 msgid "Either path or content must be set."
-msgstr "Antingen sökväg eller innehåll måste anges."
+msgstr "Ange antingen en sökväg eller ett innehåll."
 
 #: authentik/blueprints/api.py
 #, python-brace-format
@@ -232,11 +232,11 @@ msgstr "Användaren saknar behörighet att skapa {model}"
 #: authentik/blueprints/api.py
 #, python-brace-format
 msgid "Invalid blueprint file: {exc}"
-msgstr "Ogiltig blueprintfil: {exc}"
+msgstr "Ogiltig konfigurationsmallfil: {exc}"
 
 #: authentik/blueprints/models.py
 msgid "Managed by authentik"
-msgstr "Hanterad av Authentik"
+msgstr "Hanteras av authentik"
 
 #: authentik/blueprints/models.py
 msgid ""
@@ -252,11 +252,11 @@ msgstr ""
 
 #: authentik/blueprints/models.py
 msgid "Blueprint Instance"
-msgstr "Blueprint-instans"
+msgstr "Instans av konfigurationsmall"
 
 #: authentik/blueprints/models.py
 msgid "Blueprint Instances"
-msgstr "Blueprint-instanser"
+msgstr "Instanser av konfigurationsmallar"
 
 #: authentik/blueprints/v1/exporter.py
 #, python-brace-format
@@ -266,27 +266,29 @@ msgstr "authentik-export – {date}"
 #: authentik/blueprints/v1/tasks.py
 msgid "Find blueprints as `blueprints_find` does, but return a safe dict."
 msgstr ""
-"Hitta blueprints som `blueprints_find` gör, men returnera en säker ordbok."
+"Hitta konfigurationsmallar på samma sätt som `blueprints_find` gör, men "
+"returnera en säker ordbok."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Find blueprints and check if they need to be created in the database."
-msgstr "Hitta blueprints och kontrollera om de behöver skapas i databasen."
+msgstr ""
+"Hitta konfigurationsmallar och kontrollera om de behöver skapas i databasen."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Apply single blueprint."
-msgstr "Tillämpa en enskild blueprint."
+msgstr "Tillämpa en enskild konfigurationsmall."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Remove blueprints which couldn't be fetched."
-msgstr "Ta bort blueprints som inte kunde hämtas."
+msgstr "Ta bort konfigurationsmallar som inte kunde hämtas."
 
 #: authentik/brands/models.py
 msgid ""
 "Domain that activates this brand. Can be a superset, i.e. `a.b` for `aa.b` "
 "and `ba.b`"
 msgstr ""
-"Domän som aktiverar detta varumärke. Kan vara en övermängd, till exempel "
-"`a.b` för `aa.b` och `ba.b`."
+"Domän som aktiverar detta varumärke. Kan matcha flera domäner, till exempel "
+"`a.b` som matchar `aa.b` och `ba.b`."
 
 #: authentik/brands/models.py
 #, python-brace-format
@@ -297,12 +299,12 @@ msgid ""
 "part of the brand information served to unauthenticated clients; do not "
 "embed API keys or other credentials in it."
 msgstr ""
-"URL-mall för vektelkälla som används av händelsekartan. Stöder XYZ-mallar "
-"med platshållarna {z}, {x} och {y}, eller arkiv-URL:er med pmtiles://. När "
-"fältet är tomt använder gränssnittet den medföljande bakgrundskartan "
-"hexworld. Detta värde är en del av varumärkesinformationen som visas för "
-"oautentiserade klienter; bädda inte in API-nycklar eller andra "
-"inloggningsuppgifter här."
+"URL-mall för vektorkartkällan som används på händelsekartan. Stöder XYZ-"
+"mallar med platshållarna {z}, {x} och {y}, eller arkiv-URL:er av typen "
+"pmtiles://. Om fältet är tomt används den medföljande hexworld-"
+"bakgrundskartan. Värdet ingår i varumärkesinformationen som visas för "
+"klienter som inte är autentiserade; bädda inte in API-nycklar eller andra "
+"inloggningsuppgifter."
 
 #: authentik/brands/models.py
 msgid ""
@@ -314,7 +316,7 @@ msgstr ""
 
 #: authentik/brands/models.py
 msgid "Web Certificate used by the authentik Core webserver."
-msgstr "Webbcertifikat som används av authentiks kärnwebbserver."
+msgstr "Webbcertifikat som används av webbservern i authentik Core."
 
 #: authentik/brands/models.py
 msgid "Certificates used for client authentication."
