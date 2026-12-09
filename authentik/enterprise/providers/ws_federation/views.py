@@ -16,6 +16,7 @@ from authentik.enterprise.providers.ws_federation.processors.sign_in import (
     SignInRequest,
 )
 from authentik.enterprise.providers.ws_federation.processors.sign_out import SignOutRequest
+from authentik.events.models import Event, EventAction
 from authentik.flows.challenge import (
     PLAN_CONTEXT_TITLE,
     AutosubmitChallenge,
@@ -151,6 +152,14 @@ class WSFedFlowFinalView(ChallengeStageView):
                     "expiring": True,
                 },
             )
+
+        # Log Application Authorization
+        Event.new(
+            EventAction.AUTHORIZE_APPLICATION,
+            authorized_application=application,
+            flow=self.executor.plan.flow_pk,
+        ).from_http(self.request)
+
         return AutosubmitChallenge(
             data={
                 "component": "ak-stage-autosubmit",
