@@ -130,6 +130,8 @@ jobs:
             dockerfile: radius.Dockerfile
           - name: rac
             dockerfile: rac.Dockerfile
+          - name: kerberos
+            dockerfile: kerberos.Dockerfile
     uses: ./.github/workflows/_reusable-container-build.yml
     secrets: inherit
     with:
@@ -317,6 +319,7 @@ jobs:
             container/ldap.oci.tar
             container/radius.oci.tar
             container/rac.oci.tar
+            container/kerberos.oci.tar
             binaries/authentik-outpost-*
       - name: Create Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
@@ -337,4 +340,5 @@ jobs:
             container/ldap.oci.tar
             container/radius.oci.tar
             container/rac.oci.tar
+            container/kerberos.oci.tar
             binaries/authentik-outpost-*

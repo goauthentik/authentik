@@ -49,6 +49,7 @@ jobs:
           - name: ldap
           - name: radius
           - name: rac
+          - name: kerberos
     needs:
       - metadata
     env:
