@@ -244,7 +244,7 @@
         "playwright": "catalog:",
         "pmtiles": "^4.5.0",
         "pseudolocale": "^3.1.0",
-        "rapidoc": "^12.1.1",
+        "rapidoc": "^15.0.0",
         "rehype-highlight": "^7.0.2",
         "rehype-parse": "^9.0.1",
         "rehype-stringify": "^10.0.1",

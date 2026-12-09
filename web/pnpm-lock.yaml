@@ -491,8 +491,8 @@ importers:
         specifier: ^3.1.0
         version: 3.1.0
       rapidoc:
-        specifier: ^12.1.1
-        version: 12.3.0
+        specifier: ^15.0.0
+        version: 15.0.0
       rehype-highlight:
         specifier: ^7.0.2
         version: 7.0.2
@@ -5000,8 +5000,8 @@ packages:
   quickselect@3.0.0:
     resolution: {integrity: sha512-XdjUArbK4Bm5fLLvlm5KpTFOiOThgfWWI4axAZDWg4E/0mKdZyI9tNEfds27qCi1ze/vwTR16kvmmGhRra3c2g==}
 
-  rapidoc@12.3.0:
-    resolution: {integrity: sha512-2rptyl3MnjylnL3WuT8dZDNaM6vB2FIQS4bhNt3kO3h6z1sNKeNAYSzwb+hfbvonVOImSqLfxPhAoKInGS61gw==}
+  rapidoc@15.0.0:
+    resolution: {integrity: sha512-Agjuqj5dGjfsv29OMuV5HpO/QAAjStYzJ/pqflWT2NlYbmP4atXM9xz0EjOBRxb/+/EdmiIg+K04TXqP31G5Sw==}
 
   react-dom@19.3.1:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
@@ -10252,7 +10252,7 @@ snapshots:
 
   quickselect@3.0.0: {}
 
-  rapidoc@12.3.0: {}
+  rapidoc@15.0.0: {}
 
   react-dom@19.3.1(react@19.3.1):
     dependencies:
