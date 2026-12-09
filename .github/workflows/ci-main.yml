@@ -98,7 +98,7 @@ jobs:
             deps: python,runtime
           - job: ruff
             deps: python
-          - job: mypy
+          - job: ty
             deps: python
           - job: cargo-deny
             deps: rust
