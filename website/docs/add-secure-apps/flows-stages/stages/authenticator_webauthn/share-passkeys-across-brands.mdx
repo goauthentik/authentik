@@ -74,7 +74,7 @@ Before you change the RP ID of a brand that is already in use, make sure users h
 
 ## Brands with separate RP IDs
 
-Brands that don't share an RP ID, for example because they're on different domains, each need their own passkey. A passkey registered on one of them doesn't work on the others, so a user whose only devices are passkeys from another brand is denied as described above, and can't reach a point where they could register a passkey for this brand.
+Brands that don't share an RP ID, for example because they're on different domains and don't use related origins, each need their own passkey. A passkey registered on one of them doesn't work on the others, so a user whose only devices are passkeys from another brand is denied as described above, and can't reach a point where they could register a passkey for this brand.
 
 To let users register a passkey on each brand, allow a device type that works on every domain, such as [TOTP](../authenticator_totp/index.mdx) or [static tokens](../authenticator_static/index.mdx), in the Authenticator Validation stage, and have users set it up. On a brand where they don't have a passkey yet, they sign in with that device and then register a passkey. Don't delete passkeys that still work on another brand to unblock a user, because that breaks their sign-in on that brand.
 
