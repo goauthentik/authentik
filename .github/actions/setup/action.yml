@@ -77,7 +77,7 @@ runs:
         build-warnings: ""
     - name: Setup rust dependencies
       if: ${{ contains(inputs.dependencies, 'rust') }}
-      uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2
+      uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2
       with:
         tool: cargo-deny cargo-machete cargo-llvm-cov nextest
     - name: Setup pnpm
