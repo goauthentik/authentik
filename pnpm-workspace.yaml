@@ -24,7 +24,7 @@ catalog:
   oxlint: "^1.96.0"
   playwright: "^1.65.1"
   typescript: "^6.0.3"
-  vite: "^8.3.5"
+  vite: "^8.4.0"
   vitest: "^5.1.2"
 
 # Allow-list of dependencies whose install/postinstall scripts may run.
