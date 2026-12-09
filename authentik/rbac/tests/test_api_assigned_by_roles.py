@@ -81,7 +81,41 @@ class TestRBACRoleAPI(APITestCase):
         change_inv = Permission.objects.get(content_type=inv_ct, codename="change_invitation")
         view_group = Permission.objects.get(content_type=group_ct, codename="view_group")
 
-        roles = [self.role] + Role.objects.bulk_create([Role(name=generate_id()) for _ in range(9)])
+        RoleObjectPermission.objects.create(
+            role=self.role,
+            permission=view_inv,
+            content_type=inv_ct,
+            object_pk=str(inv.pk),
+        )
+        RoleModelPermission.objects.create(
+            role=self.role,
+            permission=change_inv,
+            content_type=inv_ct,
+        )
+
+        self.client.force_login(self.superuser)
+        url = reverse("authentik_api:permissions-assigned-by-roles-list")
+        params_object = {
+            "model": "authentik_stages_invitation.invitation",
+            "object_pk": str(inv.pk),
+        }
+        params_model = {
+            "model": "authentik_stages_invitation.invitation",
+        }
+
+        def get_with_query_count(params: dict[str, str]):
+            with CaptureQueriesContext(connection) as ctx:
+                response = self.client.get(url, params)
+            self.assertEqual(response.status_code, 200)
+            return response, len(ctx.captured_queries)
+
+        # Warm middleware and license caches before measuring query counts
+        self.client.get(url, params_object)
+        _, small_object_queries = get_with_query_count(params_object)
+        _, small_model_queries = get_with_query_count(params_model)
+
+        extra_roles = Role.objects.bulk_create([Role(name=generate_id()) for _ in range(9)])
+        roles = [self.role, *extra_roles]
         other_inv_pks = [generate_id() for _ in range(20)]
         RoleObjectPermission.objects.bulk_create(
             [
@@ -91,7 +125,7 @@ class TestRBACRoleAPI(APITestCase):
                     content_type=inv_ct,
                     object_pk=str(inv.pk),
                 )
-                for role in roles
+                for role in extra_roles
             ]
             + [
                 RoleObjectPermission(
@@ -115,29 +149,13 @@ class TestRBACRoleAPI(APITestCase):
         )
         RoleModelPermission.objects.bulk_create(
             [
-                RoleModelPermission(role=self.role, permission=change_inv, content_type=inv_ct),
-            ]
-            + [
                 RoleModelPermission(role=role, permission=view_group, content_type=group_ct)
                 for role in roles
             ]
         )
 
-        self.client.force_login(self.superuser)
-        url = reverse("authentik_api:permissions-assigned-by-roles-list")
-        # Warm middleware and license caches before measuring query count
-        self.client.get(url, {"model": "authentik_stages_invitation.invitation"})
-
-        with CaptureQueriesContext(connection) as queries:
-            res = self.client.get(
-                url,
-                {
-                    "model": "authentik_stages_invitation.invitation",
-                    "object_pk": str(inv.pk),
-                },
-            )
-        self.assertEqual(res.status_code, 200)
-        self.assertLessEqual(len(queries), 12)
+        res, large_object_queries = get_with_query_count(params_object)
+        self.assertEqual(large_object_queries, small_object_queries)
         results = res.json()["results"]
         self.assertEqual(len(results), len(roles))
         for item in results:
@@ -159,15 +177,8 @@ class TestRBACRoleAPI(APITestCase):
             else:
                 self.assertEqual(item["model_permissions"], [])
 
-        with CaptureQueriesContext(connection) as model_only_queries:
-            res_model_only = self.client.get(
-                url,
-                {
-                    "model": "authentik_stages_invitation.invitation",
-                },
-            )
-        self.assertEqual(res_model_only.status_code, 200)
-        self.assertLessEqual(len(model_only_queries), 12)
+        res_model_only, large_model_queries = get_with_query_count(params_model)
+        self.assertEqual(large_model_queries, small_model_queries)
         model_only_results = res_model_only.json()["results"]
         self.assertEqual(len(model_only_results), 1)
         self.assertEqual(model_only_results[0]["role_pk"], str(self.role.pk))
