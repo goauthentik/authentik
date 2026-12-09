@@ -24,6 +24,7 @@ from authentik.lib.middleware import SignalMiddleware
 from authentik.lib.models import InternallyManagedMixin
 from authentik.lib.tracing.exceptions import should_ignore_exception
 from authentik.lib.utils.errors import exception_to_dict
+from authentik.rbac.models import Role
 from authentik.stages.authenticator_static.models import StaticToken
 
 IGNORED_MODELS = tuple(
@@ -48,7 +49,7 @@ def should_log_model(model: Model) -> bool:
 
 def should_log_m2m(model: Model) -> bool:
     """Return true if m2m operation should be logged"""
-    if model.__class__ in [User, Group]:
+    if model.__class__ in [User, Group, Role]:
         return True
     return False
 
