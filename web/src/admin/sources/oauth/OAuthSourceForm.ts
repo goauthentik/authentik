@@ -458,7 +458,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                 </div>
             </ak-form-group>
             ${this.renderUrlOptions()}
-            <ak-form-group open label="${msg("OAuth Attribute mapping")}">
+            <ak-form-group open label="${msg("Attribute mapping settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("User Property Mappings")}
@@ -500,7 +500,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                     ${AKSourceEnrollmentFlowField({ value: this.instance?.enrollmentFlow, sourcePk: this.instance?.pk })}
                 </div>
             </ak-form-group>
-            <ak-form-group label=${msg("Advanced settings")}>
+            <ak-form-group label=${msg("Additional settings")}>
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("Policy engine mode")}

@@ -121,18 +121,32 @@ export function renderForm({
                     required
                     .errorMessages=${errors.wtrealm}
                 ></ak-text-input>
-            </div>
-        </ak-form-group>
-
-        <ak-form-group label="${msg("Advanced flow settings")}">
-            <div class="pf-c-form">
-                ${AKAuthenticationFlowField({ value: provider.authenticationFlow })}
-                ${AKInvalidationFlowField({ value: provider.invalidationFlow })}
-            </div>
-        </ak-form-group>
-
-        <ak-form-group label="${msg("Advanced protocol settings")}">
-            <div class="pf-c-form">
+                <ak-form-element-horizontal
+                    label=${msg("SAML assertion version", {
+                        id: "wsfed.saml-version.label",
+                    })}
+                    required
+                    name="samlVersion"
+                >
+                    <select class="pf-c-form-control">
+                        ${samlVersionAndLabel.map(
+                            ([version, label]) => html`
+                                <option
+                                    value=${version}
+                                    ?selected=${provider?.samlVersion === version}
+                                >
+                                    ${label}
+                                </option>
+                            `,
+                        )}
+                    </select>
+                    <p class="pf-c-form__helper-text">
+                        ${msg(
+                            "Microsoft Entra ID and classic ADFS-style relying parties typically require SAML 1.1.",
+                            { id: "wsfed.saml-version.description" },
+                        )}
+                    </p>
+                </ak-form-element-horizontal>
                 <ak-form-element-horizontal label=${msg("Signing Certificate")} name="signingKp">
                     ${AKCertificateSearch({ name: "signingKp", value: provider.signingKp, singleton: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: setHasSigningKp })}
                     <p class="pf-c-form__helper-text">
@@ -161,7 +175,36 @@ export function renderForm({
                               </ak-switch-input>`
                         : nothing
                 }
+            </div>
+        </ak-form-group>
 
+        <ak-form-group label=${msg("Attribute mapping settings")}>
+            <div class="pf-c-form">
+                <ak-form-element-horizontal
+                    label=${msg("Property mappings")}
+                    name="propertyMappings"
+                >
+                    <ak-dual-select-dynamic-selected
+                        .provider=${propertyMappingsProvider}
+                        .selector=${propertyMappingsSelector(provider.propertyMappings)}
+                        available-label=${msg("Available User Property Mappings")}
+                        selected-label=${msg("Selected User Property Mappings")}
+                    ></ak-dual-select-dynamic-selected>
+                </ak-form-element-horizontal>
+                ${AKNameIDMappingField({ value: provider.nameIdMapping })}
+                ${AKAuthnContextClassRefMappingField({ value: provider.authnContextClassRefMapping })}
+            </div>
+        </ak-form-group>
+
+        <ak-form-group label="${msg("Flow settings")}">
+            <div class="pf-c-form">
+                ${AKAuthenticationFlowField({ value: provider.authenticationFlow })}
+                ${AKInvalidationFlowField({ value: provider.invalidationFlow })}
+            </div>
+        </ak-form-group>
+
+        <ak-form-group label="${msg("Additional protocol settings")}">
+            <div class="pf-c-form">
                 <ak-form-element-horizontal
                     label=${msg("Encryption Certificate")}
                     name="encryptionKp"
@@ -199,19 +242,6 @@ export function renderForm({
                           </ak-form-element-horizontal>`
                         : nothing
                 }
-                <ak-form-element-horizontal
-                    label=${msg("Property mappings")}
-                    name="propertyMappings"
-                >
-                    <ak-dual-select-dynamic-selected
-                        .provider=${propertyMappingsProvider}
-                        .selector=${propertyMappingsSelector(provider.propertyMappings)}
-                        available-label=${msg("Available User Property Mappings")}
-                        selected-label=${msg("Selected User Property Mappings")}
-                    ></ak-dual-select-dynamic-selected>
-                </ak-form-element-horizontal>
-                ${AKNameIDMappingField({ value: provider.nameIdMapping })}
-                ${AKAuthnContextClassRefMappingField({ value: provider.authnContextClassRefMapping })}
 
                 <ak-text-input
                     name="sessionValidNotOnOrAfter"
@@ -240,33 +270,6 @@ export function renderForm({
                     <p class="pf-c-form__helper-text">
                         ${msg(
                             "Configure the default NameID Policy used by IDP-initiated logins and when an incoming assertion doesn't specify a NameID Policy (also applies when using a custom NameID Mapping).",
-                        )}
-                    </p>
-                </ak-form-element-horizontal>
-
-                <ak-form-element-horizontal
-                    label=${msg("SAML assertion version", {
-                        id: "wsfed.saml-version.label",
-                    })}
-                    required
-                    name="samlVersion"
-                >
-                    <select class="pf-c-form-control">
-                        ${samlVersionAndLabel.map(
-                            ([version, label]) => html`
-                                <option
-                                    value=${version}
-                                    ?selected=${provider?.samlVersion === version}
-                                >
-                                    ${label}
-                                </option>
-                            `,
-                        )}
-                    </select>
-                    <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Microsoft Entra ID and classic ADFS-style relying parties typically require SAML 1.1.",
-                            { id: "wsfed.saml-version.description" },
                         )}
                     </p>
                 </ak-form-element-horizontal>

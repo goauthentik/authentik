@@ -274,9 +274,20 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                         </p>
                     </ak-form-element-horizontal>
                     ${this.hasSigningCert ? this.renderHasSigningCert() : nothing}
+                    <ak-form-element-horizontal
+                        label=${msg("Encryption Certificate")}
+                        name="encryptionKp"
+                    >
+                        ${AKCertificateSearch({ name: "encryptionKp", value: this.instance?.encryptionKp, allowedKeyTypes: XMLSigningKeyTypes })}
+                        <p class="pf-c-form__helper-text">
+                            ${msg(
+                                "When selected, encrypted assertions will be decrypted using this keypair.",
+                            )}
+                        </p>
+                    </ak-form-element-horizontal>
                 </div>
             </ak-form-group>
-            <ak-form-group label="${msg("Advanced protocol settings")}">
+            <ak-form-group label="${msg("Additional protocol settings")}">
                 <div class="pf-c-form">
                     <ak-switch-input
                         name="allowIdpInitiated"
@@ -459,20 +470,9 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                         >
                         </ak-radio>
                     </ak-form-element-horizontal>
-                    <ak-form-element-horizontal
-                        label=${msg("Encryption Certificate")}
-                        name="encryptionKp"
-                    >
-                        ${AKCertificateSearch({ name: "encryptionKp", value: this.instance?.encryptionKp, allowedKeyTypes: XMLSigningKeyTypes })}
-                        <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "When selected, encrypted assertions will be decrypted using this keypair.",
-                            )}
-                        </p>
-                    </ak-form-element-horizontal>
                 </div>
             </ak-form-group>
-            <ak-form-group open label="${msg("SAML Attribute mapping")}">
+            <ak-form-group open label="${msg("Attribute mapping settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("User Property Mappings")}
@@ -515,7 +515,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                     ${AKSourceEnrollmentFlowField({ value: this.instance?.enrollmentFlow, sourcePk: this.instance?.pk })}
                 </div>
             </ak-form-group>
-            <ak-form-group label=${msg("Advanced settings")}>
+            <ak-form-group label=${msg("Additional settings")}>
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("Policy engine mode")}

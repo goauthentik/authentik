@@ -164,7 +164,7 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                     ${AKSyncedGroupsField({ groupFilters: this.instance?.groupFilters })}
                 </div>
             </ak-form-group>
-            <ak-form-group open label="${msg("Attribute mapping")}">
+            <ak-form-group open label="${msg("Attribute mapping settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("User Property Mappings")}

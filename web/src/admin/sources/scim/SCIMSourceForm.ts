@@ -52,7 +52,7 @@ export class SCIMSourceForm extends BaseSourceForm<SCIMSource> {
                 ?checked=${this.instance?.enabled ?? true}
             ></ak-switch-input>
 
-            <ak-form-group open label="${msg("SCIM Attribute mapping")}">
+            <ak-form-group open label="${msg("Attribute mapping settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("User Property Mappings")}
@@ -88,7 +88,7 @@ export class SCIMSourceForm extends BaseSourceForm<SCIMSource> {
                     </ak-form-element-horizontal>
                 </div>
             </ak-form-group>
-            <ak-form-group label="${msg("Advanced protocol settings")}">
+            <ak-form-group label="${msg("Additional protocol settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal label=${msg("User path")} name="userPathTemplate">
                         <input

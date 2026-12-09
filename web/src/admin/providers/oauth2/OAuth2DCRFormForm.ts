@@ -68,7 +68,7 @@ export function renderForm({ dcr }: OAuth2DCRFormProps) {
                 )}
             </p>
         </ak-form-element-horizontal>
-        <ak-form-group open label=${msg("Advanced settings")}>
+        <ak-form-group open label=${msg("Additional settings")}>
             <div class="pf-c-form">
                 <ak-text-input
                     name="accessTokenValidity"
