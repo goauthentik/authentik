@@ -2,6 +2,8 @@
 
 from dacite.core import from_dict
 from dacite.exceptions import DaciteError
+from django.db import transaction
+from django.utils.translation import gettext_lazy as _
 from django_filters.filters import ModelMultipleChoiceFilter
 from django_filters.filterset import FilterSet
 from drf_spectacular.types import OpenApiTypes
@@ -32,11 +34,31 @@ from authentik.outposts.models import (
     OutpostType,
     default_outpost_config,
 )
+from authentik.outposts.tasks import controller_uses_persistent_volume
 from authentik.providers.ldap.models import LDAPProvider
 from authentik.providers.proxy.models import ProxyProvider
 from authentik.providers.rac.models import RACProvider
 from authentik.providers.radius.models import RadiusProvider
 from authentik.rbac.decorators import permission_required
+
+try:
+    from authentik.enterprise.providers.kerberos.models import KerberosProvider
+except ImportError:
+    KerberosProvider = None
+
+
+def outpost_provider_types() -> dict[str, type[Provider]]:
+    """Which provider type each outpost type serves"""
+    type_map: dict[str, type[Provider]] = {
+        OutpostType.LDAP: LDAPProvider,
+        OutpostType.PROXY: ProxyProvider,
+        OutpostType.RADIUS: RadiusProvider,
+        OutpostType.RAC: RACProvider,
+    }
+    # Only available with the enterprise package
+    if KerberosProvider is not None:
+        type_map[OutpostType.KERBEROS] = KerberosProvider
+    return type_map
 
 
 class OutpostSerializer(ModelSerializer):
@@ -71,26 +93,79 @@ class OutpostSerializer(ModelSerializer):
             self.instance.managed = MANAGED_OUTPOST
         return name
 
-    def validate_providers(self, providers: list[Provider]) -> list[Provider]:
+    def _outpost_type(self) -> str | None:
+        """The outpost's type after this request: from the request, or the existing outpost's"""
+        if "type" in self.initial_data:
+            return self.initial_data["type"]
+        return self.instance.type if self.instance else None
+
+    def _check_providers(self, providers: list[Provider], outpost_type: str | None):
         """Check that all providers match the type of the outpost"""
-        type_map = {
-            OutpostType.LDAP: LDAPProvider,
-            OutpostType.PROXY: ProxyProvider,
-            OutpostType.RADIUS: RadiusProvider,
-            OutpostType.RAC: RACProvider,
-            None: Provider,
-        }
+        provider_type = outpost_provider_types().get(outpost_type) if outpost_type else Provider
         for provider in providers:
-            if not isinstance(provider, type_map[self.initial_data.get("type")]):
+            if provider_type is None or not isinstance(provider, provider_type):
                 raise ValidationError(
-                    f"Outpost type {self.initial_data['type']} can't be used with "
+                    f"Outpost type {outpost_type} can't be used with "
                     f"{provider.__class__.__name__} providers."
                 )
+        if outpost_type == OutpostType.KERBEROS:
+            # A Kerberos outpost runs a single KDC with its own principal database and master
+            # key, so a realm must be served by exactly one outpost.
+            if len(providers) > 1:
+                raise ValidationError("A Kerberos outpost can only serve one realm.")
+            for provider in providers:
+                others = provider.outpost_set.all()
+                if self.instance:
+                    others = others.exclude(pk=self.instance.pk)
+                if others.exists():
+                    raise ValidationError(
+                        f"Provider {provider.name} is already served by another Kerberos outpost."
+                    )
+
+    def validate_providers(self, providers: list[Provider]) -> list[Provider]:
+        self._check_providers(providers, self._outpost_type())
+        # The emptiness check only applies to the providers given in the request; a PATCH that
+        # doesn't touch providers (for example one that only changes the type) doesn't have to
+        # give the outpost a non-empty list.
         if self.instance and self.instance.managed == MANAGED_OUTPOST:
             return providers
         if len(providers) < 1:
             raise ValidationError("This list may not be empty.")
         return providers
+
+    def validate(self, attrs: dict) -> dict:
+        # Changing only the type must still match the providers the outpost already has
+        if self.instance and "type" in attrs and "providers" not in attrs:
+            try:
+                self._check_providers(
+                    list(self.instance.providers.select_subclasses()), attrs["type"]
+                )
+            except ValidationError as exc:
+                raise ValidationError({"providers": exc.detail}) from exc
+        # Changing the namespace re-creates the deployment; a persistent volume stays in the
+        # old namespace, so the outpost would come up against an empty volume. Refuse instead
+        # of silently replacing state the outpost can't recreate.
+        if self.instance and "_config" in attrs:
+            self._check_namespace_change(attrs["_config"])
+        return super().validate(attrs)
+
+    def _check_namespace_change(self, config: dict):
+        """Reject namespace changes on outposts whose controller declares a persistent volume"""
+        new_namespace = from_dict(OutpostConfig, config).kubernetes_namespace
+        if new_namespace == self.instance.config.kubernetes_namespace:
+            return
+        if controller_uses_persistent_volume(self.instance):
+            raise ValidationError(
+                {
+                    "config": _(
+                        "The Kubernetes namespace cannot be changed for outposts with a "
+                        "persistent volume: the volume stays in the old namespace, and the "
+                        "outpost would start against an empty one, losing access to its "
+                        "existing state. Create a new outpost in the target namespace and "
+                        "move the data over deliberately instead."
+                    )
+                }
+            )
 
     def validate_config(self, config) -> dict:
         """Check that the config has all required fields"""
@@ -100,6 +175,45 @@ class OutpostSerializer(ModelSerializer):
         except DaciteError as exc:
             raise ValidationError(f"Failed to validate config: {str(exc)}") from exc
         return config
+
+    def _lock_realms(self, providers: list[Provider]) -> list[Provider]:
+        """Lock the realm providers so the one-outpost-per-realm check is atomic.
+
+        The validation in _check_providers can pass for two concurrent requests that both
+        assign the same realm. Locking the KerberosProvider rows serializes them: the loser
+        waits for the winner's transaction to commit, then the re-check in create/update
+        sees the winner's assignment and fails instead of creating a second KDC for the
+        realm with an independent master key."""
+        kerberos_provider = KerberosProvider
+        if kerberos_provider is None:
+            raise AssertionError("Kerberos provider model unavailable")
+        return [
+            kerberos_provider.objects.select_for_update().get(pk=provider.pk)
+            for provider in providers
+        ]
+
+    def create(self, validated_data: dict) -> Outpost:
+        providers = validated_data.get("providers") or []
+        if (
+            KerberosProvider is not None
+            and validated_data.get("type") == OutpostType.KERBEROS
+            and providers
+        ):
+            with transaction.atomic():
+                # Re-check under the lock, against committed data
+                self._check_providers(self._lock_realms(providers), validated_data["type"])
+                return super().create(validated_data)
+        return super().create(validated_data)
+
+    def update(self, instance: Outpost, validated_data: dict) -> Outpost:
+        providers = validated_data.get("providers")
+        outpost_type = validated_data.get("type", instance.type)
+        if KerberosProvider is not None and providers and outpost_type == OutpostType.KERBEROS:
+            with transaction.atomic():
+                # Re-check under the lock, against committed data
+                self._check_providers(self._lock_realms(providers), outpost_type)
+                return super().update(instance, validated_data)
+        return super().update(instance, validated_data)
 
     class Meta:
         model = Outpost

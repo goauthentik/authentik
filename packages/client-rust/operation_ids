@@ -10,6 +10,7 @@ events_events_create
 flows_executor_get
 flows_executor_solve
 outposts_instances_list
+outposts_kerberos_list
 outposts_ldap_access_check
 outposts_ldap_list
 outposts_proxy_list

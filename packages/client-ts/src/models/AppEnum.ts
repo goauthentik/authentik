@@ -88,6 +88,7 @@ export const AppEnum = {
     AuthentikEnterpriseLifecycle: "authentik.enterprise.lifecycle",
     AuthentikEnterprisePoliciesUniquePassword: "authentik.enterprise.policies.unique_password",
     AuthentikEnterpriseProvidersGoogleWorkspace: "authentik.enterprise.providers.google_workspace",
+    AuthentikEnterpriseProvidersKerberos: "authentik.enterprise.providers.kerberos",
     AuthentikEnterpriseProvidersMicrosoftEntra: "authentik.enterprise.providers.microsoft_entra",
     AuthentikEnterpriseProvidersRadius: "authentik.enterprise.providers.radius",
     AuthentikEnterpriseProvidersScim: "authentik.enterprise.providers.scim",

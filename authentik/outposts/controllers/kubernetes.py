@@ -17,6 +17,7 @@ from authentik.lib.utils.reflection import class_to_path
 from authentik.outposts.controllers.base import BaseClient, BaseController, ControllerException
 from authentik.outposts.controllers.k8s.base import KubernetesObjectReconciler
 from authentik.outposts.controllers.k8s.deployment import DeploymentReconciler
+from authentik.outposts.controllers.k8s.pvc import PersistentVolumeClaimReconciler
 from authentik.outposts.controllers.k8s.secret import SecretReconciler
 from authentik.outposts.controllers.k8s.service import MetricsServiceReconciler, ServiceReconciler
 from authentik.outposts.controllers.k8s.service_monitor import PrometheusServiceMonitorReconciler
@@ -83,6 +84,7 @@ class KubernetesController(BaseController):
         self.client = client if client else KubernetesClient(connection)
         self.reconcilers = {
             SecretReconciler.reconciler_name(): SecretReconciler,
+            PersistentVolumeClaimReconciler.reconciler_name(): PersistentVolumeClaimReconciler,
             DeploymentReconciler.reconciler_name(): DeploymentReconciler,
             ServiceReconciler.reconciler_name(): ServiceReconciler,
             MetricsServiceReconciler.reconciler_name(): MetricsServiceReconciler,
@@ -92,6 +94,7 @@ class KubernetesController(BaseController):
         }
         self.reconcile_order = [
             SecretReconciler.reconciler_name(),
+            PersistentVolumeClaimReconciler.reconciler_name(),
             DeploymentReconciler.reconciler_name(),
             ServiceReconciler.reconciler_name(),
             MetricsServiceReconciler.reconciler_name(),

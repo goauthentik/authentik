@@ -10,6 +10,7 @@ INSTALLED_APPS = [
     "authentik.enterprise.lifecycle.apps.LifecycleConfig",
     "authentik.enterprise.policies.unique_password.apps.AuthentikEnterprisePoliciesUniquePasswordConfig",
     "authentik.enterprise.providers.google_workspace.apps.AuthentikEnterpriseProviderGoogleConfig",
+    "authentik.enterprise.providers.kerberos.apps.AuthentikEnterpriseProviderKerberos",
     "authentik.enterprise.providers.microsoft_entra.apps.AuthentikEnterpriseProviderMicrosoftEntraConfig",
     "authentik.enterprise.providers.radius.apps.AuthentikEnterpriseProviderRadiusConfig",
     "authentik.enterprise.providers.scim.apps.AuthentikEnterpriseProviderSCIMConfig",

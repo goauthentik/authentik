@@ -1,5 +1,7 @@
 """Test outpost service connection API"""
 
+from http import HTTPStatus
+
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -14,9 +16,15 @@ from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id
 from authentik.outposts.api.outposts import OutpostSerializer
 from authentik.outposts.apps import MANAGED_OUTPOST
-from authentik.outposts.models import Outpost, OutpostType, default_outpost_config
+from authentik.outposts.models import (
+    DockerServiceConnection,
+    Outpost,
+    OutpostType,
+    default_outpost_config,
+)
 from authentik.providers.ldap.models import LDAPProvider
 from authentik.providers.proxy.models import ProxyProvider
+from authentik.providers.radius.models import RadiusProvider
 
 
 class TestOutpostServiceConnectionsAPI(APITestCase):
@@ -88,6 +96,84 @@ class TestOutpostServiceConnectionsAPI(APITestCase):
         )
         self.assertFalse(invalid.is_valid())
         self.assertIn("providers", invalid.errors)
+
+    def test_patch_providers_checks_existing_type(self):
+        """A PATCH without a type checks the providers against the outpost's current type"""
+        proxy = ProxyProvider.objects.create(
+            name=generate_id(),
+            internal_host="http://localhost",
+            external_host="http://localhost",
+            authorization_flow=create_test_flow(),
+        )
+        radius = RadiusProvider.objects.create(
+            name=generate_id(), authorization_flow=create_test_flow()
+        )
+        outpost = Outpost.objects.create(name=generate_id(), type=OutpostType.RADIUS)
+        outpost.providers.add(radius)
+        response = self.client.patch(
+            reverse("authentik_api:outpost-detail", kwargs={"pk": outpost.pk}),
+            {"providers": [proxy.pk]},
+        )
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertIn("providers", response.json())
+        self.assertEqual(list(outpost.providers.all()), [radius.provider_ptr])
+
+    def test_patch_type_checks_existing_providers(self):
+        """A PATCH that only changes the type checks the providers the outpost already has"""
+        radius = RadiusProvider.objects.create(
+            name=generate_id(), authorization_flow=create_test_flow()
+        )
+        outpost = Outpost.objects.create(name=generate_id(), type=OutpostType.RADIUS)
+        outpost.providers.add(radius)
+        url = reverse("authentik_api:outpost-detail", kwargs={"pk": outpost.pk})
+        response = self.client.patch(url, {"type": OutpostType.LDAP})
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertIn("providers", response.json())
+        outpost.refresh_from_db()
+        self.assertEqual(outpost.type, OutpostType.RADIUS)
+        # The same type is fine
+        response = self.client.patch(url, {"type": OutpostType.RADIUS})
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+
+    def test_patch_type_only_without_providers(self):
+        """A PATCH that only changes the type doesn't require the outpost to have providers"""
+        outpost = Outpost.objects.create(name=generate_id(), type=OutpostType.PROXY)
+        url = reverse("authentik_api:outpost-detail", kwargs={"pk": outpost.pk})
+        response = self.client.patch(url, {"type": OutpostType.LDAP})
+        self.assertEqual(response.status_code, HTTPStatus.OK, response.content)
+        outpost.refresh_from_db()
+        self.assertEqual(outpost.type, OutpostType.LDAP)
+
+    def test_patch_empty_providers_rejected(self):
+        """An empty provider list in the request is still rejected"""
+        outpost = Outpost.objects.create(name=generate_id(), type=OutpostType.PROXY)
+        outpost.providers.add(
+            ProxyProvider.objects.create(name=generate_id(), authorization_flow=create_test_flow())
+        )
+        response = self.client.patch(
+            reverse("authentik_api:outpost-detail", kwargs={"pk": outpost.pk}),
+            {"providers": []},
+        )
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertIn("providers", response.json())
+        self.assertEqual(outpost.providers.count(), 1)
+
+    def test_namespace_change_allowed_without_volume(self):
+        """Outposts without a persistent volume can still change namespace"""
+        connection = DockerServiceConnection.objects.create(name=generate_id(), url="unix://")
+        outpost = Outpost.objects.create(
+            name=generate_id(), type=OutpostType.PROXY, service_connection=connection
+        )
+        config = default_outpost_config()
+        self.assertNotEqual(config["kubernetes_namespace"], "other-namespace")
+        config["kubernetes_namespace"] = "other-namespace"
+        response = self.client.patch(
+            reverse("authentik_api:outpost-detail", kwargs={"pk": outpost.pk}),
+            {"config": config},
+        )
+        self.assertEqual(response.status_code, HTTPStatus.OK, response.content)
+        outpost.refresh_from_db()
+        self.assertEqual(outpost.config.kubernetes_namespace, "other-namespace")
 
     def test_types(self):
         """Test OutpostServiceConnections's types endpoint"""
