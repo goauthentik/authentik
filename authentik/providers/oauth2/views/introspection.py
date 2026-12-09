@@ -9,7 +9,7 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from structlog.stdlib import get_logger
 
-from authentik.providers.oauth2.errors import TokenIntrospectionError
+from authentik.providers.oauth2.errors import TokenError, TokenIntrospectionError
 from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import AccessToken, ClientType, OAuth2Provider, RefreshToken
 from authentik.providers.oauth2.utils import TokenResponse, authenticate_provider
@@ -80,9 +80,16 @@ class TokenIntrospectionView(View):
             if self.params.id_token:
                 response.update(self.params.id_token.to_dict())
                 response.pop("cnf", None)
+            if (
+                isinstance(self.params.token, AccessToken)
+                and self.params.token.certificate_thumbprint
+            ):
+                response["cnf"] = {"x5t#S256": self.params.token.certificate_thumbprint}
             response["active"] = not self.params.token.is_expired and not self.params.token.revoked
             response["scope"] = " ".join(self.params.token.scope)
             response["client_id"] = self.params.provider.client_id
             return TokenResponse(response)
+        except TokenError as exc:
+            return TokenResponse(exc.create_dict(request), status=401)
         except TokenIntrospectionError:
             return TokenResponse({"active": False})

@@ -6,6 +6,7 @@ from django.db.models import Q
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.request import Request
 
+from authentik.api.authentication import require_certificate_binding
 from authentik.core.models import Token, TokenIntents, User
 from authentik.enterprise.providers.ssf.models import SSFProvider
 from authentik.lib.tracing import active_tracer
@@ -36,7 +37,7 @@ class SSFTokenAuth(BaseAuthentication):
         self.view.provider = provider
         return token
 
-    def check_jwt(self, jwt: str) -> AccessToken | None:
+    def check_jwt(self, jwt: str, request: Request) -> AccessToken | None:
         """Check JWT-based authentication, this supports tokens issued either by providers
         configured directly in the provider, and by providers assigned to the application
         that the SSF provider is a backchannel provider of."""
@@ -49,6 +50,7 @@ class SSFTokenAuth(BaseAuthentication):
         ).first()
         if not ssf_provider:
             return None
+        require_certificate_binding(request, token)
         self.view.application = ssf_provider.backchannel_application
         self.view.provider = ssf_provider
         return token
@@ -62,9 +64,9 @@ class SSFTokenAuth(BaseAuthentication):
         token = self.check_token(key)
         if token:
             return (token.user, token)
-        jwt_token = self.check_jwt(key)
+        jwt_token = self.check_jwt(key, request)
         if jwt_token:
-            return (jwt_token.user, token)
+            return (jwt_token.user, jwt_token)
         return None
 
     # Required to correctly propagate a 401 header which the SSF spec requires

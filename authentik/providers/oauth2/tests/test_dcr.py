@@ -3,6 +3,7 @@
 import json
 from datetime import timedelta
 
+from cryptography.hazmat.primitives.serialization import Encoding
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -10,7 +11,9 @@ from django.utils import timezone
 from authentik.blueprints.tests import apply_blueprint
 from authentik.common.oauth.constants import SCOPE_AUTHENTIK_DCR
 from authentik.core.models import Application
-from authentik.core.tests.utils import create_test_flow, create_test_user
+from authentik.core.tests.utils import create_test_cert, create_test_flow, create_test_user
+from authentik.crypto.models import CertificateKeyPair
+from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.models import PolicyBinding
@@ -24,6 +27,8 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+from authentik.providers.oauth2.mtls import SOURCE_HEADER
+from authentik.providers.oauth2.tests.mtls import as_jwks, issue_certificate
 
 
 class TestDynamicClientRegistration(TestCase):
@@ -60,6 +65,17 @@ class TestDynamicClientRegistration(TestCase):
             _scope=scope,
             _id_token=json.dumps({}),
             **kwargs,
+        )
+
+    def _accept_certificate_clients(self):
+        """Give the parent what certificate clients inherit: a signing key and a trusted CA."""
+        self.provider.signing_key = create_test_cert()
+        self.provider.save()
+        root = issue_certificate("root", authority=True)[1]
+        self.provider.mtls_trusted_cas.add(
+            CertificateKeyPair.objects.create(
+                name=generate_id(), certificate_data=root.public_bytes(Encoding.PEM).decode()
+            )
         )
 
     def _post(self, body: dict, token: str | None = None) -> object:
@@ -342,3 +358,104 @@ class TestDynamicClientRegistration(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_mtls_registration(self):
+        """RFC 8705 §2.1.2 requires exactly one registered subject."""
+        self._accept_certificate_clients()
+        token = self._access_token().token
+        metadata = {
+            "redirect_uris": ["https://example.com/callback"],
+            "token_endpoint_auth_method": "tls_client_auth",
+            "tls_client_certificate_bound_access_tokens": True,
+        }
+        for subject in [{}, {"tls_client_auth_subject_dn": "CN=a", "tls_client_auth_san_dns": "a"}]:
+            response = self._post(metadata | subject, token)
+            self.assertEqual(response.json()["error"], "invalid_client_metadata")
+        response = self._post(metadata | {"tls_client_auth_san_uri": "spiffe://example/app"}, token)
+        self.assertEqual(response.status_code, 201)
+        self.assertNotIn("client_secret", response.json())
+        self.assertEqual(response.json()["token_endpoint_auth_method"], "tls_client_auth")
+        self.assertEqual(response.json()["tls_client_auth_san_uri"], "spiffe://example/app")
+        self.assertTrue(response.json()["tls_client_certificate_bound_access_tokens"])
+        provider = OAuth2Provider.objects.get(client_id=response.json()["client_id"])
+        self.assertEqual(provider.signing_key, self.provider.signing_key)
+        self.assertQuerySetEqual(
+            provider.mtls_trusted_cas.all(), self.provider.mtls_trusted_cas.all(), ordered=False
+        )
+
+    def test_mtls_registration_requires_parent_setup(self):
+        """Without a signing key or trusted CAs on the parent, the client couldn't work."""
+        token = self._access_token().token
+        metadata = {
+            "redirect_uris": ["https://example.com/callback"],
+            "token_endpoint_auth_method": "tls_client_auth",
+            "tls_client_auth_san_uri": "spiffe://example/app",
+        }
+        response = self._post(metadata, token)
+        self.assertEqual(response.json()["error"], "invalid_client_metadata")
+        self.provider.signing_key = create_test_cert()
+        self.provider.save()
+        response = self._post(metadata, token)
+        self.assertEqual(response.json()["error"], "invalid_client_metadata")
+        self._accept_certificate_clients()
+        self.assertEqual(self._post(metadata, token).status_code, 201)
+
+    def test_mtls_registration_with_other_keys(self):
+        """RFC 7591 clients may register keys for other purposes alongside tls_client_auth."""
+        self._accept_certificate_clients()
+        token = self._access_token().token
+        _, cert = issue_certificate("client")
+        metadata = {
+            "redirect_uris": ["https://example.com/callback"],
+            "token_endpoint_auth_method": "tls_client_auth",
+            "tls_client_auth_san_uri": "spiffe://example/app",
+            "jwks_uri": "https://client.example.com/jwks",
+            "jwks": as_jwks(cert),
+        }
+        response = self._post(metadata, token)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertNotIn("jwks_uri", response.json())
+        provider = OAuth2Provider.objects.get(client_id=response.json()["client_id"])
+        self.assertEqual(
+            provider.mtls_client_metadata,
+            {
+                "token_endpoint_auth_method": "tls_client_auth",
+                "tls_client_auth_san_uri": "spiffe://example/app",
+            },
+        )
+
+    def test_self_signed_registration_requires_header_source(self):
+        """Self-signed certificates can't pass authentik's own TLS listener."""
+        self._accept_certificate_clients()
+        token = self._access_token().token
+        _, cert = issue_certificate("client")
+        metadata = {
+            "redirect_uris": ["https://example.org/cb"],
+            "token_endpoint_auth_method": "self_signed_tls_client_auth",
+            "jwks": as_jwks(cert),
+        }
+        response = self._post(metadata, token)
+        self.assertEqual(response.json()["error"], "invalid_client_metadata")
+        self.assertNotIn("AUTHENTIK_", response.json()["error_description"])
+
+    @CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER)
+    def test_registration_validates_self_signed_certificate_key(self):
+        """RFC 8705 §2.2.2: the first x5c certificate must contain the registered JWK's key."""
+        token = self._access_token().token
+        _, cert = issue_certificate("client")
+        keys = as_jwks(cert)
+        metadata = {
+            "redirect_uris": ["https://example.org/cb"],
+            "token_endpoint_auth_method": "self_signed_tls_client_auth",
+            "jwks": keys,
+        }
+        # Self-signed clients need the signing key, but not trusted CAs.
+        self.assertEqual(self._post(metadata, token).json()["error"], "invalid_client_metadata")
+        self.provider.signing_key = create_test_cert()
+        self.provider.save()
+        response = self._post(metadata, token)
+        self.assertEqual(response.status_code, 201)
+        self.assertNotIn("client_secret", response.json())
+        _, other = issue_certificate("client")
+        keys["keys"][0]["x5c"] = as_jwks(other)["keys"][0]["x5c"]
+        self.assertEqual(self._post(metadata, token).json()["error"], "invalid_client_metadata")

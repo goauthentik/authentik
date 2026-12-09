@@ -22,7 +22,7 @@ from authentik.lib.tracing import active_tracer
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
 
 if TYPE_CHECKING:
-    from authentik.providers.oauth2.models import BaseGrantModel, OAuth2Provider
+    from authentik.providers.oauth2.models import AccessToken, BaseGrantModel, OAuth2Provider
 
 
 def hash_session_key(session_key: str) -> str:
@@ -171,11 +171,13 @@ class IDToken:
         id_dict.update(self.claims)
         return id_dict
 
-    def to_access_token(self, provider: OAuth2Provider, token: BaseGrantModel) -> str:
+    def to_access_token(self, provider: OAuth2Provider, token: AccessToken) -> str:
         """Encode id_token for use as access token, adding fields"""
         final = self.to_dict()
-        # Access tokens remain bearer tokens not DPoP, should not have key-binding cnf
+        # Only the issuing request can establish an access-token binding.
         final.pop("cnf", None)
+        if token.certificate_thumbprint:
+            final["cnf"] = {"x5t#S256": token.certificate_thumbprint}
         final["azp"] = provider.client_id
         final["uid"] = generate_id()
         final.setdefault("scope", " ".join(token.scope))

@@ -9,7 +9,7 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from structlog.stdlib import get_logger
 
-from authentik.providers.oauth2.errors import TokenRevocationError
+from authentik.providers.oauth2.errors import TokenError, TokenRevocationError
 from authentik.providers.oauth2.models import AccessToken, ClientType, OAuth2Provider, RefreshToken
 from authentik.providers.oauth2.utils import (
     TokenResponse,
@@ -33,16 +33,15 @@ class TokenRevocationParams:
         raw_token = request.POST.get("token")
 
         provider, _, _ = provider_from_request(request)
-        if provider and provider.client_type == ClientType.CONFIDENTIAL:
+        if provider and (
+            provider.client_type == ClientType.CONFIDENTIAL or provider.mtls_client_metadata
+        ):
             provider = authenticate_provider(request)
         if not provider:
             raise TokenRevocationError("invalid_client")
         # By default clients can only revoke their own tokens
         provider_query = Q(provider=provider)
         if provider.client_type == ClientType.CONFIDENTIAL:
-            provider = authenticate_provider(request)
-            if not provider:
-                raise TokenRevocationError("invalid_client")
             # If the request is authenticated by a confidential provider, it can also
             # revoke federated tokens
             provider_query = Q(provider=provider) | Q(
@@ -81,7 +80,7 @@ class TokenRevokeView(View):
                 self.params.token.delete()
 
             return TokenResponse(data={}, status=200)
-        except TokenRevocationError as exc:
+        except (TokenError, TokenRevocationError) as exc:
             return TokenResponse(exc.create_dict(request), status=401)
         except Http404:
             # Token not found should return a HTTP 200

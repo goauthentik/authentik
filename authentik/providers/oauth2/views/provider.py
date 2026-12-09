@@ -1,6 +1,7 @@
 """authentik OAuth2 OpenID well-known views"""
 
 from typing import Any
+from urllib.parse import urlsplit
 
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -22,6 +23,7 @@ from authentik.common.oauth.constants import (
     SCOPE_OPENID,
 )
 from authentik.core.expression.exceptions import PropertyMappingExpressionException
+from authentik.lib.config import CONFIG
 from authentik.providers.oauth2.dpop import DPOP_SUPPORTED_ALGS
 from authentik.providers.oauth2.models import (
     OAuth2DynamicClientRegistration,
@@ -30,6 +32,7 @@ from authentik.providers.oauth2.models import (
     ResponseTypes,
     ScopeMapping,
 )
+from authentik.providers.oauth2.mtls import supported_auth_methods
 from authentik.providers.oauth2.utils import cors_allow
 
 LOGGER = get_logger()
@@ -111,9 +114,11 @@ class ProviderInfoView(View):
             "id_token_signing_alg_values_supported": [provider.jwt_alg],
             # See: http://openid.net/specs/openid-connect-core-1_0.html#SubjectIDTypes
             "subject_types_supported": ["public"],
+            "tls_client_certificate_bound_access_tokens": bool(supported_auth_methods()),
             "token_endpoint_auth_methods_supported": [
                 "client_secret_post",
                 "client_secret_basic",
+                *supported_auth_methods(),
             ],
             "acr_values_supported": [ACR_AUTHENTIK_DEFAULT],
             "scopes_supported": scopes,
@@ -137,6 +142,33 @@ class ProviderInfoView(View):
             )
         except OAuth2DynamicClientRegistration.DoesNotExist:
             pass
+        origin = CONFIG.get("oauth2.mtls_endpoint_origin", "")
+        if origin:
+            # A dedicated TLS hostname can expose the same back-channel paths (§5).
+            parsed = urlsplit(origin)
+            if (
+                parsed.scheme == "https"
+                and parsed.hostname
+                and not (
+                    parsed.username
+                    or parsed.password
+                    or parsed.query
+                    or parsed.fragment
+                    or parsed.path.strip("/")
+                )
+            ):
+                config["mtls_endpoint_aliases"] = {
+                    key: parsed._replace(path=urlsplit(config[key]).path).geturl()
+                    for key in (
+                        "token_endpoint",
+                        "revocation_endpoint",
+                        "introspection_endpoint",
+                        "device_authorization_endpoint",
+                        "registration_endpoint",
+                        "userinfo_endpoint",
+                    )
+                    if key in config
+                }
         return config
 
     def get_claims_cached(self, provider: OAuth2Provider) -> list[str]:
