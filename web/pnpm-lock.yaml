@@ -413,8 +413,8 @@ importers:
         specifier: ^2.3.1
         version: 2.3.1(eslint@10.10.0(jiti@2.7.0)(supports-color@5.5.0))
       eslint-plugin-wc:
-        specifier: ^3.1.0
-        version: 3.1.0(eslint@10.10.0(jiti@2.7.0)(supports-color@5.5.0))
+        specifier: ^3.1.1
+        version: 3.1.1(eslint@10.10.0(jiti@2.7.0)(supports-color@5.5.0))
       fuse.js:
         specifier: ^7.5.0
         version: 7.5.0
@@ -3625,8 +3625,8 @@ packages:
     peerDependencies:
       eslint: '>= 8'
 
-  eslint-plugin-wc@3.1.0:
-    resolution: {integrity: sha512-spvXHD2/GTTgYXxFB3xlMThnXGUeNJaiCwWuPGzjDOLXnVGLcQpDt0fyiN6yiLoaLs/yhsj+7G1FpBZKeigCSA==}
+  eslint-plugin-wc@3.1.1:
+    resolution: {integrity: sha512-PYN+bmHwV+cyGsoEfwFeHp7lUAbTPuLFmHqfgii6Uaka3vBVUT17axbNEVxJw3HLZVy+4/1a7Q/u0JfkPEZDXg==}
     peerDependencies:
       eslint: '>=8.40.0'
 
@@ -8512,7 +8512,7 @@ snapshots:
       parse5: 8.0.1
       parse5-htmlparser2-tree-adapter: 8.0.1
 
-  eslint-plugin-wc@3.1.0(eslint@10.10.0(jiti@2.7.0)(supports-color@5.5.0)):
+  eslint-plugin-wc@3.1.1(eslint@10.10.0(jiti@2.7.0)(supports-color@5.5.0)):
     dependencies:
       eslint: 10.10.0(jiti@2.7.0)(supports-color@5.5.0)
       is-valid-element-name: 1.0.0
