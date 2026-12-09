@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: authentik
-  version: 2026.11.0-rc1
+  version: 2027.2.0-rc1
   description: Making authentication simple.
   contact:
     email: hello@goauthentik.io
@@ -2067,6 +2067,50 @@ paths:
           $ref: '#/components/responses/ValidationErrorResponse'
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
+  /authenticators/password/{id}/lock/:
+    post:
+      operationId: authenticators_password_lock_create
+      description: Prevent a password authenticator from authenticating.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Password Device.
+        required: true
+      tags:
+      - authenticators
+      security:
+      - authentik: []
+      responses:
+        '204':
+          description: Successfully locked authenticator
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /authenticators/password/{id}/unlock/:
+    post:
+      operationId: authenticators_password_unlock_create
+      description: Allow a locked password authenticator to authenticate again.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Password Device.
+        required: true
+      tags:
+      - authenticators
+      security:
+      - authentik: []
+      responses:
+        '204':
+          description: Successfully unlocked authenticator
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
   /authenticators/sms/:
     get:
       operationId: authenticators_sms_list
@@ -2724,7 +2768,7 @@ paths:
       - in: query
         name: for_user
         schema:
-          type: string
+          type: integer
         description: Entitlements assigned to this user, directly or through a group,
           regardless of the user's access to the application.
       - $ref: '#/components/parameters/QueryName'
@@ -2931,7 +2975,7 @@ paths:
       - in: query
         name: for_user
         schema:
-          type: string
+          type: integer
         description: Entitlements assigned to this user, directly or through a group,
           regardless of the user's access to the application.
       - $ref: '#/components/parameters/QueryName'
@@ -6499,6 +6543,23 @@ paths:
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
   /endpoints/agents/psso/register/device/:
+    get:
+      operationId: endpoints_agents_psso_register_device_retrieve
+      tags:
+      - endpoints
+      security:
+      - authentik_device_auth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentPSSODeviceState'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
     post:
       operationId: endpoints_agents_psso_register_device_create
       tags:
@@ -6518,6 +6579,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/AgentPSSODeviceRegistrationResponse'
           description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    delete:
+      operationId: endpoints_agents_psso_register_device_destroy
+      description: |-
+        Clear this device's Platform SSO registration, used when the configuration
+        profile is removed from the device. The device stays enrolled otherwise.
+      tags:
+      - endpoints
+      security:
+      - authentik_device_auth: []
+      responses:
+        '204':
+          description: No response body
         '400':
           $ref: '#/components/responses/ValidationErrorResponse'
         '403':
@@ -7688,6 +7765,196 @@ paths:
           $ref: '#/components/responses/ValidationErrorResponse'
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
+  /endpoints/microsoft_intune/connectors/:
+    get:
+      operationId: endpoints_microsoft_intune_connectors_list
+      description: MicrosoftIntuneConnector Viewset
+      parameters:
+      - $ref: '#/components/parameters/QueryName'
+      - $ref: '#/components/parameters/QueryPaginationOrdering'
+      - $ref: '#/components/parameters/QueryPaginationPage'
+      - $ref: '#/components/parameters/QueryPaginationPageSize'
+      - $ref: '#/components/parameters/QuerySearch'
+      tags:
+      - endpoints
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMicrosoftIntuneConnectorList'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    post:
+      operationId: endpoints_microsoft_intune_connectors_create
+      description: MicrosoftIntuneConnector Viewset
+      tags:
+      - endpoints
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MicrosoftIntuneConnectorRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MicrosoftIntuneConnector'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /endpoints/microsoft_intune/connectors/{connector_uuid}/:
+    get:
+      operationId: endpoints_microsoft_intune_connectors_retrieve
+      description: MicrosoftIntuneConnector Viewset
+      parameters:
+      - in: path
+        name: connector_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Microsoft Intune Connector.
+        required: true
+      tags:
+      - endpoints
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MicrosoftIntuneConnector'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    put:
+      operationId: endpoints_microsoft_intune_connectors_update
+      description: MicrosoftIntuneConnector Viewset
+      parameters:
+      - in: path
+        name: connector_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Microsoft Intune Connector.
+        required: true
+      tags:
+      - endpoints
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MicrosoftIntuneConnectorRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MicrosoftIntuneConnector'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    patch:
+      operationId: endpoints_microsoft_intune_connectors_partial_update
+      description: MicrosoftIntuneConnector Viewset
+      parameters:
+      - in: path
+        name: connector_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Microsoft Intune Connector.
+        required: true
+      tags:
+      - endpoints
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMicrosoftIntuneConnectorRequest'
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MicrosoftIntuneConnector'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    delete:
+      operationId: endpoints_microsoft_intune_connectors_destroy
+      description: MicrosoftIntuneConnector Viewset
+      parameters:
+      - in: path
+        name: connector_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Microsoft Intune Connector.
+        required: true
+      tags:
+      - endpoints
+      security:
+      - authentik: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /endpoints/microsoft_intune/connectors/{connector_uuid}/used_by/:
+    get:
+      operationId: endpoints_microsoft_intune_connectors_used_by_list
+      description: Get a list of all objects that use this object
+      parameters:
+      - in: path
+        name: connector_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Microsoft Intune Connector.
+        required: true
+      tags:
+      - endpoints
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsedBy'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
   /enterprise/license/:
     get:
       operationId: enterprise_license_list
@@ -8336,7 +8603,7 @@ paths:
           items:
             type: string
             minLength: 1
-        description: Timedelta, format of 'weeks=3;days=2;hours=3,seconds=2'
+        description: Timedelta, format of 'weeks=3;days=2;hours=3;seconds=2'
         required: true
       - $ref: '#/components/parameters/QueryPaginationOrdering'
       - $ref: '#/components/parameters/QuerySearch'
@@ -10103,6 +10370,286 @@ paths:
           $ref: '#/components/responses/ValidationErrorResponse'
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
+  /lifecycle/user_expiration_rules/:
+    get:
+      operationId: lifecycle_user_expiration_rules_list
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      parameters:
+      - in: query
+        name: action
+        schema:
+          $ref: '#/components/schemas/OffboardingActionEnum'
+      - in: query
+        name: enabled
+        schema:
+          type: boolean
+      - in: query
+        name: group
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/QueryPaginationOrdering'
+      - $ref: '#/components/parameters/QueryPaginationPage'
+      - $ref: '#/components/parameters/QueryPaginationPageSize'
+      - in: query
+        name: pbm_uuid
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/QuerySearch'
+      tags:
+      - lifecycle
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserExpirationRuleList'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    post:
+      operationId: lifecycle_user_expiration_rules_create
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      tags:
+      - lifecycle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserExpirationRuleRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserExpirationRule'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /lifecycle/user_expiration_rules/{id}/:
+    get:
+      operationId: lifecycle_user_expiration_rules_retrieve
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this User Expiration Rule.
+        required: true
+      tags:
+      - lifecycle
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserExpirationRule'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    put:
+      operationId: lifecycle_user_expiration_rules_update
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this User Expiration Rule.
+        required: true
+      tags:
+      - lifecycle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserExpirationRuleRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserExpirationRule'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    patch:
+      operationId: lifecycle_user_expiration_rules_partial_update
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this User Expiration Rule.
+        required: true
+      tags:
+      - lifecycle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserExpirationRuleRequest'
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserExpirationRule'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    delete:
+      operationId: lifecycle_user_expiration_rules_destroy
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this User Expiration Rule.
+        required: true
+      tags:
+      - lifecycle
+      security:
+      - authentik: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /lifecycle/user_expiration_rules/{id}/preview/:
+    get:
+      operationId: lifecycle_user_expiration_rules_preview_retrieve
+      description: |-
+        Preview new offboardings and changes to pending rows if this rule is enabled.
+
+        POST accepts unsaved edits to the rule. Neither method saves the rule, changes
+        offboardings, or sends warnings. Existing policy bindings still apply.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this User Expiration Rule.
+        required: true
+      tags:
+      - lifecycle
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserExpirationRulePreview'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    post:
+      operationId: lifecycle_user_expiration_rules_preview_create
+      description: |-
+        Preview new offboardings and changes to pending rows if this rule is enabled.
+
+        POST accepts unsaved edits to the rule. Neither method saves the rule, changes
+        offboardings, or sends warnings. Existing policy bindings still apply.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this User Expiration Rule.
+        required: true
+      tags:
+      - lifecycle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserExpirationRuleRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserExpirationRulePreview'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /lifecycle/user_expiration_rules/{id}/used_by/:
+    get:
+      operationId: lifecycle_user_expiration_rules_used_by_list
+      description: Get a list of all objects that use this object
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this User Expiration Rule.
+        required: true
+      tags:
+      - lifecycle
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsedBy'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
   /lifecycle/user_offboarding/:
     get:
       operationId: lifecycle_user_offboarding_list
@@ -10111,9 +10658,22 @@ paths:
         name: action
         schema:
           $ref: '#/components/schemas/OffboardingActionEnum'
+      - in: query
+        name: generated
+        schema:
+          type: boolean
       - $ref: '#/components/parameters/QueryPaginationOrdering'
       - $ref: '#/components/parameters/QueryPaginationPage'
       - $ref: '#/components/parameters/QueryPaginationPageSize'
+      - in: query
+        name: rule
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: rule__isnull
+        schema:
+          type: boolean
       - $ref: '#/components/parameters/QuerySearch'
       - in: query
         name: status
@@ -17543,10 +18103,14 @@ paths:
         schema:
           type: boolean
       - in: query
-        name: filter_group
+        name: group_filters
         schema:
-          type: string
-          format: uuid
+          type: array
+          items:
+            type: string
+            format: uuid
+        explode: true
+        style: form
       - $ref: '#/components/parameters/QueryName'
       - $ref: '#/components/parameters/QueryPaginationOrdering'
       - $ref: '#/components/parameters/QueryPaginationPage'
@@ -18293,10 +18857,14 @@ paths:
         schema:
           type: boolean
       - in: query
-        name: filter_group
+        name: group_filters
         schema:
-          type: string
-          format: uuid
+          type: array
+          items:
+            type: string
+            format: uuid
+        explode: true
+        style: form
       - $ref: '#/components/parameters/QueryName'
       - $ref: '#/components/parameters/QueryPaginationOrdering'
       - $ref: '#/components/parameters/QueryPaginationPage'
@@ -19996,6 +20564,10 @@ paths:
           type: string
           format: uuid
       - in: query
+        name: ignore_force_authn
+        schema:
+          type: boolean
+      - in: query
         name: invalidation_flow
         schema:
           type: string
@@ -21204,6 +21776,10 @@ paths:
           type: string
           format: uuid
       - in: query
+        name: ignore_force_authn
+        schema:
+          type: boolean
+      - in: query
         name: invalidation_flow
         schema:
           type: string
@@ -21768,6 +22344,186 @@ paths:
           description: Bad request
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
+  /rbac/custom_permissions/:
+    get:
+      operationId: rbac_custom_permissions_list
+      description: Custom permissions
+      parameters:
+      - in: query
+        name: codename
+        schema:
+          type: string
+      - $ref: '#/components/parameters/QueryPaginationOrdering'
+      - $ref: '#/components/parameters/QueryPaginationPage'
+      - $ref: '#/components/parameters/QueryPaginationPageSize'
+      - $ref: '#/components/parameters/QuerySearch'
+      tags:
+      - rbac
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCustomPermissionList'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    post:
+      operationId: rbac_custom_permissions_create
+      description: Custom permissions
+      tags:
+      - rbac
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomPermissionRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomPermission'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /rbac/custom_permissions/{id}/:
+    get:
+      operationId: rbac_custom_permissions_retrieve
+      description: Custom permissions
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Custom permission.
+        required: true
+      tags:
+      - rbac
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomPermission'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    put:
+      operationId: rbac_custom_permissions_update
+      description: Custom permissions
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Custom permission.
+        required: true
+      tags:
+      - rbac
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomPermissionRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomPermission'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    patch:
+      operationId: rbac_custom_permissions_partial_update
+      description: Custom permissions
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Custom permission.
+        required: true
+      tags:
+      - rbac
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomPermissionRequest'
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomPermission'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    delete:
+      operationId: rbac_custom_permissions_destroy
+      description: Custom permissions
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Custom permission.
+        required: true
+      tags:
+      - rbac
+      security:
+      - authentik: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /rbac/endpoints/:
+    get:
+      operationId: rbac_endpoints_list
+      tags:
+      - rbac
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Endpoint'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
   /rbac/initial_permissions/:
     get:
       operationId: rbac_initial_permissions_list
@@ -21935,6 +22691,202 @@ paths:
         schema:
           type: integer
         description: A unique integer value identifying this Initial Permissions.
+        required: true
+      tags:
+      - rbac
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsedBy'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /rbac/permission_checks/:
+    get:
+      operationId: rbac_permission_checks_list
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      parameters:
+      - $ref: '#/components/parameters/QueryName'
+      - $ref: '#/components/parameters/QueryPaginationOrdering'
+      - $ref: '#/components/parameters/QueryPaginationPage'
+      - $ref: '#/components/parameters/QueryPaginationPageSize'
+      - $ref: '#/components/parameters/QuerySearch'
+      tags:
+      - rbac
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPermissionCheckList'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    post:
+      operationId: rbac_permission_checks_create
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      tags:
+      - rbac
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionCheckRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionCheck'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /rbac/permission_checks/{check_uuid}/:
+    get:
+      operationId: rbac_permission_checks_retrieve
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      parameters:
+      - in: path
+        name: check_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Permission check.
+        required: true
+      tags:
+      - rbac
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionCheck'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    put:
+      operationId: rbac_permission_checks_update
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      parameters:
+      - in: path
+        name: check_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Permission check.
+        required: true
+      tags:
+      - rbac
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionCheckRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionCheck'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    patch:
+      operationId: rbac_permission_checks_partial_update
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      parameters:
+      - in: path
+        name: check_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Permission check.
+        required: true
+      tags:
+      - rbac
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPermissionCheckRequest'
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionCheck'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    delete:
+      operationId: rbac_permission_checks_destroy
+      description: Mixin to add a used_by endpoint to return a list of all objects
+        using this object
+      parameters:
+      - in: path
+        name: check_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Permission check.
+        required: true
+      tags:
+      - rbac
+      security:
+      - authentik: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /rbac/permission_checks/{check_uuid}/used_by/:
+    get:
+      operationId: rbac_permission_checks_used_by_list
+      description: Get a list of all objects that use this object
+      parameters:
+      - in: path
+        name: check_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Permission check.
         required: true
       tags:
       - rbac
@@ -26148,7 +27100,7 @@ paths:
           allOf:
           - $ref: '#/components/schemas/SAMLNameIDPolicyEnum'
           description: |+
-            NameID Policy sent to the IdP. Can be unset, in which case no Policy is sent.
+            Format of the NameID Policy sent to the IdP. Select Unspecified to let the IdP choose the format of the NameID it returns.
 
       - $ref: '#/components/parameters/QueryPaginationOrdering'
       - $ref: '#/components/parameters/QueryPaginationPage'
@@ -33082,6 +34034,10 @@ paths:
         name: failed_attempts_before_cancel
         schema:
           type: integer
+      - in: query
+        name: failed_attempts_before_lockout
+        schema:
+          type: integer
       - $ref: '#/components/parameters/QueryName'
       - $ref: '#/components/parameters/QueryPaginationOrdering'
       - $ref: '#/components/parameters/QueryPaginationPage'
@@ -35424,6 +36380,11 @@ components:
             flow should not require authentication since the user's session is deleted.
       required:
       - name
+    ActivityBasisEnum:
+      enum:
+      - last_login
+      - successful_events
+      type: string
     Agent:
       type: object
       description: |-
@@ -35779,6 +36740,38 @@ components:
       - jwks_endpoint
       - nonce_endpoint
       - token_endpoint
+    AgentPSSODeviceState:
+      type: object
+      description: |-
+        What authentik currently has stored for this device's Platform SSO
+        registration, so the client can detect drift and repair it
+      properties:
+        device_registered:
+          type: boolean
+        sign_key_id:
+          type: string
+        enc_key_id:
+          type: string
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentPSSODeviceStateUser'
+      required:
+      - device_registered
+      - enc_key_id
+      - sign_key_id
+      - users
+    AgentPSSODeviceStateUser:
+      type: object
+      description: A user currently registered for Platform SSO on this device
+      properties:
+        username:
+          type: string
+        enclave_key_id:
+          type: string
+      required:
+      - enclave_key_id
+      - username
     AgentPSSOUserRegistrationRequest:
       type: object
       description: Register Apple device user via Platform SSO
@@ -35940,6 +36933,7 @@ components:
       - authentik.enterprise.endpoints.connectors.agent
       - authentik.enterprise.endpoints.connectors.fleet
       - authentik.enterprise.endpoints.connectors.google_chrome
+      - authentik.enterprise.endpoints.connectors.microsoft_intune
       - authentik.enterprise.lifecycle
       - authentik.enterprise.policies.unique_password
       - authentik.enterprise.providers.google_workspace
@@ -36075,7 +37069,9 @@ components:
         launch_url:
           type: string
           nullable: true
-          description: Allow formatting of launch URL
+          description: |-
+            Format the launch URL for the user given as `for_user` in the context, or else the
+            requesting user
           readOnly: true
         open_in_new_tab:
           type: boolean
@@ -36129,11 +37125,21 @@ components:
         app:
           type: string
           format: uuid
+        app_name:
+          type: string
+          description: Application's display Name.
+          readOnly: true
+        app_slug:
+          type: string
+          description: Internal application name, used in URLs.
+          readOnly: true
         attributes:
           type: object
           additionalProperties: {}
       required:
       - app
+      - app_name
+      - app_slug
       - name
       - pbm_uuid
     ApplicationEntitlementRequest:
@@ -36631,7 +37637,7 @@ components:
           type: string
         token_expiry:
           type: string
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
       required:
@@ -36692,7 +37698,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
           minLength: 1
@@ -37211,6 +38217,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WebAuthnHintEnum'
+        webauthn_additional_accepted_origins:
+          type: array
+          items:
+            type: string
+          description: Additional trusted origins for WebAuthn authentication. Matched
+            exactly.
         webauthn_allowed_device_types:
           type: array
           items:
@@ -37277,6 +38289,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WebAuthnHintEnum'
+        webauthn_additional_accepted_origins:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Additional trusted origins for WebAuthn authentication. Matched
+            exactly.
         webauthn_allowed_device_types:
           type: array
           items:
@@ -37440,6 +38459,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WebAuthnHintEnum'
+        additional_accepted_origins:
+          type: array
+          items:
+            type: string
+          description: Additional trusted origins for WebAuthn registration. Matched
+            exactly.
         device_type_restrictions:
           type: array
           items:
@@ -37490,6 +38515,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WebAuthnHintEnum'
+        additional_accepted_origins:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Additional trusted origins for WebAuthn registration. Matched
+            exactly.
         device_type_restrictions:
           type: array
           items:
@@ -38540,6 +39572,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FlowMessage'
+        continuous_login_hold:
+          type: boolean
       required:
       - cancel_url
       - layout
@@ -38885,6 +39919,48 @@ components:
       - matched_domain
       - ui_footer_links
       - ui_theme
+    CustomPermission:
+      type: object
+      properties:
+        pk:
+          type: integer
+          readOnly: true
+          title: ID
+        codename:
+          type: string
+          maxLength: 100
+        name:
+          type: string
+          maxLength: 255
+        model:
+          type: string
+        permission:
+          type: string
+          readOnly: true
+      required:
+      - codename
+      - model
+      - name
+      - permission
+      - pk
+    CustomPermissionRequest:
+      type: object
+      properties:
+        codename:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        model:
+          type: string
+          minLength: 1
+      required:
+      - codename
+      - model
+      - name
     DataExport:
       type: object
       description: |-
@@ -40035,7 +41111,7 @@ components:
           maxLength: 254
         token_expiry:
           type: string
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
         template:
@@ -40099,7 +41175,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
           minLength: 1
@@ -40128,6 +41204,19 @@ components:
       - http://www.w3.org/2009/xmlenc11#aes128-gcm
       - http://www.w3.org/2009/xmlenc11#aes256-gcm
       type: string
+    Endpoint:
+      type: object
+      description: Base serializer class which doesn't implement create/update methods
+      properties:
+        id:
+          type: string
+        functions:
+          type: array
+          items:
+            type: string
+      required:
+      - functions
+      - id
     EndpointAgentChallenge:
       type: object
       description: Signed challenge for authentik agent to respond to
@@ -40520,8 +41609,11 @@ components:
       - logout
       - user_write
       - user_offboarded
+      - user_expiration_warning
       - suspicious_request
       - password_set
+      - authenticator_locked
+      - authenticator_unlocked
       - required_action_completed
       - secret_view
       - secret_rotate
@@ -41896,10 +42988,12 @@ components:
           type: string
         exclude_users_service_account:
           type: boolean
-        filter_group:
-          type: string
-          format: uuid
-          nullable: true
+        group_filters:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Group filters used to define sync-scope for groups.
         user_delete_action:
           $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         group_delete_action:
@@ -42078,10 +43172,12 @@ components:
           minLength: 1
         exclude_users_service_account:
           type: boolean
-        filter_group:
-          type: string
-          format: uuid
-          nullable: true
+        group_filters:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Group filters used to define sync-scope for groups.
         user_delete_action:
           $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         group_delete_action:
@@ -44872,6 +45968,10 @@ components:
         icon_url:
           type: string
           nullable: true
+        icon_themed_urls:
+          allOf:
+          - $ref: '#/components/schemas/ThemedUrls'
+          nullable: true
         promoted:
           type: boolean
           default: false
@@ -44999,10 +46099,12 @@ components:
           type: string
         exclude_users_service_account:
           type: boolean
-        filter_group:
-          type: string
-          format: uuid
-          nullable: true
+        group_filters:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Group filters used to define sync-scope for groups.
         user_delete_action:
           $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         group_delete_action:
@@ -45177,10 +46279,12 @@ components:
           minLength: 1
         exclude_users_service_account:
           type: boolean
-        filter_group:
-          type: string
-          format: uuid
-          nullable: true
+        group_filters:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Group filters used to define sync-scope for groups.
         user_delete_action:
           $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         group_delete_action:
@@ -45251,6 +46355,90 @@ components:
       - microsoft_id
       - provider
       - user
+    MicrosoftIntuneConnector:
+      type: object
+      description: MicrosoftIntuneConnector Serializer
+      properties:
+        connector_uuid:
+          type: string
+          format: uuid
+        name:
+          type: string
+        enabled:
+          type: boolean
+        component:
+          type: string
+          description: Get object component so that we know how to edit the object
+          readOnly: true
+        verbose_name:
+          type: string
+          description: Return object's verbose_name
+          readOnly: true
+        verbose_name_plural:
+          type: string
+          description: Return object's plural verbose_name
+          readOnly: true
+        meta_model_name:
+          type: string
+          description: Return internal model name
+          readOnly: true
+        client_id:
+          type: string
+        tenant_id:
+          type: string
+        certificate_authorities:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Certificate authorities which issue device certificates via
+            Intune (Cloud PKI, SCEP or PKCS profiles), used by the endpoint stage
+            to validate certificates. This option has a higher priority than the `client_certificate`
+            option on `Brand`.
+      required:
+      - client_id
+      - component
+      - meta_model_name
+      - name
+      - tenant_id
+      - verbose_name
+      - verbose_name_plural
+    MicrosoftIntuneConnectorRequest:
+      type: object
+      description: MicrosoftIntuneConnector Serializer
+      properties:
+        connector_uuid:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+        client_id:
+          type: string
+          minLength: 1
+        client_secret:
+          type: string
+          writeOnly: true
+          minLength: 1
+        tenant_id:
+          type: string
+          minLength: 1
+        certificate_authorities:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Certificate authorities which issue device certificates via
+            Intune (Cloud PKI, SCEP or PKCS profiles), used by the endpoint stage
+            to validate certificates. This option has a higher priority than the `client_certificate`
+            option on `Brand`.
+      required:
+      - client_id
+      - client_secret
+      - name
+      - tenant_id
     ModelEnum:
       enum:
       - authentik_core.group
@@ -45301,6 +46489,8 @@ components:
       - authentik_providers_scim.scimmapping
       - authentik_rbac.role
       - authentik_rbac.initialpermissions
+      - authentik_rbac.custompermission
+      - authentik_rbac.permissioncheck
       - authentik_sources_kerberos.kerberossource
       - authentik_sources_kerberos.kerberossourcepropertymapping
       - authentik_sources_kerberos.userkerberossourceconnection
@@ -45362,10 +46552,12 @@ components:
       - authentik_agents.agent
       - authentik_endpoints_connectors_fleet.fleetconnector
       - authentik_endpoints_connectors_google_chrome.googlechromeconnector
+      - authentik_endpoints_connectors_microsoft_intune.microsoftintuneconnector
       - authentik_lifecycle.lifecyclerule
       - authentik_lifecycle.lifecycleiteration
       - authentik_lifecycle.review
       - authentik_lifecycle.useroffboarding
+      - authentik_lifecycle.userexpirationrule
       - authentik_policies_unique_password.uniquepasswordpolicy
       - authentik_providers_google_workspace.googleworkspaceprovider
       - authentik_providers_google_workspace.googleworkspaceprovidermapping
@@ -45667,8 +46859,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -45707,8 +46899,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -46044,6 +47236,17 @@ components:
           description: 'When refreshing a token, if the refresh token is valid for
             less than this duration, it will be renewed. When set to seconds=0, token
             will always be renewed. (Format: hours=1;minutes=2;seconds=3).'
+        refresh_token_revoke_family_on_reuse:
+          type: boolean
+          description: When a refresh token which has already been rotated is used
+            again, revoke all refresh and access tokens issued from the same authorization.
+            Reuse indicates that the token may have been stolen.
+        refresh_token_reuse_grace_period:
+          type: string
+          description: 'Allow the most recently rotated refresh token to be used again
+            for this duration without revoking its family, for clients which retry
+            or send concurrent refresh requests. Only applies when revoking the family
+            on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -46174,6 +47377,18 @@ components:
           description: 'When refreshing a token, if the refresh token is valid for
             less than this duration, it will be renewed. When set to seconds=0, token
             will always be renewed. (Format: hours=1;minutes=2;seconds=3).'
+        refresh_token_revoke_family_on_reuse:
+          type: boolean
+          description: When a refresh token which has already been rotated is used
+            again, revoke all refresh and access tokens issued from the same authorization.
+            Reuse indicates that the token may have been stolen.
+        refresh_token_reuse_grace_period:
+          type: string
+          minLength: 1
+          description: 'Allow the most recently rotated refresh token to be used again
+            for this duration without revoking its family, for clients which retry
+            or send concurrent refresh requests. Only applies when revoking the family
+            on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -47355,6 +48570,21 @@ components:
       - autocomplete
       - pagination
       - results
+    PaginatedCustomPermissionList:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomPermission'
+        autocomplete:
+          $ref: '#/components/schemas/Autocomplete'
+      required:
+      - autocomplete
+      - pagination
+      - results
     PaginatedDataExportList:
       type: object
       properties:
@@ -48180,6 +49410,21 @@ components:
       - autocomplete
       - pagination
       - results
+    PaginatedMicrosoftIntuneConnectorList:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MicrosoftIntuneConnector'
+        autocomplete:
+          $ref: '#/components/schemas/Autocomplete'
+      required:
+      - autocomplete
+      - pagination
+      - results
     PaginatedMutualTLSStageList:
       type: object
       properties:
@@ -48384,6 +49629,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PasswordStage'
+        autocomplete:
+          $ref: '#/components/schemas/Autocomplete'
+      required:
+      - autocomplete
+      - pagination
+      - results
+    PaginatedPermissionCheckList:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionCheck'
         autocomplete:
           $ref: '#/components/schemas/Autocomplete'
       required:
@@ -49245,6 +50505,21 @@ components:
       - autocomplete
       - pagination
       - results
+    PaginatedUserExpirationRuleList:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserExpirationRule'
+        autocomplete:
+          $ref: '#/components/schemas/Autocomplete'
+      required:
+      - autocomplete
+      - pagination
+      - results
     PaginatedUserKerberosSourceConnectionList:
       type: object
       properties:
@@ -49562,6 +50837,20 @@ components:
       - pk
       - uid
       - username
+    PartialUserExpirationRule:
+      type: object
+      description: Base serializer class which doesn't implement create/update methods
+      properties:
+        pk:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - name
+      - pk
     PasswordChallenge:
       type: object
       description: Password challenge UI fields
@@ -49887,8 +51176,22 @@ components:
           type: integer
           maximum: 2147483647
           minimum: -2147483648
-          description: How many attempts a user has before the flow is canceled. To
-            lock the user out, use a reputation policy and a user_write stage.
+          description: How many attempts a user has before the flow is canceled. This
+            only cancels the flow, it does not lock the user's password.
+        failed_attempts_before_lockout:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: How many consecutive failed attempts lock the user's password
+            until an administrator unlocks it. Set to 0 to never lock.
+        last_attempt_warning_message:
+          type: string
+          description: Warning shown when the user has one password attempt remaining.
+            Leave blank to show no warning.
+        lockout_message:
+          type: string
+          description: Message shown when the user's password has been locked. Leave
+            blank to show a generic authentication error.
         allow_show_password:
           type: boolean
           description: When enabled, provides a 'show password' button with the password
@@ -49924,8 +51227,22 @@ components:
           type: integer
           maximum: 2147483647
           minimum: -2147483648
-          description: How many attempts a user has before the flow is canceled. To
-            lock the user out, use a reputation policy and a user_write stage.
+          description: How many attempts a user has before the flow is canceled. This
+            only cancels the flow, it does not lock the user's password.
+        failed_attempts_before_lockout:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: How many consecutive failed attempts lock the user's password
+            until an administrator unlocks it. Set to 0 to never lock.
+        last_attempt_warning_message:
+          type: string
+          description: Warning shown when the user has one password attempt remaining.
+            Leave blank to show no warning.
+        lockout_message:
+          type: string
+          description: Message shown when the user's password has been locked. Leave
+            blank to show a generic authentication error.
         allow_show_password:
           type: boolean
           description: When enabled, provides a 'show password' button with the password
@@ -50196,7 +51513,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
           minLength: 1
@@ -50335,6 +51652,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WebAuthnHintEnum'
+        webauthn_additional_accepted_origins:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Additional trusted origins for WebAuthn authentication. Matched
+            exactly.
         webauthn_allowed_device_types:
           type: array
           items:
@@ -50379,6 +51703,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WebAuthnHintEnum'
+        additional_accepted_origins:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Additional trusted origins for WebAuthn registration. Matched
+            exactly.
         device_type_restrictions:
           type: array
           items:
@@ -50575,6 +51906,20 @@ components:
           minLength: 1
           title: Consent expires in
           description: 'Offset after which consent expires. (Format: hours=1;minutes=2;seconds=3).'
+    PatchedCustomPermissionRequest:
+      type: object
+      properties:
+        codename:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        model:
+          type: string
+          minLength: 1
     PatchedDenyStageRequest:
       type: object
       description: DenyStage Serializer
@@ -50749,7 +52094,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
           minLength: 1
@@ -51130,10 +52475,12 @@ components:
           minLength: 1
         exclude_users_service_account:
           type: boolean
-        filter_group:
-          type: string
-          format: uuid
-          nullable: true
+        group_filters:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Group filters used to define sync-scope for groups.
         user_delete_action:
           $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         group_delete_action:
@@ -51863,10 +53210,12 @@ components:
           minLength: 1
         exclude_users_service_account:
           type: boolean
-        filter_group:
-          type: string
-          format: uuid
-          nullable: true
+        group_filters:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Group filters used to define sync-scope for groups.
         user_delete_action:
           $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         group_delete_action:
@@ -51888,6 +53237,37 @@ components:
           type: boolean
           description: When enabled, provider will not modify or create objects in
             the remote system.
+    PatchedMicrosoftIntuneConnectorRequest:
+      type: object
+      description: MicrosoftIntuneConnector Serializer
+      properties:
+        connector_uuid:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+        client_id:
+          type: string
+          minLength: 1
+        client_secret:
+          type: string
+          writeOnly: true
+          minLength: 1
+        tenant_id:
+          type: string
+          minLength: 1
+        certificate_authorities:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Certificate authorities which issue device certificates via
+            Intune (Cloud PKI, SCEP or PKCS profiles), used by the endpoint stage
+            to validate certificates. This option has a higher priority than the `client_certificate`
+            option on `Brand`.
     PatchedMutualTLSStageRequest:
       type: object
       description: MutualTLSStage Serializer
@@ -51937,8 +53317,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -52108,6 +53488,18 @@ components:
           description: 'When refreshing a token, if the refresh token is valid for
             less than this duration, it will be renewed. When set to seconds=0, token
             will always be renewed. (Format: hours=1;minutes=2;seconds=3).'
+        refresh_token_revoke_family_on_reuse:
+          type: boolean
+          description: When a refresh token which has already been rotated is used
+            again, revoke all refresh and access tokens issued from the same authorization.
+            Reuse indicates that the token may have been stolen.
+        refresh_token_reuse_grace_period:
+          type: string
+          minLength: 1
+          description: 'Allow the most recently rotated refresh token to be used again
+            for this duration without revoking its family, for clients which retry
+            or send concurrent refresh requests. Only applies when revoking the family
+            on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -52434,8 +53826,22 @@ components:
           type: integer
           maximum: 2147483647
           minimum: -2147483648
-          description: How many attempts a user has before the flow is canceled. To
-            lock the user out, use a reputation policy and a user_write stage.
+          description: How many attempts a user has before the flow is canceled. This
+            only cancels the flow, it does not lock the user's password.
+        failed_attempts_before_lockout:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: How many consecutive failed attempts lock the user's password
+            until an administrator unlocks it. Set to 0 to never lock.
+        last_attempt_warning_message:
+          type: string
+          description: Warning shown when the user has one password attempt remaining.
+            Leave blank to show no warning.
+        lockout_message:
+          type: string
+          description: Message shown when the user's password has been locked. Leave
+            blank to show a generic authentication error.
         allow_show_password:
           type: boolean
           description: When enabled, provides a 'show password' button with the password
@@ -52454,6 +53860,20 @@ components:
         object_pk:
           type: string
           minLength: 1
+    PatchedPermissionCheckRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        expression:
+          type: string
+          minLength: 1
+        endpoints:
+          type: array
+          items:
+            type: string
+            minLength: 1
     PatchedPlexSourcePropertyMappingRequest:
       type: object
       description: PlexSourcePropertyMapping Serializer
@@ -53116,6 +54536,11 @@ components:
           type: boolean
         sign_logout_response:
           type: boolean
+        ignore_force_authn:
+          type: boolean
+          description: When enabled, the ForceAuthn attribute set by the Service Provider
+            on an AuthnRequest is ignored and an existing session is used. When disabled,
+            ForceAuthn requires the user to re-authenticate.
         sp_binding:
           allOf:
           - $ref: '#/components/schemas/SAMLBindingsEnum'
@@ -53249,8 +54674,8 @@ components:
         name_id_policy:
           allOf:
           - $ref: '#/components/schemas/SAMLNameIDPolicyEnum'
-          description: NameID Policy sent to the IdP. Can be unset, in which case
-            no Policy is sent.
+          description: Format of the NameID Policy sent to the IdP. Select Unspecified
+            to let the IdP choose the format of the NameID it returns.
         binding_type:
           $ref: '#/components/schemas/BindingTypeEnum'
         verification_kp:
@@ -53570,7 +54995,7 @@ components:
         event_retention:
           type: string
           minLength: 1
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
@@ -53628,10 +55053,15 @@ components:
               type: boolean
               description: Upon successful authentication, re-start authentication
                 in other open tabs.
+            rbac_custom_permissions:
+              type: boolean
+              description: Let permission checks decide API access. While enabled,
+                every API request costs an additional database query.
           required:
           - core_default_app_access
           - enterprise_audit_include_expanded_diff
           - flows_continuous_login
+          - rbac_custom_permissions
     PatchedSourceStageRequest:
       type: object
       description: SourceStage Serializer
@@ -53814,6 +55244,65 @@ components:
         name:
           type: string
           minLength: 1
+    PatchedUserExpirationRuleRequest:
+      type: object
+      description: |-
+        Mixin to validate that a valid enterprise license
+        exists before allowing to save the object
+      properties:
+        pk:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+        activity_basis:
+          allOf:
+          - $ref: '#/components/schemas/ActivityBasisEnum'
+          description: Measure inactivity from the last login or successful user activity.
+        group:
+          type: string
+          format: uuid
+          nullable: true
+          description: Only expire members of this group (including descendant groups).
+            Leave empty to apply to every user.
+        user_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserTypeEnum'
+          description: Only expire users of these types. Service accounts are excluded
+            by default.
+        inactivity_duration:
+          type: string
+          minLength: 1
+          description: How long a user may be inactive before they are expired.
+        action:
+          $ref: '#/components/schemas/OffboardingActionEnum'
+        revoke_sessions:
+          type: boolean
+        revoke_tokens:
+          type: boolean
+        warn_before:
+          type: string
+          nullable: true
+          description: Schedule the offboarding and notify the user this long before
+            they expire. Leave empty to expire users without warning.
+        notification_transports:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Select which transports should be used to warn the user. If
+            none are selected, the notification will only be shown in the authentik
+            UI.
+        exclude_superusers:
+          type: boolean
+          description: Never expire members of a superuser group.
+        policy_engine_mode:
+          $ref: '#/components/schemas/PolicyEngineMode'
     PatchedUserKerberosSourceConnectionRequest:
       type: object
       description: User source connection
@@ -54168,6 +55657,59 @@ components:
           type: string
       required:
       - id
+    PermissionCheck:
+      type: object
+      properties:
+        pk:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Check uuid
+        name:
+          type: string
+        expression:
+          type: string
+        endpoints:
+          type: array
+          items:
+            type: string
+        unknown_endpoints:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        unknown_fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          readOnly: true
+      required:
+      - endpoints
+      - expression
+      - name
+      - pk
+      - unknown_endpoints
+      - unknown_fields
+    PermissionCheckRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        expression:
+          type: string
+          minLength: 1
+        endpoints:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      required:
+      - endpoints
+      - expression
+      - name
     PlexAuthenticationChallenge:
       type: object
       description: Challenge shown to the user in identification stage
@@ -54925,6 +56467,7 @@ components:
       - username
       - email
       - password
+      - password_viewable
       - number
       - checkbox
       - radio-button-group
@@ -56087,6 +57630,8 @@ components:
         final_redirect:
           type: boolean
           default: false
+        continuous_login_hold:
+          type: boolean
       required:
       - to
     RedirectChallengeResponseRequest:
@@ -57054,6 +58599,11 @@ components:
           type: boolean
         sign_logout_response:
           type: boolean
+        ignore_force_authn:
+          type: boolean
+          description: When enabled, the ForceAuthn attribute set by the Service Provider
+            on an AuthnRequest is ignored and an existing session is used. When disabled,
+            ForceAuthn requires the user to re-authenticate.
         sp_binding:
           allOf:
           - $ref: '#/components/schemas/SAMLBindingsEnum'
@@ -57275,6 +58825,11 @@ components:
           type: boolean
         sign_logout_response:
           type: boolean
+        ignore_force_authn:
+          type: boolean
+          description: When enabled, the ForceAuthn attribute set by the Service Provider
+            on an AuthnRequest is ignored and an existing session is used. When disabled,
+            ForceAuthn requires the user to re-authenticate.
         sp_binding:
           allOf:
           - $ref: '#/components/schemas/SAMLBindingsEnum'
@@ -57433,8 +58988,8 @@ components:
         name_id_policy:
           allOf:
           - $ref: '#/components/schemas/SAMLNameIDPolicyEnum'
-          description: NameID Policy sent to the IdP. Can be unset, in which case
-            no Policy is sent.
+          description: Format of the NameID Policy sent to the IdP. Select Unspecified
+            to let the IdP choose the format of the NameID it returns.
         binding_type:
           $ref: '#/components/schemas/BindingTypeEnum'
         verification_kp:
@@ -57638,8 +59193,8 @@ components:
         name_id_policy:
           allOf:
           - $ref: '#/components/schemas/SAMLNameIDPolicyEnum'
-          description: NameID Policy sent to the IdP. Can be unset, in which case
-            no Policy is sent.
+          description: Format of the NameID Policy sent to the IdP. Select Unspecified
+            to let the IdP choose the format of the NameID it returns.
         binding_type:
           $ref: '#/components/schemas/BindingTypeEnum'
         verification_kp:
@@ -58896,7 +60451,7 @@ components:
           description: Enable the ability for users to change their username.
         event_retention:
           type: string
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
@@ -58953,10 +60508,15 @@ components:
               type: boolean
               description: Upon successful authentication, re-start authentication
                 in other open tabs.
+            rbac_custom_permissions:
+              type: boolean
+              description: Let permission checks decide API access. While enabled,
+                every API request costs an additional database query.
           required:
           - core_default_app_access
           - enterprise_audit_include_expanded_diff
           - flows_continuous_login
+          - rbac_custom_permissions
       required:
       - flags
     SettingsRequest:
@@ -58985,7 +60545,7 @@ components:
         event_retention:
           type: string
           minLength: 1
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
@@ -59043,10 +60603,15 @@ components:
               type: boolean
               description: Upon successful authentication, re-start authentication
                 in other open tabs.
+            rbac_custom_permissions:
+              type: boolean
+              description: Let permission checks decide API access. While enabled,
+                every API request costs an additional database query.
           required:
           - core_default_app_access
           - enterprise_audit_include_expanded_diff
           - flows_continuous_login
+          - rbac_custom_permissions
       required:
       - flags
     SeverityEnum:
@@ -60322,6 +61887,10 @@ components:
           type: string
         icon_url:
           type: string
+        icon_themed_urls:
+          allOf:
+          - $ref: '#/components/schemas/ThemedUrls'
+          nullable: true
         requires_enterprise:
           type: boolean
           default: false
@@ -60571,6 +62140,14 @@ components:
           type: string
           format: date-time
           readOnly: true
+        password_locked:
+          type: boolean
+          description: Whether the user's password currently refuses authentication.
+          readOnly: true
+        password_device:
+          type: integer
+          readOnly: true
+          nullable: true
         last_updated:
           type: string
           format: date-time
@@ -60583,6 +62160,8 @@ components:
       - last_updated
       - name
       - password_change_date
+      - password_device
+      - password_locked
       - pk
       - roles_obj
       - uid
@@ -60697,6 +62276,268 @@ components:
           minLength: 1
       required:
       - name
+    UserExpirationRule:
+      type: object
+      description: |-
+        Mixin to validate that a valid enterprise license
+        exists before allowing to save the object
+      properties:
+        pk:
+          type: string
+          format: uuid
+          title: Id
+        pbm_uuid:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+        enabled:
+          type: boolean
+        activity_basis:
+          allOf:
+          - $ref: '#/components/schemas/ActivityBasisEnum'
+          description: Measure inactivity from the last login or successful user activity.
+        group:
+          type: string
+          format: uuid
+          nullable: true
+          description: Only expire members of this group (including descendant groups).
+            Leave empty to apply to every user.
+        group_obj:
+          allOf:
+          - $ref: '#/components/schemas/UserExpirationRuleGroup'
+          readOnly: true
+          nullable: true
+        user_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserTypeEnum'
+          description: Only expire users of these types. Service accounts are excluded
+            by default.
+        inactivity_duration:
+          type: string
+          description: How long a user may be inactive before they are expired.
+        action:
+          $ref: '#/components/schemas/OffboardingActionEnum'
+        revoke_sessions:
+          type: boolean
+        revoke_tokens:
+          type: boolean
+        warn_before:
+          type: string
+          nullable: true
+          description: Schedule the offboarding and notify the user this long before
+            they expire. Leave empty to expire users without warning.
+        notification_transports:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Select which transports should be used to warn the user. If
+            none are selected, the notification will only be shown in the authentik
+            UI.
+        exclude_superusers:
+          type: boolean
+          description: Never expire members of a superuser group.
+        policy_engine_mode:
+          $ref: '#/components/schemas/PolicyEngineMode'
+      required:
+      - group_obj
+      - name
+      - pbm_uuid
+    UserExpirationRuleGroup:
+      type: object
+      description: Base serializer class which doesn't implement create/update methods
+      properties:
+        pk:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - name
+      - pk
+    UserExpirationRulePendingPreview:
+      type: object
+      description: Base serializer class which doesn't implement create/update methods
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserExpirationRuleUser'
+          readOnly: true
+        previous_action:
+          allOf:
+          - $ref: '#/components/schemas/OffboardingActionEnum'
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/OffboardingActionEnum'
+          readOnly: true
+          nullable: true
+        previous_scheduled_at:
+          type: string
+          format: date-time
+          readOnly: true
+        scheduled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        previous_revoke_sessions:
+          type: boolean
+          readOnly: true
+        revoke_sessions:
+          type: boolean
+          readOnly: true
+          nullable: true
+        previous_revoke_tokens:
+          type: boolean
+          readOnly: true
+        revoke_tokens:
+          type: boolean
+          readOnly: true
+          nullable: true
+      required:
+      - action
+      - id
+      - previous_action
+      - previous_revoke_sessions
+      - previous_revoke_tokens
+      - previous_scheduled_at
+      - revoke_sessions
+      - revoke_tokens
+      - scheduled_at
+      - user
+    UserExpirationRulePendingPreviewGroup:
+      type: object
+      description: Base serializer class which doesn't implement create/update methods
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        offboardings:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserExpirationRulePendingPreview'
+          readOnly: true
+      required:
+      - count
+      - offboardings
+    UserExpirationRulePreview:
+      type: object
+      description: Base serializer class which doesn't implement create/update methods
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserExpirationRuleUser'
+          readOnly: true
+        updated:
+          allOf:
+          - $ref: '#/components/schemas/UserExpirationRulePendingPreviewGroup'
+          readOnly: true
+        taken_over:
+          allOf:
+          - $ref: '#/components/schemas/UserExpirationRulePendingPreviewGroup'
+          readOnly: true
+        removed:
+          allOf:
+          - $ref: '#/components/schemas/UserExpirationRulePendingPreviewGroup'
+          readOnly: true
+      required:
+      - count
+      - removed
+      - taken_over
+      - updated
+      - users
+    UserExpirationRuleRequest:
+      type: object
+      description: |-
+        Mixin to validate that a valid enterprise license
+        exists before allowing to save the object
+      properties:
+        pk:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+        activity_basis:
+          allOf:
+          - $ref: '#/components/schemas/ActivityBasisEnum'
+          description: Measure inactivity from the last login or successful user activity.
+        group:
+          type: string
+          format: uuid
+          nullable: true
+          description: Only expire members of this group (including descendant groups).
+            Leave empty to apply to every user.
+        user_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserTypeEnum'
+          description: Only expire users of these types. Service accounts are excluded
+            by default.
+        inactivity_duration:
+          type: string
+          minLength: 1
+          description: How long a user may be inactive before they are expired.
+        action:
+          $ref: '#/components/schemas/OffboardingActionEnum'
+        revoke_sessions:
+          type: boolean
+        revoke_tokens:
+          type: boolean
+        warn_before:
+          type: string
+          nullable: true
+          description: Schedule the offboarding and notify the user this long before
+            they expire. Leave empty to expire users without warning.
+        notification_transports:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Select which transports should be used to warn the user. If
+            none are selected, the notification will only be shown in the authentik
+            UI.
+        exclude_superusers:
+          type: boolean
+          description: Never expire members of a superuser group.
+        policy_engine_mode:
+          $ref: '#/components/schemas/PolicyEngineMode'
+      required:
+      - name
+    UserExpirationRuleUser:
+      type: object
+      description: Base serializer class which doesn't implement create/update methods
+      properties:
+        pk:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - name
+      - pk
+      - username
     UserFieldsEnum:
       enum:
       - email
@@ -61097,6 +62938,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/PartialUser'
           readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -61106,11 +62948,27 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        rule:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        rule_obj:
+          allOf:
+          - $ref: '#/components/schemas/PartialUserExpirationRule'
+          readOnly: true
+          nullable: true
+        generated:
+          type: boolean
+          readOnly: true
       required:
       - created_at
       - created_by_obj
       - executed_at
+      - generated
       - id
+      - rule
+      - rule_obj
       - scheduled_at
       - status
       - user
@@ -61492,6 +63350,10 @@ components:
           type: string
         icon_url:
           type: string
+        icon_themed_urls:
+          allOf:
+          - $ref: '#/components/schemas/ThemedUrls'
+          nullable: true
       required:
       - component
       - object_uid
@@ -61725,6 +63587,7 @@ components:
       - goauthentik.io/platform
       - fleetdm.com
       - chrome.google.com
+      - intune.microsoft.com
       type: string
     Version:
       type: object

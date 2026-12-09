@@ -143,6 +143,7 @@ INSTALLED_APPS = [
 
 GUARDIAN_GROUP_MODEL = "authentik_core.Group"
 GUARDIAN_ROLE_MODEL = "authentik_rbac.Role"
+GUARDIAN_GET_INIT_ANONYMOUS_USER = "authentik.core.models.get_init_anonymous_user"
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "authentik",
@@ -170,6 +171,7 @@ SPECTACULAR_SETTINGS = {
         "url": "https://github.com/goauthentik/authentik/blob/main/LICENSE",
     },
     "ENUM_NAME_OVERRIDES": {
+        "ActivityBasisEnum": "authentik.enterprise.lifecycle.expiration.models.ActivityBasis",
         "AppEnum": "authentik.lib.api.Apps",
         "AuthenticationEnum": "authentik.flows.models.FlowAuthenticationRequirement",
         "ClientTypeEnum": "authentik.providers.oauth2.models.ClientType",
@@ -303,6 +305,7 @@ MIDDLEWARE = [
     "authentik.core.middleware.ImpersonateMiddleware",
     "authentik.core.middleware.LocaleOverrideMiddleware",
     "authentik.rbac.middleware.InitialPermissionsMiddleware",
+    "authentik.rbac.middleware.AlterResponseMiddleware",
 ]
 MIDDLEWARE_LAST = [
     "django_prometheus.middleware.PrometheusAfterMiddleware",
@@ -583,9 +586,9 @@ try:
 except ImportError:
     pass
 
-
 if DEBUG:
     INSTALLED_APPS.insert(INSTALLED_APPS.index("django.contrib.staticfiles"), "daphne")
+    INSTALLED_APPS.append("django_migration_linter")
     from xmlsec import enable_debug_trace
 
     enable_debug_trace(True)

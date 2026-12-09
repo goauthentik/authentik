@@ -113,6 +113,30 @@ class TestUsersAPI(APITestCase):
                 )
                 self.assertEqual(body["pagination"]["count"], len(expected))
 
+    def test_password_dates_do_not_add_queries_per_user(self):
+        """Listing more password dates does not query each user's device separately."""
+        self.client.force_login(self.admin)
+        path = generate_id()
+        url = reverse("authentik_api:user-list")
+        counts = []
+        for size in (1, 5):
+            for _ in range(size):
+                create_test_user(path=path)
+            self.client.get(url, data={"path": path})
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(url, data={"path": path})
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(
+                all(user["password_change_date"] for user in response.json()["results"])
+            )
+            counts.append(
+                sum(
+                    'FROM "authentik_stages_password_passworddevice"' in query["sql"]
+                    for query in queries
+                )
+            )
+        self.assertEqual(*counts)
+
     def test_filter_type_no_distinct(self):
         """Test that filtering by type doesn't make the list and count queries DISTINCT"""
         self.client.force_login(self.admin)
@@ -347,6 +371,21 @@ class TestUsersAPI(APITestCase):
         flow = create_test_flow(
             FlowDesignation.RECOVERY,
             authentication=FlowAuthenticationRequirement.REQUIRE_UNAUTHENTICATED,
+        )
+        brand: Brand = create_test_brand()
+        brand.flow_recovery = flow
+        brand.save()
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("authentik_api:user-recovery", kwargs={"pk": self.user.pk})
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_recovery_require_token(self):
+        """Test user recovery link for a flow that requires a flow token"""
+        flow = create_test_flow(
+            FlowDesignation.RECOVERY,
+            authentication=FlowAuthenticationRequirement.REQUIRE_TOKEN,
         )
         brand: Brand = create_test_brand()
         brand.flow_recovery = flow

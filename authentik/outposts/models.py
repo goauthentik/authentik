@@ -36,6 +36,7 @@ from authentik.lib.config import CONFIG
 from authentik.lib.models import InheritanceForeignKey, SerializerModel, SimpleThroughModel
 from authentik.lib.tracing.exceptions import TracingIgnoredException
 from authentik.lib.utils.time import fqdn_rand
+from authentik.stages.password.models import PasswordDevice
 from authentik.tasks.schedules.common import ScheduleSpec
 from authentik.tasks.schedules.models import ScheduledModel
 
@@ -88,6 +89,7 @@ class OutpostConfig:
     kubernetes_ingress_path_type: str | None = field(default=None)
     kubernetes_httproute_annotations: dict[str, str] = field(default_factory=dict)
     kubernetes_httproute_parent_refs: list[dict[str, str]] = field(default_factory=list)
+    kubernetes_listenerset_parent_ref: dict[str, str] = field(default_factory=dict)
     kubernetes_service_type: str = field(default="ClusterIP")
     kubernetes_disabled_components: list[str] = field(default_factory=list)
     kubernetes_image_pull_secrets: list[str] = field(default_factory=list)
@@ -458,11 +460,10 @@ class Outpost(ScheduledModel, SerializerModel, ManagedModel):
             if getattr(user, key) != value:
                 dirty = True
                 setattr(user, key, value)
-        if user.has_usable_password():
-            user.set_unusable_password()
-            dirty = True
         if dirty:
             user.save()
+        if user.has_usable_password():
+            PasswordDevice.set_unusable_password(user)
         if user_created:
             self.build_user_permissions(user)
         return user

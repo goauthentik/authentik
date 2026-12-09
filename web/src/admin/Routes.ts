@@ -1,3 +1,4 @@
+import "#admin/admin-overview/AdminOverviewPage";
 import { toUserInterface } from "#elements/router/core/interfaces";
 import { navigate } from "#elements/router/core/navigation";
 import { Route, type RouteLike } from "#elements/router/core/Route";
@@ -300,6 +301,24 @@ export const ROUTES: RouteLike[] = [
         },
         "initial-permissions",
     ),
+    new Route(
+        "/identity/custom-permissions",
+        async () => {
+            await import("#admin/rbac/ak-custom-permission-list");
+
+            return html`<ak-custom-permission-list></ak-custom-permission-list>`;
+        },
+        "custom-permissions",
+    ),
+    new Route(
+        "/identity/permission-checks",
+        async () => {
+            await import("#admin/rbac/ak-permission-check-list");
+
+            return html`<ak-permission-check-list></ak-permission-check-list>`;
+        },
+        "permission-checks",
+    ),
     new Route<{ id: string }>(
         "/identity/roles/:id{/*}?",
         async (args) => {
@@ -430,6 +449,15 @@ export const ROUTES: RouteLike[] = [
             return html`<ak-offboarding-list></ak-offboarding-list>`;
         },
         "offboardings",
+    ),
+    new Route(
+        "/events/expiration-rules",
+        async () => {
+            await import("#admin/lifecycle/UserExpirationRuleListPage");
+
+            return html`<ak-user-expiration-rule-list></ak-user-expiration-rule-list>`;
+        },
+        "expiration-rules",
     ),
 
     new Route(

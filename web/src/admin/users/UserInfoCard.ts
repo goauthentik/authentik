@@ -3,6 +3,7 @@ import "#admin/users/UserForm";
 import "#admin/users/UserImpersonateForm";
 import "#admin/users/UserOffboardingForm";
 import "#admin/users/UserPasswordForm";
+import "#admin/users/UserPasswordLockForm";
 import "#components/ak-status-label";
 import "#elements/forms/ConfirmationForm";
 import "#elements/forms/DeleteBulkForm";
@@ -27,6 +28,7 @@ import { ToggleUserActivationButton } from "#admin/users/UserActiveForm";
 import { UserForm } from "#admin/users/UserForm";
 import { UserImpersonateForm } from "#admin/users/UserImpersonateForm";
 import Styles from "#admin/users/UserInfoCard.css";
+import { ToggleUserPasswordLockButton } from "#admin/users/UserPasswordLockForm";
 
 import {
     CoreApi,
@@ -150,6 +152,10 @@ export class UserInfoCard extends AKElement {
             </button>
 
             ${ToggleUserActivationButton(user, { className: "pf-m-block" })}
+            ${ToggleUserPasswordLockButton(user, {
+                className: "pf-m-block",
+                hasEnterpriseLicense: this.hasEnterpriseLicense,
+            })}
             ${
                 showEnterpriseActions
                     ? html`<button
@@ -163,7 +169,8 @@ export class UserInfoCard extends AKElement {
             }
             ${showEnterpriseActions ? this.renderOffboardingButton(user) : nothing}
             <ak-forms-delete-bulk
-                object-label=${msg("User")}
+                verbose-name=${msg("User", { id: "users.verbose-name.label" })}
+                verbose-name-plural=${msg("Users", { id: "users.verbose-name-plural.label" })}
                 .objects=${[user]}
                 .metadata=${(item: User) => [
                     { key: msg("Username"), value: item.username },
@@ -176,7 +183,7 @@ export class UserInfoCard extends AKElement {
             >
                 ${
                     user.pk === this.currentUserPk
-                        ? html`<ak-label slot="notice" color="warning">
+                        ? html`<ak-label slot="notice" status="warning">
                               ${msg(
                                   str`Warning: You are about to delete user ${user.username}, but you are currently logged in as this user. Proceed at your own risk.`,
                                   { id: "users.delete.self-warning.description" },
@@ -221,6 +228,23 @@ export class UserInfoCard extends AKElement {
                     ? msg("Yes", { id: "common.boolean.yes" })
                     : msg("No", { id: "common.boolean.no" });
 
+            // An offboarding an expiration rule scheduled is worded as an expiry, since
+            // the administrator did not pick the date and the user's next login clears it.
+            const ruleName = offboarding.rule ? offboarding.ruleObj?.name : null;
+
+            const triggerLabel = ruleName
+                ? msg("Cancel Expiration", { id: "user-expiration.cancel.trigger.label" })
+                : msg("Cancel Offboarding", { id: "offboarding.cancel.trigger.label" });
+
+            const triggerTooltip = ruleName
+                ? msg(
+                      str`Expires on ${offboarding.scheduledAt.toLocaleString()} due to inactivity (rule ${ruleName})`,
+                      { id: "user-expiration.cancel.tooltip" },
+                  )
+                : msg(str`Offboarding scheduled for ${offboarding.scheduledAt.toLocaleString()}`, {
+                      id: "offboarding.cancel.tooltip",
+                  });
+
             return html`<ak-forms-confirm
                 successMessage=${msg("Successfully cancelled offboarding.", {
                     id: "offboarding.cancel.success",
@@ -233,9 +257,15 @@ export class UserInfoCard extends AKElement {
                 .onConfirm=${this.cancelOffboarding}
             >
                 <span slot="header"
-                    >${msg("Cancel scheduled offboarding", {
-                        id: "offboarding.cancel.header",
-                    })}</span
+                    >${
+                        ruleName
+                            ? msg("Cancel scheduled expiration", {
+                                  id: "user-expiration.cancel.header",
+                              })
+                            : msg("Cancel scheduled offboarding", {
+                                  id: "offboarding.cancel.header",
+                              })
+                    }</span
                 >
                 <div slot="body" class="pf-c-content">
                     <p>
@@ -266,21 +296,35 @@ export class UserInfoCard extends AKElement {
                             })}:
                             <strong>${yesNo(offboarding.revokeTokens)}</strong>
                         </li>
+                        ${
+                            ruleName
+                                ? html`<li>
+                                      ${msg("Scheduled by", {
+                                          id: "offboarding.column.scheduled-by",
+                                      })}:
+                                      <strong
+                                          >${msg(str`expiration rule ${ruleName}`, {
+                                              id: "user-expiration.cancel.scheduled-by",
+                                          })}</strong
+                                      >
+                                  </li>`
+                                : null
+                        }
                     </ul>
+                    ${
+                        ruleName
+                            ? html`<p>
+                                  ${msg(
+                                      "Canceling exempts this user from automatic expiration until their recorded last login advances. Application access and token refreshes do not end this exemption, even for Last activity rules. If they never log in again, they remain exempt.",
+                                      { id: "user-expiration.cancel.exemption.description" },
+                                  )}
+                              </p>`
+                            : null
+                    }
                 </div>
                 <button slot="trigger" class="pf-c-button pf-m-warning pf-m-block" type="button">
-                    <pf-tooltip
-                        position="top"
-                        content=${msg(
-                            str`Offboarding scheduled for ${offboarding.scheduledAt.toLocaleString()}`,
-                            { id: "offboarding.cancel.tooltip" },
-                        )}
-                    >
-                        <span
-                            >${msg("Cancel Offboarding", {
-                                id: "offboarding.cancel.trigger.label",
-                            })}</span
-                        >
+                    <pf-tooltip position="top" content=${triggerTooltip}>
+                        <span>${triggerLabel}</span>
                     </pf-tooltip>
                 </button>
                 <div slot="modal"></div>

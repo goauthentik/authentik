@@ -1,0 +1,243 @@
+---
+title: Integrate with Figma
+sidebar_label: Figma
+support_level: community
+---
+
+import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
+
+## What is Figma?
+
+> Figma is a collaborative web application for interface design, prototyping, whiteboarding, and design systems.
+>
+> -- https://www.figma.com
+
+## Preparation
+
+The following placeholders are used in this guide:
+
+- `authentik.company` is the FQDN of the authentik installation.
+- `example.company` is the email domain registered in your Figma organization.
+
+:::info
+This documentation lists only the settings that you need to change from their default values. Be aware that any changes other than those explicitly mentioned in this guide could cause issues accessing your application.
+:::
+
+:::info Figma requirements
+SAML SSO and SCIM provisioning require a Figma Organization, Enterprise, Education (K-12), or Government plan, an organization administrator account, and your organization's email domain (`example.company`) registered in Figma. Verify your domain in Figma to avoid per-device email verification prompts during SSO sign-in; domain registration and verification are outside the scope of this guide.
+:::
+
+## authentik configuration
+
+To support the integration of Figma with authentik, you need to create SAML [property mappings](/docs/add-secure-apps/providers/property-mappings/) and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik. If you also want to provision Figma users and groups automatically from authentik, create a SCIM property mapping and a SCIM provider as described in the optional SCIM sections below.
+
+### Create property mappings
+
+Figma identifies users by their email address in the SAML NameID and supports four SAML attributes for just-in-time (JIT) provisioning: `givenName`, `familyName`, `displayName`, and `title`.
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Customization** > **Property Mappings** and click **New Property Mapping**.
+3. Create **SAML Provider Property Mapping** entries with the following settings:
+    - **First name mapping**:
+        - **Mapping Name**: `Figma givenName`
+        - **SAML Attribute Name**: `givenName`
+        - **Expression**:
+
+            ```python
+            name = request.user.name.strip()
+            return name.split(" ", 1)[0] if name else request.user.username
+            ```
+
+    - **Last name mapping**:
+        - **Mapping Name**: `Figma familyName`
+        - **SAML Attribute Name**: `familyName`
+        - **Expression**:
+
+            ```python
+            name = request.user.name.strip()
+            return name.rsplit(" ", 1)[1] if " " in name else ""
+            ```
+
+    - **Display name mapping**:
+        - **Mapping Name**: `Figma displayName`
+        - **SAML Attribute Name**: `displayName`
+        - **Expression**:
+
+            ```python
+            return request.user.name or request.user.username
+            ```
+
+    - **Title mapping** _(optional)_:
+        - **Mapping Name**: `Figma title`
+        - **SAML Attribute Name**: `title`
+        - **Expression**:
+
+            ```python
+            return request.user.attributes.get("title", "")
+            ```
+
+4. Click **Create** to save each mapping.
+
+### Create an application and provider
+
+<SAMLProvider20265Warning />
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
+    - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings. Note the **Slug** value because it is required later.
+    - **Choose a Provider type**: select **SAML Provider** as the provider type.
+    - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
+        - Set **ACS URL** to `https://temp.temp`. You will replace this value after Figma generates your Tenant ID.
+        - Set **Audience** to `https://temp.temp`. You will replace this value after Figma generates your Tenant ID.
+        - Under **Advanced protocol settings**:
+            - Select an available **Signing Certificate**.
+            - Under **Property mappings**, add the SAML property mappings that you created earlier to **Selected User Property Mappings**.
+            - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+            - Set **Default NameID Policy** to `Email address`.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page. If you add a SCIM provider as a backchannel provider later, only users who have access to this application are synchronized.
+3. Click **Submit** to save the new application and provider.
+
+### Download the signing certificate
+
+1. Navigate to **Applications** > **Providers** and click the name of the Figma SAML provider that you created.
+2. Under **Related objects** > **Download signing certificate**, click **Download** to save the X.509 signing certificate file.
+3. Under **SAML Configuration**, note the **EntityID/Issuer** (`https://authentik.company/application/saml/<application_slug>/metadata/`) and **SAML Endpoint** (`https://authentik.company/application/saml/<application_slug>/`) values. You need these values in Figma.
+
+## Figma configuration
+
+### Configure SAML SSO
+
+1. Log in to Figma as an organization administrator.
+2. In the file browser sidebar, select **Admin**, then open the **Settings** tab at the top of the screen.
+3. Under **Login and provisioning** (or **Access** > **Authentication**), click **SAML SSO**.
+4. Under **Your configuration details are**, copy the following values for authentik:
+    - **Tenant ID**
+    - **SP Entity ID** (`https://www.figma.com/saml/<tenant_id>`)
+    - **SP ACS URL** (`https://www.figma.com/saml/<tenant_id>/consume`)
+5. In the **Identity provider** section, select **Other**.
+6. Configure the following fields with the values from your authentik SAML provider:
+    - **IdP Entity ID**: `https://authentik.company/application/saml/<application_slug>/metadata/`
+    - **IdP SSO Target URL**: `https://authentik.company/application/saml/<application_slug>/`
+    - **Signing certificate**: upload the X.509 signing certificate file that you downloaded from authentik.
+7. Click **Review**, select the checkbox to confirm **This information is correct...**, and click **Configure SAML SSO**.
+
+### Update the authentik provider
+
+1. Return to the authentik Admin interface.
+2. Navigate to **Applications** > **Providers** and click the name of the Figma SAML provider that you created earlier.
+3. Click **Edit** and update the following settings with the values from Figma:
+    - **ACS URL**: set to the **SP ACS URL** from Figma (`https://www.figma.com/saml/<tenant_id>/consume`).
+    - **Audience**: set to the **SP Entity ID** from Figma (`https://www.figma.com/saml/<tenant_id>`).
+4. Click **Save Changes**.
+
+### Enforce SAML SSO _(optional)_
+
+Keep the authentication method set to allow any login method until you verify SSO login. After you confirm that SSO works, you can require SAML SSO for all organization members on registered domains. Guests can still log in with email and password or Google SSO. Figma for Government requires SAML SSO and does not allow email and password sign-in.
+
+1. In Figma, open **Admin** > **Settings**.
+2. Under **Login and provisioning** (or **Access** > **Authentication**), click **Authentication**.
+3. Select **Members must log in with SAML SSO** and click **Done**.
+
+:::warning Verify access before enforcing SAML SSO
+Confirm that SAML SSO works and that at least one organization administrator has access to the Figma application in authentik before you select **Members must log in with SAML SSO**.
+:::
+
+### Generate a SCIM API token _(optional)_
+
+All SAML SSO configurations in Figma support JIT provisioning to create and update users when they log in. Configure SCIM provisioning if you want authentik to create, update, and deactivate Figma users and synchronize groups automatically.
+
+1. In Figma, open **Admin** > **Settings** and navigate to **Access** > **Authentication** (or **Login and provisioning**).
+2. Click **SCIM Provisioning**, then click **Generate API token**. On Governance+ for Figma Enterprise with multiple identity providers, generate the token from **Manage identity providers (IdP)** instead.
+3. Copy and store the **API token** value. Figma displays this token only once.
+4. Note your **Tenant ID** from **SAML SSO**. Your SCIM base URL is `https://www.figma.com/scim/v2/<tenant_id>` (or `https://figma-gov.com/scim/v2/<tenant_id>` for Figma for Government).
+
+### Create a SCIM property mapping _(optional)_
+
+Figma's SCIM API requires `userName` to contain the user's email address, whereas the default authentik SCIM user mapping sets `userName` to the authentik username.
+
+1. Return to the authentik Admin interface.
+2. Navigate to **Customization** > **Property Mappings** and click **New Property Mapping**.
+3. Select **SCIM Provider Mapping** and click **Next**.
+4. Configure the following settings:
+    - **Mapping Name**: `Figma SCIM user`
+    - **Expression**:
+
+        ```python
+        given_name, family_name = request.user.name, " "
+        formatted = request.user.name + " "
+        if " " in request.user.name:
+            given_name, _, family_name = request.user.name.partition(" ")
+            formatted = request.user.name
+
+        emails = []
+        if request.user.email != "":
+            emails = [
+                {
+                    "value": request.user.email,
+                    "type": "work",
+                    "primary": True,
+                }
+            ]
+
+        return {
+            "userName": request.user.email,
+            "name": {
+                "formatted": formatted,
+                "givenName": ak_obj_attr(request.user, "given_name") or given_name,
+                "familyName": ak_obj_attr(request.user, "family_name") or family_name,
+            },
+            "displayName": request.user.name or request.user.email,
+            "active": request.user.is_active,
+            "emails": emails,
+        }
+        ```
+
+5. Click **Create**.
+
+:::note Enterprise SCIM attributes
+On the Figma Enterprise plan, you can extend this mapping with `roles` (for example, `[{"type": "seatType", "value": "Full"}]`, using `Full`, `Dev`, `Collab`, or `View`) or the `urn:ietf:params:scim:schemas:extension:figma:enterprise:2.0:User` schema with `figmaAdmin` to manage seats and organization administrators through SCIM. See Figma's [Supported Schemas](https://developers.figma.com/docs/rest-api/scim-supported-schemas/) documentation for all supported attributes.
+:::
+
+### Create a SCIM provider _(optional)_
+
+1. In the authentik Admin interface, navigate to **Applications** > **Providers** and click **New Provider**.
+2. Select **SCIM Provider** as the provider type and click **Next**.
+3. Configure the following settings:
+    - **Provider Name**: enter a descriptive name, such as `Figma SCIM`.
+    - **URL**: `https://www.figma.com/scim/v2/<tenant_id>` (replace `<tenant_id>` with your Figma Tenant ID, or use `https://figma-gov.com/scim/v2/<tenant_id>` for Figma for Government).
+    - **Token**: paste the SCIM API token that you generated in Figma.
+    - **Synced groups** _(optional)_: select only the authentik groups that you want to synchronize to Figma.
+    - Under **Attribute mapping**:
+        - Under **User Property Mappings**, remove `authentik default SCIM Mapping: User` from **Selected User Property Mappings** and add `Figma SCIM user`.
+4. Click **Create** to save the provider.
+
+### Assign the SCIM provider as a backchannel provider _(optional)_
+
+1. In the authentik Admin interface, navigate to **Applications** > **Applications** and click the name of your Figma application.
+2. Click **Edit**.
+3. Click the plus (`+`) icon next to **Backchannel Providers** and select the Figma SCIM provider that you created.
+4. Click **Save Changes**.
+
+Only users who have access to the Figma application in authentik are synchronized. For more information on user and group sync scoping, refer to the [SCIM provider documentation](/docs/add-secure-apps/providers/scim/#filter-the-sync-scope).
+
+:::warning Verify assignments before syncing
+Deactivating a user through SCIM (`active: false`) removes that user from the Figma organization. Confirm that your application bindings include all intended Figma members before you run a full sync.
+:::
+
+## Configuration verification
+
+To confirm that authentik is properly configured with Figma, log out of Figma and go to the Figma login page (https://www.figma.com/login). Click **Use single sign-on**, enter an email address on your organization's registered domain (`example.company`), and click **Log in**. You are redirected to authentik to authenticate, and after you authenticate, Figma opens the file browser.
+
+You can also test IdP-initiated login by opening the Figma application from the authentik **Application Dashboard**.
+
+If you configured SCIM provisioning, open the Figma SCIM provider in authentik, locate **Full sync for SCIM provider.** under **Schedules**, and click the play (**Run scheduled task now**) button. After the sync completes, verify in Figma under **Admin** > **People** that the assigned users appear in your organization.
+
+## Resources
+
+- [Figma Help Center - Guide to SAML SSO](https://help.figma.com/hc/en-us/articles/360040532333-Guide-to-SAML-SSO)
+- [Figma Help Center - Set up a custom SAML configuration](https://help.figma.com/hc/en-us/articles/360040047774-Set-up-a-custom-SAML-configuration)
+- [Figma Help Center - Set login and authentication method](https://help.figma.com/hc/en-us/articles/360052497994-Set-login-and-authentication-method)
+- [Figma Help Center - Set up automatic provisioning via SCIM](https://help.figma.com/hc/en-us/articles/360048514653-Set-up-automatic-provisioning-via-SCIM)
+- [Figma Developer Docs - SCIM API Reference](https://developers.figma.com/docs/rest-api/scim/)
+- [Figma Developer Docs - SCIM Supported Schemas](https://developers.figma.com/docs/rest-api/scim-supported-schemas/)
+- [Figma Developer Docs - SCIM Endpoints](https://developers.figma.com/docs/rest-api/scim-endpoints/)
