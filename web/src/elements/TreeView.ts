@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import PFTreeView from "@patternfly/patternfly/components/TreeView/tree-view.css";
 
 import { EVENT_REFRESH } from "#common/constants";
@@ -132,7 +133,7 @@ export class TreeViewNode extends AKElement {
                                       }}
                                   >
                                       <span class="pf-c-tree-view__node-toggle-icon">
-                                          <i class="fas fa-angle-right" aria-hidden="true"></i>
+                                          <ak-i icon="control.expand" aria-hidden="true"></ak-i>
                                       </span>
                                   </button>`
                                 : null

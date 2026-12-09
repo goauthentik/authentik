@@ -98,6 +98,36 @@
         },
         "question-circle": {
             "body": "<path fill=\"currentColor\" d=\"M320 576c141.4 0 256-114.6 256-256S461.4 64 320 64S64 178.6 64 320s114.6 256 256 256m0-336c-17.7 0-32 14.3-32 32c0 13.3-10.7 24-24 24s-24-10.7-24-24c0-44.2 35.8-80 80-80s80 35.8 80 80c0 47.2-36 67.2-56 74.5v3.8c0 13.3-10.7 24-24 24s-24-10.7-24-24v-8.1c0-20.5 14.8-35.2 30.1-40.2c6.4-2.1 13.2-5.5 18.2-10.3c4.3-4.2 7.7-10 7.7-19.6c0-17.7-14.3-32-32-32zm-32 192c0-17.7 14.3-32 32-32s32 14.3 32 32s-14.3 32-32 32s-32-14.3-32-32\"/>"
+        },
+        "arrows-alt-v": {
+            "body": "<path fill=\"currentColor\" d=\"m470.6 566.6l96-96c9.2-9.2 11.9-22.9 6.9-34.9S556.9 416 544 416h-64V96c0-17.7-14.3-32-32-32s-32 14.3-32 32v320h-64c-12.9 0-24.6 7.8-29.6 19.8s-2.2 25.7 6.9 34.9l96 96c12.5 12.5 32.8 12.5 45.3 0zm-256-493.2c-12.5-12.5-32.8-12.5-45.3 0l-96 96c-9.2 9.2-11.9 22.9-6.9 34.9S83.1 224 96 224h64v320c0 17.7 14.3 32 32 32s32-14.3 32-32V224h64c12.9 0 24.6-7.8 29.6-19.8s2.2-25.7-6.9-34.9l-96-96z\"/>"
+        },
+        "caret-down": {
+            "body": "<path fill=\"currentColor\" d=\"M300.3 440.8c12.6 10.2 31.1 9.5 42.8-2.2l128-128c9.2-9.2 11.9-22.9 6.9-34.9S461.4 256 448.5 256h-256c-12.9 0-24.6 7.8-29.6 19.8s-2.2 25.7 7 34.8l128 128z\"/>"
+        },
+        "filter": {
+            "body": "<path fill=\"currentColor\" d=\"M96 128c-12.9 0-24.6 7.8-29.6 19.8s-2.2 25.7 7 34.8L256 365.3V480c0 8.5 3.4 16.6 9.4 22.6l64 64c9.2 9.2 22.9 11.9 34.9 6.9S384 556.9 384 544V365.3l182.6-182.6c9.2-9.2 11.9-22.9 6.9-34.9S556.9 128 544 128z\"/>"
+        },
+        "folder": {
+            "body": "<path fill=\"currentColor\" d=\"M128 512h384c35.3 0 64-28.7 64-64V208c0-35.3-28.7-64-64-64H362.7c-6.9 0-13.7-2.2-19.2-6.4l-38.4-28.8C294 100.5 280.5 96 266.7 96H128c-35.3 0-64 28.7-64 64v288c0 35.3 28.7 64 64 64\"/>"
+        },
+        "folder-open": {
+            "body": "<path fill=\"currentColor\" d=\"m88 289.6l-23.6 70.6V160c0-35.3 28.7-64 64-64h138.7c13.8 0 27.3 4.5 38.4 12.8l38.4 28.8c5.5 4.2 12.3 6.4 19.2 6.4h117.3c35.3 0 64 28.7 64 64v16H179c-41.3 0-78 26.4-91.1 65.6zM509.8 512H131c-32.8 0-55.9-32.1-45.5-63.2l48-144C140 285.2 158.4 272 179 272h378.8c32.8 0 55.9 32.1 45.5 63.2l-48 144c-6.5 19.6-24.9 32.8-45.5 32.8\"/>"
+        },
+        "long-arrow-alt-down": {
+            "body": "<path fill=\"currentColor\" d=\"M297.4 598.6c12.5 12.5 32.8 12.5 45.3 0l128-128c9.2-9.2 11.9-22.9 6.9-34.9S460.9 416 448 416h-64V80c0-26.5-21.5-48-48-48h-32c-26.5 0-48 21.5-48 48v336h-64c-12.9 0-24.6 7.8-29.6 19.8s-2.2 25.7 7 34.8z\"/>"
+        },
+        "long-arrow-alt-up": {
+            "body": "<path fill=\"currentColor\" d=\"M297.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9S460.9 224 448 224h-64v336c0 26.5-21.5 48-48 48h-32c-26.5 0-48-21.5-48-48V224h-64c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 7-34.8z\"/>"
+        },
+        "search": {
+            "body": "<path fill=\"currentColor\" d=\"M480 272c0 45.9-14.9 88.3-40 122.7l126.6 126.7c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L394.7 440c-34.4 25.1-76.8 40-122.7 40c-114.9 0-208-93.1-208-208S157.1 64 272 64s208 93.1 208 208M272 416c79.5 0 144-64.5 144-144s-64.5-144-144-144s-144 64.5-144 144s64.5 144 144 144\"/>"
+        },
+        "ban": {
+            "body": "<path fill=\"currentColor\" d=\"M431.2 476.5L163.5 208.8C141.1 240.2 128 278.6 128 320c0 106 86 192 192 192c41.5 0 79.9-13.1 111.2-35.5m45.3-45.3C498.9 399.8 512 361.4 512 320c0-106-86-192-192-192c-41.5 0-79.9 13.1-111.2 35.5zM64 320C64 178.6 178.6 64 320 64s256 114.6 256 256s-114.6 256-256 256S64 461.4 64 320\"/>"
+        },
+        "times-circle": {
+            "body": "<path fill=\"currentColor\" d=\"M320 576c141.4 0 256-114.6 256-256S461.4 64 320 64S64 178.6 64 320s114.6 256 256 256m-89-345c9.4-9.4 24.6-9.4 33.9 0l55 55l55-55c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-55 55l55 55c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-55-55l-55 55c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l55-55l-55-55c-9.4-9.4-9.4-24.6 0-33.9\"/>"
         }
     },
     "aliases": {
@@ -130,10 +160,27 @@
         "action.sign-out": { "parent": "sign-out-alt" },
         "action.test": { "parent": "vial" },
         "action.upload": { "parent": "upload" },
+        "control.collapsed": { "parent": "folder" },
+        "control.dropdown": { "parent": "caret-down" },
+        "control.expand": { "parent": "angle-right" },
+        "control.expanded": { "parent": "folder-open" },
+        "control.filter": { "parent": "filter" },
+        "control.search": { "parent": "search" },
+        "control.secret-hidden": { "parent": "eye-slash" },
+        "control.secret-visible": { "parent": "eye" },
+        "control.selected": { "parent": "check" },
+        "control.sort-ascending": { "parent": "long-arrow-alt-up" },
+        "control.sort-descending": { "parent": "long-arrow-alt-down" },
+        "control.sort-none": { "parent": "arrows-alt-v" },
+        "control.switch-on": { "parent": "check" },
         "health.ok": { "parent": "fa-check-circle" },
         "health.unverified": { "parent": "info-circle" },
         "help.tooltip": { "parent": "question-circle" },
-        "illustration.default": { "parent": "question-circle" }
+        "illustration.default": { "parent": "question-circle" },
+        "outcome.denied": { "parent": "times" },
+        "outcome.restricted": { "parent": "ban" },
+        "outcome.failed": { "parent": "times" },
+        "outcome.rejected": { "parent": "times-circle" }
     },
     "width": 640,
     "height": 640

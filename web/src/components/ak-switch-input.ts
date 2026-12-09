@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/forms/HorizontalFormElement";
 import { AKElement } from "#elements/Base";
 
@@ -70,7 +71,7 @@ export class AkSwitchInput extends AKElement {
                 />
                 <span class="pf-c-switch__toggle">
                     <span class="pf-c-switch__toggle-icon">
-                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <ak-i icon="control.switch-on" aria-hidden="true"></ak-i>
                     </span>
                 </span>
                 <span class="pf-c-switch__label" id="${this.#fieldID}-label">${this.label}</span>

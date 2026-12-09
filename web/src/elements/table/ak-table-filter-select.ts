@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import PFSelect from "@patternfly/patternfly/components/Select/select.css";
 
 import { AKElement } from "#elements/Base";
@@ -58,7 +59,7 @@ export class TableFilterSelect<T extends Jsonifiable> extends AKElement {
         ${
             this.selectedOption?.value === opt.value
                 ? html`<span class="pf-c-select__menu-item-icon">
-                      <i class="fa fa-check"></i>
+                      <ak-i icon="control.selected"></ak-i>
                   </span>`
                 : nothing
         }`;
@@ -122,7 +123,7 @@ export class TableFilterSelect<T extends Jsonifiable> extends AKElement {
             >
                 <div class="pf-c-select__toggle-wrapper">
                     <span class="pf-c-select__toggle-text">
-                        <i class="fa fa-filter" aria-hidden="true"></i>
+                        <ak-i icon="control.filter" aria-hidden="true"></ak-i>
                         ${
                             this.selectedOption
                                 ? html`${this.selectedOption.label}`
@@ -131,7 +132,7 @@ export class TableFilterSelect<T extends Jsonifiable> extends AKElement {
                     </span>
                 </div>
                 <span class="pf-c-select__toggle-arrow">
-                    <i class="fas fa-caret-down" aria-hidden="true"></i>
+                    <ak-i icon="control.dropdown" aria-hidden="true"></ak-i>
                 </span>
             </button>
             ${this.renderMenu()}

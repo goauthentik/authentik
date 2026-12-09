@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/ak-progress-bar";
 import "#elements/EmptyState";
 import "#elements/buttons/SpinnerButton/index";
@@ -936,7 +937,7 @@ export abstract class Table<T extends object, D = T>
                     aria-expanded=${expanded ? "true" : "false"}
                 >
                     <div class="pf-c-table__toggle-icon">
-                        &nbsp;<i class="fas fa-angle-right" aria-hidden="true"></i>&nbsp;
+                        &nbsp;<ak-i icon="control.expand" aria-hidden="true"></ak-i>&nbsp;
                     </div>
                 </button>
             </td>`;

@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import "#elements/forms/ConfirmationForm";
 import "#elements/AppIcon";
@@ -187,7 +188,7 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
                     tabindex="0"
                     aria-label=${msg("New Application options")}
                 >
-                    <i class="fas fa-caret-down" aria-hidden="true"></i>
+                    <ak-i icon="control.dropdown" aria-hidden="true"></ak-i>
                 </button>
             </div>
 

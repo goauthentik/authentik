@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { SidebarReloadController } from "./SidebarReloadController";
 import {
     SidebarItemWithBoth,
@@ -154,7 +155,7 @@ export class Sidebar extends AKElement {
                 <span part="label">${label}</span>
                 <span part="toggle">
                     <span part="toggle-icon">
-                        <i class="fas fa-angle-right" aria-hidden="true"></i>
+                        <ak-i icon="control.expand" aria-hidden="true"></ak-i>
                     </span>
                 </span>
             </button>

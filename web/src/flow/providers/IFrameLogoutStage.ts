@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#flow/components/ak-flow-card";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFForm from "@patternfly/patternfly/components/Form/form.css";
@@ -37,7 +38,7 @@ function renderStatusIcon(status: LogoutStatusStatus): TemplateResult | typeof n
         case LogoutStatusStatus.Success:
             return html`<i class="fas fa-check-circle status-icon status-success"></i>`;
         case LogoutStatusStatus.Error:
-            return html`<i class="fas fa-times-circle status-icon status-error"></i>`;
+            return html`<ak-i icon="outcome.rejected"></ak-i>`;
     }
 }
 

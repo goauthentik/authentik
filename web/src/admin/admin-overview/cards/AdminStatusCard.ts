@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/Spinner";
 import { EVENT_REFRESH } from "#common/constants";
 import { PFSize } from "#common/enums";
@@ -138,7 +139,7 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
     private renderError(error: string): SlottedTemplateResult {
         return html`<div class="status-container">
             <h2 class="status-heading" role="alert" aria-live="assertive">
-                <i aria-hidden="true" class="fa fa-times"></i>${msg("Failed to fetch")}
+                <ak-i icon="outcome.failed" aria-hidden="true"></ak-i>${msg("Failed to fetch")}
             </h2>
             <p class="subtext">${error}</p>
         </div>`;

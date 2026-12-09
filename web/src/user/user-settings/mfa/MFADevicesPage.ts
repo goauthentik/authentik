@@ -79,7 +79,7 @@ export class MFADevicesPage extends Table<Device> {
                     tabindex="0"
                 >
                     <span class="pf-c-dropdown__toggle-text">${msg("Enroll")}</span>
-                    <i class="fas fa-caret-down pf-c-dropdown__toggle-icon" aria-hidden="true"></i>
+                    <ak-i icon="control.dropdown" aria-hidden="true"></ak-i>
                 </button>
                 <menu
                     class="pf-c-dropdown__menu"

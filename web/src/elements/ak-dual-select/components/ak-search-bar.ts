@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { SearchbarEvent } from "../events.ts";
 import type { SearchbarEventSource } from "../types.ts";
 import { globalVariables, searchStyles } from "./search.styles.js";
@@ -50,7 +51,7 @@ export class AkSearchbar extends AKElement {
                 <div class="pf-c-text-input-group__main pf-m-icon">
                     <span class="pf-c-text-input-group__text"
                         ><span class="pf-c-text-input-group__icon"
-                            ><i class="fa fa-search fa-fw" aria-hidden="true"></i></span
+                            ><ak-i icon="control.search" aria-hidden="true"></ak-i></span
                         ><input
                             type="search"
                             placeholder=${ifPresent(this.placeholder)}
