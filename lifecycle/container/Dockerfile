@@ -70,7 +70,7 @@ RUN --mount=type=bind,target=rust-toolchain.toml,src=rust-toolchain.toml \
 # Stage: Download uv
 FROM ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d AS uv
 # Stage: Base python image
-FROM ghcr.io/goauthentik/fips-python:3.14.10-p1-slim-trixie-fips@sha256:2d57e101597698578f6f09f42367d2d5a41a4364015a859f87b076c8cc367726 AS python-base
+FROM ghcr.io/goauthentik/fips-python:3.14.11-slim-trixie-fips@sha256:d0b723db68fc0ad2b25353263eed2d7ec46e8ef3c0cd05679d2f6efa389d7db4 AS python-base
 
 ENV VENV_PATH="/ak-root/.venv" \
     PATH="/lifecycle:/ak-root/.venv/bin:$PATH" \
