@@ -195,7 +195,7 @@ ${stringify(this.getStage(currentPlan?.nextPlannedStage?.stageObj))}</pre>
                             return html`<li class="pf-c-progress-stepper__step pf-m-success">
                                 <div class="pf-c-progress-stepper__step-connector">
                                     <span class="pf-c-progress-stepper__step-icon">
-                                        <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                        <ak-i icon="progress.step-done" aria-hidden="true"></ak-i>
                                     </span>
                                 </div>
                                 <div class="pf-c-progress-stepper__step-main">

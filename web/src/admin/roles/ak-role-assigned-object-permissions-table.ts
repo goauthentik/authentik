@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/forms/DeleteBulkForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import { aki } from "#common/api/client";
@@ -95,7 +96,7 @@ export class RoleAssignedObjectPermissionTable extends Table<ExtraRoleObjectPerm
                           <pre>${item.objectPk}</pre>
                       </pf-tooltip>`
             }`,
-            html`<i class="fas fa-check pf-m-success" aria-hidden="true"></i>`,
+            html`<ak-i icon="status.granted" aria-hidden="true"></ak-i>`,
         ];
     }
 }

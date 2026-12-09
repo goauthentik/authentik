@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFFlex from "@patternfly/patternfly/layouts/Flex/flex.css";
 
@@ -31,7 +32,7 @@ export class VersionBanner extends WithBrandConfig(WithVersion(AKElement)) {
             <div class="pf-l-flex pf-m-space-items-sm">
                 <div class="pf-l-flex__item">
                     <span class="sr-only">${msg("Warning banner:")}</span>
-                    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                    <ak-i icon="status.warning" aria-hidden="true"></ak-i>
                 </div>
                 <div class="pf-l-flex__item">
                     ${msg(
@@ -66,7 +67,7 @@ export class VersionBanner extends WithBrandConfig(WithVersion(AKElement)) {
             <div class="pf-l-flex pf-m-space-items-sm">
                 <div class="pf-l-flex__item">
                     <span class="sr-only">${msg("Warning banner:")}</span>
-                    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                    <ak-i icon="status.warning" aria-hidden="true"></ak-i>
                 </div>
                 <div class="pf-l-flex__item">
                     ${message}

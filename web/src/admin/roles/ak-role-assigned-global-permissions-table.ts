@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/forms/DeleteBulkForm";
 import "#admin/roles/ak-role-permission-form";
 import "#elements/forms/ModalForm";
@@ -91,7 +92,7 @@ export class RoleAssignedGlobalPermissionsTable extends Table<Permission> {
         return [
             html`${item.modelVerbose}`,
             html`${item.name}`,
-            html`<i class="fas fa-check pf-m-success" aria-hidden="true"></i>`,
+            html`<ak-i icon="status.granted" aria-hidden="true"></ak-i>`,
         ];
     }
 }

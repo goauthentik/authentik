@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#flow/FormStatic";
 import { pluckErrorDetail } from "#common/errors/network";
 
@@ -158,7 +159,7 @@ export abstract class BaseStage<Tin extends StageChallengeLike | FlowErrorChalle
                     class="pf-c-alert pf-m-inline pf-m-danger"
                 >
                     <div class="pf-c-alert__icon">
-                        <i aria-hidden="true" class="fas fa-exclamation-circle"></i>
+                        <ak-i icon="status.error" aria-hidden="true"></ak-i>
                     </div>
                     <p id="error-message-${idx}" class="pf-c-alert__title">
                         ${pluckErrorDetail(err)}

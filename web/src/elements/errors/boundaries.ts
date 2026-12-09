@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
 
 import { globalAK } from "#common/global";
@@ -32,7 +33,7 @@ export class ElementConstructorBoundary extends AKElement {
 
         return html`<div class="pf-c-alert pf-m-danger" role="alert">
             <div class="pf-c-alert__icon">
-                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                <ak-i icon="status.warning" aria-hidden="true"></ak-i>
             </div>
             <h4 class="pf-c-alert__title">${msg("Failed to load element")}</h4>
             <div class="pf-c-alert__description">${description}</div>

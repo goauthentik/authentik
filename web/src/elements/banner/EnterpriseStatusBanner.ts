@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFFlex from "@patternfly/patternfly/layouts/Flex/flex.css";
 
@@ -84,7 +85,7 @@ export class EnterpriseStatusBanner extends WithLicenseSummary(AKElement) {
                     <span class="sr-only">
                         ${isDanger ? msg("Danger banner:") : msg("Warning banner:")}
                     </span>
-                    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                    <ak-i icon="status.warning" aria-hidden="true"></ak-i>
                 </div>
                 <div class="pf-l-flex__item">
                     ${message}
@@ -104,7 +105,7 @@ export class EnterpriseStatusBanner extends WithLicenseSummary(AKElement) {
                           <div class="pf-l-flex pf-m-space-items-sm">
                               <div class="pf-l-flex__item">
                                   <span class="sr-only">${msg("Warning banner:")}</span>
-                                  <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                                  <ak-i icon="status.warning" aria-hidden="true"></ak-i>
                               </div>
                               <div class="pf-l-flex__item">
                                   ${msg("This authentik instance uses a Trial license.")}
@@ -119,7 +120,7 @@ export class EnterpriseStatusBanner extends WithLicenseSummary(AKElement) {
                           <div class="pf-l-flex pf-m-space-items-sm">
                               <div class="pf-l-flex__item">
                                   <span class="sr-only">${msg("Warning banner:")}</span>
-                                  <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                                  <ak-i icon="status.warning" aria-hidden="true"></ak-i>
                               </div>
                               <div class="pf-l-flex__item">
                                   ${msg("This authentik instance uses a Non-production license.")}

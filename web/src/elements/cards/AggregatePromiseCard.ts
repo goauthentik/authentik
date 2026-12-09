@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/Spinner";
 import { PFSize } from "#common/enums";
 
@@ -54,7 +55,7 @@ export class AggregatePromiseCard extends AggregateCard implements IAggregatePro
         } catch (error: unknown) {
             console.warn(error);
 
-            return html`<i class="fa fa-exclamation-circle" aria-hidden="true"></i>&nbsp;${
+            return html`<ak-i icon="status.error" aria-hidden="true"></ak-i>&nbsp;${
                     this.failureMessage
                 }`;
         }

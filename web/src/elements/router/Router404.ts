@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import PFEmptyState from "@patternfly/patternfly/components/EmptyState/empty-state.css";
 import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
@@ -18,7 +19,7 @@ export class Router404 extends AKElement {
     render(): TemplateResult {
         return html`<div class="pf-c-empty-state pf-m-full-height">
             <div class="pf-c-empty-state__content">
-                <i class="fas fa-question-circle pf-c-empty-state__icon" aria-hidden="true"></i>
+                <ak-i icon="illustration.not-found" aria-hidden="true"></ak-i>
                 <h1 class="pf-c-title pf-m-lg">${msg("Not found")}</h1>
                 <div class="pf-c-empty-state__body">
                     ${msg(str`The URL "${this.url}" was not found.`)}

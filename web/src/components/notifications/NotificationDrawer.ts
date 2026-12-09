@@ -89,7 +89,7 @@ export class NotificationDrawer extends WithNotifications(WithSession(AKElement)
         >
             <div class="pf-c-notification-drawer__list-item-header">
                 <span class="pf-c-notification-drawer__list-item-header-icon ${level}">
-                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                    <ak-i icon="status.info" aria-hidden="true"></ak-i>
                 </span>
                 <h2 class="pf-c-notification-drawer__list-item-header-title">${label}</h2>
             </div>

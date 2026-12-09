@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFForm from "@patternfly/patternfly/components/Form/form.css";
 import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
@@ -312,7 +313,7 @@ export class InputPassword extends AKElement {
             <div class="pf-c-helper-text">
                 <div class="pf-c-helper-text__item pf-m-warning">
                     <span class="pf-c-helper-text__item-icon">
-                        <i class="fas fa-fw fa-exclamation-triangle" aria-hidden="true"></i>
+                        <ak-i icon="status.warning" aria-hidden="true"></ak-i>
                     </span>
 
                     <span class="pf-c-helper-text__item-text">${msg("Caps Lock is enabled.")}</span>

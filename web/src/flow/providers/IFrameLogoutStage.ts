@@ -34,9 +34,9 @@ interface LogoutStatus {
 function renderStatusIcon(status: LogoutStatusStatus): TemplateResult | typeof nothing {
     switch (status) {
         case LogoutStatusStatus.Pending:
-            return html`<i class="fas fa-spinner pf-c-spinner status-icon status-pending"></i>`;
+            return html`<ak-i icon="status.in-progress"></ak-i>`;
         case LogoutStatusStatus.Success:
-            return html`<i class="fas fa-check-circle status-icon status-success"></i>`;
+            return html`<ak-i icon="status.success"></ak-i>`;
         case LogoutStatusStatus.Error:
             return html`<ak-i icon="outcome.rejected"></ak-i>`;
     }

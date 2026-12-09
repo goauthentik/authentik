@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/providers/ak-provider-wizard";
 import "#admin/providers/google_workspace/GoogleWorkspaceProviderForm";
 import "#admin/providers/ldap/LDAPProviderForm";
@@ -90,7 +91,7 @@ export class ProviderListPage extends TablePage<Provider> {
 
     #rowApp(item: Provider): TemplateResult {
         if (item.assignedApplicationName) {
-            return html`<i class="pf-icon pf-icon-ok pf-m-success" aria-hidden="true"></i>
+            return html`<ak-i icon="state.true" aria-hidden="true"></ak-i>
                 ${msg("Assigned to application ")}
                 <a href=${toAdminInterface(`core/applications/${item.assignedApplicationSlug}`)}
                     >${item.assignedApplicationName}</a
@@ -98,7 +99,7 @@ export class ProviderListPage extends TablePage<Provider> {
         }
 
         if (item.assignedBackchannelApplicationName) {
-            return html`<i class="pf-icon pf-icon-ok pf-m-success" aria-hidden="true"></i>
+            return html`<ak-i icon="state.true" aria-hidden="true"></ak-i>
                 ${msg("Assigned to application (backchannel) ")}
                 <a
                     href=${toAdminInterface(

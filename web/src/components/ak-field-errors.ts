@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { pluckErrorDetail } from "#common/errors/network";
 
 import { LitFC } from "#elements/types";
@@ -25,7 +26,7 @@ function renderError(detail: string) {
 
     return html`<p class="pf-c-form__helper-text pf-m-error" role="alert" aria-label=${detail}>
         <span class="pf-c-form__helper-text-icon">
-            <i class="fas fa-exclamation-circle" aria-hidden="true"></i> </span
+            <ak-i icon="status.error" aria-hidden="true"></ak-i> </span
         >${detail}
     </p>`;
 }

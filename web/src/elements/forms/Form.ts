@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/LoadingOverlay";
 import { isFormField } from "./form-associated-element";
 import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
@@ -772,7 +773,7 @@ export class Form<T = Record<string, unknown>, D = T>
                         aria-labelledby="error-message-${idx}"
                     >
                         <div class="pf-c-alert__icon">
-                            <i aria-hidden="true" class="fas fa-exclamation-circle"></i>
+                            <ak-i icon="status.error" aria-hidden="true"></ak-i>
                         </div>
                         <p id="error-message-${idx}" class="pf-c-alert__title">${err}</p>
                     </div>`;
