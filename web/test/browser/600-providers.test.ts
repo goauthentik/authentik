@@ -368,6 +368,12 @@ test.describe("Provider Wizard", () => {
             ).toBeVisible();
         });
 
+        await test.step("Attribute mapping settings start collapsed", () =>
+            expect(
+                dialog.locator("ak-form-group", { hasText: "Attribute mapping settings" }).first(),
+                "Attribute mapping settings start collapsed",
+            ).not.toHaveAttribute("open"));
+
         await test.step("Fill remaining groups", () =>
             series(
                 [setFormGroup, "Attribute mapping settings", true],

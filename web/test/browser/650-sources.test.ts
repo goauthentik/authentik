@@ -52,6 +52,11 @@ test.describe("Sources", () => {
             await expect(dialog, "Source wizard opens").toBeVisible();
             await click("LDAP Source", "option", dialog);
 
+            await expect(
+                dialog.locator("ak-form-group", { hasText: "Attribute mapping settings" }).first(),
+                "Attribute mapping settings start collapsed",
+            ).not.toHaveAttribute("open");
+
             await series(
                 [fill, legacyTextInput("Name", dialog), name],
                 // This test exercises configuration persistence without an LDAP server.
