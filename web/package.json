@@ -218,7 +218,7 @@
         "dompurify": "^3.5.1",
         "esbuild": "catalog:",
         "eslint-plugin-lit": "^2.3.1",
-        "eslint-plugin-wc": "^3.1.0",
+        "eslint-plugin-wc": "^3.1.1",
         "fuse.js": "^7.5.0",
         "github-slugger": "^2.0.0",
         "globals": "^17.14.0",
