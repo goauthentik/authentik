@@ -12,7 +12,6 @@ import "#elements/cards/AggregateCard";
 import "#elements/cards/QuickActionsCard";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
 import PFPage from "@patternfly/patternfly/components/Page/page.css";
-import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { formatUserDisplayName } from "#common/users";
 
@@ -22,82 +21,26 @@ import { WithLicenseSummary } from "#elements/mixins/license";
 import { WithSession } from "#elements/mixins/session";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { setPageDetails } from "#elements/router/meta";
+import { SlottedTemplateResult } from "#elements/types";
+
+import Styles from "#admin/admin-overview/AdminOverviewPage.css";
 
 import { msg, str } from "@lit/localize";
-import { css, CSSResult, html, PropertyValues, TemplateResult } from "lit";
+import { CSSResult, html, PropertyValues } from "lit";
 import { customElement } from "lit/decorators.js";
-import { classMap } from "lit/directives/class-map.js";
 
 const AdminOverviewBase = WithLicenseSummary(WithSession(AKElement));
 
 @customElement("ak-admin-overview")
 export class AdminOverviewPage extends AdminOverviewBase {
-    static styles: CSSResult[] = [
-        PFGrid,
+    public static styles: CSSResult[] = [
+        // ---
         PFPage,
         PFContent,
-        css`
-            .page-rows {
-                display: flex;
-                flex-direction: column;
-                gap: var(--pf-global--gutter);
-                /* ak-page-navbar's height isn't inheritable here (it's a sibling of
-                   .pf-c-page__main, not an ancestor), so it's hardcoded to match
-                   its --ak-c-page-navbar--Height default. Falls short only below
-                   the ~768px breakpoint, where the navbar grows to fit wrapped
-                   content; the rows then just grow past it to fit theirs. */
-                min-height: calc(
-                    100dvh - 7.5rem - var(--pf-c-page__main-section--PaddingTop) -
-                        var(--pf-c-page__main-section--PaddingBottom)
-                );
-            }
-            .pf-l-grid__item {
-                height: 100%;
-            }
-            .chart-column {
-                display: flex;
-                flex-direction: column;
-                gap: var(--pf-global--gutter);
-            }
-            .chart-column ak-charts-admin-login-authorization {
-                flex: 1;
-            }
-            /* Split the viewport 70/30 between the rows; a row whose content
-               needs more still grows to fit it. */
-            .top-row {
-                flex: 65 1 0;
-            }
-            @media (min-width: 1200px) {
-                /* Size the row from the chart column only, so the events list
-                   loading in can't make the row taller and push the page down. */
-                .events-column {
-                    contain: size;
-                    overflow-y: auto;
-                }
-            }
-            .bottom-row {
-                flex: 35 1 0;
-            }
-            .card-container {
-                max-height: 10rem;
-            }
-
-            .chart-container {
-                background-color: var(--pf-global--BackgroundColor--100);
-                box-shadow: var(--pf-global--BoxShadow--sm);
-            }
-
-            .ak-external-link {
-                display: inline-block;
-                margin-left: 0.175rem;
-                vertical-align: super;
-                line-height: normal;
-                font-size: var(--pf-global--icon--FontSize--sm);
-            }
-        `,
+        Styles,
     ];
 
-    quickActions: QuickAction[] = [
+    protected quickActions: QuickAction[] = [
         [
             msg("Create a new application"),
             toAdminInterface("core/applications", { "create-wizard": "application" }),
@@ -108,34 +51,26 @@ export class AdminOverviewPage extends AdminOverviewBase {
         [msg("Check the release notes"), import.meta.env.AK_DOCS_RELEASE_NOTES_URL, true],
     ];
 
-    render(): TemplateResult {
+    protected override render(): SlottedTemplateResult {
         return html` <main class="pf-c-page__main-section" aria-label=${msg("Overview")}>
             <div class="page-rows">
-                <!-- row 1: status cards over the login chart / recent events -->
-                <div class="pf-l-grid pf-m-gutter top-row">
-                    <div class="pf-l-grid__item pf-m-12-col pf-m-8-col-on-xl chart-column">
-                        <div class="pf-l-grid pf-m-gutter">${this.renderCards()}</div>
+                <div class="primary-row">
+                    <div class="chart-column">
+                        <div class="status-cards">${this.renderCards()}</div>
                         <ak-charts-admin-login-authorization></ak-charts-admin-login-authorization>
                     </div>
-                    <div
-                        class="pf-l-grid__item pf-m-12-col pf-m-4-col-on-xl events-column chart-container"
-                    >
+                    <div class="events-column chart-container">
                         <ak-recent-events></ak-recent-events>
                     </div>
                 </div>
-                <!-- row 2: outposts / sync status / top apps / quick actions -->
-                <div class="pf-l-grid pf-m-gutter bottom-row">
-                    <div class="pf-l-grid__item pf-m-12-col pf-m-2-col-on-xl">
-                        <ak-quick-actions-card .actions=${this.quickActions}>
-                        </ak-quick-actions-card>
-                    </div>
-                    <div class="pf-l-grid__item pf-m-6-col pf-m-3-col-on-xl">
-                        <ak-admin-status-card-outpost></ak-admin-status-card-outpost>
-                    </div>
-                    <div class="pf-l-grid__item pf-m-6-col pf-m-3-col-on-xl">
-                        <ak-admin-status-card-sync></ak-admin-status-card-sync>
-                    </div>
-                    <div class="pf-l-grid__item pf-m-12-col pf-m-4-col-on-xl chart-container">
+                <div class="secondary-row">
+                    <ak-quick-actions-card
+                        name="quick-actions"
+                        .actions=${this.quickActions}
+                    ></ak-quick-actions-card>
+                    <ak-admin-status-card-outpost name="outposts"></ak-admin-status-card-outpost>
+                    <ak-admin-status-card-sync name="sync-status"></ak-admin-status-card-sync>
+                    <div name="top-applications" class="chart-container">
                         <ak-top-applications-table></ak-top-applications-table>
                     </div>
                 </div>
@@ -143,37 +78,20 @@ export class AdminOverviewPage extends AdminOverviewBase {
         </main>`;
     }
 
-    renderCards() {
-        const isEnterprise = this.hasEnterpriseLicense;
-
-        const classes = {
-            "card-container": true,
-            "pf-l-grid__item": true,
-            "pf-m-6-col": true,
-            // 4 cards with FIPS, 3 without; either way fill the row
-            "pf-m-3-col-on-md": isEnterprise,
-            "pf-m-4-col-on-md": !isEnterprise,
-        };
-
-        return html`<div class=${classMap(classes)}>
-                <ak-admin-status-system></ak-admin-status-system>
-            </div>
-            <div class=${classMap(classes)}>
-                <ak-admin-status-version></ak-admin-status-version>
-            </div>
-            <div class=${classMap(classes)}>
-                <ak-admin-status-card-workers></ak-admin-status-card-workers>
-            </div>
+    protected renderCards(): SlottedTemplateResult {
+        return html`<ak-admin-status-system name="system-status"></ak-admin-status-system>
+            <ak-admin-status-version name="version-status"></ak-admin-status-version>
+            <ak-admin-status-card-workers name="worker-status"></ak-admin-status-card-workers>
             ${
-                isEnterprise
-                    ? html`<div class=${classMap(classes)}>
-                          <ak-admin-fips-status-system></ak-admin-fips-status-system>
-                      </div>`
+                this.hasEnterpriseLicense
+                    ? html`<ak-admin-fips-status-system
+                          name="fips-status"
+                      ></ak-admin-fips-status-system>`
                     : null
             }`;
     }
 
-    updated(changed: PropertyValues<this>) {
+    protected override updated(changed: PropertyValues<this>): void {
         super.updated(changed);
         const displayName = formatUserDisplayName(this.currentUser);
 
