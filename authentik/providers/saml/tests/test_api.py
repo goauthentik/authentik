@@ -310,6 +310,18 @@ class TestSAMLProviderAPI(APITestCase):
         self.assertEqual(res_rotated.status_code, 200)
         self.assertNotEqual(res_rotated["ETag"], res_slug["ETag"])
 
+        # A different version or build may render different XML, so it must not reuse the ETag
+        for name in ("authentik_version", "authentik_build_hash"):
+            with patch(
+                f"authentik.providers.saml.api.providers.{name}",
+                return_value=generate_id(),
+            ):
+                res_upgraded = self.client.get(
+                    url + "?download", HTTP_IF_NONE_MATCH=res_rotated["ETag"]
+                )
+            self.assertEqual(res_upgraded.status_code, 200)
+            self.assertNotEqual(res_upgraded["ETag"], res_rotated["ETag"])
+
         # Arbitrary unknown force_binding values share one bounded cache key
         res_bad_a = self.client.get(url + "?force_binding=unknown-a")
         self.assertEqual(res_bad_a.status_code, 200)
@@ -320,6 +332,31 @@ class TestSAMLProviderAPI(APITestCase):
             res_bad_b = self.client.get(url + "?force_binding=unknown-b")
             self.assertEqual(res_bad_b.status_code, 200)
             self.assertEqual(res_bad_b["ETag"], res_bad_a["ETag"])
+
+    def test_metadata_preconditions(self):
+        """Test metadata ignores If-Unmodified-Since and checks If-Match against the ETag"""
+        self.client.logout()
+        provider = SAMLProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            signing_kp=create_test_cert(),
+        )
+        Application.objects.create(name=generate_id(), provider=provider, slug=generate_id())
+        url = reverse("authentik_api:samlprovider-metadata", kwargs={"pk": provider.pk})
+
+        res = self.client.get(url, HTTP_IF_UNMODIFIED_SINCE="Wed, 21 Oct 2015 07:28:00 GMT")
+        self.assertEqual(res.status_code, 200)
+        etag = res["ETag"]
+
+        self.assertEqual(self.client.get(url, HTTP_IF_MATCH=etag).status_code, 200)
+        self.assertEqual(self.client.get(url, HTTP_IF_MATCH="*").status_code, 200)
+        self.assertEqual(self.client.get(url, HTTP_IF_MATCH='"other"').status_code, 412)
+        # If-Match uses strong comparison, so a weak tag never matches
+        self.assertEqual(self.client.get(url, HTTP_IF_MATCH=f"W/{etag}").status_code, 412)
+        self.assertEqual(self.client.get(url, HTTP_IF_NONE_MATCH="*").status_code, 304)
+        # A failed If-Match wins over If-None-Match (RFC 9110 13.2.2)
+        res_both = self.client.get(url, HTTP_IF_MATCH='"other"', HTTP_IF_NONE_MATCH="*")
+        self.assertEqual(res_both.status_code, 412)
 
     def test_import_success(self):
         """Test metadata import (success case)"""

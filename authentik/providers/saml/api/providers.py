@@ -10,11 +10,10 @@ from xml.etree.ElementTree import ParseError  # nosec
 
 from defusedxml.ElementTree import fromstring
 from django.http import HttpRequest
-from django.http.response import Http404, HttpResponse, HttpResponseBase
+from django.http.response import Http404, HttpResponse, HttpResponseBase, HttpResponseNotModified
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from django.utils.cache import get_conditional_response
-from django.utils.http import quote_etag
+from django.utils.http import parse_etags, quote_etag
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
@@ -30,6 +29,7 @@ from rest_framework.serializers import PrimaryKeyRelatedField, ValidationError
 from rest_framework.viewsets import ModelViewSet
 from structlog.stdlib import get_logger
 
+from authentik import authentik_build_hash, authentik_version
 from authentik.api.validation import validate
 from authentik.common.saml.constants import (
     DEFAULT_ISSUER,
@@ -104,6 +104,8 @@ def metadata_cache_digest(
     )
     payload = dumps(
         [
+            authentik_version(),
+            authentik_build_hash(),
             f"{generator_class.__module__}.{generator_class.__qualname__}",
             provider.pk,
             provider.name,
@@ -445,12 +447,17 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
                 generator_class=self.metadata_generator_class,
             )
             etag = quote_etag(f"{digest}:xml" if is_download else f"{digest}:json")
-            conditional = get_conditional_response(request._request, etag=etag)
-            if conditional is not None:
-                if conditional.status_code == HTTPStatus.NOT_MODIFIED:
-                    conditional["ETag"] = etag
-                    conditional["Cache-Control"] = "private, no-cache"
-                return conditional
+            # No Last-Modified exists, so If-Unmodified-Since must be ignored (RFC 9110 13.1.4);
+            # get_conditional_response() treats it as failed instead, so check ETags directly.
+            if_match = parse_etags(request.META.get("HTTP_IF_MATCH", ""))
+            if if_match and "*" not in if_match and etag not in if_match:
+                return HttpResponse(status=HTTPStatus.PRECONDITION_FAILED)
+            if_none_match = parse_etags(request.META.get("HTTP_IF_NONE_MATCH", ""))
+            if "*" in if_none_match or etag in {tag.removeprefix("W/") for tag in if_none_match}:
+                not_modified = HttpResponseNotModified()
+                not_modified["ETag"] = etag
+                not_modified["Cache-Control"] = "private, no-cache"
+                return not_modified
             metadata = _get_cached_metadata(digest)
             if metadata is None:
                 proc = self.metadata_generator_class(provider, request)
