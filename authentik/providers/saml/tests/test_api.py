@@ -3,8 +3,11 @@
 from json import loads
 from tempfile import TemporaryFile
 from unittest import skipIf
+from unittest.mock import patch
 
 from cryptography.hazmat.backends.openssl.backend import backend
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -201,6 +204,122 @@ class TestSAMLProviderAPI(APITestCase):
             HTTP_ACCEPT="application/invalid-mime-type",
         )
         self.assertEqual(406, response.status_code)
+
+    def test_metadata_cached_and_etag(self):
+        """Test signed SAML metadata is cached and serves 304 on matching If-None-Match"""
+        self.client.logout()
+        provider = SAMLProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            signing_kp=create_test_cert(),
+            verification_kp=create_test_cert(),
+        )
+        Application.objects.create(name=generate_id(), provider=provider, slug=generate_id())
+        url = reverse("authentik_api:samlprovider-metadata", kwargs={"pk": provider.pk})
+
+        from authentik.providers.saml.api.providers import _METADATA_CACHE
+
+        def metadata_db_queries(captured) -> list[str]:
+            tables = (
+                "authentik_providers_saml_samlprovider",
+                "authentik_core_application",
+                "authentik_crypto_certificatekeypair",
+            )
+            return [q["sql"] for q in captured if any(t in q["sql"] for t in tables)]
+
+        # Warm brand/middleware caches, then clear metadata cache to measure a true cold miss
+        self.client.get(url)
+        _METADATA_CACHE.clear()
+
+        with CaptureQueriesContext(connection) as cold_ctx:
+            res_json = self.client.get(url)
+        self.assertEqual(res_json.status_code, 200)
+        self.assertEqual(len(metadata_db_queries(cold_ctx)), 1)
+        etag_json = res_json["ETag"]
+        self.assertEqual(res_json["Cache-Control"], "private, no-cache")
+
+        # Warm JSON and ?download XML both reuse cached signed metadata in 1 DB query
+        with patch(
+            "authentik.providers.saml.processors.metadata.sign_xml_element",
+            side_effect=AssertionError,
+        ):
+            with CaptureQueriesContext(connection) as warm_ctx:
+                res_json_cached = self.client.get(url)
+            self.assertEqual(res_json_cached.status_code, 200)
+            self.assertEqual(len(metadata_db_queries(warm_ctx)), 1)
+            self.assertEqual(res_json_cached.json()["metadata"], res_json.json()["metadata"])
+            self.assertEqual(res_json_cached["ETag"], etag_json)
+
+            res_xml = self.client.get(url + "?download")
+            self.assertEqual(res_xml.status_code, 200)
+            self.assertEqual(res_xml.content.decode(), res_json.json()["metadata"])
+            etag_xml = res_xml["ETag"]
+            self.assertNotEqual(etag_xml, etag_json)
+
+            # Matching If-None-Match returns 304 without touching cache or signing
+            with patch(
+                "authentik.providers.saml.api.providers._get_cached_metadata",
+                side_effect=AssertionError,
+            ):
+                with CaptureQueriesContext(connection) as not_mod_ctx:
+                    res_304 = self.client.get(url + "?download", HTTP_IF_NONE_MATCH=etag_xml)
+                self.assertEqual(res_304.status_code, 304)
+                self.assertEqual(len(metadata_db_queries(not_mod_ctx)), 1)
+                self.assertEqual(res_304["ETag"], etag_xml)
+                self.assertEqual(res_304["Cache-Control"], "private, no-cache")
+
+                res_304_weak = self.client.get(url, HTTP_IF_NONE_MATCH=f"W/{etag_json}")
+                self.assertEqual(res_304_weak.status_code, 304)
+
+    def test_metadata_cache_invalidation(self):
+        """Test metadata ETag and cache invalidate on provider, app, cert, and binding changes"""
+        self.client.logout()
+        cert = create_test_cert()
+        provider = SAMLProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            signing_kp=cert,
+        )
+        app = Application.objects.create(name=generate_id(), provider=provider, slug=generate_id())
+        url = reverse("authentik_api:samlprovider-metadata", kwargs={"pk": provider.pk})
+
+        res_initial = self.client.get(url + "?download")
+        self.assertEqual(res_initial.status_code, 200)
+        etag = res_initial["ETag"]
+
+        provider.issuer_override = "https://idp.example.test/saml"
+        provider.save()
+        res_updated = self.client.get(url + "?download", HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(res_updated.status_code, 200)
+        self.assertNotEqual(res_updated["ETag"], etag)
+        self.assertIn("https://idp.example.test/saml", res_updated.content.decode())
+
+        new_slug = generate_id()
+        app.slug = new_slug
+        app.save()
+        res_slug = self.client.get(url + "?download", HTTP_IF_NONE_MATCH=res_updated["ETag"])
+        self.assertEqual(res_slug.status_code, 200)
+        self.assertNotEqual(res_slug["ETag"], res_updated["ETag"])
+        self.assertIn(new_slug, res_slug.content.decode())
+
+        new_cert = create_test_cert()
+        cert.certificate_data = new_cert.certificate_data
+        cert.key_data = new_cert.key_data
+        cert.save()
+        res_rotated = self.client.get(url + "?download", HTTP_IF_NONE_MATCH=res_slug["ETag"])
+        self.assertEqual(res_rotated.status_code, 200)
+        self.assertNotEqual(res_rotated["ETag"], res_slug["ETag"])
+
+        # Arbitrary unknown force_binding values share one bounded cache key
+        res_bad_a = self.client.get(url + "?force_binding=unknown-a")
+        self.assertEqual(res_bad_a.status_code, 200)
+        with patch(
+            "authentik.providers.saml.processors.metadata.sign_xml_element",
+            side_effect=AssertionError,
+        ):
+            res_bad_b = self.client.get(url + "?force_binding=unknown-b")
+            self.assertEqual(res_bad_b.status_code, 200)
+            self.assertEqual(res_bad_b["ETag"], res_bad_a["ETag"])
 
     def test_import_success(self):
         """Test metadata import (success case)"""
