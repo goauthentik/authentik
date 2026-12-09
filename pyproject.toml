@@ -7,7 +7,7 @@ requires-python = "==3.15.*"
 dependencies = [
   "ak-guardian==3.2.0",
   "argon2-cffi==25.1.0",
-  "bcrypt==5.0.0",
+  "bcrypt==5.1.0",
   "cachetools==8.0.5",
   "certifi==2026.11.20",
   "channels==4.3.2",
