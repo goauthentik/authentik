@@ -165,7 +165,7 @@ msgstr "Systeminställningar"
 
 #: authentik/admin/models.py
 msgid "Version history"
-msgstr "Verisionshistorik"
+msgstr "Versionshistorik"
 
 #: authentik/admin/tasks.py
 msgid "Update latest version info."
