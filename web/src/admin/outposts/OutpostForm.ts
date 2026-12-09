@@ -7,20 +7,20 @@ import { aki } from "#common/api/client";
 import { docLink } from "#common/global";
 import { groupBy } from "#common/utils";
 
-import { DataProvider, DualSelectPair } from "#elements/ak-dual-select/types";
+import { DataProvider } from "#elements/ak-dual-select/types";
 import { ModelForm } from "#elements/forms/ModelForm";
 import { SearchSelectSource, withQuery } from "#elements/forms/SearchSelect/shared";
-import { PaginatedResponse } from "#elements/table/Table";
 
 import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
+
+import { dualSelectPairMaker, providerProvider } from "#admin/outposts/list-fetchers";
 
 import {
     Outpost,
     OutpostDefaultConfig,
     OutpostsApi,
     OutpostTypeEnum,
-    ProvidersApi,
     ServiceConnection,
 } from "@goauthentik/api";
 
@@ -31,67 +31,6 @@ import { html, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { map } from "lit/directives/map.js";
-
-interface ProviderBase {
-    pk: number;
-    name: string;
-    assignedBackchannelApplicationName?: string | null;
-    assignedApplicationName?: string | null;
-}
-
-const api = () => aki(ProvidersApi);
-
-const providerListArgs = (page: number, search = "") => ({
-    ordering: "name",
-    applicationIsnull: false,
-    pageSize: 20,
-    search: search.trim(),
-    page,
-});
-
-const dualSelectPairMaker = (item: ProviderBase): DualSelectPair => {
-    const label =
-        item.assignedBackchannelApplicationName || item.assignedApplicationName || item.name;
-
-    return [
-        `${item.pk}`,
-        html`<div class="selection-main">${label}</div>
-            <div class="selection-desc">${item.name}</div>`,
-        label,
-    ];
-};
-
-const provisionMaker = (results: PaginatedResponse<ProviderBase>) => ({
-    pagination: results.pagination,
-    options: results.results.map(dualSelectPairMaker),
-});
-
-const proxyListFetch = async (page: number, search = "") =>
-    provisionMaker(await api().providersProxyList(providerListArgs(page, search)));
-
-const ldapListFetch = async (page: number, search = "") =>
-    provisionMaker(await api().providersLdapList(providerListArgs(page, search)));
-
-const radiusListFetch = async (page: number, search = "") =>
-    provisionMaker(await api().providersRadiusList(providerListArgs(page, search)));
-
-const racListProvider = async (page: number, search = "") =>
-    provisionMaker(await api().providersRacList(providerListArgs(page, search)));
-
-function providerProvider(type: OutpostTypeEnum): DataProvider {
-    switch (type) {
-        case OutpostTypeEnum.Proxy:
-            return proxyListFetch;
-        case OutpostTypeEnum.Ldap:
-            return ldapListFetch;
-        case OutpostTypeEnum.Radius:
-            return radiusListFetch;
-        case OutpostTypeEnum.Rac:
-            return racListProvider;
-        default:
-            throw new Error(`Unrecognized OutputType: ${type}`);
-    }
-}
 
 @customElement("ak-outpost-form")
 export class OutpostForm extends ModelForm<Outpost, string> {
@@ -169,6 +108,7 @@ export class OutpostForm extends ModelForm<Outpost, string> {
             [OutpostTypeEnum.Ldap, msg("LDAP")],
             [OutpostTypeEnum.Radius, msg("Radius")],
             [OutpostTypeEnum.Rac, msg("RAC")],
+            [OutpostTypeEnum.Kerberos, msg("Kerberos", { id: "outposts.type.kerberos.label" })],
         ];
 
         return html`<ak-text-input

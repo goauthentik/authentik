@@ -1,4 +1,5 @@
 import { expect, test } from "#e2e";
+import { LicenseFixture } from "#e2e/fixtures/LicenseFixture";
 import { randomName } from "#e2e/utils/generators";
 
 import { IDGenerator } from "@goauthentik/core/id";
@@ -345,4 +346,72 @@ test.describe("Provider Wizard", () => {
     });
 
     //#endregion
+});
+
+// Kerberos is an enterprise provider, so it gets its own suite: the wizard's checks above
+// would fail on a skipped test.
+test.describe("Kerberos Provider Wizard", () => {
+    test("Complete Kerberos Provider", async ({ page, session, pointer, form }, testInfo) => {
+        const seed = IDGenerator.randomID(6);
+        const providerName = `${randomName(seed)} (${seed})`;
+        // Realms are unique, so each run gets its own
+        const realm = `${IDGenerator.randomID(8).toUpperCase()}.EXAMPLE.COM`;
+        const { fill, search } = form;
+        const { click } = pointer;
+        const dialog = page.getByRole("dialog", { name: "New Provider Wizard" });
+
+        await test.step("Authenticate", async () =>
+            session.login({
+                to: "/if/admin/core/providers",
+            }));
+
+        const licensed = await new LicenseFixture({ page, testName: testInfo.title }).isAvailable();
+
+        test.skip(!licensed, "A valid enterprise license is required");
+
+        // The backend serializer rejects enctypes and master_key_type, so pin that the
+        // create request never carries them.
+        const createRequest = page.waitForRequest(
+            (request) =>
+                request.method() === "POST" && request.url().includes("/providers/kerberos/"),
+        );
+
+        await test.step("Create provider", async () => {
+            await page
+                .locator('[part="toolbar-secondary"]')
+                .getByRole("button", { name: "New Provider" })
+                .click();
+
+            await expect(dialog, "Dialog opens after clicking on New Provider").toBeVisible();
+
+            await series(
+                [click, "Kerberos Provider", "option"],
+                [fill, "Provider Name", providerName],
+                [fill, "Realm", realm],
+            );
+
+            await expect(
+                dialog.getByText("aes256-cts-hmac-sha384-192"),
+                "The fixed encryption types are shown",
+            ).toBeVisible();
+
+            await click("Create", "button", dialog);
+
+            await expect(dialog, "Dialog closes after creation").toBeHidden();
+        });
+
+        await test.step("The creation request sends only the form fields", async () => {
+            const payload = (await createRequest).postDataJSON();
+
+            expect(payload.realm, "The realm is sent as entered").toEqual(realm);
+
+            for (const key of ["enctypes", "supported_enctypes", "master_key_type"]) {
+                expect(payload, `The payload omits ${key}`).not.toHaveProperty(key);
+            }
+        });
+
+        const $provider = await test.step("Find provider via search", () => search(providerName));
+
+        await expect($provider, "Provider is visible").toBeVisible();
+    });
 });

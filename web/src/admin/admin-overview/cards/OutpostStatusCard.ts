@@ -4,6 +4,7 @@ import { plural } from "#common/ui/locale/plurals";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 
 import { StatusGroup, StatusRollupCard } from "#admin/admin-overview/cards/StatusRollupCard";
+import { outpostTypeToLabel } from "#admin/outposts/utils";
 
 import { OutpostsApi, OutpostTypeEnum } from "@goauthentik/api";
 
@@ -13,13 +14,6 @@ import { customElement } from "lit/decorators.js";
 type OutpostState = "healthy" | "outdated" | "unreachable";
 
 type OutpostCounts = Record<OutpostState, number>;
-
-const typeLabels: Partial<Record<OutpostTypeEnum, string>> = {
-    [OutpostTypeEnum.Proxy]: "Proxy",
-    [OutpostTypeEnum.Ldap]: "LDAP",
-    [OutpostTypeEnum.Radius]: "RADIUS",
-    [OutpostTypeEnum.Rac]: "RAC",
-};
 
 @customElement("ak-admin-status-card-outpost")
 export class OutpostStatusCard extends StatusRollupCard<OutpostState> {
@@ -104,7 +98,7 @@ export class OutpostStatusCard extends StatusRollupCard<OutpostState> {
                     }),
             });
 
-            return { label: typeLabels[type] ?? type, detail: `${o} · ${i}`, counts };
+            return { label: outpostTypeToLabel(type), detail: `${o} · ${i}`, counts };
         });
     }
 }
