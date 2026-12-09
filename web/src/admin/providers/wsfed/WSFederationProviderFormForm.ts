@@ -175,6 +175,29 @@ export function renderForm({
                               </ak-switch-input>`
                         : nothing
                 }
+                <ak-form-element-horizontal
+                    label=${msg("Default NameID Policy")}
+                    required
+                    name="defaultNameIdPolicy"
+                >
+                    <select class="pf-c-form-control">
+                        ${samlNameIDPolicyAndLabel.map(
+                            ([policy, label]) =>
+                                html`<option
+                                    value=${policy}
+                                    ?selected=${provider?.defaultNameIdPolicy === policy}
+                                >
+                                    ${label}
+                                </option>`,
+                        )}
+                    </select>
+                    <p class="pf-c-form__helper-text">
+                        ${msg(
+                            "Configure the default NameID Policy used by IDP-initiated logins and when an incoming assertion doesn't specify a NameID Policy (also applies when using a custom NameID Mapping).",
+                        )}
+                    </p>
+                </ak-form-element-horizontal>
+                ${AKNameIDMappingField({ value: provider.nameIdMapping })}
             </div>
         </ak-form-group>
 
@@ -191,7 +214,6 @@ export function renderForm({
                         selected-label=${msg("Selected User Property Mappings")}
                     ></ak-dual-select-dynamic-selected>
                 </ak-form-element-horizontal>
-                ${AKNameIDMappingField({ value: provider.nameIdMapping })}
                 ${AKAuthnContextClassRefMappingField({ value: provider.authnContextClassRefMapping })}
             </div>
         </ak-form-group>
@@ -251,28 +273,6 @@ export function renderForm({
                     .errorMessages=${errors.sessionValidNotOnOrAfter}
                     help=${msg("Session not valid on or after current time + this value.")}
                 ></ak-text-input>
-                <ak-form-element-horizontal
-                    label=${msg("Default NameID Policy")}
-                    required
-                    name="defaultNameIdPolicy"
-                >
-                    <select class="pf-c-form-control">
-                        ${samlNameIDPolicyAndLabel.map(
-                            ([policy, label]) =>
-                                html`<option
-                                    value=${policy}
-                                    ?selected=${provider?.defaultNameIdPolicy === policy}
-                                >
-                                    ${label}
-                                </option>`,
-                        )}
-                    </select>
-                    <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Configure the default NameID Policy used by IDP-initiated logins and when an incoming assertion doesn't specify a NameID Policy (also applies when using a custom NameID Mapping).",
-                        )}
-                    </p>
-                </ak-form-element-horizontal>
 
                 <ak-form-element-horizontal
                     label=${msg("Digest algorithm")}

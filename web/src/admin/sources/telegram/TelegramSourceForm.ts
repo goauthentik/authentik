@@ -182,7 +182,7 @@ export class TelegramSourceForm extends BaseSourceForm<TelegramSource> {
                     </ak-form-element-horizontal>
                 </div>
             </ak-form-group>
-            <ak-form-group label="${msg("Additional settings")} ">
+            <ak-form-group label="${msg("Additional settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("Policy engine mode")}

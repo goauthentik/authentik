@@ -310,7 +310,7 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
     protected renderAdvancedSettings(): SlottedTemplateResult {
         const formValues = pluckFormValues(this.instance, this.#currentPreset);
 
-        return html`<ak-form-group label="${msg("Additional customization")}">
+        return html`<ak-form-group label="${msg("Additional settings")}">
             <div class="pf-c-form">
                 <ak-text-input
                     label=${msg("JavaScript URL")}

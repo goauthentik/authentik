@@ -159,7 +159,7 @@ export class ApplicationWizardApplicationStep extends ApplicationWizardStep {
                     .value=${app.policyEngineMode}
                     .errorMessages=${errors.policyEngineMode}
                 ></ak-radio-input>
-                <ak-form-group label=${msg("UI Settings")}>
+                <ak-form-group label=${msg("UI settings")}>
                     <div class="pf-c-form">
                         <ak-text-input
                             name="metaLaunchUrl"
