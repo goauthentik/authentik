@@ -1,0 +1,16 @@
+.canvas-container {
+    height: 100%;
+    width: 100%;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+canvas {
+    width: 100px;
+    height: 100px;
+    z-index: 1;
+    cursor: crosshair;
+}
