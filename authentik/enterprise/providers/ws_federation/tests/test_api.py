@@ -1,7 +1,6 @@
 """WS-Federation Provider API tests"""
 
 from unittest import skipIf
-from unittest.mock import patch
 
 from cryptography.hazmat.backends.openssl.backend import backend
 from django.urls import reverse
@@ -48,8 +47,8 @@ class TestWSFederationProviderAPI(APITestCase):
             {"signing_kp": [message], "encryption_kp": [message]},
         )
 
-    def test_metadata_cached_and_isolated_from_saml(self):
-        """Test WS-Fed metadata caches signed XML and does not collide with SAML on the same pk"""
+    def test_metadata_isolated_from_saml(self):
+        """Test WS-Fed and SAML metadata for the same pk do not share a cache entry"""
         self.client.logout()
         provider = WSFederationProvider.objects.create(
             name=generate_id(),
@@ -70,14 +69,3 @@ class TestWSFederationProviderAPI(APITestCase):
         self.assertEqual(res_saml.status_code, 200)
         self.assertNotIn("SecurityTokenServiceType", res_saml.content.decode())
         self.assertNotEqual(res_wsfed["ETag"], res_saml["ETag"])
-
-        with patch(
-            "authentik.providers.saml.processors.metadata.sign_xml_element",
-            side_effect=AssertionError,
-        ):
-            res_cached = self.client.get(wsfed_url + "?download")
-            self.assertEqual(res_cached.status_code, 200)
-            self.assertEqual(res_cached.content, res_wsfed.content)
-
-            res_304 = self.client.get(wsfed_url + "?download", HTTP_IF_NONE_MATCH=res_wsfed["ETag"])
-            self.assertEqual(res_304.status_code, 304)

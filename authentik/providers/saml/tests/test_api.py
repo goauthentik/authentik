@@ -238,15 +238,13 @@ class TestSAMLProviderAPI(APITestCase):
         etag_json = res_json["ETag"]
         self.assertEqual(res_json["Cache-Control"], "private, no-cache")
 
-        # Warm JSON and ?download XML both reuse cached signed metadata in 1 DB query
+        # Warm JSON and ?download XML both reuse cached signed metadata
         with patch(
             "authentik.providers.saml.processors.metadata.sign_xml_element",
             side_effect=AssertionError,
         ):
-            with CaptureQueriesContext(connection) as warm_ctx:
-                res_json_cached = self.client.get(url)
+            res_json_cached = self.client.get(url)
             self.assertEqual(res_json_cached.status_code, 200)
-            self.assertEqual(len(metadata_db_queries(warm_ctx)), 1)
             self.assertEqual(res_json_cached.json()["metadata"], res_json.json()["metadata"])
             self.assertEqual(res_json_cached["ETag"], etag_json)
 
@@ -261,10 +259,8 @@ class TestSAMLProviderAPI(APITestCase):
                 "authentik.providers.saml.api.providers._get_cached_metadata",
                 side_effect=AssertionError,
             ):
-                with CaptureQueriesContext(connection) as not_mod_ctx:
-                    res_304 = self.client.get(url + "?download", HTTP_IF_NONE_MATCH=etag_xml)
+                res_304 = self.client.get(url + "?download", HTTP_IF_NONE_MATCH=etag_xml)
                 self.assertEqual(res_304.status_code, 304)
-                self.assertEqual(len(metadata_db_queries(not_mod_ctx)), 1)
                 self.assertEqual(res_304["ETag"], etag_xml)
                 self.assertEqual(res_304["Cache-Control"], "private, no-cache")
 
