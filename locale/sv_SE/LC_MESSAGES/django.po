@@ -939,9 +939,9 @@ msgid ""
 "                disabled in your browser settings or blocked by a browser\n"
 "                extension."
 msgstr ""
-"Den här applikationen kräver JavaScript för att fungera. JavaScript kan vara"
-" avstängt i dina webbläsarinställningar eller blockerat av ett "
-"webbläsartillägg."
+"Den här applikationen kräver JavaScript för att fungera.\n"
+"JavaScript kan vara avstängt i webbläsarens inställningar\n"
+"eller blockerat av ett webbläsartillägg."
 
 #: authentik/core/templates/base/noscript.html
 msgid "Learn more &rsaquo;"
