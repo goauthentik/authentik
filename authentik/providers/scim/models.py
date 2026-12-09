@@ -29,6 +29,8 @@ class SCIMProviderUser(InternallyManagedMixin, SerializerModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     provider = models.ForeignKey("SCIMProvider", on_delete=models.CASCADE)
     attributes = models.JSONField(default=dict)
+    # Hash of the payload last written to the remote system, see SCIMClient.diff
+    written_hash = models.CharField(max_length=64, default="", db_default="", blank=True)
 
     @property
     def serializer(self) -> type[Serializer]:
@@ -51,6 +53,8 @@ class SCIMProviderGroup(InternallyManagedMixin, SerializerModel):
     group = models.ForeignKey(Group, on_delete=models.CASCADE)
     provider = models.ForeignKey("SCIMProvider", on_delete=models.CASCADE)
     attributes = models.JSONField(default=dict)
+    # Hash of the payload last written to the remote system, see SCIMClient.diff
+    written_hash = models.CharField(max_length=64, default="", db_default="", blank=True)
 
     @property
     def serializer(self) -> type[Serializer]:

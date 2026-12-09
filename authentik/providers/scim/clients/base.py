@@ -1,5 +1,6 @@
 """SCIM Client"""
 
+from hashlib import sha256
 from typing import TYPE_CHECKING, Any
 
 from django.core.cache import cache
@@ -25,7 +26,12 @@ from authentik.lib.sync.outgoing.exceptions import (
 from authentik.lib.utils.http import get_http_session
 from authentik.providers.scim.clients.exceptions import SCIMRequestException
 from authentik.providers.scim.clients.schema import ServiceProviderConfiguration
-from authentik.providers.scim.models import SCIMCompatibilityMode, SCIMProvider
+from authentik.providers.scim.models import (
+    SCIMCompatibilityMode,
+    SCIMProvider,
+    SCIMProviderGroup,
+    SCIMProviderUser,
+)
 
 if TYPE_CHECKING:
     from django.db.models import Model
@@ -93,6 +99,24 @@ class SCIMClient[TModel: "Model", TConnection: "Model", TSchema: "BaseModel"](
             return response.json()
         except JSONDecodeError as exc:
             raise SCIMRequestException(message="Failed to decode SCIM response") from exc
+
+    def hash_payload(self, payload: dict[str, Any]) -> str:
+        """Hash a payload as it is written to the remote system. The `id` is left out, as it is
+        only known after the object has been created."""
+        payload = {key: value for key, value in payload.items() if key != "id"}
+        return sha256(self._json_encoder.encode(payload)).hexdigest()
+
+    def diff(
+        self, payload: dict[str, Any], connection: SCIMProviderUser | SCIMProviderGroup
+    ) -> bool:
+        """Check if a payload is different from what we last wrote to the remote system.
+        Returns true if there is a difference in data.
+
+        This compares against what was sent, not against what the remote system returned. A
+        SCIM service provider may ignore attributes, leave out attributes that are never
+        returned, add attributes of its own or normalize values (RFC 7643 Section 2.2), so its
+        response can't tell whether our data has changed."""
+        return self.hash_payload(payload) != connection.written_hash
 
     def lower_case_keys(self, raw: dict[str, Any]) -> dict[str, Any]:
         """Lowercase all keys in the dict to ignore casing"""
