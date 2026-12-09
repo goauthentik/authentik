@@ -4,7 +4,6 @@
 
     tbody > tr > * {
         overflow-wrap: anywhere;
-        word-break: break-all;
     }
 }
 
