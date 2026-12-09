@@ -294,7 +294,7 @@ export class PlexSourceForm extends BaseSourceForm<PlexSource> {
                     ${AKSourceEnrollmentFlowField({ value: this.instance?.enrollmentFlow, sourcePk: this.instance?.pk })}
                 </div>
             </ak-form-group>
-            <ak-form-group open label="${msg("Attribute mapping settings")}">
+            <ak-form-group label="${msg("Attribute mapping settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("User Property Mappings")}

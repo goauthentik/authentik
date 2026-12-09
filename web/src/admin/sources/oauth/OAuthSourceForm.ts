@@ -458,7 +458,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                 </div>
             </ak-form-group>
             ${this.renderUrlOptions()}
-            <ak-form-group open label="${msg("Attribute mapping settings")}">
+            <ak-form-group label="${msg("Attribute mapping settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("User Property Mappings")}

@@ -21,7 +21,7 @@ The \`angle-right\` control we use in various expansions for the Sidebar, Table 
 and other controls, isolated into its own control.
 \`\`\`html
 <ak-expansion-toggle @toggle=\${(ev) => (open = ev.newState === "open")}>
-    <span slot="label">Advanced settings</span>
+    <span slot="label">Additional settings</span>
 </ak-expansion-toggle>
 \`\`\`
 
@@ -88,7 +88,7 @@ export const Default: Story = {
 
 export const WithALabel: Story = {
     ...Default,
-    args: { content: "Advanced settings" },
+    args: { content: "Additional settings" },
     parameters: describe(
         "Uses a slotted label.  Responds to the surrounding font-size, and so does the icon",
     ),
@@ -96,19 +96,19 @@ export const WithALabel: Story = {
 
 export const Reversed: Story = {
     ...Default,
-    args: { content: "Advanced settings", reversed: true },
+    args: { content: "Additional settings", reversed: true },
     parameters: describe("`reversed` icon at the end, like with the Sidebar"),
 };
 
 export const StartOpened: Story = {
     ...Default,
-    args: { content: "Advanced settings", expanded: true },
+    args: { content: "Additional settings", expanded: true },
     parameters: describe("`expanded` setting starts with the component open."),
     render,
 };
 
 export const Bigger: Story = {
-    args: { content: "Advanced settings" },
+    args: { content: "Additional settings" },
     parameters: describe(
         "The icon is sized in `em`, so the control tracks the inherited font size.",
     ),
