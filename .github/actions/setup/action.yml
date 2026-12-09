@@ -13,6 +13,9 @@ inputs:
       Optional working directory if this repo isn't in the root of the actions workspace.
       When set, needs to contain a trailing slash
     default: ""
+  save-uv-cache:
+    description: "Whether setup-uv saves its cache at job end"
+    default: "auto"
 
 runs:
   using: "composite"
@@ -40,16 +43,19 @@ runs:
       run: |
         sudo mkdir -p /tmp/empty/
         sudo rsync -a --delete /tmp/empty/ /usr/local/lib/android/
-    - name: Install uv
-      if: ${{ contains(inputs.dependencies, 'python') }}
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v5
-      with:
-        enable-cache: true
     - name: Setup python
+      id: setup-python
       if: ${{ contains(inputs.dependencies, 'python') }}
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v5
       with:
         python-version-file: "${{ inputs.working-directory }}pyproject.toml"
+    - name: Install uv
+      if: ${{ contains(inputs.dependencies, 'python') }}
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v5
+      with:
+        enable-cache: true
+        save-cache: ${{ inputs.save-uv-cache }}
+        cache-local-path: "${{ runner.temp }}/setup-uv-cache-${{ steps.setup-python.outputs.python-version }}"
     - name: Install Python deps
       if: ${{ contains(inputs.dependencies, 'python') }}
       shell: bash
@@ -60,6 +66,7 @@ runs:
       uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
       with:
         rustflags: ""
+        build-warnings: ""
     - name: Setup rust (nightly)
       if: ${{ contains(inputs.dependencies, 'rust-nightly') }}
       uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
@@ -67,9 +74,10 @@ runs:
         toolchain: nightly
         components: rustfmt
         rustflags: ""
+        build-warnings: ""
     - name: Setup rust dependencies
       if: ${{ contains(inputs.dependencies, 'rust') }}
-      uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2
+      uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2
       with:
         tool: cargo-deny cargo-machete cargo-llvm-cov nextest
     - name: Setup pnpm
@@ -85,7 +93,7 @@ runs:
         echo "npm_config_store_dir=${RUNNER_TEMP}/pnpm-home/store" >> "$GITHUB_ENV"
     - name: Setup node (root, web)
       if: ${{ contains(inputs.dependencies, 'node') }}
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: ${{ inputs.working-directory }}package.json
         cache: pnpm

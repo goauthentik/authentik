@@ -22,7 +22,7 @@
         "@goauthentik/docusaurus-config": "link:../../packages/docusaurus-config",
         "@goauthentik/docusaurus-theme": "workspace:*",
         "@mdx-js/react": "^3.1.1",
-        "@types/react": "^19.3.0",
+        "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
         "prism-react-renderer": "^2.4.1",
         "react": "^19.3.1",

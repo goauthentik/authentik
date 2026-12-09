@@ -209,6 +209,7 @@ jobs:
         with:
           rustflags: ""
           target: "${{ matrix.target.triple }}"
+          build-warnings: ""
       - name: Setup go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -318,7 +319,7 @@ jobs:
             container/rac.oci.tar
             binaries/authentik-outpost-*
       - name: Create Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           token: "${{ steps.app-token.outputs.token }}"
           tag_name: "version/${{ needs.check-inputs.outputs.version }}"
