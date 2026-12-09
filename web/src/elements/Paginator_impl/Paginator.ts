@@ -3,6 +3,7 @@ import { PageChangeEvent } from "./events";
 import Styles from "./Paginator.styles";
 
 import { AKElement } from "#elements/Base";
+import { WithLocale } from "#elements/mixins/locale";
 
 import { msg, str } from "@lit/localize";
 import { html, nothing, PropertyValues } from "lit";
@@ -40,7 +41,7 @@ const VALID_KEYS = new Set([
     "End",
 ]);
 
-export class Paginator extends AKElement {
+export class Paginator extends WithLocale(AKElement) {
     static readonly styles = [Styles];
 
     @property({ type: Number, attribute: "item-count" })
@@ -179,10 +180,18 @@ export class Paginator extends AKElement {
     }
 
     protected renderTotalItems(start: number, end: number, total: number) {
+        const formatter = Intl.NumberFormat(this.activeLanguageTag, {
+            style: "decimal",
+        });
+
         return html`<div part="total-count">
-            ${msg(html`<b>${start} - ${end}</b> of <b>${total}</b>`, {
-                id: "pagination.total-count.summary",
-            })}
+            ${msg(
+                html`<b>${formatter.format(start)} - ${formatter.format(end)}</b> of
+                    <b>${formatter.format(total)}</b>`,
+                {
+                    id: "pagination.total-count.summary",
+                },
+            )}
         </div>`;
     }
 
