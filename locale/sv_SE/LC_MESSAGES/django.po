@@ -27,7 +27,7 @@ msgstr ""
 #: authentik/admin/api/settings.py
 #, python-brace-format
 msgid "Value for flag {flag_key} needs to be of type {type}."
-msgstr "Värdet för flaggan {flag_key} måste ha typen {type}."
+msgstr "Värdet för flaggan {flag_key} måste vara av typen {type}."
 
 #: authentik/admin/files/api.py
 #, python-brace-format
@@ -53,7 +53,7 @@ msgstr ""
 
 #: authentik/admin/files/validation.py
 msgid "File name cannot contain duplicate /"
-msgstr "Filnamnet får inte innehålla dubbla /"
+msgstr "Filnamnet får inte innehålla dubbla snedstreck (/)."
 
 #: authentik/admin/files/validation.py
 msgid "Absolute paths are not allowed"
@@ -91,7 +91,7 @@ msgid ""
 "Configure the base URL under which this authentik instance is reachable, "
 "e.g. https://authentik.company"
 msgstr ""
-"Ställ in bas-URL:en där denna authentik-instans är åtkomlig, till exempel "
+"Ställ in basadressen där den här authentik-instansen kan nås, till exempel "
 "https://authentik.company"
 
 #: authentik/admin/models.py
@@ -124,7 +124,7 @@ msgstr "Anseendet kan inte stiga över detta värde. Noll eller positivt."
 
 #: authentik/admin/models.py
 msgid "The option configures the footer links on the flow executor pages."
-msgstr "Alternativet ställer in sidfotslänkarna på flödeskörarens sidor."
+msgstr "Alternativet ställer in sidfotslänkarna på sidorna där flöden körs."
 
 #: authentik/admin/models.py
 msgid ""
@@ -136,12 +136,15 @@ msgstr ""
 
 #: authentik/admin/models.py
 msgid "Globally enable/disable impersonation."
-msgstr "Aktivera eller inaktivera personifiering globalt."
+msgstr ""
+"Aktivera eller inaktivera globalt möjligheten att agera som en annan "
+"användare."
 
 #: authentik/admin/models.py
 msgid "Require administrators to provide a reason for impersonating a user."
 msgstr ""
-"Kräv att administratörer anger en orsak till att personifiera en användare."
+"Kräv att administratörer anger ett skäl till att agera som en annan "
+"användare."
 
 #: authentik/admin/models.py
 msgid "Default token duration"
@@ -153,11 +156,12 @@ msgstr "Standardlängd för token"
 
 #: authentik/admin/models.py
 msgid "Default page size for API responses, if no size was requested."
-msgstr "Standardstorlek på sidor i API-svar, om ingen storlek har begärts."
+msgstr ""
+"Standardantal resultat per sida i API-svar, om inget antal har begärts."
 
 #: authentik/admin/models.py
 msgid "Maximum page size"
-msgstr "Största sidstorlek"
+msgstr "Högsta antal resultat per sida"
 
 #: authentik/admin/models.py
 msgid "System settings"
@@ -182,7 +186,7 @@ msgstr "Vilket fält som ska användas för att sortera resultaten."
 
 #: authentik/api/v3/schema/query.py
 msgid "A page number within the paginated result set."
-msgstr "Ett sidnummer i den sidindelade resultatuppsättningen."
+msgstr "Ett sidnummer i den sidindelade resultatlistan."
 
 #: authentik/api/v3/schema/query.py
 msgid "Number of results to return per page."
