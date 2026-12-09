@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/events/EventMap";
 import "#admin/events/EventVolumeChart";
 import "#admin/reports/ExportButton";
@@ -125,7 +126,7 @@ export class EventListPage extends WithLicenseSummary(TablePage<Event>) {
             html`<span>${item.brand?.name || msg("-")}</span>`,
             html`<a href=${toAdminInterface(`events/log/${item.pk}`)}>
                 <pf-tooltip position="top" content=${msg("Show details")}>
-                    <i class="fas fa-share-square" aria-hidden="true"></i>
+                    <ak-i icon="navigation.details" aria-hidden="true"></ak-i>
                 </pf-tooltip>
             </a>`,
         ];

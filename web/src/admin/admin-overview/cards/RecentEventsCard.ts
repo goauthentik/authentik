@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#components/ak-event-info";
 import "#elements/Tabs";
 import "#elements/timestamp/ak-timestamp";
@@ -41,7 +42,7 @@ export class RecentEventsCard extends SimpleEventTable {
 
     renderToolbar(): TemplateResult {
         return html`<h1 class="pf-c-card__title">
-            <i class="pf-icon pf-icon-catalog" aria-hidden="true"></i>
+            <ak-i icon="object.event" aria-hidden="true"></ak-i>
             ${msg("Recent events")}
         </h1>`;
     }

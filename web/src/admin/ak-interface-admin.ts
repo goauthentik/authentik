@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#admin/sidebar/Bookmarks/Bookmark";
 import "#elements/banner/EnterpriseStatusBanner";
 import "#elements/banner/VersionBanner";
@@ -311,7 +312,7 @@ export class AdminInterface extends WithLicenseSummary(
                         }
                         aria-expanded=${this.sidebarOpen ? "true" : "false"}
                     >
-                        <i aria-hidden="true" class="fas fa-bars"></i>
+                        <ak-i icon="navigation.menu" aria-hidden="true"></ak-i>
                     </button>
 
                     ${this.renderCommandPaletteButton()}

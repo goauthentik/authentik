@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#components/ak-user-switcher";
 import "#elements/forms/HorizontalFormElement";
 import "#components/ak-switch-input";
@@ -110,7 +111,7 @@ export class NavigationButtons extends WithNotifications(WithSession(AKElement))
                             })}
                             trigger="notification-drawer-toggle-button"
                         >
-                            <i class="fas fa-bell" aria-hidden="true"></i>
+                            <ak-i icon="navigation.notifications" aria-hidden="true"></ak-i>
                         </pf-tooltip>
                         <span
                             id="notification-count"
@@ -139,7 +140,7 @@ export class NavigationButtons extends WithNotifications(WithSession(AKElement))
                 aria-label=${msg("Settings")}
             >
                 <pf-tooltip position="top" content=${msg("Settings")}>
-                    <i class="fas fa-cog" aria-hidden="true"></i>
+                    <ak-i icon="navigation.settings" aria-hidden="true"></ak-i>
                 </pf-tooltip>
             </a>
         </div>`;

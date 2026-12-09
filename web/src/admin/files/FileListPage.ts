@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
@@ -108,7 +109,7 @@ export class FileListPage extends WithCapabilitiesConfig(TablePage<FileListItem>
                     rel="noopener noreferrer"
                 >
                     <pf-tooltip position="top" content=${msg("Open")}>
-                        <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                        <ak-i icon="navigation.external" aria-hidden="true"></ak-i>
                     </pf-tooltip>
                 </a>
             </div>`,

@@ -1,21 +1,28 @@
-import Actions from "./essentials/ak-fa7-actions.json" with { type: "json" };
+import Awesome from "./essentials/ak-fa7-actions.json" with { type: "json" };
+import Patternfly from "./essentials/patternfy-icons.json" with { type: "json" };
 
 import type { IconifyIcon, IconifyJSON } from "@iconify/types";
 import { getIconData } from "@iconify/utils/lib/icon-set/get-icon";
 
-const DEFAULT_CATALOGS: readonly IconifyJSON[] = [Actions as unknown as IconifyJSON];
+const DEFAULT_CATALOGS: readonly IconifyJSON[] = [
+    Awesome as unknown as IconifyJSON,
+    Patternfly as unknown as IconifyJSON,
+];
 
 /**
  * The icon and alias names the bundled catalogs define. Names from a catalog added at runtime
  * aren't in it, so `akIcon()` can't take them; give those to `<ak-i icon="…">` instead.
  */
-export type IconName = keyof typeof Actions.icons | keyof typeof Actions.aliases;
+export type IconName =
+    | keyof typeof Awesome.icons
+    | keyof typeof Awesome.aliases
+    | keyof typeof Patternfly.icons
+    | keyof typeof Patternfly.aliases;
 
 /**
  * @class IconRegistry Holds the global (or at least SPA-level) Icon catalog. Event targets, it
  *   turns out, don't have to be DOM objects if all they're doing is issuing events.
  */
-
 export class IconRegistry extends EventTarget {
     static readonly changeEvent = "change";
 

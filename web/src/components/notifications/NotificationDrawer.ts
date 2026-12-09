@@ -103,7 +103,7 @@ export class NotificationDrawer extends WithNotifications(WithSession(AKElement)
                             aria-label=${msg(str`View details for ${label}`)}
                         >
                             <pf-tooltip position="top" content=${msg("Show details")}>
-                                <i class="fas fa-share-square" aria-hidden="true"></i>
+                                <ak-i icon="navigation.details" aria-hidden="true"></ak-i>
                             </pf-tooltip>
                         </a>
                     `

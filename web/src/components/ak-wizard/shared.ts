@@ -45,7 +45,7 @@ export const ButtonKindLabelRecord = {
     next: () => {
         return html`${msg("Next")}
             <span class="pf-c-button__icon pf-m-end">
-                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                <ak-i icon="navigation.next" aria-hidden="true"></ak-i>
             </span>`;
     },
     create: (verboseName?: string) => {
@@ -70,7 +70,7 @@ export const ButtonKindLabelRecord = {
     },
     back: () => {
         return html`<span class="pf-c-button__icon pf-m-start">
-                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                <ak-i icon="navigation.back" aria-hidden="true"></ak-i>
             </span>
             ${msg("Back")}`;
     },

@@ -79,7 +79,7 @@ export class UserApplicationTable extends Table<Application> {
                               class="pf-c-button pf-m-plain"
                           >
                               <pf-tooltip position="top" content=${msg("Open")}>
-                                  <i class="fas fa-share-square" aria-hidden="true"></i>
+                                  <ak-i icon="navigation.external" aria-hidden="true"></ak-i>
                               </pf-tooltip>
                           </a>`
                         : nothing

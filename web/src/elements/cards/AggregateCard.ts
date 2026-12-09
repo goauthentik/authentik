@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFFlex from "@patternfly/patternfly/layouts/Flex/flex.css";
@@ -117,7 +118,7 @@ export class AggregateCard extends AKElement implements IAggregateCard {
         }
 
         return html`<a href="${this.headerLink}">
-            <i aria-hidden="true" class="fa fa-link"></i>
+            <ak-i icon="navigation.link" aria-hidden="true"></ak-i>
         </a>`;
     }
 
