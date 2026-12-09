@@ -1264,6 +1264,46 @@
                     ],
                     "properties": {
                         "model": {
+                            "const": "authentik_providers_kerberos.kerberosprovider"
+                        },
+                        "id": {
+                            "type": "string"
+                        },
+                        "state": {
+                            "type": "string",
+                            "enum": [
+                                "absent",
+                                "created",
+                                "must_created",
+                                "present"
+                            ],
+                            "default": "present"
+                        },
+                        "conditions": {
+                            "type": "array",
+                            "items": {
+                                "type": "boolean"
+                            }
+                        },
+                        "permissions": {
+                            "$ref": "#/definitions/model_authentik_providers_kerberos.kerberosprovider_permissions"
+                        },
+                        "attrs": {
+                            "$ref": "#/definitions/model_authentik_providers_kerberos.kerberosprovider"
+                        },
+                        "identifiers": {
+                            "$ref": "#/definitions/model_authentik_providers_kerberos.kerberosprovider"
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "required": [
+                        "model",
+                        "identifiers"
+                    ],
+                    "properties": {
+                        "model": {
                             "const": "authentik_providers_microsoft_entra.microsoftentraprovider"
                         },
                         "id": {
@@ -7695,6 +7735,61 @@
                 }
             }
         },
+        "model_authentik_providers_kerberos.kerberosprovider": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Name"
+                },
+                "realm": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Realm",
+                    "description": "Kerberos realm name, for example EXAMPLE.COM. Cannot be changed later."
+                },
+                "max_ticket_lifetime": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Max ticket lifetime",
+                    "description": "Maximum lifetime of a ticket (Format: hours=1;minutes=2;seconds=3)."
+                },
+                "max_renewable_lifetime": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Max renewable lifetime",
+                    "description": "Maximum renewable lifetime of a ticket (Format: hours=1;minutes=2;seconds=3)."
+                }
+            },
+            "required": []
+        },
+        "model_authentik_providers_kerberos.kerberosprovider_permissions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "permission"
+                ],
+                "properties": {
+                    "permission": {
+                        "type": "string",
+                        "enum": [
+                            "add_kerberosprovider",
+                            "change_kerberosprovider",
+                            "delete_kerberosprovider",
+                            "view_kerberosprovider"
+                        ]
+                    },
+                    "user": {
+                        "type": "integer"
+                    },
+                    "role": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "model_authentik_providers_microsoft_entra.microsoftentraprovider": {
             "type": "object",
             "properties": {
@@ -9424,7 +9519,8 @@
                         "proxy",
                         "ldap",
                         "radius",
-                        "rac"
+                        "rac",
+                        "kerberos"
                     ],
                     "title": "Type"
                 },
@@ -9696,6 +9792,7 @@
                         "authentik.enterprise.lifecycle",
                         "authentik.enterprise.policies.unique_password",
                         "authentik.enterprise.providers.google_workspace",
+                        "authentik.enterprise.providers.kerberos",
                         "authentik.enterprise.providers.microsoft_entra",
                         "authentik.enterprise.providers.radius",
                         "authentik.enterprise.providers.scim",
@@ -9838,6 +9935,7 @@
                         "authentik_policies_unique_password.uniquepasswordpolicy",
                         "authentik_providers_google_workspace.googleworkspaceprovider",
                         "authentik_providers_google_workspace.googleworkspaceprovidermapping",
+                        "authentik_providers_kerberos.kerberosprovider",
                         "authentik_providers_microsoft_entra.microsoftentraprovider",
                         "authentik_providers_microsoft_entra.microsoftentraprovidermapping",
                         "authentik_providers_ssf.ssfprovider",

@@ -39,6 +39,10 @@ import {
     PaginatedDockerServiceConnectionListFromJSON,
 } from "../models/PaginatedDockerServiceConnectionList.js";
 import {
+    type PaginatedKerberosOutpostConfigList,
+    PaginatedKerberosOutpostConfigListFromJSON,
+} from "../models/PaginatedKerberosOutpostConfigList.js";
+import {
     type PaginatedKubernetesServiceConnectionList,
     PaginatedKubernetesServiceConnectionListFromJSON,
 } from "../models/PaginatedKubernetesServiceConnectionList.js";
@@ -180,6 +184,26 @@ export interface OutpostsInstancesUsedByListRequest {
      * A UUID string identifying this Outpost.
      */
     uuid: string;
+}
+
+export interface OutpostsKerberosListRequest {
+    name?: string;
+    /**
+     * Which field to use when ordering the results.
+     */
+    ordering?: string;
+    /**
+     * A page number within the paginated result set.
+     */
+    page?: number;
+    /**
+     * Number of results to return per page.
+     */
+    pageSize?: number;
+    /**
+     * A search term.
+     */
+    search?: string;
 }
 
 export interface OutpostsLdapAccessCheckRequest {
@@ -1145,6 +1169,81 @@ export class OutpostsApi extends runtime.BaseAPI {
             requestParameters,
             initOverrides,
         );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for outpostsKerberosList without sending the request
+     */
+    async outpostsKerberosListRequestOpts(
+        requestParameters: OutpostsKerberosListRequest,
+    ): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        if (requestParameters["name"] != null) {
+            queryParameters["name"] = requestParameters["name"];
+        }
+
+        if (requestParameters["ordering"] != null) {
+            queryParameters["ordering"] = requestParameters["ordering"];
+        }
+
+        if (requestParameters["page"] != null) {
+            queryParameters["page"] = requestParameters["page"];
+        }
+
+        if (requestParameters["pageSize"] != null) {
+            queryParameters["page_size"] = requestParameters["pageSize"];
+        }
+
+        if (requestParameters["search"] != null) {
+            queryParameters["search"] = requestParameters["search"];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        const urlPath = `/outposts/kerberos/`;
+
+        return {
+            path: urlPath,
+            method: "GET",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * KerberosProvider configuration for outposts
+     */
+    async outpostsKerberosListRaw(
+        requestParameters: OutpostsKerberosListRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<PaginatedKerberosOutpostConfigList>> {
+        const requestOptions = await this.outpostsKerberosListRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            PaginatedKerberosOutpostConfigListFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * KerberosProvider configuration for outposts
+     */
+    async outpostsKerberosList(
+        requestParameters: OutpostsKerberosListRequest = {},
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<PaginatedKerberosOutpostConfigList> {
+        const response = await this.outpostsKerberosListRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
