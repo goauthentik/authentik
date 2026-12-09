@@ -126,10 +126,11 @@ Whether Entra ID accepts the federated MFA claim depends on your tenant's securi
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to `https://login.microsoftonline.com/login.srf`.
         - Set the **Audience** to `urn:federation:MicrosoftOnline`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set **Signing Certificate** to use an available certificate.
-            - Under **Property Mappings**, remove all the default **Selected User Property Mappings** and add the `IDPEmail` property mapping created in the previous section.
             - Set **NameID Property Mapping** to the `Microsoft Entra Immutable ID` property mapping created in the previous section.
+        - Under **Attribute mapping settings**:
+            - Under **Property Mappings**, remove all the default **Selected User Property Mappings** and add the `IDPEmail` property mapping created in the previous section.
             - If you created the MFA property mapping, set **AuthnContextClassRef Property Mapping** to the `AuthnContextClassRef` property mapping created in the previous section.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 

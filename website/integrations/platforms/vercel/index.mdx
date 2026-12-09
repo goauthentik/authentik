@@ -86,10 +86,10 @@ Create SAML property mappings for the user attributes that Vercel expects from a
         - Under **Protocol settings**:
             - Set **ACS URL** to `https://temp.temp`. You will replace this value after Vercel provides the real ACS URL.
             - Set **Audience** to `https://temp.temp`. You will replace this value after Vercel provides the real Entity ID.
-        - Under **Advanced protocol settings**:
             - Select an available **Signing Certificate**.
-            - Under **Property mappings**, add the SAML property mappings that you created earlier.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Attribute mapping settings**:
+            - Under **Property mappings**, add the SAML property mappings that you created earlier.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page. If you add a SCIM provider as a backchannel provider later, only users with access to this application are synchronized.
 3. Click **Submit** to save the new application and provider.
 

@@ -51,7 +51,7 @@ You can use the generated self-signed certificate-key pair for token signing. Th
         - Note the **Client ID** and **Client Secret** values because they will be required later.
         - Add a **Redirect URI** of type `Strict` `Authorization` as `https://synology.company`.
         - For **Signing Key**, select a certificate-key pair that uses an RSA private key. Synology DSM does not accept ID tokens signed with an ECDSA key.
-        - Under **Advanced protocol settings**, set the **Subject mode** to be based on the user's email.
+        - Under **Additional protocol settings**, set the **Subject mode** to be based on the user's email.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
 

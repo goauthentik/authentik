@@ -42,7 +42,7 @@ To support the integration of JFrog Artifactory with authentik, you need to crea
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - **ACS URL**: `https://jfrog.company/ui/api/v1/auth/saml/loginResponse/authentik`. The last URL segment is the **Display Name** of the SAML configuration created in the JFrog Platform later in this guide.
         - **Audience**: `https://jfrog.company`
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select any available **Signing Certificate**.
             - Enable **Sign responses**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Username`. The JFrog Platform uses this value as the username.

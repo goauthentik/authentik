@@ -64,12 +64,13 @@ Auth0 uses its tenant keypair to decrypt assertions and to sign SAML requests. I
         - **ACS URL**: `https://company.auth0.com/login/callback?connection=<connection_name>`
         - **Audience**: `urn:auth0:<tenant_name>:<connection_name>`
         - **SLS URL**: `https://company.auth0.com/logout`
-        - **SLS Binding**: `Redirect`
-        - **Logout Method**: `Front-channel (Iframe)`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
+        - Under **Additional protocol settings**:
             - Set **Verification Certificate** to the Auth0 certificate you imported earlier. authentik will then reject unsigned requests, so **Sign Request** must be enabled on the Auth0 connection.
             - Set **Encryption Certificate** to the Auth0 certificate you imported earlier.
+            - **SLS Binding**: `Redirect`
+            - **Logout Method**: `Front-channel (Iframe)`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
@@ -153,8 +154,9 @@ To support the integration of Auth0 with authentik, you need to create an [appli
         - Note the **Client ID** and **Client Secret** values because you will use them when configuring Auth0.
         - Add a **Redirect URI** of type `Strict` `Authorization` as `https://company.auth0.com/login/callback`.
         - Set **Logout URI** to `https://company.auth0.com/logout`.
-        - Set **Logout Method** to `Front-channel`.
         - Select an RSA **Signing Key**.
+        - Under **Additional protocol settings**:
+            - Set **Logout Method** to `Front-channel`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.

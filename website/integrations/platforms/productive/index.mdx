@@ -70,10 +70,11 @@ Productive expects the SAML assertion to include `first_name` and `last_name` at
     - **Choose a Provider type**: select **SAML Provider** as the provider type.
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Temporarily set **ACS URL** and **Audience** to `https://temp.temp`. You will replace these values after completing the Productive configuration.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Toggle on **Sign responses**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Attribute mapping settings**:
             - Under **Property mappings**, add the property mappings that you created in the previous section.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page. If you add the SCIM provider as a backchannel provider later, only users who can view this application are synchronized.
 
@@ -132,7 +133,7 @@ Complete this section after you enable SCIM in Productive and copy its **Base UR
     - **Configure the Provider**: provide a name for the provider, and the following required configurations.
         - **URL**: the **Base URL** value from Productive.
         - **Token**: the **Bearer Token** value from Productive.
-        - Under **Attribute mapping**:
+        - Under **Attribute mapping settings**:
             - Remove `authentik default SCIM Mapping: User` from **Selected User Property Mappings** and add `Productive SCIM user`.
 
 3. Click **Finish** to save the provider.

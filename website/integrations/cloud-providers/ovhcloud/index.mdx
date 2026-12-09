@@ -62,8 +62,9 @@ To support the integration of OVHcloud with authentik, you need to create a SAML
             - EU: `https://www.ovhcloud.com/eu/auth/`
             - CA: `https://www.ovhcloud.com/ca/auth/`
             - US: `https://us.ovhcloud.com/auth/`
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set an available **Signing Keypair**.
+        - Under **Attribute mapping settings**:
             - Under **Property mappings**, add the OVHcloud groups mapping and remove `authentik default SAML Mapping: Groups`.
 
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.

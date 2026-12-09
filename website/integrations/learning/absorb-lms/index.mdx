@@ -99,11 +99,12 @@ To support the integration of Absorb LMS with authentik, create one [application
         - **ACS URL**: `https://company.myabsorb.com/api/rest/v2/authentication/saml`
         - **Audience**: `https://company.myabsorb.com`
         - **SLS URL**: `https://company.myabsorb.com/api/rest/v2/authentication/samlLogout`
-        - **SLS Binding**: `Post`
-        - **Logout Method**: `Front-channel (Iframe)`
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Username`.
+        - Under **Additional protocol settings**:
+            - **SLS Binding**: `Post`
+            - **Logout Method**: `Front-channel (Iframe)`
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page. If you add a SCIM provider as a backchannel provider later, only users who can view this application are synchronized.
 3. Click **Create Application** to save the new application and provider.
 
@@ -226,7 +227,7 @@ The **OAuth (Interactive)** authentication mode for SCIM providers requires an a
         - **Authentication Mode**: `OAuth (Interactive)`
         - **OAuth Source**: select the OAuth source that you created.
         - **Group Filter**: select the group that contains users that should be provisioned to Absorb LMS.
-        - Under **Attribute mapping**, remove `authentik default SCIM Mapping: User` from **Selected User Property Mappings** and add `Absorb LMS SCIM user`.
+        - Under **Attribute mapping settings**, remove `authentik default SCIM Mapping: User` from **Selected User Property Mappings** and add `Absorb LMS SCIM user`.
 3. Click **Create**.
 4. Open the SCIM provider.
 5. On the **Overview** tab, click **(Re-)authenticate**.

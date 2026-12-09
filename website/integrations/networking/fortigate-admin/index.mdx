@@ -57,9 +57,10 @@ FortiGate expects a SAML attribute named `username` that contains the FortiGate 
         - Set the **ACS URL** to `https://fortigate.company/saml/?acs`.
         - Set the **Audience** to `https://fortigate.company/metadata/`.
         - Set the **SLS URL** to `https://fortigate.company/saml/?sls`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set the **Signing Certificate** to the certificate authentik should use to sign SAML responses.
             - Enable **Sign responses**.
+        - Under **Attribute mapping settings**:
             - Add `FortiGate username` to **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 

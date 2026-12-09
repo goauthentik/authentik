@@ -89,9 +89,10 @@ Omada expects SAML assertions to include user profile attributes, a `username` a
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Temporarily set **ACS URL** to `https://temp.temp`.
         - Temporarily set **Audience** to `https://temp.temp`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set an available **Signing certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: UPN`.
+        - Under **Attribute mapping settings**:
             - Add the property mappings that you created earlier.
             - Remove `authentik default SAML Mapping: Groups`, because Omada receives role assignment from the `usergroup_name` attribute instead of authentik groups.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
@@ -173,7 +174,7 @@ echo -n '<Resource_ID>_<Omada_ID>' | base64 --wrap=0
 3. Configure the following settings:
     - **ACS URL**: enter the **Sign-On URL** value from Omada.
     - **Audience**: enter the **Entity ID** value from Omada.
-    - Under **Advanced protocol settings**, set **Default relay state** to the encoded relay state value from the previous section.
+    - Under **Additional protocol settings**, set **Default relay state** to the encoded relay state value from the previous section.
 4. Click **Update** to save your changes.
 
 ## Configuration verification

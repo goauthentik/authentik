@@ -44,10 +44,11 @@ Refer to [Email scope verification](/docs/add-secure-apps/providers/oauth2/#emai
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Note the **Client ID** and **Client Secret** values because they are required later.
         - Add a **Redirect URI** of type `Strict` `Authorization` as `https://outline.company/auth/oidc.callback`.
-        - Under **Advanced protocol settings**:
-            - Set the **Subject Mode** to **Based on the User's username**.
+        - Under **Protocol settings**:
             - Add `OAuth Mapping: OpenID 'email' with "email_verified"` to the **Selected Scopes**.
             - Remove the `authentik default OAuth Mapping: OpenID 'email'` scope.
+        - Under **Additional protocol settings**:
+            - Set the **Subject Mode** to **Based on the User's username**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.

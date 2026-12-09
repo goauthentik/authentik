@@ -38,7 +38,7 @@ To support the integration of Placetel with authentik, you need to create an [ap
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to `https://accounts.webex.placetel.de/users/saml/auth`.
         - Set the **SLS URL** to `https://accounts.webex.placetel.de/users/saml/idp_sign_out`.
-        - Under **Advanced protocol settings**, set an available **Signing Certificate** and ensure that **Sign assertions** and **Sign responses** are enabled.
+        - Under **Protocol settings**, set an available **Signing Certificate** and ensure that **Sign assertions** and **Sign responses** are enabled.
         - Remove all **Property Mappings** except for `authentik default SAML Mapping: Email`.
         - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.

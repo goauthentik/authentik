@@ -126,10 +126,10 @@ The value must be between 900 and 43200 seconds and cannot exceed the maximum se
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - **ACS URL**: `https://signin.aws.amazon.com/saml`
         - **Audience**: `urn:amazon:webservices`
-        - Under **Advanced protocol settings**, select an available **Signing Certificate**.
-        - Under **Advanced protocol settings**, enable **Sign responses** and keep **Sign assertions** enabled.
-        - Under **Advanced protocol settings** > **Property mappings**, add the AWS role mapping, AWS role session name mapping, and optional AWS session duration mapping that you created.
-        - Under **Advanced protocol settings**, set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Protocol settings**, select an available **Signing Certificate**.
+        - Under **Protocol settings**, enable **Sign responses** and keep **Sign assertions** enabled.
+        - Under **Attribute mapping settings** > **Property mappings**, add the AWS role mapping, AWS role session name mapping, and optional AWS session duration mapping that you created.
+        - Under **Protocol settings**, set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
@@ -253,7 +253,7 @@ Use this path only for AWS IAM web identity federation, such as CI/CD pipelines,
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Note the **Client ID**.
         - Select an available signing key.
-        - Under **Advanced protocol settings** > **Selected Scopes**, add `authentik default OAuth Mapping: OpenID 'entitlements'` if your role trust policies use entitlement claims.
+        - Under **Protocol settings** > **Selected Scopes**, add `authentik default OAuth Mapping: OpenID 'entitlements'` if your role trust policies use entitlement claims.
 2. In the AWS Management Console, navigate to **IAM** > **Identity providers**.
 3. Click **Add provider** and configure the following settings:
     - **Provider type**: select **OpenID Connect**.

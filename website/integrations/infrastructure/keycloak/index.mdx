@@ -93,10 +93,11 @@ To support the integration of Keycloak with authentik using SAML, create an [app
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to `https://keycloak.company/realms/<keycloak_realm_name>/broker/authentik/endpoint`.
         - Set the **SLS URL** to `https://keycloak.company/realms/<keycloak_realm_name>/broker/authentik/endpoint`.
-        - Set the **SLS Binding** to `Post`.
-        - Set the **Logout Method** to `Back-channel (POST)`.
         - Set the **Audience** to `https://keycloak.company/realms/<keycloak_realm_name>`.
-        - Under **Advanced protocol settings**, set **Signing Certificate** to use any available certificate.
+        - Under **Protocol settings**, set **Signing Certificate** to use any available certificate.
+        - Under **Additional protocol settings**:
+            - Set the **SLS Binding** to `Post`.
+            - Set the **Logout Method** to `Back-channel (POST)`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.

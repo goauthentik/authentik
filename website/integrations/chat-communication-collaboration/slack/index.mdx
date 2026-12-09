@@ -83,9 +83,10 @@ Slack requires the SAML assertion to include a `User.Email` attribute. You can a
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations:
         - Set the **ACS URL** to `https://company.slack.com/sso/saml`.
         - Set the **Audience** to `https://slack.com`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Enable **Sign responses**.
+        - Under **Attribute mapping settings**:
             - Add the property mappings that you created earlier to **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
