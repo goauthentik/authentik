@@ -51,9 +51,7 @@ The [Authenticator Validation stage](../../add-secure-apps/flows-stages/stages/a
 
 authentik can now bootstrap and import users with pre-hashed Django passwords, making automated installs and migrations safer by avoiding plaintext passwords in deployment workflows.
 
-Use [`AUTHENTIK_BOOTSTRAP_PASSWORD_HASH`](../../install-config/automated-install.mdx#authentik_bootstrap_password_hash) for the initial `akadmin` password, generate hashes with the new `hash_password` command, or import hashes later through blueprints and the user password-hash API.
-
-Hashed-password imports update authentik's local password verifier only. Because authentik never receives the raw password, these imports are not written back to LDAP or Kerberos sources.
+Use [`AUTHENTIK_BOOTSTRAP_PASSWORD_HASH`](../../install-config/automated-install.mdx#authentik_bootstrap_password_hash) for the initial `akadmin` password. Refer to [Password hashes](../../core/password-hashes.mdx) for hash generation and other import methods.
 
 ### Command Palette
 
@@ -137,7 +135,7 @@ When setting up authentik for the first time, you will now automatically be redi
 
 An integration is how authentik connects to third-party applications, directories, and other identity providers. The following integration guides were recently added. A big thanks to our contributors!
 
-- [Absorb LMS](https://integrations.goauthentik.io/learning/absorb-lms) (Thanks to @dewi-tik!)
+- [Absorb LMS](https://integrations.goauthentik.io/learning/absorb-lms/) (Thanks to @dewi-tik!)
 - [Anthropic](https://integrations.goauthentik.io/platforms/anthropic/) (Thanks to @dominic-r!)
 - [Anthropic Workload Identity Federation](https://integrations.goauthentik.io/platforms/anthropic-workload-identity-federation/) (Thanks to @dominic-r!)
 - [Forgejo](https://integrations.goauthentik.io/development/forgejo/) (Thanks to @djagoo!)
@@ -609,6 +607,109 @@ This release has been skipped.
 - stages/captcha: fix hcaptcha height (#20901) (#24216)
 - web/admin: fix app view failing when no events permissions (cherry-pick #24131 to version-2026.5) (#24252)
 - web/flow: revert locale-driven flow re-request from FlowExecutor (cherry-pick #24050 to version-2026.5) (#24068)
+
+## Fixed in 2026.5.7
+
+- blueprints: fix mismatched stage name in example 2fa login flow (cherry-pick #24668 to version-2026.5) (#24751)
+- blueprints: handle invalid yaml, add dry run to apply_blueprint (cherry-pick #24813 to version-2026.5) (#24820)
+- brands: fix schema for current brand's flags (cherry-pick #24376 to version-2026.5) (#24407)
+- core: add user type-active-username index (cherry-pick #25223 to version-2026.5) (#25241)
+- core: bump django from 5.2.15 to v5.2.16 (cherry-pick #24526 to version-2026.5) (#24532)
+- core: bump django from 5.2.16 to v5.2.17 (cherry-pick #24793 to version-2026.5) (#24815)
+- core: bump goauthentik/fips-debian from f18dbc4 to ed780d in /lifecycle/container (cherry-pick #25503 to version-2026.5) (#25508)
+- core: bump goauthentik/fips-python from 3.14.6-slim-trixie-fips to 3.14.7-slim-trixie-fips in /lifecycle/container (cherry-pick #25049 to version-2026.5) (#25059)
+- core: bump goauthentik/fips-python from 6abe1b to 3ebb7c in /lifecycle/container (cherry-pick #25504 to version-2026.5) (#25507)
+- core: bump h2 from 0.4.15 to 0.4.16 (cherry-pick #25183 to version-2026.5) (#25185)
+- core: bump library/golang from 1.26.2-trixie to 1.26.5-trixie in /lifecycle/container (#24414)
+- core: fix group source connection source object (cherry-pick #24626 to version-2026.5) (#24674)
+- core: return the intended status code from error views for all request methods (cherry-pick #24902 to version-2026.5) (#24957)
+- core: set days=1 as default token duration for new installs (cherry-pick #25341 to version-2026.5) (#25386)
+- crypto: don't dispatch discovery if one is queued (cherry-pick #25483 to version-2026.5) (#25511)
+- endpoints/agent: fix Secure Enclave key dropped on first Platform SSO user registration (cherry-pick #24587 to version-2026.5) (#24589)
+- endpoints/agent: return 400 instead of 500 for invalid Platform SSO token requests (cherry-pick #24588 to version-2026.5) (#24592)
+- endpoints/connectors/agent: fix auth schema correctly (cherry-pick #24327 to version-2026.5) (#24330)
+- endpoints/connectors: fix integrity error when device with same name exists already (cherry-pick #25237 to version-2026.5) (#25339)
+- endpoints: handle error in facts (cherry-pick #25028 to version-2026.5) (#25031)
+- enterprise/endpoints/connectors/fleet: fix exception when host has no policies (cherry-pick #24355 to version-2026.5) (#24366)
+- enterprise: increase cache duration and ensure summary is cached (cherry-pick #25187 to version-2026.5) (#25198)
+- lib: avoid DNS resolution in fqdn_rand (cherry-pick #25728 to version-2026.5) (#25760)
+- lib/expression: fix policy request context pollution (cherry-pick #25462 to version-2026.5) (#25466)
+- lifecycle: fix server prometheus metrics getting registered early with pid instead of worker ID (cherry-pick #25883 to version-2026.5) (#25896)
+- packages/django-dramatiq-postgres/broker: chunked purge queryset (cherry-pick #25102 to version-2026.5) (#25105)
+- packages/django-dramatiq-postgres: minor fixes (cherry-pick #23181 to version-2026.5) (#24663)
+- providers/oauth2: fix missing authorization event for oauth provider, add tests (cherry-pick #24819 to version-2026.5) (#24823)
+- providers/radius: allow empty message authenticator (cherry-pick #25097 to version-2026.5) (#25196)
+- providers/scim: fix display of SCIMRequestException (2026.8) (cherry-pick #24833 to version-2026.5) (#24954)
+- providers/scim: fix scim changed detection for nested attributes (cherry-pick #24332 to version-2026.5) (#24442)
+- providers/scim: ignore key casing in SCIM responses (cherry-pick #24441 to version-2026.5) (#24485)
+- rbac: use constant-time comparison in SecretKeyFilter (cherry-pick #24888 to version-2026.5) (#24947)
+- root: don't include debug info for rust release profile (cherry-pick #24664 to version-2026.5) (#24670)
+- security: automated internal backport of patch 1751-secrets-read-permission.sec.patch to authentik-2026.5 (#25960)
+- security: automated internal backport of patch 1877-group-hierarchy-roles.sec.patch to authentik-2026.5 (#25961)
+- security: automated internal backport of patch 1914-saml.sec.patch to authentik-2026.5 (#25962)
+- security: automated internal backport of patch 2032-authenticator-email-recipient-override.sec.patch to authentik-2026.5 (#25963)
+- security: automated internal backport of patch 2190-libxml2-doctype.sec.patch to authentik-2026.5 (#25964)
+- server/core: handle unsupported HTTP method (cherry-pick #22498 to version-2026.5) (#25364)
+- stages/email: fix test_email ignoring the given stage (cherry-pick #25166 to version-2026.5) (#25189)
+- stages/identification: dynamic captcha keys when stage embedded in identification stage (cherry-pick #24079 to version-2026.5) (#25500)
+- tenants/settings: fix `flags` response (cherry-pick #25616 to version-2026.5) (#25829)
+- web/admin: drop misleading delete consequences from user activation review (cherry-pick #24273 to version-2026.5) (#24786)
+- web/admin: fix schedule form (cherry-pick #25778 to version-2026.5) (#25831)
+- web: bump dompurify from 3.4.12 to 3.4.13 in /web (cherry-pick #24892 to version-2026.5) (#25001)
+- web/elements/table: show scrollbar instead of overflowing off the page (cherry-pick #25232 to version-2026.5) (#25392)
+- web/flows: fix missing required flag on password input (cherry-pick #24831 to version-2026.5) (#24836)
+- web: preserve custom event action labels (cherry-pick #25655 to version-2026.5) (#25834)
+- worker: fix healthcheck paths (cherry-pick #24481 to version-2026.5) (#25677)
+
+## Fixed in 2026.5.8
+
+- core: bump rustls (cherry-pick #26142 to version-2026.5) (#26144)
+- lib/expression: fix PickleError due to resolver match when using ak_call_policy (cherry-pick #25763 to version-2026.5) (#26071)
+- packages/django-channels-postgres: refresh pool credentials on connection attempts (cherry-pick #26505 to version-2026.5) (#26549)
+- root: bump cert-related deps due to emudhra (cherry-pick #27068 to version-2026.5) (#27070)
+- root: don't fail websocket connections with non-UTF-8 headers (cherry-pick #26688 to version-2026.5) (#26707)
+- stages/consent: fix integrity error when re-consenting after consent expired (cherry-pick #26866 to version-2026.5) (#26871)
+- web/flows: check if localStorage is available for continuous login (cherry-pick #26267 to version-2026.5) (#26639)
+- web/source/flows: fix flicker after webauthn (cherry-pick #25454 to version-2026.5) (#25835)
+
+## Fixed in 2026.5.9
+
+- core: bump aiohttp from 3.13.5 to 3.14.4 (2026.5) (#27451)
+- core: bump anyio from 4.13.0 to 4.14.2 (2026.5) (#27443)
+- core: bump django from 5.2.17 to 5.2.19 (cherry-pick #27574 to version-2026.5) (#27584)
+- core: bump djangorestframework from 3.17.1 to 3.18.3 (2026.5) (#27453)
+- core: bump dnspython from 2.8.0 to v2.9.0 (cherry-pick #27213 to version-2026.5) (#27446)
+- core: bump dnspython from 2.9.0 to 2.9.2 (cherry-pick #27819 to version-2026.5) (#27852)
+- core: bump fips-python from 3.14.10 to 3.14.10-p1 (cherry-pick #27597 to version-2026.5) (#27612)
+- core: bump fips-python from 3.14.8 to 3.14.10, xmlsec from 1.3.17 to 1.3.18 (cherry-pick #27428 to version-2026.5) (#27434)
+- core: bump github.com/go-jose/go-jose/v4 from 4.1.4 to 4.1.6 (2026.5) (#27458)
+- core: bump goauthentik/fips-python from 3.14.7 to 3.14.8 (2026.5) (#27378)
+- core: bump golang.org/x/net from 0.52.0 to 0.55.0, golang.org/x/text from 0.35.0 to 0.41.0 (2026.5) (#27457)
+- core: bump httplib2 from 0.31.2 to v0.32.0 (cherry-pick #23450 to version-2026.5) (#27447)
+- core: bump library/golang from 1.26.5-trixie to 1.26.10-trixie (2026.5) (#27441)
+- core: bump msgpack from 1.1.2 to 1.2.3 (2026.5) (#27455)
+- core: bump oauthlib from 3.3.1 to 4.0.0 (cherry-pick #26583 to version-2026.5) (#27448)
+- core: bump oauthlib from 4.0.0 to 4.0.1 (cherry-pick #27658 to version-2026.5) (#27674)
+- core: bump pyasn1 from 0.6.4 to 0.6.5 (cherry-pick #27398 to version-2026.5) (#27430)
+- core: bump pyjwt from 2.13.0 to 2.15.1 (2026.5) (#27444)
+- core: bump sqlparse from 0.5.5 to 0.6.0 (cherry-pick #25165 to version-2026.5) (#27449)
+- core: bump tokio from 1.52.3 to 1.53.3 (2026.5) (#27331)
+- core: bump urllib3 from 2.6.3 to 2.8.0 (2026.5) (#27450)
+- root: bump cargo deps (2026.5) (#27997)
+- root: disable MPTCP on Go listeners (cherry-pick #27425 to version-2026.5) (#27426)
+- root: require Node.js 24.22.1 (cherry-pick #27093 to version-2026.5) (#27388)
+- security: automated internal backport of patch 1812-notification-webhook-response.sec.patch to authentik-2026.5 (#28111)
+- security: automated internal backport of patch 1819-forward-auth-allowlist.sec.patch to authentik-2026.5 (#28112)
+- security: automated internal backport of patch 1885-kubeconfig-validation.sec.patch to authentik-2026.5 (#28113)
+- security: automated internal backport of patch `1987-nginx-forward-auth-path-normalisation.sec.patch` to authentik-2026.5 (#28114)
+- security: automated internal backport of patch 2044-jwt-federation-user-matching.sec.patch to authentik-2026.5 (#28115)
+- security: automated internal backport of patch 2119-saml-inflate-size-limit.sec.patch to authentik-2026.5 (#28116)
+- security: automated internal backport of patch 2243-event-email-preview.sec.patch to authentik-2026.5 (#28117)
+- security: automated internal backport of patch 2244-notification-hyperlink-scheme.sec.patch to authentik-2026.5 (#28118)
+- security: automated internal backport of patch 2293-request-smuggling.sec.patch to authentik-2026.5 (#28119)
+- security: automated internal backport of patch 2349-sms-override.sec.patch to authentik-2026.5 (#28120)
+- security: automated internal backport of patch 3017-policy-engine-fail-open.sec.patch to authentik-2026.5 (#28121)
+- web/elements: compile ak-mdx API content as CommonMark (cherry-pick #24524 to version-2026.5) (#27121)
 
 ## API Changes
 

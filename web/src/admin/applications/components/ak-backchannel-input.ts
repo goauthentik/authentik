@@ -3,7 +3,6 @@ import "#elements/forms/HorizontalFormElement";
 import "#elements/chips/Chip";
 import "#elements/chips/ChipGroup";
 import "#elements/forms/Form";
-
 import { AKElement } from "#elements/Base";
 import { renderModal } from "#elements/dialogs";
 import { AKFormSubmitEvent } from "#elements/forms/Form";
@@ -73,7 +72,10 @@ export class AkBackchannelProvidersInput extends AKElement {
                 }}
             >
                 ${this.help ? html`<p class="pf-c-form__helper-text">${this.help}</p>` : nothing}
-                <ak-provider-table backchannel></ak-provider-table>
+                <ak-provider-table
+                    backchannel
+                    .selectedMap=${new Map(this.providers.map((provider) => [provider.pk, provider]))}
+                ></ak-provider-table>
             </ak-form>
         `);
     };
