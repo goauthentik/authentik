@@ -131,10 +131,14 @@ class SCIMProvider(OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, Backchann
     )
 
     user_delete_action = models.TextField(
-        choices=OutgoingSyncDeleteAction.choices, default=OutgoingSyncDeleteAction.DELETE
+        choices=OutgoingSyncDeleteAction.choices,
+        default=OutgoingSyncDeleteAction.DELETE,
+        db_default=OutgoingSyncDeleteAction.DELETE,
     )
     group_delete_action = models.TextField(
-        choices=OutgoingSyncDeleteAction.choices, default=OutgoingSyncDeleteAction.DELETE
+        choices=OutgoingSyncDeleteAction.choices,
+        default=OutgoingSyncDeleteAction.DELETE,
+        db_default=OutgoingSyncDeleteAction.DELETE,
     )
 
     verify_certificates = models.BooleanField(default=True)
