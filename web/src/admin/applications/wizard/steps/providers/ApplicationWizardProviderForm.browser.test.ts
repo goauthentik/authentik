@@ -10,6 +10,8 @@ import { afterEach, expect, it } from "vitest";
 import { html } from "lit";
 
 class TestListControl extends AKControlElement<string[]> {
+    public name: string = "";
+
     public toJSON() {
         return ["first", "second"];
     }

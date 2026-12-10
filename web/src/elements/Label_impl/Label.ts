@@ -58,6 +58,16 @@ export class Label extends LitElement {
     @property()
     icon?: string;
 
+    // This will let lit-analyzer report when we set them wrong
+    @property()
+    color?: LabelColor;
+
+    @property({ type: Boolean })
+    compact = false;
+
+    @property({ type: Boolean })
+    outline = false;
+
     // This is *deliberately* not included in the slot lifecycle.  It is here
     // for child classes to provide their own labeling scheme.
     @state()
@@ -122,7 +132,7 @@ export class Label extends LitElement {
 
 export interface LabelProps {
     icon?: string;
-    color?: string;
+    color?: LabelColor;
     compact?: boolean;
     outline?: boolean;
     status?: Status;
