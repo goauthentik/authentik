@@ -37,7 +37,7 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
         # authentik-custom-ish client credentials flow
         if request.POST.get("username", "") != "":
             return self.post_init_client_credentials_creds(
-                request, request.POST.get("username"), request.POST.get("password")
+                request, request.POST.get("username", ""), request.POST.get("password")
             )
         # Standard method which creates an automatic user
         if self.client_secret == self.provider.client_secret:
@@ -51,13 +51,13 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
             raise TokenError("invalid_grant") from None
 
     def post_init_client_credentials_creds(
-        self, request: HttpRequest, username: str, password: str
-    ):
+        self, request: HttpRequest, username: str, password: str | None
+    ) -> None:
         # Authenticate user based on credentials
         user = User.objects.filter(username=username, is_active=True).first()
         if not user:
             raise TokenError("invalid_grant")
-        token: Token = Token.objects.filter(
+        token = Token.objects.filter(
             key=password, intent=TokenIntents.INTENT_APP_PASSWORD, user=user
         ).first()
         if not token or token.user.uid != user.uid:
@@ -80,7 +80,7 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
             },
         ).from_http(request, user=user)
 
-    def post_init_client_credentials_jwt(self, request: HttpRequest):
+    def post_init_client_credentials_jwt(self, request: HttpRequest) -> None:
         assertion_type = request.POST.get(CLIENT_ASSERTION_TYPE, "")
         if assertion_type != CLIENT_ASSERTION_TYPE_JWT:
             self.logger.warning("Invalid assertion type", assertion_type=assertion_type)
@@ -129,7 +129,7 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
             },
         ).from_http(request, user=self.user)
 
-    def post_init_client_credentials_generated(self, request: HttpRequest):
+    def post_init_client_credentials_generated(self, request: HttpRequest) -> None:
         # Authorize user access
         app = Application.objects.filter(provider=self.provider).first()
         if not app or not app.provider:

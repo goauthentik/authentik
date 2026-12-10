@@ -13,7 +13,7 @@ from authentik.providers.oauth2.token.base import TokenRequest
 
 class RefreshTokenTokenRequest(TokenRequest):
 
-    refresh_token: RefreshToken | None = None
+    refresh_token: RefreshToken
 
     def parse(self, request: HttpRequest) -> None:
         super().parse(request)
@@ -22,12 +22,13 @@ class RefreshTokenTokenRequest(TokenRequest):
             self.logger.warning("Missing refresh token")
             raise TokenError("invalid_grant")
 
-        self.refresh_token = RefreshToken.objects.filter(
+        refresh_token = RefreshToken.objects.filter(
             RefreshToken.token_query(raw_token), provider=self.provider
         ).first()
-        if not self.refresh_token:
+        if not refresh_token:
             self.logger.warning("Refresh token does not exist")
             raise TokenError("invalid_grant")
+        self.refresh_token = refresh_token
         if self.refresh_token.is_expired:
             self.logger.warning("Refresh token is expired")
             raise TokenError("invalid_grant")
@@ -39,7 +40,7 @@ class RefreshTokenTokenRequest(TokenRequest):
         # https://datatracker.ietf.org/doc/html/rfc6749#section-6
         # Fallback to original token's scopes when none are given
         if not self.scope:
-            self.scope = self.refresh_token.scope
+            self.scope = set(self.refresh_token.scope)
         if self.refresh_token.dpop_jkt:
             self.validate_dpop(
                 request,

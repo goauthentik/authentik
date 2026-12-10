@@ -1,5 +1,6 @@
 """OAuth errors"""
 
+from typing import Any, Self
 from urllib.parse import quote, urlencode, urlparse, urlsplit, urlunsplit
 
 from django.http import HttpRequest, HttpResponse
@@ -18,18 +19,19 @@ class OAuth2Error(TracingIgnoredException):
     description: str
     cause: str | None = None
 
-    def create_dict(self, request: HttpRequest):
+    def create_dict(self, request: HttpRequest) -> dict[str, Any]:
         """Return error as dict for JSON Rendering"""
         return {
             "error": self.error,
             "error_description": self.description,
-            "request_id": request.request_id,
+            # Set on every request by authentik.core.middleware.RequestIDMiddleware
+            "request_id": request.request_id,  # type: ignore[attr-defined]
         }
 
     def __repr__(self) -> str:
         return self.error
 
-    def to_event(self, message: str | None = None, **kwargs) -> Event:
+    def to_event(self, message: str | None = None, **kwargs: Any) -> Event:
         """Create configuration_error Event."""
         return Event.new(
             EventAction.CONFIGURATION_ERROR,
@@ -39,7 +41,7 @@ class OAuth2Error(TracingIgnoredException):
             **kwargs,
         )
 
-    def with_cause(self, cause: str):
+    def with_cause(self, cause: str) -> Self:
         self.cause = cause
         return self
 
@@ -62,11 +64,12 @@ class RedirectUriError(OAuth2Error):
         self.provided_uri = provided_uri
         self.allowed_uris = allowed_uris
 
-    def to_event(self, **kwargs) -> Event:
+    def to_event(self, message: str | None = None, **kwargs: Any) -> Event:
         return super().to_event(
-            (
+            message
+            or (
                 f"Invalid redirect URI was used. Client used '{self.provided_uri}'. "
-                f"Allowed redirect URIs are {','.join(self.allowed_uris)}"
+                f"Allowed redirect URIs are {','.join(uri.url for uri in self.allowed_uris)}"
             ),
             **kwargs,
         )
@@ -84,8 +87,10 @@ class ClientIdError(OAuth2Error):
         super().__init__()
         self.client_id = client_id
 
-    def to_event(self, **kwargs) -> Event:
-        return super().to_event(f"Invalid client identifier: {self.client_id}.", **kwargs)
+    def to_event(self, message: str | None = None, **kwargs: Any) -> Event:
+        return super().to_event(
+            message or f"Invalid client identifier: {self.client_id}.", **kwargs
+        )
 
 
 class UserAuthError(OAuth2Error):
@@ -361,7 +366,7 @@ class BearerTokenError(OAuth2Error):
         ),
     }
 
-    def __init__(self, code):
+    def __init__(self, code: str) -> None:
         super().__init__()
         self.code = code
         error_tuple = self.errors.get(code, ("", ""))

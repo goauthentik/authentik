@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import CharField
@@ -17,7 +17,7 @@ from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_SSO, 
 from authentik.flows.stage import ChallengeStageView
 from authentik.flows.views.executor import SESSION_KEY_PLAN
 from authentik.policies.views import PolicyAccessView
-from authentik.providers.oauth2.models import DeviceToken
+from authentik.providers.oauth2.models import DeviceToken, OAuth2Provider
 from authentik.providers.oauth2.views.device_finish import (
     PLAN_CONTEXT_DEVICE,
     OAuthDeviceCodeFinishStage,
@@ -35,23 +35,32 @@ QS_KEY_CODE = "code"  # nosec
 class CodeValidatorView(PolicyAccessView):
     """Helper to validate frontside token"""
 
+    token: DeviceToken
+    provider: OAuth2Provider
+    application: Application
+
     def __init__(self, code: str, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.code = code
 
-    def resolve_provider_application(self):
-        self.token = DeviceToken.objects.filter(user_code=self.code).first()
-        if not self.token:
+    def resolve_provider_application(self) -> None:
+        token = DeviceToken.objects.filter(user_code=self.code).first()
+        if not token:
             raise Application.DoesNotExist
-        self.provider = self.token.provider
-        self.application = self.token.provider.application
+        self.token = token
+        self.provider = token.provider
+        self.application = token.provider.application
 
-    def post(self, request: HttpRequest, *args, **kwargs):
+    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse | None:
         return self.get(request, *args, **kwargs)
 
-    def get(self, request: HttpRequest, *args, **kwargs):
+    def get(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse | None:
         scope_descriptions = UserInfoView().get_scope_descriptions(self.token.scope, self.provider)
-        planner = FlowPlanner(self.provider.authorization_flow)
+        flow = self.provider.authorization_flow
+        if not flow:
+            LOGGER.warning("Provider has no authorization flow", provider=self.provider)
+            raise Http404
+        planner = FlowPlanner(flow)
         planner.allow_empty_flows = True
         planner.use_cache = False
         try:
@@ -72,14 +81,15 @@ class CodeValidatorView(PolicyAccessView):
             LOGGER.warning("Flow not applicable to user")
             return None
         plan.append_stage(in_memory_stage(OAuthDeviceCodeFinishStage))
-        return plan.to_redirect(self.request, self.token.provider.authorization_flow)
+        return plan.to_redirect(self.request, flow)
 
 
 class DeviceEntryView(PolicyAccessView):
     """View used to initiate the device-code flow, url entered by endusers"""
 
     def dispatch(self, request: HttpRequest) -> HttpResponse:
-        brand: Brand = request.brand
+        # request.brand is set by authentik.brands.middleware.BrandMiddleware
+        brand: Brand = request.brand  # type: ignore[attr-defined]
         device_flow = brand.flow_device_code
         if not device_flow:
             LOGGER.info("Brand has no device code flow configured", brand=brand)
@@ -118,8 +128,10 @@ class OAuthDeviceCodeChallengeResponse(ChallengeResponse):
     code = CharField()
     component = CharField(default="ak-provider-oauth2-device-code")
 
-    def validate_code(self, code: int) -> HttpResponse | None:
+    def validate_code(self, code: str) -> HttpResponse | None:
         """Validate code and save the returned http response"""
+        if self.stage is None:
+            raise ValidationError(_("Invalid code"), "invalid")
         response = CodeValidatorView(code, request=self.stage.request).dispatch(self.stage.request)
         if not response:
             raise ValidationError(_("Invalid code"), "invalid")
@@ -131,7 +143,7 @@ class OAuthDeviceCodeStage(ChallengeStageView):
 
     response_class = OAuthDeviceCodeChallengeResponse
 
-    def get_challenge(self, *args, **kwargs) -> Challenge:
+    def get_challenge(self, *args: Any, **kwargs: Any) -> Challenge:
         return OAuthDeviceCodeChallenge(
             data={
                 "component": "ak-provider-oauth2-device-code",
@@ -139,4 +151,6 @@ class OAuthDeviceCodeStage(ChallengeStageView):
         )
 
     def challenge_valid(self, response: ChallengeResponse) -> HttpResponse:
-        return response.validated_data["code"]
+        # validate_code replaces the code with the response of CodeValidatorView
+        code_response: HttpResponse = response.validated_data["code"]
+        return code_response

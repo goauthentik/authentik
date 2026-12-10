@@ -4,9 +4,11 @@ from typing import Any
 
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, reverse
+from django.http.response import HttpResponseBase
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.views import View
-from guardian.shortcuts import get_anonymous_user
+from guardian.utils import get_anonymous_user
 from structlog.stdlib import get_logger
 
 from authentik.common.oauth.constants import (
@@ -22,6 +24,7 @@ from authentik.common.oauth.constants import (
     SCOPE_OPENID,
 )
 from authentik.core.expression.exceptions import PropertyMappingExpressionException
+from authentik.core.models import Provider
 from authentik.providers.oauth2.dpop import DPOP_SUPPORTED_ALGS
 from authentik.providers.oauth2.models import (
     OAuth2DynamicClientRegistration,
@@ -35,7 +38,7 @@ from authentik.providers.oauth2.utils import cors_allow
 LOGGER = get_logger()
 
 
-def claims_cache_key(provider: OAuth2Provider) -> str:
+def claims_cache_key(provider: Provider) -> str:
     return f"authentik/providers/oauth2/provider_info/claims/{provider.pk}"
 
 
@@ -143,7 +146,7 @@ class ProviderInfoView(View):
         """Same as self.get_claims but cached to avoid re-evaluating property-mappings"""
         key = claims_cache_key(provider)
         ttl_seconds = 60 * 60
-        claims = cache.get(key)
+        claims: list[str] | None = cache.get(key)
         if not claims:
             claims = self.get_claims(provider)
             cache.set(key, claims, ttl_seconds)
@@ -180,13 +183,13 @@ class ProviderInfoView(View):
             default_claims.extend(value.keys())
         return default_claims
 
-    def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+    def get(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         """OpenID-compliant Provider Info"""
         return JsonResponse(self.get_info(self.provider), json_dumps_params={"indent": 2})
 
     def dispatch(
         self, request: HttpRequest, application_slug: str, *args: Any, **kwargs: Any
-    ) -> HttpResponse:
+    ) -> HttpResponseBase:
         # Since this view only supports get, we can statically set the CORS headers
         self.provider: OAuth2Provider = get_object_or_404(
             # Not dynamic client registration: its join and the LIMIT get() adds take Postgres

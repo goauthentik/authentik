@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import wraps
+from typing import Any
 
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -43,15 +44,17 @@ class ActionRequirements:
             view.permission_denied(request)
 
 
-def permission_required(obj_perm: str | None = None, global_perms: list[str] | None = None):
+def permission_required(
+    obj_perm: str | None = None, global_perms: list[str] | None = None
+) -> Callable[[Callable[..., Response]], Callable[..., Response]]:
     """Check permissions for a single custom action"""
     requirements = ActionRequirements(obj_perm, tuple(global_perms or ()))
 
-    def wrapper_outer(func: Callable):
+    def wrapper_outer(func: Callable[..., Response]) -> Callable[..., Response]:
         """Check permissions for a single custom action"""
 
         @wraps(func)
-        def wrapper(self: ModelViewSet, request: Request, *args, **kwargs) -> Response:
+        def wrapper(self: ModelViewSet, request: Request, *args: Any, **kwargs: Any) -> Response:
             requirements.authorize(self, request)
             return func(self, request, *args, **kwargs)
 

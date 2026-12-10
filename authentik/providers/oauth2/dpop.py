@@ -4,6 +4,7 @@ import hashlib
 import re
 import time
 from hmac import compare_digest
+from typing import Any
 from urllib.parse import urlparse
 
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
@@ -75,7 +76,7 @@ DPOP_JTI_REPLAY_WINDOW = 3 * DPOP_IAT_CLOCK_SKEW
 CACHE_KEY_DPOP_JTI = "authentik_providers_oauth2_dpop_jti_%s"
 
 
-def jwk_thumbprint(jwk: dict) -> str:
+def jwk_thumbprint(jwk: dict[str, Any]) -> str:
     """Compute the SHA-256 JWK Thumbprint per RFC 7638"""
     return JWK(**jwk).thumbprint()
 
@@ -85,10 +86,10 @@ def is_valid_jkt(value: str) -> bool:
     return bool(DPOP_JKT_RE.fullmatch(value))
 
 
-def canonical_public_jwk(jwk: dict) -> dict:
+def canonical_public_jwk(jwk: dict[str, Any]) -> dict[str, Any]:
     """Return a JWK containing only the RFC 7638 required public members."""
     kty = jwk.get("kty")
-    members = JWK_REQUIRED_CLAIMS.get(kty)
+    members = JWK_REQUIRED_CLAIMS.get(kty) if isinstance(kty, str) else None
     if members is None:
         raise DPoPError(f"Cannot canonicalize JWK of type {kty}")
     missing = [m for m in members if m not in jwk]
@@ -111,7 +112,7 @@ class DPoPValidator:
         expected_htu: str,
         expected_jkt: str | None = None,
         expected_c_s256: str | None = None,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Validate a DPoP proof JWT.
 
         :param dpop_proof: The DPoP proof JWT string
@@ -132,14 +133,14 @@ class DPoPValidator:
         self._validate_optional_claims(payload, expected_c_s256, expected_jkt, jwk)
         return jwk
 
-    def _extract_header(self, dpop_proof: str) -> dict:
+    def _extract_header(self, dpop_proof: str) -> dict[str, Any]:
         """Extract and return the unverified JOSE header."""
         try:
             unverified = jwt_decode_complete(
                 dpop_proof,
                 options={"verify_signature": False, "verify_exp": False, "verify_iat": False},
             )
-            header = unverified.get("header", {})
+            header: dict[str, Any] = unverified.get("header", {})
         except PyJWTError as exc:
             raise DPoPError("Invalid DPoP proof JWT") from exc
 
@@ -147,7 +148,9 @@ class DPoPValidator:
             raise DPoPError(f"Invalid DPoP typ header: {header.get('typ')}")
         return header
 
-    def _get_and_validate_jwk(self, header: dict) -> tuple[dict, PublicKeyTypes | None]:
+    def _get_and_validate_jwk(
+        self, header: dict[str, Any]
+    ) -> tuple[dict[str, Any], PublicKeyTypes | None]:
         """Extract jwk from header and validate it.
 
         Returns the raw jwk dict together with the public key already loaded
@@ -160,9 +163,9 @@ class DPoPValidator:
         key = self._validate_jwk(jwk)
         return jwk, key
 
-    def _get_and_validate_alg(self, header: dict) -> str:
+    def _get_and_validate_alg(self, header: dict[str, Any]) -> str:
         """Extract and validate the alg header."""
-        alg = header.get("alg")
+        alg: str | None = header.get("alg")
         if not alg:
             raise DPoPError("Missing alg in DPoP header")
         if alg not in DPOP_SUPPORTED_ALGS:
@@ -174,16 +177,25 @@ class DPoPValidator:
         return alg
 
     def _verify_signature(
-        self, dpop_proof: str, jwk: dict, alg: str, key: PublicKeyTypes | None = None
-    ) -> dict:
+        self, dpop_proof: str, jwk: dict[str, Any], alg: str, key: PublicKeyTypes | None = None
+    ) -> dict[str, Any]:
         """Verify the DPoP proof signature and return the payload."""
         try:
             key = key or PyJWK.from_dict(jwk).key
-            return jwt_decode(dpop_proof, key, algorithms=[alg], options={"verify_iat": False})
+            # PyJWT's key union omits key types it can't verify with; ML-DSA keys are handled by
+            # the algorithm authentik registers in authentik.lib.jwt_mldsa
+            return jwt_decode(
+                dpop_proof,
+                key,  # type: ignore[arg-type]
+                algorithms=[alg],
+                options={"verify_iat": False},
+            )
         except (PyJWTError, InvalidTokenError, TypeError, ValueError) as exc:
             raise DPoPError("DPoP proof signature verification failed") from exc
 
-    def _validate_payload_claims(self, payload: dict, expected_htm: str, expected_htu: str) -> str:
+    def _validate_payload_claims(
+        self, payload: dict[str, Any], expected_htm: str, expected_htu: str
+    ) -> str:
         """Validate htm, htu, iat, jti claims. Return the jti value."""
         if payload.get("htm") != expected_htm:
             raise DPoPError(f"DPoP htm mismatch: expected {expected_htm}, got {payload.get('htm')}")
@@ -201,7 +213,7 @@ class DPoPValidator:
         if abs(now - iat) > DPOP_IAT_CLOCK_SKEW:
             raise DPoPError("DPoP proof iat outside acceptable clock skew")
 
-        jti = payload.get("jti")
+        jti: str | None = payload.get("jti")
         if not jti:
             raise DPoPError("DPoP proof missing jti claim")
 
@@ -224,10 +236,10 @@ class DPoPValidator:
 
     def _validate_optional_claims(
         self,
-        payload: dict,
+        payload: dict[str, Any],
         expected_c_s256: str | None,
         expected_jkt: str | None,
-        jwk: dict,
+        jwk: dict[str, Any],
     ) -> None:
         """Validate optional c_s256 and jkt claims if expected."""
         if expected_c_s256 is not None:
@@ -242,7 +254,7 @@ class DPoPValidator:
             if not compare_digest(thumbprint, expected_jkt):
                 raise DPoPError("DPoP proof JWK thumbprint mismatch")
 
-    def _validate_jwk(self, jwk: dict) -> PublicKeyTypes | None:
+    def _validate_jwk(self, jwk: dict[str, Any]) -> PublicKeyTypes | None:
         """Ensure the JWK is a public asymmetric key without private material.
 
         Returns the public key loaded while checking an RSA key's size or an

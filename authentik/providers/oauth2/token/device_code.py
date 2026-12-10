@@ -8,7 +8,7 @@ from authentik.providers.oauth2.token.base import TokenRequest
 
 class DeviceCodeTokenRequest(TokenRequest):
 
-    device_code: DeviceToken | None = None
+    device_code: DeviceToken
 
     def parse(self, request: HttpRequest) -> None:
         super().parse(request)

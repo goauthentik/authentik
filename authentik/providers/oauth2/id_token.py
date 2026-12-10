@@ -18,6 +18,7 @@ from authentik.common.oauth.constants import (
 from authentik.core.models import User, default_token_duration
 from authentik.events.signals import get_login_event
 from authentik.lib.generators import generate_id
+from authentik.lib.models import ExpiringModel
 from authentik.lib.tracing import active_tracer
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
 
@@ -72,23 +73,25 @@ class IDToken:
     # JWT ID, https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.7
     jti: str | None = None
     # Confirmation JWK, https://datatracker.ietf.org/doc/html/rfc7800#section-3
-    cnf: dict | None = None
+    cnf: dict[str, Any] | None = None
     # Authorized Actor, RFC 8693 §4.1 delegation -- present when this token was issued
     # via token exchange with an `actor_token` (e.g. an Actor acting for `sub`).
     # https://datatracker.ietf.org/doc/html/rfc8693#section-4.1
-    act: dict | None = None
+    act: dict[str, Any] | None = None
 
     claims: dict[str, Any] = field(default_factory=dict)
 
     @staticmethod
     @active_tracer().instrument()
     def new(
-        provider: OAuth2Provider, token: BaseGrantModel, request: HttpRequest, **kwargs
+        provider: OAuth2Provider, token: BaseGrantModel, request: HttpRequest, **kwargs: Any
     ) -> IDToken:
         """Create ID Token"""
-        id_token = IDToken(provider, token, **kwargs)
+        id_token = IDToken(**kwargs)
+        # Every concrete grant model is also an ExpiringModel
+        expires = token.expires if isinstance(token, ExpiringModel) else None
         id_token.exp = int(
-            (token.expires if token.expires is not None else default_token_duration()).timestamp()
+            (expires if expires is not None else default_token_duration()).timestamp()
         )
         id_token.iss = provider.get_issuer(request)
         id_token.jti = generate_id()
@@ -137,7 +140,7 @@ class IDToken:
         # nested under the new actor, or kept as-is when there is no new actor.
         actor = getattr(token, "actor", None)
         if actor:
-            act = {"sub": id_token._resolve_sub(provider, actor)}
+            act: dict[str, Any] = {"sub": id_token._resolve_sub(provider, actor)}
             if id_token.act:
                 act["act"] = id_token.act
             id_token.act = act
@@ -156,7 +159,8 @@ class IDToken:
         if provider.sub_mode == SubModes.USER_USERNAME:
             return user.username
         if provider.sub_mode == SubModes.USER_UPN:
-            return user.attributes.get("upn", user.uid)
+            upn: str = user.attributes.get("upn", user.uid)
+            return upn
         raise ValueError(f"Provider {provider} has invalid sub_mode selected: {provider.sub_mode}")
 
     @property

@@ -4,7 +4,7 @@ from typing import Any
 
 from deepmerge import always_merger
 from django.http import HttpRequest, HttpResponse
-from django.http.response import HttpResponseBadRequest
+from django.http.response import HttpResponseBadRequest, HttpResponseBase
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import View
@@ -58,10 +58,10 @@ class UserInfoView(View):
             SCOPE_GITHUB_USER_EMAIL: _("GitHub Compatibility: Access you Email addresses"),
             SCOPE_GITHUB_ORG_READ: _("GitHub Compatibility: Access your Groups"),
         }
-        for scope in scopes:
-            if scope in special_scope_map:
+        for scope_name in scopes:
+            if scope_name in special_scope_map:
                 scope_descriptions.append(
-                    PermissionDict(id=str(scope), name=str(special_scope_map[scope]))
+                    PermissionDict(id=str(scope_name), name=str(special_scope_map[scope_name]))
                 )
         return scope_descriptions
 
@@ -71,11 +71,10 @@ class UserInfoView(View):
         requires and are assigned to the provider."""
 
         scopes_from_client = token.scope
-        final_claims = {}
+        final_claims: dict[str, Any] = {}
         for scope in ScopeMapping.objects.filter(
             provider=provider, scope_name__in=scopes_from_client
         ).order_by("scope_name"):
-            scope: ScopeMapping
             value = None
             try:
                 value = scope.evaluate(
@@ -98,7 +97,7 @@ class UserInfoView(View):
             LOGGER.debug("updated scope", scope=scope)
         return final_claims
 
-    def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+    def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
         self.token = kwargs.get("token", None)
         response = super().dispatch(request, *args, **kwargs)
         cors_allow(self.request, response, self.token.provider.redirect_uris if self.token else [])
@@ -107,11 +106,11 @@ class UserInfoView(View):
     def options(self, request: HttpRequest) -> HttpResponse:
         return TokenResponse({})
 
-    def get(self, request: HttpRequest, **kwargs) -> HttpResponse:
+    def get(self, request: HttpRequest, **kwargs: Any) -> HttpResponse:
         """Handle GET Requests for UserInfo"""
         if not self.token:
             return HttpResponseBadRequest()
-        claims = {}
+        claims: dict[str, Any] = {}
         claims.setdefault("sub", self.token.id_token.sub)
         claims.update(self.get_claims(self.token.provider, self.token))
         if self.token.id_token.nonce:
@@ -119,6 +118,6 @@ class UserInfoView(View):
         response = TokenResponse(claims)
         return response
 
-    def post(self, request: HttpRequest, **kwargs) -> HttpResponse:
+    def post(self, request: HttpRequest, **kwargs: Any) -> HttpResponse:
         """POST Requests behave the same as GET Requests, so the get handler is called here"""
         return self.get(request, **kwargs)

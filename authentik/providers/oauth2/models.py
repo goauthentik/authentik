@@ -2,7 +2,7 @@
 
 import base64
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from functools import cached_property
@@ -262,12 +262,12 @@ class ScopeMapping(PropertyMapping):
         return "ak-property-mapping-provider-scope-form"
 
     @property
-    def serializer(self) -> type[Serializer]:
+    def serializer(self) -> type[Serializer[Any]]:
         from authentik.providers.oauth2.api.scopes import ScopeMappingSerializer
 
         return ScopeMappingSerializer
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Scope Mapping {self.name} ({self.scope_name})"
 
     class Meta:
@@ -427,7 +427,9 @@ class OAuth2Provider(WebfingerProvider, Provider):
         blank=True,
         through="OAuth2ProviderJWTFederationSource",
     )
-    jwt_federation_providers = models.ManyToManyField(
+    jwt_federation_providers: models.ManyToManyField[
+        OAuth2Provider, OAuth2ProviderJWTFederationProvider
+    ] = models.ManyToManyField(
         "OAuth2Provider", blank=True, default=None, through="OAuth2ProviderJWTFederationProvider"
     )
 
@@ -439,6 +441,8 @@ class OAuth2Provider(WebfingerProvider, Provider):
             return self.client_secret, JWTAlgorithms.HS256
         key: CertificateKeyPair = self.signing_key
         private_key = key.private_key
+        if private_key is None:
+            raise ValueError("Invalid key type: <class 'NoneType'>")
         return private_key, JWTAlgorithms.from_private_key(private_key)
 
     @cached_property
@@ -498,7 +502,7 @@ class OAuth2Provider(WebfingerProvider, Provider):
         return uris
 
     @redirect_uris.setter
-    def redirect_uris(self, value: list[RedirectURI]):
+    def redirect_uris(self, value: list[RedirectURI]) -> None:
         cleansed = []
         for entry in value:
             cleansed.append(asdict(entry))
@@ -541,12 +545,12 @@ class OAuth2Provider(WebfingerProvider, Provider):
         return "ak-provider-oauth2-form"
 
     @property
-    def serializer(self) -> type[Serializer]:
+    def serializer(self) -> type[Serializer[Any]]:
         from authentik.providers.oauth2.api.providers import OAuth2ProviderSerializer
 
         return OAuth2ProviderSerializer
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"OAuth2 Provider {self.name}"
 
     @active_tracer().instrument()
@@ -557,35 +561,41 @@ class OAuth2Provider(WebfingerProvider, Provider):
         :param jwt_type The type of the JWT. This will be put in the JWT header using the `typ`
             parameter. See RFC7515 Section 4.1.9. If not set fallback to the default of `JWT`.
         """
-        headers = {}
+        headers: dict[str, Any] = {}
         if self.signing_key:
             headers["kid"] = self.signing_key.kid
         if jwt_type is not None:
             headers["typ"] = jwt_type
         key, alg = self.jwt_key
-        encoded = encode(payload, key, algorithm=alg, headers=headers)
+        # PyJWT's key union omits key types it can't sign with; ML-DSA keys are handled by
+        # the algorithm authentik registers in authentik.lib.jwt_mldsa
+        encoded = encode(payload, key, algorithm=alg, headers=headers)  # type: ignore[arg-type]
         if self.encryption_key:
             return self.encrypt(encoded)
         return encoded
 
     def encrypt(self, raw: str) -> str:
         """Encrypt JWT"""
-        key = JWK.from_pem(self.encryption_key.certificate_data.encode())
+        encryption_key = self.encryption_key
+        if encryption_key is None:
+            raise ValueError("No encryption key configured")
+        key = JWK.from_pem(encryption_key.certificate_data.encode())
         jwe = JWE(
             raw,
             json_encode(
-                {
+                # jwcrypto's stub types json_encode as str | bytes only, it accepts any JSON value
+                {  # type: ignore[arg-type]
                     "alg": "RSA-OAEP-256",
                     "enc": "A256CBC-HS512",
                     "typ": "JWE",
-                    "kid": self.encryption_key.kid,
+                    "kid": encryption_key.kid,
                 }
             ),
         )
         jwe.add_recipient(key)
         return jwe.serialize(compact=True)
 
-    def webfinger(self, resource: str, request: HttpRequest):
+    def webfinger(self, resource: str, request: HttpRequest) -> dict[str, Any]:
         return {
             "subject": resource,
             "links": [
@@ -622,7 +632,7 @@ class OAuth2ProviderJWTFederationSource(SimpleThroughModel):
         verbose_name = _("OAuth2 Provider JWT Federation Source")
         verbose_name_plural = _("OAuth2 Provider JWT Federation Sources")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             f"OAuth2ProviderJWTFederationSource for OAuth2Provider {self.oauth2_provider_id} "
             f"and OauthSource {self.oauth_source_id}."
@@ -649,7 +659,7 @@ class OAuth2ProviderJWTFederationProvider(SimpleThroughModel):
         verbose_name = _("OAuth2 Provider JWT Federation Provider")
         verbose_name_plural = _("OAuth2 Provider JWT Federation Providers")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             f"OAuth2ProviderJWTFederationProvider for OAuth2Provider {self.oauth2_provider_id} "
             f"and JWTFederationProvider {self.jwt_federation_provider_id}."
@@ -689,7 +699,7 @@ class BaseGrantModel(models.Model):
         return self._scope.split()
 
     @scope.setter
-    def scope(self, value):
+    def scope(self, value: Iterable[str]) -> None:
         self._scope = " ".join(value)
 
 
@@ -711,11 +721,11 @@ class AuthorizationCode(InternallyManagedMixin, SerializerModel, ExpiringModel, 
         verbose_name_plural = _("Authorization Codes")
         indexes = ExpiringModel.Meta.indexes
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Authorization code for {self.provider_id} for user {self.user_id}"
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer[Any]]:
         from authentik.providers.oauth2.api.tokens import ExpiringBaseGrantModelSerializer
 
         return ExpiringBaseGrantModelSerializer
@@ -749,7 +759,7 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
         verbose_name = _("OAuth2 Access Token")
         verbose_name_plural = _("OAuth2 Access Tokens")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Access Token for {self.provider_id} for user {self.user_id}"
 
     @property
@@ -761,7 +771,7 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
         return from_dict(IDToken, raw_token)
 
     @id_token.setter
-    def id_token(self, value: IDToken):
+    def id_token(self, value: IDToken) -> None:
         self.token = value.to_access_token(self.provider, self)
         self._id_token = json.dumps(asdict(value))
 
@@ -771,7 +781,7 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
         return self.provider.token_hash(self.token)
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer[Any]]:
         from authentik.providers.oauth2.api.tokens import TokenModelSerializer
 
         return TokenModelSerializer
@@ -820,10 +830,10 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         verbose_name = _("OAuth2 Refresh Token")
         verbose_name_plural = _("OAuth2 Refresh Tokens")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Refresh Token for {self.provider_id} for user {self.user_id}"
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         if not self.token_hash:
             if self.legacy_token:
                 # Issued by an older version, hash it so lookups don't need the fallback
@@ -839,7 +849,7 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         return self._raw_token
 
     @token.setter
-    def token(self, value: str | None):
+    def token(self, value: str | None) -> None:
         self._raw_token = value
         self.token_hash = hash_refresh_token(value) if value else None
         # Still written for the previous version, see `legacy_token`
@@ -995,11 +1005,11 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         return from_dict(IDToken, raw_token)
 
     @id_token.setter
-    def id_token(self, value: IDToken):
+    def id_token(self, value: IDToken) -> None:
         self._id_token = json.dumps(asdict(value))
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer[Any]]:
         from authentik.providers.oauth2.api.tokens import TokenModelSerializer
 
         return TokenModelSerializer
@@ -1028,7 +1038,7 @@ class OAuth2SessionLogin(InternallyManagedMixin, models.Model):
             ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Session Login for {self.provider_id} for session {self.session_id}"
 
     @classmethod
@@ -1066,7 +1076,7 @@ class DeviceToken(InternallyManagedMixin, ExpiringModel):
         return self._scope.split()
 
     @scope.setter
-    def scope(self, value):
+    def scope(self, value: Iterable[str]) -> None:
         self._scope = " ".join(value)
 
     class Meta:
@@ -1074,7 +1084,7 @@ class DeviceToken(InternallyManagedMixin, ExpiringModel):
         verbose_name_plural = _("Device Tokens")
         indexes = ExpiringModel.Meta.indexes
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Device Token for {self.provider_id}"
 
 
@@ -1148,14 +1158,14 @@ class OAuth2DynamicClientRegistration(SerializerModel, PolicyBindingModel):
     )
 
     @property
-    def serializer(self) -> type[Serializer]:
+    def serializer(self) -> type[Serializer[Any]]:
         from authentik.providers.oauth2.api.dcr import (
             OAuth2DynamicClientRegistrationSerializer,
         )
 
         return OAuth2DynamicClientRegistrationSerializer
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"DCR Configuration for {self.provider_id}"
 
     class Meta:
@@ -1174,7 +1184,7 @@ class DynamicClientRegistrationPropertyMapping(SimpleThroughModel):
         verbose_name = _("Dynamic Client Registration Property Mapping")
         verbose_name_plural = _("Dynamic Client Registration Property Mappings")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             "DynamicClientRegistrationPropertyMapping for DCR "
             f"{self.dynamic_client_registration_id} and PropertyMapping "

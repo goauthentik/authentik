@@ -2,7 +2,7 @@
 
 from base64 import b64encode, urlsafe_b64encode
 from collections.abc import Generator
-from typing import Literal
+from typing import Any, Literal
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric.ec import (
@@ -66,24 +66,26 @@ def to_base64url_uint(val: int, min_length: int = 0) -> bytes:
     return base64url_encode(int_bytes)
 
 
-def _jwks_from_public_key(public_key: PublicKeyTypes, cert: Certificate, kid: str, use: str):
+def _jwks_from_public_key(
+    public_key: PublicKeyTypes, cert: Certificate, kid: str | None, use: str
+) -> dict[str, Any]:
     """Convert given public key and certificate into JWKS data"""
-    key_data = {}
+    key_data: dict[str, Any] = {}
     if isinstance(public_key, RSAPublicKey):
-        public_numbers = public_key.public_numbers()
+        rsa_numbers = public_key.public_numbers()
         key_data["kid"] = kid
         key_data["kty"] = "RSA"
         key_data["use"] = use
-        key_data["n"] = to_base64url_uint(public_numbers.n).decode()
-        key_data["e"] = to_base64url_uint(public_numbers.e).decode()
+        key_data["n"] = to_base64url_uint(rsa_numbers.n).decode()
+        key_data["e"] = to_base64url_uint(rsa_numbers.e).decode()
     elif isinstance(public_key, EllipticCurvePublicKey):
-        public_numbers = public_key.public_numbers()
+        ec_numbers = public_key.public_numbers()
         curve_type = type(public_key.curve)
         key_data["kid"] = kid
         key_data["kty"] = "EC"
         key_data["use"] = use
-        key_data["x"] = to_base64url_uint(public_numbers.x, min_length_map[curve_type]).decode()
-        key_data["y"] = to_base64url_uint(public_numbers.y, min_length_map[curve_type]).decode()
+        key_data["x"] = to_base64url_uint(ec_numbers.x, min_length_map[curve_type]).decode()
+        key_data["y"] = to_base64url_uint(ec_numbers.y, min_length_map[curve_type]).decode()
         key_data["crv"] = ec_crv_map.get(curve_type, public_key.curve.name)
     elif isinstance(public_key, Ed25519PublicKey | Ed448PublicKey):
         key_data["kid"] = kid
@@ -113,7 +115,9 @@ class JWKSView(View):
     """Show RSA Key data for Provider"""
 
     @staticmethod
-    def get_jwk_for_key(key: CertificateKeyPair, use: Literal["sig", "enc"]) -> dict | None:
+    def get_jwk_for_key(
+        key: CertificateKeyPair, use: Literal["sig", "enc"]
+    ) -> dict[str, Any] | None:
         """Convert a certificate-key pair into JWK"""
         public_key = key.public_key
         key_data = None
@@ -131,7 +135,7 @@ class JWKSView(View):
 
         return key_data
 
-    def get_keys(self) -> Generator[dict | None]:
+    def get_keys(self) -> Generator[dict[str, Any] | None]:
         provider_ids = Application.objects.filter(
             slug=self.kwargs["application_slug"],
         ).values_list(
@@ -152,9 +156,9 @@ class JWKSView(View):
         if encryption_key := provider.encryption_key:
             yield JWKSView.get_jwk_for_key(encryption_key, "enc")
 
-    def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+    def get(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         """Show JWK Key data for Provider"""
-        response_data = {}
+        response_data: dict[str, list[dict[str, Any]]] = {}
         for jwk in self.get_keys():
             if jwk:
                 response_data.setdefault("keys", [])

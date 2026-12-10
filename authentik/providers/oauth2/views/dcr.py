@@ -6,6 +6,7 @@ from typing import Any
 
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http.response import HttpResponseBase
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.utils.text import slugify
@@ -59,7 +60,7 @@ class DynamicClientRegistrationView(View):
         raw_token = validate_auth(request.headers.get("Authorization", "").encode())
         if not raw_token:
             return None
-        access_token = AccessToken.objects.filter(
+        access_token: AccessToken | None = AccessToken.objects.filter(
             token=raw_token, _scope__icontains=SCOPE_AUTHENTIK_DCR
         ).first()
         if not access_token or SCOPE_AUTHENTIK_DCR not in access_token.scope:
@@ -68,9 +69,8 @@ class DynamicClientRegistrationView(View):
 
     def _check_policy_access(self, request: HttpRequest, user: User) -> bool:
         engine = PolicyEngine(self.application, user, request)
-        engine.empty_result = AppAccessWithoutBindings.get()
+        engine.empty_result = bool(AppAccessWithoutBindings.get())
         engine.use_cache = False
-        engine.mode = self.application.policy_engine_mode
         engine.build()
         return engine.result.passing
 
@@ -216,7 +216,7 @@ class DynamicClientRegistrationView(View):
 
     def dispatch(
         self, request: HttpRequest, application_slug: str, *args: Any, **kwargs: Any
-    ) -> HttpResponse:
+    ) -> HttpResponseBase:
         self.application = get_object_or_404(Application, slug=application_slug)
         self.provider = get_object_or_404(OAuth2Provider, pk=self.application.provider_id)
 

@@ -1,6 +1,7 @@
 """oauth2 provider end_session Views"""
 
 from re import fullmatch
+from typing import Any
 from urllib.parse import quote, urlparse
 
 from django.http import Http404, HttpRequest, HttpResponse
@@ -45,25 +46,33 @@ def is_iframe_request(request: HttpRequest) -> bool:
 class EndSessionView(PolicyAccessView):
     """OIDC RP-Initiated Logout endpoint"""
 
+    provider: OAuth2Provider
+    application: Application
     flow: Flow
     post_logout_redirect_uri: str | None
 
-    def resolve_provider_application(self):
+    def resolve_provider_application(self) -> None:
         self.application = get_object_or_404(Application, slug=self.kwargs["application_slug"])
-        self.provider = self.application.get_provider()
-        if not self.provider:
+        provider = self.application.get_provider()
+        if not isinstance(provider, OAuth2Provider):
             raise Http404
-        self.flow = self.provider.invalidation_flow or self.request.brand.flow_invalidation
-        if not self.flow:
+        self.provider = provider
+        flow = provider.invalidation_flow
+        if not flow:
+            # request.brand is set by authentik.brands.middleware.BrandMiddleware
+            flow = self.request.brand.flow_invalidation  # type: ignore[attr-defined]
+        if not flow:
             raise Http404
+        self.flow = flow
 
-    def handle_no_permission(self) -> HttpResponse:
+    # PolicyAccessView already widens AccessMixin's HttpResponseRedirect return type
+    def handle_no_permission(self) -> HttpResponse:  # type: ignore[override]
         """RP-Initiated Logout is idempotent: an unauthenticated request is a
         valid no-op, so run the invalidation flow instead of redirecting to
         the authentication flow."""
         return self.get(self.request, *self.args, **self.kwargs)
 
-    def validate(self):
+    def validate(self) -> None:
         # Parse end session parameters
         query_dict = self.request.POST if self.request.method == "POST" else self.request.GET
         state = query_dict.get("state")
@@ -80,7 +89,9 @@ class EndSessionView(PolicyAccessView):
             try:
                 jwt_decode(
                     id_token_hint,
-                    key,
+                    # ML-DSA keys are verified by authentik's own PyJWT algorithm, which the
+                    # PyJWT stubs don't know about
+                    key,  # type: ignore[arg-type]
                     algorithms=[alg],
                     audience=provider.client_id,
                     issuer=provider.get_issuer(self.request),
@@ -120,7 +131,7 @@ class EndSessionView(PolicyAccessView):
                 f"{self.post_logout_redirect_uri}{separator}state={quote(state, safe='')}"
             )
 
-    def dispatch(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+    def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         """Preserve the running logout plan when a front-channel iframe calls back."""
         plan = request.session.get(SESSION_KEY_PLAN)
         # A top-level navigation starts a new logout, even if an iframe stage was abandoned.
@@ -134,7 +145,7 @@ class EndSessionView(PolicyAccessView):
             return HttpResponse(status=200)
         return super().dispatch(request, *args, **kwargs)
 
-    def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+    def get(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         """Dispatch the flow planner for the invalidation flow"""
         try:
             self.validate()
@@ -146,7 +157,7 @@ class EndSessionView(PolicyAccessView):
         planner = FlowPlanner(self.flow)
         planner.allow_empty_flows = True
 
-        context = {
+        context: dict[str, Any] = {
             PLAN_CONTEXT_APPLICATION: self.application,
         }
 
@@ -218,6 +229,6 @@ class EndSessionView(PolicyAccessView):
         plan.append_stage(in_memory_stage(SessionEndStage))
         return plan.to_redirect(self.request, self.flow)
 
-    def post(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         """Handle POST requests for logout (same as GET per OIDC spec)"""
         return self.get(request, *args, **kwargs)

@@ -27,7 +27,7 @@ class OAuth2DynamicClientRegistrationSerializer(ModelSerializer):
         ]
 
 
-class OAuth2DynamicClientRegistrationViewSet(ModelViewSet):
+class OAuth2DynamicClientRegistrationViewSet(ModelViewSet[OAuth2DynamicClientRegistration]):
     """OAuth2 Dynamic Client Registration configuration ViewSet"""
 
     queryset = OAuth2DynamicClientRegistration.objects.all()

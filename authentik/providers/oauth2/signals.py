@@ -1,6 +1,11 @@
+from typing import TYPE_CHECKING, Any
+
+from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
+from django.db.models import Model
 from django.db.models.signals import post_save, pre_delete
 from django.dispatch import receiver
+from django.http import HttpRequest
 from structlog.stdlib import get_logger
 
 from authentik.common.oauth.constants import (
@@ -25,11 +30,20 @@ from authentik.providers.oauth2.views.provider import claims_cache_key
 from authentik.stages.user_logout.models import UserLogoutStage
 from authentik.stages.user_logout.stage import flow_pre_user_logout
 
+if TYPE_CHECKING:
+    from authentik.flows.views.executor import FlowExecutorView
+
 LOGGER = get_logger()
 
 
 @receiver(flow_pre_user_logout)
-def handle_flow_pre_user_logout(sender, request, user, executor, **kwargs):
+def handle_flow_pre_user_logout(
+    sender: type[Any],
+    request: HttpRequest,
+    user: User | AnonymousUser,
+    executor: FlowExecutorView,
+    **kwargs: Any,
+) -> None:
     """Handle SAML and OIDC frontchannel logout when user logs out via flow"""
 
     # Only proceed if this is actually a UserLogoutStage
@@ -73,23 +87,23 @@ def handle_flow_pre_user_logout(sender, request, user, executor, **kwargs):
                 }
             )
 
-    if oidc_sessions:
-        executor.plan.context[PLAN_CONTEXT_OIDC_LOGOUT_IFRAME_SESSIONS] = oidc_sessions
+    # The executor always has a plan while one of its stages runs
+    plan = executor.plan
+    if oidc_sessions and plan is not None:
+        plan.context[PLAN_CONTEXT_OIDC_LOGOUT_IFRAME_SESSIONS] = oidc_sessions
 
         # Stage already exists, don't reinject it
-        if not any(
-            binding.stage.view == IframeLogoutStageView for binding in executor.plan.bindings
-        ):
+        if not any(binding.stage.view == IframeLogoutStageView for binding in plan.bindings):
             iframe_stage = in_memory_stage(IframeLogoutStageView)
-            executor.plan.insert_stage(iframe_stage, index=1)
+            plan.insert_stage(iframe_stage, index=1)
 
         LOGGER.debug("Oauth iframe sessions gathered")
 
 
 @receiver(pre_delete, sender=AuthenticatedSession)
 def user_session_deleted_oauth_backchannel_logout_and_tokens_removal(
-    sender, instance: AuthenticatedSession, **_
-):
+    sender: type[Model], instance: AuthenticatedSession, **_: Any
+) -> None:
     """Revoke tokens upon user logout"""
     LOGGER.debug("Sending back-channel logout notifications signal!", session=instance)
 
@@ -102,7 +116,7 @@ def user_session_deleted_oauth_backchannel_logout_and_tokens_removal(
     # usually outlives the access token it was issued.
     # Only send backchannel logout notifications for providers that have
     # logout_uri configured and backchannel logout method set
-    backchannel_tokens = [
+    backchannel_tokens: list[tuple[int, str, str | None, str | None]] = [
         (
             login.provider_id,
             login.iss,
@@ -121,7 +135,7 @@ def user_session_deleted_oauth_backchannel_logout_and_tokens_removal(
 
 
 @receiver(post_save, sender=User)
-def user_deactivated(sender, instance: User, **_):
+def user_deactivated(sender: type[Model], instance: User, **_: Any) -> None:
     """Remove user tokens when deactivated"""
     if instance.is_active:
         return
@@ -134,7 +148,9 @@ def user_deactivated(sender, instance: User, **_):
 
 @receiver(post_save, sender=ScopeMapping)
 @receiver(post_save, sender=ProviderPropertyMapping)
-def scope_mapping_post_save_cache(sender, instance: ScopeMapping | ProviderPropertyMapping, **_):
+def scope_mapping_post_save_cache(
+    sender: type[Model], instance: ScopeMapping | ProviderPropertyMapping, **_: Any
+) -> None:
     """Clean up provider config claims cache"""
     keys = []
     if isinstance(instance, ScopeMapping):

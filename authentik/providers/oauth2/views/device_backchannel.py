@@ -1,8 +1,10 @@
 """Device flow views"""
 
+from typing import Any
 from urllib.parse import urlencode
 
 from django.http import HttpRequest, HttpResponse
+from django.http.response import HttpResponseBase
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.timezone import now
@@ -30,10 +32,10 @@ class DeviceView(View):
 
     client_id: str
     provider: OAuth2Provider
-    scopes: set[str] = []
+    scopes: set[str] = set()
     dpop_jkt: str | None = None
 
-    def parse_request(self):
+    def parse_request(self) -> None:
         """Parse incoming request"""
         client_id, _ = extract_client_auth(self.request)
         if not client_id:
@@ -76,11 +78,14 @@ class DeviceView(View):
         if SCOPE_BOUND_KEY not in self.scopes and self.dpop_jkt:
             raise DeviceCodeError("dpop_jkt_not_allowed")
 
-    def dispatch(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+    def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
         throttle = AnonRateThrottle()
         throttle.rate = CONFIG.get("throttle.providers.oauth2.device", "20/hour")
-        throttle.num_requests, throttle.duration = throttle.parse_rate(throttle.rate)
-        if not throttle.allow_request(request, self):
+        # num_requests and duration are missing from djangorestframework-stubs
+        rate = throttle.parse_rate(throttle.rate)
+        throttle.num_requests, throttle.duration = rate  # type: ignore[attr-defined]
+        # AnonRateThrottle only reads attributes a plain HttpRequest/View also have
+        if not throttle.allow_request(request, self):  # type: ignore[arg-type]
             return TokenResponse(DeviceCodeError("slow_down").create_dict(request), status=429)
         return super().dispatch(request, *args, **kwargs)
 

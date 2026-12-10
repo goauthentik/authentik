@@ -2,8 +2,9 @@
 
 from json import dumps
 
-from django_filters.rest_framework import DjangoFilterBackend
-from guardian.shortcuts import get_anonymous_user
+from django.db.models import QuerySet
+from django_filters.rest_framework import DjangoFilterBackend  # type: ignore[import-untyped]
+from guardian.utils import get_anonymous_user
 from rest_framework import mixins
 from rest_framework.fields import CharField, ListField, SerializerMethodField
 from rest_framework.filters import OrderingFilter, SearchFilter
@@ -58,7 +59,7 @@ class AuthorizationCodeViewSet(
     mixins.DestroyModelMixin,
     UsedByMixin,
     mixins.ListModelMixin,
-    GenericViewSet,
+    GenericViewSet[AuthorizationCode],
 ):
     """AuthorizationCode Viewset"""
 
@@ -72,7 +73,7 @@ class AuthorizationCodeViewSet(
         SearchFilter,
     ]
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet[AuthorizationCode]:
         user = self.request.user if self.request else get_anonymous_user()
         if user.is_superuser:
             return super().get_queryset()
@@ -84,7 +85,7 @@ class RefreshTokenViewSet(
     mixins.DestroyModelMixin,
     UsedByMixin,
     mixins.ListModelMixin,
-    GenericViewSet,
+    GenericViewSet[RefreshToken],
 ):
     """RefreshToken Viewset"""
 
@@ -98,7 +99,7 @@ class RefreshTokenViewSet(
         SearchFilter,
     ]
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet[RefreshToken]:
         user = self.request.user if self.request else get_anonymous_user()
         if user.is_superuser:
             return super().get_queryset()
@@ -110,7 +111,7 @@ class AccessTokenViewSet(
     mixins.DestroyModelMixin,
     UsedByMixin,
     mixins.ListModelMixin,
-    GenericViewSet,
+    GenericViewSet[AccessToken],
 ):
     """AccessToken Viewset"""
 
@@ -124,7 +125,7 @@ class AccessTokenViewSet(
         SearchFilter,
     ]
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet[AccessToken]:
         user = self.request.user if self.request else get_anonymous_user()
         if user.is_superuser:
             return super().get_queryset()

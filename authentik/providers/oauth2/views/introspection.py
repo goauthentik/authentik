@@ -26,7 +26,7 @@ class TokenIntrospectionParams:
 
     id_token: IDToken = field(init=False)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.token.is_expired:
             LOGGER.debug("Token is not valid")
             raise TokenIntrospectionError()

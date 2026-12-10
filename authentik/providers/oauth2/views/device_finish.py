@@ -1,8 +1,11 @@
 """Device flow finish stage"""
 
+from typing import Any, cast
+
 from django.http import HttpResponse
 from rest_framework.fields import CharField
 
+from authentik.core.models import User
 from authentik.events.models import Event, EventAction
 from authentik.flows.challenge import Challenge, ChallengeResponse
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, FlowPlan
@@ -30,12 +33,12 @@ class OAuthDeviceCodeFinishStage(ChallengeStageView):
 
     response_class = OAuthDeviceCodeFinishChallengeResponse
 
-    def get_challenge(self, *args, **kwargs) -> Challenge:
+    def get_challenge(self, *args: Any, **kwargs: Any) -> Challenge:
         plan: FlowPlan = self.request.session[SESSION_KEY_PLAN]
         token: DeviceToken = plan.context[PLAN_CONTEXT_DEVICE]
         # As we're required to be authenticated by now, we can rely on
         # request.user
-        token.user = self.request.user
+        token.user = cast(User, self.request.user)
         token.session = self.request.session.get("authenticatedsession")
         token.save()
         # Log Application Authorization

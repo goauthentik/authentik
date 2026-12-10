@@ -5,8 +5,10 @@ from django.db import IntegrityError
 from django.db.models import Q
 from django.http import HttpRequest
 from django.utils import timezone
+from guardian.utils import get_anonymous_user
 from jwt import PyJWT, PyJWTError, decode
 
+from authentik.core.apps import AppAccessWithoutBindings
 from authentik.core.models import (
     USER_ATTRIBUTE_EXPIRES,
     USER_ATTRIBUTE_GENERATED,
@@ -19,6 +21,8 @@ from authentik.core.models import (
 from authentik.core.sources.mapper import SourceMapper
 from authentik.events.middleware import audit_ignore
 from authentik.lib.jwt_mldsa import key_from_jwk
+from authentik.lib.tracing import active_tracer
+from authentik.policies.engine import PolicyEngine
 from authentik.providers.oauth2.errors import TokenError
 from authentik.providers.oauth2.models import (
     AccessToken,
@@ -51,14 +55,36 @@ class FederatedTokenRequest(TokenRequest):
     client_credentials or token exchange"""
 
     # Set by the grants that resolve an identity; read by check_policy_access and the
-    # response builders, so it must exist on every request type.
+    # response builders, so it must exist on every federated request type.
     user: User | None = None
     actor: Actor | None = None
     # RFC 8693 §4.1 delegation chain carried by the subject_token's own `act` claim
-    prior_act: dict | None = None
+    prior_act: dict[str, Any] | None = None
     requested_token_type: str | None = None
     # Token exchange for a SAML Response: the SAML provider issuing it
     saml_provider: SAMLProvider | None = None
+
+    def check_policy_access(self, app: Application, request: HttpRequest, **kwargs: Any) -> None:
+        with active_tracer().start_span(
+            op="authentik.providers.oauth2.token.policy",
+        ):
+            user = self.user if self.user else get_anonymous_user()
+            engine = PolicyEngine(app, user, request)
+            engine.empty_result = bool(AppAccessWithoutBindings.get())
+            # Don't cache as for client_credentials flows the user will not be set
+            # so we'll get generic cache results
+            engine.use_cache = False
+            engine.request.context["oauth_scopes"] = self.scope
+            engine.request.context["oauth_grant_type"] = self.grant_type
+            engine.request.context["oauth_code_verifier"] = self.code_verifier
+            engine.request.context.update(kwargs)
+            engine.build()
+            result = engine.result
+            if not result.passing:
+                self.logger.info(
+                    "User not authenticated for application", user=self.user, app_slug=app.slug
+                )
+                raise TokenError("invalid_grant")
 
     def validate_jwt(self, assertion: str) -> FederatedParty | None:
         if party := self.validate_jwt_from_source(assertion):
@@ -118,7 +144,6 @@ class FederatedTokenRequest(TokenRequest):
         return None
 
     def validate_jwt_from_provider(self, assertion: str) -> FederatedParty | None:
-        token = provider = resolved_user = None
         providers = Q(provider__in=self.provider.jwt_federation_providers.all())
         if self.audience_provider or self.saml_provider:
             # For token exchange with actor, the given token may likely be a token
@@ -130,28 +155,28 @@ class FederatedTokenRequest(TokenRequest):
             .filter(providers, token=assertion)
             .first()
         )
-        if federated_token:
-            try:
-                verification_key, alg = federated_token.provider.jwt_verification_key
-                token = decode(
-                    assertion,
-                    verification_key,
-                    algorithms=[alg],
-                    options={
-                        "verify_aud": False,
-                    },
-                )
-                provider = federated_token.provider
-                resolved_user = federated_token.user
-            except (PyJWTError, ValueError, TypeError, AttributeError) as exc:
-                self.logger.warning(
-                    "failed to verify JWT", exc=exc, provider=federated_token.provider.name
-                )
-
+        if not federated_token:
+            return None
+        try:
+            verification_key, alg = federated_token.provider.jwt_verification_key
+            token = decode(
+                assertion,
+                verification_key,
+                algorithms=[alg],
+                options={
+                    "verify_aud": False,
+                },
+            )
+        except (PyJWTError, ValueError, TypeError, AttributeError) as exc:
+            self.logger.warning(
+                "failed to verify JWT", exc=exc, provider=federated_token.provider.name
+            )
+            return None
         if not token:
             return None
+        provider = federated_token.provider
         self.logger.info("successfully verified JWT with provider", provider=provider.name)
-        return FederatedParty(parsed_token=token, party=provider, user=resolved_user)
+        return FederatedParty(parsed_token=token, party=provider, user=federated_token.user)
 
     def create_user_from_jwt(
         self, party: FederatedParty, app: Application, request: HttpRequest
@@ -161,13 +186,14 @@ class FederatedTokenRequest(TokenRequest):
             raise ValueError("create_user_from_jwt can only be called with source as party")
         with audit_ignore():
             # Run the JWT payload through the core mapping engine
-            mapped = SourceMapper(party.party).build_object_properties(
+            mapped: dict[str, Any] = SourceMapper(party.party).build_object_properties(
                 User, request=request, info=party.parsed_token, oauth_userinfo=party.parsed_token
             )
 
             username = mapped.get(
                 "username", f"{self.provider.name}-{party.parsed_token.get('sub')}"
             )[:USERNAME_MAX_LENGTH]
+            user: User
             try:
                 user, created = User.objects.filter(
                     type=UserTypes.SERVICE_ACCOUNT,

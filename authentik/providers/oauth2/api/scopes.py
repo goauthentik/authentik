@@ -9,11 +9,10 @@ from authentik.core.api.used_by import UsedByMixin
 from authentik.providers.oauth2.models import ScopeMapping
 
 
-def no_space(value: str) -> str:
+def no_space(value: str) -> None:
     """Ensure value contains no spaces"""
     if " " in value:
         raise ValidationError("Value must not contain spaces.")
-    return value
 
 
 class ScopeMappingSerializer(PropertyMappingSerializer):
@@ -37,7 +36,7 @@ class ScopeMappingFilter(PropertyMappingFilterSet):
         fields = PropertyMappingFilterSet.Meta.fields + ["scope_name"]
 
 
-class ScopeMappingViewSet(UsedByMixin, ModelViewSet):
+class ScopeMappingViewSet(UsedByMixin, ModelViewSet[ScopeMapping]):
     """ScopeMapping Viewset"""
 
     queryset = ScopeMapping.objects.all()

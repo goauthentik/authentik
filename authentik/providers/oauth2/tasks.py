@@ -1,5 +1,7 @@
 """OAuth2 Provider Tasks"""
 
+from typing import Any
+
 from django.utils.translation import gettext_lazy as _
 from dramatiq.actor import actor
 from structlog.stdlib import get_logger
@@ -18,7 +20,7 @@ def send_backchannel_logout_request(
     iss: str,
     sub: str | None = None,
     session_key: str | None = None,
-) -> bool:
+) -> bool | None:
     """Send a back-channel logout request to the registered client
 
     Args:
@@ -28,25 +30,25 @@ def send_backchannel_logout_request(
         session_key: The authentik session key to hash and include in the logout token
 
     Returns:
-        bool: True if the request was sent successfully, False otherwise
+        bool | None: True if the request was sent successfully, None otherwise
     """
     self = CurrentTask.get_task()
     LOGGER.debug("Sending back-channel logout request", provider_pk=provider_pk, sub=sub)
 
     provider = OAuth2Provider.objects.filter(pk=provider_pk).first()
     if provider is None:
-        return
+        return None
 
     # Generate the logout token
     logout_token = create_logout_token(provider, iss, sub, session_key)
 
     if provider.logout_method != OAuth2LogoutMethod.BACKCHANNEL:
         self.info("Provider not configured for back-channel logout")
-        return
+        return None
 
     if not provider.logout_uri:
         self.info("No logout URI configured for provider")
-        return
+        return None
 
     # Send the back-channel logout request
     response = get_http_session().post(
@@ -62,7 +64,9 @@ def send_backchannel_logout_request(
 
 
 @actor(description=_("Handle backchannel logout notifications dispatched via signal"))
-def backchannel_logout_notification_dispatch(revocations: list, **kwargs):
+def backchannel_logout_notification_dispatch(
+    revocations: list[tuple[int, str, str | None, str | None]], **kwargs: Any
+) -> None:
     """Handle backchannel logout notifications dispatched via signal"""
     for revocation in revocations:
         provider_pk, iss, sub, session_key = revocation

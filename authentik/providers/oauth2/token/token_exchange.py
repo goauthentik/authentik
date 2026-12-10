@@ -11,7 +11,7 @@ from authentik.common.oauth.constants import (
     TOKEN_TYPE_URI_AUTHENTIK_TOKEN,
     TOKEN_TYPE_URI_SAML2,
 )
-from authentik.core.models import Actor, Application, Token, TokenIntents
+from authentik.core.models import Actor, Application, Token, TokenIntents, User
 from authentik.events.models import Event, EventAction
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
 from authentik.providers.oauth2.errors import TokenExchangeError
@@ -123,11 +123,12 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
             self.logger.info("token_exchange grant for provider without application")
             raise TokenExchangeError("invalid_grant").with_cause("provider_without_application")
 
-        if federated_party.user:
-            self.user = federated_party.user
+        user = federated_party.user
+        if user:
+            self.user = user
         self.check_policy_access(app, request, oauth_jwt=federated_party.parsed_token)
-        if not federated_party.user:
-            self.user = self.create_user_from_jwt(federated_party, app, request)
+        if not user:
+            user = self.user = self.create_user_from_jwt(federated_party, app, request)
 
         if self.audience_provider:
             # An application is also required to give the issued token an `iss`
@@ -142,7 +143,7 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
             )
 
         self.prior_act = self.validate_prior_act(federated_party.parsed_token.get("act"))
-        self.post_init_token_exchange_actor(request)
+        self.post_init_token_exchange_actor(request, user)
 
         method_args = {
             "jwt": federated_party.parsed_token,
@@ -170,7 +171,7 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
             },
         ).from_http(request, user=self.actor or self.user)
 
-    def validate_prior_act(self, act: Any, depth: int = 0) -> dict | None:
+    def validate_prior_act(self, act: Any, depth: int = 0) -> dict[str, Any] | None:
         """RFC 8693 §4.1: validate the delegation chain the verified subject_token carries
         in its `act` claim. Only `sub`, `iss` and a nested `act` are kept; other claims are
         not meaningful for delegation (§4.1) and are dropped."""
@@ -182,7 +183,7 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
         if not isinstance(act, dict) or not isinstance(act.get("sub"), str):
             self.logger.warning("Subject token has a malformed act claim")
             raise TokenExchangeError("invalid_grant").with_cause("invalid_act_claim")
-        valid = {"sub": act["sub"]}
+        valid: dict[str, Any] = {"sub": act["sub"]}
         if "iss" in act:
             if not isinstance(act["iss"], str):
                 self.logger.warning("Subject token has a malformed act claim")
@@ -192,14 +193,15 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
             valid["act"] = self.validate_prior_act(act["act"], depth + 1)
         return valid
 
-    def post_init_token_exchange_actor(self, request: HttpRequest):
+    def post_init_token_exchange_actor(self, request: HttpRequest, user: User) -> None:
         """RFC 8693 §4.1 delegation: validate an optional `actor_token`, identifying who
         is actually exercising the resulting token (e.g. an Actor acting for the
         verified subject_token's human).
 
         Actors without an owner (`parent=None`) may only be used via a JWT actor_token.
         Actors with an owner may be used via a JWT *or* an authentik built-in Token,
-        but only by the human that owns them (`actor.parent_id == self.user.pk`)."""
+        but only by the human that owns them (`actor.parent_id == user.pk`), `user` being the
+        verified subject."""
         actor_token = request.POST.get("actor_token", "")
         actor_token_type = request.POST.get("actor_token_type", "")
         if not actor_token and not actor_token_type:
@@ -224,7 +226,7 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
             # Actor.objects excludes expired actors by default (ExpiringManager), so an
             # expired actor_token's user simply won't resolve here.
             actor = Actor.objects.filter(pk=key_token.user_id).first()
-            if not actor or actor.parent_id != self.user.pk:
+            if not actor or actor.parent_id != user.pk:
                 self.logger.warning("Actor is not controlled by the verified subject")
                 raise TokenExchangeError("invalid_grant").with_cause("actor_not_controlled")
         else:
@@ -234,7 +236,8 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
             # service accounts, never externally-sourced identities, so the source/JWKS
             # path (validate_jwt_from_source) does not apply here.
             federated_party = self.validate_jwt_from_provider(actor_token)
-            if not federated_party:
+            # Tokens verified via a provider always resolve the user they were issued to
+            if not federated_party or not federated_party.user:
                 self.logger.warning("Actor token not found")
                 raise TokenExchangeError("invalid_grant").with_cause("actor_token_not_verified")
             actor = Actor.objects.filter(pk=federated_party.user.pk).first()
@@ -243,7 +246,7 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
                 raise TokenExchangeError("invalid_grant").with_cause("actor_not_controlled")
             # Ownerless actors (parent=None) are allowed via JWT with no ownership check;
             # owned actors must still belong to the verified subject.
-            if actor.parent_id is not None and actor.parent_id != self.user.pk:
+            if actor.parent_id is not None and actor.parent_id != user.pk:
                 self.logger.warning("Actor is not controlled by the verified subject")
                 raise TokenExchangeError("invalid_grant").with_cause("actor_not_controlled")
 

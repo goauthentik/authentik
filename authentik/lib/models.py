@@ -1,7 +1,7 @@
 """Generic models"""
 
 import re
-from typing import Self
+from typing import Any, Self
 
 from django.core.validators import URLValidator
 from django.db import models
@@ -142,7 +142,7 @@ class ExpiringManager(Manager):
     def get_queryset(self):
         return QuerySet(self.model, using=self._db).exclude(expires__lt=now(), expiring=True)
 
-    def including_expired(self):
+    def including_expired(self) -> QuerySet[Any]:
         return QuerySet(self.model, using=self._db)
 
 

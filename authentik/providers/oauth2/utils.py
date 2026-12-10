@@ -4,13 +4,14 @@ import re
 import uuid
 from base64 import b64decode, urlsafe_b64encode
 from binascii import Error
+from collections.abc import Callable, Sequence
 from hashlib import sha256
 from hmac import compare_digest
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlencode, urlparse, urlunparse
 
 from django.http import HttpRequest, HttpResponse, JsonResponse
-from django.http.response import HttpResponseRedirect
+from django.http.response import HttpResponseBase, HttpResponseRedirect
 from django.utils.cache import patch_vary_headers
 from django.utils.timezone import now
 from structlog.stdlib import get_logger
@@ -35,17 +36,17 @@ class TokenResponse(JsonResponse):
 
     https://openid.net/specs/openid-connect-core-1_0.html#TokenResponse"""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self["Cache-Control"] = "no-store"
         self["Pragma"] = "no-cache"
 
 
-def cors_allow(
+def cors_allow[ResponseT: HttpResponseBase](
     request: HttpRequest,
-    response: HttpResponse,
-    allowed_origins: list[RedirectURI | str],
-):
+    response: ResponseT,
+    allowed_origins: Sequence[RedirectURI | str],
+) -> ResponseT:
     """Add headers to permit CORS requests from allowed_origins, with or without credentials,
     with any headers.
 
@@ -129,7 +130,7 @@ def extract_access_token(request: HttpRequest) -> str | None:
 
     Return a string.
     """
-    auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+    auth_header: str = request.META.get("HTTP_AUTHORIZATION", "")
 
     if re.compile(r"^[Bb]earer\s{1}.+$").match(auth_header):
         return auth_header.split()[1]
@@ -168,7 +169,9 @@ def extract_client_auth(request: HttpRequest) -> tuple[str, str]:
     return (client_id, client_secret)
 
 
-def protected_resource_view(scopes: list[str]):
+def protected_resource_view(
+    scopes: list[str],
+) -> Callable[[Callable[..., HttpResponseBase]], Callable[..., HttpResponseBase]]:
     """View decorator. The client accesses protected resources by presenting the
     access token to the resource server.
 
@@ -176,8 +179,8 @@ def protected_resource_view(scopes: list[str]):
 
     This decorator also injects the token into `kwargs`"""
 
-    def wrapper(view):
-        def view_wrapper(request: HttpRequest, *args, **kwargs):
+    def wrapper(view: Callable[..., HttpResponseBase]) -> Callable[..., HttpResponseBase]:
+        def view_wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
             if request.method == "OPTIONS":
                 return view(request, *args, **kwargs)
             try:
@@ -213,16 +216,16 @@ def protected_resource_view(scopes: list[str]):
                     )
                     raise BearerTokenError("insufficient_scope")
             except BearerTokenError as error:
-                response = HttpResponse(status=error.status)
-                response["WWW-Authenticate"] = (
+                error_response = HttpResponse(status=error.status)
+                error_response["WWW-Authenticate"] = (
                     f'Bearer error="{error.code}", error_description="{error.description}"'
                 )
-                return response
+                return error_response
             kwargs["token"] = token
             CTX_AUTH_VIA.set("oauth_token")
             response = view(request, *args, **kwargs)
-            response.ak_context = {}
-            response.ak_context[KEY_USER] = token.user.username
+            # ak_context is a dynamic attribute read by authentik.root.middleware for logging
+            response.ak_context = {KEY_USER: token.user.username}  # type: ignore[attr-defined]
             return response
 
         return view_wrapper
@@ -316,7 +319,7 @@ def build_frontchannel_logout_url(
 
     parsed_url = urlparse(provider.logout_uri)
 
-    query_params = {"iss": provider.get_issuer(request)}
+    query_params: dict[str, str | list[str] | None] = {"iss": provider.get_issuer(request)}
     if session_key:
         query_params["sid"] = hash_session_key(session_key)
 

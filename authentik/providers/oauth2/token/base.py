@@ -1,11 +1,11 @@
 from hmac import compare_digest
 from re import error as RegexError
 from re import fullmatch
+from typing import Any
 from urllib.parse import urlparse
 
 from django.http import HttpRequest
 from django.urls import reverse
-from guardian.shortcuts import get_anonymous_user
 from structlog.stdlib import BoundLogger, get_logger
 
 from authentik.common.oauth.constants import (
@@ -15,13 +15,7 @@ from authentik.common.oauth.constants import (
     GRANT_TYPE_REFRESH_TOKEN,
     GRANT_TYPE_TOKEN_EXCHANGE,
 )
-from authentik.core.apps import AppAccessWithoutBindings
-from authentik.core.models import (
-    Application,
-)
 from authentik.events.models import Event, EventAction
-from authentik.lib.tracing import active_tracer
-from authentik.policies.engine import PolicyEngine
 from authentik.providers.oauth2.dpop import DPoPError, DPoPValidator
 from authentik.providers.oauth2.errors import TokenError
 from authentik.providers.oauth2.models import (
@@ -43,7 +37,7 @@ class TokenRequest:
 
     code_verifier: str | None = None
     dpop_proof: str | None = None
-    dpop_jwk: dict | None = None
+    dpop_jwk: dict[str, Any] | None = None
 
     provider: OAuth2Provider
     audience_provider: OAuth2Provider | None = None
@@ -102,7 +96,7 @@ class TokenRequest:
         """Resolve the provider the issued token is for. Only token exchange supports
         targeting a provider other than the client's own."""
 
-    def check_scopes(self):
+    def check_scopes(self) -> None:
         allowed_scope_names = set(
             ScopeMapping.objects.filter(provider__in=[self.token_provider]).values_list(
                 "scope_name", flat=True
@@ -116,28 +110,6 @@ class TokenRequest:
                 scope_given=self.scope,
             )
             self.scope = self.scope.intersection(allowed_scope_names)
-
-    def check_policy_access(self, app: Application, request: HttpRequest, **kwargs):
-        with active_tracer().start_span(
-            op="authentik.providers.oauth2.token.policy",
-        ):
-            user = self.user if self.user else get_anonymous_user()
-            engine = PolicyEngine(app, user, request)
-            engine.empty_result = AppAccessWithoutBindings.get()
-            # Don't cache as for client_credentials flows the user will not be set
-            # so we'll get generic cache results
-            engine.use_cache = False
-            engine.request.context["oauth_scopes"] = self.scope
-            engine.request.context["oauth_grant_type"] = self.grant_type
-            engine.request.context["oauth_code_verifier"] = self.code_verifier
-            engine.request.context.update(kwargs)
-            engine.build()
-            result = engine.result
-            if not result.passing:
-                self.logger.info(
-                    "User not authenticated for application", user=self.user, app_slug=app.slug
-                )
-                raise TokenError("invalid_grant")
 
     def validate_dpop(
         self,
@@ -161,7 +133,7 @@ class TokenRequest:
             self.logger.warning("bound_key scope requested but no dpop_jkt", flow_name=flow_name)
             raise TokenError("invalid_request")
         try:
-            kwargs = {}
+            kwargs: dict[str, str] = {}
             if raw_code is not None:
                 kwargs["expected_c_s256"] = pkce_s256_challenge(raw_code)
             token_url = request.build_absolute_uri(reverse("authentik_providers_oauth2:token"))
@@ -176,7 +148,7 @@ class TokenRequest:
             self.logger.warning("DPoP validation failed", flow_name=flow_name, exc=str(exc))
             raise TokenError("invalid_dpop_proof") from exc
 
-    def check_redirect_uri(self, request: HttpRequest):
+    def check_redirect_uri(self, request: HttpRequest) -> None:
         allowed_redirect_urls = self.provider.authorization_redirect_uris
         # At this point, no provider should have a blank redirect_uri, in case they do
         # this will check an empty array and raise an error
