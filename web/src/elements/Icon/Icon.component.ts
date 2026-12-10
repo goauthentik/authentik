@@ -106,6 +106,15 @@ export class Icon extends LitElement {
     @property({ type: String })
     public label: string | null = null;
 
+    @property({ type: String, attribute: "variant" })
+    public variant?: string;
+
+    @property({ type: String, attribute: "size" })
+    public size?: string;
+
+    @property({ type: String, attribute: "effect" })
+    public effect?: string;
+
     // iconify-icon uses `undefined` to mean loading and `null` to mean "not found"
     @state()
     protected data?: IconifyIcon | null;

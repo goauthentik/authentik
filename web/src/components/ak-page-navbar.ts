@@ -140,6 +140,7 @@ export class AKPageNavbar
                 }
 
                 const icon = this.icon.replaceAll("fa://", "fa ");
+
                 return html`<ak-i icon="${icon}" aria-hidden="true"></ak-i>`;
             }
 

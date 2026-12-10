@@ -1,5 +1,6 @@
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import "#elements/Label";
+import "#elements/ak-i";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 
 import { AKElement } from "#elements/Base";
@@ -94,14 +95,19 @@ export class RbacModelPermissionsList extends AKElement {
                     ${
                         kind
                             ? html`
-                                  <i class="fas fa-check pf-m-success" aria-hidden="true"></i
+                                  <ak-i icon="success" variant="success" aria-hidden="true"></ak-i
                                   ><pf-tooltip position="top" content=${kind}>${name}</pf-tooltip
                                   ><ak-label compact status="info">${tag}</ak-label>
                               `
                             : html`
                                   <small
-                                      ><i class="fas fa-ban pf-m-danger" aria-hidden="true"></i
-                                  ></small>
+                                      ><ak-i
+                                          icon="status.denied"
+                                          variant="danger"
+                                          aria-hidden="true"
+                                      ></ak-i>
+                                      ></small
+                                  >
                                   <span>${name}</span>
                               `
                     }

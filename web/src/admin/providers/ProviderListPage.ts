@@ -109,7 +109,7 @@ export class ProviderListPage extends TablePage<Provider> {
                 >`;
         }
 
-        return html`<i aria-hidden="true" class="fa fa-exclamation-triangle pf-m-warning"></i
+        return html`<ak-i icon="status.warning" variant="warning" aria-hidden="true"></ak-i
             ><span> ${msg("Provider not assigned to any application.")}</span>`;
     }
 

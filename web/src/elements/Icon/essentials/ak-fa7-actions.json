@@ -60,6 +60,9 @@
         "minus": {
             "body": "<path fill=\"currentColor\" d=\"M96 320c0-17.7 14.3-32 32-32h384c17.7 0 32 14.3 32 32s-14.3 32-32 32H128c-17.7 0-32-14.3-32-32\"/>"
         },
+		"paper-plane": {
+			"body": "<path fill=\"currentColor\" d=\"M568.4 37.7c9.8-3.5 20.6-1 28 6.3s9.8 18.2 6.3 28l-178 496.9c-5 13.9-18.1 23.1-32.8 23.1c-14.2 0-27-8.6-32.3-21.7l-64.2-158c-4.5-11-2.5-23.6 5.2-32.6l94.5-112.4c5.1-6.1 4.7-15-.9-20.6s-14.6-6-20.6-.9l-112.4 94.3c-9.1 7.6-21.6 9.6-32.6 5.2L70.1 280.8c-13.1-5.3-21.7-18.1-21.7-32.3c0-14.7 9.2-27.8 23.1-32.8z\"/>"
+		},
         "play": {
             "body": "<path fill=\"currentColor\" d=\"M187.2 100.9c-12.4-6.8-27.4-6.5-39.6.7S128 121.9 128 136v368c0 14.1 7.5 27.2 19.6 34.4s27.2 7.5 39.6.7l336-184c12.8-7 20.8-20.5 20.8-35.1s-8-28.1-20.8-35.1z\"/>"
         },
@@ -241,6 +244,7 @@
         "action.remove-selected": { "parent": "angle-left" },
         "action.retry": { "parent": "redo" },
         "action.reveal": { "parent": "eye" },
+        "action.send-email": { "parent" : "paper-plane" },
         "action.sign-out": { "parent": "sign-out-alt" },
         "action.test": { "parent": "vial" },
         "action.upload": { "parent": "upload" },

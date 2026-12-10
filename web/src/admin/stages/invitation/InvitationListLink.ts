@@ -128,7 +128,7 @@ export class InvitationListLink extends AKElement {
 
             <button class="pf-c-button pf-m-secondary" type="button" @click=${this.doCopy}>
                 <span class="pf-c-button__icon pf-m-start">
-                    <i class="fas fa-copy" aria-hidden="true"></i>
+                    <ak-i icon="action.copy" aria-hidden="true"></ak-i>
                 </span>
                 ${msg("Copy Link")}
             </button>
@@ -141,7 +141,7 @@ export class InvitationListLink extends AKElement {
             >
                 ${msg("Send via Email")}
                 <span class="pf-c-button__icon pf-m-end">
-                    <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                    <ak-i icon="action.send-email" aria-hidden="true"></ak-i>
                 </span>
             </button>
         </fieldset>`;

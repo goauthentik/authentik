@@ -138,8 +138,12 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
     private renderStatus(status: AdminStatus): SlottedTemplateResult {
         return html`<div class="status-container">
             <h2 class="status-heading">
-        <ak-i icon="${status.icon}" variant=${ifDefined(this.getVariant(status.icon))}
-        aria-hidden="true"></i>${this.renderValue()}
+                <ak-i
+                    icon="${status.icon}"
+                    variant=${ifDefined(this.getVariant(status.icon))}
+                    aria-hidden="true"
+                ></ak-i
+                >${this.renderValue()}
             </h2>
             ${status.message ? html`<p class="subtext">${status.message}</p>` : nothing}
         </div>`;

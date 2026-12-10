@@ -6,6 +6,8 @@ import { modalInvoker, ModelFormLikeConstructor } from "#elements/dialogs/direct
 import type { IconEditButtonOptions, SplitIconName } from "#elements/dialogs/shared";
 import type { LitPropertyRecord, SlottedTemplateResult } from "#elements/types";
 
+import { ifDefined } from "lit-html/directives/if-defined.js";
+
 import { msg, str } from "@lit/localize";
 import { html } from "lit-html";
 
@@ -58,7 +60,7 @@ export function IconEditButton<T extends NamedEntityElementConstructor>(
         ${modalInvoker(factory, props as unknown as undefined, dialogOptions)}
     >
         <pf-tooltip position="top" content=${label}>
-            <ak-i aria-hidden="true" icon=${iconName}></i>
+            <ak-i aria-hidden="true" icon=${ifDefined(iconName)}></ak-i>
         </pf-tooltip>
     </button>`;
 }
