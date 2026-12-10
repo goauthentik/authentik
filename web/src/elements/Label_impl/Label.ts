@@ -58,7 +58,10 @@ export class Label extends LitElement {
     @property()
     icon?: string;
 
-    // This will let lit-analyzer report when we set them wrong
+    // Even though these aren't used by the code— they affect only how CSS works— keeping the
+    // properties present and visible makes it possible for lit-analyze to see them and validate
+    // they're being used properly. This constrains color usage to our design system and allows us
+    // to validate color and other property names without having to go the hard-coded enum route.
     @property()
     color?: LabelColor;
 
