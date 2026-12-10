@@ -12,7 +12,7 @@ import { customElement, state } from "lit/decorators.js";
 
 @customElement("ak-admin-fips-status-system")
 export class FipsStatusCard extends AdminStatusCard<SystemInfo> {
-    public override icon = "pf-icon pf-icon-server";
+    public override icon = "object.server";
     public override label = msg("FIPS Status");
 
     @state()
@@ -31,12 +31,12 @@ export class FipsStatusCard extends AdminStatusCard<SystemInfo> {
     getStatus(value: SystemInfo): Promise<AdminStatus> {
         return value.runtime.opensslFipsEnabled
             ? this.setStatus(msg("OK"), {
-                  icon: "fa fa-check-circle pf-m-success",
+                  icon: "status.success",
                   message: html`${msg("FIPS compliance: passing")}`,
                   tone: P4Disposition.Success,
               })
             : this.setStatus(msg("Unverified"), {
-                  icon: "fa fa-info-circle pf-m-warning",
+                  icon: "status.info",
                   message: html`${msg("FIPS compliance: unverified")}`,
                   tone: P4Disposition.Warning,
               });

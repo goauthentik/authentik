@@ -12,7 +12,7 @@ import { customElement } from "lit/decorators.js";
 
 @customElement("ak-admin-status-card-workers")
 export class WorkersStatusCard extends AdminStatusCard<Worker[]> {
-    public override icon = "pf-icon pf-icon-server";
+    public override icon = "object.worker";
     public override label = msg("Workers");
 
     getPrimaryValue(): Promise<Worker[]> {
@@ -22,20 +22,20 @@ export class WorkersStatusCard extends AdminStatusCard<Worker[]> {
     getStatus(value: Worker[]): Promise<AdminStatus> {
         if (value.length < 1) {
             return Promise.resolve<AdminStatus>({
-                icon: "fa fa-times-circle pf-m-danger",
+                icon: "status.failure",
                 message: html`${msg("No workers connected. Background tasks will not run.")}`,
                 tone: P4Disposition.Danger,
             });
         } else if (value.filter((w) => !w.versionMatching).length > 0) {
             return Promise.resolve<AdminStatus>({
-                icon: "fa fa-times-circle pf-m-danger",
+                icon: "status.failure",
                 message: html`${msg("Worker with incorrect version connected.")}`,
                 tone: P4Disposition.Danger,
             });
         }
 
         return Promise.resolve<AdminStatus>({
-            icon: "fa fa-check-circle pf-m-success",
+            icon: "status.success",
             tone: P4Disposition.Success,
         });
     }

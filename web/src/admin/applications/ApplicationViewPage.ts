@@ -290,7 +290,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
 
     render(): TemplateResult {
         if (this.error) {
-            return html`<ak-empty-state icon="fa-ban"
+            return html`<ak-empty-state icon="status.denied"
                 ><span>${msg(str`Failed to fetch application "${this.applicationSlug}".`)}</span>
                 <div slot="body">${pluckErrorDetail(this.error)}</div>
             </ak-empty-state>`;
@@ -313,10 +313,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                               >
                                   <div class="pf-l-flex pf-m-space-items-sm">
                                       <div class="pf-l-flex__item">
-                                          <i
-                                              class="fas fa-exclamation-triangle"
-                                              aria-hidden="true"
-                                          ></i>
+                                          <ak-i icon="status.warning" aria-hidden="true"></ak-i>
                                       </div>
                                       <div class="pf-l-flex__item">
                                           ${msg(

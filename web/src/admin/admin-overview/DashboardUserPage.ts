@@ -87,7 +87,7 @@ export class DashboardUserPage extends AKElement {
         super.updated(changed);
 
         setPageDetails({
-            icon: "pf-icon pf-icon-user",
+            icon: "object.user",
             header: msg("User Statistics"),
         });
     }

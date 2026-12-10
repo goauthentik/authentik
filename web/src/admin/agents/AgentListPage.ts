@@ -31,7 +31,7 @@ export class AgentListPage extends TablePage<Agent> {
     public override pageDescription = msg(
         "Admin-provisioned delegate identities that access can be requested and granted for, separately from their parent user.",
     );
-    public override pageIcon = "pf-icon pf-icon-user";
+    public override pageIcon = "object.user";
 
     public override order = "username";
 

@@ -22,7 +22,7 @@ import { customElement, property } from "lit/decorators.js";
 const slugify = (s: string) => kebabCase(s, { suffixCharacters: "-" });
 
 const mkIcon = (s?: string) =>
-    s ? html`<i part="waypoint-icon" class=${s} aria-hidden="true"></i>` : null;
+    s ? html`<ak-i part="waypoint-icon" icon=${s} aria-hidden="true"></ak-i>` : null;
 
 const PSidebar = { label: P.string, key: P.string };
 const PSidebarArray = P.array(PSidebar);
@@ -191,7 +191,7 @@ export class Sidebar extends AKElement {
                     @click=${() => this.#toggleExpanded(key, !open)}
                 >
                     <span part="toggle-icon"
-                        ><i class="fas fa-angle-right" aria-hidden="true"></i
+                        ><ak-i class="angle-right" aria-hidden="true"></ak-i
                     ></span>
                 </button>
             </div>

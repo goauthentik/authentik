@@ -59,12 +59,25 @@ export const styles = css`
 
     [part="icon"] {
         display: block;
+        overflow: visible;
         animation-name: var(--ak-c-icon--AnimationName, none);
         animation-delay: var(--ak-c-icon--AnimationDelay);
         animation-direction: var(--ak-c-icon--AnimationDirection);
         animation-duration: var(--ak-c-icon--AnimationDuration);
         animation-iteration-count: var(--ak-c-icon--AnimationIterationCount);
         animation-timing-function: var(--ak-c-icon--AnimationTimingFunction);
+    }
+
+    svg path,
+    svg line,
+    svg polyline,
+    svg rect {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    svg {
+        filter: blur(0.4px);
     }
 
     svg:not([width]) {

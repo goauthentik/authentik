@@ -13,7 +13,7 @@ import { customElement } from "lit/decorators.js";
 
 @customElement("ak-admin-status-version")
 export class VersionStatusCard extends AdminStatusCard<Version> {
-    public override icon = "pf-icon pf-icon-bundle";
+    public override icon = "object.version";
     public override label = msg("Version");
 
     public getPrimaryValue(): Promise<Version> {
@@ -24,7 +24,7 @@ export class VersionStatusCard extends AdminStatusCard<Version> {
     public async getStatus(value: Version): Promise<AdminStatus> {
         if (value.buildHash) {
             return {
-                icon: "fa fa-check-circle pf-m-success",
+                icon: "status.success",
                 message: msg(str`Based on ${value.versionCurrent}`),
                 tone: "success",
             };
@@ -32,7 +32,7 @@ export class VersionStatusCard extends AdminStatusCard<Version> {
 
         if (!value.versionLatest.valid) {
             return {
-                icon: "fa fa-question-circle",
+                icon: "status.unknown",
                 message: msg("Latest version unknown"),
                 tone: "neutral",
             };
@@ -48,7 +48,7 @@ export class VersionStatusCard extends AdminStatusCard<Version> {
                 : msg(str`A new version is available!`);
 
             return {
-                icon: "fa fa-exclamation-triangle pf-m-warning",
+                icon: "status.warning",
                 message,
                 tone: "warning",
             };
@@ -56,7 +56,7 @@ export class VersionStatusCard extends AdminStatusCard<Version> {
 
         if (value.outpostOutdated) {
             return {
-                icon: "fa fa-exclamation-triangle pf-m-warning",
+                icon: "status.warning",
                 message: html`${msg("An outpost is on an incorrect version!")}&nbsp;<a
                         href=${toAdminInterface("outpost/outposts")}
                         >${msg("Check outposts.")}</a
@@ -66,7 +66,7 @@ export class VersionStatusCard extends AdminStatusCard<Version> {
         }
 
         return {
-            icon: "fa fa-check-circle pf-m-success",
+            icon: "status.success",
             message: msg("Up-to-date!"),
             tone: "success",
         };

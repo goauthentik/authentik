@@ -60,7 +60,7 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
             str`External applications that use ${this.brandingTitle} as an identity provider via protocols like OAuth2 and SAML. All applications are shown here, even ones you cannot access.`,
         );
     }
-    public pageIcon = "pf-icon pf-icon-applications";
+    public pageIcon = "object.application";
 
     public override checkbox = true;
     public override clearOnRefresh = true;
@@ -159,7 +159,7 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
                               aria-label=${msg(str`Open "${item.name}"`)}
                           >
                               <pf-tooltip position="top" content=${msg("Open")}>
-                                  <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                                  <ak-i icon="navigation.external" aria-hidden="true"></i>
                               </pf-tooltip>
                           </a>`
                         : null

@@ -78,10 +78,10 @@ export class ApplicationWizardBindingsStep extends ApplicationWizardStep {
                     policy,
                     html`<ak-status-label type="warning" ?good=${enabled}></ak-status-label>`,
                     dryRun
-                        ? html`<ak-label color="pf-m-blue" icon="fa-vial">
+                        ? html`<ak-label color="pf-m-blue" icon="action.test">
                               ${msg("Dry-run", { id: "policies.bindings.dry-run.label" })}
                           </ak-label>`
-                        : html`<ak-label icon="fa-shield-alt">
+                        : html`<ak-label icon="satus.enforced">
                               ${msg("Enforced", { id: "policies.bindings.enforced.label" })}
                           </ak-label>`,
                     timeout,
@@ -137,7 +137,7 @@ export class ApplicationWizardBindingsStep extends ApplicationWizardStep {
                     .columns=${COLUMNS}
                     .content=${[]}
                 >
-                    <ak-empty-state slot="empty-table" icon="pf-icon-module"
+                    <ak-empty-state slot="empty-table" icon="object.entitlement"
                         ><span>${msg("No bound policies.")}</span>
                         <div slot="body">
                             ${msg("No policies are currently bound to this object.")}

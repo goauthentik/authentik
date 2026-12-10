@@ -57,7 +57,7 @@ export class TopApplicationsTable extends Table<EventTopPerUser> {
 
     protected renderToolbar(): SlottedTemplateResult {
         return html`<h1 class="pf-c-card__title">
-            <i class="pf-icon pf-icon-server" aria-hidden="true"></i>
+            <ak-i icon="object.server" aria-hidden="true"></ak-i>
             ${msg("Apps with most usage")}
         </h1>`;
     }

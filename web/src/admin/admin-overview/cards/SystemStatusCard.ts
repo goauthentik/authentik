@@ -17,7 +17,7 @@ import { customElement, state } from "lit/decorators.js";
 export class SystemStatusCard extends AdminStatusCard<SystemInfo> {
     now?: Date;
 
-    public override icon = "pf-icon pf-icon-server";
+    public override icon = "object.system";
     public override label = msg("Status");
 
     @state()
@@ -34,7 +34,7 @@ export class SystemStatusCard extends AdminStatusCard<SystemInfo> {
             this.statusSummary = msg("Warning");
 
             return Promise.resolve<AdminStatus>({
-                icon: "fa fa-exclamation-triangle pf-m-warning",
+                icon: "status.warning",
                 message: html`${msg("Embedded outpost is not configured correctly.")}
                     <a href=${toAdminInterface("outpost/outposts")}>${msg("Check outposts.")}</a>`,
                 tone: P4Disposition.Warning,
@@ -45,7 +45,7 @@ export class SystemStatusCard extends AdminStatusCard<SystemInfo> {
             this.statusSummary = msg("Warning");
 
             return Promise.resolve<AdminStatus>({
-                icon: "fa fa-exclamation-triangle pf-m-warning",
+                icon: "status.warning",
                 message: html`${msg("HTTPS is not detected correctly")}`,
                 tone: P4Disposition.Warning,
             });
@@ -57,7 +57,7 @@ export class SystemStatusCard extends AdminStatusCard<SystemInfo> {
             this.statusSummary = msg("Warning");
 
             return Promise.resolve<AdminStatus>({
-                icon: "fa fa-exclamation-triangle pf-m-warning",
+                icon: "status.warning",
                 message: html`${msg("Server and client are further than 5 seconds apart.")}`,
                 tone: P4Disposition.Warning,
             });
@@ -66,7 +66,7 @@ export class SystemStatusCard extends AdminStatusCard<SystemInfo> {
         this.statusSummary = msg("OK");
 
         return Promise.resolve<AdminStatus>({
-            icon: "fa fa-check-circle pf-m-success",
+            icon: "status.success",
             message: html`${msg("Everything is ok.")}`,
             tone: P4Disposition.Success,
         });

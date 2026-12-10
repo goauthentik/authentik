@@ -67,7 +67,7 @@ export class SystemTasksPage extends AKElement {
         super.updated(changed);
 
         setPageDetails({
-            icon: "pf-icon pf-icon-automation",
+            icon: "object.task",
             header: msg("System Tasks"),
             description: msg("Long-running operations which authentik executes in the background."),
         });

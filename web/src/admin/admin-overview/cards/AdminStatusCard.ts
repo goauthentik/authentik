@@ -9,6 +9,9 @@ import { SlottedTemplateResult } from "#elements/types";
 
 import { P4Disposition } from "#styles/patternfly/constants";
 
+import { ifDefined } from "lit-html/directives/if-defined.js";
+import { match, P } from "ts-pattern";
+
 import { msg } from "@lit/localize";
 import { html, nothing, PropertyValues } from "lit";
 import { state } from "lit/decorators.js";
@@ -114,6 +117,18 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
     }
 
     /**
+     * Decide if a color needs to be applied
+     */
+    protected getVariant(status: string) {
+        return (
+            match(status.replace("status.", ""))
+                .with(P.union("success", "warning", "info", "danger"), (a) => a)
+                .with("failure", () => "danger")
+                .otherwise(() => null) ?? undefined
+        );
+    }
+
+    /**
      * Render status state
      *
      * @param status - AdminStatus object containing icon and message
@@ -123,7 +138,8 @@ export abstract class AdminStatusCard<T> extends AggregateCard {
     private renderStatus(status: AdminStatus): SlottedTemplateResult {
         return html`<div class="status-container">
             <h2 class="status-heading">
-                <i class="${status.icon}" aria-hidden="true"></i>${this.renderValue()}
+        <ak-i icon="${status.icon}" variant=${ifDefined(this.getVariant(status.icon))}
+        aria-hidden="true"></i>${this.renderValue()}
             </h2>
             ${status.message ? html`<p class="subtext">${status.message}</p>` : nothing}
         </div>`;

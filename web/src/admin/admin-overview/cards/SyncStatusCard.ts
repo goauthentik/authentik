@@ -27,7 +27,7 @@ const emptyResponse = {
 
 @customElement("ak-admin-status-card-sync")
 export class SyncStatusCard extends StatusRollupCard<SyncState> {
-    public override icon = "fa fa-sync-alt";
+    public override icon = "object.sync";
     public override label = msg("Sync status");
     public override tooltip = msg("Integrations synced in the last 12 hours.");
 

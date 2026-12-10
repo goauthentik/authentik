@@ -133,7 +133,7 @@ export class AggregateCard extends AKElement implements IAggregateCard {
                 class="pf-c-card__header pf-l-flex pf-m-justify-content-space-between"
             >
                 <h1 part="card-title" class="pf-c-card__title" id="card-title">
-                    ${this.icon ? html`<i aria-hidden="true" class="${this.icon}"></i>` : nothing}
+                    ${this.icon ? html`<ak-i aria-hidden="true" icon="${this.icon}"></ak-i>` : nothing}
                     ${
                         this.tooltip
                             ? html`<pf-tooltip position="top" content=${this.tooltip}

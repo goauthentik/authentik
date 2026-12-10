@@ -1,5 +1,5 @@
 import Awesome from "./essentials/ak-fa7-actions.json" with { type: "json" };
-import Patternfly from "./essentials/patternfy-icons.json" with { type: "json" };
+import Patternfly from "./essentials/patternfly-icons.json" with { type: "json" };
 
 import type { IconifyIcon, IconifyJSON } from "@iconify/types";
 import { getIconData } from "@iconify/utils/lib/icon-set/get-icon";

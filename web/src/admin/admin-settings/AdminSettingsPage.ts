@@ -102,7 +102,7 @@ export class AdminSettingsPage extends AKElement {
         super.updated(changed);
 
         setPageDetails({
-            icon: "fa fa-cog",
+            icon: "object.settings",
             header: msg("System settings"),
         });
     }

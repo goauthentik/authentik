@@ -3,7 +3,8 @@
  */
 
 import "#elements/ak-i";
-import Actions from "./essentials/ak-fa7-actions.json" with { type: "json" };
+import Awesome from "./essentials/ak-fa7-actions.json" with { type: "json" };
+import Patternfly from "./essentials/patternfly-icons.json" with { type: "json" };
 import { akIcon, type IconProps } from "./Icon.builder";
 import { type IconEffect, iconEffects, iconVariants, iconSizes } from "./Icon.component";
 import { iconRegistry } from "./IconRegistry";
@@ -13,7 +14,12 @@ import { Meta, StoryObj } from "@storybook/web-components";
 
 import { html } from "lit";
 
-const iconNames = [...Object.keys(Actions.icons), ...Object.keys(Actions.aliases)].sort();
+const iconNames = [
+    ...Object.keys(Awesome.icons),
+    ...Object.keys(Awesome.aliases),
+    ...Object.keys(Patternfly.icons),
+    ...Object.keys(Patternfly.aliases),
+].sort();
 
 const meta: Meta<IconProps> = {
     title: "Elements/Icon",

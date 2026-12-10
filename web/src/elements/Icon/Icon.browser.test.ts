@@ -121,7 +121,7 @@ describe("ak-i with the icon registry", () => {
     });
 
     it("finds the bundled semantic names by default", () => {
-        expect(iconRegistry.findIcon("action.add")?.width).toBe(640);
+        expect(iconRegistry.findIcon("action.add")?.width).toBe(512);
     });
 });
 

@@ -321,6 +321,8 @@
         "status.unknown": { "parent": "question-circle" },
         "status.warning": { "parent": "exclamation-triangle" }
     },
-    "width": 640,
-    "height": 640
+    "width": 512,
+    "height": 512,
+    "left": 64,
+    "top": 64
 }

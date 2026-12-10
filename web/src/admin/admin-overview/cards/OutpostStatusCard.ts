@@ -23,7 +23,7 @@ const typeLabels: Partial<Record<OutpostTypeEnum, string>> = {
 
 @customElement("ak-admin-status-card-outpost")
 export class OutpostStatusCard extends StatusRollupCard<OutpostState> {
-    public override icon = "pf-icon pf-icon-zone";
+    public override icon = "object.outpost";
     public override label = msg("Outposts");
     public override headerLink = toAdminInterface("outpost/outposts");
 

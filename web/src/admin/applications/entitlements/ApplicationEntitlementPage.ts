@@ -112,7 +112,7 @@ export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
 
     protected override renderEmpty(): SlottedTemplateResult {
         return super.renderEmpty(
-            html`<ak-empty-state icon="pf-icon-module"
+            html`<ak-empty-state icon="object.entitlement"
                 ><span>${msg("No app entitlements created.")}</span>
 
                 <div slot="body">

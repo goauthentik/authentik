@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import type { NamedEntityElementConstructor } from "#common/api/entities";
 
@@ -20,7 +21,7 @@ const labelMaker = (noun: string, label?: string | null) =>
               id: "entity.edit",
           });
 
-export const defaultIconEditOptions = { iconName: "fa-edit" };
+export const defaultIconEditOptions = { iconName: "action.edit" };
 
 /**
  * A helper function to render a button that opens a modal for editing an existing model instance.
@@ -57,7 +58,7 @@ export function IconEditButton<T extends NamedEntityElementConstructor>(
         ${modalInvoker(factory, props as unknown as undefined, dialogOptions)}
     >
         <pf-tooltip position="top" content=${label}>
-            <i aria-hidden="true" class="fas ${iconName}"></i>
+            <ak-i aria-hidden="true" icon=${iconName}></i>
         </pf-tooltip>
     </button>`;
 }

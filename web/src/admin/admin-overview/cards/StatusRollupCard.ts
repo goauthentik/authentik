@@ -129,18 +129,18 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
         const bad = total - this.countOk(totals);
 
         if (total < 1) {
-            return Promise.resolve({ icon: "fa fa-info-circle", tone: P4Disposition.Neutral });
+            return Promise.resolve({ icon: "status.success", tone: P4Disposition.Neutral });
         }
 
         if (bad > 0) {
             return Promise.resolve({
-                icon: "fa fa-exclamation-triangle pf-m-warning",
+                icon: "status.warning",
                 tone: P4Disposition.Warning,
             });
         }
 
         return Promise.resolve({
-            icon: "fa fa-check-circle pf-m-success",
+            icon: "status.success",
             tone: P4Disposition.Success,
         });
     }
