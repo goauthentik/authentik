@@ -29,7 +29,7 @@ nodeLinker: hoisted
 # these via `catalog:`, and overrides pin transitive deps to the same versions.
 # `scripts/node/lint-catalogs.ts` keeps them in sync with the other workspace roots.
 catalog:
-  "@playwright/test": "^1.65.1"
+  "@playwright/test": "^1.65.2"
   oxfmt: "0.81.0"
   oxlint: "^1.96.0"
   "@types/node": "^26.6.11"
