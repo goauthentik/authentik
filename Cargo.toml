@@ -77,17 +77,10 @@ sentry = { version = "= 0.48.0", default-features = false, features = [
   "tower",
   "tracing",
 ] }
-<<<<<<< HEAD
 serde = { version = "= 1.0.228", features = ["derive"] }
-serde_json = "= 1.0.149"
+serde_json = "= 1.0.157"
 serde_repr = "= 0.1.20"
 serde_with = { version = "= 3.18.0", default-features = false, features = [
-=======
-serde = { version = "= 1.0.229", features = ["derive"] }
-serde_json = "= 1.0.157"
-serde_repr = "= 0.1.21"
-serde_with = { version = "= 3.25.0", default-features = false, features = [
->>>>>>> 7dd22ee3c (root: bump serde_json (#28558))
   "base64",
 ] }
 sqlx = { version = "= 0.8.6", default-features = false, features = [
