@@ -91,18 +91,51 @@ class SCIMDeleteActionTests(TestCase):
         self.assertFalse(SCIMProviderUser.objects.filter(provider=self.provider).exists())
 
     @Mocker()
-    def test_user_suspend(self, mock: Mocker):
-        """Suspend action PUTs the user with active=false instead of deleting"""
+    def test_user_suspend_put(self, mock: Mocker):
+        """Without PATCH support, suspend fetches the remote user and PUTs it with active=false"""
         self._set(user=OutgoingSyncDeleteAction.SUSPEND)
         mock.get("https://localhost/ServiceProviderConfig", json={})
+        mock.get(
+            f"https://localhost/Users/{self.scim_id}",
+            json={"id": self.scim_id, "userName": self.user.username, "active": True},
+        )
         mock.put(f"https://localhost/Users/{self.scim_id}", json={"id": self.scim_id})
         self.provider.client_for_model(User).delete(self.scim_id)
         writes = [r for r in mock.request_history if r.method != "GET"]
         self.assertEqual([r.method for r in writes], ["PUT"])
-        self.assertFalse(loads(writes[0].body)["active"])
+        self.assertEqual(
+            loads(writes[0].body),
+            {"id": self.scim_id, "userName": self.user.username, "active": False},
+        )
         # The local user itself must not be deactivated
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_active)
+        self.assertFalse(SCIMProviderUser.objects.filter(provider=self.provider).exists())
+
+    @Mocker()
+    def test_user_suspend_patch(self, mock: Mocker):
+        """With PATCH support, suspend only replaces the active attribute"""
+        self._set(user=OutgoingSyncDeleteAction.SUSPEND)
+        mock.get(
+            "https://localhost/ServiceProviderConfig",
+            json={
+                "patch": {"supported": True},
+                "bulk": {"supported": False},
+                "filter": {"supported": False},
+                "changePassword": {"supported": False},
+                "sort": {"supported": False},
+                "etag": {"supported": False},
+                "authenticationSchemes": [],
+            },
+        )
+        mock.patch(f"https://localhost/Users/{self.scim_id}", json={"id": self.scim_id})
+        self.provider.client_for_model(User).delete(self.scim_id)
+        writes = [r for r in mock.request_history if r.method != "GET"]
+        self.assertEqual([r.method for r in writes], ["PATCH"])
+        self.assertEqual(
+            loads(writes[0].body)["Operations"],
+            [{"op": "replace", "path": "active", "value": False}],
+        )
         self.assertFalse(SCIMProviderUser.objects.filter(provider=self.provider).exists())
 
     @Mocker()
@@ -110,6 +143,8 @@ class SCIMDeleteActionTests(TestCase):
         """Deleting an identifier without a connection (e.g. the user was already deleted and
         the connection cascaded before the async delete task ran) must not crash"""
         mock.get("https://localhost/ServiceProviderConfig", json={})
+        mock.get(f"https://localhost/Users/{self.scim_id}", json={"id": self.scim_id})
+        mock.put(f"https://localhost/Users/{self.scim_id}", json={"id": self.scim_id})
         mock.delete(f"https://localhost/Users/{self.scim_id}", status_code=204)
         self.user_conn.delete()
         for action in OutgoingSyncDeleteAction.values:

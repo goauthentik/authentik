@@ -14,7 +14,12 @@ from authentik.lib.sync.outgoing.exceptions import ObjectExistsSyncException, St
 from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.policies.utils import delete_none_values
 from authentik.providers.scim.clients.base import SCIMClient
-from authentik.providers.scim.clients.schema import SCIM_USER_SCHEMA
+from authentik.providers.scim.clients.schema import (
+    SCIM_USER_SCHEMA,
+    PatchOp,
+    PatchOperation,
+    PatchRequest,
+)
 from authentik.providers.scim.clients.schema import User as SCIMUserSchema
 from authentik.providers.scim.models import SCIMMapping, SCIMProvider, SCIMProviderUser
 
@@ -52,18 +57,28 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
 
     def delete(self, identifier: str):
         """Delete user"""
-        connection = (
-            SCIMProviderUser.objects.filter(provider=self.provider, scim_id=identifier)
-            .select_for_update()
-            .first()
-        )
-        connection.delete()
+        # The connection may already be gone, e.g. when the user was deleted and the
+        # connection was cascade-deleted before this ran, so only the identifier is used
+        SCIMProviderUser.objects.filter(provider=self.provider, scim_id=identifier).delete()
         if self.provider.user_delete_action == OutgoingSyncDeleteAction.DELETE:
             return self._request("DELETE", f"/Users/{identifier}")
         if self.provider.user_delete_action == OutgoingSyncDeleteAction.SUSPEND:
-            user = connection.user
-            user.is_active = False
-            return self.update(user, connection)
+            return self._suspend(identifier)
+
+    def _suspend(self, identifier: str):
+        """Set a remote user inactive"""
+        if self._config.patch.supported:
+            return self._request(
+                "PATCH",
+                f"/Users/{identifier}",
+                json=PatchRequest(
+                    Operations=[PatchOperation(op=PatchOp.replace, path="active", value=False)]
+                ).model_dump(mode="json", exclude_unset=True, exclude_none=True),
+            )
+        # Without PATCH, the full object has to be replaced, so fetch the current remote state
+        remote_user = self._request("GET", f"/Users/{identifier}")
+        remote_user["active"] = False
+        return self._request("PUT", f"/Users/{identifier}", json=remote_user)
 
     def create(self, user: User):
         """Create user from scratch and create a connection object"""
