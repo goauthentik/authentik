@@ -1,16 +1,24 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.urls import reverse
 from django.utils.timezone import now
 from rest_framework.test import APITestCase
 
 from authentik.blueprints.tests import reconcile_app
-from authentik.core.tests.utils import create_test_admin_user
+from authentik.core.tests.utils import (
+    create_test_admin_user,
+    create_test_cert,
+    create_test_flow,
+    create_test_user,
+)
 from authentik.endpoints.connectors.agent.api.connectors import AgentDeviceConnection
 from authentik.endpoints.connectors.agent.models import AgentConnector, DeviceToken, EnrollmentToken
 from authentik.endpoints.facts import OSFamily
 from authentik.endpoints.models import Device, DeviceAccessGroup
 from authentik.lib.generators import generate_id
+from authentik.policies.models import PolicyBinding
+from authentik.providers.oauth2.models import AccessToken, OAuth2Provider
 
 CHECK_IN_DATA_VALID = {
     "disks": [],
@@ -245,3 +253,77 @@ class TestAgentAPI(APITestCase):
             HTTP_AUTHORIZATION=f"Bearer+agent {self.device_token.key}",
         )
         self.assertEqual(response.status_code, 403)
+
+    @reconcile_app("authentik_crypto")
+    def test_auth_fed_rsa_does_not_load_private_key(self):
+        """Test federated agent auth verifies RSA tokens without loading the private key"""
+        user = create_test_user()
+        cert = create_test_cert()
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            signing_key=cert,
+        )
+        self.connector.jwt_federation_providers.add(provider)
+        self.device.name = generate_id()
+        self.device.save()
+        PolicyBinding.objects.create(target=self.device, user=user, order=0)
+        token = provider.encode(
+            {
+                "sub": str(user.pk),
+                "exp": int((now() + timedelta(hours=1)).timestamp()),
+            }
+        )
+        AccessToken.objects.create(provider=provider, token=token, user=user, auth_time=now())
+
+        from authentik.crypto.models import _load_private_key
+
+        def forbid_provider_key(key_data: str):
+            if key_data == cert.key_data:
+                raise AssertionError("provider private key loaded during verification")
+            return _load_private_key(key_data)
+
+        with patch("authentik.crypto.models._load_private_key", side_effect=forbid_provider_key):
+            response = self.client.post(
+                f"{reverse('authentik_api:agentconnector-auth-fed')}?device={self.device.name}",
+                HTTP_AUTHORIZATION=f"Bearer {token}",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("token", response.json())
+
+    @reconcile_app("authentik_crypto")
+    def test_auth_fed_hs256(self):
+        """Test federated agent auth supports HS256 providers with no signing key"""
+        user = create_test_user()
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            signing_key=None,
+        )
+        self.connector.jwt_federation_providers.add(provider)
+        self.device.name = generate_id()
+        self.device.save()
+        PolicyBinding.objects.create(target=self.device, user=user, order=0)
+        token = provider.encode(
+            {
+                "sub": str(user.pk),
+                "exp": int((now() + timedelta(hours=1)).timestamp()),
+            }
+        )
+        AccessToken.objects.create(provider=provider, token=token, user=user, auth_time=now())
+
+        response = self.client.post(
+            f"{reverse('authentik_api:agentconnector-auth-fed')}?device={self.device.name}",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("token", response.json())
+
+        # Rotating client_secret must invalidate the signature even though AccessToken exists
+        provider.client_secret = generate_id()
+        provider.save()
+        rejected = self.client.post(
+            f"{reverse('authentik_api:agentconnector-auth-fed')}?device={self.device.name}",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        self.assertEqual(rejected.status_code, 403)
