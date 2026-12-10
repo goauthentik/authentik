@@ -1,12 +1,11 @@
 """OAuth Provider Models"""
 
 import base64
-import binascii
 import json
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from functools import cached_property
-from hashlib import sha256
+from hashlib import sha256, shake_256
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse, urlunparse
 from uuid import UUID, uuid4
@@ -199,6 +198,14 @@ class JWTAlgorithms(models.TextChoices):
         if isinstance(public_key, Ed25519PublicKey | Ed448PublicKey):
             return cls.EDDSA
         raise ValueError(f"Invalid key type: {type(public_key)}")
+
+
+def token_hash_claim(value: str, algorithm: str | None) -> str:
+    if algorithm in (JWTAlgorithms.MLDSA44, JWTAlgorithms.MLDSA65, JWTAlgorithms.MLDSA87):
+        digest = shake_256(value.encode("ascii")).digest(64)[:32]
+    else:
+        digest = sha256(value.encode("ascii")).digest()[:16]
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
 class ScopeMapping(PropertyMapping):
@@ -675,12 +682,7 @@ class AuthorizationCode(InternallyManagedMixin, SerializerModel, ExpiringModel, 
     @property
     def c_hash(self):
         """https://openid.net/specs/openid-connect-core-1_0.html#IDToken"""
-        hashed_code = sha256(self.code.encode("ascii")).hexdigest().encode("ascii")
-        return (
-            base64.urlsafe_b64encode(binascii.unhexlify(hashed_code[: len(hashed_code) // 2]))
-            .rstrip(b"=")
-            .decode("ascii")
-        )
+        return token_hash_claim(self.code, self.provider.jwt_alg if self.provider_id else None)
 
 
 class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGrantModel):
@@ -725,14 +727,7 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
     @property
     def at_hash(self):
         """Get hashed access_token"""
-        hashed_access_token = sha256(self.token.encode("ascii")).hexdigest().encode("ascii")
-        return (
-            base64.urlsafe_b64encode(
-                binascii.unhexlify(hashed_access_token[: len(hashed_access_token) // 2])
-            )
-            .rstrip(b"=")
-            .decode("ascii")
-        )
+        return token_hash_claim(self.token, self.provider.jwt_alg if self.provider_id else None)
 
     @property
     def serializer(self) -> Serializer:
