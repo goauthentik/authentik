@@ -1,0 +1,20 @@
+{
+    // Comments are allowed.
+    "compilerOptions": {
+        "target": "es2022",
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "lib": ["es2022", "dom"],
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "plugins": [
+            {
+                "name": "ts-lit-plugin",
+                "strict": true,
+                "globalAttributes": ["my-global-attribute"]
+            }
+        ]
+    },
+    "include": ["src"]
+}

@@ -47,9 +47,12 @@ pnpm-workspace.yaml                     @goauthentik/frontend
 /packages/oxlint-config                 @goauthentik/frontend
 /packages/oxfmt-config                  @goauthentik/frontend
 /packages/fonts                         @goauthentik/frontend
+/packages/lit-analyzer                  @goauthentik/frontend
 /packages/logger-js                     @goauthentik/frontend
 /packages/theme                         @goauthentik/frontend
 /packages/tsconfig                      @goauthentik/frontend
+/packages/vscode-lit-plugin             @goauthentik/frontend
+/packages/web-component-analyzer        @goauthentik/frontend
 # Web
 /web/                                   @goauthentik/frontend
 # Locale
