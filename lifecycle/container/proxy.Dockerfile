@@ -32,7 +32,9 @@ RUN --mount=type=bind,target=rust-toolchain.toml,src=rust-toolchain.toml \
     --mount=type=bind,target=Cargo.lock,src=Cargo.lock \
     --mount=type=bind,target=.cargo/,src=.cargo/ \
     --mount=type=bind,target=src/,src=src/ \
-    --mount=type=bind,target=packages/,src=packages/ \
+    --mount=type=bind,target=packages/ak-axum,src=packages/ak-axum \
+    --mount=type=bind,target=packages/ak-common,src=packages/ak-common \
+    --mount=type=bind,target=packages/client-rust,src=packages/client-rust \
     --mount=type=bind,target=authentik/lib/default.yml,src=authentik/lib/default.yml \
     --mount=type=cache,id=cargo-git-db-$TARGETARCH$TARGETVARIANT,target=/root/.cargo/git/db/ \
     --mount=type=cache,id=cargo-registry-$TARGETARCH$TARGETVARIANT,target=/root/.cargo/registry/ \
@@ -43,9 +45,15 @@ RUN --mount=type=bind,target=rust-toolchain.toml,src=rust-toolchain.toml \
 # Stage: Run
 FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:c6c6643a0643793d4deb74b9445ec9013cf11832c8850aa45defee0a3d69cc6c
 
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get clean && \
+    rm -rf /tmp/* /var/lib/apt/lists/*
+
+COPY --from=builder /bin/authentik /
+
 ARG VERSION
 ARG GIT_BUILD_HASH
-ENV GIT_BUILD_HASH=$GIT_BUILD_HASH
 
 LABEL org.opencontainers.image.authors="Authentik Security Inc." \
     org.opencontainers.image.source="https://github.com/goauthentik/authentik" \
@@ -58,20 +66,14 @@ LABEL org.opencontainers.image.authors="Authentik Security Inc." \
     org.opencontainers.image.vendor="Authentik Security Inc." \
     org.opencontainers.image.version=${VERSION}
 
-RUN apt-get update && \
-    apt-get upgrade -y && \
-    apt-get clean && \
-    rm -rf /tmp/* /var/lib/apt/lists/*
-
-COPY --from=builder /bin/authentik /
-
 HEALTHCHECK --interval=5s --retries=20 --start-period=3s CMD [ "/authentik", "healthcheck", "proxy" ]
 
 EXPOSE 9000 9300 9443
 
 USER 1000
 
-ENV TMPDIR=/dev/shm/ \
+ENV GIT_BUILD_HASH=$GIT_BUILD_HASH \
+    TMPDIR=/dev/shm/ \
     RUST_BACKTRACE=full
 
 ENTRYPOINT ["/authentik", "proxy"]
