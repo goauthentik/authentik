@@ -59,6 +59,9 @@
         "storybook-static",
         "src/**/*.test.ts",
         "./tests",
+        // Tool configs are not part of the type check.
+        "oxfmt.config.ts",
+        "oxlint.config.ts",
         // Workspace subpackages each own their tsconfig and build. Including
         // them here pulls ~1k files (notably the OpenAPI client in
         // packages/client-ts) into every `tsc -p .` for no benefit.
