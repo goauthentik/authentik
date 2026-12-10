@@ -74,7 +74,7 @@ async fn respond(State(state): State<ServerState>, request: Request) -> Json<Val
     let token = encode(
         &Header::default(),
         &claims,
-        &EncodingKey::from_secret(SECRET.as_bytes()),
+        &EncodingKey::from_secret(SECRET.as_bytes()).expect("secret parses"),
     )
     .expect("sign token");
     let response = match parts.uri.path() {

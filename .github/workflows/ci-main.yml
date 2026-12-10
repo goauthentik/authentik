@@ -219,6 +219,11 @@ jobs:
           # (migrating to stable only needs Python + the database); pnpm/node is
           # set up again for the current checkout below.
           dependencies: "system,python,runtime"
+          # The second setup call below switches UV_CACHE_DIR to the current
+          # checkout's Python version, and setup-uv's post step reads
+          # UV_CACHE_DIR. Saving here would store the current branch's wheels
+          # under the stable checkout's cache key.
+          save-uv-cache: "false"
       - name: run migrations to stable
         run: |
           docker ps
@@ -364,7 +369,7 @@ jobs:
         run: |
           echo "PNPM_HOME=${RUNNER_TEMP}/pnpm-home" >> "$GITHUB_ENV"
           echo "npm_config_store_dir=${RUNNER_TEMP}/pnpm-home/store" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: pnpm
@@ -391,6 +396,11 @@ jobs:
           uv run coverage run manage.py test ${{ matrix.job.glob }}
           uv run coverage combine
           uv run coverage xml
+      - name: Selenium logs
+        if: ${{ failure() && contains(matrix.job.profiles, 'selenium') }}
+        env:
+          COMPOSE_PROFILES: selenium
+        run: docker compose -f tests/e2e/compose.yml logs chromium
       - uses: ./.github/actions/test-results
         if: ${{ always() }}
         with:
@@ -480,6 +490,11 @@ jobs:
           uv run coverage run manage.py test ${{ matrix.job.glob }}
           uv run coverage combine
           uv run coverage xml
+      - name: Selenium logs
+        if: ${{ failure() }}
+        env:
+          COMPOSE_PROFILES: selenium
+        run: docker compose -f tests/e2e/compose.yml logs chromium
       - uses: ./.github/actions/test-results
         if: ${{ always() }}
         with:

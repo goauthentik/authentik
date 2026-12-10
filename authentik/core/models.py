@@ -3,7 +3,8 @@
 import re
 import traceback
 from collections.abc import Callable
-from datetime import datetime
+from copy import deepcopy
+from datetime import datetime, timedelta
 from enum import StrEnum
 from hashlib import sha256
 from typing import Any, Self
@@ -22,14 +23,18 @@ from django.db import models
 from django.db.models import Prefetch, Q, QuerySet, options
 from django.db.models.functions import Upper
 from django.http import HttpRequest
+from django.utils.encoding import iri_to_uri
 from django.utils.functional import cached_property
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
 from guardian.conf import settings
 from guardian.models import RoleModelPermission, RoleObjectPermission
 from model_utils.managers import InheritanceManager
+from psqlextra.expressions import ExcludedCol
 from psqlextra.indexes import UniqueIndex
 from psqlextra.models import PostgresMaterializedViewModel
+from psqlextra.query import ConflictAction
+from psqlextra.util import postgres_manager
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import BooleanField, CharField, IntegerField, ListField
 from rest_framework.serializers import Serializer
@@ -63,6 +68,7 @@ from authentik.root.install_id import get_install_id
 
 LOGGER = get_logger()
 USERNAME_MAX_LENGTH = 150
+USER_ACTIVITY_INTERVAL = timedelta(minutes=5)
 USER_PATH_SYSTEM_PREFIX = "goauthentik.io"
 _USER_ATTR_PREFIX = f"{USER_PATH_SYSTEM_PREFIX}/user"
 USER_ATTRIBUTE_DEBUG = f"{_USER_ATTR_PREFIX}/debug"
@@ -495,9 +501,9 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
         including the users attributes"""
         final_attributes = {}
         if request and hasattr(request, "brand"):
-            always_merger.merge(final_attributes, request.brand.attributes)
+            always_merger.merge(final_attributes, deepcopy(request.brand.attributes))
         for group in self.all_groups().order_by("name"):
-            always_merger.merge(final_attributes, group.attributes)
+            always_merger.merge(final_attributes, deepcopy(group.attributes))
         always_merger.merge(final_attributes, self.attributes)
         return final_attributes
 
@@ -510,18 +516,22 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
     def all_app_entitlements(self) -> QuerySet[ApplicationEntitlement]:
         """Get all entitlements this user is assigned, regardless of access to the application."""
         all_groups = self.all_groups()
-        return ApplicationEntitlement.objects.filter(
-            Q(
-                Q(bindings__user=self) | Q(bindings__group__in=all_groups),
-                bindings__negate=False,
+        return (
+            ApplicationEntitlement.objects.filter(
+                Q(
+                    Q(bindings__user=self) | Q(bindings__group__in=all_groups),
+                    bindings__negate=False,
+                )
+                | Q(
+                    Q(~Q(bindings__user=self), bindings__user__isnull=False)
+                    | Q(~Q(bindings__group__in=all_groups), bindings__group__isnull=False),
+                    bindings__negate=True,
+                ),
+                bindings__enabled=True,
             )
-            | Q(
-                Q(~Q(bindings__user=self), bindings__user__isnull=False)
-                | Q(~Q(bindings__group__in=all_groups), bindings__group__isnull=False),
-                bindings__negate=True,
-            ),
-            bindings__enabled=True,
-        ).order_by("name")
+            .distinct()
+            .order_by("name")
+        )
 
     def app_entitlements_attributes(self, app: Application | None) -> dict:
         """Get a dictionary containing all merged attributes from app entitlements for `app`."""
@@ -839,10 +849,17 @@ class Application(RequestableModel, SerializerModel, PolicyBindingModel):
         # it is kept as is instead of being filled with the whole user
         template = re.sub(r"(%%|%\()|%", lambda match: match.group(1) or "%%", url)
         try:
-            return template % (user_data() if user_data else UserSerializer(instance=user).data)
+            data = user_data() if user_data else UserSerializer(instance=user).data
+            launch_url = template % data
         except Exception as exc:  # noqa
             LOGGER.warning("Failed to format launch url", exc=exc)
             return url
+        if url.startswith("/"):
+            launch_url = iri_to_uri(launch_url)
+            # Substitutions must preserve the root-relative URL accepted by the validator.
+            if not DomainlessFormattedURLValidator.relative_re.match(launch_url):
+                return None
+        return launch_url
 
     def get_provider(self) -> Provider | None:
         """Get casted provider instance. Needs Application queryset with_provider"""
@@ -1614,7 +1631,8 @@ class ObjectAttribute(SerializerModel, ManagedModel, CreatedUpdatedModel):
             if not all(re.fullmatch(self.regex, str(v)) for v in values):
                 raise ValidationError({err_key: _("Value does not match configured pattern.")})
 
-        if not self.is_array and self.is_unique:
+        # A blank text value means "not set", so two objects without one do not clash
+        if not self.is_array and self.is_unique and value != "":
             model: type[models.Model] = self.object_type.model_class()
             lookup_key = f"attributes__{self.key.replace('.', '__')}"
             existing = model.objects.filter(**{lookup_key: value})
@@ -1709,3 +1727,37 @@ class Actor(ExpiringModel, User):
             **kwargs,
         )
         return actor
+
+
+class UserActivityManager(models.Manager["UserActivity"]):
+    """Record successful activity without rewriting frequently active users."""
+
+    def record(self, user_id: Any, at: datetime | None = None) -> None:
+        if type(user_id) is not int or not 0 < user_id <= 2147483647:  # noqa: PLR2004
+            return
+        excluded = ExcludedCol(self.model._meta.get_field("last_activity_at"))
+        with postgres_manager(self.model) as manager:
+            manager.on_conflict(
+                ["user_id"],
+                ConflictAction.UPDATE,
+                update_condition=Q(last_activity_at__lte=excluded - USER_ACTIVITY_INTERVAL),
+                update_values={"last_activity_at": excluded},
+            ).insert(user_id=user_id, last_activity_at=at or now())
+
+
+class UserActivity(models.Model):
+    """Latest sampled successful activity, independent of audit retention."""
+
+    # A late write after user deletion may leave an orphan; expiration joins existing users.
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="activity",
+        db_constraint=False,
+    )
+    last_activity_at = models.DateTimeField()
+    objects = UserActivityManager()
+
+    def __str__(self):
+        return f"Activity for user {self.user_id}"

@@ -43,7 +43,7 @@
     },
     "dependencies": {
         "eslint-plugin-lit": "^2.3.1",
-        "eslint-plugin-wc": "^3.1.0"
+        "eslint-plugin-wc": "^3.1.1"
     },
     "devDependencies": {
         "@goauthentik/tsconfig": "link:../tsconfig",
@@ -56,6 +56,6 @@
         "oxlint": ">=1.75.0 <2"
     },
     "engines": {
-        "node": "^24.22.1 || >=26.12.1"
+        "node": "^24.22.3 || >=26.13.1"
     }
 }

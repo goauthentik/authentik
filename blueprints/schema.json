@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema",
     "$id": "https://goauthentik.io/blueprints/schema.json",
     "type": "object",
-    "title": "authentik 2026.11.0-rc1 Blueprint schema",
+    "title": "authentik 2027.2.0-rc1 Blueprint schema",
     "required": [
         "version",
         "entries"
@@ -893,6 +893,46 @@
                         },
                         "identifiers": {
                             "$ref": "#/definitions/model_authentik_endpoints_connectors_microsoft_intune.microsoftintuneconnector"
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "required": [
+                        "model",
+                        "identifiers"
+                    ],
+                    "properties": {
+                        "model": {
+                            "const": "authentik_lifecycle.userexpirationrule"
+                        },
+                        "id": {
+                            "type": "string"
+                        },
+                        "state": {
+                            "type": "string",
+                            "enum": [
+                                "absent",
+                                "created",
+                                "must_created",
+                                "present"
+                            ],
+                            "default": "present"
+                        },
+                        "conditions": {
+                            "type": "array",
+                            "items": {
+                                "type": "boolean"
+                            }
+                        },
+                        "permissions": {
+                            "$ref": "#/definitions/model_authentik_lifecycle.userexpirationrule_permissions"
+                        },
+                        "attrs": {
+                            "$ref": "#/definitions/model_authentik_lifecycle.userexpirationrule"
+                        },
+                        "identifiers": {
+                            "$ref": "#/definitions/model_authentik_lifecycle.userexpirationrule"
                         }
                     }
                 },
@@ -7005,6 +7045,135 @@
                 }
             }
         },
+        "model_authentik_lifecycle.userexpirationrule": {
+            "type": "object",
+            "properties": {
+                "pk": {
+                    "type": "string",
+                    "format": "uuid",
+                    "title": "Id"
+                },
+                "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Name"
+                },
+                "enabled": {
+                    "type": "boolean",
+                    "title": "Enabled"
+                },
+                "activity_basis": {
+                    "type": "string",
+                    "enum": [
+                        "last_login",
+                        "successful_events"
+                    ],
+                    "title": "Activity basis",
+                    "description": "Measure inactivity from the last login or successful user activity."
+                },
+                "group": {
+                    "type": "string",
+                    "format": "uuid",
+                    "title": "Group",
+                    "description": "Only expire members of this group (including descendant groups). Leave empty to apply to every user."
+                },
+                "user_types": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "internal",
+                            "external",
+                            "service_account",
+                            "internal_service_account"
+                        ],
+                        "title": "User types"
+                    },
+                    "title": "User types",
+                    "description": "Only expire users of these types. Service accounts are excluded by default."
+                },
+                "inactivity_duration": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Inactivity duration",
+                    "description": "How long a user may be inactive before they are expired."
+                },
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "deactivate",
+                        "delete"
+                    ],
+                    "title": "Action"
+                },
+                "revoke_sessions": {
+                    "type": "boolean",
+                    "title": "Revoke sessions"
+                },
+                "revoke_tokens": {
+                    "type": "boolean",
+                    "title": "Revoke tokens"
+                },
+                "warn_before": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "title": "Warn before",
+                    "description": "Schedule the offboarding and notify the user this long before they expire. Leave empty to expire users without warning."
+                },
+                "notification_transports": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Select which transports should be used to warn the user. If none are selected, the notification will only be shown in the authentik UI."
+                    },
+                    "title": "Notification transports",
+                    "description": "Select which transports should be used to warn the user. If none are selected, the notification will only be shown in the authentik UI."
+                },
+                "exclude_superusers": {
+                    "type": "boolean",
+                    "title": "Exclude superusers",
+                    "description": "Never expire members of a superuser group."
+                },
+                "policy_engine_mode": {
+                    "type": "string",
+                    "enum": [
+                        "all",
+                        "any"
+                    ],
+                    "title": "Policy engine mode"
+                }
+            },
+            "required": []
+        },
+        "model_authentik_lifecycle.userexpirationrule_permissions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "permission"
+                ],
+                "properties": {
+                    "permission": {
+                        "type": "string",
+                        "enum": [
+                            "add_userexpirationrule",
+                            "change_userexpirationrule",
+                            "delete_userexpirationrule",
+                            "view_userexpirationrule"
+                        ]
+                    },
+                    "user": {
+                        "type": "integer"
+                    },
+                    "role": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "model_authentik_lifecycle.useroffboarding": {
             "type": "object",
             "properties": {
@@ -7390,10 +7559,15 @@
                     "type": "boolean",
                     "title": "Exclude users service account"
                 },
-                "filter_group": {
-                    "type": "string",
-                    "format": "uuid",
-                    "title": "Filter group"
+                "group_filters": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Group filters used to define sync-scope for groups."
+                    },
+                    "title": "Group filters",
+                    "description": "Group filters used to define sync-scope for groups."
                 },
                 "user_delete_action": {
                     "type": "string",
@@ -7566,10 +7740,15 @@
                     "type": "boolean",
                     "title": "Exclude users service account"
                 },
-                "filter_group": {
-                    "type": "string",
-                    "format": "uuid",
-                    "title": "Filter group"
+                "group_filters": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Group filters used to define sync-scope for groups."
+                    },
+                    "title": "Group filters",
+                    "description": "Group filters used to define sync-scope for groups."
                 },
                 "user_delete_action": {
                     "type": "string",
@@ -8488,6 +8667,7 @@
                         "logout",
                         "user_write",
                         "user_offboarded",
+                        "user_expiration_warning",
                         "suspicious_request",
                         "password_set",
                         "authenticator_locked",
@@ -8618,6 +8798,7 @@
                                 "logout",
                                 "user_write",
                                 "user_offboarded",
+                                "user_expiration_warning",
                                 "suspicious_request",
                                 "password_set",
                                 "authenticator_locked",
@@ -8738,10 +8919,10 @@
                     "items": {
                         "type": "string",
                         "format": "uuid",
-                        "description": "Select which transports should be used to notify the user. If none are selected, the notification will only be shown in the authentik UI."
+                        "description": "Select which transports should be used to notify the user. Select a transport in Local mode to show the notification in the authentik UI. If none are selected, no notification is created."
                     },
                     "title": "Transports",
-                    "description": "Select which transports should be used to notify the user. If none are selected, the notification will only be shown in the authentik UI."
+                    "description": "Select which transports should be used to notify the user. Select a transport in Local mode to show the notification in the authentik UI. If none are selected, no notification is created."
                 },
                 "severity": {
                     "type": "string",
@@ -9386,6 +9567,7 @@
                         "logout",
                         "user_write",
                         "user_offboarded",
+                        "user_expiration_warning",
                         "suspicious_request",
                         "password_set",
                         "authenticator_locked",
@@ -9652,6 +9834,7 @@
                         "authentik_lifecycle.lifecycleiteration",
                         "authentik_lifecycle.review",
                         "authentik_lifecycle.useroffboarding",
+                        "authentik_lifecycle.userexpirationrule",
                         "authentik_policies_unique_password.uniquepasswordpolicy",
                         "authentik_providers_google_workspace.googleworkspaceprovider",
                         "authentik_providers_google_workspace.googleworkspaceprovidermapping",
@@ -10715,6 +10898,17 @@
                     "title": "Refresh token threshold",
                     "description": "When refreshing a token, if the refresh token is valid for less than this duration, it will be renewed. When set to seconds=0, token will always be renewed. (Format: hours=1;minutes=2;seconds=3)."
                 },
+                "refresh_token_revoke_family_on_reuse": {
+                    "type": "boolean",
+                    "title": "Refresh token revoke family on reuse",
+                    "description": "When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen."
+                },
+                "refresh_token_reuse_grace_period": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Refresh token reuse grace period",
+                    "description": "Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3)."
+                },
                 "include_claims_in_id_token": {
                     "type": "boolean",
                     "title": "Include claims in id_token",
@@ -11556,6 +11750,11 @@
                 "sign_logout_response": {
                     "type": "boolean",
                     "title": "Sign logout response"
+                },
+                "ignore_force_authn": {
+                    "type": "boolean",
+                    "title": "Ignore force authn",
+                    "description": "When enabled, the ForceAuthn attribute set by the Service Provider on an AuthnRequest is ignored and an existing session is used. When disabled, ForceAuthn requires the user to re-authenticate."
                 },
                 "sp_binding": {
                     "type": "string",
@@ -14356,7 +14555,7 @@
                     "type": "string",
                     "minLength": 1,
                     "title": "Token expiry",
-                    "description": "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+                    "description": "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
                 },
                 "template": {
                     "type": "string",
@@ -14828,6 +15027,16 @@
                     },
                     "title": "Webauthn hints"
                 },
+                "webauthn_additional_accepted_origins": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Webauthn additional accepted origins"
+                    },
+                    "title": "Webauthn additional accepted origins",
+                    "description": "Additional trusted origins for WebAuthn authentication. Matched exactly."
+                },
                 "webauthn_allowed_device_types": {
                     "type": "array",
                     "items": {
@@ -14941,6 +15150,16 @@
                         "title": "Hints"
                     },
                     "title": "Hints"
+                },
+                "additional_accepted_origins": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Additional accepted origins"
+                    },
+                    "title": "Additional accepted origins",
+                    "description": "Additional trusted origins for WebAuthn registration. Matched exactly."
                 },
                 "device_type_restrictions": {
                     "type": "array",
@@ -15298,7 +15517,7 @@
                     "type": "string",
                     "minLength": 1,
                     "title": "Token expiry",
-                    "description": "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+                    "description": "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
                 },
                 "subject": {
                     "type": "string",
@@ -15700,6 +15919,7 @@
                         "username",
                         "email",
                         "password",
+                        "password_viewable",
                         "number",
                         "checkbox",
                         "radio-button-group",
