@@ -132,11 +132,7 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
                 seen_items += 1
             if seen_items >= expected_items:
                 break
-<<<<<<< HEAD
             res = self.lower_case_keys(self._request("GET", f"/Users?startIndex={seen_items + 1}"))
-=======
-            res = self._request("GET", f"/Users?startIndex={seen_items + 1}")
->>>>>>> 56bf9c1b7 (api: replace orjson with msgspec (#23528))
 
     def _discover_user_single(self, user: dict):
         scim_user = SCIMUserSchema.model_validate(user)
