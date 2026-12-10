@@ -3,21 +3,31 @@
 import hashlib
 import hmac
 from datetime import datetime, timedelta
+from http import HTTPStatus
+from json import dumps, loads
 from unittest.mock import Mock
 
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.exceptions import ValidationError
+from rest_framework.test import APITestCase
 
-from authentik.core.tests.utils import create_test_flow, create_test_user
+from authentik.core.models import Group, User
+from authentik.core.sources.flow_manager import PLAN_CONTEXT_SOURCE_GROUPS
+from authentik.core.tests.utils import create_test_admin_user, create_test_flow, create_test_user
 from authentik.flows.models import FlowDesignation, FlowStageBinding
 from authentik.flows.planner import PLAN_CONTEXT_REDIRECT, FlowPlan
 from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_GET, SESSION_KEY_PLAN
 from authentik.lib.generators import generate_id
-from authentik.sources.telegram.models import UserTelegramSourceConnection
+from authentik.sources.telegram.models import (
+    TelegramSource,
+    TelegramSourcePropertyMapping,
+    UserTelegramSourceConnection,
+)
 from authentik.sources.telegram.stage import TelegramChallengeResponse
 from authentik.stages.identification.models import IdentificationStage, UserFields
+from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
 
 
 class MockTelegramResponseMixin:
@@ -235,6 +245,64 @@ class TestTelegramViews(MockTelegramResponseMixin, APIFlowTestCase):
         self.assertIsNotNone(plan)
         self.assertEqual(plan.context.get(PLAN_CONTEXT_REDIRECT), initial_redirect)
 
+    def test_property_mapping_examples_match_real_path(self):
+        """The property mapping test examples contain exactly the variables and properties
+        a real login provides"""
+        user_mapping = TelegramSourcePropertyMapping.objects.create(
+            name=generate_id(),
+            expression=(
+                'return {"groups": ["telegram-users"], "attributes": {'
+                '"ctx": sorted(locals().keys()), "info": info, '
+                '"properties": {k: v for k, v in properties.items() if k != "attributes"}}}'
+            ),
+        )
+        group_mapping = TelegramSourcePropertyMapping.objects.create(
+            name=generate_id(),
+            expression=(
+                'return {"attributes": {"ctx": sorted(locals().keys()), "info": info, '
+                '"properties": {k: v for k, v in properties.items() if k != "attributes"}}}'
+            ),
+        )
+        self.source.user_property_mappings.add(user_mapping)
+        self.source.group_property_mappings.add(group_mapping)
+        examples = {
+            example.object_type: example
+            for example in user_mapping.get_test_examples(source=self.source)
+        }
+        self.assertEqual(set(examples), {User, Group})
+        self.assertEqual(examples[Group].context["group_id"], "telegram-users")
+        self._make_initial_request()
+        self._make_start_request()
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.pre_auth_flow.slug})
+        self.client.get(url)
+        # Log in with the example's user info, as sent by the login widget
+        form_data = {
+            **examples[User].context["info"],
+            "auth_date": str(int(datetime.now().timestamp())),
+        }
+        self._add_hash(form_data)
+        form_data["component"] = "ak-source-telegram"
+        response = self.client.post(url, form_data)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+        visible = {
+            User: plan.context[PLAN_CONTEXT_PROMPT]["attributes"],
+            Group: plan.context[PLAN_CONTEXT_SOURCE_GROUPS]["telegram-users"]["attributes"],
+        }
+        for object_type, example in examples.items():
+            with self.subTest(example=str(example.name)):
+                self.assertEqual(
+                    set(example.context),
+                    set(visible[object_type]["ctx"])
+                    - {"request", "source"}
+                    - TelegramSourcePropertyMapping.test_context_unavailable,
+                )
+                self.assertEqual(example.context["info"], visible[object_type]["info"])
+                self.assertEqual(
+                    example.context["properties"],
+                    {**visible[object_type]["properties"], "attributes": {}},
+                )
+
     def test_connect_user(self):
         user = create_test_user("testuser")
         user2 = create_test_user("testuser2")
@@ -254,3 +322,101 @@ class TestTelegramViews(MockTelegramResponseMixin, APIFlowTestCase):
             self._make_valid_response(),
         )
         self.assertEqual(response.status_code, 403)
+
+
+class TestTelegramSourcePropertyMappingTest(APITestCase):
+    """Test the property mapping test examples of Telegram sources"""
+
+    def test_example_properties(self):
+        """The example properties are the base properties the source derives from the
+        example's info, using the user path of the source the mapping is tested with"""
+        mapping = TelegramSourcePropertyMapping.objects.create(
+            name=generate_id(), expression="return {}"
+        )
+        source = TelegramSource(slug=generate_id(), user_path_template="custom/%(slug)s")
+        for test_source, path in (
+            (source, f"custom/{source.slug}"),
+            (TelegramSource(), "goauthentik.io/sources/telegram"),
+            (None, "goauthentik.io/sources/telegram"),
+        ):
+            examples = {
+                example.object_type: example.context
+                for example in mapping.get_test_examples(source=test_source)
+            }
+            self.assertEqual(
+                examples[User]["properties"],
+                {
+                    **source.get_base_user_properties(info=examples[User]["info"]),
+                    "path": path,
+                    "attributes": {},
+                },
+            )
+            self.assertEqual(
+                examples[Group]["properties"],
+                {
+                    **source.get_base_group_properties(group_id=examples[Group]["group_id"]),
+                    "attributes": {},
+                },
+            )
+
+    def test_examples_endpoint(self):
+        """Every example evaluates with the test endpoint to the expected result"""
+        self.client.force_login(create_test_admin_user())
+        mappings = {
+            User: TelegramSourcePropertyMapping.objects.create(
+                name=generate_id(),
+                expression=(
+                    'return {"username": info["username"], "attributes": {'
+                    '"telegram_id": info["id"], "name": properties["name"], '
+                    '"path": properties["path"], "source_path": source.get_user_path()}}'
+                ),
+            ),
+            Group: TelegramSourcePropertyMapping.objects.create(
+                name=generate_id(),
+                expression=(
+                    'return {"name": group_id, "attributes": {'
+                    '"telegram_id": info["id"], "name": properties["name"], '
+                    '"source": source.slug}}'
+                ),
+            ),
+        }
+        source = TelegramSource.objects.create(
+            name=generate_id(),
+            slug=generate_id(),
+            bot_username=generate_id(),
+            bot_token=generate_id(),
+            pre_authentication_flow=create_test_flow(),
+        )
+        source.user_property_mappings.add(mappings[User])
+        source.group_property_mappings.add(mappings[Group])
+        expected = {
+            User: {
+                "username": "janedoe",
+                "attributes": {
+                    "telegram_id": 123456789,
+                    "name": "Jane Doe",
+                    "path": f"goauthentik.io/sources/{source.slug}",
+                    "source_path": f"goauthentik.io/sources/{source.slug}",
+                },
+            },
+            Group: {
+                "name": "telegram-users",
+                "attributes": {
+                    "telegram_id": 123456789,
+                    "name": "telegram-users",
+                    "source": source.slug,
+                },
+            },
+        }
+        for example in mappings[User].get_test_examples(source=source):
+            with self.subTest(example=str(example.name)):
+                mapping = mappings[example.object_type]
+                response = self.client.post(
+                    reverse("authentik_api:propertymapping-test", kwargs={"pk": mapping.pk}),
+                    data={"context": loads(dumps(example.context))},
+                    format="json",
+                )
+                self.assertEqual(response.status_code, HTTPStatus.OK)
+                body = loads(response.content.decode())
+                self.assertTrue(body["successful"], body["result"])
+                self.assertEqual(loads(body["result"]), expected[example.object_type])

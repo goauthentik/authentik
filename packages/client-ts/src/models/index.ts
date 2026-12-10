@@ -727,6 +727,7 @@ export * from "./PromptStageRequest.js";
 export * from "./PromptTypeEnum.js";
 export * from "./PropertyMapping.js";
 export * from "./PropertyMappingPreview.js";
+export * from "./PropertyMappingTestExample.js";
 export * from "./PropertyMappingTestRequest.js";
 export * from "./PropertyMappingTestResult.js";
 export * from "./ProtocolEnum.js";

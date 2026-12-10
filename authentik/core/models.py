@@ -4,10 +4,11 @@ import re
 import traceback
 from collections.abc import Callable
 from copy import deepcopy
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 from hashlib import sha256
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 from uuid import uuid4
 
 import pgtrigger
@@ -65,6 +66,9 @@ from authentik.lib.utils.time import timedelta_from_string
 from authentik.policies.models import PolicyBindingModel, RequestableChildModel, RequestableModel
 from authentik.rbac.models import Role
 from authentik.root.install_id import get_install_id
+
+if TYPE_CHECKING:
+    from django_stubs_ext import StrOrPromise
 
 LOGGER = get_logger()
 USERNAME_MAX_LENGTH = 150
@@ -1275,6 +1279,18 @@ class Token(SerializerModel, ManagedModel, ExpiringModel):
         ).save()
 
 
+@dataclass
+class PropertyMappingTestExample:
+    """Example context for testing a property mapping (see `PropertyMapping.get_test_examples`)"""
+
+    # Translatable label shown on the example's button
+    name: StrOrPromise
+    # JSON-serializable context, keys are exactly the variable names the real path provides
+    context: dict[str, Any]
+    # Which real path (user or group mappings) this example mirrors, not exposed by the API
+    object_type: type[User] | type[Group] | None = None
+
+
 class PropertyMapping(SerializerModel, ManagedModel):
     """User-defined key -> x mapping which can be used by providers to expose extra data."""
 
@@ -1296,6 +1312,20 @@ class PropertyMapping(SerializerModel, ManagedModel):
     def serializer(self) -> type[Serializer]:
         """Get serializer for this model"""
         raise NotImplementedError
+
+    # Variables the real path provides which cannot be expressed in a JSON test context
+    # (for example live API clients or parsed objects)
+    test_context_unavailable: ClassVar[frozenset[str]] = frozenset()
+
+    def get_test_examples(self, source: Source | None = None) -> list[PropertyMappingTestExample]:
+        """Example contexts for testing this mapping, mirroring the variables
+        the real path provides. `source` is the source the mapping is tested with
+        (only for source property mappings), so examples can match its configuration"""
+        return []
+
+    def get_test_context(self, context: dict[str, Any]) -> dict[str, Any]:
+        """Turn a JSON test context into the keyword arguments used to evaluate this mapping"""
+        return context
 
     def evaluate(
         self,

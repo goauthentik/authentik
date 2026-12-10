@@ -19,6 +19,9 @@ from authentik.core.models import (
     Group,
     GroupSourceConnection,
     PropertyMapping,
+    PropertyMappingTestExample,
+    Source,
+    User,
     UserSourceConnection,
 )
 from authentik.crypto.models import CertificateKeyPair
@@ -450,6 +453,157 @@ class LDAPSourcePropertyMapping(PropertyMapping):
         from authentik.sources.ldap.api.property_mappings import LDAPSourcePropertyMappingSerializer
 
         return LDAPSourcePropertyMappingSerializer
+
+    def get_test_examples(self, source: Source | None = None) -> list[PropertyMappingTestExample]:
+        # Mirrors `UserLDAPSynchronizer`/`GroupLDAPSynchronizer`: `dn` is the entry's DN, `ldap`
+        # its attributes (a list for multi-valued attributes in the server's schema), and
+        # `properties` what `LDAPSource.get_base_*_properties` derives from them. Datetime and
+        # binary attributes (whenCreated, pwdLastSet, thumbnailPhoto, ...) are left out as they
+        # can't be expressed in JSON.
+        from ldap3.utils.ciDict import CaseInsensitiveDict
+
+        ldap_source = source if isinstance(source, LDAPSource) else None
+        user_path = "goauthentik.io/sources/ldap"
+        if ldap_source and ldap_source.slug:
+            user_path = ldap_source.get_user_path()
+
+        def attributes(dn: str, ldap: dict[str, Any], uniqueness_field: str) -> dict[str, Any]:
+            # Same as `LDAPSource.update_properties_with_uniqueness_field`. The object uniqueness
+            # field of the source is used when the entry has it, otherwise the usual one for the
+            # vendor (objectSid for Active Directory, entryUUID for OpenLDAP)
+            ldap = CaseInsensitiveDict(ldap)
+            if ldap_source and ldap_source.object_uniqueness_field in ldap:
+                uniqueness_field = ldap_source.object_uniqueness_field
+            return {
+                LDAP_DISTINGUISHED_NAME: dn,
+                LDAP_UNIQUENESS: flatten(ldap[uniqueness_field]),
+            }
+
+        ad_user_dn = "CN=Jane Doe,OU=Employees,DC=ad,DC=example,DC=com"
+        ad_group_dn = "CN=Engineering,OU=Groups,DC=ad,DC=example,DC=com"
+        openldap_user_dn = "uid=jdoe,ou=users,dc=example,dc=com"
+        openldap_group_dn = "cn=developers,ou=groups,dc=example,dc=com"
+        ad_user = {
+            "cn": "Jane Doe",
+            "name": "Jane Doe",
+            "displayName": "Jane Doe",
+            "givenName": "Jane",
+            "sn": "Doe",
+            "sAMAccountName": "jdoe",
+            "userPrincipalName": "jdoe@ad.example.com",
+            "mail": "jane.doe@example.com",
+            "title": "Software Engineer",
+            "department": "Engineering",
+            "distinguishedName": ad_user_dn,
+            "objectClass": ["top", "person", "organizationalPerson", "user"],
+            "objectGUID": "{f342ff34-2a21-4f77-92be-af5774d7fbe4}",
+            "objectSid": "S-1-5-21-1955698215-2946288202-2760262721-1114",
+            "memberOf": [ad_group_dn],
+            "primaryGroupID": 513,
+            "userAccountControl": 512,
+        }
+        ad_group = {
+            "cn": "Engineering",
+            "name": "Engineering",
+            "sAMAccountName": "Engineering",
+            "description": ["Engineering department"],
+            "distinguishedName": ad_group_dn,
+            "objectClass": ["top", "group"],
+            "objectGUID": "{c7faf12c-dc10-4a44-ab64-a6783a0574d2}",
+            "objectSid": "S-1-5-21-1955698215-2946288202-2760262721-1112",
+            "groupType": -2147483646,
+            "member": [ad_user_dn],
+        }
+        openldap_user = {
+            "uid": ["jdoe"],
+            "cn": ["Jane Doe"],
+            "displayName": "Jane Doe",
+            "givenName": ["Jane"],
+            "sn": ["Doe"],
+            "mail": ["jane.doe@example.com"],
+            "objectClass": [
+                "top",
+                "person",
+                "organizationalPerson",
+                "inetOrgPerson",
+                "posixAccount",
+            ],
+            "uidNumber": 10001,
+            "gidNumber": 10001,
+            "homeDirectory": "/home/jdoe",
+            "loginShell": "/bin/bash",
+            "memberOf": [openldap_group_dn],
+            "entryUUID": "5f1c2a3e-8d4b-4c1e-9a7f-2b6d3e4f5a6b",
+        }
+        openldap_group = {
+            "cn": ["developers"],
+            "description": ["Developers"],
+            "objectClass": ["top", "groupOfNames"],
+            "member": [openldap_user_dn],
+            "entryUUID": "8a2b4c6d-1e3f-4a5b-9c7d-0e1f2a3b4c5d",
+        }
+        # A `sync_parent_group` is passed to group mappings as a group object in `parent`, which
+        # can't be expressed in JSON, so the group examples always have no parent group
+        return [
+            PropertyMappingTestExample(
+                name=_("Active Directory User"),
+                object_type=User,
+                context={
+                    "dn": ad_user_dn,
+                    "ldap": ad_user,
+                    "properties": {
+                        "path": user_path,
+                        "attributes": attributes(ad_user_dn, ad_user, "objectSid"),
+                    },
+                },
+            ),
+            PropertyMappingTestExample(
+                name=_("Active Directory Group"),
+                object_type=Group,
+                context={
+                    "dn": ad_group_dn,
+                    "ldap": ad_group,
+                    "properties": {
+                        "parent": None,
+                        "attributes": attributes(ad_group_dn, ad_group, "objectSid"),
+                    },
+                },
+            ),
+            PropertyMappingTestExample(
+                name=_("OpenLDAP User"),
+                object_type=User,
+                context={
+                    "dn": openldap_user_dn,
+                    "ldap": openldap_user,
+                    "properties": {
+                        "path": user_path,
+                        "attributes": attributes(openldap_user_dn, openldap_user, "entryUUID"),
+                    },
+                },
+            ),
+            PropertyMappingTestExample(
+                name=_("OpenLDAP Group"),
+                object_type=Group,
+                context={
+                    "dn": openldap_group_dn,
+                    "ldap": openldap_group,
+                    "properties": {
+                        "parent": None,
+                        "attributes": attributes(openldap_group_dn, openldap_group, "entryUUID"),
+                    },
+                },
+            ),
+        ]
+
+    def get_test_context(self, context: dict[str, Any]) -> dict[str, Any]:
+        from ldap3.utils.ciDict import CaseInsensitiveDict
+
+        context = super().get_test_context(context)
+        # ldap3 returns attributes as a case-insensitive dict, do the same so
+        # `ldap.get("samaccountname")` behaves as it does during sync
+        if isinstance(context.get("ldap"), dict):
+            context["ldap"] = CaseInsensitiveDict(context["ldap"])
+        return context
 
     def __str__(self):
         return str(self.name)
