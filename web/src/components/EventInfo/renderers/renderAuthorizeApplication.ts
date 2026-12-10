@@ -1,3 +1,5 @@
+import "#elements/Expand";
+import "#elements/Spinner";
 import { getModelInfo, renderDefault } from "../EventInfo.shared";
 
 import { aki } from "#common/api/client";

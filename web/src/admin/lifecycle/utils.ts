@@ -1,3 +1,4 @@
+import "#elements/Label";
 import "#components/ak-status-label";
 import { LitFC, LitPropertyRecord } from "#elements/types";
 

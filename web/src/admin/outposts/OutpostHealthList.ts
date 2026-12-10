@@ -1,3 +1,4 @@
+import "#elements/Label";
 import { formatElapsedTime } from "#common/temporal";
 
 import { StaticTable } from "#elements/table/StaticTable";

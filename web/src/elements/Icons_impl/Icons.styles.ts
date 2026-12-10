@@ -114,27 +114,21 @@ export const styles = css`
         }
     }
     .fa-rotate-90 {
-        -ms-filter: "progid:DXImageTransform.Microsoft.BasicImage(rotation=1)";
         transform: rotate(90deg);
     }
     .fa-rotate-180 {
-        -ms-filter: "progid:DXImageTransform.Microsoft.BasicImage(rotation=2)";
         transform: rotate(180deg);
     }
     .fa-rotate-270 {
-        -ms-filter: "progid:DXImageTransform.Microsoft.BasicImage(rotation=3)";
         transform: rotate(270deg);
     }
     .fa-flip-horizontal {
-        -ms-filter: "progid:DXImageTransform.Microsoft.BasicImage(rotation=0, mirror=1)";
         transform: scale(-1, 1);
     }
     .fa-flip-vertical {
-        -ms-filter: "progid:DXImageTransform.Microsoft.BasicImage(rotation=2, mirror=1)";
         transform: scale(1, -1);
     }
     .fa-flip-horizontal.fa-flip-vertical {
-        -ms-filter: "progid:DXImageTransform.Microsoft.BasicImage(rotation=2, mirror=1)";
         transform: scale(-1, -1);
     }
     :host .fa-rotate-90,

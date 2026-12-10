@@ -1,3 +1,4 @@
+import "#elements/Label";
 import "#admin/sources/ak-source-wizard";
 import "#admin/sources/kerberos/KerberosSourceForm";
 import "#admin/sources/ldap/LDAPSourceForm";
