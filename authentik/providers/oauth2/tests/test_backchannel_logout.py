@@ -430,20 +430,16 @@ class TestBackChannelLogoutSessionDeleted(BackChannelLogoutSessionTestCase):
 
         self.assertFalse(OAuth2SessionLogin.objects.exists())
 
-    def _add_sub_mapping(self, sub: str):
-        """Add a scope mapping that overrides `sub`"""
-        self.provider.property_mappings.add(
-            ScopeMapping.objects.create(
-                name=generate_id(), scope_name="openid", expression=f'return {{"sub": "{sub}"}}'
-            )
-        )
-
     @patch("authentik.providers.oauth2.tasks.get_http_session")
     def test_login_recorded_mapped_sub(self, mock_get_session):
         """A `sub` overridden by a scope mapping is used for back-channel logout"""
         mock_session = self._mock_http(mock_get_session)
         sub = generate_id()
-        self._add_sub_mapping(sub)
+        self.provider.property_mappings.add(
+            ScopeMapping.objects.create(
+                name=generate_id(), scope_name="openid", expression=f'return {{"sub": "{sub}"}}'
+            )
+        )
         self.client.force_login(self.user)
         auth_session = self.client.session["authenticatedsession"]
 
@@ -464,7 +460,13 @@ class TestBackChannelLogoutSessionDeleted(BackChannelLogoutSessionTestCase):
 
     def test_login_recorded_mapped_sub_claims_excluded(self):
         """Without claims in the id_token, the recorded `sub` matches the issued id_token"""
-        self._add_sub_mapping(generate_id())
+        self.provider.property_mappings.add(
+            ScopeMapping.objects.create(
+                name=generate_id(),
+                scope_name="openid",
+                expression=f'return {{"sub": "{generate_id()}"}}',
+            )
+        )
         self.provider.include_claims_in_id_token = False
         self.provider.save()
         self.client.force_login(self.user)
