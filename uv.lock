@@ -211,7 +211,7 @@ wheels = [
 
 [[package]]
 name = "authentik"
-version = "2026.5.9"
+version = "2026.5.10"
 source = { editable = "." }
 dependencies = [
     { name = "ak-guardian" },
