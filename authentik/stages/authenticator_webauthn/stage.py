@@ -48,7 +48,7 @@ from authentik.stages.authenticator_webauthn.models import (
     WebAuthnDevice,
     WebAuthnDeviceType,
 )
-from authentik.stages.authenticator_webauthn.utils import get_origin, get_rp_id
+from authentik.stages.authenticator_webauthn.utils import get_expected_origins, get_rp_id
 
 PLAN_CONTEXT_WEBAUTHN_CHALLENGE = "goauthentik.io/stages/authenticator_webauthn/challenge"
 PLAN_CONTEXT_WEBAUTHN_ATTEMPT = "goauthentik.io/stages/authenticator_webauthn/attempt"
@@ -87,7 +87,9 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
                 credential=response,
                 expected_challenge=challenge,
                 expected_rp_id=get_rp_id(self.request),
-                expected_origin=get_origin(self.request),
+                expected_origin=get_expected_origins(
+                    self.request, stage.additional_accepted_origins
+                ),
                 supported_pub_key_algs=supported_pub_key_algs(),
                 require_user_verification=stage.user_verification == UserVerification.REQUIRED,
             )

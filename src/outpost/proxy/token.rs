@@ -8,7 +8,7 @@ use aws_lc_rs::signature::{
     ML_DSA_44, ML_DSA_65, ML_DSA_87, UnparsedPublicKey, VerificationAlgorithm,
 };
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD as BASE64URL};
-use eyre::{Result, bail, eyre};
+use eyre::{Context as _, Result, bail, eyre};
 use jsonwebtoken::{
     Algorithm, DecodingKey, Validation, decode, get_current_timestamp,
     jwk::{AlgorithmParameters, Jwk, JwkSet},
@@ -54,7 +54,7 @@ pub(crate) fn verify_hs256(
     issuer: &str,
     audience: &str,
 ) -> Result<Claims> {
-    let key = DecodingKey::from_secret(secret.as_bytes());
+    let key = DecodingKey::from_secret(secret.as_bytes()).context("failed to decode key")?;
     decode_claims(token, &key, &validation(Algorithm::HS256, issuer, audience))
 }
 
@@ -271,7 +271,7 @@ J78973mJGC9/uRJqtkbPBeQ=
         encode(
             &Header::new(Algorithm::HS256),
             claims,
-            &EncodingKey::from_secret(b"client-secret"),
+            &EncodingKey::from_secret(b"client-secret").expect("secret parses"),
         )
         .expect("failed to sign token")
     }
@@ -310,7 +310,7 @@ J78973mJGC9/uRJqtkbPBeQ=
         let token = encode(
             &Header::new(Algorithm::HS256),
             &token_claims(),
-            &EncodingKey::from_secret(secret.as_bytes()),
+            &EncodingKey::from_secret(secret.as_bytes()).expect("secret parses"),
         )
         .expect("failed to sign token");
 
@@ -347,7 +347,7 @@ J78973mJGC9/uRJqtkbPBeQ=
         let token = encode(
             &Header::new(Algorithm::HS256),
             &token_claims(),
-            &EncodingKey::from_secret(secret.as_bytes()),
+            &EncodingKey::from_secret(secret.as_bytes()).expect("secret parses"),
         )
         .expect("failed to sign token");
 
