@@ -3,7 +3,7 @@ import functools
 import types
 import zlib
 from base64 import b64decode
-from contextlib import AbstractAsyncContextManager
+from contextlib import AbstractAsyncContextManager, suppress
 from datetime import UTC, datetime, timedelta
 from re import Pattern
 from typing import Any, cast
@@ -478,6 +478,11 @@ class PostgresChannelLoopLayer(BaseChannelLayer):
         """
         self.channels = {}
         await self.receiver.flush()
+        if self._pool is not None:
+            pool = self._pool
+            self._pool = None
+            with suppress(asyncio.CancelledError):
+                await pool.close()
 
 
 class PostgresChannelLayerReceiver:

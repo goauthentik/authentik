@@ -285,6 +285,8 @@ jobs:
           CI_TEST_SEED: ${{ needs.test-make-seed.outputs.seed }}
           CI_RUN_ID: ${{ matrix.run_id }}
           CI_TOTAL_RUNS: "10"
+          CI_PYTEST_WORKERS: "2"
+          PYTEST_ADDOPTS: "--timeout=120"
         run: |
           uv run make ci-test
       - uses: ./.github/actions/test-results
@@ -446,6 +448,7 @@ jobs:
           CI_TEST_SEED: ${{ needs.test-make-seed.outputs.seed }}
           CI_RUN_ID: ${{ matrix.run_id }}
           CI_TOTAL_RUNS: "10"
+          CI_PYTEST_WORKERS: "2"
           AUTHENTIK_COMPLIANCE__FIPS__ENABLED: ${{ matrix.fips }}
         run: ./scripts/test_docker.sh
   test-openid-conformance:

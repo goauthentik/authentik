@@ -113,6 +113,7 @@ dev = [
   "pytest-github-actions-annotate-failures==0.4.2",
   "pytest-randomly==5.1.0",
   "pytest-timeout==2.4.0",
+  "pytest-xdist==3.8.0",
   "pytest==9.2.0",
   "requests-mock==1.12.1",
   "ruff==0.17.6",
@@ -311,7 +312,9 @@ omit = [
   "docs/",
 ]
 concurrency = ["thread", "multiprocessing"]
+core = "sysmon"
 parallel = true
+patch = ["subprocess"]
 sigterm = true
 
 [tool.coverage.report]
