@@ -36,7 +36,7 @@
     "dependencies": {
         "@goauthentik/lit-analyzer": "link:../lit-analyzer",
         "@goauthentik/web-component-analyzer": "link:../web-component-analyzer",
-        "typescript": "7.1.1-rc"
+        "typescript": "catalog:"
     },
     "devDependencies": {
         "@goauthentik/oxfmt-config": "link:../oxfmt-config",

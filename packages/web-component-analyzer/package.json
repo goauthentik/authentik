@@ -42,7 +42,7 @@
         "test": "vitest run"
     },
     "dependencies": {
-        "typescript": "7.1.1-rc"
+        "typescript": "catalog:"
     },
     "devDependencies": {
         "@goauthentik/oxfmt-config": "link:../oxfmt-config",

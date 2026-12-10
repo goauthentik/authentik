@@ -50,7 +50,7 @@
         "@vscode/web-custom-data": "^0.6.4",
         "didyoumean2": "^7.0.4",
         "parse5": "^7.3.0",
-        "typescript": "7.1.1-rc",
+        "typescript": "catalog:",
         "vscode-css-languageservice": "^6.3.10",
         "vscode-html-languageservice": "^5.6.2"
     },
