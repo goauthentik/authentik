@@ -15126,6 +15126,12 @@
                     ],
                     "title": "User verification"
                 },
+                "delegated_enrollment_timeout": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Delegated enrollment timeout",
+                    "description": "How long a delegated enrollment may remain pending."
+                },
                 "authenticator_attachment": {
                     "type": [
                         "null",
