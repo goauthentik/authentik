@@ -87,6 +87,18 @@ SESSION_KEY_LAST_LOGIN_UID = "authentik/providers/oauth2/last_login_uid"
 ALLOWED_PROMPT_PARAMS = {PROMPT_NONE, PROMPT_CONSENT, PROMPT_LOGIN}
 
 
+def normalize_response_type(response_type: str) -> str:
+    """Return the ResponseTypes value with the same space-delimited values, as their order
+    does not matter (RFC 6749 section 3.1.1). Unknown values are returned unchanged."""
+    if not isinstance(response_type, str):
+        return response_type
+    values = sorted(response_type.split())
+    for known in ResponseTypes.values:
+        if sorted(known.split()) == values:
+            return known
+    return response_type
+
+
 @dataclass(slots=True)
 class OAuthAuthorizationParams:
     """Parameters required to authorize an OAuth Client"""
@@ -159,6 +171,7 @@ class OAuthAuthorizationParams:
             LOGGER.warning("Invalid client identifier", client_id=self.client_id)
             raise ClientIdError(client_id=self.client_id)
         self.check_redirect_uri()
+        self.response_type = normalize_response_type(self.response_type)
         if self.request:
             # We don't support request objects, but the error must still be returned to the
             # client using the response mode and type it requested - which, may only be present
@@ -214,7 +227,7 @@ class OAuthAuthorizationParams:
         if not isinstance(claims, dict):
             return
         if not self.response_type:
-            self.response_type = claims.get("response_type", "")
+            self.response_type = normalize_response_type(claims.get("response_type", ""))
         if not self.response_mode:
             self.response_mode = claims.get("response_mode", False)
 
