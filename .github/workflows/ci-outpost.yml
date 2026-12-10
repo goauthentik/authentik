@@ -53,30 +53,9 @@ jobs:
       - name: Go unittests
         run: |
           go test -timeout 0 -v -race -coverprofile=coverage.out -covermode=atomic -cover ./...
-  ci-outpost-mark:
-    if: always()
-    needs:
-      - lint-golint
-      - test-unittest
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
-        with:
-          jobs: ${{ toJSON(needs) }}
   build-binary:
-    timeout-minutes: 120
-    needs:
-      - ci-outpost-mark
+    timeout-minutes: 30
     runs-on: ubuntu-26.04
-    strategy:
-      fail-fast: false
-      matrix:
-        type:
-          - ldap
-          - radius
-          - rac
-        goos: [linux]
-        goarch: [amd64, arm64]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
         with:
@@ -84,10 +63,25 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: "go.mod"
-      - name: Build outpost
+      - name: Build outposts
         run: |
-          set -x
-          export GOOS=${{ matrix.goos }}
-          export GOARCH=${{ matrix.goarch }}
+          set -e -x
+          export GOOS=linux
           export CGO_ENABLED=0
-          go build -tags=outpost_static_embed -v -o ./authentik-outpost-${{ matrix.type }}_${{ matrix.goos }}_${{ matrix.goarch }} ./cmd/${{ matrix.type }}
+          for type in ldap radius rac; do
+            for goarch in amd64 arm64; do
+              GOARCH="${goarch}" go build -tags=outpost_static_embed -v \
+                -o "./authentik-outpost-${type}_${GOOS}_${goarch}" "./cmd/${type}"
+            done
+          done
+  ci-outpost-mark:
+    if: always()
+    needs:
+      - lint-golint
+      - test-unittest
+      - build-binary
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
+        with:
+          jobs: ${{ toJSON(needs) }}

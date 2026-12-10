@@ -32,6 +32,8 @@ jobs:
     runs-on: ubuntu-26.04
     outputs:
       safe-branch-name: "${{ steps.compute-tags.outputs.safe-branch-name }}"
+      cache-suffix: "-${{ steps.compute-tags.outputs.safe-branch-name }}"
+      can-push: "${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}"
       tag-full: "${{ steps.compute-tags.outputs.tag-full }}"
       tag-branch: "${{ steps.compute-tags.outputs.tag-branch }}"
       tag-flux: "${{ steps.compute-tags.outputs.tag-flux }}"
@@ -39,7 +41,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
       - id: compute-tags
         uses: ./.github/actions/compute-container-tags
-  build:
+  build-outposts-amd64:
     needs:
       - build-compute-tags
     permissions:
@@ -51,12 +53,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: server
-            dockerfile: Dockerfile
-          - name: server
-            dockerfile: Dockerfile
-            target: distroless
-            tag-suffix: -distroless
           - name: proxy
             dockerfile: proxy.Dockerfile
           - name: ldap
@@ -65,18 +61,133 @@ jobs:
             dockerfile: radius.Dockerfile
           - name: rac
             dockerfile: rac.Dockerfile
-    uses: ./.github/workflows/_reusable-container-build.yml
+    uses: ./.github/workflows/_reusable-container-build-single.yml
     secrets: inherit
     with:
-      ref: "${{ github.ref }}"
       image-name: "${{ matrix.name }}"
+      image-arch: amd64
       image-dockerfile: "lifecycle/container/${{ matrix.dockerfile }}"
-      image-target: "${{ matrix.target || '' }}"
+      should-cache: "${{ needs.build-compute-tags.outputs.can-push == 'true' }}"
+      cache-suffix: "${{ needs.build-compute-tags.outputs.cache-suffix }}"
+  build-server-amd64:
+    needs:
+      - build-compute-tags
+    permissions:
+      # Needed to upload cache to ghcr.io
+      packages: write
+      # Needed for checkout
+      contents: read
+    uses: ./.github/workflows/_reusable-container-build-single.yml
+    secrets: inherit
+    with:
+      image-name: server
+      image-arch: amd64
+      image-dockerfile: lifecycle/container/Dockerfile
+      should-cache: "${{ needs.build-compute-tags.outputs.can-push == 'true' }}"
+      cache-suffix: "${{ needs.build-compute-tags.outputs.cache-suffix }}"
+  build-server-distroless-amd64:
+    needs:
+      - build-compute-tags
+    permissions:
+      # Needed to upload cache to ghcr.io
+      packages: write
+      # Needed for checkout
+      contents: read
+    uses: ./.github/workflows/_reusable-container-build-single.yml
+    secrets: inherit
+    with:
+      image-name: server
+      image-arch: amd64
+      image-dockerfile: lifecycle/container/Dockerfile
+      image-target: distroless
+      image-tag-suffix: -distroless
+      should-cache: "${{ needs.build-compute-tags.outputs.can-push == 'true' }}"
+      cache-suffix: "${{ needs.build-compute-tags.outputs.cache-suffix }}"
+  build-outposts-arm64:
+    needs:
+      - build-compute-tags
+    permissions:
+      # Needed to upload cache to ghcr.io
+      packages: write
+      # Needed for checkout
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: proxy
+            dockerfile: proxy.Dockerfile
+          - name: ldap
+            dockerfile: ldap.Dockerfile
+          - name: radius
+            dockerfile: radius.Dockerfile
+          - name: rac
+            dockerfile: rac.Dockerfile
+    uses: ./.github/workflows/_reusable-container-build-single.yml
+    secrets: inherit
+    with:
+      image-name: "${{ matrix.name }}"
+      image-arch: arm64
+      image-dockerfile: "lifecycle/container/${{ matrix.dockerfile }}"
+      should-cache: "${{ needs.build-compute-tags.outputs.can-push == 'true' }}"
+      cache-suffix: "${{ needs.build-compute-tags.outputs.cache-suffix }}"
+  build-server-arm64:
+    needs:
+      - build-compute-tags
+    permissions:
+      # Needed to upload cache to ghcr.io
+      packages: write
+      # Needed for checkout
+      contents: read
+    uses: ./.github/workflows/_reusable-container-build-single.yml
+    secrets: inherit
+    with:
+      image-name: server
+      image-arch: arm64
+      image-dockerfile: lifecycle/container/Dockerfile
+      should-cache: "${{ needs.build-compute-tags.outputs.can-push == 'true' }}"
+      cache-suffix: "${{ needs.build-compute-tags.outputs.cache-suffix }}"
+  build-server-distroless-arm64:
+    needs:
+      - build-compute-tags
+    permissions:
+      # Needed to upload cache to ghcr.io
+      packages: write
+      # Needed for checkout
+      contents: read
+    uses: ./.github/workflows/_reusable-container-build-single.yml
+    secrets: inherit
+    with:
+      image-name: server
+      image-arch: arm64
+      image-dockerfile: lifecycle/container/Dockerfile
+      image-target: distroless
+      image-tag-suffix: -distroless
+      should-cache: "${{ needs.build-compute-tags.outputs.can-push == 'true' }}"
+      cache-suffix: "${{ needs.build-compute-tags.outputs.cache-suffix }}"
+  build-merge:
+    needs:
+      - build-outposts-amd64
+      - build-server-amd64
+      - build-server-distroless-amd64
+      - build-outposts-arm64
+      - build-server-arm64
+      - build-server-distroless-arm64
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: server
+          - name: server
+            tag-suffix: -distroless
+          - name: proxy
+          - name: ldap
+          - name: radius
+          - name: rac
+    uses: ./.github/workflows/_reusable-container-build-merge.yml
+    with:
+      image-name: "${{ matrix.name }}"
       image-tag-suffix: "${{ matrix.tag-suffix || '' }}"
-      image-build-args: |
-        GIT_BUILD_HASH=${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-      should-cache: "${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}"
-      cache-suffix: "-${{ needs.build-compute-tags.outputs.safe-branch-name }}"
   build-web:
     runs-on: ubuntu-26.04
     steps:
@@ -369,7 +480,7 @@ jobs:
     timeout-minutes: 30
     needs:
       - build-compute-tags
-      - build
+      - build-outposts-amd64
       - build-web
     strategy:
       fail-fast: false
@@ -408,8 +519,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v5
         with:
-          pattern: container-build-*-amd64
-          merge-multiple: true
+          name: container-build-proxy-amd64
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v5
+        with:
+          name: container-build-ldap-amd64
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v5
+        with:
+          name: container-build-radius-amd64
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v5
+        with:
+          name: container-build-rac-amd64
       - name: Load Docker images
         run: |
           for image in proxy ldap radius rac; do
@@ -451,7 +570,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     needs:
-      - build
+      - build-server-amd64
+      - build-server-distroless-amd64
       - build-test-kit
       - test-make-seed
     strategy:
@@ -585,7 +705,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     needs:
-      - build
+      - build-server-amd64
     permissions:
       contents: read
       # Required so the "Comment on PR" step can create and update the run's
@@ -707,7 +827,13 @@ jobs:
   ci-core-mark:
     if: always()
     needs:
-      - build
+      - build-outposts-amd64
+      - build-server-amd64
+      - build-server-distroless-amd64
+      - build-outposts-arm64
+      - build-server-arm64
+      - build-server-distroless-arm64
+      - build-merge
       - build-web
       - build-test-kit
       - lint
@@ -726,10 +852,10 @@ jobs:
         with:
           jobs: ${{ toJSON(needs) }}
   publish:
-    if: "${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}"
+    if: "${{ needs.build-compute-tags.outputs.can-push == 'true' }}"
     needs:
       - build-compute-tags
-      - build
+      - build-merge
       - ci-core-mark
     permissions:
       # Needed to upload container images to ghcr.io
