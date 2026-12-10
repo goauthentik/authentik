@@ -3,10 +3,10 @@
  */
 
 import { akLabel, type LabelProps } from "./Label/Label.builder";
-import { Label, type Status } from "./Label/Label.component";
+import { Label, type LabelColor, type Status } from "./Label/Label.component";
 
 export { akLabel, Label };
-export type { LabelProps, Status };
+export type { LabelColor, LabelProps, Status };
 
 window.customElements.define("ak-label", Label);
 
