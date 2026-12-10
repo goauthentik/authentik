@@ -28,7 +28,6 @@ from authentik.flows.models import (
 )
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
 from authentik.flows.tests import APIFlowTestCase
-from authentik.flows.views.executor import SESSION_KEY_PLAN, SESSION_KEY_POST
 from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.models import PolicyBinding
@@ -237,7 +236,7 @@ class TestRequiredActions(RequiredActionsTestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, flow_url(self.action))
-        self.assertEqual(self.client.session[SESSION_KEY_POST]["SAMLRequest"], "request")
+        self.assertEqual(self.get_flow_execution().post["SAMLRequest"], "request")
         self.assertStageRedirects(self.complete(self.action), destination)
 
     @enterprise_test()
@@ -251,7 +250,7 @@ class TestRequiredActions(RequiredActionsTestCase):
             content_type="application/x-www-form-urlencoded",
         )
         self.assertStageRedirects(response, flow_url(self.action))
-        self.assertNotIn(SESSION_KEY_POST, self.client.session)
+        self.assertIsNone(self.get_flow_execution().post)
 
     @enterprise_test()
     def test_completion_applies_to_planned_user(self):
@@ -400,4 +399,4 @@ class TestRequiredActionsMiddleware(RequiredActionsTestCase):
         )
         self.assertEqual(response.status_code, 204)
         self.assertEqual(self.open_page(reverse("authentik_core:if-user")).status_code, 200)
-        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertIsNone(self.get_flow_plan())

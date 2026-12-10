@@ -155,11 +155,8 @@ class FlowPlan:
         allowed_silent_types: list[StageView] | None = None,
     ) -> HttpResponse:
         """Redirect to the flow executor for this flow plan"""
-        from authentik.flows.views.executor import (
-            NEXT_ARG_NAME,
-            SESSION_KEY_PLAN,
-            FlowExecutorView,
-        )
+        from authentik.flows.storage import FlowExecution
+        from authentik.flows.views.executor import NEXT_ARG_NAME, FlowExecutorView
 
         requires_flow_executor = self.requires_flow_executor(allowed_silent_types)
 
@@ -176,7 +173,7 @@ class FlowPlan:
             stage = final_stage(request=request, executor=temp_exec)
             return stage.dispatch(request)
 
-        request.session[SESSION_KEY_PLAN] = self
+        FlowExecution(request).replace(self)
         get_qs = request.GET.copy()
         if request.user.is_authenticated and (
             # Object-scoped permission or global permission

@@ -11,7 +11,7 @@ from authentik.flows.markers import StageMarker
 from authentik.flows.models import FlowStageBinding
 from authentik.flows.planner import FlowPlan
 from authentik.flows.tests import APIFlowTestCase
-from authentik.flows.views.executor import SESSION_KEY_PLAN, FlowExecutorView
+from authentik.flows.views.executor import FlowExecutorView
 from authentik.lib.generators import generate_id
 from authentik.lib.utils.reflection import class_to_path
 from authentik.policies.apps import HIST_POLICIES_ENGINE_TOTAL_TIME
@@ -181,9 +181,7 @@ class TestPromptStage(APIFlowTestCase):
     def test_render(self):
         """Test render of form, check if all prompts are rendered correctly"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -240,9 +238,7 @@ class TestPromptStage(APIFlowTestCase):
     def test_valid_challenge_request(self):
         """Test a request with valid challenge_response data"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         expr = (
@@ -269,8 +265,7 @@ class TestPromptStage(APIFlowTestCase):
         self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
 
         # Check that valid data has been saved
-        session = self.client.session
-        plan: FlowPlan = session[SESSION_KEY_PLAN]
+        plan = self.get_flow_plan()
         data = plan.context[PLAN_CONTEXT_PROMPT]
         for prompt in self.stage.fields.all():
             prompt: Prompt
@@ -292,9 +287,7 @@ class TestPromptStage(APIFlowTestCase):
                 plan = FlowPlan(
                     flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()]
                 )
-                session = self.client.session
-                session[SESSION_KEY_PLAN] = plan
-                session.save()
+                self.set_flow_plan(plan)
                 with patch("authentik.flows.views.executor.FlowExecutorView.cancel", MagicMock()):
                     response = self.client.post(
                         reverse(

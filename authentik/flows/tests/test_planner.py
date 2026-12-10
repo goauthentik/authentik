@@ -35,7 +35,7 @@ from authentik.flows.planner import (
     cache_key,
 )
 from authentik.flows.stage import StageView
-from authentik.flows.views.executor import SESSION_KEY_GET, SESSION_KEY_PLAN
+from authentik.flows.storage import FlowExecution
 from authentik.lib.generators import generate_id
 from authentik.outposts.apps import MANAGED_OUTPOST
 from authentik.outposts.models import Outpost
@@ -404,8 +404,7 @@ class TestFlowPlanner(TestCase):
                 request = self.request_factory.get(
                     reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
                 )
-                request.session[SESSION_KEY_PLAN] = other_plan
-                request.session[SESSION_KEY_GET] = other_get
+                FlowExecution.start(request, other_plan, other_get)
                 planner = FlowPlanner(flow)
                 planner.allow_empty_flows = True
                 plan = planner.plan(request)
@@ -422,8 +421,8 @@ class TestFlowPlanner(TestCase):
                 response = plan.to_redirect(request, flow, allowed_silent_types=[TStageView])
 
                 self.assertEqual(response.status_code, 400)
-                self.assertIs(request.session[SESSION_KEY_PLAN], other_plan)
-                self.assertEqual(request.session[SESSION_KEY_GET], other_get)
+                self.assertIs(FlowExecution(request).plan, other_plan)
+                self.assertEqual(FlowExecution(request).query, other_get)
 
     def test_to_redirect_skip_stage(self):
         """Test to_redirect and skipping the flow executor
