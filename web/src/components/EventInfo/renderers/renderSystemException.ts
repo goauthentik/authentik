@@ -1,4 +1,5 @@
 import { renderDefault } from "../EventInfo.shared";
+import "#elements/Expand";
 
 import { EventContext, EventWithContext } from "#common/events";
 

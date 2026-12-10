@@ -4,6 +4,7 @@
 
 import type { ElementRest } from "../types";
 import type { Tooltip, Trigger } from "./Tooltip";
+import "#elements/ak-tooltip";
 
 import { spread } from "@open-wc/lit-helpers";
 

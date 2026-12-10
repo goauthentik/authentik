@@ -2,11 +2,11 @@
  * @file Barrel file and default registry ('ak-expansion-toggle') for the ExpansionToggle component
  */
 
+import { ExpansionToggle } from "./ExpansionToggle_impl/ExpansionToggle";
 import {
     akExpansionToggle,
-    ExpansionToggle,
     type ExpansionToggleProps,
-} from "./ExpansionToggle_impl/ExpansionToggle";
+} from "./ExpansionToggle_impl/ExpansionToggle.builder";
 
 export { akExpansionToggle, ExpansionToggle };
 export type { ExpansionToggleProps };
