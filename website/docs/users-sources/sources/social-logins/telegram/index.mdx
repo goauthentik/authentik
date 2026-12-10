@@ -56,6 +56,15 @@ The dictionary contains the following fields:
 - `last_name`: Last name of the user. Might not be present.
 - `photo_url`: URL of the user's profile photo. Might not be present.
 
+The following variables are also available:
+
+- `source`: The Telegram source used for this login.
+- `properties`: A Python dictionary containing the properties authentik derived from `info` and the results of any previously run mappings.
+
+Group property mappings also receive the following variable:
+
+- `group_id`: The identifier of the group being created or updated, taken from the `groups` property of the user. See [Group synchronization](../../property-mappings/index.mdx#group-synchronization).
+
 ## Resources
 
 - [Telegram Documentation - BotFather](https://core.telegram.org/bots/features#botfather)

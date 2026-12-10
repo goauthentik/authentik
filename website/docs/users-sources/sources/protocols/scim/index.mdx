@@ -67,14 +67,20 @@ See the [overview](../../property-mappings/index.mdx) for information on how pro
 
 ### Expression data
 
-Each top-level SCIM attribute is available as a variable in the expression. For example, given a SCIM request with the payload of
+The following variables are available to SCIM source property mappings:
+
+- `data`: A Python dictionary containing the SCIM resource sent by the client. For `PATCH` requests, it contains the stored resource with the patch operations applied.
+- `source`: The SCIM source that received the request.
+- `properties`: A Python dictionary containing the properties authentik derived from the SCIM resource and the results of any previously run mappings.
+
+For example, given a SCIM request with the following payload:
 
 <!-- prettier-ignore-start -->
 ```json
 {
     "schemas": [
-        "urn:scim:schemas:core:2.0",
-        "urn:scim:schemas:extension:enterprise:2.0"
+        "urn:ietf:params:scim:schemas:core:2.0:User",
+        "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
     ],
     "userName": "foo.bar",
     "name": {
@@ -90,22 +96,21 @@ Each top-level SCIM attribute is available as a variable in the expression. For 
         }
     ],
     "title": "",
-    "urn:scim:schemas:extension:enterprise:2.0": {
-        "department": ""
+    "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
+        "department": "Engineering"
     }
 }
 ```
 <!-- prettier-ignore-end -->
 
-The following variables are available in the expression:
+A user property mapping can read the attributes from `data`:
 
-- `schemas` as a list of strings
-- `userName` as a string
-- `name` as a dictionary
-- `emails` as a dictionary
-- `title` as a string
-- `urn_scim_schemas_extension_enterprise_2_0` as a dictionary
-
-    :::info
-    Top-level keys that include symbols not allowed in Python syntax are converted to `_`.
-    :::
+```python
+enterprise = data.get("urn:ietf:params:scim:schemas:extension:enterprise:2.0:User", {})
+return {
+    "attributes": {
+        "title": data.get("title"),
+        "department": enterprise.get("department"),
+    },
+}
+```
