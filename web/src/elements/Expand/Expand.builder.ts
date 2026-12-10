@@ -1,3 +1,4 @@
+import "#elements/ak-expand";
 import { type SlottedTemplateResult, type Spread } from "#elements/types";
 
 import { spread } from "@open-wc/lit-helpers";

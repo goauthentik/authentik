@@ -1,4 +1,5 @@
 import "#components/ak-status-label";
+import "#elements/ak-label";
 import { LitFC, LitPropertyRecord } from "#elements/types";
 
 import AkStatusLabel from "#components/ak-status-label";

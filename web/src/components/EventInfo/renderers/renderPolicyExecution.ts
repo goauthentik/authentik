@@ -2,6 +2,8 @@ import "#elements/ak-expand";
 import "#elements/ak-label";
 import { renderDefault } from "../EventInfo.shared";
 import { renderPolicyRequest } from "./renderPolicyException";
+import "#elements/ak-expand";
+import "#elements/ak-label";
 
 import { EventContext, EventWithContext } from "#common/events";
 

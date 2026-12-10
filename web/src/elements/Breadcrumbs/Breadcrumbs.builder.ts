@@ -1,3 +1,4 @@
+import "#elements/ak-breadcrumbs";
 import type { BreadcrumbItem } from "./Breadcrumbs.component";
 
 import { type ElementRest } from "#elements/types";

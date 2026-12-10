@@ -1,4 +1,6 @@
 import { getModelInfo, renderDefault } from "../EventInfo.shared";
+import "#elements/ak-expand";
+import "#elements/Spinner";
 
 import { aki } from "#common/api/client";
 import { PFSize } from "#common/enums";

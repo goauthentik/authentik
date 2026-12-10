@@ -1,3 +1,4 @@
+import "#elements/ak-progress";
 import type { Progress, ProgressSize } from "./Progress.component";
 
 import type { ElementRest } from "#elements/types";

@@ -1,3 +1,4 @@
+import "#elements/ak-expansion-toggle";
 import { type ElementRest } from "#elements/types";
 
 import { spread } from "@open-wc/lit-helpers";
