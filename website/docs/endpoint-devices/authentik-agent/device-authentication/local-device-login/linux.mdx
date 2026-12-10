@@ -11,6 +11,7 @@ authentik_version: "2025.12.0"
 ## Prerequisites
 
 - The authentik Agent deployed on the Linux device. See [Deploy the authentik Agent on Linux](../../agent-deployment/linux.mdx) for more details.
+- Configure an authorization flow on the Agent connector.
 - A **[device access group](../device-access-groups.mdx)** configured with the appropriate user or group bindings. Without this group, all login attempts are denied. See [Configure device access](#configure-device-access).
 
 ## How it works
@@ -48,4 +49,6 @@ You can also assign a device access group during enrollment by selecting a **Dev
 ## Known issues
 
 - Only WebAuthn MFA is supported.
-- On non-Debian Linux distributions, you currently need to [manually configure NSS and PAM](../../agent-deployment/linux.mdx#configure-device-login-on-non-debian-systems).
+- On non-Debian Linux distributions, you need to [configure NSS and PAM](../../agent-deployment/linux.mdx#configure-nss-and-pam) after installing the packages.
+- After three failed login attempts, the login prompt must be restarted.
+- User names on the device can differ from authentik usernames. Refer to [User names and IDs](../../agent-deployment/linux.mdx#user-names-and-ids).

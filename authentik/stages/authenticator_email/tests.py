@@ -13,9 +13,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils.timezone import now
 
-from authentik.core.tests.utils import create_test_flow, create_test_user
+from authentik.core.tests.utils import RequestFactory, create_test_flow, create_test_user
 from authentik.flows.models import FlowStageBinding
-from authentik.flows.tests import FlowTestCase
+from authentik.flows.tests import APIFlowTestCase
 from authentik.lib.config import CONFIG
 from authentik.lib.utils.email import mask_email
 from authentik.stages.authenticator.tests import ThrottlingTestMixin
@@ -28,7 +28,7 @@ from authentik.stages.authenticator_email.stage import PLAN_CONTEXT_EMAIL_DEVICE
 from authentik.stages.email.utils import TemplateEmailMessage
 
 
-class TestAuthenticatorEmailStage(FlowTestCase):
+class TestAuthenticatorEmailStage(APIFlowTestCase):
     """Test Email Authenticator stage"""
 
     def setUp(self):
@@ -205,7 +205,7 @@ class TestAuthenticatorEmailStage(FlowTestCase):
     def test_email_template(self):
         """Test email template rendering"""
         self.device.generate_token()
-        message = self.device._compose_email()
+        message = self.device._compose_email(RequestFactory().get("/"))
 
         self.assertIsInstance(message, TemplateEmailMessage)
         self.assertEqual(message.subject, self.stage.subject)
@@ -243,7 +243,7 @@ class TestAuthenticatorEmailStage(FlowTestCase):
         """Test handling of template errors"""
         self.stage.template = "{% invalid template %}"
         with self.assertRaises(TemplateDoesNotExist):
-            self.stage.send(self.device)
+            self.stage.send(RequestFactory().get("/"), self.device)
 
     @patch(
         "authentik.stages.authenticator_email.models.AuthenticatorEmailStage.backend_class",
@@ -366,7 +366,7 @@ class TestAuthenticatorEmailStage(FlowTestCase):
         # Test AuthenticatorEmailStage send method
         self.device.generate_token()
         # Test EmailDevice _compose_email method
-        message = self.device._compose_email()
+        message = self.device._compose_email(RequestFactory().get("/"))
         self.assertIsInstance(message, TemplateEmailMessage)
         self.assertEqual(message.subject, self.stage.subject)
         self.assertEqual(message.to, [f"{self.user.name} <{self.device.email}>"])
@@ -378,7 +378,7 @@ class TestAuthenticatorEmailStage(FlowTestCase):
     )
     def test_email_tasks(self):
         # Test AuthenticatorEmailStage send method
-        self.stage.send(self.device)
+        self.stage.send(RequestFactory().get("/"), self.device)
         self.assertEqual(len(mail.outbox), 1)
 
 

@@ -9,20 +9,16 @@ import "#elements/ak-dual-select/ak-dual-select-provider";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/Radio";
-import "#elements/forms/SearchSelect/index";
-
 import { aki } from "#common/api/client";
 
 import { BaseProviderForm } from "#admin/providers/BaseProviderForm";
+import { AKSyncedGroupsField } from "#admin/providers/components/synced-groups-field";
 import {
     propertyMappingsProvider,
     propertyMappingsSelector,
 } from "#admin/providers/microsoft_entra/MicrosoftEntraProviderFormHelpers";
 
 import {
-    CoreApi,
-    CoreGroupsListRequest,
-    Group,
     MicrosoftEntraProvider,
     MicrosoftEntraProviderRequest,
     OutgoingSyncDeleteAction,
@@ -106,6 +102,14 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                                 description: html`${msg("User is deleted")}`,
                             },
                             {
+                                label: msg("Suspend", { id: "common.actions.suspend.label" }),
+                                value: OutgoingSyncDeleteAction.Suspend,
+                                description: html`${msg(
+                                    "User is suspended, and connection to user in authentik is removed.",
+                                    { id: "providers.user-deletion.suspend.description" },
+                                )}`,
+                            },
+                            {
                                 label: msg("Do Nothing"),
                                 value: OutgoingSyncDeleteAction.DoNothing,
                                 description: html`${msg(
@@ -150,42 +154,14 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                     ></ak-switch-input>
                 </div>
             </ak-form-group>
-            <ak-form-group open label="${msg("User filtering")}">
+            <ak-form-group open label="${msg("Filtering")}">
                 <div class="pf-c-form">
                     <ak-switch-input
                         name="excludeUsersServiceAccount"
                         label=${msg("Exclude service accounts")}
                         ?checked=${this.instance?.excludeUsersServiceAccount ?? true}
                     ></ak-switch-input>
-                    <ak-form-element-horizontal label=${msg("Group")} name="filterGroup">
-                        <ak-search-select
-                            .fetchObjects=${async (query?: string): Promise<Group[]> => {
-                                const args: CoreGroupsListRequest = {
-                                    ordering: "name",
-                                    includeUsers: false,
-                                };
-                                if (query !== undefined) {
-                                    args.search = query;
-                                }
-                                const groups = await aki(CoreApi).coreGroupsList(args);
-                                return groups.results;
-                            }}
-                            .renderElement=${(group: Group): string => {
-                                return group.name;
-                            }}
-                            .value=${(group: Group | undefined): string | undefined => {
-                                return group ? group.pk : undefined;
-                            }}
-                            .selected=${(group: Group): boolean => {
-                                return group.pk === this.instance?.filterGroup;
-                            }}
-                            blankable
-                        >
-                        </ak-search-select>
-                        <p class="pf-c-form__helper-text">
-                            ${msg("Only sync users within the selected group.")}
-                        </p>
-                    </ak-form-element-horizontal>
+                    ${AKSyncedGroupsField({ groupFilters: this.instance?.groupFilters })}
                 </div>
             </ak-form-group>
             <ak-form-group open label="${msg("Attribute mapping")}">
