@@ -212,7 +212,7 @@
         "cookie": "^2.0.2",
         "core-js": "^3.51.0",
         "country-flag-icons": "^1.6.20",
-        "cronstrue": "^3.43.0",
+        "cronstrue": "^3.54.0",
         "date-fns": "^4.4.0",
         "deepmerge-ts": "^8.0.2",
         "dompurify": "^3.5.1",
