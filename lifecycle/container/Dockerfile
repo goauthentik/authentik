@@ -47,7 +47,7 @@ RUN pnpm run build && \
     pnpm run build:sfe
 
 # Stage: download Rust toolchain
-FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:cf9ee488d313fdcfc5ef6554ccb496b7068b3c1929988781c1fed2508069cd98 AS rust-toolchain
+FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:cc4b608aa16494dd3e32334be1c5b9bbe24afde897d57c756d886114bb5f755b AS rust-toolchain
 
 ARG TARGETARCH
 ARG TARGETVARIANT
@@ -68,9 +68,9 @@ RUN --mount=type=bind,target=rust-toolchain.toml,src=rust-toolchain.toml \
     cargo --version
 
 # Stage: Download uv
-FROM ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af AS uv
 # Stage: Base python image
-FROM ghcr.io/goauthentik/fips-python:3.15.2-slim-trixie-fips@sha256:015a916366fd6b3ca1864f909149fa371f92663fe564fe39ce651f8540669db7 AS python-base
+FROM ghcr.io/goauthentik/fips-python:3.15.3-slim-trixie-fips@sha256:37e808d328ee8fd1563375cc1394f5ce850020b863bc8684bc7567092f1fec2e AS python-base
 
 ENV VENV_PATH="/ak-root/.venv" \
     PATH="/lifecycle:/ak-root/.venv/bin:$PATH" \

@@ -58,9 +58,9 @@ hyper-util = { version = "= 0.1.21", features = [
 ] }
 ipnet = { version = "= 2.12.3", features = ["serde"] }
 json-subscriber = "= 0.3.1"
-jsonwebtoken = { version = "= 11.1.0", features = ["aws_lc_rs"] }
-metrics = "= 0.24.6"
-metrics-exporter-prometheus = { version = "= 0.18.3", default-features = false }
+jsonwebtoken = { version = "= 12.0.0", features = ["aws_lc_rs"] }
+metrics = "= 0.25.1"
+metrics-exporter-prometheus = { version = "= 0.19.0", default-features = false }
 moka = { version = "= 0.12.16", default-features = false, features = [
   "future",
 ] }
@@ -73,11 +73,11 @@ nix = { version = "= 0.32.0", features = [
 notify = "= 8.2.2"
 pem = "= 4.0.0"
 percent-encoding = "= 2.3.2"
-pin-project-lite = "= 0.2.18"
+pin-project-lite = "= 0.2.19"
 pyo3 = "= 0.30.1"
 pyo3-build-config = "= 0.30.1"
 rand = "= 0.10.4"
-rcgen = { version = "= 0.14.10", default-features = false, features = [
+rcgen = { version = "= 0.14.11", default-features = false, features = [
   "aws_lc_rs",
   "fips",
 ] }
@@ -109,7 +109,7 @@ sentry = { version = "= 0.49.6", default-features = false, features = [
   "tracing",
 ] }
 serde = { version = "= 1.0.229", features = ["derive"] }
-serde_json = "= 1.0.154"
+serde_json = "= 1.0.157"
 serde_repr = "= 0.1.21"
 serde_with = { version = "= 3.25.0", default-features = false, features = [
   "base64",

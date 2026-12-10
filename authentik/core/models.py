@@ -3,6 +3,7 @@
 import re
 import traceback
 from collections.abc import Callable
+from copy import deepcopy
 from datetime import datetime, timedelta
 from enum import StrEnum
 from hashlib import sha256
@@ -500,9 +501,9 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
         including the users attributes"""
         final_attributes = {}
         if request and hasattr(request, "brand"):
-            always_merger.merge(final_attributes, request.brand.attributes)
+            always_merger.merge(final_attributes, deepcopy(request.brand.attributes))
         for group in self.all_groups().order_by("name"):
-            always_merger.merge(final_attributes, group.attributes)
+            always_merger.merge(final_attributes, deepcopy(group.attributes))
         always_merger.merge(final_attributes, self.attributes)
         return final_attributes
 
@@ -1630,7 +1631,8 @@ class ObjectAttribute(SerializerModel, ManagedModel, CreatedUpdatedModel):
             if not all(re.fullmatch(self.regex, str(v)) for v in values):
                 raise ValidationError({err_key: _("Value does not match configured pattern.")})
 
-        if not self.is_array and self.is_unique:
+        # A blank text value means "not set", so two objects without one do not clash
+        if not self.is_array and self.is_unique and value != "":
             model: type[models.Model] = self.object_type.model_class()
             lookup_key = f"attributes__{self.key.replace('.', '__')}"
             existing = model.objects.filter(**{lookup_key: value})
