@@ -6,7 +6,6 @@ from typing import Any
 from django.db import transaction
 from django.db.models import Q
 from django.utils.http import urlencode
-from orjson import dumps
 from pydantic import ValidationError
 
 from authentik.core.models import User
@@ -99,7 +98,7 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
         local_known = connection.attributes
         local_updated = deepcopy(local_known)
         MERGE_LIST_UNIQUE.merge(local_updated, local_created)
-        return dumps(local_updated) != dumps(local_known)
+        return self._json_encoder.encode(local_updated) != self._json_encoder.encode(local_known)
 
     def update(self, user: User, connection: SCIMProviderUser):
         """Update existing user"""
