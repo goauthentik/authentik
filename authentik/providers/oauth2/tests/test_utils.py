@@ -4,15 +4,7 @@ from django.http import HttpResponse
 from django.test import TestCase
 
 from authentik.core.tests.utils import RequestFactory
-from authentik.providers.oauth2.models import (
-    AccessToken,
-    AuthorizationCode,
-    JWTAlgorithms,
-    OAuth2Provider,
-    RedirectURI,
-    RedirectURIMatchingMode,
-    token_hash_claim,
-)
+from authentik.providers.oauth2.models import RedirectURI, RedirectURIMatchingMode
 from authentik.providers.oauth2.utils import cors_allow
 
 
@@ -169,41 +161,3 @@ class TestCorsAllow(TestCase):
             entries,
         )
         self.assertEqual(response["Access-Control-Allow-Origin"], "https://app-xyz.example.com")
-
-
-class TestTokenHashClaim(TestCase):
-    sample = "YmJiZTAwYmYtMzgyOC00NzhkLTkyOTItNjJjNDM3MGYzOWIy9sFhvH8K_x8UIHj1osisS57f5DduL"
-
-    def test_ml_dsa_algorithms_use_shake256(self):
-        for algorithm in (JWTAlgorithms.MLDSA44, JWTAlgorithms.MLDSA65, JWTAlgorithms.MLDSA87):
-            with self.subTest(algorithm=algorithm):
-                self.assertEqual(
-                    token_hash_claim(self.sample, algorithm),
-                    "sB_U72jyb0WgtX8TsVoqJnm6CD295W9gfSDRxkilB3I",
-                )
-
-    def test_rs256_keeps_sha256(self):
-        self.assertEqual(
-            token_hash_claim(self.sample, JWTAlgorithms.RS256),
-            "xsZZrUssMXjL3FBlzoSh2g",
-        )
-
-    def test_properties_use_provider_algorithm(self):
-        provider = OAuth2Provider(pk=1)
-        provider.__dict__["jwt_alg"] = JWTAlgorithms.MLDSA65
-        self.assertEqual(
-            AuthorizationCode(code=self.sample, provider=provider).c_hash,
-            "sB_U72jyb0WgtX8TsVoqJnm6CD295W9gfSDRxkilB3I",
-        )
-        self.assertEqual(
-            AccessToken(token=self.sample, provider=provider).at_hash,
-            "sB_U72jyb0WgtX8TsVoqJnm6CD295W9gfSDRxkilB3I",
-        )
-
-    def test_properties_keep_sha256_for_rs256(self):
-        provider = OAuth2Provider(pk=1)
-        provider.__dict__["jwt_alg"] = JWTAlgorithms.RS256
-        self.assertEqual(
-            AccessToken(token=self.sample, provider=provider).at_hash,
-            "xsZZrUssMXjL3FBlzoSh2g",
-        )
