@@ -118,10 +118,10 @@
         }
     },
     "dependencies": {
-        "@styleframe/core": "3.6.2",
+        "@styleframe/core": "3.8.1",
         "@styleframe/dtcg": "^1.1.0",
-        "@styleframe/theme": "3.10.0",
-        "@styleframe/transpiler": "3.4.2",
+        "@styleframe/theme": "3.11.0",
+        "@styleframe/transpiler": "3.5.1",
         "rimraf": "^6.1.4",
         "styleframe": "3.9.2"
     },
@@ -130,7 +130,7 @@
         "@goauthentik/oxfmt-config": "link:../oxfmt-config",
         "@goauthentik/oxlint-config": "link:../oxlint-config",
         "@goauthentik/tsconfig": "link:../tsconfig",
-        "@styleframe/cli": "4.1.2",
+        "@styleframe/cli": "4.2.1",
         "@types/culori": "^4.0.1",
         "@types/node": "catalog:",
         "@typescript/native-preview": "7.0.0-dev.20260707.2",
