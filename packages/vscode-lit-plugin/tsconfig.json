@@ -1,0 +1,12 @@
+{
+    "extends": "@goauthentik/tsconfig/node",
+    "compilerOptions": {
+        "lib": ["ESNext"],
+        "noEmit": false,
+        "declaration": true,
+        "outDir": "./out",
+        "rewriteRelativeImportExtensions": true
+    },
+    "include": ["src", "test"],
+    "exclude": ["**/out/**/*", "test/fixtures/**/*"]
+}

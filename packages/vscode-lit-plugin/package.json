@@ -1,0 +1,624 @@
+{
+    "name": "lit-analyzer",
+    "displayName": "Lit Analyzer",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Type-checks Lit templates in VS Code on the TypeScript 7 language server",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/goauthentik/authentik.git",
+        "directory": "packages/vscode-lit-plugin"
+    },
+    "publisher": "goauthentik",
+    "type": "module",
+    "main": "./dist/extension.cjs",
+    "imports": {
+        "#test/*": "./test/*.ts",
+        "#scripts/*": "./scripts/*.ts",
+        "#*": "./src/*.ts"
+    },
+    "publishConfig": {
+        "imports": {
+            "#*": "./out/src/*.js"
+        }
+    },
+    "scripts": {
+        "build": "node scripts/build.ts",
+        "check": "run-s lint:check format:check lint:types",
+        "format": "oxfmt --write .",
+        "format:check": "oxfmt --check .",
+        "lint": "oxlint --fix",
+        "lint:check": "oxlint --max-warnings=0",
+        "lint:types": "tsc -p . --noEmit",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@goauthentik/lit-analyzer": "link:../lit-analyzer",
+        "@goauthentik/web-component-analyzer": "link:../web-component-analyzer",
+        "typescript": "7.1.1-rc"
+    },
+    "devDependencies": {
+        "@goauthentik/oxfmt-config": "link:../oxfmt-config",
+        "@goauthentik/oxlint-config": "link:../oxlint-config",
+        "@goauthentik/tsconfig": "link:../tsconfig",
+        "@types/node": "catalog:",
+        "@types/vscode": "^1.126.0",
+        "esbuild": "catalog:",
+        "npm-run-all": "^4.1.5",
+        "oxfmt": "catalog:",
+        "oxlint": "catalog:",
+        "vitest": "catalog:"
+    },
+    "contributes": {
+        "configuration": {
+            "title": "Lit Analyzer",
+            "properties": {
+                "lit-plugin.disable": {
+                    "type": "boolean",
+                    "description": "Completely disable this plugin.",
+                    "default": false
+                },
+                "lit-plugin.strict": {
+                    "type": "boolean",
+                    "description": "Enable strict mode.",
+                    "default": false
+                },
+                "lit-plugin.maxProjectImportDepth": {
+                    "type": "integer",
+                    "description": "Determines how many modules deep dependencies are followed to determine whether a custom element is available in the current file. When `-1` is used, dependencies will be followed infinitely deep.",
+                    "default": -1
+                },
+                "lit-plugin.maxNodeModuleImportDepth": {
+                    "type": "integer",
+                    "description": "Determines how many modules deep dependencies in npm packages are followed to determine whether a custom element is available in the current file. When `-1` is used, dependencies will be followed infinitely deep.",
+                    "default": 1
+                },
+                "lit-plugin.securitySystem": {
+                    "type": "string",
+                    "description": "The lit-html security sanitization strategy to assume.",
+                    "default": "off",
+                    "enum": [
+                        "off",
+                        "ClosureSafeTypes"
+                    ]
+                },
+                "lit-plugin.htmlTemplateTags": {
+                    "type": "array",
+                    "description": "List of template tags to enable html support in.",
+                    "items": {
+                        "type": "string",
+                        "description": "Template tag function names."
+                    },
+                    "default": [
+                        "html",
+                        "raw"
+                    ]
+                },
+                "lit-plugin.cssTemplateTags": {
+                    "type": "array",
+                    "description": "List of template tags to enable css support in.",
+                    "items": {
+                        "type": "string",
+                        "description": "Template tag function names."
+                    },
+                    "default": [
+                        "css"
+                    ]
+                },
+                "lit-plugin.dontShowSuggestions": {
+                    "type": "boolean",
+                    "description": "Don't append messages suggesting how to fix diagnostics.",
+                    "default": false
+                },
+                "lit-plugin.globalTags": {
+                    "type": "array",
+                    "description": "List of html tag names that you expect to be present at all times.",
+                    "items": {
+                        "type": "string",
+                        "description": "Tag name."
+                    }
+                },
+                "lit-plugin.globalAttributes": {
+                    "type": "array",
+                    "description": "List of html attributes names that you expect to be present at all times. These attributes are not checked at all.",
+                    "items": {
+                        "type": "string",
+                        "description": "Attribute name."
+                    }
+                },
+                "lit-plugin.globalEvents": {
+                    "type": "array",
+                    "description": "List of event names that you expect to be present at all times. These events are not checked at all.",
+                    "items": {
+                        "type": "string",
+                        "description": "Event name."
+                    }
+                },
+                "lit-plugin.rules.no-boolean-in-attribute-binding": {
+                    "type": "string",
+                    "description": "Disallow attribute bindings with a boolean type.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-complex-attribute-binding": {
+                    "type": "string",
+                    "description": "Disallow attribute bindings with a complex type.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-expressionless-property-binding": {
+                    "type": "string",
+                    "description": "Disallow property bindings without an expression.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-incompatible-property-type": {
+                    "type": "string",
+                    "description": "Check the 'type' key of the @property decorator against the actual property type.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-incompatible-type-binding": {
+                    "type": "string",
+                    "description": "Disallow incompatible type in bindings.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-invalid-attribute-name": {
+                    "type": "string",
+                    "description": "Check the validity of the attribute names.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-invalid-boolean-binding": {
+                    "type": "string",
+                    "description": "Disallow boolean attribute bindings on non-boolean types.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-invalid-css": {
+                    "type": "string",
+                    "description": "Check CSS within the css tagged template literal.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-invalid-directive-binding": {
+                    "type": "string",
+                    "description": "Disallow using built-in directives in unsupported bindings.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-invalid-tag-name": {
+                    "type": "string",
+                    "description": "Check the validity of the tag name when defining custom elements.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-legacy-attribute": {
+                    "type": "string",
+                    "description": "Disallow legacy lit-html binding syntax.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-missing-element-type-definition": {
+                    "type": "string",
+                    "description": "This rule will ensure that custom elements are registered on the HTMLElementTagNameMap Typescript interface.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-missing-import": {
+                    "type": "string",
+                    "description": "Check that custom elements used are imported.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-noncallable-event-binding": {
+                    "type": "string",
+                    "description": "Disallow event listener bindings with a noncallable type.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-nullable-attribute-binding": {
+                    "type": "string",
+                    "description": "Disallow attribute bindings with nullable types such as \"null\" or \"undefined\".",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-property-visibility-mismatch": {
+                    "type": "string",
+                    "description": "Check that a property's visibility matches its decorator (`@property` for public, `@state` for non-public).",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-unclosed-tag": {
+                    "type": "string",
+                    "description": "Check that all tags are properly closed.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-unintended-mixed-binding": {
+                    "type": "string",
+                    "description": "Disallow mixed value bindings where a character `'`, `\"`, `}` or `/` is unintentionally included in the binding.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-unknown-attribute": {
+                    "type": "string",
+                    "description": "Check the existence of attribute names.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-unknown-event": {
+                    "type": "string",
+                    "description": "Check the existence of event names.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-unknown-property": {
+                    "type": "string",
+                    "description": "Check the existence of property names.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-unknown-slot": {
+                    "type": "string",
+                    "description": "Check the existence of slot names (requires '@slot' jsdoc on custom element declarations).",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.rules.no-unknown-tag-name": {
+                    "type": "string",
+                    "description": "Check the existence of tag names.",
+                    "default": "default",
+                    "enum": [
+                        "default",
+                        "off",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "lit-plugin.customHtmlData": {
+                    "version": 1,
+                    "title": "VS Code HTML Custom Data format",
+                    "description": "Format for loading html data in VS Code's HTML custom data format",
+                    "type": "object",
+                    "required": [
+                        "version"
+                    ],
+                    "properties": {
+                        "version": {
+                            "const": 1,
+                            "description": "The custom data version",
+                            "type": "number"
+                        },
+                        "tags": {
+                            "description": "Custom HTML tags",
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "required": [
+                                    "name"
+                                ],
+                                "defaultSnippets": [
+                                    {
+                                        "body": {
+                                            "name": "$1",
+                                            "description": "",
+                                            "attributes": []
+                                        }
+                                    }
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "description": "Name of tag"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "description": "Description of tag shown in completion and hover"
+                                    },
+                                    "attributes": {
+                                        "type": "array",
+                                        "description": "A list of possible attributes for the tag",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "name"
+                                            ],
+                                            "defaultSnippets": [
+                                                {
+                                                    "body": {
+                                                        "name": "$1",
+                                                        "description": "",
+                                                        "values": []
+                                                    }
+                                                }
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "description": "Name of attribute"
+                                                },
+                                                "description": {
+                                                    "type": "string",
+                                                    "description": "Description of attribute shown in completion and hover"
+                                                },
+                                                "valueSet": {
+                                                    "type": "string",
+                                                    "description": "Name of the matching attribute value set"
+                                                },
+                                                "values": {
+                                                    "type": "array",
+                                                    "description": "A list of possible values for the attribute",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "name"
+                                                        ],
+                                                        "defaultSnippets": [
+                                                            {
+                                                                "body": {
+                                                                    "name": "$1",
+                                                                    "description": ""
+                                                                }
+                                                            }
+                                                        ],
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string",
+                                                                "description": "Name of attribute value"
+                                                            },
+                                                            "description": {
+                                                                "type": "string",
+                                                                "description": "Description of attribute value shown in completion and hover"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "globalAttributes": {
+                            "description": "Custom HTML global attributes",
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "required": [
+                                    "name"
+                                ],
+                                "defaultSnippets": [
+                                    {
+                                        "body": {
+                                            "name": "$1",
+                                            "description": "",
+                                            "values": []
+                                        }
+                                    }
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "description": "Name of attribute"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "description": "Description of attribute shown in completion and hover"
+                                    },
+                                    "valueSet": {
+                                        "type": "string",
+                                        "description": "Name of the matching attribute value set"
+                                    },
+                                    "values": {
+                                        "type": "array",
+                                        "description": "A list of possible values for the attribute",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "name"
+                                            ],
+                                            "defaultSnippets": [
+                                                {
+                                                    "body": {
+                                                        "name": "$1",
+                                                        "description": ""
+                                                    }
+                                                }
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "description": "Name of attribute value"
+                                                },
+                                                "description": {
+                                                    "type": "string",
+                                                    "description": "Description of attribute value shown in completion and hover"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "valueSets": {
+                            "description": "A set of attribute value. When an attribute refers to an attribute set, its value completion will use valuse from that set",
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "required": [
+                                    "name"
+                                ],
+                                "defaultSnippets": [
+                                    {
+                                        "body": {
+                                            "name": "$1",
+                                            "description": "",
+                                            "values": []
+                                        }
+                                    }
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "description": "Name of attribute value in value set"
+                                    },
+                                    "values": {
+                                        "type": "array",
+                                        "description": "A list of possible values for the attribute",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "name"
+                                            ],
+                                            "defaultSnippets": [
+                                                {
+                                                    "body": {
+                                                        "name": "$1",
+                                                        "description": ""
+                                                    }
+                                                }
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "description": "Name of attribute value"
+                                                },
+                                                "description": {
+                                                    "type": "string",
+                                                    "description": "Description of attribute value shown in completion and hover"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "activationEvents": [
+        "onLanguage:javascript",
+        "onLanguage:javascriptreact",
+        "onLanguage:typescript",
+        "onLanguage:typescriptreact"
+    ],
+    "engines": {
+        "node": "^24.22.3 || >=26.13.1",
+        "vscode": "^1.126.0"
+    }
+}
