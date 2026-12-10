@@ -14,7 +14,7 @@ from structlog.stdlib import get_logger
 from authentik.core.models import BackchannelProvider, Group, PropertyMapping, User
 from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.lib.sync.outgoing.base import BaseOutgoingSyncClient
-from authentik.lib.sync.outgoing.models import OutgoingSyncObjectQueryMixin, OutgoingSyncProvider
+from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction, OutgoingSyncObjectQueryMixin, OutgoingSyncProvider
 from authentik.lib.utils.time import timedelta_from_string, timedelta_string_validator
 from authentik.providers.scim.clients.auth import SCIMBasicAuth, SCIMTokenAuth
 
@@ -124,6 +124,13 @@ class SCIMProvider(OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, Backchann
     )
     auth_oauth_user = models.ForeignKey(
         "authentik_core.User", on_delete=models.SET_NULL, default=None, null=True
+    )
+
+    user_delete_action = models.TextField(
+        choices=OutgoingSyncDeleteAction.choices, default=OutgoingSyncDeleteAction.DELETE
+    )
+    group_delete_action = models.TextField(
+        choices=OutgoingSyncDeleteAction.choices, default=OutgoingSyncDeleteAction.DELETE
     )
 
     verify_certificates = models.BooleanField(default=True)

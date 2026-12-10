@@ -18,6 +18,7 @@ import { SearchSelectSource, withQuery } from "#elements/forms/SearchSelect/shar
 
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
+import { groupDeleteAction, userDeleteAction } from "#admin/providers/components/outgoing-sync";
 import { AKSyncedGroupsField } from "#admin/providers/components/synced-groups-field";
 
 import {
@@ -267,6 +268,8 @@ export function renderForm({ provider, errors, update }: SCIMProviderFormProps) 
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
                 >
                 </ak-text-input>
+                ${userDeleteAction(provider.userDeleteAction)}
+                ${groupDeleteAction(provider.groupDeleteAction)}
                 <ak-switch-input
                     name="dryRun"
                     label=${msg("Enable dry-run mode")}

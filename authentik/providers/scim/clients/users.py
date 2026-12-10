@@ -11,6 +11,7 @@ from authentik.core.models import User
 from authentik.lib.merge import MERGE_LIST_UNIQUE
 from authentik.lib.sync.mapper import PropertyMappingManager
 from authentik.lib.sync.outgoing.exceptions import ObjectExistsSyncException, StopSync
+from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.policies.utils import delete_none_values
 from authentik.providers.scim.clients.base import SCIMClient
 from authentik.providers.scim.clients.schema import SCIM_USER_SCHEMA
@@ -51,8 +52,18 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
 
     def delete(self, identifier: str):
         """Delete user"""
-        SCIMProviderUser.objects.filter(provider=self.provider, scim_id=identifier).delete()
-        return self._request("DELETE", f"/Users/{identifier}")
+        connection = (
+            SCIMProviderUser.objects.filter(provider=self.provider, scim_id=identifier)
+            .select_for_update()
+            .first()
+        )
+        connection.delete()
+        if self.provider.user_delete_action == OutgoingSyncDeleteAction.DELETE:
+            return self._request("DELETE", f"/Users/{identifier}")
+        if self.provider.user_delete_action == OutgoingSyncDeleteAction.SUSPEND:
+            user = connection.user
+            user.is_active = False
+            return self.update(user, connection)
 
     def create(self, user: User):
         """Create user from scratch and create a connection object"""
