@@ -49,8 +49,8 @@ jobs:
         run: pnpm --dir web run tsc
       - name: Check formatting
         run: pnpm --dir web run format:check
-      - name: Lit analyse
-        run: pnpm --dir web run lit-analyse
+      - name: Lit analyze
+        run: pnpm --dir web run lit-analyze
 
   build:
     runs-on: ubuntu-26.04

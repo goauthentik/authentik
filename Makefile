@@ -280,7 +280,7 @@ web-lint-fix:  ## Format the front end source (oxfmt)
 
 web-lint:  ## Lint the front end (oxfmt) and run lit-analyzer
 	pnpm --dir web run lint
-	pnpm --dir web run lit-analyse
+	pnpm --dir web run lit-analyze
 
 web-check-compile:  ## Type-check the front end
 	pnpm --dir web run tsc
