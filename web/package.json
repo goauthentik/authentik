@@ -60,7 +60,7 @@
         "lint:check": "oxlint --max-warnings=0",
         "lint:imports": "knip --config scripts/knip.config.ts",
         "lint:theme": "node scripts/build-theme.ts --check",
-        "lit-analyse": "wireit",
+        "lit-analyze": "wireit",
         "precommit": "wireit",
         "pseudolocalize": "node ./scripts/pseudolocalize.ts",
         "storybook": "storybook dev -p 6006",
@@ -126,7 +126,7 @@
                 "build-locales"
             ]
         },
-        "lit-analyse": {
+        "lit-analyze": {
             "command": "lit-analyzer src"
         },
         "locales:repair": {
@@ -173,6 +173,7 @@
         "@goauthentik/core": "workspace:*",
         "@goauthentik/esbuild-plugin-live-reload": "^2.0.3",
         "@goauthentik/fonts": "link:../packages/fonts",
+        "@goauthentik/lit-analyzer": "link:../packages/lit-analyzer",
         "@goauthentik/theme": "link:../packages/theme",
         "@goauthentik/tsconfig": "link:../packages/tsconfig",
         "@hcaptcha/types": "^1.2.0",
@@ -229,7 +230,6 @@
         "knip": "^6.47.0",
         "lex": "workspace:*",
         "lit": "^3.3.3",
-        "lit-analyzer": "^2.0.3",
         "lit-element": "^4.2.2",
         "lit-html": "^3.3.3",
         "maplibre-gl": "^6.19.0",

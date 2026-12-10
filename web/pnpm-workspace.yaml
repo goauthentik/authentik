@@ -12,10 +12,12 @@ packages:
   # them as workspace importers, committing phantom entries that every local
   # `pnpm install` prunes right back out.
   - "!packages/fonts"
+  - "!packages/lit-analyzer"
   - "!packages/oxfmt-config"
   - "!packages/oxlint-config"
   - "!packages/theme"
   - "!packages/tsconfig"
+  - "!packages/web-component-analyzer"
 
 # pnpm's default isolated linker exposes packages strictly — only declared
 # dependencies are visible. The web bundle relies on a handful of phantom

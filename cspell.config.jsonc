@@ -132,9 +132,8 @@
         "Basic [a-zA-Z0-9+/=]+",
         // PatternFly's grey label modifier is spelled the British way upstream.
         "pf-m-grey",
-        // lit-analyzer's CLI and its build phase are spelled the British way upstream.
-        "analyse-phase",
-        "lit-analyse"
+        // The custom-elements-manifest analyzer's build phase is spelled the British way upstream.
+        "analyse-phase"
     ],
     "languageSettings": [
         {
