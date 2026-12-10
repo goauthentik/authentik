@@ -14,7 +14,11 @@ from structlog.stdlib import get_logger
 from authentik.core.models import BackchannelProvider, Group, PropertyMapping, User
 from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.lib.sync.outgoing.base import BaseOutgoingSyncClient
-from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction, OutgoingSyncObjectQueryMixin, OutgoingSyncProvider
+from authentik.lib.sync.outgoing.models import (
+    OutgoingSyncDeleteAction,
+    OutgoingSyncObjectQueryMixin,
+    OutgoingSyncProvider,
+)
 from authentik.lib.utils.time import timedelta_from_string, timedelta_string_validator
 from authentik.providers.scim.clients.auth import SCIMBasicAuth, SCIMTokenAuth
 

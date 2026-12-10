@@ -7,6 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from requests_mock import Mocker
 
+from authentik.admin.models import SystemSettings
 from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application, Group, User
 from authentik.core.tests.utils import create_test_admin_user
@@ -27,6 +28,7 @@ class SCIMDeleteActionTests(TestCase):
 
     @apply_blueprint("system/providers-scim.yaml")
     def setUp(self) -> None:
+        SystemSettings.objects.update(avatars="none")
         self.provider: SCIMProvider = SCIMProvider.objects.create(
             name=generate_id(),
             url="https://localhost",
