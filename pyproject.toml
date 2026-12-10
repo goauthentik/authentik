@@ -11,7 +11,7 @@ dependencies = [
   "cachetools==8.0.5",
   "certifi==2026.11.20",
   "channels==4.3.2",
-  "cryptography==50.0.2",
+  "cryptography==51.0.1",
   "dacite==1.9.3",
   "deepmerge==4.0.1",
   "defusedxml==0.7.1",
