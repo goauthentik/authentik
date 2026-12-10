@@ -38,29 +38,19 @@ on:
         default: ""
 
 jobs:
-  build-amd64:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch:
+          - amd64
+          - arm64
     uses: ./.github/workflows/_reusable-container-build-single.yml
     secrets: inherit
     with:
-      runs-on: ubuntu-26.04
       ref: "${{ inputs.ref }}"
       image-name: "${{ inputs.image-name }}"
-      image-arch: amd64
-      image-dockerfile: "${{ inputs.image-dockerfile }}"
-      image-target: "${{ inputs.image-target }}"
-      image-tag-suffix: "${{ inputs.image-tag-suffix }}"
-      image-build-args: "${{ inputs.image-build-args }}"
-      should-cache: "${{ inputs.should-cache }}"
-      cache-suffix: "${{ inputs.cache-suffix }}"
-
-  build-arm64:
-    uses: ./.github/workflows/_reusable-container-build-single.yml
-    secrets: inherit
-    with:
-      runs-on: ubuntu-26.04-arm
-      ref: "${{ inputs.ref }}"
-      image-name: "${{ inputs.image-name }}"
-      image-arch: arm64
+      image-arch: "${{ matrix.arch }}"
       image-dockerfile: "${{ inputs.image-dockerfile }}"
       image-target: "${{ inputs.image-target }}"
       image-tag-suffix: "${{ inputs.image-tag-suffix }}"
@@ -70,8 +60,7 @@ jobs:
 
   merge:
     needs:
-      - build-amd64
-      - build-arm64
+      - build
     uses: ./.github/workflows/_reusable-container-build-merge.yml
     with:
       image-name: "${{ inputs.image-name }}"

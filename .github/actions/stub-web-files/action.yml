@@ -1,0 +1,13 @@
+name: "Create stub web files"
+description: "Create placeholder web assets required by Rust embed checks and Django startup when web/dist is not built"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Create required files
+      shell: bash
+      run: |
+        mkdir -p web/dist/standalone/loading
+        for f in web/robots.txt web/security.txt web/dist/standalone/loading/startup.html; do
+          echo empty > "$f"
+        done

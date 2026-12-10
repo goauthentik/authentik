@@ -277,12 +277,7 @@ jobs:
         with:
           dependencies: ${{ matrix.deps }}
           rust-tools: ${{ matrix.rust-tools || '' }}
-      - name: Create required files
-        run: |
-          mkdir -p web/dist/standalone/loading
-          for f in web/robots.txt web/security.txt web/dist/standalone/loading/startup.html; do
-            echo empty > "$f"
-          done
+      - uses: ./.github/actions/stub-web-files
       - name: run job
         run: make ci-lint-${{ matrix.job }}
   lint-migrations:
@@ -295,12 +290,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           dependencies: python,postgres
-      - name: Create required files
-        run: |
-          mkdir -p web/dist/standalone/loading
-          for f in web/robots.txt web/security.txt web/dist/standalone/loading/startup.html; do
-            echo empty > "$f"
-          done
+      - uses: ./.github/actions/stub-web-files
       - id: prev-stable
         uses: ./.github/actions/prev-stable
       - name: run job
@@ -680,12 +670,7 @@ jobs:
       - name: Prepare database
         run: |
           uv run make migrate
-      - name: Create required files
-        run: |
-          mkdir -p web/dist/standalone/loading
-          for f in web/robots.txt web/security.txt web/dist/standalone/loading/startup.html; do
-            echo empty > "$f"
-          done
+      - uses: ./.github/actions/stub-web-files
       - name: run tests
         run: |
           cargo llvm-cov --no-report nextest --workspace

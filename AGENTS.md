@@ -139,6 +139,13 @@ Consequences:
 - **Translations** (`locale/`) and web locales are extracted, not edited by hand — see `make i18n-extract`.
 - When you change a documented workflow (a command, a path, a convention), update this file **and** the relevant sub-`AGENTS.md` / developer doc so they don't drift.
 
+## Testing & CI
+
+- **Password hashing in tests:** `PytestTestRunner` prepends 1-iteration `FastPBKDF2PasswordHasher` to `settings.PASSWORD_HASHERS`. Tests asserting `PasswordHashValidator` accepts a production hash must encode with `PBKDF2PasswordHasher().encode(password, hasher.salt())` instead of `make_password()`.
+- **Parallel unit tests:** CI runs unit tests under `pytest-xdist` (`CI_PYTEST_WORKERS`). Keep tests safe for concurrent workers (unique S3 keys, temp dirs, and ports).
+- **CI setup actions:** Pass only needed `dependencies` to `.github/actions/setup` (`postgres`, `s3`, `node`, `node-web`, `rust-tools`; `skip-system: "true"` on repeat calls), and use `.github/actions/setup-node` for Node/pnpm-only jobs.
+- **Dockerfile cache layers:** In `lifecycle/container/*.Dockerfile`, keep `ARG`/`ENV GIT_BUILD_HASH` and `LABEL org.opencontainers.image.revision` after `pnpm install`, `apt-get`, and stable `COPY` steps, and only copy or bind-mount directories each stage builds.
+
 ## Documentation pointers
 
 Authoritative contributor docs live under `website/docs/developer-docs/` and are published at <https://docs.goauthentik.io/docs/developer-docs/>:
