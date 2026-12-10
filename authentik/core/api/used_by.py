@@ -1,11 +1,14 @@
 """used_by mixin"""
 
 from enum import Enum
-from inspect import getmembers
 
 from django.db.models.base import Model
 from django.db.models.deletion import SET_DEFAULT, SET_NULL
-from django.db.models.manager import Manager
+from django.db.models.fields.reverse_related import (
+    ForeignObjectRel,
+    ManyToManyRel,
+    ManyToOneRel,
+)
 from drf_spectacular.utils import extend_schema
 from guardian.shortcuts import get_objects_for_user
 from rest_framework.decorators import action
@@ -37,15 +40,14 @@ class UsedBySerializer(PassiveSerializer):
     action = ChoiceField(choices=[(x.value, x.name) for x in DeleteAction])
 
 
-def get_delete_action(manager: Manager) -> str:
+def get_delete_action(rel: ForeignObjectRel) -> str:
     """Get the delete action from the Foreign key, falls back to cascade"""
-    if hasattr(manager, "field"):
-        if manager.field.remote_field.on_delete.__name__ == SET_NULL.__name__:
-            return DeleteAction.SET_NULL.value
-        if manager.field.remote_field.on_delete.__name__ == SET_DEFAULT.__name__:
-            return DeleteAction.SET_DEFAULT.value
-    if hasattr(manager, "source_field"):
+    if isinstance(rel, ManyToManyRel):
         return DeleteAction.CASCADE_MANY.value
+    if rel.field.remote_field.on_delete.__name__ == SET_NULL.__name__:
+        return DeleteAction.SET_NULL.value
+    if rel.field.remote_field.on_delete.__name__ == SET_DEFAULT.__name__:
+        return DeleteAction.SET_DEFAULT.value
     return DeleteAction.CASCADE.value
 
 
@@ -61,15 +63,20 @@ class UsedByMixin:
         model: Model = self.get_object()
         used_by = []
         shadows = []
-        for attr_name, manager in getmembers(model, lambda x: isinstance(x, Manager)):
-            if attr_name == "objects":  # pragma: no cover
+        for rel in model._meta.related_objects:
+            if not isinstance(rel, (ManyToOneRel, ManyToManyRel)):
                 continue
-            manager: Manager
-            if manager.model._meta.abstract:
+            if rel.hidden:
                 continue
-            app = manager.model._meta.app_label
-            model_name = manager.model._meta.model_name
-            delete_action = get_delete_action(manager)
+            if getattr(rel, "parent_link", False) or getattr(rel.field, "parent_link", False):
+                continue
+            related_model = rel.related_model
+            if related_model._meta.abstract:
+                continue
+            app = related_model._meta.app_label
+            model_name = related_model._meta.model_name
+            delete_action = get_delete_action(rel)
+            queryset = related_model._default_manager.filter(**{rel.field.name: model})
 
             # To make sure we only apply shadows when there are any objects,
             # but so we only apply them once, have a simple flag for the first object
@@ -81,11 +88,11 @@ class UsedByMixin:
             # query and check if there is a difference between modes the user can see
             # and can't see and add a warning
             for obj in get_objects_for_user(
-                request.user, f"{app}.view_{model_name}", manager.all()
+                request.user, f"{app}.view_{model_name}", queryset
             ).all():
                 # Only merge shadows on first object
                 if first_object:
-                    shadows += getattr(manager.model._meta, "authentik_used_by_shadows", [])
+                    shadows += getattr(related_model._meta, "authentik_used_by_shadows", [])
                 first_object = False
                 serializer = UsedBySerializer(
                     data={
@@ -99,8 +106,7 @@ class UsedByMixin:
                 serializer.is_valid()
                 used_by.append(serializer.data)
         # Check the shadows map and remove anything that should be shadowed
-        for idx, user in enumerate(used_by):
-            full_model_name = f"{user['app']}.{user['model_name']}"
-            if full_model_name in shadows:
-                del used_by[idx]
+        used_by = [
+            user for user in used_by if f"{user['app']}.{user['model_name']}" not in shadows
+        ]
         return Response(used_by)

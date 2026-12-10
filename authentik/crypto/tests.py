@@ -47,6 +47,7 @@ from authentik.crypto.validators import TLS_KEY_TYPES, XML_SIGNING_KEY_TYPES, Ke
 from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id, generate_key
 from authentik.providers.oauth2.models import OAuth2Provider, RedirectURI, RedirectURIMatchingMode
+from authentik.providers.saml.models import SAMLProvider
 from authentik.root.monitoring import monitoring_set
 
 
@@ -469,6 +470,35 @@ class TestCrypto(APITestCase):
                 {
                     "app": "authentik_providers_oauth2",
                     "model_name": "oauth2provider",
+                    "pk": str(provider.pk),
+                    "name": str(provider),
+                    "action": DeleteAction.SET_NULL.value,
+                }
+            ],
+        )
+
+    def test_used_by_saml_signing_kp(self):
+        """Test used_by endpoint lists a SAML provider using the certificate for signing"""
+        self.client.force_login(create_test_admin_user())
+        keypair = create_test_cert()
+        provider = SAMLProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            signing_kp=keypair,
+        )
+        response = self.client.get(
+            reverse(
+                "authentik_api:certificatekeypair-used-by",
+                kwargs={"pk": keypair.pk},
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertJSONEqual(
+            response.content.decode(),
+            [
+                {
+                    "app": "authentik_providers_saml",
+                    "model_name": "samlprovider",
                     "pk": str(provider.pk),
                     "name": str(provider),
                     "action": DeleteAction.SET_NULL.value,
