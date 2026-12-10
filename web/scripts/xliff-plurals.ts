@@ -19,7 +19,9 @@
 
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 
-import type { Message, ProgramMessage } from "@lit/localize-tools/lib/messages.js";
+import type { Formatter } from "@lit/localize-tools/lib/formatters/index.js";
+import { XliffFormatter } from "@lit/localize-tools/lib/formatters/xliff.js";
+import type { ProgramMessage } from "@lit/localize-tools/lib/messages.js";
 import { RuntimeLitLocalizer } from "@lit/localize-tools/lib/modes/runtime.js";
 import type { Locale } from "@lit/localize-tools/lib/types/locale.js";
 
@@ -68,18 +70,25 @@ function collectPluralBases(ids: Iterable<string>): Set<string> {
 
 type SourceMessages = ReturnType<RuntimeLitLocalizer["extractSourceMessages"]>;
 
-type Translations = ReturnType<RuntimeLitLocalizer["readTranslationsSync"]>;
+/**
+ * The XliffFormatter methods that plural groups hook into. Private in its
+ * typings, so typed here.
+ */
+interface XliffFormatterInternals {
+    readTranslationFile(locale: Locale): string | undefined;
+    encodeLocale(...args: unknown[]): string;
+}
 
 /**
  * A runtime-mode localizer aware of plural groups.
  *
  * - Every plural message gets a source message for every category. Categories the source code doesn't
  *   write use the "other" form's text, and fall back to it at runtime when untranslated.
- * - Translations indexed as `<base>[n]` are read back as `<base>.<category>`.
+ * - Plural groups are read as `<base>.<category>` units and written back as groups.
  */
 export class PluralRuntimeLitLocalizer extends RuntimeLitLocalizer {
     #sourceMessages?: SourceMessages;
-    #translations?: Translations;
+    #formatter?: Formatter;
 
     public override extractSourceMessages(): SourceMessages {
         if (this.#sourceMessages) return this.#sourceMessages;
@@ -118,38 +127,37 @@ export class PluralRuntimeLitLocalizer extends RuntimeLitLocalizer {
         return this.#sourceMessages;
     }
 
-    public override readTranslationsSync(): Translations {
-        if (this.#translations) return this.#translations;
+    /**
+     * lit-localize's XLIFF formatter, seeing per-form units on read and
+     * writing plural groups.
+     */
+    protected override get formatter(): Formatter {
+        if (this.#formatter) return this.#formatter;
 
-        const read = super.readTranslationsSync();
-        const translations = new Map<Locale, Message[]>();
+        const formatter = new XliffFormatter(this.config);
+        const internals = formatter as unknown as XliffFormatterInternals;
 
-        for (const [locale, messages] of read.translations) {
-            const categories = pluralCategoriesOf(locale);
-            const renamed: Message[] = [];
-
-            for (const message of messages) {
-                const match = IndexedIDPattern.exec(message.name);
-
-                if (!match) {
-                    renamed.push(message);
-
-                    continue;
-                }
-
-                const category = categories[Number(match[2])];
-
-                if (category) {
-                    renamed.push({ ...message, name: `${match[1]}.${category}` });
-                }
-            }
-
-            translations.set(locale, renamed);
+        if (
+            typeof internals.readTranslationFile !== "function" ||
+            typeof internals.encodeLocale !== "function"
+        ) {
+            throw new TypeError("@lit/localize-tools changed its XliffFormatter internals");
         }
 
-        this.#translations = { ...read, translations };
+        const read = internals.readTranslationFile.bind(formatter);
+        const encode = internals.encodeLocale.bind(formatter);
 
-        return this.#translations;
+        internals.readTranslationFile = (locale) => {
+            const xml = read(locale);
+
+            return xml && flattenPluralGroups(xml);
+        };
+
+        internals.encodeLocale = (...args) => groupPluralUnits(encode(...args));
+
+        this.#formatter = formatter;
+
+        return formatter;
     }
 }
 
@@ -162,8 +170,8 @@ const PluralGroupType = "x-gettext-plurals";
  */
 function shiftIndent(unit: Element, shift: (whitespace: string) => string): void {
     for (const child of Array.from(unit.childNodes)) {
-        if (child.nodeType === child.TEXT_NODE && !child.nodeValue?.trim()) {
-            child.nodeValue = shift(child.nodeValue ?? "");
+        if (child.nodeType === child.TEXT_NODE && !(child as Text).data.trim()) {
+            (child as Text).data = shift((child as Text).data);
         }
     }
 }
