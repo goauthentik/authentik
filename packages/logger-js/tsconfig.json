@@ -12,9 +12,6 @@
     },
     "exclude": [
         // ---
-        "**/out/**/*",
-        // Tool configs are not part of the published build.
-        "oxfmt.config.ts",
-        "oxlint.config.ts"
+        "**/out/**/*"
     ]
 }

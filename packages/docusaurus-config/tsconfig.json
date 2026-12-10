@@ -3,7 +3,5 @@
     "compilerOptions": {
         "checkJs": true,
         "emitDeclarationOnly": true
-    },
-    // Tool configs are not part of the published build.
-    "exclude": ["**/out", "**/build", "oxfmt.config.ts", "oxlint.config.ts"]
+    }
 }
