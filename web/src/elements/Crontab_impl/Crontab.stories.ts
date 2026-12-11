@@ -9,7 +9,7 @@ import { html, TemplateResult } from "lit";
 
 interface CrontabProps {
     value?: string;
-    hideCrontab?: boolean;
+    compact?: boolean;
 }
 
 const meta: Meta<CrontabProps> = {
@@ -47,8 +47,8 @@ export const Daily: Story = {
 };
 
 export const HideCrontab: Story = {
-    parameters: describe("`hide-crontab` shows only the description."),
-    render: () => container(html`<ak-crontab hide-crontab value="0 9 * * 1-5"></ak-crontab>`),
+    parameters: describe("`compact` shows only the description."),
+    render: () => container(html`<ak-crontab compact value="0 9 * * 1-5"></ak-crontab>`),
 };
 
 export const DefaultCron: Story = {

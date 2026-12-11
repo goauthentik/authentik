@@ -19,7 +19,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
  * @summary A crontab display
  *
  * @attr {string} value - The crontab entry to display as text
- * @attr {boolean} hide-crontab - Set this to show only the explainer text.
+ * @attr {boolean} compact - Show only the description, without the crontab entry.
  *
  * See the `Crontab.root.css` file in this folder for the CSS Custom Properties that control the
  * appearance of this component.
@@ -34,8 +34,11 @@ export class Crontab extends WithLocale(LitElement) {
     @property({ useDefault: true })
     public value = "* * * * *";
 
-    @property({ type: Boolean, attribute: "hide-crontab" })
-    public hideCrontab = false;
+    /**
+     * Show only the description, without the crontab entry.
+     */
+    @property({ type: Boolean })
+    public compact = false;
 
     protected override scheduleUpdate(): void | Promise<unknown> {
         const pending = loadCronstrueLocale(this.activeLanguageTag);
@@ -48,7 +51,7 @@ export class Crontab extends WithLocale(LitElement) {
     }
 
     protected override render(): SlottedTemplateResult {
-        const content = this.hideCrontab
+        const content = this.compact
             ? html`<div part="natural">${this.label}</div>`
             : html`<code part="cronstring">${this.value}</code>
                   <div part="natural">${this.label}</div>`;
@@ -59,7 +62,7 @@ export class Crontab extends WithLocale(LitElement) {
 
 export type CrontabProps = ElementRest & {
     value?: string;
-    hideCrontab?: boolean;
+    compact?: boolean;
 };
 
 /**
@@ -69,11 +72,11 @@ export type CrontabProps = ElementRest & {
  * @see {@link Crontab} - The underlying web component
  */
 export function akCrontab(options: CrontabProps = {}) {
-    const { value, hideCrontab, ...rest } = options;
+    const { value, compact, ...rest } = options;
 
     return html`<ak-crontab
         ${spread(rest)}
-        ?hide-crontab=${hideCrontab}
+        ?compact=${compact}
         value=${ifDefined(value)}
     ></ak-crontab>`;
 }

@@ -9,7 +9,7 @@ const mounted = new Set<HTMLElement>();
 
 interface MountInit {
     value?: string | null;
-    hideCrontab?: boolean;
+    compact?: boolean;
 }
 
 async function mount(init: MountInit = {}): Promise<Crontab> {
@@ -22,7 +22,7 @@ async function mount(init: MountInit = {}): Promise<Crontab> {
         element.setAttribute("value", init.value);
     }
 
-    element.hideCrontab = init.hideCrontab ?? false;
+    element.compact = init.compact ?? false;
 
     container.appendChild(element);
     await element.updateComplete;
@@ -79,21 +79,21 @@ describe("ak-crontab: rendering", () => {
     });
 });
 
-describe("ak-crontab: hide-crontab", () => {
+describe("ak-crontab: compact", () => {
     it("omits the cron string and keeps the description", async () => {
-        const element = await mount({ value: "*/5 * * * *", hideCrontab: true });
+        const element = await mount({ value: "*/5 * * * *", compact: true });
 
         expect(part(element, "cronstring")).toBeNull();
         expect(text(element, "natural")).toBe("Every 5 minutes");
     });
 
-    it("reflects the hide-crontab attribute", async () => {
+    it("reflects the compact attribute", async () => {
         const element = await mount({ value: "*/5 * * * *" });
 
-        element.setAttribute("hide-crontab", "");
+        element.setAttribute("compact", "");
         await element.updateComplete;
 
-        expect(element.hideCrontab).toBe(true);
+        expect(element.compact).toBe(true);
         expect(part(element, "cronstring")).toBeNull();
     });
 });
@@ -144,11 +144,11 @@ describe("ak-crontab: akCrontab helper", () => {
         expect(text(element, "natural")).toBe("At 14:30");
     });
 
-    it("forwards hideCrontab as the hide-crontab attribute", async () => {
-        const element = renderHelper({ value: "30 14 * * *", hideCrontab: true });
+    it("forwards compact as the compact attribute", async () => {
+        const element = renderHelper({ value: "30 14 * * *", compact: true });
         await element.updateComplete;
 
-        expect(element.hasAttribute("hide-crontab")).toBe(true);
+        expect(element.hasAttribute("compact")).toBe(true);
         expect(part(element, "cronstring")).toBeNull();
     });
 
