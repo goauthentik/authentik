@@ -4,7 +4,9 @@ from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qsl, urlparse
 
 from django.test import RequestFactory, TestCase
+from django.urls import reverse
 from guardian.shortcuts import get_anonymous_user
+from requests_mock import Mocker
 
 from authentik.lib.generators import generate_id
 from authentik.sources.oauth.models import OAuthSource, WeChatServiceAccountOAuthSource
@@ -90,6 +92,45 @@ class TestTypeWeChatServiceAccount(TestCase):
         self.assertEqual(ak_context["attributes"]["openid"], WECHAT_USER["openid"])
         self.assertEqual(ak_context["attributes"]["unionid"], WECHAT_USER["unionid"])
 
+    def test_redirect_view(self):
+        """The login view supplies the web authorization scope and preserves the fragment"""
+        response = self.client.get(
+            reverse("authentik_sources_oauth:oauth-client-login", kwargs={"source_slug": "test"})
+        )
+        self.assertEqual(response.status_code, 302)
+        parsed = urlparse(response.url)
+        self.assertEqual(parsed.fragment, "wechat_redirect")
+        args = parse_qsl(parsed.query)
+        self.assertEqual(
+            [key for key, _ in args],
+            ["appid", "redirect_uri", "response_type", "scope", "state"],
+        )
+        self.assertEqual(dict(args)["scope"], "snsapi_userinfo")
+
+    @Mocker()
+    def test_access_token(self, mock: Mocker):
+        """The service account still uses WeChat's GET token exchange with its secret"""
+        self.source.consumer_secret = generate_id()
+        request = self.factory.get("/callback", {"code": "CODE", "state": "STATE"})
+        request.session = {}
+        client = WeChatServiceAccountOAuth2Client(self.source, request)
+        request.session[client.session_key] = "STATE"
+        token = {"access_token": "AT", "openid": "OPENID", "unionid": "UNIONID"}
+        mock.get(
+            "https://api.weixin.qq.com/sns/oauth2/access_token",
+            json=token,
+        )
+        self.assertEqual(client.get_access_token(), token)
+        self.assertEqual(
+            dict(parse_qsl(urlparse(mock.last_request.url).query)),
+            {
+                "appid": self.appid,
+                "secret": self.source.consumer_secret,
+                "code": "CODE",
+                "grant_type": "authorization_code",
+            },
+        )
+
     def test_enroll_context_no_unionid(self):
         """Test WeChat Service Account enrollment context without unionid"""
         user = WECHAT_USER.copy()
@@ -104,6 +145,7 @@ class TestTypeWeChatServiceAccount(TestCase):
         """unionid is only present in the token response when the account is
         bound to an Open Platform account, and must not be lost"""
         userinfo = WECHAT_USER.copy()
+        del userinfo["openid"]
         del userinfo["unionid"]
         response = MagicMock()
         response.json.return_value = userinfo
@@ -112,6 +154,8 @@ class TestTypeWeChatServiceAccount(TestCase):
                 {"access_token": "AT", "openid": "OPENID", "unionid": "UNIONID"}
             )
         self.assertEqual(profile["unionid"], "UNIONID")
+        self.assertEqual(profile["openid"], "OPENID")
+        self.assertEqual(WeChatServiceAccountType.callback_view().get_user_id(profile), "UNIONID")
         self.assertEqual(
             WeChatServiceAccountType().get_base_user_properties(
                 source=self.source, info=profile, client=None, token={}
