@@ -4,7 +4,7 @@ import os
 from base64 import b64decode
 from pathlib import Path
 from tempfile import gettempdir
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import pglock
 from django.db import connection, models
@@ -19,8 +19,12 @@ from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
 
 from authentik.core.models import (
+    Group,
     GroupSourceConnection,
     PropertyMapping,
+    PropertyMappingTestExample,
+    Source,
+    User,
     UserSourceConnection,
     UserTypes,
 )
@@ -378,6 +382,66 @@ class KerberosSourcePropertyMapping(PropertyMapping):
     """Map Kerberos Property to User object attribute"""
 
     expression_allowed_types = [dict]
+
+    # Sync passes the live kadmin principal object
+    test_context_unavailable: ClassVar[frozenset[str]] = frozenset(["principal_obj"])
+
+    def get_test_examples(self, source: Source | None = None) -> list[PropertyMappingTestExample]:
+        # Use the realm and user path of the source the mapping is tested with, so that
+        # realm checks such as the managed "Ignore other realms" mapping behave as in production
+        if not isinstance(source, KerberosSource):
+            source = KerberosSource()
+        realm = source.realm or "EXAMPLE.COM"
+        principal = f"alice@{realm}"
+        return [
+            # Sync: `KerberosSync._handle_principal`
+            PropertyMappingTestExample(
+                name=_("Kerberos User"),
+                context={
+                    "principal": principal,
+                    "properties": {
+                        "username": "alice",
+                        "type": UserTypes.INTERNAL.value,
+                        "path": source.get_user_path(),
+                        "is_active": True,
+                        "attributes": {},
+                    },
+                },
+                object_type=User,
+            ),
+            PropertyMappingTestExample(
+                name=_("Kerberos Group"),
+                context={
+                    "group_id": realm,
+                    "principal": principal,
+                    "properties": {
+                        "name": realm,
+                        "attributes": {},
+                    },
+                },
+                object_type=Group,
+            ),
+            # SPNEGO login: `SPNEGOView.dispatch`, `actual_flags` are `gssapi.RequirementFlag`s
+            PropertyMappingTestExample(
+                name=_("Kerberos SPNEGO User"),
+                context={
+                    "principal": principal,
+                    "spnego_info": {
+                        "initiator_name": principal,
+                        "target_name": f"HTTP/authentik.example.com@{realm}",
+                        "mech": "1.2.840.113554.1.2.2",
+                        "actual_flags": [2, 4, 8, 16, 32],
+                    },
+                    "properties": {
+                        "username": "alice",
+                        "type": UserTypes.INTERNAL.value,
+                        "path": source.get_user_path(),
+                        "attributes": {},
+                    },
+                },
+                object_type=User,
+            ),
+        ]
 
     @property
     def component(self) -> str:

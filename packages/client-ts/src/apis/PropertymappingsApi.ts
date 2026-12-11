@@ -192,6 +192,10 @@ import {
 } from "../models/PlexSourcePropertyMappingRequest.js";
 import { type PropertyMapping, PropertyMappingFromJSON } from "../models/PropertyMapping.js";
 import {
+    type PropertyMappingTestExample,
+    PropertyMappingTestExampleFromJSON,
+} from "../models/PropertyMappingTestExample.js";
+import {
     type PropertyMappingTestRequest,
     PropertyMappingTestRequestToJSON,
 } from "../models/PropertyMappingTestRequest.js";
@@ -301,6 +305,13 @@ export interface PropertymappingsAllTestCreateRequest {
     pmUuid: string;
     formatResult?: boolean;
     propertyMappingTestRequest?: PropertyMappingTestRequest;
+}
+
+export interface PropertymappingsAllTestExamplesListRequest {
+    /**
+     * A UUID string identifying this Property Mapping.
+     */
+    pmUuid: string;
 }
 
 export interface PropertymappingsAllUsedByListRequest {
@@ -1544,6 +1555,76 @@ export class PropertymappingsApi extends runtime.BaseAPI {
         initOverrides?: RequestInit | runtime.InitOverrideFunction,
     ): Promise<PropertyMappingTestResult> {
         const response = await this.propertymappingsAllTestCreateRaw(
+            requestParameters,
+            initOverrides,
+        );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for propertymappingsAllTestExamplesList without sending the request
+     */
+    async propertymappingsAllTestExamplesListRequestOpts(
+        requestParameters: PropertymappingsAllTestExamplesListRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["pmUuid"] == null) {
+            throw new runtime.RequiredError(
+                "pmUuid",
+                'Required parameter "pmUuid" was null or undefined when calling propertymappingsAllTestExamplesList().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/propertymappings/all/{pm_uuid}/test_examples/`;
+        urlPath = urlPath.replace(
+            "{pm_uuid}",
+            encodeURIComponent(String(requestParameters["pmUuid"])),
+        );
+
+        return {
+            path: urlPath,
+            method: "GET",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Example contexts for testing this property mapping
+     */
+    async propertymappingsAllTestExamplesListRaw(
+        requestParameters: PropertymappingsAllTestExamplesListRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<Array<PropertyMappingTestExample>>> {
+        const requestOptions =
+            await this.propertymappingsAllTestExamplesListRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            jsonValue.map(PropertyMappingTestExampleFromJSON),
+        );
+    }
+
+    /**
+     * Example contexts for testing this property mapping
+     */
+    async propertymappingsAllTestExamplesList(
+        requestParameters: PropertymappingsAllTestExamplesListRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<Array<PropertyMappingTestExample>> {
+        const response = await this.propertymappingsAllTestExamplesListRaw(
             requestParameters,
             initOverrides,
         );

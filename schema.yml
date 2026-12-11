@@ -14872,6 +14872,35 @@ paths:
           description: Invalid parameters
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
+  /propertymappings/all/{pm_uuid}/test_examples/:
+    get:
+      operationId: propertymappings_all_test_examples_list
+      description: Example contexts for testing this property mapping
+      parameters:
+      - in: path
+        name: pm_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Property Mapping.
+        required: true
+      tags:
+      - propertymappings
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PropertyMappingTestExample'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
   /propertymappings/all/{pm_uuid}/used_by/:
     get:
       operationId: propertymappings_all_used_by_list
@@ -56506,6 +56535,20 @@ components:
           readOnly: true
       required:
       - preview
+    PropertyMappingTestExample:
+      type: object
+      description: Example context for testing a property mapping
+      properties:
+        name:
+          type: string
+          readOnly: true
+        context:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - context
+      - name
     PropertyMappingTestRequest:
       type: object
       description: Test property mapping execution for a user/group with context

@@ -11,9 +11,12 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer, Serializer
 
 from authentik.core.models import (
+    Group,
     GroupSourceConnection,
     PropertyMapping,
+    PropertyMappingTestExample,
     Source,
+    User,
     UserSourceConnection,
 )
 from authentik.core.types import UILoginButton, UserSettingSerializer
@@ -118,6 +121,48 @@ class TelegramSourcePropertyMapping(PropertyMapping):
     """Map Telegram properties to User or Group object attributes"""
 
     expression_allowed_types = [dict]
+
+    def get_test_examples(self, source: Source | None = None) -> list[PropertyMappingTestExample]:
+        # A real login uses the user path of the source the mapping is attached to
+        path = (
+            source.get_user_path() if source and source.slug else "goauthentik.io/sources/telegram"
+        )
+        # Data sent by the Telegram login widget, without `hash` and `auth_date`
+        info = {
+            "id": 123456789,
+            "first_name": "Jane",
+            "last_name": "Doe",
+            "username": "janedoe",
+            "photo_url": "https://t.me/i/userpic/320/janedoe.jpg",
+        }
+        return [
+            PropertyMappingTestExample(
+                name=_("Telegram User"),
+                context={
+                    "info": info,
+                    "properties": {
+                        "username": "janedoe",
+                        "email": None,
+                        "name": "Jane Doe",
+                        "path": path,
+                        "attributes": {},
+                    },
+                },
+                object_type=User,
+            ),
+            PropertyMappingTestExample(
+                name=_("Telegram Group"),
+                context={
+                    "group_id": "telegram-users",
+                    "info": info,
+                    "properties": {
+                        "name": "telegram-users",
+                        "attributes": {},
+                    },
+                },
+                object_type=Group,
+            ),
+        ]
 
     @property
     def component(self) -> str:
