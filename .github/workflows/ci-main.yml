@@ -28,7 +28,25 @@ permissions:
   id-token: write
 
 jobs:
+  changes:
+    runs-on: ubuntu-26.04
+    outputs:
+      code: ${{ fromJSON(steps.changes.outputs.matches).code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+      - id: changes
+        uses: ./.github/actions/changes
+        with:
+          filters: |
+            # Everything except PRs that only touch the docs sites.
+            code: * !website/* !.github/workflows/ci-docs.yml !.github/workflows/ci-api-docs.yml
   build-compute-tags:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     outputs:
       safe-branch-name: "${{ steps.compute-tags.outputs.safe-branch-name }}"
@@ -78,6 +96,7 @@ jobs:
       should-cache: "${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}"
       cache-suffix: "-${{ needs.build-compute-tags.outputs.safe-branch-name }}"
   lint:
+    needs: changes
     strategy:
       fail-fast: false
       matrix:
@@ -109,21 +128,30 @@ jobs:
           - job: rustfmt
             deps: rust-nightly
     runs-on: ubuntu-26.04
+    env:
+      # Spellcheck and catalogs also read website/, so they run on docs-only PRs.
+      RUN_LINT: ${{ needs.changes.outputs.code == 'true' || matrix.job == 'spellcheck' || matrix.job == 'catalogs' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+        if: env.RUN_LINT == 'true'
       - name: Setup authentik env
+        if: env.RUN_LINT == 'true'
         uses: ./.github/actions/setup
         with:
           dependencies: ${{ matrix.deps }}
       - name: Create required files
+        if: env.RUN_LINT == 'true'
         run: |
           mkdir -p web/dist/standalone/loading
           for f in web/robots.txt web/security.txt web/dist/standalone/loading/startup.html; do
             echo empty > "$f"
           done
       - name: run job
+        if: env.RUN_LINT == 'true'
         run: make ci-lint-${{ matrix.job }}
   lint-migrations:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -144,6 +172,8 @@ jobs:
       - name: run job
         run: make ci-lint-migrations MIGRATIONS_BASE=${{ steps.prev-stable.outputs.tag }}
   test-gen:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -160,6 +190,8 @@ jobs:
       - name: ensure schema is up-to-date
         run: git diff --exit-code -- schema.yml blueprints/schema.json packages/client-go packages/client-rust packages/client-ts
   test-migrations:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -168,6 +200,8 @@ jobs:
       - name: run migrations
         run: uv run python -m lifecycle.migrate
   test-make-seed:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     steps:
       - id: seed
@@ -286,6 +320,8 @@ jobs:
         with:
           flags: unit
   test-integration:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -439,6 +475,8 @@ jobs:
           AUTHENTIK_COMPLIANCE__FIPS__ENABLED: ${{ matrix.fips }}
         run: ./scripts/test_docker.sh
   test-openid-conformance:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: test-openid-conformance (${{ matrix.job.name }})
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -505,6 +543,8 @@ jobs:
           name: conformance-certification-${{ matrix.job.name }}
           path: tests/openid_conformance/exports/
   test-rust:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -663,6 +703,7 @@ jobs:
   ci-core-mark:
     if: always()
     needs:
+      - changes
       - build
       - lint
       - lint-migrations
@@ -678,6 +719,7 @@ jobs:
     steps:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
         with:
+          allowed-skips: build, lint-migrations, test-gen, test-migrations, test-migrations-from-stable, test-unittest, test-integration, test-e2e, test-container, test-rust
           jobs: ${{ toJSON(needs) }}
   publish:
     if: "${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}"
