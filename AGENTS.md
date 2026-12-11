@@ -143,8 +143,8 @@ Consequences:
 
 - **Password hashing in tests:** `PytestTestRunner` prepends 1-iteration `FastPBKDF2PasswordHasher` to `settings.PASSWORD_HASHERS`. Tests asserting `PasswordHashValidator` accepts a production hash must encode with `PBKDF2PasswordHasher().encode(password, hasher.salt())` instead of `make_password()`.
 - **Parallel unit tests:** CI runs unit tests under `pytest-xdist` (`CI_PYTEST_WORKERS`). Keep tests safe for concurrent workers (unique S3 keys, temp dirs, and ports).
-- **CI setup actions:** Pass only needed `dependencies` to `.github/actions/setup` (`postgres`, `s3`, `node`, `node-web`, `rust-tools`; `skip-system: "true"` on repeat calls), and use `.github/actions/setup-node` for Node/pnpm-only jobs.
-- **Dockerfile cache layers:** In `lifecycle/container/*.Dockerfile`, keep `ARG`/`ENV GIT_BUILD_HASH` and `LABEL org.opencontainers.image.revision` after `pnpm install`, `apt-get`, and stable `COPY` steps, and only copy or bind-mount directories each stage builds.
+- **CI setup actions:** Pass only needed `dependencies` to `.github/actions/setup` (`postgres`, `s3`, `node`, `node-web`, `rust-tools`; `skip-system: "true"` on repeat calls), and use `.github/actions/setup-node` for Node/pnpm-only jobs. A job that checks out another branch first (`release-tag.yml`, `_reusable-container-build-single.yml`) runs that branch's copy of any local action, so keep its inputs valid for older branches (`runtime`, not `postgres`) and inline a new action instead of calling it after the checkout.
+- **Dockerfile cache layers:** In `lifecycle/container/*.Dockerfile`, keep `ARG`/`ENV GIT_BUILD_HASH` and `LABEL org.opencontainers.image.revision` after `pnpm install`, `apt-get`, and stable `COPY` steps, and only copy or bind-mount directories each stage builds. Keep `ARG VERSION` before `apt-get upgrade` so every release build refreshes OS packages instead of reusing `main`'s cached layer.
 
 ## Documentation pointers
 
