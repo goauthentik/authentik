@@ -77,6 +77,32 @@ const outpostProviderModels: ReadonlySet<string> = new Set([
     "racprovider",
 ]);
 
+type SubmitDisplay = "success" | "running" | "error";
+
+interface InfoPanel {
+    icon: string;
+    label: string;
+}
+
+const infoPanels = {
+    success: {
+        icon: "fa-check-circle pf-m-success",
+        label: msg("Your application has been saved", {
+            id: "application.wizard.submit.success.label",
+        }),
+    },
+    running: {
+        icon: "fas fa-spinner fa-spin pf-m-info",
+        label: msg("Saving application...", { id: "application.wizard.submit.running.label" }),
+    },
+    error: {
+        icon: "fa-times-circle pf-m-danger",
+        label: msg("authentik was unable to complete this process.", {
+            id: "application.wizard.submit.error.label",
+        }),
+    },
+} as const satisfies Record<SubmitDisplay, InfoPanel>;
+
 const cleanApplication = (app: Partial<ApplicationRequest>): ApplicationRequest => ({
     name: "",
     slug: "",
@@ -286,7 +312,7 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
             })
             .otherwise(() => {
                 throw new Error(
-                    `Submit step received incoherent button/state combination: ${[button.kind, state]}`,
+                    `Submit step received incoherent button/state combination: ${button.kind}/${this.state}`,
                 );
             });
     }
@@ -310,18 +336,15 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
             .exhaustive();
     }
 
-    renderInfo(
-        state: string,
-        label: string,
-        icon: string,
-        extraInfo: SlottedTemplateResult = null,
-    ) {
-        return html`<div data-ouid-component-state=${this.state} class="ak-wizard-main-content">
+    renderInfo(display: SubmitDisplay, extraInfo: SlottedTemplateResult = null) {
+        const panel: InfoPanel = infoPanels[display];
+
+        return html`<div data-ouia-component-state=${display} class="ak-wizard-main-content">
             <div class="pf-l-bullseye">
                 <div class="pf-c-empty-state pf-m-lg">
                     <div class="pf-c-empty-state__content">
-                        <i class="fas ${icon} pf-c-empty-state__icon" aria-hidden="true"></i>
-                        <h1 data-ouia-commit-state=${state} class="pf-c-title pf-m-lg">${label}</h1>
+                        <i class="fas ${panel.icon} pf-c-empty-state__icon" aria-hidden="true"></i>
+                        <h1 class="pf-c-title pf-m-lg">${panel.label}</h1>
                         ${extraInfo}
                     </div>
                 </div>
@@ -498,33 +521,13 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
             throw new Error("Submit step received uninitialized wizard context");
         }
 
-        // An empty object is truthy, an empty array is falsey. *WAT JavaScript*.
-        const keys = Object.keys(this.wizard.errors);
-
-        return match([this.state, keys])
-            .with(["submitted", P._], () =>
-                this.renderInfo(
-                    "success",
-                    msg("Your application has been saved"),
-                    "fa-check-circle pf-m-success",
-                    this.renderNextSteps(),
-                ),
-            )
-            .with(["running", P._], () =>
-                this.renderInfo(
-                    "running",
-                    msg("Saving application..."),
-                    "fas fa-spinner fa-spin pf-m-info",
-                ),
-            )
-            .with(["reviewing", []], () => this.renderReview(app, provider))
-            .with(["reviewing", [P.any, ...P.array()]], () =>
-                this.renderInfo(
-                    "error",
-                    msg("authentik was unable to complete this process."),
-                    "fa-times-circle pf-m-danger",
-                    this.renderError(),
-                ),
+        return match(this.state)
+            .with("submitted", () => this.renderInfo("success", this.renderNextSteps()))
+            .with("running", () => this.renderInfo("running"))
+            .with("reviewing", () =>
+                Object.keys(this.wizard.errors).length > 0
+                    ? this.renderInfo("error", this.renderError())
+                    : this.renderReview(app, provider),
             )
             .exhaustive();
     }
