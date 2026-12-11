@@ -1,7 +1,5 @@
 """OAuth Client models"""
 
-from typing import TYPE_CHECKING
-
 from django.db import models
 from django.http.request import HttpRequest
 from django.urls import reverse
@@ -23,10 +21,7 @@ lazy from authentik.sources.oauth.api.source_connection import (
     GroupOAuthSourceConnectionSerializer,
     UserOAuthSourceConnectionSerializer,
 )
-lazy from authentik.sources.oauth.types.registry import registry
-
-if TYPE_CHECKING:
-    from authentik.sources.oauth.types.registry import SourceType
+lazy from authentik.sources.oauth.types.registry import SourceType, registry
 
 
 class AuthorizationCodeAuthMethod(models.TextChoices):

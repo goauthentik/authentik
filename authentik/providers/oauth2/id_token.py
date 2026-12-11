@@ -2,7 +2,7 @@
 
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from django.http import HttpRequest
 from django.utils import timezone
@@ -20,10 +20,8 @@ from authentik.events.signals import get_login_event
 from authentik.lib.generators import generate_id
 from authentik.lib.tracing import active_tracer
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
+lazy from authentik.providers.oauth2.models import BaseGrantModel, OAuth2Provider
 lazy from authentik.providers.oauth2.views.userinfo import UserInfoView
-
-if TYPE_CHECKING:
-    from authentik.providers.oauth2.models import BaseGrantModel, OAuth2Provider
 
 
 def hash_session_key(session_key: str) -> str:

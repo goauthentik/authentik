@@ -1,10 +1,8 @@
 from base64 import b64encode
-from typing import TYPE_CHECKING
 
 from requests import Request
 
-if TYPE_CHECKING:
-    from authentik.providers.scim.models import SCIMProvider
+lazy from authentik.providers.scim.models import SCIMProvider
 
 
 class SCIMTokenAuth:

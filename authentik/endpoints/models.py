@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import uuid4
 
 from django.core.cache import cache
@@ -29,12 +29,9 @@ lazy from authentik.endpoints.api.device_access_group import DeviceAccessGroupSe
 lazy from authentik.endpoints.api.device_connections import DeviceConnectionSerializer
 lazy from authentik.endpoints.api.device_fact_snapshots import DeviceFactSnapshotSerializer
 lazy from authentik.endpoints.api.stages import EndpointStageSerializer
-lazy from authentik.endpoints.controller import Capabilities, ConnectorSyncException
+lazy from authentik.endpoints.controller import BaseController, Capabilities, ConnectorSyncException
 lazy from authentik.endpoints.stage import EndpointStageView
 lazy from authentik.endpoints.tasks import endpoints_sync
-
-if TYPE_CHECKING:
-    from authentik.endpoints.controller import BaseController
 
 LOGGER = get_logger()
 DEVICE_FACTS_CACHE_TIMEOUT = 3600

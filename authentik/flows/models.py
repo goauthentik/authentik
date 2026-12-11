@@ -2,7 +2,6 @@
 
 from base64 import b64decode, b64encode
 from pickle import dumps, loads  # nosec
-from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from django.conf import settings
@@ -26,10 +25,8 @@ from authentik.lib.utils.reflection import class_to_path
 from authentik.policies.models import PolicyBindingModel
 lazy from authentik.flows.api.bindings import FlowStageBindingSerializer
 lazy from authentik.flows.api.flows import FlowSerializer
-
-if TYPE_CHECKING:
-    from authentik.flows.planner import FlowPlan
-    from authentik.flows.stage import StageView
+lazy from authentik.flows.planner import FlowPlan
+lazy from authentik.flows.stage import StageView
 
 LOGGER = get_logger()
 

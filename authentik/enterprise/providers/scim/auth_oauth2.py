@@ -1,5 +1,5 @@
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from django.utils.timezone import now
 from requests import Request, RequestException
@@ -7,12 +7,9 @@ from structlog.stdlib import get_logger
 
 from authentik.common.oauth.constants import GRANT_TYPE_PASSWORD, GRANT_TYPE_REFRESH_TOKEN
 from authentik.providers.scim.clients.exceptions import SCIMRequestException
-from authentik.providers.scim.models import SCIMAuthenticationMode
+from authentik.providers.scim.models import SCIMAuthenticationMode, SCIMProvider
 from authentik.sources.oauth.clients.base import BaseOAuthClient
 from authentik.sources.oauth.models import OAuthSource, UserOAuthSourceConnection
-
-if TYPE_CHECKING:
-    from authentik.providers.scim.models import SCIMProvider
 
 
 class SCIMOAuthException(SCIMRequestException):

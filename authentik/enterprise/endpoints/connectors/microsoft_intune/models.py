@@ -1,5 +1,3 @@
-from typing import TYPE_CHECKING
-
 from azure.identity import ClientSecretCredential
 from django.db import models
 from django.templatetags.static import static
@@ -17,11 +15,6 @@ lazy from authentik.enterprise.endpoints.connectors.microsoft_intune.controller 
 lazy from authentik.enterprise.endpoints.connectors.microsoft_intune.stage import (
     MicrosoftIntuneStageView,
 )
-
-if TYPE_CHECKING:
-    from authentik.enterprise.endpoints.connectors.microsoft_intune.controller import (
-        MicrosoftIntuneController,
-    )
 
 
 class MicrosoftIntuneConnector(Connector):

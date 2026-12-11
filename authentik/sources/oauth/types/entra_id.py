@@ -2,7 +2,7 @@
 
 from asyncio import run
 from dataclasses import asdict
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from urllib.parse import urlsplit
 
 from structlog.stdlib import get_logger
@@ -14,6 +14,7 @@ lazy from kiota_abstractions.authentication.anonymous_authentication_provider im
 lazy from kiota_abstractions.base_request_configuration import RequestConfiguration
 lazy from kiota_abstractions.headers_collection import HeadersCollection
 lazy from kiota_http.kiota_client_factory import KiotaClientFactory
+lazy from msgraph.generated.models.entity import Entity
 lazy from msgraph.graph_request_adapter import GraphRequestAdapter, options
 lazy from msgraph.graph_service_client import GraphServiceClient
 lazy from msgraph_core import GraphClientFactory
@@ -24,9 +25,6 @@ from authentik.sources.oauth.models import AuthorizationCodeAuthMethod, OAuthSou
 from authentik.sources.oauth.types.oidc import OpenIDConnectOAuth2Callback
 from authentik.sources.oauth.types.registry import SourceType, registry
 from authentik.sources.oauth.views.redirect import OAuthRedirect
-
-if TYPE_CHECKING:
-    from msgraph.generated.models.entity import Entity
 
 LOGGER = get_logger()
 

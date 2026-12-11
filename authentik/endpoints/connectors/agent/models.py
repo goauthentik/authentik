@@ -1,4 +1,3 @@
-from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from django.db import models
@@ -32,9 +31,6 @@ lazy from authentik.endpoints.connectors.agent.api.enrollment_tokens import (
 )
 lazy from authentik.endpoints.connectors.agent.controller import AgentConnectorController
 lazy from authentik.endpoints.connectors.agent.stage import AuthenticatorEndpointStageView
-
-if TYPE_CHECKING:
-    from authentik.endpoints.connectors.agent.controller import AgentConnectorController
 
 
 class AgentConnector(Connector):

@@ -1,15 +1,11 @@
 """Authenticator devices helpers"""
 
-from typing import TYPE_CHECKING
-
 from django.db import transaction
 lazy from django.apps import apps as django_apps
 
+lazy from authentik.core.models import User
 lazy from authentik.stages.authenticator.models import Device
 lazy from authentik.stages.password.models import PasswordDevice
-
-if TYPE_CHECKING:
-    from authentik.core.models import User
 
 
 def verify_token(user, device_id, token):

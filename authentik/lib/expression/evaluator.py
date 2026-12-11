@@ -6,7 +6,7 @@ from ipaddress import ip_address, ip_network
 from smtplib import SMTPException
 from textwrap import indent
 from types import CodeType
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from cachetools import TLRUCache, cached
 from django.core.exceptions import FieldError
@@ -35,10 +35,8 @@ from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import AccessToken, OAuth2Provider
 from authentik.stages.authenticator import devices_for_user
 from authentik.stages.email.utils import TemplateEmailMessage
+lazy from authentik.stages.email.models import EmailStage
 lazy from authentik.stages.email.tasks import send_mails
-
-if TYPE_CHECKING:
-    from authentik.stages.email.models import EmailStage
 
 LOGGER = get_logger()
 

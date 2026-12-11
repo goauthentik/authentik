@@ -1,13 +1,14 @@
 """SCIM Client"""
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from django.core.cache import cache
 from django.http import HttpResponseBadRequest, HttpResponseNotFound
 from django.utils.http import urlencode
 from msgspec.json import Encoder as JSONEncoder
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from requests import JSONDecodeError, RequestException, Session
+lazy from django.db.models import Model
 
 from authentik.lib.sync.outgoing import (
     HTTP_CONFLICT,
@@ -26,10 +27,6 @@ from authentik.lib.utils.http import get_http_session
 from authentik.providers.scim.clients.exceptions import SCIMRequestException
 from authentik.providers.scim.clients.schema import ServiceProviderConfiguration
 from authentik.providers.scim.models import SCIMCompatibilityMode, SCIMProvider
-
-if TYPE_CHECKING:
-    from django.db.models import Model
-    from pydantic import BaseModel
 
 
 class SCIMClient[TModel: "Model", TConnection: "Model", TSchema: "BaseModel"](

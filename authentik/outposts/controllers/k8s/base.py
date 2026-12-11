@@ -4,7 +4,7 @@ import re
 import ssl
 from dataclasses import asdict
 from json import dumps
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 
 import urllib3
 from dacite.core import from_dict
@@ -22,9 +22,7 @@ from authentik import authentik_version
 from authentik.outposts.apps import MANAGED_OUTPOST
 from authentik.outposts.controllers.base import ControllerException
 from authentik.outposts.controllers.k8s.triggers import NeedsRecreate, NeedsUpdate
-
-if TYPE_CHECKING:
-    from authentik.outposts.controllers.kubernetes import KubernetesController
+lazy from authentik.outposts.controllers.kubernetes import KubernetesController
 
 T = TypeVar("T", V1Pod, V1Deployment)
 

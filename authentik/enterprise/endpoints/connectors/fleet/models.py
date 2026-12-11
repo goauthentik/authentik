@@ -1,5 +1,3 @@
-from typing import TYPE_CHECKING
-
 from django.db import models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
@@ -9,9 +7,6 @@ from authentik.endpoints.models import Connector
 lazy from authentik.enterprise.endpoints.connectors.fleet.api import FleetConnectorSerializer
 lazy from authentik.enterprise.endpoints.connectors.fleet.controller import FleetController
 lazy from authentik.enterprise.endpoints.connectors.fleet.stage import FleetStageView
-
-if TYPE_CHECKING:
-    from authentik.enterprise.endpoints.connectors.fleet.controller import FleetController
 
 
 class FleetConnector(Connector):

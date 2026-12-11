@@ -1,16 +1,13 @@
 """Base event enricher"""
 
 from functools import cache
-from typing import TYPE_CHECKING
 
 from django.http import HttpRequest
 
+lazy from authentik.api.v3.config import Capabilities
 lazy from authentik.events.context_processors.asn import ASN_CONTEXT_PROCESSOR
 lazy from authentik.events.context_processors.geoip import GEOIP_CONTEXT_PROCESSOR
-
-if TYPE_CHECKING:
-    from authentik.api.v3.config import Capabilities
-    from authentik.events.models import Event
+lazy from authentik.events.models import Event
 
 
 class EventContextProcessor:

@@ -4,7 +4,7 @@ import os
 from base64 import b64decode
 from pathlib import Path
 from tempfile import gettempdir
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import pglock
 from django.db import connection, models
@@ -40,9 +40,6 @@ lazy from authentik.sources.kerberos.api.source_connection import (
     UserKerberosSourceConnectionSerializer,
 )
 lazy from authentik.sources.kerberos.tasks import kerberos_connectivity_check, kerberos_sync
-
-if TYPE_CHECKING:
-    import gssapi
 
 LOGGER = get_logger()
 

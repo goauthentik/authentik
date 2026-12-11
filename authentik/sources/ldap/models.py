@@ -5,7 +5,7 @@ from os.path import dirname, exists
 from shutil import rmtree
 from ssl import CERT_REQUIRED
 from tempfile import NamedTemporaryFile, mkdtemp
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from urllib.parse import urlparse
 
 import pglock
@@ -54,9 +54,6 @@ lazy from authentik.sources.ldap.api.connections import (
 lazy from authentik.sources.ldap.api.property_mappings import LDAPSourcePropertyMappingSerializer
 lazy from authentik.sources.ldap.api.sources import LDAPSourceSerializer
 lazy from authentik.sources.ldap.tasks import ldap_connectivity_check, ldap_sync
-
-if TYPE_CHECKING:
-    from ldap3 import Connection, Server, ServerPool
 
 LDAP_TIMEOUT = 15
 LDAP_UNIQUENESS = "ldap_uniq"

@@ -1,6 +1,5 @@
 """LDAP Sync tasks"""
 
-from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from django.core.cache import cache
@@ -20,6 +19,7 @@ from authentik.lib.utils.reflection import all_subclasses, class_to_path, path_t
 from authentik.sources.ldap.models import LDAPSource
 from authentik.tasks.middleware import CurrentTask
 from authentik.tasks.models import Task
+lazy from authentik.sources.ldap.sync.base import BaseLDAPSynchronizer
 lazy from authentik.sources.ldap.sync.forward_delete_groups import GroupLDAPForwardDeletion
 lazy from authentik.sources.ldap.sync.forward_delete_users import UserLDAPForwardDeletion
 lazy from authentik.sources.ldap.sync.groups import GroupLDAPSynchronizer
@@ -28,9 +28,6 @@ lazy from authentik.sources.ldap.sync.membership import (
     MembershipLDAPSynchronizer,
 )
 lazy from authentik.sources.ldap.sync.users import UserLDAPSynchronizer
-
-if TYPE_CHECKING:
-    from authentik.sources.ldap.sync.base import BaseLDAPSynchronizer
 
 LOGGER = get_logger()
 CACHE_KEY_PREFIX = "goauthentik.io/sources/ldap/page/"

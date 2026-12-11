@@ -3,7 +3,7 @@
 from hmac import compare_digest
 from pathlib import Path
 from tempfile import gettempdir
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
@@ -12,6 +12,7 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.request import Request
 from structlog.stdlib import get_logger
+lazy from drf_spectacular.openapi import AutoSchema
 
 from authentik.common.oauth.constants import SCOPE_AUTHENTIK_API
 from authentik.core.middleware import CTX_AUTH_VIA
@@ -20,9 +21,6 @@ from authentik.lib.tracing import active_tracer
 from authentik.outposts.models import Outpost
 lazy from authentik.outposts.apps import MANAGED_OUTPOST
 lazy from authentik.providers.oauth2.models import AccessToken
-
-if TYPE_CHECKING:
-    from drf_spectacular.openapi import AutoSchema
 
 LOGGER = get_logger()
 _tmp = Path(gettempdir())

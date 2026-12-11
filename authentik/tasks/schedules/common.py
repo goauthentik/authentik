@@ -1,7 +1,7 @@
 import pickle  # nosec
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import UUID
 
 from dramatiq.actor import Actor
@@ -9,9 +9,6 @@ from psqlextra.types import ConflictAction
 lazy from django.contrib.contenttypes.models import ContentType
 
 lazy from authentik.tasks.schedules.models import Schedule
-
-if TYPE_CHECKING:
-    from authentik.tasks.schedules.models import Schedule
 
 
 @dataclass

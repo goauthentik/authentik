@@ -1,6 +1,6 @@
 """SSF Token auth"""
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from django.db.models import Q
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
@@ -10,9 +10,7 @@ from authentik.core.models import Token, TokenIntents, User
 from authentik.enterprise.providers.ssf.models import SSFProvider
 from authentik.lib.tracing import active_tracer
 from authentik.providers.oauth2.models import AccessToken
-
-if TYPE_CHECKING:
-    from authentik.enterprise.providers.ssf.views.base import SSFView
+lazy from authentik.enterprise.providers.ssf.views.base import SSFView
 
 
 class SSFTokenAuth(BaseAuthentication):

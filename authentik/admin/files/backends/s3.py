@@ -1,7 +1,7 @@
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from tempfile import SpooledTemporaryFile
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import Any, TypeVar
 from urllib.parse import urlsplit, urlunsplit
 
 from django.db import connection
@@ -14,9 +14,6 @@ from authentik.admin.files.backends.base import ManageableBackend, get_content_t
 from authentik.admin.files.usage import FileUsage
 from authentik.lib.config import CONFIG
 from authentik.lib.utils.time import timedelta_from_string
-
-if TYPE_CHECKING:
-    import boto3
 
 _ConfigValue = TypeVar("_ConfigValue")
 

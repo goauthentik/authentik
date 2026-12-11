@@ -4,8 +4,8 @@ from base64 import b64decode
 from datetime import UTC, datetime
 from hashlib import sha256
 from time import mktime
-from typing import TYPE_CHECKING
 from uuid import uuid4
+from xml.etree.ElementTree import Element  # nosec
 
 import xmlsec
 from django.core.cache import cache
@@ -62,8 +62,6 @@ from authentik.sources.saml.models import (
 from authentik.sources.saml.processors.request import SESSION_KEY_REQUEST_ID
 
 LOGGER = get_logger()
-if TYPE_CHECKING:
-    from xml.etree.ElementTree import Element  # nosec
 
 # One entry for each Source and assertion
 CACHE_SEEN_ASSERTION_ID = "goauthentik.io/sources/saml/seen_assertion/%s/%s"

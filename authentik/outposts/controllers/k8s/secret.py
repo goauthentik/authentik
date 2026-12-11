@@ -1,16 +1,13 @@
 """Kubernetes Secret Reconciler"""
 
 from base64 import b64encode
-from typing import TYPE_CHECKING
 
 from kubernetes.client import CoreV1Api, V1Secret
 
 from authentik.outposts.controllers.base import FIELD_MANAGER
 from authentik.outposts.controllers.k8s.base import KubernetesObjectReconciler
 from authentik.outposts.controllers.k8s.triggers import NeedsUpdate
-
-if TYPE_CHECKING:
-    from authentik.outposts.controllers.kubernetes import KubernetesController
+lazy from authentik.outposts.controllers.kubernetes import KubernetesController
 
 
 def b64string(source: str) -> str:

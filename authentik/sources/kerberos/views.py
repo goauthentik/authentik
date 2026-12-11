@@ -1,7 +1,6 @@
 """Kerberos source SPNEGO views"""
 
 from base64 import b64decode, b64encode
-from typing import TYPE_CHECKING
 
 from django.core.cache import cache
 from django.core.exceptions import SuspiciousOperation
@@ -20,9 +19,6 @@ from authentik.sources.kerberos.models import (
     Krb5ConfContext,
     UserKerberosSourceConnection,
 )
-
-if TYPE_CHECKING:
-    import gssapi
 
 LOGGER = get_logger()
 

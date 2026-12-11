@@ -6,11 +6,12 @@ import signal
 from hashlib import sha512
 from pathlib import Path
 from tempfile import gettempdir
-from typing import TYPE_CHECKING
 
 from prometheus_client import values
 from prometheus_client.values import MultiProcessValue
 lazy from django.db import connections
+lazy from gunicorn.app.wsgiapp import WSGIApplication
+lazy from gunicorn.arbiter import Arbiter
 lazy from prometheus_client import multiprocess
 
 from authentik import authentik_full_version
@@ -23,12 +24,7 @@ from authentik.lib.utils.reflection import get_env
 from authentik.root.install_id import get_install_id_raw
 from authentik.root.setup import setup
 from lifecycle.worker import DjangoUvicornWorker
-
-if TYPE_CHECKING:
-    from gunicorn.app.wsgiapp import WSGIApplication
-    from gunicorn.arbiter import Arbiter
-
-    from authentik.root.asgi import AuthentikAsgi
+lazy from authentik.root.asgi import AuthentikAsgi
 
 # preload_app below means the app (and AuthentikCoreConfig.ready()) loads once in this
 # master process before workers are forked; tell it to defer each tracer's post-fork setup
@@ -88,12 +84,12 @@ if platform.system() == "Darwin":
     os.environ.setdefault("no_proxy", "*")
 
 
-def when_ready(server: "Arbiter"):  # noqa: UP037
+def when_ready(server: Arbiter):
     # Notify rust process that we are ready
     os.kill(os.getppid(), signal.SIGUSR1)
 
 
-def post_fork(server: "Arbiter", worker: DjangoUvicornWorker):  # noqa: UP037
+def post_fork(server: Arbiter, worker: DjangoUvicornWorker):
     """Tell prometheus to use worker number instead of process ID for multiprocess"""
     _worker_id["value"] = worker._worker_id
 
@@ -106,18 +102,18 @@ def post_fork(server: "Arbiter", worker: DjangoUvicornWorker):  # noqa: UP037
         setup_post_fork()
 
 
-def worker_exit(server: "Arbiter", worker: DjangoUvicornWorker):  # noqa: UP037
+def worker_exit(server: Arbiter, worker: DjangoUvicornWorker):
     """Remove pid dbs when worker is shutdown"""
     multiprocess.mark_process_dead(worker._worker_id)
 
 
-def on_starting(server: "Arbiter"):  # noqa: UP037
+def on_starting(server: Arbiter):
     """Attach a set of IDs that can be temporarily reused.
     Used on reloads when each worker exists twice."""
     server._worker_id_overload = set()
 
 
-def nworkers_changed(server: "Arbiter", new_value, old_value):  # noqa: UP037
+def nworkers_changed(server: Arbiter, new_value, old_value):
     """Gets called on startup too.
     Set the current number of workers.  Required if we raise the worker count
     temporarily using TTIN because server.cfg.workers won't be updated and if
@@ -125,7 +121,7 @@ def nworkers_changed(server: "Arbiter", new_value, old_value):  # noqa: UP037
     server._worker_id_current_workers = new_value
 
 
-def _next_worker_id(server: "Arbiter"):  # noqa: UP037
+def _next_worker_id(server: Arbiter):
     """If there are IDs open for reuse, take one.  Else look for a free one."""
     if server._worker_id_overload:
         return server._worker_id_overload.pop()
@@ -136,12 +132,12 @@ def _next_worker_id(server: "Arbiter"):  # noqa: UP037
     return free.pop()
 
 
-def on_reload(server: "Arbiter"):  # noqa: UP037
+def on_reload(server: Arbiter):
     """Add a full set of ids into overload so it can be reused once."""
     server._worker_id_overload = set(range(1, server.cfg.workers + 1))
 
 
-def pre_fork(server: "Arbiter", worker: DjangoUvicornWorker):  # noqa: UP037
+def pre_fork(server: Arbiter, worker: DjangoUvicornWorker):
     """Attach the next free worker_id before forking off."""
     worker._worker_id = _next_worker_id(server)
     # Workers must not inherit database connections or connection pools opened in the master,

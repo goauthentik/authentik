@@ -1,6 +1,6 @@
 """RBAC models"""
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import uuid4
 
 from django.contrib.auth.models import Permission
@@ -15,14 +15,12 @@ from rest_framework.serializers import BaseSerializer
 
 from authentik.blueprints.models import ManagedModel
 from authentik.lib.models import SerializerModel, SimpleThroughModel
+lazy from authentik.core.models import User
 lazy from authentik.rbac.api.custom_permissions import CustomPermissionSerializer
 lazy from authentik.rbac.api.initial_permissions import InitialPermissionsSerializer
 lazy from authentik.rbac.api.permission_checks import PermissionCheckSerializer
 lazy from authentik.rbac.api.roles import RoleSerializer
 lazy from authentik.rbac.evaluator import PermissionCheckEvaluator
-
-if TYPE_CHECKING:
-    from authentik.core.models import User
 
 GRANTS_ATTRIBUTE = "object_grants"
 

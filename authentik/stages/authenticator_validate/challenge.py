@@ -1,6 +1,5 @@
 """Validation stage challenge checking"""
 
-from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
 from cryptography.exceptions import InternalError, UnsupportedAlgorithm
@@ -43,9 +42,7 @@ from authentik.stages.authenticator_webauthn.models import UserVerification, Web
 from authentik.stages.authenticator_webauthn.stage import PLAN_CONTEXT_WEBAUTHN_CHALLENGE
 from authentik.stages.authenticator_webauthn.utils import get_expected_origins, get_rp_id
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD_ARGS
-
-if TYPE_CHECKING:
-    from authentik.stages.authenticator_validate.stage import AuthenticatorValidateStageView
+lazy from authentik.stages.authenticator_validate.stage import AuthenticatorValidateStageView
 
 LOGGER = get_logger()
 

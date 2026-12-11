@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from functools import cached_property
 from hashlib import sha256
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from urllib.parse import urlparse, urlunparse
 from uuid import UUID, uuid4
 
@@ -79,9 +79,6 @@ lazy from authentik.providers.oauth2.api.tokens import (
     TokenModelSerializer,
 )
 lazy from authentik.providers.oauth2.id_token import IDToken
-
-if TYPE_CHECKING:
-    from authentik.providers.oauth2.id_token import IDToken
 
 LOGGER = get_logger()
 

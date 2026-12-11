@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from copy import copy
 from functools import wraps
-from typing import TYPE_CHECKING, Any, Literal
+from typing import Any, Literal
 
 from django.db import DatabaseError, InternalError, ProgrammingError
 from django.db.models import F, Func, JSONField, Value
@@ -9,9 +9,6 @@ from django.db.models import F, Func, JSONField, Value
 from authentik.lib.utils.reflection import all_subclasses
 lazy from authentik.admin.models import SystemSettings
 lazy from authentik.admin.utils import get_system_settings
-
-if TYPE_CHECKING:
-    from authentik.admin.models import SystemSettings
 
 
 class Flag[T]:

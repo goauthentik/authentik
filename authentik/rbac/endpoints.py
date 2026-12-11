@@ -3,17 +3,14 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cache
-from typing import TYPE_CHECKING
 
 from django.urls import URLPattern
 from rest_framework.request import Request
+lazy from rest_framework.viewsets import ViewSet
 
 lazy from authentik.api.v3.urls import _other_urls, router
 lazy from authentik.rbac.filters import ObjectFilter, SecretKeyFilter
 lazy from authentik.rbac.permissions import ObjectPermissions
-
-if TYPE_CHECKING:
-    from rest_framework.viewsets import ViewSet
 
 RBAC_FUNC_HAS_PERMISSION = "has_permission"
 RBAC_FUNC_HAS_OBJECT_PERMISSION = "has_object_permission"

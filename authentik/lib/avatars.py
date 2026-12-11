@@ -3,7 +3,6 @@
 from base64 import b64encode
 from functools import cache as funccache
 from hashlib import md5, sha256
-from typing import TYPE_CHECKING
 from urllib.parse import urlencode, urlparse
 
 from django.core.cache import cache
@@ -16,9 +15,7 @@ from requests.exceptions import ConnectionError, HTTPError, RequestException, Ti
 from authentik.admin.utils import get_system_settings
 from authentik.lib.utils.dict import get_path_from_dict
 from authentik.lib.utils.http import get_http_session
-
-if TYPE_CHECKING:
-    from authentik.core.models import User
+lazy from authentik.core.models import User
 
 GRAVATAR_URL = "https://www.gravatar.com"
 DEFAULT_AVATAR = static("dist/assets/images/user_default.png")

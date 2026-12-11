@@ -4,12 +4,12 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import timedelta
 from enum import StrEnum
-from typing import TYPE_CHECKING
 
 import pglock
 from deepmerge import always_merger
 from django.db import DatabaseError, connection
 from structlog.stdlib import get_logger
+lazy from django.db.models import Model
 
 from authentik.core.expression.exceptions import (
     PropertyMappingExpressionException,
@@ -23,11 +23,7 @@ from authentik.lib.sync.outgoing.exceptions import (
     ObjectLockTimeout,
     StopSync,
 )
-
-if TYPE_CHECKING:
-    from django.db.models import Model
-
-    from authentik.lib.sync.outgoing.models import OutgoingSyncProvider
+lazy from authentik.lib.sync.outgoing.models import OutgoingSyncProvider
 
 
 class Direction(StrEnum):

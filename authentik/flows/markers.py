@@ -1,7 +1,6 @@
 """Stage Markers"""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 from django.contrib.messages import INFO, add_message
 from django.http.request import HttpRequest
@@ -10,10 +9,7 @@ from structlog.stdlib import get_logger
 from authentik.flows.models import FlowStageBinding
 from authentik.policies.engine import PolicyEngine
 from authentik.policies.models import PolicyBinding
-lazy from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER
-
-if TYPE_CHECKING:
-    from authentik.flows.planner import FlowPlan
+lazy from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
 
 LOGGER = get_logger()
 

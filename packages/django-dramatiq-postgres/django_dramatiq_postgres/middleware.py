@@ -1,5 +1,5 @@
 import contextvars
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from django.db import DatabaseError, close_old_connections, connections
 from dramatiq.actor import Actor
@@ -8,11 +8,9 @@ from dramatiq.message import Message
 from dramatiq.middleware.middleware import Middleware
 from structlog.stdlib import get_logger
 
+from django_dramatiq_postgres.broker import PostgresBroker
 from django_dramatiq_postgres.conf import Conf
 from django_dramatiq_postgres.models import TaskBase, TaskState
-
-if TYPE_CHECKING:
-    from django_dramatiq_postgres.broker import PostgresBroker
 
 
 class DbConnectionMiddleware(Middleware):

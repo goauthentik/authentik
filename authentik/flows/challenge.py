@@ -2,7 +2,7 @@
 
 from dataclasses import asdict, is_dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, TypedDict
+from typing import TypedDict
 from uuid import UUID
 
 from django.contrib.messages import DEFAULT_TAGS
@@ -15,9 +15,7 @@ from rest_framework.request import Request
 from authentik.core.api.utils import PassiveSerializer, ThemedUrlsSerializer
 from authentik.lib.utils.errors import exception_to_string
 lazy from authentik.core.models import USER_ATTRIBUTE_DEBUG
-
-if TYPE_CHECKING:
-    from authentik.flows.stage import StageView
+lazy from authentik.flows.stage import StageView
 
 PLAN_CONTEXT_TITLE = "title"
 PLAN_CONTEXT_URL = "url"

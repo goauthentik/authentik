@@ -1,7 +1,5 @@
 """Endpoint stage"""
 
-from typing import TYPE_CHECKING
-
 from django.db import models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
@@ -19,11 +17,6 @@ lazy from authentik.enterprise.endpoints.connectors.google_chrome.controller imp
     GoogleChromeController,
 )
 lazy from authentik.enterprise.endpoints.connectors.google_chrome.stage import GoogleChromeStageView
-
-if TYPE_CHECKING:
-    from authentik.enterprise.endpoints.connectors.google_chrome.controller import (
-        GoogleChromeController,
-    )
 
 
 class GoogleChromeConnector(Connector):

@@ -1,7 +1,5 @@
 """Apply Blueprint meta model"""
 
-from typing import TYPE_CHECKING
-
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import BooleanField
 from structlog.stdlib import get_logger
@@ -10,9 +8,6 @@ from authentik.blueprints.v1.meta.registry import BaseMetaModel, MetaResult, reg
 from authentik.core.api.utils import JSONDictField, PassiveSerializer
 lazy from authentik.blueprints.models import BlueprintInstance
 lazy from authentik.blueprints.v1.importer import Importer
-
-if TYPE_CHECKING:
-    from authentik.blueprints.models import BlueprintInstance
 
 LOGGER = get_logger()
 

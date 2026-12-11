@@ -1,7 +1,5 @@
 """Kubernetes Deployment Reconciler"""
 
-from typing import TYPE_CHECKING
-
 from django.utils.text import slugify
 from kubernetes.client import (
     AppsV1Api,
@@ -29,9 +27,7 @@ from authentik.outposts.controllers.k8s.base import KubernetesObjectReconciler
 from authentik.outposts.controllers.k8s.triggers import NeedsUpdate
 from authentik.outposts.controllers.k8s.utils import compare_ports
 from authentik.outposts.models import Outpost
-
-if TYPE_CHECKING:
-    from authentik.outposts.controllers.kubernetes import KubernetesController
+lazy from authentik.outposts.controllers.kubernetes import KubernetesController
 
 
 class DeploymentReconciler(KubernetesObjectReconciler[V1Deployment]):
