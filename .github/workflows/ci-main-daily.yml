@@ -19,8 +19,8 @@ jobs:
       matrix:
         version:
           - docs
-          - version-2026-5
           - version-2026-8
+          - version-2026-11
     steps:
       - run: |
           set -euo pipefail
