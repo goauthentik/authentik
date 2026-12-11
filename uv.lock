@@ -434,7 +434,7 @@ requires-dist = [
     { name = "kubernetes", specifier = "==37.0.3" },
     { name = "ldap3", specifier = "==2.9.1" },
     { name = "lxml", specifier = "==6.2.1" },
-    { name = "msgraph-sdk", specifier = "==1.65.0" },
+    { name = "msgraph-sdk", specifier = "==1.67.0" },
     { name = "msgspec", specifier = "==0.23.0" },
     { name = "opencontainers", git = "https://github.com/vsoch/oci-python?rev=ceb4fcc090851717a3069d78e85ceb1e86c2740c" },
     { name = "opentelemetry-api", specifier = "==1.45.2" },
@@ -2448,7 +2448,7 @@ wheels = [
 
 [[package]]
 name = "msgraph-sdk"
-version = "1.65.0"
+version = "1.67.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "azure-identity" },
@@ -2458,9 +2458,9 @@ dependencies = [
     { name = "microsoft-kiota-serialization-text" },
     { name = "msgraph-core" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ed/fc/d2370f160e2453d2fc4e329a7a41f711407b0d098968a1417ce16095ff1a/msgraph_sdk-1.65.0.tar.gz", hash = "sha256:4725563a199234ff360089ed632e71dfb0d718107ed08ac1e16e29d2214503f3", size = 7118894, upload-time = "2026-10-22T22:23:00.645Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6b/47/5209ee878a52c157f92dfc4e165fd19c7bc23795507e63f544d59f905242/msgraph_sdk-1.67.0.tar.gz", hash = "sha256:895fa3bb79f7151e26f642fc47aea0be0df973907757d934177ddca1fa176dc2", size = 7283364, upload-time = "2026-12-03T20:37:43.979Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/41/24b7fc81f0a359870e98e0c16fe516044ef0723d41c774390eb993787fc7/msgraph_sdk-1.65.0-py3-none-any.whl", hash = "sha256:543975b8ea5c6c94ac443be03a6f2429a6a6d7c1c4b90f08c382f211937f3dc1", size = 29209169, upload-time = "2026-10-22T22:23:05.802Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/fd/783af7097e0a3011f7af2ccf39f30543b890a8b2630eb219bef38a91f78d/msgraph_sdk-1.67.0-py3-none-any.whl", hash = "sha256:c5ca54579db5b7af8b138893d64a79372e4e88eb7e2a986a6e5e41ab4ebc298c", size = 29870263, upload-time = "2026-12-03T20:37:49.347Z" },
 ]
 
 [[package]]
