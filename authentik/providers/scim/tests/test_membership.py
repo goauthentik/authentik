@@ -309,8 +309,9 @@ class SCIMMembershipTests(TestCase):
                 },
             )
 
-    def test_group_write_without_recorded_members(self):
-        """Test that a group whose recorded state has no member list is written again"""
+    def test_group_write_without_written_hash(self):
+        """Test that a group recorded by a version which didn't hash the written payload is
+        written again"""
         user_scim_id = generate_id()
         group_scim_id = generate_id()
         group = Group.objects.create(name=generate_id())
@@ -324,10 +325,9 @@ class SCIMMembershipTests(TestCase):
             self.configure(compatibility_mode=SCIMCompatibilityMode.VCENTER)
             scim_sync.send(self.provider.pk)
 
-        # Simulate a connection recorded by a version which did not store the member list
-        connection = SCIMProviderGroup.objects.get(provider=self.provider, group=group)
-        connection.attributes.pop("members")
-        connection.save()
+        SCIMProviderGroup.objects.filter(provider=self.provider, group=group).update(
+            written_hash=""
+        )
 
         with Mocker() as mocker:
             remote_group = {

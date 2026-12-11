@@ -580,10 +580,10 @@ class SCIMUserTests(TestCase):
 
         scim_sync.send(self.provider.pk)
 
-        self.assertEqual(mock.call_count, 3)
+        # The full sync doesn't write the user again, as it hasn't changed since it was created
+        self.assertEqual(mock.call_count, 2)
         self.assertEqual(mock.request_history[0].method, "GET")
         self.assertEqual(mock.request_history[1].method, "POST")
-        self.assertEqual(mock.request_history[2].method, "PUT")
         self.assertJSONEqual(
             mock.request_history[1].body,
             {
@@ -670,111 +670,162 @@ class SCIMUserTests(TestCase):
 
     @Mocker()
     def test_user_create_update_noop(self, mock: Mocker):
-        """Test user creation and update"""
+        """Test that an unchanged user isn't written again, even though the remote system
+        only returned the ID"""
         scim_id = generate_id()
-        mock.get(
-            "https://localhost/ServiceProviderConfig",
-            json={},
-        )
-        mock.post(
-            "https://localhost/Users",
-            json={
-                "id": scim_id,
-            },
-        )
-        mock.put(
-            "https://localhost/Users",
-            json={
-                "id": scim_id,
-            },
-        )
+        mock.get("https://localhost/ServiceProviderConfig", json={})
+        mock.post("https://localhost/Users", json={"id": scim_id})
+        put = mock.put(f"https://localhost/Users/{scim_id}", json={"id": scim_id})
         uid = generate_id()
         user = User.objects.create(
             username=uid,
             name=f"{uid} {uid}",
             email=f"{uid}@goauthentik.io",
         )
-        self.assertEqual(mock.call_count, 2)
-        self.assertEqual(mock.request_history[0].method, "GET")
-        self.assertEqual(mock.request_history[1].method, "POST")
-        body = loads(mock.request_history[1].body)
-        self.assertEqual(
-            body,
-            {
-                "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-                "active": True,
-                "emails": [
-                    {
-                        "primary": True,
-                        "type": "other",
-                        "value": f"{uid}@goauthentik.io",
-                    }
-                ],
-                "displayName": f"{uid} {uid}",
-                "externalId": user.uid,
-                "name": {
-                    "familyName": uid,
-                    "formatted": f"{uid} {uid}",
-                    "givenName": uid,
-                },
-                "userName": uid,
-            },
-        )
-        conn = SCIMProviderUser.objects.filter(user=user).first()
-        conn.attributes = {
-            "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-            "active": True,
-            "emails": [
-                {
-                    "primary": True,
-                    "type": "other",
-                    "value": f"{uid}@goauthentik.io",
-                }
-            ],
-            "displayName": f"{uid} {uid}",
-            "externalId": user.uid,
-            "name": {
-                "familyName": uid,
-                "formatted": f"{uid} {uid}",
-                "givenName": uid,
-            },
-            "userName": uid,
-            "id": scim_id,
-        }
-        conn.save()
+        self.assertEqual([request.method for request in mock.request_history], ["GET", "POST"])
+
         user.save()
-        self.assertEqual(mock.call_count, 2)
-        self.assertEqual(mock.request_history[0].method, "GET")
-        self.assertEqual(mock.request_history[1].method, "POST")
+        self.assertEqual(put.call_count, 0)
+
+        user.name = generate_id()
+        user.save()
+        self.assertEqual(put.call_count, 1)
+        self.assertEqual(loads(put.last_request.body)["displayName"], user.name)
+
+        user.save()
+        self.assertEqual(put.call_count, 1)
 
     @Mocker()
-    def test_user_diff_nested_attribute(self, mock: Mocker):
-        """Test nested attribute changes are detected without mutating cached data"""
-        mock.get("https://localhost/ServiceProviderConfig", json={})
-        connection = SCIMProviderUser(
-            attributes={
-                "urn:ietf:params:scim:schemas:extension:example:2.0:User": {
-                    "birthDate": "1990-01-31"
-                }
+    def test_user_sync_noop_remote_representation(self, mock: Mocker):
+        """Test that full syncs don't write an unchanged user again when the remote system
+        returns a different representation than what was sent (RFC 7643 Section 2.2)"""
+        scim_id = generate_id()
+
+        def remote_user(request, context):
+            # The remote system normalizes values, ignores attributes and adds its own
+            sent = request.json()
+            return {
+                "id": scim_id,
+                "userName": sent["userName"].upper(),
+                "emails": [{"value": email["value"], "type": "work"} for email in sent["emails"]],
+                "meta": {"resourceType": "User", "version": 'W/"1"'},
             }
+
+        mock.get("https://localhost/ServiceProviderConfig", json={})
+        mock.post("https://localhost/Users", json=remote_user)
+        put = mock.put(f"https://localhost/Users/{scim_id}", json=remote_user)
+        uid = generate_id()
+        User.objects.create(
+            username=uid,
+            name=f"{uid} {uid}",
+            email=f"{uid}@goauthentik.io",
         )
 
-        self.assertTrue(
-            SCIMUserClient(self.provider).diff(
+        scim_sync.send(self.provider.pk).get_result()
+        scim_sync.send(self.provider.pk).get_result()
+        self.assertEqual(put.call_count, 0)
+
+    @Mocker()
+    def test_user_update_removed_value(self, mock: Mocker):
+        """Test that removing a value, such as the user's only email address, is written"""
+        scim_id = generate_id()
+
+        def remote_user(request, context):
+            return request.json() | {"id": scim_id}
+
+        mock.get("https://localhost/ServiceProviderConfig", json={})
+        mock.post("https://localhost/Users", json=remote_user)
+        put = mock.put(f"https://localhost/Users/{scim_id}", json=remote_user)
+        uid = generate_id()
+        user = User.objects.create(
+            username=uid,
+            name=f"{uid} {uid}",
+            email=f"{uid}@goauthentik.io",
+        )
+
+        user.email = ""
+        user.save()
+        self.assertEqual(put.call_count, 1)
+        self.assertEqual(loads(put.last_request.body)["emails"], [])
+
+    @Mocker()
+    def test_user_update_failed_retried(self, mock: Mocker):
+        """Test that a failed write isn't recorded, so that the next sync retries it"""
+        scim_id = generate_id()
+        mock.get("https://localhost/ServiceProviderConfig", json={})
+        mock.post("https://localhost/Users", json={"id": scim_id})
+        uid = generate_id()
+        user = User.objects.create(
+            username=uid,
+            name=f"{uid} {uid}",
+            email=f"{uid}@goauthentik.io",
+        )
+        connection = SCIMProviderUser.objects.get(provider=self.provider, user=user)
+        written_hash = connection.written_hash
+        user.name = generate_id()
+
+        mock.put(f"https://localhost/Users/{scim_id}", status_code=503)
+        with self.assertRaises(TransientSyncException):
+            SCIMUserClient(self.provider).update(user, connection)
+        connection.refresh_from_db()
+        self.assertEqual(connection.written_hash, written_hash)
+
+        put = mock.put(f"https://localhost/Users/{scim_id}", json={"id": scim_id})
+        SCIMUserClient(self.provider).update(user, connection)
+        self.assertEqual(put.call_count, 1)
+
+    @Mocker()
+    def test_user_update_without_written_hash(self, mock: Mocker):
+        """Test that a user recorded by a version which didn't hash the written payload is
+        written once"""
+        scim_id = generate_id()
+        mock.get("https://localhost/ServiceProviderConfig", json={})
+        mock.post("https://localhost/Users", json={"id": scim_id})
+        put = mock.put(f"https://localhost/Users/{scim_id}", json={"id": scim_id})
+        uid = generate_id()
+        user = User.objects.create(
+            username=uid,
+            name=f"{uid} {uid}",
+            email=f"{uid}@goauthentik.io",
+        )
+        SCIMProviderUser.objects.filter(provider=self.provider, user=user).update(written_hash="")
+
+        user.save()
+        user.save()
+        self.assertEqual(put.call_count, 1)
+
+    @Mocker()
+    def test_user_diff(self, mock: Mocker):
+        """Test that the diff compares against the payload which was last written"""
+        mock.get("https://localhost/ServiceProviderConfig", json={})
+        client = SCIMUserClient(self.provider)
+        written = {
+            "userName": "foo",
+            "name": {"givenName": "foo", "middleName": "bar"},
+            "emails": [{"value": "foo@goauthentik.io"}, {"value": "bar@goauthentik.io"}],
+        }
+        connection = SCIMProviderUser(written_hash=client.hash_payload(written))
+
+        # Neither the key order nor the ID matter
+        self.assertFalse(
+            client.diff(
                 {
-                    "urn:ietf:params:scim:schemas:extension:example:2.0:User": {
-                        "birthDate": "1991-02-01"
-                    }
+                    "id": generate_id(),
+                    "emails": written["emails"],
+                    "name": {"middleName": "bar", "givenName": "foo"},
+                    "userName": "foo",
                 },
                 connection,
             )
         )
-        self.assertEqual(
-            connection.attributes["urn:ietf:params:scim:schemas:extension:example:2.0:User"][
-                "birthDate"
-            ],
-            "1990-01-31",
+        # A changed nested value
+        self.assertTrue(
+            client.diff(written | {"name": {"givenName": "foo", "middleName": "baz"}}, connection)
         )
+        # A removed nested value, list entry and attribute
+        self.assertTrue(client.diff(written | {"name": {"givenName": "foo"}}, connection))
+        self.assertTrue(client.diff(written | {"emails": written["emails"][:1]}, connection))
+        self.assertTrue(client.diff({"userName": "foo", "name": written["name"]}, connection))
 
     @Mocker()
     def test_discover(self, mock: Mocker):

@@ -1,6 +1,5 @@
 """Group client"""
 
-from copy import deepcopy
 from itertools import batched
 from typing import Any
 
@@ -9,7 +8,6 @@ from django.db.models import QuerySet
 from pydantic import ValidationError
 
 from authentik.core.models import Group
-from authentik.lib.merge import MERGE_LIST_UNIQUE
 from authentik.lib.sync.mapper import PropertyMappingManager
 from authentik.lib.sync.outgoing.base import Direction
 from authentik.lib.sync.outgoing.exceptions import (
@@ -120,6 +118,7 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
                     group=group,
                     scim_id=scim_id,
                     attributes=payload | response,
+                    written_hash=self.hash_payload(payload),
                 )
         # Members are only sent separately when PATCH is supported, as to_schema otherwise
         # includes them in the request above
@@ -128,27 +127,14 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
             self._patch_add_users(connection, users)
         return connection
 
-    @staticmethod
-    def _member_ids(group: dict[str, Any]) -> set[str]:
-        """Get the IDs of a serialized group's members"""
-        return {member["value"] for member in group.get("members") or [] if member.get("value")}
-
-    def diff(self, local_created: dict[str, Any], connection: SCIMProviderGroup):
-        """Check if a group is different than what we last wrote to the remote system.
-        Returns true if there is a difference in data."""
-        local_known = connection.attributes
-        if "members" in local_created:
-            # Members are compared by ID, as the remote system may return them with additional
-            # attributes, and as merging lists cannot detect a removed member. A recorded state
-            # without a member list cannot prove the members are unchanged.
-            if "members" not in local_known:
-                return True
-            if self._member_ids(local_created) != self._member_ids(local_known):
-                return True
-        local_created = {key: value for key, value in local_created.items() if key != "members"}
-        local_updated = deepcopy(local_known)
-        MERGE_LIST_UNIQUE.merge(local_updated, local_created)
-        return self._json_encoder.encode(local_updated) != self._json_encoder.encode(local_known)
+    def hash_payload(self, payload: dict[str, Any]) -> str:
+        """Hash a group payload. Members are sorted first, as their order is not significant and
+        not stable between queries."""
+        if payload.get("members"):
+            payload = payload | {
+                "members": sorted(payload["members"], key=lambda member: member.get("value", ""))
+            }
+        return super().hash_payload(payload)
 
     def update(self, group: Group, connection: SCIMProviderGroup):
         """Update existing group"""
@@ -188,6 +174,8 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
                 for attr in ("displayName", "externalId")
             ],
         )
+        connection.written_hash = self.hash_payload(payload)
+        connection.save(update_fields=["written_hash"])
 
     def _update_patch_general(self, payload: dict[str, Any], connection: SCIMProviderGroup):
         """Update a group via PATCH request"""
@@ -216,10 +204,11 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
         self, connection: SCIMProviderGroup, payload: dict[str, Any], response: dict[str, Any]
     ):
         """Remember what we wrote to the remote system, so that writes which would not change
-        anything can be skipped. The response takes precedence over the sent payload, but cannot
-        be recorded alone: servers may answer 204 No Content or omit attributes such as the
+        anything can be skipped. The response takes precedence over the sent payload in the
+        recorded attributes, as servers may answer 204 No Content or omit attributes such as the
         member list."""
         connection.attributes = payload | response
+        connection.written_hash = self.hash_payload(payload)
         connection.save()
 
     def _update_put(self, group: Group, payload: dict[str, Any], connection: SCIMProviderGroup):

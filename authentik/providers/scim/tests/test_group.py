@@ -232,15 +232,6 @@ class SCIMGroupTests(TestCase):
                 "members": [],
             },
         )
-        conn = SCIMProviderGroup.objects.filter(group=group).first()
-        conn.attributes = {
-            "id": scim_id,
-            "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
-            "externalId": str(group.pk),
-            "displayName": group.name,
-            "members": [],
-        }
-        conn.save()
         mock.get(
             f"https://localhost/Groups/{scim_id}",
             json={
@@ -294,18 +285,25 @@ class SCIMGroupTests(TestCase):
         self.assertEqual([req.method for req in mock.request_history].count("PUT"), 1)
 
     @Mocker()
-    def test_group_diff_nested_attribute(self, mock: Mocker):
-        """Test nested attribute changes are detected without mutating cached data"""
+    def test_group_diff(self, mock: Mocker):
+        """Test that the diff compares against the payload which was last written"""
         mock.get("https://localhost/ServiceProviderConfig", json={})
-        connection = SCIMProviderGroup(attributes={"custom": {"value": "old"}})
+        client = SCIMGroupClient(self.provider)
+        written = {
+            "displayName": "foo",
+            "custom": {"value": "old"},
+            "members": [{"value": "foo"}, {"value": "bar"}],
+        }
+        connection = SCIMProviderGroup(written_hash=client.hash_payload(written))
 
-        self.assertTrue(
-            SCIMGroupClient(self.provider).diff(
-                {"custom": {"value": "new"}},
-                connection,
-            )
+        # The member order doesn't matter
+        self.assertFalse(
+            client.diff(written | {"members": [{"value": "bar"}, {"value": "foo"}]}, connection)
         )
-        self.assertEqual(connection.attributes["custom"]["value"], "old")
+        # A changed nested value
+        self.assertTrue(client.diff(written | {"custom": {"value": "new"}}, connection))
+        # A removed member
+        self.assertTrue(client.diff(written | {"members": [{"value": "foo"}]}, connection))
 
     @Mocker()
     def test_discover(self, mock: Mocker):
