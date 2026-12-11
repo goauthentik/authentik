@@ -1,5 +1,6 @@
 import { PolicyBindingCheckTarget } from "#common/policies/utils";
 import { resolveThemedUrl, ResolvedUITheme } from "#common/theme";
+import "#elements/ak-i";
 
 import type { ThemedUrls } from "@goauthentik/api";
 
@@ -15,12 +16,12 @@ export function renderSourceIcon(
     iconThemedUrls: ThemedUrls | undefined | null,
     theme: ResolvedUITheme,
 ): TemplateResult {
-    const icon = html`<i
+    const icon = html`<ak-i
         part="source-icon"
         role="img"
-        class="fas fa-share-square"
+        icon="source.logo-fallback"
         title="${name}"
-    ></i>`;
+    ></ak-i>`;
 
     const resolvedUrl = resolveThemedUrl(theme, iconThemedUrls, iconUrl);
 

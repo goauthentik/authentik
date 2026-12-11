@@ -251,7 +251,7 @@ export class CaptchaStage
 
     protected renderBody() {
         if (this.error) {
-            return html`<ak-empty-state icon="fa-times" .defaultLabel=${false}>
+            return html`<ak-empty-state icon="status.failed" .defaultLabel=${false}>
                 <div>${msg("The CAPTCHA challenge failed to load.")}</div>
                 <div slot="body">${AKFormErrors({ errors: [this.error] })}</div></ak-empty-state
             >`;

@@ -130,6 +130,11 @@
             "height": 1024,
             "body": "<path fill=\"currentColor\" d=\"M64,448 C73.8,555.7 76.7,807.9 256,850.2 L256,1024 L448,1024 L448,851.6 C627.2,807.9 626,603.2 640,448 L64,448 Z M576,256 L576,32.2 C576,14.5 561.6,0.1 543.8,0.2 L479.8,0.5 C462.2,0.6 448,14.9 448,32.5 L448,256 L256,256 L256,32 C256,14.3 241.7,0 224,0 L160,0 C142.3,0 128,14.3 128,32 L128,256 L0,256 L0,384 L704,384 L704,256 L576,256 Z\"/>"
         },
+        "resources-full": {
+            "body": "<path d=\"M512.1,0 C229.7,0 0,229.8 0,512 C0,794.3 229.8,1024 512.1,1024 C794.4,1024 1024,794.3 1024,512 C1024,229.7 794.4,0 512.1,0 Z M512,896 C300.2,896 128,723.9 128,512 C128,300.3 300.2,128 512,128 C723.7,128 896,300.2 896,512 C896,723.8 723.7,896 512,896 Z M512,224 C671.1,224 800,352.9 800,512 C800,671.1 671.1,800 512,800 C352.9,800 224,671.1 224,512 C224,352.9 352.9,224 512,224\" />",
+            "width": 1024,
+            "height": 1024,
+        }
         "security": {
             "width": 896,
             "height": 1024,
@@ -191,6 +196,7 @@
         "object.invitation": { "parent": "migration" },
         "object.license": { "parent": "key" },
         "object.lifecycle-rule": { "parent": "history" },
+        "object.modal": { "parent": "module" },
         "object.notification-rule": { "parent": "attention-bell" },
         "object.notification-transport": { "parent": "icon-export" },
         "object.outpost": { "parent": "zone" },
@@ -211,7 +217,8 @@
         "object.version": { "parent": "bundle" },
         "object.worker": { "parent": "server" },
         "state.true": { "parent": "ok" },
-        "status.queued": { "parent": "pending" }
+        "status.queued": { "parent": "pending" },
+        "status.full": { "parent": "resources-full" }
     },
     "width": 1024,
     "height": 1024

@@ -95,7 +95,7 @@ export class EndpointAgentStage extends BaseStage<
             ${
                 this.challenge?.responseErrors
                     ? html`
-                          <ak-empty-state icon="fa-times"
+                          <ak-empty-state icon="status.failed"
                               ><span>${msg("Failed to validate device.")}</span>
                               <div slot="body">
                                   ${this.challenge.responseErrors.response.map((err) => {

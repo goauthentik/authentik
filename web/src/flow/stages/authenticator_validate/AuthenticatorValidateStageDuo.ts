@@ -57,7 +57,7 @@ export class AuthenticatorValidateStageWebDuo extends BaseDeviceStage<
 
         return html` <form class="pf-c-form" @submit=${this.submitForm}>
             ${this.renderUserInfo()}
-            <ak-empty-state ?loading="${this.authenticating}" icon="fas fa-times"
+            <ak-empty-state ?loading="${this.authenticating}" icon="status.denied"
                 ><span
                     >${
                         this.authenticating

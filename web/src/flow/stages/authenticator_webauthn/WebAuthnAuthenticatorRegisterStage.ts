@@ -155,7 +155,7 @@ export class WebAuthnAuthenticatorRegisterStage extends BaseStage<
             <form class="pf-c-form">
                 ${FlowUserDetails({ challenge: this.challenge })}
 
-                <ak-empty-state ?loading="${this.registerRunning}" icon="fa-times">
+                <ak-empty-state ?loading="${this.registerRunning}" icon="status.failed">
                     <span
                         >${
                             this.registerRunning

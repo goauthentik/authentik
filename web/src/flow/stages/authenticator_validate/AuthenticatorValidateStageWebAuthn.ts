@@ -200,7 +200,7 @@ export class AuthenticatorValidateStageWebAuthn extends BaseDeviceStage<
 
         return html`<form class="pf-c-form">
             ${this.renderUserInfo()}
-            <ak-empty-state ?loading=${loading} icon="fa-times">
+            <ak-empty-state ?loading=${loading} icon=${loading ? "status.waiting" : "status.failed"}
                 ${this.renderAuthenticationStatus()}
             </ak-empty-state>
             ${this.renderAuthenticationActions()}

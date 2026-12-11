@@ -26,7 +26,7 @@ export class AccessDeniedStage extends BaseStage<
         return html`<ak-flow-card .challenge=${this.challenge}>
             <form class="pf-c-form">
                 ${FlowUserDetails({ challenge: this.challenge })}
-                <ak-empty-state icon="fa-times"
+                <ak-empty-state icon="status.denied"
                     ><span>${msg("Request has been denied.")}</span>
                     ${
                         this.challenge?.errorMessage

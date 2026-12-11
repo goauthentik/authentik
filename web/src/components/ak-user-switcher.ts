@@ -91,7 +91,7 @@ export class UserSwitcher extends WithSession(AKElement) {
         }
 
         return html`<div part="avatar">
-            <i class="fas fa-user" aria-hidden="true"></i>
+            <ak-i icon="object.user" aria-hidden="true"></ak-i>
         </div>`;
     }
 
