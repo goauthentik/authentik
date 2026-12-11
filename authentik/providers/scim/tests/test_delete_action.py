@@ -107,7 +107,13 @@ class SCIMDeleteActionTests(TestCase):
         mock.get("https://localhost/ServiceProviderConfig", json={})
         mock.get(
             f"https://localhost/Users/{self.scim_id}",
-            json={"id": self.scim_id, "userName": self.user.username, "active": True},
+            json={
+                "id": self.scim_id,
+                "userName": self.user.username,
+                "active": True,
+                "meta": {"resourceType": "User"},
+                "groups": [{"value": generate_id()}],
+            },
         )
         mock.put(f"https://localhost/Users/{self.scim_id}", json={"id": self.scim_id})
         self.provider.client_for_model(User).delete(self.scim_id)

@@ -10,7 +10,11 @@ from pydantic import ValidationError
 from authentik.core.models import User
 from authentik.lib.merge import MERGE_LIST_UNIQUE
 from authentik.lib.sync.mapper import PropertyMappingManager
-from authentik.lib.sync.outgoing.exceptions import NotFoundSyncException, ObjectExistsSyncException, StopSync
+from authentik.lib.sync.outgoing.exceptions import (
+    NotFoundSyncException,
+    ObjectExistsSyncException,
+    StopSync,
+)
 from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.policies.utils import delete_none_values
 from authentik.providers.scim.clients.base import SCIMClient
@@ -82,6 +86,9 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
         # Without PATCH, the full object has to be replaced, so fetch the current remote state
         remote_user = self._request("GET", f"/Users/{identifier}")
         remote_user["active"] = False
+        # Read-only attributes (RFC 7643) which stricter servers reject in a PUT
+        remote_user.pop("meta", None)
+        remote_user.pop("groups", None)
         return self._request("PUT", f"/Users/{identifier}", json=remote_user)
 
     def create(self, user: User):
