@@ -54,7 +54,7 @@ RUN pnpm run build && \
     pnpm run build:sfe
 
 # Stage: download Rust toolchain
-FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:c6c6643a0643793d4deb74b9445ec9013cf11832c8850aa45defee0a3d69cc6c AS rust-toolchain
+FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:cfc75111b4d813804119ade7669af321ecebeeb0a969ad930bdea0ce71d97227 AS rust-toolchain
 
 ARG TARGETARCH
 ARG TARGETVARIANT
@@ -75,9 +75,9 @@ RUN --mount=type=bind,target=rust-toolchain.toml,src=rust-toolchain.toml \
     cargo --version
 
 # Stage: Download uv
-FROM ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af AS uv
+FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
 # Stage: Base python image
-FROM ghcr.io/goauthentik/fips-python:3.15.2-slim-trixie-fips@sha256:27ae2b85e6ff73db4ebadcefbda0d33d8f67dc599ade01ac802f6b90ff7713d8 AS python-base
+FROM ghcr.io/goauthentik/fips-python:3.15.3-slim-trixie-fips@sha256:0fcb051bc37f4c6d8f1f004abd1b9e80019a0c3deba86f28a71a03eff3ad0444 AS python-base
 
 ENV VENV_PATH="/ak-root/.venv" \
     PATH="/lifecycle:/ak-root/.venv/bin:$PATH" \
@@ -225,6 +225,10 @@ COPY --from=test-kit-build /kit/ /
 FROM python-base AS runtime-assemble
 
 WORKDIR /
+
+# Release builds pass a new VERSION, so declaring it before the upgrade re-runs
+# the upgrade for every release instead of reusing main's cached layer
+ARG VERSION
 
 # We cannot cache this layer otherwise we'll end up with a bigger image
 RUN apt-get update && \

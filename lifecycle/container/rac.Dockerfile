@@ -41,6 +41,9 @@ RUN --mount=type=cache,sharing=locked,target=/go/pkg/mod \
 # Stage 2: Run
 FROM ghcr.io/goauthentik/guacd:v1.6.0-ak-p1-fips@sha256:0748e2a430ba39a4c837e0cf8886d831ff5e871875614190783d20b7755d0636
 
+# Release builds pass a new VERSION, so declaring it before the upgrade re-runs
+# the upgrade for every release instead of reusing main's cached layer
+ARG VERSION
 USER root
 RUN apt-get update && \
     apt-get upgrade -y && \
@@ -50,7 +53,6 @@ USER 1000
 
 COPY --from=builder /go/rac /
 
-ARG VERSION
 ARG GIT_BUILD_HASH
 
 LABEL org.opencontainers.image.authors="Authentik Security Inc." \
