@@ -95,10 +95,7 @@ class OpenTelemetryTracer(Tracer):
             else OTLPSpanExporter()
         )
         if environ.get("AUTHENTIK_PYROSCOPE_HOST"):
-            try:
-                from pyroscope.otel import PyroscopeSpanProcessor
-            except ModuleNotFoundError:
-                pass
+            from pyroscope.otel import PyroscopeSpanProcessor
 
             provider.add_span_processor(PyroscopeSpanProcessor())
         provider.add_span_processor(BatchSpanProcessor(exporter))
