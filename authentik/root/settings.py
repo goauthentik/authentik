@@ -5,6 +5,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 from django.utils import http as utils_http
+from django.utils.module_loading import import_string
 
 from authentik import authentik_version
 from authentik.lib.config import (
@@ -55,10 +56,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 # Application definition
 INSTALLED_APPS = [
-    "authentik.commands",
+    "authentik.commands.apps.AuthentikCommandsConfig",
     "django_dramatiq_postgres",
-    "authentik.tasks",
-    "authentik.admin",
+    "authentik.tasks.apps.AuthentikTasksConfig",
+    "authentik.admin.apps.AuthentikAdminConfig",
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
@@ -78,66 +79,66 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "pgtrigger",
     "django_postgres_cache",
-    "authentik.api",
-    "authentik.core",
-    "authentik.crypto",
-    "authentik.endpoints",
-    "authentik.endpoints.connectors.agent",
-    "authentik.events",
-    "authentik.admin.files",
-    "authentik.flows",
-    "authentik.outposts",
-    "authentik.policies.dummy",
-    "authentik.policies.event_matcher",
-    "authentik.policies.expiry",
-    "authentik.policies.expression",
-    "authentik.policies.geoip",
-    "authentik.policies.password",
-    "authentik.policies.reputation",
-    "authentik.policies",
-    "authentik.providers.ldap",
-    "authentik.providers.oauth2",
-    "authentik.providers.proxy",
-    "authentik.providers.rac",
-    "authentik.providers.radius",
-    "authentik.providers.saml",
-    "authentik.providers.scim",
-    "authentik.rbac",
-    "authentik.recovery",
-    "authentik.sources.kerberos",
-    "authentik.sources.ldap",
-    "authentik.sources.oauth",
-    "authentik.sources.plex",
-    "authentik.sources.saml",
-    "authentik.sources.scim",
-    "authentik.sources.telegram",
-    "authentik.stages.authenticator",
-    "authentik.stages.authenticator_duo",
-    "authentik.stages.authenticator_email",
-    "authentik.stages.authenticator_sms",
-    "authentik.stages.authenticator_static",
-    "authentik.stages.authenticator_totp",
-    "authentik.stages.authenticator_validate",
-    "authentik.stages.authenticator_webauthn",
-    "authentik.stages.captcha",
-    "authentik.stages.consent",
-    "authentik.stages.deny",
-    "authentik.stages.dummy",
-    "authentik.stages.email",
-    "authentik.stages.identification",
-    "authentik.stages.invitation",
-    "authentik.stages.password",
-    "authentik.stages.prompt",
-    "authentik.stages.redirect",
-    "authentik.stages.user_delete",
-    "authentik.stages.user_login",
-    "authentik.stages.user_logout",
-    "authentik.stages.user_write",
-    "authentik.tasks.schedules",
+    "authentik.api.apps.AuthentikAPIConfig",
+    "authentik.core.apps.AuthentikCoreConfig",
+    "authentik.crypto.apps.AuthentikCryptoConfig",
+    "authentik.endpoints.apps.AuthentikEndpointsConfig",
+    "authentik.endpoints.connectors.agent.apps.AuthentikEndpointsConnectorAgentAppConfig",
+    "authentik.events.apps.AuthentikEventsConfig",
+    "authentik.admin.files.apps.AuthentikFilesConfig",
+    "authentik.flows.apps.AuthentikFlowsConfig",
+    "authentik.outposts.apps.AuthentikOutpostConfig",
+    "authentik.policies.dummy.apps.AuthentikPolicyDummyConfig",
+    "authentik.policies.event_matcher.apps.AuthentikPoliciesEventMatcherConfig",
+    "authentik.policies.expiry.apps.AuthentikPolicyExpiryConfig",
+    "authentik.policies.expression.apps.AuthentikPolicyExpressionConfig",
+    "authentik.policies.geoip.apps.AuthentikPolicyGeoIPConfig",
+    "authentik.policies.password.apps.AuthentikPoliciesPasswordConfig",
+    "authentik.policies.reputation.apps.AuthentikPolicyReputationConfig",
+    "authentik.policies.apps.AuthentikPoliciesConfig",
+    "authentik.providers.ldap.apps.AuthentikProviderLDAPConfig",
+    "authentik.providers.oauth2.apps.AuthentikProviderOAuth2Config",
+    "authentik.providers.proxy.apps.AuthentikProviderProxyConfig",
+    "authentik.providers.rac.apps.AuthentikProviderRAC",
+    "authentik.providers.radius.apps.AuthentikProviderRadiusConfig",
+    "authentik.providers.saml.apps.AuthentikProviderSAMLConfig",
+    "authentik.providers.scim.apps.AuthentikProviderSCIMConfig",
+    "authentik.rbac.apps.AuthentikRBACConfig",
+    "authentik.recovery.apps.AuthentikRecoveryConfig",
+    "authentik.sources.kerberos.apps.AuthentikSourceKerberosConfig",
+    "authentik.sources.ldap.apps.AuthentikSourceLDAPConfig",
+    "authentik.sources.oauth.apps.AuthentikSourceOAuthConfig",
+    "authentik.sources.plex.apps.AuthentikSourcePlexConfig",
+    "authentik.sources.saml.apps.AuthentikSourceSAMLConfig",
+    "authentik.sources.scim.apps.AuthentikSourceSCIMConfig",
+    "authentik.sources.telegram.apps.TelegramConfig",
+    "authentik.stages.authenticator.apps.AuthentikStageAuthenticatorConfig",
+    "authentik.stages.authenticator_duo.apps.AuthentikStageAuthenticatorDuoConfig",
+    "authentik.stages.authenticator_email.apps.AuthentikStageAuthenticatorEmailConfig",
+    "authentik.stages.authenticator_sms.apps.AuthentikStageAuthenticatorSMSConfig",
+    "authentik.stages.authenticator_static.apps.AuthentikStageAuthenticatorStaticConfig",
+    "authentik.stages.authenticator_totp.apps.AuthentikStageAuthenticatorTOTPConfig",
+    "authentik.stages.authenticator_validate.apps.AuthentikStageAuthenticatorValidateConfig",
+    "authentik.stages.authenticator_webauthn.apps.AuthentikStageAuthenticatorWebAuthnConfig",
+    "authentik.stages.captcha.apps.AuthentikStageCaptchaConfig",
+    "authentik.stages.consent.apps.AuthentikStageConsentConfig",
+    "authentik.stages.deny.apps.AuthentikStageDenyConfig",
+    "authentik.stages.dummy.apps.AuthentikStageDummyConfig",
+    "authentik.stages.email.apps.AuthentikStageEmailConfig",
+    "authentik.stages.identification.apps.AuthentikStageIdentificationConfig",
+    "authentik.stages.invitation.apps.AuthentikStageInvitationConfig",
+    "authentik.stages.password.apps.AuthentikStagePasswordConfig",
+    "authentik.stages.prompt.apps.AuthentikStagePromptConfig",
+    "authentik.stages.redirect.apps.AuthentikStageRedirectConfig",
+    "authentik.stages.user_delete.apps.AuthentikStageUserDeleteConfig",
+    "authentik.stages.user_login.apps.AuthentikStageUserLoginConfig",
+    "authentik.stages.user_logout.apps.AuthentikStageUserLogoutConfig",
+    "authentik.stages.user_write.apps.AuthentikStageUserWriteConfig",
+    "authentik.tasks.schedules.apps.AuthentikTasksSchedulesConfig",
     # TODO: remove in 2027
-    "authentik.tenants",
-    "authentik.brands",
-    "authentik.blueprints",
+    "authentik.tenants.apps.AuthentikTenantsConfig",
+    "authentik.brands.apps.AuthentikBrandsConfig",
+    "authentik.blueprints.apps.AuthentikBlueprintsConfig",
     "guardian",
 ]
 
@@ -552,13 +553,13 @@ def _filter_and_update(apps: list[str]) -> None:
     for _app in set(apps):
         if not _app.startswith("authentik"):
             continue
-        _update_settings(f"{_app}.settings")
+        _update_settings(f"{import_string(_app).name}.settings")
 
 
-def _update_settings(app_path: str) -> None:
+def _update_settings(module_path: str) -> None:
     try:
-        settings_module = importlib.import_module(app_path)
-        CONFIG.log("debug", "Loaded app settings", path=app_path)
+        settings_module = importlib.import_module(module_path)
+        CONFIG.log("debug", "Loaded app settings", path=module_path)
 
         new_apps = subtract_list(getattr(settings_module, "INSTALLED_APPS", []), INSTALLED_APPS)
         INSTALLED_APPS.extend(new_apps)
@@ -582,7 +583,10 @@ def _update_settings(app_path: str) -> None:
 try:
     importlib.import_module("authentik.enterprise.apps")
     CONFIG.log("info", "Enabled authentik enterprise")
-    INSTALLED_APPS.insert(INSTALLED_APPS.index("authentik.events"), "authentik.enterprise")
+    INSTALLED_APPS.insert(
+        INSTALLED_APPS.index("authentik.events.apps.AuthentikEventsConfig"),
+        "authentik.enterprise.apps.AuthentikEnterpriseConfig",
+    )
 except ImportError:
     pass
 
