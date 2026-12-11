@@ -52,7 +52,7 @@ export class RuleListPage extends TablePage<NotificationRule> {
     public pageDescription = msg(
         "Send notifications whenever a specific Event is created and matched by policies.",
     );
-    public pageIcon = "pf-icon pf-icon-attention-bell";
+    public pageIcon = "object.notification-rule";
 
     @property()
     public order = "name";

@@ -39,7 +39,9 @@ export function diagramToolbar(node: DiagramNode): SlottedTemplateResult {
     const entityButton = IconEditButtonByTagName(node.component, node.pk, itemName);
 
     const bindingButton = node.bindingPk
-        ? IconEditButton(BindingFormConstructor, node.bindingPk, itemName, { iconName: "fa-link" })
+        ? IconEditButton(BindingFormConstructor, node.bindingPk, itemName, {
+              iconName: "navigation.link",
+          })
         : null;
 
     // Export both the "Edit Stage/Policy" and "Edit Binding" all in one.

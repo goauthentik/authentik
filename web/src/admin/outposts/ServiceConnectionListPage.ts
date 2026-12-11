@@ -50,7 +50,7 @@ export class OutpostServiceConnectionListPage extends TablePage<ServiceConnectio
         "Outpost integrations define how authentik connects to external platforms to manage and deploy Outposts.",
     );
 
-    public pageIcon = "pf-icon pf-icon-integration";
+    public pageIcon = "object.service-connection";
     protected override searchEnabled = true;
 
     public override checkbox = true;

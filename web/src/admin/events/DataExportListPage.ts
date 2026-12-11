@@ -38,7 +38,7 @@ export class DataExportListPage extends TablePage<DataExport> {
     protected override searchEnabled = true;
     public pageTitle = msg("Data Exports");
     public pageDescription = msg("Manage past data exports.");
-    public pageIcon = "pf-icon pf-icon-export";
+    public pageIcon = "object.data-export";
 
     public override checkbox = true;
     public override clearOnRefresh = true;

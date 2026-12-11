@@ -37,7 +37,7 @@ export class RequestRuleListPage extends TablePage<RequestRule> {
     public override pageDescription = msg(
         "Define who can approve access requests for the objects these rules are bound to.",
     );
-    public override pageIcon = "pf-icon pf-icon-locked";
+    public override pageIcon = "object.request-rule";
     public override expandable = true;
 
     public override order = "name";

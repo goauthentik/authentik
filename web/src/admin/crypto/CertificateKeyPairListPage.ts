@@ -47,7 +47,7 @@ export class CertificateKeyPairListPage extends TablePage<CertificateKeyPair> {
     public pageDescription = msg(
         "Import certificates of external providers or create certificates to sign requests with.",
     );
-    public pageIcon = "pf-icon pf-icon-key";
+    public pageIcon = "object.certificate";
 
     public override order = "name";
 

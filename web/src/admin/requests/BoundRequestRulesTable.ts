@@ -121,7 +121,7 @@ export class BoundRequestRulesTable extends Table<RequestRuleBinding> {
 
     protected override renderEmpty(): SlottedTemplateResult {
         return super.renderEmpty(
-            html`<ak-empty-state icon="pf-icon-module"
+            html`<ak-empty-state icon="object.entitlement"
                 ><span>${msg("No request rules bound.")}</span>
                 <div slot="body">
                     ${msg("No request rules are currently bound to this object.")}

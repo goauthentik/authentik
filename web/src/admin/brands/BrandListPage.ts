@@ -35,7 +35,7 @@ export class BrandListPage extends TablePage<Brand> {
     public override searchPlaceholder = msg("Search by domain or brand name...");
     public pageTitle = msg("Brands");
     public pageDescription = msg("Configure visual settings and defaults for different domains.");
-    public pageIcon = "pf-icon pf-icon-tenant";
+    public pageIcon = "object.brand";
 
     checkbox = true;
     clearOnRefresh = true;

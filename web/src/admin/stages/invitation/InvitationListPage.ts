@@ -40,7 +40,7 @@ export class InvitationListPage extends TablePage<Invitation> {
     public override pageDescription = msg(
         "Create Invitation Links to enroll Users, and optionally force specific attributes of their account.",
     );
-    public override pageIcon = "pf-icon pf-icon-migration";
+    public override pageIcon = "object.invitation";
 
     public override checkbox = true;
     public override clearOnRefresh = true;

@@ -106,8 +106,7 @@ export class RbacModelPermissionsList extends AKElement {
                                           variant="danger"
                                           aria-hidden="true"
                                       ></ak-i>
-                                      ></small
-                                  >
+                                  </small>
                                   <span>${name}</span>
                               `
                     }

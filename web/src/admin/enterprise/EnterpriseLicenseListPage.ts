@@ -127,7 +127,7 @@ export class EnterpriseLicenseListPage extends TablePage<License> {
     protected override searchEnabled = true;
     public override pageTitle = msg("Licenses");
     public override pageDescription = msg("Manage enterprise licenses");
-    public override pageIcon = "pf-icon pf-icon-key";
+    public override pageIcon = "object.license";
     public override searchPlaceholder = msg("Search for a license by name...");
     public override order = "name";
 
@@ -275,7 +275,7 @@ export class EnterpriseLicenseListPage extends TablePage<License> {
                     ${this.renderGetLicenseCard()}
                     <ak-aggregate-card
                         class="pf-l-grid__item user-growth-card"
-                        icon="pf-icon pf-icon-user"
+                        icon="object.user"
                         label=${msg("Internal users", {
                             id: "enterprise.licensing.internal-users.label",
                         })}
@@ -292,7 +292,7 @@ export class EnterpriseLicenseListPage extends TablePage<License> {
                     </ak-aggregate-card>
                     <ak-aggregate-card
                         class="pf-l-grid__item user-growth-card"
-                        icon="pf-icon pf-icon-user"
+                        icon="object.user"
                         label=${msg("External users", {
                             id: "enterprise.licensing.external-users.label",
                         })}
@@ -310,7 +310,7 @@ export class EnterpriseLicenseListPage extends TablePage<License> {
                     <ak-aggregate-card
                         role="status"
                         class="pf-l-grid__item"
-                        icon="pf-icon pf-icon-user"
+                        icon="object.user"
                         label=${msg("Expiry")}
                         subtext=${msg("Cumulative license expiry")}
                         >${

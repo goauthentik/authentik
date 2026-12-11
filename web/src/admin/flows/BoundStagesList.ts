@@ -94,7 +94,7 @@ export class BoundStagesList extends Table<FlowStageBinding> {
             item.stageObj?.verboseName,
             html`<div class="ak-c-table__actions">
                 ${IconEditButtonByTagName(item.stageObj.component, item.stageObj.pk)}
-                ${IconEditButton(StageBindingForm, item.pk, null, { iconName: "fa-link" })}
+                ${IconEditButton(StageBindingForm, item.pk, null, { iconName: "navigation.link" })}
                 ${IconPermissionButton(item.stageObj?.name || "", {
                     model: ModelEnum.AuthentikFlowsFlowstagebinding,
                     objectPk: item.pk,
@@ -125,7 +125,7 @@ export class BoundStagesList extends Table<FlowStageBinding> {
 
     protected override renderEmpty(): SlottedTemplateResult {
         return super.renderEmpty(
-            html`<ak-empty-state icon="pf-icon-module">
+            html`<ak-empty-state icon="object.entitlement">
                 <span>${msg("No Stages bound")}</span>
                 <div slot="body">${msg("No stages are currently bound to this flow.")}</div>
                 <div slot="primary">${this.renderActions()}</div>

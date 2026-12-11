@@ -52,7 +52,7 @@ export class ObjectAttributeListPage extends TablePage<ObjectAttribute> {
 
     public pageTitle = msg("Object attributes");
     public pageDescription = "Configure attributes on objects such as users and groups.";
-    public pageIcon = "pf-icon pf-icon-flavor";
+    public pageIcon = "object.attribute";
 
     public override checkbox = true;
     public override clearOnRefresh = true;

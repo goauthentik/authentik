@@ -54,7 +54,7 @@ export class PropertyMappingListPage extends TablePage<PropertyMapping> {
     public override pageDescription = msg(
         "Control how authentik exposes and interprets information.",
     );
-    public override pageIcon = "pf-icon pf-icon-blueprint";
+    public override pageIcon = "object.blueprint";
     public override searchPlaceholder = msg("Search for a property mapping by name or type...");
 
     public override checkbox = true;

@@ -80,7 +80,7 @@ export class UserExpirationRulePreviewModal extends ModalButton {
 
     protected renderUsers(preview: UserExpirationRulePreview): SlottedTemplateResult {
         if (preview.count === 0) {
-            return html`<ak-empty-state icon="fa-user-check">
+            return html`<ak-empty-state icon="status.no-users">
                 <span
                     >${msg("No additional users would be scheduled.", {
                         id: "user-expiration.preview.empty",
@@ -196,7 +196,7 @@ export class UserExpirationRulePreviewModal extends ModalButton {
         }
 
         if (!this.preview) {
-            return html`<ak-empty-state icon="fa-times">
+            return html`<ak-empty-state icon="status.failed">
                 <span
                     >${msg("The preview could not be loaded.", {
                         id: "user-expiration.preview.error",

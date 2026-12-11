@@ -43,7 +43,7 @@ export class FlowListPage extends TablePage<Flow> {
     public override pageDescription = msg(
         "Flows describe a chain of Stages to authenticate, enroll or recover a user. Stages are chosen based on policies applied to them.",
     );
-    public override pageIcon = "pf-icon pf-icon-process-automation";
+    public override pageIcon = "object.flow";
 
     public override checkbox = true;
     public override clearOnRefresh = true;

@@ -266,7 +266,7 @@ export class FlowViewPage extends AKElement {
 
         if (changed.has("flow")) {
             setPageDetails({
-                icon: "pf-icon pf-icon-process-automation",
+                icon: "object.flow",
                 header: this.flow?.name,
                 description: this.flow?.title,
             });

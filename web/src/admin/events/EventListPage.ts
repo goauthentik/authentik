@@ -36,7 +36,7 @@ export class EventListPage extends WithLicenseSummary(TablePage<Event>) {
     public pageTitle = msg("Event Log");
     public pageDescription = "";
 
-    public pageIcon = "pf-icon pf-icon-catalog";
+    public pageIcon = "object.event";
     protected override searchEnabled = true;
 
     @property()
@@ -110,7 +110,7 @@ export class EventListPage extends WithLicenseSummary(TablePage<Event>) {
                     ${actionToLabel(item.action)}
                     ${
                         item.context.dry_run === true
-                            ? html`<ak-label color="pf-m-blue" icon="fa-vial">
+                            ? html`<ak-label color="pf-m-blue" icon="object.dry-run">
                                   ${msg("Dry-run", {
                                       id: "policies.bindings.dry-run.label",
                                   })}

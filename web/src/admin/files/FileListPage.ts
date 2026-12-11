@@ -39,7 +39,7 @@ export class FileListPage extends WithCapabilitiesConfig(TablePage<FileListItem>
     protected override searchEnabled = true;
     public override pageTitle = msg("Files");
     public override pageDescription = msg("Manage uploaded files.");
-    public override pageIcon = "pf-icon pf-icon-folder-open";
+    public override pageIcon = "object.file";
     public override searchPlaceholder = msg("Search for a file by name...");
 
     @property({ type: String, useDefault: true })

@@ -165,7 +165,7 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
 
                 const providerLink =
                     apiSourceLabel && keyURL
-                        ? html`<ak-alert level=${Level.Info} icon="fa-key">
+                        ? html`<ak-alert level=${Level.Info} icon="object.certificate">
                               ${
                                   this.selectedProvider === "cap"
                                       ? msg(

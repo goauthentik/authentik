@@ -34,7 +34,7 @@ export class PromptListPage extends TablePage<Prompt> {
 
     public override pageTitle = msg("Prompts");
     public override pageDescription = msg("Single Prompts that can be used for Prompt Stages.");
-    public override pageIcon = "pf-icon pf-icon-plugged";
+    public override pageIcon = "object.prompt";
 
     public override checkbox = true;
     public override clearOnRefresh = true;

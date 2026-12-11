@@ -38,7 +38,7 @@ export class PermissionCheckListPage extends TablePage<PermissionCheck> {
     public override pageDescription = msg(
         "Python code that has the final say on access to API endpoints.",
     );
-    public override pageIcon = "fa fa-code";
+    public override pageIcon = "object.permission-check";
 
     public override order = "name";
 

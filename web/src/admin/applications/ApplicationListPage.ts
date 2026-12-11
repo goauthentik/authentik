@@ -159,7 +159,7 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
                               aria-label=${msg(str`Open "${item.name}"`)}
                           >
                               <pf-tooltip position="top" content=${msg("Open")}>
-                                  <ak-i icon="navigation.external" aria-hidden="true"></i>
+                                  <ak-i icon="navigation.external" aria-hidden="true"></ak-i>
                               </pf-tooltip>
                           </a>`
                         : null

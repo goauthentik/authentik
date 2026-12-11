@@ -77,7 +77,7 @@ export class DeviceViewPage extends AKElement {
                       this.device.facts?.data.os?.version,
                   ].join(" ")
                 : "-",
-            icon: "fa fa-laptop",
+            icon: "object.device",
         });
     }
 

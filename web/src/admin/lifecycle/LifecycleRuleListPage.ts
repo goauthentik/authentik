@@ -36,7 +36,7 @@ export class LifecycleRuleListPage extends TablePage<LifecycleRule> {
     public override searchPlaceholder = msg("Search for a lifecycle rule by name or target...");
     public override pageTitle = msg("Object Lifecycle Rules");
     public override pageDescription = msg("Schedule periodic reviews for objects in authentik.");
-    public override pageIcon = "pf-icon pf-icon-history";
+    public override pageIcon = "object.lifecycle-rule";
 
     public override order = "name";
 

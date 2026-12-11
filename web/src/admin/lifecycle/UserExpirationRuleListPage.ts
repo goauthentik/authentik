@@ -48,7 +48,7 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
         { id: "user-expiration.list.description" },
     );
 
-    public override pageIcon = "pf-icon pf-icon-user";
+    public override pageIcon = "object.user";
 
     public override order = "name";
 

@@ -76,7 +76,7 @@ export class BlueprintListPage extends TablePage<BlueprintInstance> {
 
     public pageTitle = msg("Blueprints");
     public pageDescription = msg("Automate and template configuration within authentik.");
-    public pageIcon = "pf-icon pf-icon-blueprint";
+    public pageIcon = "object.blueprint";
 
     public override expandable = true;
     public override checkbox = true;
