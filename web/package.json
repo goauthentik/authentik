@@ -225,7 +225,7 @@
         "h3-js": "^4.5.0",
         "hast-util-to-html": "^9.0.7",
         "hastscript": "^9.0.3",
-        "knip": "^6.47.0",
+        "knip": "^6.51.0",
         "lex": "workspace:*",
         "lit": "^3.3.3",
         "lit-analyzer": "^2.0.3",
