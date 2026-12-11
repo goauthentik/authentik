@@ -15,7 +15,6 @@ import PFDisplay from "@patternfly/patternfly/utilities/Display/display.css";
 
 import { globalAK } from "#common/global";
 import { isGuest } from "#common/users";
-import { WebsocketClient } from "#common/ws/WebSocketClient";
 
 import { AuthenticatedInterface } from "#elements/AuthenticatedInterface";
 import { listen } from "#elements/decorators/listen";
@@ -99,22 +98,6 @@ class UserInterface extends WithLicenseSummary(
         this.drawer = event.drawer;
         persistDrawerParams(event.drawer);
     };
-
-    //#region Lifecycle
-
-    constructor() {
-        super();
-
-        WebsocketClient.connect();
-    }
-
-    public override disconnectedCallback() {
-        super.disconnectedCallback();
-
-        WebsocketClient.close();
-    }
-
-    //#endregion
 
     //#region Rendering
 
