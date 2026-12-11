@@ -1,6 +1,7 @@
 import "#elements/ak-dual-select/ak-dual-select-provider";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/utils/TimeDeltaHelp";
+import "#components/ak-switch-input";
 import "#components/ak-text-input";
 import { aki } from "#common/api/client";
 
@@ -54,8 +55,16 @@ export class RequestRuleBindingForm extends ModelForm<RequestRuleBinding, string
     @state()
     protected selectedEntitlementPairs: DualSelectPair[] = [];
 
+    @state()
+    protected grantedNonExpiring = false;
+
+    #nonExpiringChangeListener = (event: Event) => {
+        this.grantedNonExpiring = (event.target as HTMLInputElement).checked;
+    };
+
     protected async loadInstance(pk: string): Promise<RequestRuleBinding> {
         const binding = await aki(RequestsApi).requestsRuleBindingsRetrieve({ uuid: pk });
+        this.grantedNonExpiring = binding.grantedNonExpiring ?? false;
         await this.#loadChildBindings(pk);
 
         return binding;
@@ -180,20 +189,33 @@ export class RequestRuleBindingForm extends ModelForm<RequestRuleBinding, string
                     <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
             >
             </ak-text-input>
-            <ak-text-input
-                label=${msg("Maximum granted expiry")}
-                name="expiryGrantedMax"
-                input-hint="code"
-                required
-                value="${ifDefined(this.instance?.expiryGrantedMax ?? "hours=1")}"
-                .bighelp=${html`<p class="pf-c-form__helper-text">
-                        ${msg(
-                            "The maximum duration a grant approved against this binding can last. Requesters may ask for less, but never more.",
-                        )}
-                    </p>
-                    <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
-            >
-            </ak-text-input>
+            <ak-switch-input
+                name="grantedNonExpiring"
+                label=${msg("No expiry")}
+                help=${msg(
+                    "If enabled, access granted through this binding does not expire and lasts until it is revoked.",
+                )}
+                @change=${this.#nonExpiringChangeListener}
+                ?checked=${this.grantedNonExpiring}
+            ></ak-switch-input>
+            ${
+                this.grantedNonExpiring
+                    ? nothing
+                    : html`<ak-text-input
+                          label=${msg("Maximum granted expiry")}
+                          name="expiryGrantedMax"
+                          input-hint="code"
+                          required
+                          value="${ifDefined(this.instance?.expiryGrantedMax ?? "hours=1")}"
+                          .bighelp=${html`<p class="pf-c-form__helper-text">
+                                  ${msg(
+                                      "The maximum duration a grant approved against this binding can last. Requesters may ask for less, but never more.",
+                                  )}
+                              </p>
+                              <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
+                      >
+                      </ak-text-input>`
+            }
             ${this.renderEntitlementsSelection()}`;
     }
 

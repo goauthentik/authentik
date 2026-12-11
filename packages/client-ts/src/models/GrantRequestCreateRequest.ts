@@ -20,7 +20,7 @@ export interface GrantRequestCreateRequest {
     pbms: Array<string>;
     /**
      * Optional override for how long the grant should last once approved. Clamped to the granting
-     * rule binding(s)' expiry_granted_max.
+     * rule binding(s)' expiry_granted_max, unless all of them grant access that does not expire.
      */
     expiry?: string;
 }
