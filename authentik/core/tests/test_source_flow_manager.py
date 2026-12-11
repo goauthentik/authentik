@@ -1,17 +1,19 @@
 """Test Source flow_manager"""
 
+from unittest.mock import MagicMock, patch
+
 from django.contrib.auth.models import AnonymousUser
-from django.db import connection
+from django.db import DEFAULT_DB_ALIAS, IntegrityError, connection, transaction
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from guardian.shortcuts import get_anonymous_user
 
 from authentik.core import user_switching
-from authentik.core.models import SourceUserMatchingModes, User
+from authentik.core.models import SourceUserMatchingModes, User, UserSourceConnection
 from authentik.core.sources.flow_manager import Action
 from authentik.core.sources.matcher import MatchFailureReason
-from authentik.core.sources.stage import PostSourceStage
+from authentik.core.sources.stage import PLAN_CONTEXT_SOURCES_CONNECTION, PostSourceStage
 from authentik.core.tests.utils import RequestFactory, create_test_flow, create_test_user
 from authentik.events.models import Event, EventAction
 from authentik.flows.models import FlowAuthenticationRequirement
@@ -450,3 +452,80 @@ class TestSourceFlowManager(TestCase):
         )
         # Building N groups must take fewer than N queries
         self.assertLess(self.calculate_group_property_mapping_queries(100), 100)
+
+
+class TestPostSourceStage(TestCase):
+    """Test PostSourceStage"""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.source = OAuthSource.objects.create(name=generate_id(), slug=generate_id())
+        self.user = create_test_user()
+        self.identifier = generate_id()
+
+    def run_stage(self, connection: UserOAuthSourceConnection) -> FlowPlan:
+        """Run PostSourceStage on a plan with `connection`, as the flow executor does"""
+        plan = FlowPlan(flow_pk=generate_id())
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+        plan.context[PLAN_CONTEXT_SOURCES_CONNECTION] = connection
+        executor = MagicMock(plan=plan)
+        request = RequestFactory().get("/", user=self.user)
+        PostSourceStage(executor, request=request).dispatch(request)
+        executor.stage_ok.assert_called_once()
+        return plan
+
+    def test_new_link(self):
+        """Test that a new link is saved, and logged once"""
+        plan = self.run_stage(
+            UserOAuthSourceConnection(source=self.source, identifier=self.identifier)
+        )
+        link = UserOAuthSourceConnection.objects.get(user=self.user, source=self.source)
+        self.assertEqual(plan.context[PLAN_CONTEXT_SOURCES_CONNECTION].pk, link.pk)
+        self.assertEqual(Event.objects.filter(action=EventAction.SOURCE_LINKED).count(), 1)
+
+    def test_link_created_meanwhile(self):
+        """Test that the plan's new link is replaced by the same link which another request of
+        the plan, such as a second tab or a repeated source callback, saved first"""
+        connection = UserOAuthSourceConnection(source=self.source, identifier=self.identifier)
+        existing = UserOAuthSourceConnection.objects.create(
+            user=self.user, source=self.source, identifier=self.identifier
+        )
+        plan = self.run_stage(connection)
+        self.assertEqual(
+            list(UserOAuthSourceConnection.objects.filter(user=self.user, source=self.source)),
+            [existing],
+        )
+        self.assertEqual(plan.context[PLAN_CONTEXT_SOURCES_CONNECTION].pk, existing.pk)
+        self.assertFalse(Event.objects.filter(action=EventAction.SOURCE_LINKED).exists())
+
+    def test_link_created_meanwhile_read_from_written_database(self):
+        """Test that the link saved meanwhile is read from the database that the stage wrote
+        to, not from a read replica"""
+        existing = UserOAuthSourceConnection.objects.create(
+            user=self.user, source=self.source, identifier=self.identifier
+        )
+
+        def db_for_read(model, **_):
+            # No replica is configured, so a read of a link routed to one fails
+            return "replica" if issubclass(model, UserSourceConnection) else DEFAULT_DB_ALIAS
+
+        with patch("authentik.root.db.router.FailoverRouter.db_for_read", side_effect=db_for_read):
+            plan = self.run_stage(
+                UserOAuthSourceConnection(source=self.source, identifier=self.identifier)
+            )
+        self.assertEqual(plan.context[PLAN_CONTEXT_SOURCES_CONNECTION].pk, existing.pk)
+
+    def test_link_to_other_identity(self):
+        """Test that the user's link to another identity of the same source still fails"""
+        UserOAuthSourceConnection.objects.create(
+            user=self.user, source=self.source, identifier=generate_id()
+        )
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.run_stage(
+                UserOAuthSourceConnection(source=self.source, identifier=self.identifier)
+            )
+        self.assertEqual(
+            UserOAuthSourceConnection.objects.filter(user=self.user, source=self.source).count(),
+            1,
+        )
+        self.assertFalse(Event.objects.filter(action=EventAction.SOURCE_LINKED).exists())
