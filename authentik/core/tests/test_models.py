@@ -9,7 +9,8 @@ from django.utils.timezone import now
 from freezegun import freeze_time
 from guardian.shortcuts import get_anonymous_user
 
-from authentik.core.models import Provider, Source, Token
+from authentik.core.models import Group, Provider, Source, Token
+from authentik.core.tests.utils import create_test_brand, create_test_user
 from authentik.events.models import Event, EventAction
 from authentik.flows.models import Flow
 from authentik.lib.generators import generate_id
@@ -48,6 +49,19 @@ class TestModels(TestCase):
         self.assertEqual(
             event.context["deprecation"], "authentik.core.models.Token.filter_not_expired"
         )
+
+    def test_group_attributes_brand_unchanged(self):
+        """Test group attributes don't modify the brand's attributes"""
+        brand = create_test_brand(attributes={"settings": {"theme": {"base": "light"}}})
+        group = Group.objects.create(
+            name=generate_id(), attributes={"settings": {"theme": {"base": "dark"}}}
+        )
+        user = create_test_user()
+        user.groups.add(group)
+        request = RequestFactory().get("/")
+        request.brand = brand
+        self.assertEqual(user.group_attributes(request)["settings"]["theme"]["base"], "dark")
+        self.assertEqual(brand.attributes, {"settings": {"theme": {"base": "light"}}})
 
     @patch("authentik.core.models.get_file_manager")
     def test_source_icon_url_can_bypass_cache(self, get_file_manager):

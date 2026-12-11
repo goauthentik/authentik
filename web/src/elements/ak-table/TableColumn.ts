@@ -17,14 +17,13 @@ export class TableSortEvent extends Event {
 }
 
 /**
- * class TableColumn
+ * Class TableColumn
  *
  * This is a helper class for rendering the contents of a table column header.
  *
  * ## Events
  *
  * - @fires tablesort: when the header is clicked, if the host is not undefined
- *
  */
 export class TableColumn {
     /**
@@ -45,6 +44,7 @@ export class TableColumn {
     constructor(value: string, orderBy?: string, host?: HTMLElement) {
         this.value = value;
         this.orderBy = orderBy;
+
         if (host) {
             this.host = host;
         }
@@ -60,8 +60,8 @@ export class TableColumn {
     private sortIndicator(orderBy: string) {
         // prettier-ignore
         switch(orderBy) {
-            case this.orderBy:       return "fa-long-arrow-alt-down";
-            case `-${this.orderBy}`: return "fa-long-arrow-alt-up";
+            case this.orderBy:       return "fa-long-arrow-alt-up";
+            case `-${this.orderBy}`: return "fa-long-arrow-alt-down";
             default:                 return "fa-arrows-alt-v";
         }
     }

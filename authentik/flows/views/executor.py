@@ -1,6 +1,7 @@
 """authentik multi-stage authentication engine"""
 
 from copy import deepcopy
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -18,11 +19,10 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, PolymorphicProxySerializer, extend_schema
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
-from sentry_sdk import capture_exception, start_span
-from sentry_sdk.api import set_tag
 from structlog.stdlib import BoundLogger, get_logger
 
 from authentik.brands.models import Brand
+from authentik.common.oauth.constants import QS_LOGIN_HINT
 from authentik.events.models import Event, EventAction, cleanse_dict
 from authentik.flows.apps import HIST_FLOW_EXECUTION_STAGE_TIME
 from authentik.flows.challenge import (
@@ -47,6 +47,7 @@ from authentik.flows.models import (
 )
 from authentik.flows.planner import (
     CACHE_PREFIX,
+    PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD,
     PLAN_CONTEXT_IS_RESTORED,
     PLAN_CONTEXT_PENDING_USER,
     PLAN_CONTEXT_REDIRECT,
@@ -54,7 +55,11 @@ from authentik.flows.planner import (
     FlowPlanner,
 )
 from authentik.flows.stage import AccessDeniedStage, StageView
-from authentik.lib.sentry import SentryIgnoredException, should_ignore_exception
+from authentik.lib.tracing import (
+    active_tracer,
+    record_exception,
+)
+from authentik.lib.tracing.exceptions import TracingIgnoredException, should_ignore_exception
 from authentik.lib.utils.reflection import all_subclasses, class_to_path
 from authentik.lib.utils.urls import is_url_absolute, redirect_with_qs
 from authentik.policies.engine import PolicyEngine
@@ -91,7 +96,7 @@ def challenge_response_types():
     return mapping
 
 
-class InvalidStageError(SentryIgnoredException):
+class InvalidStageError(TracingIgnoredException):
     """Error raised when a challenge from a stage is not valid"""
 
 
@@ -107,6 +112,7 @@ class FlowExecutorView(APIView):
     current_binding: FlowStageBinding | None = None
     current_stage: Stage
     current_stage_view: View
+    direct_execution = False
 
     _logger: BoundLogger
 
@@ -115,7 +121,7 @@ class FlowExecutorView(APIView):
         if not self.flow:
             self.flow = get_object_or_404(Flow.objects.select_related(), slug=flow_slug)
         self._logger = get_logger().bind(flow_slug=flow_slug)
-        set_tag("authentik.flow", self.flow.slug)
+        active_tracer().set_tag("authentik.flow", self.flow.slug)
 
     def handle_invalid_flow(self, exc: FlowNonApplicableException) -> HttpResponse:
         """When a flow is non-applicable check if user is on the correct domain"""
@@ -163,7 +169,9 @@ class FlowExecutorView(APIView):
         self.request = super().initialize_request(request)
         self.initial(self.request)
 
-        with start_span(op="authentik.flow.executor.dispatch", name=self.flow.slug) as span:
+        with active_tracer().start_span(
+            op="authentik.flow.executor.dispatch", name=self.flow.slug
+        ) as span:
             span.set_data("authentik Flow", self.flow.slug)
             get_params = QueryDict(request.GET.get(QS_QUERY, ""))
             if QS_KEY_TOKEN in get_params:
@@ -251,7 +259,7 @@ class FlowExecutorView(APIView):
             raise exc
         self._logger.warning(exc)
         if not should_ignore_exception(exc):
-            capture_exception(exc)
+            record_exception(exc)
             Event.new(
                 action=EventAction.SYSTEM_EXCEPTION,
                 message="System exception during flow execution.",
@@ -290,7 +298,7 @@ class FlowExecutorView(APIView):
         )
         try:
             with (
-                start_span(
+                active_tracer().start_span(
                     op="authentik.flow.executor.stage",
                     name=class_path,
                 ) as span,
@@ -341,7 +349,7 @@ class FlowExecutorView(APIView):
         )
         try:
             with (
-                start_span(
+                active_tracer().start_span(
                     op="authentik.flow.executor.stage",
                     name=class_path,
                 ) as span,
@@ -394,6 +402,9 @@ class FlowExecutorView(APIView):
         """User Successfully passed all stages"""
         # Since this is wrapped by the ExecutorShell, the next argument is saved in the session
         # extract the next param before cancel as that cleans it
+        continuous_login_hold = None
+        if self.plan:
+            continuous_login_hold = self.plan.context.get(PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD)
         if self.plan and PLAN_CONTEXT_REDIRECT in self.plan.context:
             # The context `redirect` variable can only be set by
             # an expression policy or authentik itself, so we don't
@@ -403,6 +414,7 @@ class FlowExecutorView(APIView):
                 self.request,
                 redirect(self.plan.context.get(PLAN_CONTEXT_REDIRECT)),
                 final_redirect=True,
+                continuous_login_hold=continuous_login_hold,
             )
         next_param = self.request.session.get(SESSION_KEY_GET, {}).get(
             NEXT_ARG_NAME, "authentik_core:root-redirect"
@@ -410,7 +422,10 @@ class FlowExecutorView(APIView):
         self.cancel()
         if next_param and not is_url_absolute(next_param):
             return to_stage_response(
-                self.request, redirect_with_qs(next_param), final_redirect=True
+                self.request,
+                redirect_with_qs(next_param),
+                final_redirect=True,
+                continuous_login_hold=continuous_login_hold,
             )
         return to_stage_response(
             self.request, self.stage_invalid(error_message=_("Invalid next URL"))
@@ -425,7 +440,13 @@ class FlowExecutorView(APIView):
         )
         if isinstance(self.current_stage_view, StageView):
             self.current_stage_view.cleanup()
-        self.request.session.get(SESSION_KEY_HISTORY, []).append(deepcopy(self.plan))
+        if self.direct_execution:
+            # The stage's own response is returned directly. The plan was never stored in the
+            # session, and the session may hold the plan of a flow running in another tab.
+            self.plan.pop()
+            return HttpResponse()
+        if self.flow.inspector_accessible(self.request):
+            self.request.session.get(SESSION_KEY_HISTORY, []).append(deepcopy(self.plan))
         self.plan.pop()
         self.request.session[SESSION_KEY_PLAN] = self.plan
         if self.plan.bindings:
@@ -463,13 +484,20 @@ class FlowExecutorView(APIView):
                 keep_context=keep_context,
             )
             return self.restart_flow(keep_context)
-        self.cancel()
         challenge_view = AccessDeniedStage(self, error_message)
         challenge_view.request = self.request
-        return to_stage_response(self.request, challenge_view.get(self.request))
+        # Render the challenge first, because cancel() clears the stored query that its
+        # cancel URL reads `next` from
+        response = challenge_view.get(self.request)
+        self.cancel()
+        return to_stage_response(self.request, response)
 
     def cancel(self):
         """Cancel current flow execution"""
+        if self.direct_execution:
+            # Direct execution keeps its plan local to the request, so there is no session
+            # state to clean up, and the session may belong to a flow running in another tab.
+            return
         keys_to_delete = [
             SESSION_KEY_PLAN,
             SESSION_KEY_GET,
@@ -489,6 +517,17 @@ class FlowExecutorView(APIView):
 class CancelView(View):
     """View which cancels the currently active plan"""
 
+    def clean_next_url(self, url: str) -> str:
+        """Remove any user identifiers from the URL to prevent loops"""
+        qs_to_remove = [QS_LOGIN_HINT]
+        parts = urlsplit(url)
+        if not any(x in parts.query for x in qs_to_remove):
+            return url
+        query = QueryDict(parts.query, mutable=True)
+        for qs in qs_to_remove:
+            query.pop(qs, None)
+        return urlunsplit(parts._replace(query=urlencode(sorted(query.items()), doseq=True)))
+
     def get(self, request: HttpRequest) -> HttpResponse:
         """View which canels the currently active plan"""
         if SESSION_KEY_PLAN in request.session:
@@ -496,7 +535,8 @@ class CancelView(View):
             LOGGER.debug("Canceled current plan")
         next_url = self.request.GET.get(NEXT_ARG_NAME)
         if next_url and not is_url_absolute(next_url):
-            return redirect(next_url)
+            # Ensure that we get rid of any user identifiers from the URL
+            return redirect(self.clean_next_url(next_url))
         return redirect("authentik_flows:default-invalidation")
 
 
@@ -554,7 +594,10 @@ class ToDefaultFlow(View):
 
 
 def to_stage_response(
-    request: HttpRequest, source: HttpResponse, final_redirect: bool = False
+    request: HttpRequest,
+    source: HttpResponse,
+    final_redirect: bool = False,
+    continuous_login_hold: bool | None = None,
 ) -> HttpResponse:
     """Convert normal HttpResponse into JSON Response"""
     if (
@@ -570,14 +613,13 @@ def to_stage_response(
             to=str(redirect_url),
             current=request.path,
         )
-        return HttpChallengeResponse(
-            RedirectChallenge(
-                {
-                    "to": str(redirect_url),
-                    "final_redirect": final_redirect,
-                }
-            )
-        )
+        challenge_data = {
+            "to": str(redirect_url),
+            "final_redirect": final_redirect,
+        }
+        if continuous_login_hold is not None:
+            challenge_data["continuous_login_hold"] = continuous_login_hold
+        return HttpChallengeResponse(RedirectChallenge(challenge_data))
     if isinstance(source, TemplateResponse):
         return HttpChallengeResponse(
             ShellChallenge(

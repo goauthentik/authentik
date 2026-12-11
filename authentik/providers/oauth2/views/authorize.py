@@ -3,6 +3,7 @@
 from base64 import urlsafe_b64decode
 from dataclasses import InitVar, dataclass, field
 from datetime import timedelta
+from http import HTTPStatus
 from json import JSONDecodeError, dumps, loads
 from re import error as RegexError
 from re import fullmatch
@@ -15,7 +16,9 @@ from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.http.response import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
+from django.views.decorators.csrf import csrf_exempt
 from structlog.stdlib import get_logger
 
 from authentik.common.oauth.constants import (
@@ -62,6 +65,7 @@ from authentik.providers.oauth2.models import (
     AuthorizationCode,
     GrantType,
     OAuth2Provider,
+    OAuth2SessionLogin,
     RedirectURIMatchingMode,
     ResponseMode,
     ResponseTypes,
@@ -92,7 +96,7 @@ class OAuthAuthorizationParams:
     response_type: str
     response_mode: str | None
     scope: set[str]
-    state: str
+    state: str | None
     nonce: str | None
     prompt: set[str]
     grant_type: str
@@ -108,6 +112,7 @@ class OAuthAuthorizationParams:
     dpop_jkt: str | None = None
 
     github_compat: InitVar[bool] = False
+    raw_max_age: InitVar[str | None] = None
 
     @staticmethod
     def from_request(request: HttpRequest, github_compat=False) -> OAuthAuthorizationParams:
@@ -117,10 +122,8 @@ class OAuthAuthorizationParams:
 
         See: http://openid.net/specs/openid-connect-core-1_0.html#AuthRequest
         """
-        # Because in this endpoint we handle both GET
-        # and POST request.
-        query_dict = request.POST if request.method == "POST" else request.GET
-        state = query_dict.get("state")
+        # POST requests are redirected to an equivalent GET by AuthorizationFlowInitView
+        query_dict = request.GET
         redirect_uri = query_dict.get("redirect_uri", "")
 
         response_type = query_dict.get("response_type", "")
@@ -129,7 +132,6 @@ class OAuthAuthorizationParams:
         # Set to Query or Fragment if not defined in request
         response_mode = query_dict.get("response_mode", False)
 
-        max_age = query_dict.get("max_age")
         dpop_jkt = query_dict.get("dpop_jkt")
         return OAuthAuthorizationParams(
             client_id=query_dict.get("client_id", ""),
@@ -138,18 +140,18 @@ class OAuthAuthorizationParams:
             response_mode=response_mode,
             grant_type="",
             scope=set(query_dict.get("scope", "").split()),
-            state=state,
+            state=query_dict.get("state"),
             nonce=query_dict.get("nonce"),
             prompt=ALLOWED_PROMPT_PARAMS.intersection(set(query_dict.get("prompt", "").split())),
             request=query_dict.get("request", None),
-            max_age=int(max_age) if max_age else None,
             code_challenge=query_dict.get("code_challenge"),
             code_challenge_method=query_dict.get("code_challenge_method", "plain"),
             dpop_jkt=dpop_jkt,
             github_compat=github_compat,
+            raw_max_age=query_dict.get("max_age"),
         )
 
-    def __post_init__(self, github_compat=False):
+    def __post_init__(self, github_compat=False, raw_max_age=None):
         self.provider: OAuth2Provider = OAuth2Provider.objects.filter(
             client_id=self.client_id
         ).first()
@@ -176,6 +178,7 @@ class OAuthAuthorizationParams:
         self.check_dpop_jkt()
         self.check_nonce()
         self.check_code_challenge()
+        self.check_max_age(raw_max_age)
 
     def resolve_grant_type(self) -> str | None:
         """Map the response_type to the grant_type/flow it implies, without validation."""
@@ -334,6 +337,7 @@ class OAuthAuthorizationParams:
                 error="invalid_request",
                 grant_type=self.grant_type,
                 state=self.state,
+                response_mode=self.response_mode,
                 description="dpop_jkt is required when bound_key scope is requested",
             )
         # dpop_jkt should only be set if requesting the key binding scope
@@ -343,6 +347,7 @@ class OAuthAuthorizationParams:
                 error="invalid_request",
                 grant_type=self.grant_type,
                 state=self.state,
+                response_mode=self.response_mode,
                 description="dpop_jkt is set when bound_key scope is not requested",
             )
 
@@ -354,6 +359,7 @@ class OAuthAuthorizationParams:
                 error="invalid_request",
                 grant_type=self.grant_type,
                 state=self.state,
+                response_mode=self.response_mode,
                 description="dpop_jkt must be a base64url-encoded SHA-256 JWK thumbprint",
             )
 
@@ -397,6 +403,23 @@ class OAuthAuthorizationParams:
                 description=f"Unsupported challenge method {self.code_challenge_method}",
             )
 
+    def check_max_age(self, raw_max_age: str | None):
+        """max_age is a number of seconds, so it must be a non-negative integer"""
+        if not raw_max_age:
+            return
+        try:
+            self.max_age = int(raw_max_age)
+        except ValueError:
+            self.max_age = None
+        if self.max_age is None or self.max_age < 0:
+            raise AuthorizeError(
+                redirect_uri=self.redirect_uri,
+                error="invalid_request",
+                grant_type=self.grant_type,
+                state=self.state,
+                response_mode=self.response_mode,
+            ).with_cause("max_age_invalid")
+
     def create_code(self, request: HttpRequest) -> AuthorizationCode:
         """Create an AuthorizationCode object for the request"""
         auth_event = get_login_event(request)
@@ -424,6 +447,9 @@ class OAuthAuthorizationParams:
         return code
 
 
+# The authorization request is accepted cross-site as a GET already, so accepting it as a
+# form POST adds no CSRF exposure. Steps that change state run in flows, which keep their checks.
+@method_decorator(csrf_exempt, name="dispatch")
 class AuthorizationFlowInitView(PolicyAccessView):
     """OAuth2 Flow initializer, checks access to application and starts flow"""
 
@@ -496,9 +522,9 @@ class AuthorizationFlowInitView(PolicyAccessView):
                         "Activating language from oidc ui_locales", locale=selected_language
                     )
                     break
-            translation.activate(selected_language)
-        response = super().dispatch(request, *args, **kwargs)
         if selected_language:
+            with translation.override(selected_language):
+                response = super().dispatch(request, *args, **kwargs)
             response.set_cookie(
                 settings.LANGUAGE_COOKIE_NAME,
                 selected_language,
@@ -511,16 +537,31 @@ class AuthorizationFlowInitView(PolicyAccessView):
             )
             if isinstance(response, HttpResponseRedirect):
                 parsed_url = urlparse(response.url)
-                args = parse_qs(parsed_url.query)
+                args = parse_qs(parsed_url.query, keep_blank_values=True)
                 args["locale"] = selected_language
                 response["Location"] = urlunparse(
                     parsed_url._replace(query=urlencode(args, quote_via=quote, doseq=True))
                 )
-        return response
+            return response
+        return super().dispatch(request, *args, **kwargs)
 
     def dispatch(self, request: HttpRequest, *args, **kwargs):
+        if request.method == "POST":
+            return self.redirect_post_to_get(request)
         # Activate language before parsing params (error messages should be localized)
         return self.dispatch_with_language(request, *args, **kwargs)
+
+    def redirect_post_to_get(self, request: HttpRequest) -> HttpResponse:
+        """Answer a form POST authorization request (OIDC Core 3.1.2.1) with a redirect to the
+        equivalent GET request. The parameters then survive the login step in the `next` URL
+        like any other request, and the browser sends SameSite=Lax cookies on the follow-up
+        top-level navigation. Parameters in the body take precedence over the query string."""
+        params = request.GET.copy()
+        for key, values in request.POST.lists():
+            params.setlist(key, values)
+        response = HttpResponseRedirect(f"{request.path}?{params.urlencode()}")
+        response.status_code = HTTPStatus.SEE_OTHER
+        return response
 
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
         """Start FlowPLanner, return to flow executor shell"""
@@ -547,9 +588,11 @@ class AuthorizationFlowInitView(PolicyAccessView):
                 # in case this request has both max_age and prompt=login
                 self.request.session[SESSION_KEY_LAST_LOGIN_UID] = login_uid
                 return self.handle_no_permission()
-        # If prompt=login, we need to re-authenticate the user regardless
+        # If prompt=login, we need to re-authenticate the user regardless. max_age=0 is
+        # defined as equivalent to prompt=login, see
+        # https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest
         # Check if we're not already doing the re-authentication
-        if PROMPT_LOGIN in self.params.prompt:
+        if PROMPT_LOGIN in self.params.prompt or self.params.max_age == 0:
             # No previous login UID saved, so save the current uid and trigger
             # re-login, or previous login UID matches current one, so no re-login happened yet
             if (
@@ -624,7 +667,8 @@ class OAuthFulfillmentStage(StageView):
             # this picks the first item in the list if the value is a list,
             # otherwise just the value as-is
             query_params = dict(
-                (k, v[0] if isinstance(v, list) else v) for k, v in parse_qs(parsed.query).items()
+                (k, v[0] if isinstance(v, list) else v)
+                for k, v in parse_qs(parsed.query, keep_blank_values=True).items()
             )
 
             challenge = AutosubmitChallenge(
@@ -632,7 +676,7 @@ class OAuthFulfillmentStage(StageView):
                     "component": "ak-stage-autosubmit",
                     "title": self.executor.plan.context.get(
                         PLAN_CONTEXT_TITLE,
-                        _("Redirecting to {app}...".format_map({"app": self.application.name})),
+                        _("Redirecting to {app}...").format(app=self.application.name),
                     ),
                     "url": self.params.redirect_uri,
                     "attrs": query_params,
@@ -703,7 +747,8 @@ class OAuthFulfillmentStage(StageView):
             if self.params.response_mode == ResponseMode.QUERY:
                 query_params = parse_qs(uri.query)
                 query_params["code"] = code.code
-                query_params["state"] = [str(self.params.state) if self.params.state else ""]
+                if self.params.state is not None:
+                    query_params["state"] = self.params.state
 
                 uri = uri._replace(query=urlencode(query_params, doseq=True))
                 return urlunsplit(uri)
@@ -712,7 +757,8 @@ class OAuthFulfillmentStage(StageView):
                 query_fragment = {}
                 if self.params.grant_type in [GrantType.AUTHORIZATION_CODE]:
                     query_fragment["code"] = code.code
-                    query_fragment["state"] = [str(self.params.state) if self.params.state else ""]
+                    if self.params.state is not None:
+                        query_fragment["state"] = self.params.state
                 else:
                     query_fragment = self.create_implicit_response(code)
 
@@ -726,7 +772,8 @@ class OAuthFulfillmentStage(StageView):
                 post_params = {}
                 if self.params.grant_type in [GrantType.AUTHORIZATION_CODE]:
                     post_params["code"] = code.code
-                    post_params["state"] = [str(self.params.state) if self.params.state else ""]
+                    if self.params.state is not None:
+                        post_params["state"] = self.params.state
                 else:
                     post_params = self.create_implicit_response(code)
 
@@ -792,6 +839,7 @@ class OAuthFulfillmentStage(StageView):
             token._id_token = dumps(id_token.to_dict())
 
         token.save()
+        OAuth2SessionLogin.record(token, id_token)
 
         # Code parameter must be present if it's Hybrid Flow.
         if self.params.grant_type == GrantType.HYBRID:
@@ -801,5 +849,6 @@ class OAuthFulfillmentStage(StageView):
         query_fragment["expires_in"] = int(
             timedelta_from_string(self.provider.access_token_validity).total_seconds()
         )
-        query_fragment["state"] = self.params.state if self.params.state else ""
+        if self.params.state is not None:
+            query_fragment["state"] = self.params.state
         return query_fragment
