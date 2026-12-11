@@ -36,7 +36,7 @@ dependencies = [
   "fido2==2.2.1",
   "geoip2==5.4.0",
   "geopy==2.5.0",
-  "google-api-python-client==2.202.0",
+  "google-api-python-client==2.203.0",
   "gssapi==1.12.0",
   "gunicorn==27.0.1",
   "jsonpatch==1.48",
