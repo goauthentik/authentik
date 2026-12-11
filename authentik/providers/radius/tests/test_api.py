@@ -13,6 +13,7 @@ from authentik.events.models import Event, EventAction
 from authentik.lib.generators import generate_id
 from authentik.outposts.models import Outpost, OutpostType
 from authentik.policies.models import PolicyBinding
+from authentik.providers.radius.api.providers import radius_dictionary
 from authentik.providers.radius.models import RadiusProvider, RadiusProviderPropertyMapping
 
 
@@ -168,6 +169,8 @@ return {
         self.assertEqual(res.status_code, 200)
         data = loads(res.content.decode())
         self.assertIn(b"shell:priv-lvl=15", b64decode(data["attributes"]))
+        # Custom attributes must not leak into the shared cached dictionary
+        self.assertNotIn("Cisco-AV-Pair", radius_dictionary().attributes)
 
     def test_mapping_returned_none(self):
         """Test property mapping that only mutates the packet and returns nothing"""
