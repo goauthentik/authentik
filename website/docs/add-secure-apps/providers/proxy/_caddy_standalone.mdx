@@ -1,0 +1,53 @@
+Use the following configuration:
+
+```apacheconf
+app.company {
+    # directive execution order is only as stated if enclosed with route.
+    route {
+        # always forward outpost path to actual outpost
+        reverse_proxy /outpost.goauthentik.io/* http://outpost.company:9000
+
+        # forward authentication to outpost
+        forward_auth http://outpost.company:9000 {
+            uri /outpost.goauthentik.io/auth/caddy
+
+            # capitalization of the headers is important, otherwise they will be empty
+            copy_headers X-Authentik-Username X-Authentik-Groups X-Authentik-Entitlements X-Authentik-Email X-Authentik-Name X-Authentik-Uid X-Authentik-Jwt X-Authentik-Meta-Jwks X-Authentik-Meta-Outpost X-Authentik-Meta-Provider X-Authentik-Meta-App X-Authentik-Meta-Version
+            # Add the 'authorization' header to the list if you need proxy providers which
+            # send a custom HTTP-Basic Authentication header based on values from authentik
+
+            # optional, in this config trust all private ranges, should probably be set to the outposts IP
+            trusted_proxies private_ranges
+        }
+
+        # actual site configuration below, for example
+        reverse_proxy localhost:1234
+    }
+}
+```
+
+The outpost finds the application by the `X-Forwarded-Host` header. Send both requests to the outpost directly, as above, rather than through another reverse proxy.
+
+If the outpost is only reachable through another reverse proxy over HTTPS, such as the Caddy site that serves authentik, set the `Host` header so that proxy routes the requests to the outpost:
+
+```conf
+reverse_proxy /outpost.goauthentik.io/* https://outpost.company {
+    header_up Host {http.reverse_proxy.upstream.host}
+}
+
+forward_auth https://outpost.company {
+    uri /outpost.goauthentik.io/auth/caddy
+    header_up Host {http.reverse_proxy.upstream.host}
+    # copy_headers as above
+}
+```
+
+That proxy must also trust this one. Otherwise it replaces `X-Forwarded-Host` with its own hostname, and the outpost responds with "not found". If it is Caddy, add this server's address to its global options:
+
+```conf
+{
+    servers {
+        trusted_proxies static 192.0.2.10
+    }
+}
+```

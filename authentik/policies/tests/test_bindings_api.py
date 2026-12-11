@@ -1,10 +1,16 @@
 """Test bindings API"""
 
+from uuid import uuid4
+
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from authentik.core.tests.utils import create_test_admin_user
-from authentik.policies.models import PolicyBindingModel
+from authentik.core.tests.utils import create_test_admin_user, create_test_flow
+from authentik.flows.models import FlowStageBinding
+from authentik.lib.generators import generate_id
+from authentik.policies.api.bindings import PolicyBindingSerializer
+from authentik.policies.models import PolicyBinding, PolicyBindingModel
+from authentik.stages.dummy.models import DummyStage
 
 
 class TestBindingsAPI(APITestCase):
@@ -17,13 +23,108 @@ class TestBindingsAPI(APITestCase):
         self.group = self.user.groups.first()
         self.client.force_login(self.user)
 
+    def test_target_own_pk(self):
+        """Test binding to a target that has its own primary key, referenced by that key"""
+        stage_binding = FlowStageBinding.objects.create(
+            target=create_test_flow(),
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        response = self.client.post(
+            reverse("authentik_api:policybinding-list"),
+            data={"target": stage_binding.pk, "user": self.user.pk, "order": 0},
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["target"], str(stage_binding.pk))
+        binding = PolicyBinding.objects.get(pk=response.json()["pk"])
+        self.assertEqual(binding.target_id, stage_binding.pbm_uuid)
+
+    def test_target_own_pk_pbm_uuid(self):
+        """Test binding to a target that has its own primary key, referenced by its pbm_uuid"""
+        stage_binding = FlowStageBinding.objects.create(
+            target=create_test_flow(),
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        response = self.client.post(
+            reverse("authentik_api:policybinding-list"),
+            data={"target": stage_binding.pbm_uuid, "user": self.user.pk, "order": 0},
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["target"], str(stage_binding.pk))
+        binding = PolicyBinding.objects.get(pk=response.json()["pk"])
+        self.assertEqual(binding.target_id, stage_binding.pbm_uuid)
+
+    def test_target_round_trip(self):
+        """Test that the target returned when reading a binding can be written back as-is"""
+        stage_binding = FlowStageBinding.objects.create(
+            target=create_test_flow(),
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        binding = PolicyBinding.objects.create(target=stage_binding, user=self.user, order=0)
+        url = reverse("authentik_api:policybinding-detail", kwargs={"pk": binding.pk})
+        data = self.client.get(url).json()
+        self.assertEqual(data["target"], str(stage_binding.pk))
+        data["order"] = 1
+        response = self.client.put(url, data=data, format="json")
+        self.assertEqual(response.status_code, 200, response.content)
+        binding.refresh_from_db()
+        self.assertEqual(binding.order, 1)
+        self.assertEqual(binding.target_id, stage_binding.pbm_uuid)
+
+    def test_target_not_found(self):
+        """Test binding to a target that doesn't exist"""
+        target = uuid4()
+        response = self.client.post(
+            reverse("authentik_api:policybinding-list"),
+            data={"target": target, "user": self.user.pk, "order": 0},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertJSONEqual(
+            response.content.decode(),
+            {"target": [f'Invalid pk "{target}" - object does not exist.']},
+        )
+
+    def test_target_not_uuid(self):
+        """Test binding to a target that isn't a UUID"""
+        target = generate_id()
+        response = self.client.post(
+            reverse("authentik_api:policybinding-list"),
+            data={"target": target, "user": self.user.pk, "order": 0},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertJSONEqual(
+            response.content.decode(),
+            {"target": [f"“{target}” is not a valid UUID."]},
+        )
+
+    def test_target_single_query(self):
+        """Test that resolving a target by its own primary key takes a single query"""
+        stage_binding = FlowStageBinding.objects.create(
+            target=create_test_flow(),
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        field = PolicyBindingSerializer().fields["target"]
+        with self.assertNumQueries(1):
+            target = field.to_internal_value(str(stage_binding.pk))
+        self.assertEqual(target, stage_binding)
+
     def test_valid_binding(self):
         """Test valid binding"""
         response = self.client.post(
             reverse("authentik_api:policybinding-list"),
-            data={"target": self.pbm.pk, "user": self.user.pk, "order": 0},
+            data={
+                "target": self.pbm.pk,
+                "user": self.user.pk,
+                "order": 0,
+                "dry_run": True,
+            },
         )
         self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.json()["dry_run"])
+        self.assertTrue(PolicyBinding.objects.get(pk=response.json()["pk"]).dry_run)
 
     def test_invalid_too_much(self):
         """Test invalid binding (too much)"""

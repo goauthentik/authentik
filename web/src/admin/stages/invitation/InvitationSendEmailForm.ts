@@ -1,8 +1,10 @@
 import "#elements/buttons/SpinnerButton/index";
 import "#components/ak-textarea-input";
+import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 
-import { DEFAULT_CONFIG } from "#common/api/config";
+import { aki } from "#common/api/client";
 import { MessageLevel } from "#common/messages";
+import { plural } from "#common/ui/locale/plurals";
 
 import { Form } from "#elements/forms/Form";
 import { showMessage } from "#elements/messages/MessageContainer";
@@ -15,48 +17,40 @@ import { msg, str } from "@lit/localize";
 import { CSSResult, html, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
-import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
-
 interface InvitationSendEmailRequestWithTemplate {
     emailAddresses: string;
     ccAddresses?: string;
     bccAddresses?: string;
-    template?: TypeCreate;
+    template?: string;
 }
 
 @customElement("ak-invitation-send-email-form")
 export class InvitationSendEmailForm extends Form<InvitationSendEmailRequestWithTemplate> {
-    static get styles(): CSSResult[] {
-        return [...super.styles, PFDescriptionList];
-    }
+    public static styles: CSSResult[] = [...super.styles, PFDescriptionList];
+
+    public override submitLabel = msg("Send");
+    public override headline = msg("Send Invitation via Email");
 
     @property({ attribute: false })
-    invitation?: Invitation;
+    public invitation: Invitation | null = null;
 
     @state()
-    availableTemplates: TypeCreate[] = [];
+    protected availableTemplates: TypeCreate[] = [];
 
     @state()
-    selectedTemplate = "email/invitation.html";
+    protected selectedTemplate = "email/invitation.html";
 
     fetchAvailableTemplates = async (): Promise<void> => {
         try {
-            this.availableTemplates = await new StagesApi(
-                DEFAULT_CONFIG,
-            ).stagesEmailTemplatesList();
+            this.availableTemplates = await aki(StagesApi).stagesEmailTemplatesList();
         } catch (error) {
             console.error("Failed to fetch email templates:", error);
         }
     };
 
-    connectedCallback(): void {
+    public override connectedCallback(): void {
         super.connectedCallback();
-        this.addEventListener("ak-modal-show", this.fetchAvailableTemplates);
-    }
-
-    public disconnectedCallback(): void {
-        super.disconnectedCallback();
-        this.removeEventListener("ak-modal-show", this.fetchAvailableTemplates);
+        this.fetchAvailableTemplates();
     }
 
     parseEmailAddresses(addresses: string): string[] {
@@ -76,24 +70,34 @@ export class InvitationSendEmailForm extends Form<InvitationSendEmailRequestWith
                 message: msg("Please enter at least one email address"),
                 level: MessageLevel.error,
             });
+
             return;
         }
 
         try {
-            await new StagesApi(DEFAULT_CONFIG).stagesInvitationInvitationsSendEmailCreate({
+            await aki(StagesApi).stagesInvitationInvitationsSendEmailCreate({
                 inviteUuid: this.invitation?.pk || "",
                 invitationSendEmailRequest: {
                     emailAddresses: addresses,
                     ccAddresses: ccAddresses.length > 0 ? ccAddresses : undefined,
                     bccAddresses: bccAddresses.length > 0 ? bccAddresses : undefined,
-                    template: data.template?.name,
+                    template: data.template,
                 },
             });
 
             showMessage({
-                message: msg(
-                    str`Invitation emails queued for sending to ${addresses.length} recipient(s). Check the System Tasks for more information.`,
-                ),
+                message: plural(addresses.length, {
+                    one: (formattedCount) =>
+                        msg(
+                            str`Invitation email queued for sending to ${formattedCount} recipient. Check the System Tasks for more information.`,
+                            { id: "invitations.send-email.success.one" },
+                        ),
+                    other: (formattedCount) =>
+                        msg(
+                            str`Invitation emails queued for sending to ${formattedCount} recipients. Check the System Tasks for more information.`,
+                            { id: "invitations.send-email.success.other" },
+                        ),
+                }),
                 level: MessageLevel.success,
             });
         } catch (error) {
@@ -121,6 +125,7 @@ export class InvitationSendEmailForm extends Form<InvitationSendEmailRequestWith
                 label=${msg("To")}
                 name="emailAddresses"
                 required
+                placeholder=${msg("jessie.lorem@example.com, kelly.ipsum@example.com...")}
                 help=${msg(
                     "One email address per line, or comma/semicolon separated. Each recipient will receive a separate email with an invitation link.",
                 )}
@@ -128,6 +133,7 @@ export class InvitationSendEmailForm extends Form<InvitationSendEmailRequestWith
             </ak-textarea-input>
             <ak-textarea-input
                 label=${msg("CC")}
+                placeholder=${msg("Type optional CC addresses...")}
                 name="ccAddresses"
                 help=${msg(
                     "A comma-separated list of addresses to receive copies of the invitation. Recipients will receive the full list of other addresses in this list.",
@@ -136,6 +142,7 @@ export class InvitationSendEmailForm extends Form<InvitationSendEmailRequestWith
             </ak-textarea-input>
             <ak-textarea-input
                 label=${msg("BCC")}
+                placeholder=${msg("Type optional BCC addresses...")}
                 name="bccAddresses"
                 help=${msg(
                     "A comma-separated list of addresses to receive copies of the invitation. Recipients will not receive the addresses of other recipients.",

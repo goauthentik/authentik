@@ -11,7 +11,11 @@ export const sourceLocale = `en`;
  * lexicographically.
  */
 export const targetLocales = [
+  `ar`,
+  `bg-BG`,
+  `bn-BD`,
   `cs-CZ`,
+  `da-DK`,
   `de-DE`,
   `en-XA`,
   `es-ES`,
@@ -20,10 +24,14 @@ export const targetLocales = [
   `it-IT`,
   `ja-JP`,
   `ko-KR`,
+  `lv-LV`,
+  `nb-NO`,
   `nl-NL`,
   `pl-PL`,
   `pt-BR`,
   `ru-RU`,
+  `sk-SK`,
+  `sv-SE`,
   `tr-TR`,
   `zh-Hans`,
   `zh-Hant`,
@@ -33,7 +41,11 @@ export const targetLocales = [
  * All valid project locale codes. Sorted lexicographically.
  */
 export const allLocales = [
+  `ar`,
+  `bg-BG`,
+  `bn-BD`,
   `cs-CZ`,
+  `da-DK`,
   `de-DE`,
   `en`,
   `en-XA`,
@@ -43,10 +55,14 @@ export const allLocales = [
   `it-IT`,
   `ja-JP`,
   `ko-KR`,
+  `lv-LV`,
+  `nb-NO`,
   `nl-NL`,
   `pl-PL`,
   `pt-BR`,
   `ru-RU`,
+  `sk-SK`,
+  `sv-SE`,
   `tr-TR`,
   `zh-Hans`,
   `zh-Hant`,

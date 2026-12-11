@@ -1,15 +1,20 @@
 """Test Users Avatars"""
 
+from datetime import timedelta
+from hashlib import md5
 from json import loads
 
 from django.core.cache import cache
 from django.urls.base import reverse
+from django.utils.timezone import now
+from django_postgres_cache.models import CacheEntry
 from requests_mock import Mocker
 from rest_framework.test import APITestCase
 
+from authentik.admin.utils import get_system_settings
 from authentik.core.models import User
 from authentik.core.tests.utils import create_test_admin_user
-from authentik.tenants.utils import get_current_tenant
+from authentik.lib.avatars import AVATAR_STATUS_TTL_SECONDS
 
 
 class TestUsersAvatars(APITestCase):
@@ -20,10 +25,10 @@ class TestUsersAvatars(APITestCase):
         self.user = User.objects.create(username="test-user")
 
     def set_avatar_mode(self, mode: str):
-        """Set the avatar mode on the current tenant."""
-        tenant = get_current_tenant()
-        tenant.avatars = mode
-        tenant.save()
+        """Set the avatar mode on the current system settings."""
+        settings = get_system_settings()
+        settings.avatars = mode
+        settings.save()
 
     def test_avatars_none(self):
         """Test avatars none"""
@@ -109,6 +114,25 @@ class TestUsersAvatars(APITestCase):
             body["user"]["avatar"], f"https://example.com/avatar/{self.admin.username}"
         )
 
+    def test_avatars_custom_url_encoded(self):
+        """Test custom avatar URL with percent-encoded characters"""
+        cache.clear()
+        avatar_url = (
+            "https://example.com/avatar%2Ffoo.png?"
+            "next=https%3A%2F%2Fcdn.example.com%2Favatar.png"
+        )
+        self.set_avatar_mode(avatar_url)
+        self.client.force_login(self.admin)
+        with Mocker() as mocker:
+            mocker.head(
+                avatar_url,
+                headers={"Content-Type": "image/png"},
+            )
+            response = self.client.get(reverse("authentik_api:user-me"))
+        self.assertEqual(response.status_code, 200)
+        body = loads(response.content.decode())
+        self.assertEqual(body["user"]["avatar"], avatar_url)
+
     def test_avatars_custom_content_type_invalid(self):
         """Test custom avatar URL with invalid Content-Type falls back"""
         cache.clear()
@@ -158,13 +182,32 @@ class TestUsersAvatars(APITestCase):
         self.assertEqual(body["user"]["avatar"], "/static/dist/assets/images/user_default.png")
 
         # Verify cache was set with the expected structure
-        from hashlib import md5
-
         mail_hash = md5(self.admin.email.lower().encode("utf-8"), usedforsecurity=False).hexdigest()
         cache_key = f"goauthentik.io/lib/avatars/example.com/{mail_hash}"
         self.assertIsNone(cache.get(cache_key))
         # Verify TTL was set (cache entry exists)
         self.assertTrue(cache.has_key(cache_key))
+
+    def test_avatars_cache_hit_keeps_ttl(self):
+        """Test that a cache hit keeps the avatar TTL instead of shortening it to the default"""
+        cache.clear()
+        self.set_avatar_mode("https://example.com/avatar/%(username)s")
+        self.client.force_login(self.admin)
+        with Mocker() as mocker:
+            mocker.head(
+                f"https://example.com/avatar/{self.admin.username}",
+                headers={"Content-Type": "image/png"},
+            )
+            # The first request fills the cache, the second one hits it
+            for _ in range(2):
+                response = self.client.get(reverse("authentik_api:user-me"))
+                self.assertEqual(response.status_code, 200)
+            self.assertEqual(mocker.call_count, 1)
+
+        mail_hash = md5(self.admin.email.lower().encode("utf-8"), usedforsecurity=False).hexdigest()
+        cache_key = cache.make_key(f"goauthentik.io/lib/avatars/example.com/{mail_hash}")
+        entry = CacheEntry.objects.get(cache_key=cache_key)
+        self.assertGreater(entry.expires - now(), timedelta(seconds=AVATAR_STATUS_TTL_SECONDS - 60))
 
     def test_avatars_custom_redirect(self):
         """Test custom avatar URL follows redirects"""

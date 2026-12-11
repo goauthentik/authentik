@@ -4,6 +4,7 @@ sidebar_label: Skyhigh Security
 support_level: community
 ---
 
+import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 
@@ -38,7 +39,7 @@ Keep at least one Skyhigh Security administrator account excluded from SSO so th
 
 ## Integration configuration
 
-To support the integration of Skyhigh Security with authentik, create one application/provider pair for each Skyhigh Security SAML integration point that you want to use.
+To support the integration of Skyhigh Security with authentik, create one [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) for each Skyhigh Security SAML integration point that you want to use.
 
 <Tabs
   defaultValue="dashboard"
@@ -53,6 +54,8 @@ To support the integration of Skyhigh Security with authentik, create one applic
 To support dashboard administrator login, create an application/provider pair in authentik.
 
 #### Create an application and provider in authentik
+
+<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
@@ -99,6 +102,8 @@ To confirm that authentik is properly configured with Skyhigh Security, open the
 To support Secure Web Gateway and Private Access, create an application/provider pair in authentik.
 
 #### Create an application and provider in authentik
+
+<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.

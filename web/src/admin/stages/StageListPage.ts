@@ -2,12 +2,13 @@ import "#admin/stages/register";
 import "#admin/rbac/ObjectPermissionModal";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
+import "#elements/Label";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
-
-import { DEFAULT_CONFIG } from "#common/api/config";
+import { aki } from "#common/api/client";
 
 import { IconEditButtonByTagName, modalInvoker, ModalInvokerButton } from "#elements/dialogs";
 import { IconPermissionButton } from "#elements/dialogs/components/IconPermissionButton";
+import { toAdminInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, TableColumn } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
 import { SlottedTemplateResult } from "#elements/types";
@@ -23,6 +24,11 @@ import { customElement } from "lit/decorators.js";
 
 @customElement("ak-stage-list")
 export class StageListPage extends TablePage<Stage> {
+    public static override verboseName = msg("Stage", { id: "stages.verbose-name.label" });
+    public static override verboseNamePlural = msg("Stages", {
+        id: "stages.verbose-name-plural.label",
+    });
+
     public override pageTitle = msg("Stages");
     public override pageDescription = msg(
         "Stages are single steps of a Flow that a user is guided through. A stage can only be executed from within a flow.",
@@ -36,7 +42,7 @@ export class StageListPage extends TablePage<Stage> {
     public override searchPlaceholder = msg("Search for a stage name, type, or flow...");
 
     protected override async apiEndpoint(): Promise<PaginatedResponse<Stage>> {
-        return new StagesApi(DEFAULT_CONFIG).stagesAllList(await this.defaultEndpointConfig());
+        return aki(StagesApi).stagesAllList(await this.defaultEndpointConfig());
     }
 
     protected override columns: TableColumn[] = [
@@ -48,16 +54,16 @@ export class StageListPage extends TablePage<Stage> {
 
     protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
+
         return html`<ak-forms-delete-bulk
-            object-label=${msg("Stage(s)")}
             .objects=${this.selectedElements}
             .usedBy=${(item: Stage) => {
-                return new StagesApi(DEFAULT_CONFIG).stagesAllUsedByList({
+                return aki(StagesApi).stagesAllUsedByList({
                     stageUuid: item.pk,
                 });
             }}
             .delete=${(item: Stage) => {
-                return new StagesApi(DEFAULT_CONFIG).stagesAllDestroy({
+                return aki(StagesApi).stagesAllDestroy({
                     stageUuid: item.pk,
                 });
             }}
@@ -87,15 +93,21 @@ export class StageListPage extends TablePage<Stage> {
         return [
             html`<div>${item.name}</div>
                 <small>${item.verboseName}</small>`,
-            html`<ul class="pf-c-list">
-                ${item.flowSet?.map((flow) => {
-                    return html`<li>
-                        <a href="#/flow/flows/${flow.slug}">
-                            <code>${flow.slug}</code>
-                        </a>
-                    </li>`;
-                })}
-            </ul>`,
+            item.flowSet?.length
+                ? html`<ul class="pf-c-list">
+                      ${item.flowSet.map((flow) => {
+                          return html`<li>
+                              <a href=${toAdminInterface(`flow/flows/${flow.slug}`)}>
+                                  <code>${flow.slug}</code>
+                              </a>
+                          </li>`;
+                      })}
+                  </ul>`
+                : // Not necessarily wrong: some stages are only referenced by other stages,
+                  // e.g. a password stage set on an identification stage.
+                  html`<ak-label color="orange" compact>
+                      ${msg("Not bound to any flow", { id: "stage.list.unbound.label" })}
+                  </ak-label>`,
             html`<div class="ak-c-table__actions">
                 ${IconEditButtonByTagName(item.component, item.pk)}
                 ${IconPermissionButton(item.name, {

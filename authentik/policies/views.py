@@ -15,6 +15,7 @@ from authentik.flows.exceptions import EmptyFlowException, FlowNonApplicableExce
 from authentik.flows.models import Flow, FlowDesignation
 from authentik.flows.planner import (
     PLAN_CONTEXT_APPLICATION,
+    PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD,
     PLAN_CONTEXT_POST,
     FlowPlanner,
 )
@@ -22,7 +23,7 @@ from authentik.flows.views.executor import (
     SESSION_KEY_POST,
     ToDefaultFlow,
 )
-from authentik.lib.sentry import SentryIgnoredException
+from authentik.lib.tracing.exceptions import TracingIgnoredException
 from authentik.policies.denied import AccessDeniedResponse
 from authentik.policies.engine import PolicyEngine
 from authentik.policies.models import PolicyBindingModel
@@ -31,7 +32,7 @@ from authentik.policies.types import PolicyRequest, PolicyResult
 LOGGER = get_logger()
 
 
-class RequestValidationError(SentryIgnoredException):
+class RequestValidationError(TracingIgnoredException):
     """Error raised in pre_permission_check, when a request is invalid."""
 
     response: HttpResponse | None
@@ -58,6 +59,10 @@ class PolicyAccessView(AccessMixin, View):
         AccessDenied view to be shown. An Http404 exception
         is not caught, and will return directly"""
         raise NotImplementedError
+
+    def continuous_login_hold_required(self) -> bool:
+        """Keep other tabs paused until this provider's authorization flow finishes."""
+        return True
 
     def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         try:
@@ -91,6 +96,8 @@ class PolicyAccessView(AccessMixin, View):
         authn_flow = None
         if self.application:
             flow_context[PLAN_CONTEXT_APPLICATION] = self.application
+            if not self.continuous_login_hold_required():
+                flow_context[PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD] = False
             if self.provider and self.provider.authentication_flow:
                 authn_flow = self.provider.authentication_flow
         # Because this view might get hit with a POST request, we need to preserve that data
@@ -151,5 +158,5 @@ class PolicyAccessView(AccessMixin, View):
         )
         if not result.passing:
             for message in result.messages:
-                messages.error(self.request, _(message))
+                messages.error(self.request, message)
         return result

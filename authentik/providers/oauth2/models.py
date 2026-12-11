@@ -4,24 +4,30 @@ import base64
 import binascii
 import json
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from functools import cached_property
 from hashlib import sha256
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse, urlunparse
+from uuid import UUID, uuid4
 
 from cryptography.hazmat.primitives.asymmetric.ec import (
     SECP256R1,
     SECP384R1,
     SECP521R1,
-    EllipticCurvePrivateKey,
+    EllipticCurvePublicKey,
 )
-from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
-from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes
+from cryptography.hazmat.primitives.asymmetric.ed448 import Ed448PublicKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
+from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes, PublicKeyTypes
 from dacite import Config
 from dacite.core import from_dict
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import HashIndex
-from django.db import models
+from django.db import connection, models, transaction
+from django.db.models import Exists, F, OuterRef, Q
+from django.db.transaction import TransactionManagementError
 from django.http import HttpRequest
 from django.templatetags.static import static
 from django.urls import reverse
@@ -42,19 +48,28 @@ from authentik.common.oauth.constants import (
     GRANT_TYPE_IMPLICIT,
     GRANT_TYPE_PASSWORD,
     GRANT_TYPE_REFRESH_TOKEN,
+    GRANT_TYPE_TOKEN_EXCHANGE,
     SubModes,
 )
 from authentik.core.models import (
     AuthenticatedSession,
-    ExpiringModel,
     PropertyMapping,
     Provider,
     User,
 )
 from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.generators import generate_code_fixed_length, generate_id, generate_key
-from authentik.lib.models import DomainlessURLValidator, InternallyManagedMixin, SerializerModel
+from authentik.lib.jwt_mldsa import MLDSAAlgorithm, MLDSAKey
+from authentik.lib.models import (
+    DomainlessURLValidator,
+    ExpiringModel,
+    InternallyManagedMixin,
+    SerializerModel,
+    SimpleThroughModel,
+)
+from authentik.lib.tracing import active_tracer
 from authentik.lib.utils.time import timedelta_string_validator
+from authentik.policies.models import PolicyBindingModel
 from authentik.sources.oauth.models import OAuthSource
 
 if TYPE_CHECKING:
@@ -66,6 +81,12 @@ LOGGER = get_logger()
 def generate_client_secret() -> str:
     """Generate client secret with adequate length"""
     return generate_id(128)
+
+
+def hash_refresh_token(raw: str) -> str:
+    """Hash a refresh token for storage. Refresh tokens are long random values, so an unsalted
+    SHA-256 is sufficient; a slow password hash would only make every refresh more expensive."""
+    return sha256(raw.encode("utf-8")).hexdigest()
 
 
 class ClientType(models.TextChoices):
@@ -86,12 +107,7 @@ class GrantType(models.TextChoices):
     CLIENT_CREDENTIALS = GRANT_TYPE_CLIENT_CREDENTIALS
     PASSWORD = GRANT_TYPE_PASSWORD
     DEVICE_CODE = GRANT_TYPE_DEVICE_CODE
-
-
-# Fallback for decoding previous sessions from 2026.2 to 2026.5
-# https://github.com/goauthentik/authentik/issues/22588
-# TODO: Remove after 2026.8
-GrantTypes = GrantType
+    TOKEN_EXCHANGE = GRANT_TYPE_TOKEN_EXCHANGE
 
 
 class ResponseMode(models.TextChoices):
@@ -157,24 +173,38 @@ class JWTAlgorithms(models.TextChoices):
     ES256 = "ES256", _("ES256 (Asymmetric Encryption)")
     ES384 = "ES384", _("ES384 (Asymmetric Encryption)")
     ES512 = "ES512", _("ES512 (Asymmetric Encryption)")
+    EDDSA = "EdDSA", _("EdDSA (Asymmetric Encryption)")
+    MLDSA44 = "ML-DSA-44", _("ML-DSA-44 (Post-quantum, Asymmetric Encryption)")
+    MLDSA65 = "ML-DSA-65", _("ML-DSA-65 (Post-quantum, Asymmetric Encryption)")
+    MLDSA87 = "ML-DSA-87", _("ML-DSA-87 (Post-quantum, Asymmetric Encryption)")
 
     @classmethod
     def from_private_key(cls, private_key: PrivateKeyTypes | None) -> str:
-        if isinstance(private_key, RSAPrivateKey):
+        return cls.from_public_key(private_key.public_key() if private_key else None)
+
+    @classmethod
+    def from_public_key(cls, public_key: PublicKeyTypes | None) -> str:
+        if isinstance(public_key, MLDSAKey):
+            return cls(MLDSAAlgorithm.algorithm_for_key(public_key))
+        if isinstance(public_key, RSAPublicKey):
             return cls.RS256
-        if isinstance(private_key, EllipticCurvePrivateKey):
-            curve = private_key.curve
+        if isinstance(public_key, EllipticCurvePublicKey):
+            curve = public_key.curve
             if isinstance(curve, SECP256R1):
                 return cls.ES256
             if isinstance(curve, SECP384R1):
                 return cls.ES384
             if isinstance(curve, SECP521R1):
                 return cls.ES512
-        raise ValueError(f"Invalid private key type: {type(private_key)}")
+        if isinstance(public_key, Ed25519PublicKey | Ed448PublicKey):
+            return cls.EDDSA
+        raise ValueError(f"Invalid key type: {type(public_key)}")
 
 
 class ScopeMapping(PropertyMapping):
     """Map an OAuth Scope to users properties"""
+
+    expression_allowed_types = [dict]
 
     scope_name = models.TextField(help_text=_("Scope used by the client"))
     description = models.TextField(
@@ -290,6 +320,26 @@ class OAuth2Provider(WebfingerProvider, Provider):
             "(Format: hours=1;minutes=2;seconds=3)."
         ),
     )
+    refresh_token_revoke_family_on_reuse = models.BooleanField(
+        default=True,
+        db_default=True,
+        help_text=_(
+            "When a refresh token which has already been rotated is used again, revoke all "
+            "refresh and access tokens issued from the same authorization. Reuse indicates "
+            "that the token may have been stolen."
+        ),
+    )
+    refresh_token_reuse_grace_period = models.TextField(
+        default="seconds=30",
+        db_default="seconds=30",
+        validators=[timedelta_string_validator],
+        help_text=_(
+            "Allow the most recently rotated refresh token to be used again for this duration "
+            "without revoking its family, for clients which retry or send concurrent refresh "
+            "requests. Only applies when revoking the family on reuse is enabled. "
+            "(Format: hours=1;minutes=2;seconds=3)."
+        ),
+    )
 
     sub_mode = models.TextField(
         choices=SubModes.choices,
@@ -333,8 +383,11 @@ class OAuth2Provider(WebfingerProvider, Provider):
         related_name="oauth2_providers",
         default=None,
         blank=True,
+        through="OAuth2ProviderJWTFederationSource",
     )
-    jwt_federation_providers = models.ManyToManyField("OAuth2Provider", blank=True, default=None)
+    jwt_federation_providers = models.ManyToManyField(
+        "OAuth2Provider", blank=True, default=None, through="OAuth2ProviderJWTFederationProvider"
+    )
 
     @cached_property
     def jwt_key(self) -> tuple[str | PrivateKeyTypes, str]:
@@ -345,6 +398,23 @@ class OAuth2Provider(WebfingerProvider, Provider):
         key: CertificateKeyPair = self.signing_key
         private_key = key.private_key
         return private_key, JWTAlgorithms.from_private_key(private_key)
+
+    @cached_property
+    def jwt_alg(self) -> str:
+        """Get the signing algorithm without loading the private key for signing"""
+        if not self.signing_key:
+            return JWTAlgorithms.HS256
+        return JWTAlgorithms.from_public_key(self.signing_key.public_key)
+
+    @cached_property
+    def jwt_verification_key(self) -> tuple[str | PublicKeyTypes, str]:
+        """Get the key and algorithm for verifying JWTs without loading the private key"""
+        if not self.signing_key:
+            return self.client_secret, JWTAlgorithms.HS256
+        public_key = self.signing_key.public_key
+        if public_key is None:
+            raise ValueError("Invalid key type: <class 'NoneType'>")
+        return public_key, JWTAlgorithms.from_public_key(public_key)
 
     def get_issuer(self, request: HttpRequest) -> str | None:
         """Get issuer, based on request"""
@@ -416,7 +486,7 @@ class OAuth2Provider(WebfingerProvider, Provider):
 
     @property
     def icon_url(self) -> str | None:
-        return static("authentik/sources/openidconnect.svg")
+        return static("authentik/sources/openidconnect/light.svg")
 
     @property
     def component(self) -> str:
@@ -431,6 +501,7 @@ class OAuth2Provider(WebfingerProvider, Provider):
     def __str__(self):
         return f"OAuth2 Provider {self.name}"
 
+    @active_tracer().instrument()
     def encode(self, payload: dict[str, Any], jwt_type: str | None = None) -> str:
         """Represent the ID Token as a JSON Web Token (JWT).
 
@@ -489,6 +560,54 @@ class OAuth2Provider(WebfingerProvider, Provider):
         verbose_name_plural = _("OAuth2/OpenID Providers")
 
 
+class OAuth2ProviderJWTFederationSource(SimpleThroughModel):
+    oauth2_provider = models.ForeignKey(
+        OAuth2Provider, on_delete=models.CASCADE, db_column="oauth2provider_id"
+    )
+    oauth_source = models.ForeignKey(
+        OAuthSource, on_delete=models.CASCADE, db_column="oauthsource_id"
+    )
+
+    class Meta:
+        db_table = "authentik_providers_oauth2_oauth2provider_jwt_federation_so2b48"
+        unique_together = (("oauth2_provider", "oauth_source"),)
+        verbose_name = _("OAuth2 Provider JWT Federation Source")
+        verbose_name_plural = _("OAuth2 Provider JWT Federation Sources")
+
+    def __str__(self):
+        return (
+            f"OAuth2ProviderJWTFederationSource for OAuth2Provider {self.oauth2_provider_id} "
+            f"and OauthSource {self.oauth_source_id}."
+        )
+
+
+class OAuth2ProviderJWTFederationProvider(SimpleThroughModel):
+    oauth2_provider = models.ForeignKey(
+        OAuth2Provider,
+        on_delete=models.CASCADE,
+        related_name="jwt_federation_provider_m2m_objects",
+        db_column="from_oauth2provider_id",
+    )
+    jwt_federation_provider = models.ForeignKey(
+        OAuth2Provider,
+        on_delete=models.CASCADE,
+        related_name="oauth2_provider_m2m_objects",
+        db_column="to_oauth2provider_id",
+    )
+
+    class Meta:
+        db_table = "authentik_providers_oauth2_oauth2provider_jwt_federation_pr9002"
+        unique_together = (("oauth2_provider", "jwt_federation_provider"),)
+        verbose_name = _("OAuth2 Provider JWT Federation Provider")
+        verbose_name_plural = _("OAuth2 Provider JWT Federation Providers")
+
+    def __str__(self):
+        return (
+            f"OAuth2ProviderJWTFederationProvider for OAuth2Provider {self.oauth2_provider_id} "
+            f"and JWTFederationProvider {self.jwt_federation_provider_id}."
+        )
+
+
 class BaseGrantModel(models.Model):
     """Base Model for all grants"""
 
@@ -499,6 +618,18 @@ class BaseGrantModel(models.Model):
     auth_time = models.DateTimeField(verbose_name="Authentication time")
     session = models.ForeignKey(
         AuthenticatedSession, null=True, on_delete=models.CASCADE, default=None
+    )
+    # RFC 8693 §4.1 delegation: set when this grant was obtained via a token-exchange
+    # request presenting an `actor_token` (e.g. an Actor's own API token) alongside the
+    # `subject_token` -- `user` above stays the subject (unchanged), `actor` records who
+    # is actually exercising the token, and is mirrored into the issued token's `act` claim.
+    actor = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name="actor_for_%(class)ss",
+        null=True,
+        blank=True,
+        default=None,
     )
 
     class Meta:
@@ -522,6 +653,9 @@ class AuthorizationCode(InternallyManagedMixin, SerializerModel, ExpiringModel, 
     code_challenge = models.CharField(max_length=255, null=True, verbose_name=_("Code Challenge"))
     code_challenge_method = models.CharField(
         max_length=255, null=True, verbose_name=_("Code Challenge Method")
+    )
+    dpop_jkt = models.CharField(
+        max_length=255, null=True, default=None, verbose_name=_("DPoP JWK Thumbprint")
     )
 
     class Meta:
@@ -554,10 +688,20 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
 
     token = models.TextField()
     _id_token = models.TextField()
+    # Family of the refresh token issued alongside this token, so the access tokens are revoked
+    # together with the refresh tokens when reuse is detected
+    family = models.UUIDField(null=True, default=None)
 
     class Meta:
         indexes = ExpiringModel.Meta.indexes + [
             HashIndex(fields=["token"]),
+            # Most access tokens have no family (no refresh token was issued), so only index the
+            # ones that do. This keeps the index small and cheap to maintain on insert
+            models.Index(
+                fields=["family"],
+                name="authentik_p_at_family_idx",
+                condition=Q(family__isnull=False),
+            ),
         ]
         verbose_name = _("OAuth2 Access Token")
         verbose_name_plural = _("OAuth2 Access Tokens")
@@ -598,25 +742,213 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
 
 
 class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGrantModel):
-    """OAuth2 Refresh Token, opaque"""
+    """OAuth2 Refresh Token, opaque. Tokens are looked up by their hash, see `token`."""
 
-    token = models.TextField(default=generate_client_secret)
+    # Plaintext token column from before refresh tokens were hashed at rest. It is still written,
+    # as the previous authentik version looks tokens up by it: during a rolling upgrade or after
+    # a rollback, that version must be able to find tokens issued by this one, and must never
+    # find a token with no plaintext when it looks up a missing token (`token=None`). A future
+    # release will stop writing it, then remove it. Until then, it is also the lookup fallback
+    # for tokens issued by an older version, which have no hash.
+    legacy_token = models.TextField(db_column="token", null=True, default=None)
+    # Tokens issued by an older version have no hash until they are next saved
+    token_hash = models.TextField(null=True, default=None)
+    # All refresh tokens rotated from the same authorization share a family, so that reuse of a
+    # rotated token can revoke the whole chain (RFC 9700 Section 4.14.2). Tokens issued by an
+    # older version have no family until they are refreshed.
+    family = models.UUIDField(null=True, default=uuid4)
+    rotated_at = models.DateTimeField(null=True, default=None)
     _id_token = models.TextField(verbose_name=_("ID Token"))
+    dpop_jkt = models.CharField(
+        max_length=255, null=True, default=None, verbose_name=_("DPoP JWK Thumbprint")
+    )
     # Shadow the `session` field from `BaseGrantModel` as we want refresh tokens to persist even
     # when the session is terminated.
     session = models.ForeignKey(
         AuthenticatedSession, null=True, on_delete=models.SET_DEFAULT, default=None
     )
 
+    _raw_token: str | None = None
+
     class Meta:
         indexes = ExpiringModel.Meta.indexes + [
-            HashIndex(fields=["token"]),
+            HashIndex(fields=["legacy_token"]),
+            HashIndex(fields=["token_hash"]),
+            # Tokens issued by an older version have no family, only index the ones that do
+            models.Index(
+                fields=["family"],
+                name="authentik_p_rt_family_idx",
+                condition=Q(family__isnull=False),
+            ),
         ]
         verbose_name = _("OAuth2 Refresh Token")
         verbose_name_plural = _("OAuth2 Refresh Tokens")
 
     def __str__(self):
         return f"Refresh Token for {self.provider_id} for user {self.user_id}"
+
+    def save(self, *args, **kwargs):
+        if not self.token_hash:
+            if self.legacy_token:
+                # Issued by an older version, hash it so lookups don't need the fallback
+                self.token_hash = hash_refresh_token(self.legacy_token)
+            else:
+                self.token = generate_client_secret()
+        return super().save(*args, **kwargs)
+
+    @property
+    def token(self) -> str | None:
+        """The raw token value. Only set on a token created in this process (to return it to
+        the client), never on one loaded from the database, which is looked up by its hash."""
+        return self._raw_token
+
+    @token.setter
+    def token(self, value: str | None):
+        self._raw_token = value
+        self.token_hash = hash_refresh_token(value) if value else None
+        # Still written for the previous version, see `legacy_token`
+        self.legacy_token = value
+
+    @staticmethod
+    def token_query(raw: str | None) -> Q:
+        """Query matching the refresh token with the raw value `raw`"""
+        if not raw:
+            # Never fall through to `legacy_token=None`, which matches every hashed token
+            return Q(pk__in=[])
+        return Q(token_hash=hash_refresh_token(raw)) | Q(legacy_token=raw)
+
+    @staticmethod
+    def lock_family(family: UUID) -> None:
+        """Lock the family `family` until the current transaction ends. Refreshing a token
+        (which may issue tokens of its family), revoking a family on reuse and revoking it via
+        RFC 7009 hold this lock while doing so.
+
+        Revoking a family is an UPDATE of its tokens, and an UPDATE can't see a token inserted
+        by a concurrent transaction which hasn't committed yet. Without the lock, a token issued
+        concurrently (by a rotation, or within the reuse grace period) would escape the
+        revocation. With it, the revocation waits until that token is committed, or the request
+        issuing it waits until the revocation is committed and then sees it.
+
+        Deleting tokens by user, session or expiry doesn't take the lock. A refresh racing with
+        such a deletion either fails because its token is gone, or issues tokens which the
+        deletion doesn't see."""
+        if not family:
+            # Every token without a family would share this lock
+            raise ValueError("Tokens without a family can't be locked")
+        if not connection.in_atomic_block:
+            # Outside of a transaction the lock would be released immediately
+            raise TransactionManagementError(
+                "Refresh token families can only be locked in a transaction"
+            )
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                [f"authentik_providers_oauth2.refreshtoken.family:{family}"],
+            )
+
+    def start_family(self) -> None:
+        """Start a family for a token issued before refresh token families existed, and hash it.
+        Concurrent requests presenting the same token may race here, so only the first one sets
+        the family, and all of them use that one. Raises `DoesNotExist` when the token has been
+        deleted.
+
+        Includes expired tokens, so that a token which expired since it was loaded still gets
+        its family: `refresh_from_db` would load it anyway, and a caller filtering by its unset
+        family would match every token without a family."""
+        if self.family:
+            return
+        update: dict[str, Any] = {"family": uuid4()}
+        if not self.token_hash and self.legacy_token:
+            update["token_hash"] = hash_refresh_token(self.legacy_token)
+        RefreshToken.objects.including_expired().filter(pk=self.pk, family__isnull=True).update(
+            **update
+        )
+        self.refresh_from_db(fields=["family", "token_hash"])
+
+    def consume(self, now: datetime) -> bool:
+        """Rotate this token: mark it as revoked, keeping it so its reuse can be detected.
+
+        Called with the family locked (see `lock_family`). It is still a single conditional
+        update, so that it fails rather than issuing a second successor when the token was
+        changed by something which doesn't hold the lock (such as the previous version during a
+        rolling upgrade). Then it returns False, and the request must be treated as reuse."""
+        consumed = (
+            RefreshToken.objects.including_expired()
+            .filter(pk=self.pk, revoked=False)
+            .update(revoked=True, rotated_at=now)
+            == 1
+        )
+        if consumed:
+            self.revoked = True
+            self.rotated_at = now
+        return consumed
+
+    def claim_reuse_grace(self, rotated_after: datetime) -> bool:
+        """Check whether this rotated token may be used again within the reuse grace period,
+        because it is the most recently rotated token of a family which still has an active
+        token, and it was rotated after `rotated_after`.
+
+        Called with the family locked (see `lock_family`), so that the token issued within the
+        grace period can't escape a concurrent revocation of the family. The rotation time is
+        kept, so that repeated reuse can't extend the grace period."""
+        if not self.family:
+            # Never compare with `family=None`, which would match every token without a family
+            return False
+        family = RefreshToken.objects.filter(family=OuterRef("family"))
+        return (
+            RefreshToken.objects.including_expired()
+            .filter(
+                pk=self.pk,
+                revoked=True,
+                rotated_at__gt=rotated_after,
+            )
+            .filter(
+                # Another token was rotated since, so this one isn't the most recently rotated
+                ~Exists(family.filter(rotated_at__gt=OuterRef("rotated_at"))),
+                # The family has been revoked (or its active token revoked via RFC 7009)
+                Exists(family.filter(revoked=False)),
+            )
+            .update(rotated_at=F("rotated_at"))
+            == 1
+        )
+
+    def revoke_family(self) -> None:
+        """Revoke all refresh and access tokens of this token's family, when reuse of a rotated
+        token is detected. The refresh tokens are kept, so that their reuse is still detected."""
+        self.revoked = True
+        with transaction.atomic():
+            if not self.family:
+                # Never filter by `family=None`, which would match every token without a family
+                RefreshToken.objects.filter(pk=self.pk).update(revoked=True)
+                return
+            self.lock_family(self.family)
+            RefreshToken.objects.including_expired().filter(
+                family=self.family, revoked=False
+            ).update(revoked=True)
+            # Deleted rather than marked as revoked: not everything which accepts access tokens
+            # checks `revoked` (API authentication, DCR, the endpoint agent, JWT federation)
+            AccessToken.objects.including_expired().filter(family=self.family).delete()
+
+    def delete_family(self) -> None:
+        """Delete all refresh and access tokens of this token's family, when it is revoked by
+        the client (RFC 7009 Section 2.1). This includes the other tokens issued for retries
+        within the reuse grace period, which the client may not know about."""
+        with transaction.atomic():
+            if not self.family:
+                # Issued before refresh token families existed. Start its family like a refresh
+                # does, so that a concurrent refresh of this token (which may already have
+                # started it, and be issuing tokens of it) is serialized with this through the
+                # family's lock
+                try:
+                    self.start_family()
+                except RefreshToken.DoesNotExist:
+                    return
+            if not self.family:
+                # Never filter by `family=None`, which would match every token without a family
+                return
+            self.lock_family(self.family)
+            AccessToken.objects.including_expired().filter(family=self.family).delete()
+            RefreshToken.objects.including_expired().filter(family=self.family).delete()
 
     @property
     def id_token(self) -> IDToken:
@@ -637,6 +969,44 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         return TokenModelSerializer
 
 
+class OAuth2SessionLogin(InternallyManagedMixin, models.Model):
+    """Record of providers the user has logged in to this session. required for
+    front/backchannel logout because tokens can expire before the RP's session ends.
+
+    https://openid.net/specs/openid-connect-frontchannel-1_0.html#OPLogout
+    https://openid.net/specs/openid-connect-backchannel-1_0.html#Tracking"""
+
+    session = models.ForeignKey(AuthenticatedSession, on_delete=models.CASCADE)
+    provider = models.ForeignKey(OAuth2Provider, on_delete=models.CASCADE)
+    # Stored as issued to the RP, as the issuer can't be resolved without a request and the
+    # provider's `sub_mode` might change during the lifetime of the session.
+    iss = models.TextField()
+    sub = models.TextField()
+
+    class Meta:
+        verbose_name = _("OAuth2 Session Login")
+        verbose_name_plural = _("OAuth2 Session Logins")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("session", "provider"), name="oauth2_session_login_unique"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Session Login for {self.provider_id} for session {self.session_id}"
+
+    @classmethod
+    def record(cls, token: BaseGrantModel, id_token: IDToken) -> None:
+        """Remember that the provider of `token` has been issued `id_token` for its session"""
+        if not token.session_id:
+            return
+        cls.objects.update_or_create(
+            session_id=token.session_id,
+            provider=token.provider,
+            defaults={"iss": id_token.iss, "sub": id_token.effective_sub},
+        )
+
+
 class DeviceToken(InternallyManagedMixin, ExpiringModel):
     """Temporary device token for OAuth device flow"""
 
@@ -647,6 +1017,9 @@ class DeviceToken(InternallyManagedMixin, ExpiringModel):
     device_code = models.TextField(default=generate_key)
     user_code = models.TextField(default=generate_code_fixed_length)
     _scope = models.TextField(default="", verbose_name=_("Scopes"))
+    dpop_jkt = models.CharField(
+        max_length=255, null=True, default=None, verbose_name=_("DPoP JWK Thumbprint")
+    )
     session = models.ForeignKey(
         AuthenticatedSession, null=True, on_delete=models.SET_DEFAULT, default=None
     )
@@ -667,3 +1040,107 @@ class DeviceToken(InternallyManagedMixin, ExpiringModel):
 
     def __str__(self):
         return f"Device Token for {self.provider_id}"
+
+
+class OAuth2DynamicClientRegistration(SerializerModel, PolicyBindingModel):
+    """Configuration for Dynamic Client Registration (RFC 7591) on an OAuth2Provider."""
+
+    provider = models.OneToOneField(
+        OAuth2Provider,
+        on_delete=models.CASCADE,
+        related_name="dcr_configuration",
+        verbose_name=_("Provider"),
+    )
+
+    default_application_group = models.TextField(
+        blank=True,
+        default="",
+        verbose_name=_("Default application group"),
+        help_text=_("Group to assign to automatically created applications."),
+    )
+
+    override_authorization_flow = models.ForeignKey(
+        "authentik_flows.Flow",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name=_("Override authorization flow"),
+        help_text=_("Authorization flow applied to dynamically registered clients."),
+        related_name="dcr_override_authorization_flow",
+    )
+    override_invalidation_flow = models.ForeignKey(
+        "authentik_flows.Flow",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name=_("Override invalidation flow"),
+        related_name="dcr_override_invalidation_flow",
+    )
+    override_property_mappings = models.ManyToManyField(
+        ScopeMapping,
+        blank=True,
+        verbose_name=_("Override property mappings"),
+        help_text=_("Scope mappings applied to dynamically registered clients."),
+        through="DynamicClientRegistrationPropertyMapping",
+    )
+
+    access_token_validity = models.TextField(
+        default="hours=1",
+        validators=[timedelta_string_validator],
+        verbose_name=_("Access token validity"),
+        help_text=_(
+            "Maximum access token validity for registered clients "
+            "(Format: hours=1;minutes=2;seconds=3)."
+        ),
+    )
+    refresh_token_validity = models.TextField(
+        default="days=30",
+        validators=[timedelta_string_validator],
+        verbose_name=_("Refresh token validity"),
+        help_text=_(
+            "Maximum refresh token validity for registered clients "
+            "(Format: hours=1;minutes=2;seconds=3)."
+        ),
+    )
+
+    allowed_grant_types = ArrayField(
+        models.TextField(choices=GrantType.choices),
+        default=list,
+        blank=True,
+        verbose_name=_("Allowed grant types"),
+        help_text=_("If empty, all grant types are allowed."),
+    )
+
+    @property
+    def serializer(self) -> type[Serializer]:
+        from authentik.providers.oauth2.api.dcr import (
+            OAuth2DynamicClientRegistrationSerializer,
+        )
+
+        return OAuth2DynamicClientRegistrationSerializer
+
+    def __str__(self):
+        return f"DCR Configuration for {self.provider_id}"
+
+    class Meta:
+        verbose_name = _("OAuth2 Dynamic Client Registration")
+        verbose_name_plural = _("OAuth2 Dynamic Client Registrations")
+
+
+class DynamicClientRegistrationPropertyMapping(SimpleThroughModel):
+    property_mapping = models.ForeignKey(ScopeMapping, on_delete=models.CASCADE)
+    dynamic_client_registration = models.ForeignKey(
+        OAuth2DynamicClientRegistration, on_delete=models.CASCADE
+    )
+
+    class Meta:
+        unique_together = (("property_mapping", "dynamic_client_registration"),)
+        verbose_name = _("Dynamic Client Registration Property Mapping")
+        verbose_name_plural = _("Dynamic Client Registration Property Mappings")
+
+    def __str__(self):
+        return (
+            "DynamicClientRegistrationPropertyMapping for DCR "
+            f"{self.dynamic_client_registration_id} and PropertyMapping "
+            f"{self.property_mapping_id}."
+        )

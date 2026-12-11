@@ -13,10 +13,10 @@ import "#admin/providers/wsfed/WSFederationProviderForm";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/forms/DeleteBulkForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
-
-import { DEFAULT_CONFIG } from "#common/api/config";
+import { aki } from "#common/api/client";
 
 import { IconEditButtonByTagName } from "#elements/dialogs";
+import { toAdminInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, TableColumn } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
 import { SlottedTemplateResult } from "#elements/types";
@@ -31,6 +31,11 @@ import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-provider-list")
 export class ProviderListPage extends TablePage<Provider> {
+    public static override verboseName = msg("Provider", { id: "providers.verbose-name.label" });
+    public static override verboseNamePlural = msg("Providers", {
+        id: "providers.verbose-name-plural.label",
+    });
+
     protected override searchEnabled = true;
 
     override pageTitle = msg("Providers");
@@ -51,9 +56,7 @@ export class ProviderListPage extends TablePage<Provider> {
     public searchPlaceholder = msg("Search for provider by name, type or assigned application...");
 
     override async apiEndpoint(): Promise<PaginatedResponse<Provider>> {
-        return new ProvidersApi(DEFAULT_CONFIG).providersAllList(
-            await this.defaultEndpointConfig(),
-        );
+        return aki(ProvidersApi).providersAllList(await this.defaultEndpointConfig());
     }
 
     protected override columns: TableColumn[] = [
@@ -67,15 +70,14 @@ export class ProviderListPage extends TablePage<Provider> {
         const disabled = this.selectedElements.length < 1;
 
         return html`<ak-forms-delete-bulk
-            object-label=${msg("Provider(s)")}
             .objects=${this.selectedElements}
             .usedBy=${(item: Provider) => {
-                return new ProvidersApi(DEFAULT_CONFIG).providersAllUsedByList({
+                return aki(ProvidersApi).providersAllUsedByList({
                     id: item.pk,
                 });
             }}
             .delete=${(item: Provider) => {
-                return new ProvidersApi(DEFAULT_CONFIG).providersAllDestroy({
+                return aki(ProvidersApi).providersAllDestroy({
                     id: item.pk,
                 });
             }}
@@ -90,7 +92,7 @@ export class ProviderListPage extends TablePage<Provider> {
         if (item.assignedApplicationName) {
             return html`<i class="pf-icon pf-icon-ok pf-m-success" aria-hidden="true"></i>
                 ${msg("Assigned to application ")}
-                <a href="#/core/applications/${item.assignedApplicationSlug}"
+                <a href=${toAdminInterface(`core/applications/${item.assignedApplicationSlug}`)}
                     >${item.assignedApplicationName}</a
                 >`;
         }
@@ -98,18 +100,21 @@ export class ProviderListPage extends TablePage<Provider> {
         if (item.assignedBackchannelApplicationName) {
             return html`<i class="pf-icon pf-icon-ok pf-m-success" aria-hidden="true"></i>
                 ${msg("Assigned to application (backchannel) ")}
-                <a href="#/core/applications/${item.assignedBackchannelApplicationSlug}"
+                <a
+                    href=${toAdminInterface(
+                        `core/applications/${item.assignedBackchannelApplicationSlug}`,
+                    )}
                     >${item.assignedBackchannelApplicationName}</a
                 >`;
         }
 
-        return html`<i aria-hidden="true" class="pf-icon pf-icon-warning-triangle pf-m-warning"></i
-            ><span>${msg("Provider not assigned to any application.")}</span>`;
+        return html`<i aria-hidden="true" class="fa fa-exclamation-triangle pf-m-warning"></i
+            ><span> ${msg("Provider not assigned to any application.")}</span>`;
     }
 
     override row(item: Provider): SlottedTemplateResult[] {
         return [
-            html`<a href="#/core/providers/${item.pk}">${item.name}</a>`,
+            html`<a href=${toAdminInterface(`core/providers/${item.pk}`)}>${item.name}</a>`,
             this.#rowApp(item),
             item.verboseName,
             html`<div class="ak-c-table__actions">

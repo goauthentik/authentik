@@ -4,14 +4,14 @@ import "#elements/buttons/TokenCopyButton/index";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
 import "#user/user-settings/mfa/MFADeviceForm";
-import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
-
-import { AndNext, DEFAULT_CONFIG } from "#common/api/config";
+import "#elements/ak-tooltip";
+import { aki } from "#common/api/client";
+import { withNext } from "#common/api/config";
 import { createPaginatedResponse } from "#common/api/responses";
-import { globalAK } from "#common/global";
 import { deviceTypeName } from "#common/labels";
-import { SentryIgnoredError } from "#common/sentry/index";
+import { SentryIgnoredError } from "#common/sentry/error";
 
+import { toUserInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, Table, TableColumn, Timestamp } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -28,6 +28,11 @@ export const stageToAuthenticatorName = (stage: UserSetting) =>
 
 @customElement("ak-user-settings-mfa")
 export class MFADevicesPage extends Table<Device> {
+    public static override verboseName = msg("Device", { id: "mfa-devices.verbose-name.label" });
+    public static override verboseNamePlural = msg("Devices", {
+        id: "mfa-devices.verbose-name-plural.label",
+    });
+
     @property({ attribute: false })
     userSettings?: UserSetting[];
 
@@ -35,10 +40,13 @@ export class MFADevicesPage extends Table<Device> {
     public override clearOnRefresh = true;
 
     public override label = msg("MFA Devices");
+    public override makeItemKey = (i: Device) => `${i.type}/${i.pk}`;
+
     protected override emptyStateMessage = msg("No MFA devices enrolled.");
 
     async apiEndpoint(): Promise<PaginatedResponse<Device>> {
-        const devices = await new AuthenticatorsApi(DEFAULT_CONFIG).authenticatorsAllList();
+        const devices = await aki(AuthenticatorsApi).authenticatorsAllList();
+
         return createPaginatedResponse(devices);
     }
 
@@ -83,11 +91,13 @@ export class MFADevicesPage extends Table<Device> {
                         return html`<li role="presentation">
                             <a
                                 role="menuitem"
-                                href="${ifDefined(stage.configureUrl)}${AndNext(
-                                    `${globalAK().api.relBase}if/user/#/settings;${JSON.stringify({
-                                        page: "page-credentials",
-                                    })}`,
-                                )}"
+                                href=${ifDefined(
+                                    stage.configureUrl &&
+                                        withNext(
+                                            stage.configureUrl,
+                                            toUserInterface("settings/credentials"),
+                                        ),
+                                )}
                                 class="pf-c-dropdown__menu-item"
                             >
                                 ${stageToAuthenticatorName(stage)}
@@ -104,8 +114,9 @@ export class MFADevicesPage extends Table<Device> {
     }
 
     async deleteWrapper(device: Device) {
-        const api = new AuthenticatorsApi(DEFAULT_CONFIG);
+        const api = aki(AuthenticatorsApi);
         const id = { id: parseInt(device.pk, 10) };
+
         switch (device.type) {
             case "authentik_stages_authenticator_duo.DuoDevice":
                 return api.authenticatorsDuoDestroy(id);
@@ -128,8 +139,8 @@ export class MFADevicesPage extends Table<Device> {
 
     renderToolbarSelected(): TemplateResult {
         const disabled = this.selectedElements.length < 1;
+
         return html`<ak-forms-delete-bulk
-            object-label=${msg("Device(s)")}
             .objects=${this.selectedElements}
             .delete=${(item: Device) => {
                 return this.deleteWrapper(item);
@@ -142,16 +153,21 @@ export class MFADevicesPage extends Table<Device> {
     }
 
     row(item: Device): SlottedTemplateResult[] {
+        const description = item.extraDescription
+            ? html`<small>${item.extraDescription}</small>`
+            : nothing;
+
         return [
             html`${item.name}`,
             html`<div>${deviceTypeName(item)}</div>
-                ${item.extraDescription
-                    ? html`
-                          <pf-tooltip position="top" content=${item.externalId || ""}>
-                              <small>${item.extraDescription}</small>
-                          </pf-tooltip>
-                      `
-                    : nothing} `,
+                ${
+                    item.extraDescription && item.externalId
+                        ? html`<ak-tooltip placement="top">
+                              ${description}
+                              <span slot="tooltip">${item.externalId}</span>
+                          </ak-tooltip>`
+                        : description
+                } `,
             Timestamp(item.created),
             Timestamp(item.lastUsed),
             html`
@@ -160,15 +176,14 @@ export class MFADevicesPage extends Table<Device> {
                     <span slot="header">${msg("Update Device")}</span>
                     <ak-user-mfa-form slot="form" deviceType=${item.type} .instancePk=${item.pk}>
                     </ak-user-mfa-form>
-                    <button
-                        aria-label=${msg("Edit device")}
-                        slot="trigger"
-                        class="pf-c-button pf-m-plain"
-                    >
-                        <pf-tooltip position="top" content=${msg("Edit")}>
-                            <i class="fas fa-edit" aria-hidden="true"></i>
-                        </pf-tooltip>
-                    </button>
+                    <span slot="trigger">
+                        <ak-tooltip placement="top">
+                            <button aria-label=${msg("Edit device")} class="pf-c-button pf-m-plain">
+                                <i class="fas fa-edit" aria-hidden="true"></i>
+                            </button>
+                            <span slot="tooltip">${msg("Edit")}</span>
+                        </ak-tooltip>
+                    </span>
                 </ak-forms-modal>
             `,
         ];

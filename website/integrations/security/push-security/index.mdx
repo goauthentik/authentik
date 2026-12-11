@@ -4,6 +4,8 @@ sidebar_label: Push Security
 support_level: community
 ---
 
+import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
+
 ## What is Push Security?
 
 > Push Security is a browser-based identity security platform that hardens and monitors your identity attack surface. Security teams can monitor and secure their entire identity attack surface (ISPM) and detect and block identity-based attacks (ITDR) such as advanced phishing techniques.
@@ -26,7 +28,7 @@ SAML login for the Push Security admin console is available for administrators. 
 
 ## authentik configuration
 
-To support the integration of Push Security, you need to create property mappings and an application/provider pair in authentik.
+To support the integration of Push Security, you need to create [property mappings](/docs/add-secure-apps/providers/property-mappings/) and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 
 ### Create property mappings in authentik
 
@@ -71,6 +73,8 @@ Push Security expects the SAML assertion to include `email`, `given_name`, `fami
         ```
 
 ### Create an application and provider in authentik
+
+<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to create an application and provider pair. (Alternatively, you can first create a provider separately, then create the application and connect it with the provider.)

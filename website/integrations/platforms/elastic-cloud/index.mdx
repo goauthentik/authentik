@@ -4,6 +4,8 @@ sidebar_label: Elastic Cloud
 support_level: community
 ---
 
+import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
+
 ## What is Elastic Cloud?
 
 > Elastic Cloud is a hosted service for Elasticsearch and Kibana.
@@ -27,7 +29,7 @@ Elastic Cloud SAML SSO requires an Enterprise subscription and at least one clai
 
 ## authentik configuration
 
-To support the integration of Elastic Cloud with authentik, create SAML property mappings, an application/provider pair, and application entitlements for the role-mapping values that Elastic Cloud should receive.
+To support the integration of Elastic Cloud with authentik, create SAML [property mappings](/docs/add-secure-apps/providers/property-mappings/), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) for the role-mapping values that Elastic Cloud should receive.
 
 ### Create property mappings
 
@@ -71,6 +73,8 @@ You first need to create property mappings to provide the specific SAML attribut
             ```
 
 ### Create an application and provider in authentik
+
+<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to create an application and provider pair.

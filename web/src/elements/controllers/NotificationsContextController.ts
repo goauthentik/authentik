@@ -1,8 +1,9 @@
-import { DEFAULT_CONFIG } from "#common/api/config";
+import { aki } from "#common/api/client";
 import { isAPIResultReady } from "#common/api/responses";
 import { actionToLabel } from "#common/labels";
 import { MessageLevel } from "#common/messages";
 import { isGuest } from "#common/users";
+import { isHTTPURL } from "#common/utils";
 import { AKNotificationEvent } from "#common/ws/events";
 
 import { ReactiveContextController } from "#elements/controllers/ReactiveContextController";
@@ -13,6 +14,7 @@ import {
     NotificationsMixin,
 } from "#elements/mixins/notifications";
 import { SessionMixin } from "#elements/mixins/session";
+import { toAdminInterface } from "#elements/router/core/interfaces";
 import type { ReactiveElementHost } from "#elements/types";
 
 import { createPaginatedNotificationListFrom } from "#components/notifications/utils";
@@ -33,6 +35,7 @@ export class NotificationsContextController extends ReactiveContextController<No
         super();
 
         this.host = host;
+
         this.context = new ContextProvider(this.host, {
             context: NotificationsContext,
             initialValue: { loading: true, error: null },
@@ -46,11 +49,13 @@ export class NotificationsContextController extends ReactiveContextController<No
 
         if (!isAPIResultReady(session)) {
             this.logger.info("Session not ready, skipping notifications refresh");
+
             return Promise.resolve(fallback);
         }
 
         if (session.error) {
             this.logger.warn("Session error, skipping notifications refresh");
+
             return Promise.resolve(fallback);
         }
 
@@ -62,7 +67,7 @@ export class NotificationsContextController extends ReactiveContextController<No
 
         this.logger.debug("Fetching notifications...");
 
-        return new EventsApi(DEFAULT_CONFIG)
+        return aki(EventsApi)
             .eventsNotificationsList(
                 {
                     seen: false,
@@ -121,14 +126,20 @@ export class NotificationsContextController extends ReactiveContextController<No
             level: MessageLevel.info,
             message: actionToLabel(notification.event?.action) ?? notification.body,
             description: html`${notification.body}
-            ${notification.hyperlink
-                ? html`<br /><a href=${notification.hyperlink}>${notification.hyperlinkLabel}</a>`
-                : nothing}
-            ${notification.event
-                ? html`<br /><a href="#/events/log/${notification.event.pk}"
-                          >${msg("View details...")}</a
-                      >`
-                : nothing}`,
+            ${
+                notification.hyperlink && isHTTPURL(notification.hyperlink)
+                    ? html`<br /><a href=${notification.hyperlink}
+                              >${notification.hyperlinkLabel}</a
+                          >`
+                    : nothing
+            }
+            ${
+                notification.event
+                    ? html`<br /><a href=${toAdminInterface(`events/log/${notification.event.pk}`)}
+                              >${msg("View details...")}</a
+                          >`
+                    : nothing
+            }`,
         });
 
         const currentNotifications = this.context.value;

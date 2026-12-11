@@ -17,6 +17,12 @@ class TestOpenIDConformance(SSLLiveMixin, SeleniumTestCase):
 
     conformance: Conformance
 
+    # Modules that only report a WARNING on failure, but must pass for us
+    STRICT_MODULES = {
+        # OIDC Core 3.1.2.1: the authorization endpoint must accept POST
+        "oidcc-ensure-post-request-succeeds",
+    }
+
     @apply_blueprint(
         "default/flow-default-authentication-flow.yaml",
         "default/flow-default-invalidation-flow.yaml",
@@ -63,9 +69,12 @@ class TestOpenIDConformance(SSLLiveMixin, SeleniumTestCase):
         }
 
     def run_test(
-        self, test_name: str, test_plan_config: dict[str, Any], test_variant: dict[str, Any]
+        self,
+        test_name: str,
+        test_plan_config: dict[str, Any],
+        test_variant: dict[str, Any] | None = None,
     ):
-        self.conformance = Conformance(f"https://{self.host}:8443/", None, verify_ssl=False)
+        self.conformance = Conformance(f"https://{self.host}:8443", None, verify_ssl=False)
 
         test_plan = self.conformance.create_test_plan(
             test_name,
@@ -82,7 +91,17 @@ class TestOpenIDConformance(SSLLiveMixin, SeleniumTestCase):
             )
             module_id = module_instance["id"]
             self.run_single_test(module_id)
-            self.conformance.wait_for_state(module_id, ["FINISHED"], timeout=self.wait_timeout)
+            module = self.conformance.wait_for_state(
+                module_id, ["FINISHED"], timeout=self.wait_timeout
+            )
+            expected = ["PASSED", "SKIPPED", "WARNING", "REVIEW"]
+            if module_name in self.STRICT_MODULES:
+                expected = ["PASSED"]
+            self.assertIn(
+                module["result"],
+                expected,
+                f"Module {module['testName']} did not finish with expected status.",
+            )
             sleep(2)
         self.conformance.export_html(plan_id, Path(__file__).parent / "exports")
 
@@ -125,11 +144,18 @@ class TestOpenIDConformance(SSLLiveMixin, SeleniumTestCase):
             sleep(0.1)
 
     def get_screenshot(self):
-        """Get a screenshot, but resize the window first so we don't exceed 500kb"""
+        """Get a JPEG screenshot, since the conformance suite rejects images over 500kb"""
+        # Selenium only captures PNG, which can exceed the limit depending on the page.
+        self.driver.command_executor.add_command(
+            "executeCdpCommand", "POST", "/session/$sessionId/goog/cdp/execute"
+        )
         self.driver.set_window_size(800, 600)
-        screenshot = f"data:image/jpeg;base64,{self.driver.get_screenshot_as_base64()}"
+        result = self.driver.execute(
+            "executeCdpCommand",
+            {"cmd": "Page.captureScreenshot", "params": {"format": "jpeg", "quality": 80}},
+        )
         self.driver.maximize_window()
-        return screenshot
+        return f"data:image/jpeg;base64,{result['value']['data']}"
 
     def do_browser(self, url):
         """For any specific OpenID Conformance test, execute the operations required"""

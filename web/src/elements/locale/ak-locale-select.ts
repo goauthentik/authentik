@@ -1,6 +1,6 @@
 import { TargetLanguageTag } from "#common/ui/locale/definitions";
 import { formatLocaleDisplayNames } from "#common/ui/locale/format";
-import { setSessionLocale } from "#common/ui/locale/utils";
+import { applyLocaleChange } from "#common/ui/locale/persist";
 
 import { AKElement } from "#elements/Base";
 import Styles from "#elements/locale/ak-locale-select.css";
@@ -10,10 +10,11 @@ import { WithLocale } from "#elements/mixins/locale";
 
 import { CapabilitiesEnum } from "@goauthentik/api";
 
-import { LOCALE_STATUS_EVENT, LocaleStatusEventDetail, msg } from "@lit/localize";
-import { html, PropertyValues } from "lit";
-import { customElement, state } from "lit/decorators.js";
-import { guard } from "lit/directives/guard.js";
+import { guard } from "lit-html/directives/guard.js";
+
+import { msg } from "@lit/localize";
+import { html } from "lit";
+import { customElement } from "lit/decorators.js";
 import { createRef, ref } from "lit/directives/ref.js";
 
 @customElement("ak-locale-select")
@@ -25,29 +26,25 @@ export class AKLocaleSelect extends WithLocale(WithCapabilitiesConfig(AKElement)
 
     public static readonly styles = [Styles];
 
+    #selectRef = createRef<HTMLSelectElement>();
+
     //#region Listeners
 
-    #localeChangeListener = (event: Event) => {
+    /**
+     * An event listener for when the user selects a different locale from the dropdown.
+     *
+     * Locale is fixed per page load: persist the choice and reload so the whole UI —
+     * including server-rendered strings — comes back in the new locale.
+     */
+    protected localeChangeListener = (event: Event) => {
         const select = event.target as HTMLSelectElement;
-        const locale = select.value as TargetLanguageTag;
+        const nextActiveLanguageTag = select.value as TargetLanguageTag;
 
         this.blur();
 
-        requestAnimationFrame(() => {
-            this.activeLanguageTag = locale;
-            setSessionLocale(locale);
-        });
-    };
+        if (nextActiveLanguageTag === this.activeLanguageTag) return;
 
-    #localeStatusListener = (event: CustomEvent<LocaleStatusEventDetail>) => {
-        if (event.detail.status !== "ready") {
-            return;
-        }
-
-        if (!this.ready) {
-            this.ready = true;
-            window.clearTimeout(this.#readyTimeout);
-        }
+        applyLocaleChange(nextActiveLanguageTag);
     };
 
     /**
@@ -70,57 +67,9 @@ export class AKLocaleSelect extends WithLocale(WithCapabilitiesConfig(AKElement)
 
     //#endregion
 
-    //#region Lifecycle
-
-    /**
-     * Indicates whether the locale select is ready to be displayed.
-     *
-     * @remarks
-     *
-     * This avoids showing the select before the locale is initialized,
-     * preventing a flash of unlocalized content and avoiding expensive localization
-     * operations during initial render.
-     */
-    @state()
-    protected ready = false;
-
-    #readyTimeout = -1;
-    #selectRef = createRef<HTMLSelectElement>();
-
-    public override connectedCallback(): void {
-        super.connectedCallback();
-
-        window.addEventListener(LOCALE_STATUS_EVENT, this.#localeStatusListener, {
-            once: true,
-            passive: true,
-        });
-    }
-
-    public override disconnectedCallback(): void {
-        super.disconnectedCallback();
-        window.clearTimeout(this.#readyTimeout);
-        window.removeEventListener(LOCALE_STATUS_EVENT, this.#localeStatusListener);
-    }
-
-    public override firstUpdated(changed: PropertyValues<this>): void {
-        super.firstUpdated(changed);
-
-        // Fallback to ready if the network is taking too long.
-        this.#readyTimeout = window.setTimeout(() => {
-            this.ready = true;
-            window.removeEventListener(LOCALE_STATUS_EVENT, this.#localeStatusListener);
-        }, 250);
-    }
-
-    //#endregion
-
     //#region Render
 
     protected override render() {
-        if (!this.ready) {
-            return null;
-        }
-
         const activeLocaleTag = this.activeLanguageTag;
         const debug = this.can(CapabilitiesEnum.CanDebug);
 
@@ -154,7 +103,7 @@ export class AKLocaleSelect extends WithLocale(WithCapabilitiesConfig(AKElement)
                     ${ref(this.#selectRef)}
                     part="select"
                     id="locale-selector"
-                    @change=${this.#localeChangeListener}
+                    @change=${this.localeChangeListener}
                     class="ak-m-capitalize"
                     name="locale"
                 >
