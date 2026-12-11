@@ -158,14 +158,14 @@ class TestAuthenticatorEmailStage(APIFlowTestCase):
         from_address_global = CONFIG.get("email.from")
         self.assertEqual(sent_mail.from_email, from_address_global)
 
-        self.assertStageResponse(
+        data = self.assertStageResponse(
             response,
             self.flow,
             self.user,
             component="ak-stage-authenticator-email",
-            response_errors={},
             email_required=False,
         )
+        self.assertNotIn("response_errors", data)
 
     @patch(
         "authentik.stages.authenticator_email.models.AuthenticatorEmailStage.backend_class",

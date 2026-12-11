@@ -93,14 +93,14 @@ class AuthenticatorSMSStageTests(APIFlowTestCase):
             )
             self.assertEqual(response.status_code, 200)
             sms_send_mock.assert_called_once()
-        self.assertStageResponse(
+        data = self.assertStageResponse(
             response,
             self.flow,
             self.user,
             component="ak-stage-authenticator-sms",
-            response_errors={},
             phone_number_required=False,
         )
+        self.assertNotIn("response_errors", data)
 
     def test_stage_submit_twilio(self):
         """test stage (submit) (twilio)"""
@@ -148,14 +148,14 @@ class AuthenticatorSMSStageTests(APIFlowTestCase):
                     "Body": f"Use this code to authenticate in authentik: {device.token}",
                 },
             )
-        self.assertStageResponse(
+        data = self.assertStageResponse(
             response,
             self.flow,
             self.user,
             component="ak-stage-authenticator-sms",
-            response_errors={},
             phone_number_required=False,
         )
+        self.assertNotIn("response_errors", data)
 
     def test_stage_context_data(self):
         """test stage context data"""
@@ -303,14 +303,14 @@ class AuthenticatorSMSStageTests(APIFlowTestCase):
             )
             self.assertEqual(response.status_code, 200)
             sms_send_mock.assert_called_once()
-        self.assertStageResponse(
+        data = self.assertStageResponse(
             response,
             self.flow,
             self.user,
             component="ak-stage-authenticator-sms",
-            response_errors={},
             phone_number_required=False,
         )
+        self.assertNotIn("response_errors", data)
         with patch(
             "authentik.stages.authenticator_sms.models.SMSDevice.verify_token",
             MagicMock(return_value=True),
@@ -354,14 +354,14 @@ class AuthenticatorSMSStageTests(APIFlowTestCase):
             )
             self.assertEqual(response.status_code, 200)
             sms_send_mock.assert_called_once()
-        self.assertStageResponse(
+        data = self.assertStageResponse(
             response,
             self.flow,
             self.user,
             component="ak-stage-authenticator-sms",
-            response_errors={},
             phone_number_required=False,
         )
+        self.assertNotIn("response_errors", data)
         with patch(
             "authentik.stages.authenticator_sms.models.SMSDevice.verify_token",
             MagicMock(return_value=True),

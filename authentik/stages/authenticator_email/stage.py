@@ -179,7 +179,7 @@ class AuthenticatorEmailStageView(ChallengeStageView):
         """Email Token is validated by challenge"""
         device: EmailDevice = self.executor.plan.context[PLAN_CONTEXT_EMAIL_DEVICE]
         if not device.confirmed:
-            return self.challenge_invalid(response)
+            return self.render_challenge()
         device.save()
         del self.executor.plan.context[PLAN_CONTEXT_EMAIL_DEVICE]
         return self.executor.stage_ok()

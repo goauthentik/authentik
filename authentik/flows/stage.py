@@ -125,20 +125,44 @@ class ChallengeStageView(StageView):
         """Return the response class type"""
         return self.response_class(None, data=data, stage=self)
 
-    def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
-        """Return a challenge for the frontend to solve"""
+    def render_challenge(
+        self, *args, errors: dict[str, list] | None = None, **kwargs
+    ) -> HttpResponse:
+        """Return the current stage's challenge for the frontend to solve."""
         try:
             challenge = self._get_challenge(*args, **kwargs)
         except StageInvalidException as exc:
             self.logger.debug("Got StageInvalidException", exc=exc)
             return self.executor.stage_invalid()
+        if errors is not None:
+            full_errors = {}
+            for field, field_errors in errors.items():
+                for error in field_errors:
+                    full_errors.setdefault(field, [])
+                    field_error = {"string": str(error)}
+                    if hasattr(error, "code"):
+                        field_error["code"] = error.code
+                    full_errors[field].append(field_error)
+            challenge.initial_data["response_errors"] = full_errors
         if not challenge.is_valid():
+            if errors is not None and settings.TEST:
+                raise StageInvalidException(
+                    (
+                        f"Invalid challenge response: \n\t{challenge.errors}"
+                        f"\n\nValidated data:\n\t {challenge.data}"
+                        f"\n\nInitial data:\n\t {challenge.initial_data}"
+                    ),
+                )
             self.logger.error(
                 "f(ch): Invalid challenge",
                 errors=challenge.errors,
                 challenge=challenge.data,
             )
         return HttpChallengeResponse(challenge)
+
+    def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+        """Return a challenge for the frontend to solve"""
+        return self.render_challenge(*args, **kwargs)
 
     def post(self, request: Request, *args, **kwargs) -> HttpResponse:
         """Handle challenge response"""
@@ -182,7 +206,11 @@ class ChallengeStageView(StageView):
                 stage_type=self.__class__.__name__, method="challenge_valid"
             ).time(),
         ):
-            return self.challenge_valid(challenge)
+            try:
+                return self.challenge_valid(challenge)
+            except StageInvalidException as exc:
+                self.logger.debug("Got StageInvalidException", exc=exc)
+                return self.executor.stage_invalid()
 
     @property
     def cancel_url(self) -> str:
@@ -258,32 +286,7 @@ class ChallengeStageView(StageView):
 
     def challenge_invalid(self, response: ChallengeResponse) -> HttpResponse:
         """Callback when the challenge has the incorrect format"""
-        challenge_response = self._get_challenge()
-        full_errors = {}
-        for field, errors in response.errors.items():
-            for error in errors:
-                full_errors.setdefault(field, [])
-                field_error = {
-                    "string": str(error),
-                }
-                if hasattr(error, "code"):
-                    field_error["code"] = error.code
-                full_errors[field].append(field_error)
-        challenge_response.initial_data["response_errors"] = full_errors
-        if not challenge_response.is_valid():
-            if settings.TEST:
-                raise StageInvalidException(
-                    (
-                        f"Invalid challenge response: \n\t{challenge_response.errors}"
-                        f"\n\nValidated data:\n\t {challenge_response.data}"
-                        f"\n\nInitial data:\n\t {challenge_response.initial_data}"
-                    ),
-                )
-            self.logger.error(
-                "f(ch): invalid challenge response",
-                errors=challenge_response.errors,
-            )
-        return HttpChallengeResponse(challenge_response)
+        return self.render_challenge(errors=response.errors)
 
 
 class AccessDeniedStage(ChallengeStageView):
