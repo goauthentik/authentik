@@ -11,6 +11,12 @@ import APIChanges from "./_api-changes.mdx";
 
 ## Breaking changes
 
+### Non-`UTF8` database server encoding is no longer supported
+
+authentik now refuses to start against a PostgreSQL database whose server encoding is not `UTF8`. This requirement was [introduced in 2025.8](../../2025/v2025.8.mdx#database-encoding-requirements) and non-`UTF8` encodings were [deprecated in 2026.11](../../2026/v2026.11/index.mdx#non-utf8-database-server-encoding-is-deprecated).
+
+Run `SHOW server_encoding;` to check. Converting an existing database means dumping it, re-creating it with `ENCODING 'UTF8'`, and restoring the dump.
+
 ### Google Workspace and Entra ID sync scope :ak-enterprise
 
 Google Workspace and Entra ID providers now choose users and groups the same way [SCIM providers](../../../add-secure-apps/providers/scim/index.mdx#filter-the-sync-scope) do.
@@ -24,7 +30,7 @@ Google Workspace and Entra ID providers now choose users and groups the same way
 
 ## Upgrading
 
-This release does not introduce any new requirements. You can follow the upgrade instructions below; for more detailed information about upgrading authentik, refer to our [Upgrade documentation](../../../install-config/upgrade.mdx).
+This release refuses to start against a PostgreSQL database whose server encoding is not `UTF8`. Review the [breaking changes](#breaking-changes) before upgrading, in particular [Non-`UTF8` database server encoding is no longer supported](#non-utf8-database-server-encoding-is-no-longer-supported). For more detailed information about upgrading authentik, refer to our [Upgrade documentation](../../../install-config/upgrade.mdx).
 
 :::warning Upgrade in order and upgrade all components
 Upgrades MUST be performed sequentially by major version. If you are two or more major releases behind, you must first upgrade to each intermediate major release before upgrading to this one. Refer to our [Upgrade documentation](../../../install-config/upgrade.mdx) for more information on upgrade sequence.

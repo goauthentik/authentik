@@ -145,6 +145,26 @@ def ensure_no_extra_tenants(curr):
     raise RuntimeError(message)
 
 
+def ensure_utf8_encoding(cursor: Cursor) -> None:
+    """Block startup before system migrations run when the database is not UTF8.
+
+    Keep in sync with DatabaseValidation._check_encoding in authentik/root/db/base.py.
+    """
+    cursor.execute("SHOW server_encoding;")
+    server_encoding = cursor.fetchone()[0]
+    if isinstance(server_encoding, bytes):
+        server_encoding = server_encoding.decode("ascii", errors="replace")
+    if server_encoding == "UTF8":
+        return
+    message = (
+        f"PostgreSQL Server encoding is not UTF8: {server_encoding}. "
+        "Dump the database, re-create it with `ENCODING 'UTF8'` and restore the dump. "
+        "See https://docs.goauthentik.io/install-config/configuration/#postgresql-settings"
+    )
+    LOGGER.error(message, server_encoding=server_encoding)
+    raise RuntimeError(message)
+
+
 def run_migrations():
     if CONFIG.get_bool("skip_migrations", False):
         return
@@ -156,6 +176,7 @@ def run_migrations():
     curr = conn.cursor()
     try:
         wait_for_lock(conn, curr)
+        ensure_utf8_encoding(curr)
         ensure_allowed_version(curr)
         ensure_no_extra_tenants(curr)
         for migration_path in sorted(
