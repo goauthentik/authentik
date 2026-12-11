@@ -370,6 +370,7 @@ dev = [
     { name = "djangorestframework-stubs", extra = ["compatible-mypy"] },
     { name = "drf-jsonschema-serializer" },
     { name = "freezegun" },
+    { name = "google-api-python-client-stubs" },
     { name = "importlib-metadata" },
     { name = "k5test" },
     { name = "lxml-stubs" },
@@ -493,6 +494,7 @@ dev = [
     { name = "djangorestframework-stubs", extras = ["compatible-mypy"], specifier = "==3.18.2" },
     { name = "drf-jsonschema-serializer", specifier = "==3.0.0" },
     { name = "freezegun", specifier = "==1.5.5" },
+    { name = "google-api-python-client-stubs", specifier = "==1.40.0" },
     { name = "importlib-metadata", specifier = "==10.2.0" },
     { name = "k5test", specifier = "==0.10.4" },
     { name = "lxml-stubs", specifier = "==0.5.1" },
@@ -1637,6 +1639,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/33/9d/afb51eb02d9fa9e1b04c49cee9311f674d516fbbae93b49c4f29b9746440/google_api_python_client-2.203.0.tar.gz", hash = "sha256:1ab7d533e189950ba7d1650949cf024363c259ff471d48f4d6c9420140977092", size = 16561154, upload-time = "2026-12-03T21:33:54.51Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/64/ae/80dec30bc21e2ec4eac9345270d5e654b61eddb1b2aee6fa0b04d0d1a365/google_api_python_client-2.203.0-py3-none-any.whl", hash = "sha256:4f47a0b88437200964d934c63d1018f60a0e2a9ee12e7fdf955928cb9597897d", size = 17167746, upload-time = "2026-12-03T21:33:51.591Z" },
+]
+
+[[package]]
+name = "google-api-python-client-stubs"
+version = "1.40.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "google-api-python-client" },
+    { name = "types-httplib2" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b5/90/6cbfac1e3270b8a51cf81db89ce9a0f543bc6382ed7c99613761d548b77e/google_api_python_client_stubs-1.40.0.tar.gz", hash = "sha256:2a573b1ee80502e9d226fa4dcdad21765ef709264ea6c2f72ef1a88f920e295a", size = 2851868, upload-time = "2026-08-22T20:28:56.708Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/af/c3/f0d47e2ef666fd0c8804cd4e9bdcc873454ebec93ee893665cfbf9e76d2d/google_api_python_client_stubs-1.40.0-py3-none-any.whl", hash = "sha256:aa2b6cf8ea354970f1100e189ac176ae096d7d22846083a9a086d0f7f4a1858e", size = 3870340, upload-time = "2026-08-22T20:28:54.739Z" },
 ]
 
 [[package]]
@@ -3931,6 +3946,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ea/a0/d33b7a8ce99f5f116c5ae1d9213c76c7f83b666bfcaf3b041c37ba1e4db1/types_docker-7.2.0.20261204.tar.gz", hash = "sha256:01eb96ac8e7ae1572534a69347dceae339032117ebf23e68134c5007ac562cf3", size = 37556, upload-time = "2026-12-04T02:38:55.732Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ce/5d/86f5c6ab2bbe60bff818d444afb6ceee60af9f0f87e925895eb705634e33/types_docker-7.2.0.20261204-py3-none-any.whl", hash = "sha256:44b6b208b5bfaf28782bbe37db48634ab98e2ef49d1c6093ced50b23ae04e3f6", size = 51468, upload-time = "2026-12-04T02:38:54.539Z" },
+]
+
+[[package]]
+name = "types-httplib2"
+version = "0.32.1.20261122"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/44/1f/1a92acc15afd9b85318a9034f4b96c3354bb839a69fb46359328c99b8672/types_httplib2-0.32.1.20261122.tar.gz", hash = "sha256:42978e3e5fe6e160a1e247248836c39cc5eeeb3502b47004d427f71a49b9d1c8", size = 12043, upload-time = "2026-11-22T08:59:05.413Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8e/2b/4bd0b62ea1501e4c0484234476967a85d45ded6b947d03774108692590e7/types_httplib2-0.32.1.20261122-py3-none-any.whl", hash = "sha256:664aac7f07bb00c16ef174439be2586c62c24fc6d4cb14cff16ab9d6212b1059", size = 11529, upload-time = "2026-11-22T08:59:04.689Z" },
 ]
 
 [[package]]
