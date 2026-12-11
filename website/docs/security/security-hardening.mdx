@@ -56,6 +56,12 @@ Combine these controls to slow down credential stuffing:
 - Bind a [GeoIP policy](../customize/policies/types/geoip.mdx) to restrict sign-ins to expected countries, or to require extra verification elsewhere.
 - Configure [notification rules](../sys-mgmt/events/notifications.mdx) on `login_failed` and `suspicious_request` so spikes surface instead of only being recorded.
 
+### Password storage
+
+authentik defaults to PBKDF2-SHA256 for local passwords. Outside FIPS mode, consider Argon2id when your servers have enough memory for overlapping password checks during peak traffic. Its memory cost limits how many offline guesses a GPU can run in parallel. Follow [Evaluate login capacity](../core/password-hashes.mdx#evaluate-login-capacity) before enabling it or raising its memory cost.
+
+- None of this slows down online guessing against the login page. Use the controls in [Brute-force resistance](#brute-force-resistance) for that.
+
 ## Sessions
 
 ### Session lifetime

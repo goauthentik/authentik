@@ -156,6 +156,12 @@ compliance:
   fips:
     enabled: false
 
+password_hashing:
+  algorithm: pbkdf2
+  argon2:
+    memory_mib: 64
+    time_cost: 2
+
 cert_discovery_dir: /certs
 
 blueprints_dir: /blueprints

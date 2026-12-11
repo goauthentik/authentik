@@ -22,6 +22,10 @@ Google Workspace and Entra ID providers now choose users and groups the same way
 
 ## New features and improvements
 
+### Argon2id password hashing
+
+PBKDF2-SHA256 remains the default for new installations and upgrades. Deployments outside FIPS mode can now opt into Argon2id to increase the memory cost of offline password guessing. See [Evaluate login capacity](../../../core/password-hashes.mdx#evaluate-login-capacity) for sizing, setup, and rollback instructions.
+
 ## Upgrading
 
 This release does not introduce any new requirements. You can follow the upgrade instructions below; for more detailed information about upgrading authentik, refer to our [Upgrade documentation](../../../install-config/upgrade.mdx).
