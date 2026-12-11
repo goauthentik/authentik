@@ -62,6 +62,12 @@ The following variables are available to OAuth source property mappings:
     ```
 - `client`: The OAuth client for this login. Call `client.do_request(method, url, token=token, **kwargs)` to make an authenticated request to the identity provider. It accepts request options such as `params` and `headers` and returns a `requests.Response`. Call `raise_for_status()` before reading the response if an API error should stop the mapping.
 - `token`: A Python dictionary containing the OAuth tokens for this login. Pass it to `client.do_request` when making an authenticated request.
+- `source`: The OAuth source used for this login.
+- `properties`: A Python dictionary containing the properties authentik derived from the identity provider's response and the results of any previously run mappings.
+
+Group property mappings also receive the following variable:
+
+- `group_id`: The identifier of the group being created or updated, taken from the `groups` property of the user. See [Group synchronization](../../property-mappings/index.mdx#group-synchronization).
 
 For example, a user property mapping can retrieve a field that the profile response does not include:
 
