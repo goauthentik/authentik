@@ -765,6 +765,10 @@ class TestFlowExecutor(APIFlowTestCase):
         "authentik.flows.views.executor.to_stage_response",
         TO_STAGE_RESPONSE_MOCK,
     )
+    # With TEST=False the enterprise license check reads the install ID from a table that only
+    # system migrations create, so the test database doesn't have it. This used to pass only when
+    # an earlier test in the same process had already cached the install ID.
+    @patch("authentik.enterprise.license.get_install_id", MagicMock(return_value="test"))
     def test_invalid_json(self):
         """Test invalid JSON body"""
         flow = create_test_flow()
