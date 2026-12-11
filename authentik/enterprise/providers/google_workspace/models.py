@@ -7,8 +7,8 @@ from django.db import models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from dramatiq.actor import Actor
-from google.oauth2.service_account import Credentials
 from rest_framework.serializers import Serializer
+lazy from google.oauth2.service_account import Credentials
 
 from authentik.core.models import (
     BackchannelProvider,

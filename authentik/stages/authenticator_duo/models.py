@@ -4,9 +4,9 @@ from django.contrib.auth import get_user_model
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.views import View
-from duo_client.admin import Admin
-from duo_client.auth import Auth
 from rest_framework.serializers import BaseSerializer, Serializer
+lazy from duo_client.admin import Admin
+lazy from duo_client.auth import Auth
 
 from authentik.core.types import UserSettingSerializer
 from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage

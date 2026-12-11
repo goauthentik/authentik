@@ -8,14 +8,14 @@ from django.conf import settings
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from pyrad.dictionary import Attribute, Dictionary
-from pyrad.packet import AuthPacket
 from rest_framework.decorators import action
 from rest_framework.fields import CharField, ListField
 from rest_framework.mixins import ListModelMixin
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet, ModelViewSet
+lazy from pyrad.dictionary import Attribute, Dictionary
+lazy from pyrad.packet import AuthPacket
 
 from authentik.core.api.providers import ProviderSerializer
 from authentik.core.api.used_by import UsedByMixin

@@ -11,8 +11,8 @@ from requests.exceptions import RequestException
 from rest_framework.exceptions import ValidationError
 from rest_framework.serializers import BaseSerializer
 from structlog.stdlib import get_logger
-from twilio.base.exceptions import TwilioRestException
-from twilio.rest import Client
+lazy from twilio.base.exceptions import TwilioRestException
+lazy from twilio.rest import Client
 
 from authentik.core.types import UserSettingSerializer
 from authentik.events.models import Event, EventAction, NotificationWebhookMapping

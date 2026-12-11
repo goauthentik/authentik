@@ -13,11 +13,11 @@ from django.shortcuts import reverse
 from django.templatetags.static import static
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
-from kadmin import KAdm5Variant, KAdmin, KAdminApiVersion
-from kadmin import exceptions as kadmin_exceptions
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
 lazy import gssapi
+lazy from kadmin import KAdm5Variant, KAdmin, KAdminApiVersion
+lazy from kadmin import exceptions as kadmin_exceptions
 
 from authentik.core.models import (
     GroupSourceConnection,

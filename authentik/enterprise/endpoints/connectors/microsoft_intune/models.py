@@ -1,7 +1,7 @@
-from azure.identity import ClientSecretCredential
 from django.db import models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
+lazy from azure.identity import ClientSecretCredential
 
 from authentik.crypto.models import CertificateKeyPair
 from authentik.endpoints.models import Connector
