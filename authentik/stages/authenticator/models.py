@@ -11,6 +11,7 @@ from django.utils.functional import cached_property
 from authentik.core.models import User
 from authentik.lib.models import CreatedUpdatedModel
 from authentik.stages.authenticator.util import random_number_token
+lazy from authentik.stages.password.models import PasswordDevice
 
 
 class DeviceManager(models.Manager):
@@ -131,8 +132,6 @@ class Device(CreatedUpdatedModel):
             this must be called inside a transaction.
 
         """
-        from authentik.stages.password.models import PasswordDevice
-
         device = None
 
         try:

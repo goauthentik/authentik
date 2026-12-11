@@ -7,9 +7,10 @@ from rest_framework.serializers import BaseSerializer
 from structlog.stdlib import get_logger
 
 from authentik.core.models import User
-from authentik.policies.models import Policy
+from authentik.policies.models import Policy, PolicyBinding
 from authentik.policies.types import PolicyRequest, PolicyResult
 from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
+lazy from authentik.enterprise.policies.unique_password.api import UniquePasswordPolicySerializer
 
 LOGGER = get_logger()
 
@@ -31,8 +32,6 @@ class UniquePasswordPolicy(Policy):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.policies.unique_password.api import UniquePasswordPolicySerializer
-
         return UniquePasswordPolicySerializer
 
     @property
@@ -99,8 +98,6 @@ class UniquePasswordPolicy(Policy):
         Returns:
             bool: True if any policy is in use, False otherwise
         """
-        from authentik.policies.models import PolicyBinding
-
         # Check if any policy is in use through bindings
         if PolicyBinding.in_use.for_policy(cls).exists():
             return True

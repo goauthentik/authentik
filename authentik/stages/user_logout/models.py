@@ -5,6 +5,8 @@ from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.flows.models import Stage
+lazy from authentik.stages.user_logout.api import UserLogoutStageSerializer
+lazy from authentik.stages.user_logout.stage import UserLogoutStageView
 
 
 class UserLogoutStage(Stage):
@@ -12,14 +14,10 @@ class UserLogoutStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.user_logout.api import UserLogoutStageSerializer
-
         return UserLogoutStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.user_logout.stage import UserLogoutStageView
-
         return UserLogoutStageView
 
     @property

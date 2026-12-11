@@ -7,6 +7,8 @@ from django.db import DatabaseError, InternalError, ProgrammingError
 from django.db.models import F, Func, JSONField, Value
 
 from authentik.lib.utils.reflection import all_subclasses
+lazy from authentik.admin.models import SystemSettings
+lazy from authentik.admin.utils import get_system_settings
 
 if TYPE_CHECKING:
     from authentik.admin.models import SystemSettings
@@ -29,8 +31,6 @@ class Flag[T]:
 
     @classmethod
     def get(cls, settings: SystemSettings | None = None) -> T | None:
-        from authentik.admin.utils import get_system_settings
-
         flags = {}
         try:
             if not settings:
@@ -45,9 +45,6 @@ class Flag[T]:
 
     @classmethod
     def set(cls, value: T, settings: SystemSettings | None = None) -> T | None:
-        from authentik.admin.models import SystemSettings
-        from authentik.admin.utils import get_system_settings
-
         if not settings:
             settings = get_system_settings()
 
@@ -82,7 +79,6 @@ def patch_flag[T](flag: Flag[T], value: T):
 
     def wrapper_outer(func: Callable):
         """Set a flag for a test"""
-        from authentik.admin.utils import get_system_settings
 
         def cleanup(settings: SystemSettings, flags: dict[str, Any]):
             settings.flags = flags

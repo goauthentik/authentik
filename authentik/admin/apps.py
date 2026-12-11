@@ -3,20 +3,25 @@
 from django.db import DEFAULT_DB_ALIAS
 from django.db.models.signals import post_migrate
 from prometheus_client import Info
+lazy from django.core.exceptions import ValidationError
+lazy from packaging.version import parse
 
 from authentik.blueprints.apps import ManagedAppConfig
 from authentik.lib.config import CONFIG
 from authentik.lib.utils.time import fqdn_rand
 from authentik.outposts.apps import MANAGED_OUTPOST
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.admin.models import SystemSettings
+lazy from authentik.admin.tasks import LOCAL_VERSION, update_latest_version
+lazy from authentik.admin.utils import get_system_settings, normalize_base_url
+lazy from authentik.events.models import EventAction, Notification
+lazy from authentik.outposts.models import Outpost
 
 PROM_INFO = Info("authentik_version", "Currently running authentik version")
 
 
 def ensure_system_settings(*args, using=DEFAULT_DB_ALIAS, **kwargs):
     """Make sure the system settings exist"""
-    from authentik.admin.models import SystemSettings
-
     SystemSettings.objects.using(using).get_or_create(pk=True)
 
 
@@ -38,12 +43,6 @@ class AuthentikAdminConfig(ManagedAppConfig):
     def _backfill_base_url(self):
         """Backfill base_url when it hasn't been set yet. Sources: AUTHENTIK_WEB__BASE_URL config
         value, then the embedded outpost's configured host."""
-        from django.core.exceptions import ValidationError
-
-        from authentik.admin.models import SystemSettings
-        from authentik.admin.utils import get_system_settings, normalize_base_url
-        from authentik.outposts.models import Outpost
-
         settings = get_system_settings()
         if settings.base_url:
             return  # Already set
@@ -67,11 +66,6 @@ class AuthentikAdminConfig(ManagedAppConfig):
     def clear_update_notifications(self):
         """Clear update notifications on startup if the notification was for the version
         we're running now."""
-        from packaging.version import parse
-
-        from authentik.admin.tasks import LOCAL_VERSION
-        from authentik.events.models import EventAction, Notification
-
         for notification in Notification.objects.filter(event__action=EventAction.UPDATE_AVAILABLE):
             if "new_version" not in notification.event.context:
                 continue
@@ -81,8 +75,6 @@ class AuthentikAdminConfig(ManagedAppConfig):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.admin.tasks import update_latest_version
-
         return [
             ScheduleSpec(
                 actor=update_latest_version,

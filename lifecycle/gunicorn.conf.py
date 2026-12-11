@@ -10,12 +10,14 @@ from typing import TYPE_CHECKING
 
 from prometheus_client import values
 from prometheus_client.values import MultiProcessValue
+lazy from django.db import connections
+lazy from prometheus_client import multiprocess
 
 from authentik import authentik_full_version
 from authentik.lib.config import CONFIG
-from authentik.lib.debug import start_debug_server
+from authentik.lib.debug import start_debug_server, start_pyroscope
 from authentik.lib.logging import get_logger_config
-from authentik.lib.tracing import TRACER_DEFER_POSTFORK_ENV_VAR
+from authentik.lib.tracing import TRACER_DEFER_POSTFORK_ENV_VAR, setup_post_fork
 from authentik.lib.utils.http import get_http_session
 from authentik.lib.utils.reflection import get_env
 from authentik.root.install_id import get_install_id_raw
@@ -95,23 +97,17 @@ def post_fork(server: "Arbiter", worker: DjangoUvicornWorker):  # noqa: UP037
     """Tell prometheus to use worker number instead of process ID for multiprocess"""
     _worker_id["value"] = worker._worker_id
 
-    from authentik.lib.debug import start_pyroscope
-
     start_pyroscope("server", worker_id=str(worker._worker_id))
 
     # OTel's real TracerProvider is created here rather than before the fork above, since
     # BatchSpanProcessor's background export thread and locks do not survive fork() and
     # can deadlock a forked worker that inherits them (see OpenTelemetryTracer.setup_post_fork)
     if CONFIG.get_bool("error_reporting.enabled", False):
-        from authentik.lib.tracing import setup_post_fork
-
         setup_post_fork()
 
 
 def worker_exit(server: "Arbiter", worker: DjangoUvicornWorker):  # noqa: UP037
     """Remove pid dbs when worker is shutdown"""
-    from prometheus_client import multiprocess
-
     multiprocess.mark_process_dead(worker._worker_id)
 
 
@@ -151,8 +147,6 @@ def pre_fork(server: "Arbiter", worker: DjangoUvicornWorker):  # noqa: UP037
     # Workers must not inherit database connections or connection pools opened in the master,
     # as multiple processes using the same socket corrupt the connection (and TLS state)
     # See https://github.com/goauthentik/authentik/issues/14320
-    from django.db import connections
-
     for conn in connections.all(initialized_only=True):
         conn.close()
         if hasattr(conn, "close_pool"):

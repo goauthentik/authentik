@@ -28,6 +28,8 @@ from authentik.outposts.models import Outpost
 from authentik.policies.engine import PolicyEngine
 from authentik.policies.types import PolicyResult
 from authentik.root.middleware import ClientIPMiddleware
+lazy from authentik.flows.stage import RedirectStage
+lazy from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_PLAN, FlowExecutorView
 
 if TYPE_CHECKING:
     from authentik.flows.stage import StageView
@@ -92,8 +94,6 @@ class FlowPlan:
 
     def redirect(self, destination: str):
         """Insert a redirect stage as next stage"""
-        from authentik.flows.stage import RedirectStage
-
         self.insert_stage(in_memory_stage(RedirectStage, destination=destination))
 
     def next(self, http_request: HttpRequest | None) -> FlowStageBinding | None:
@@ -155,12 +155,6 @@ class FlowPlan:
         allowed_silent_types: list[StageView] | None = None,
     ) -> HttpResponse:
         """Redirect to the flow executor for this flow plan"""
-        from authentik.flows.views.executor import (
-            NEXT_ARG_NAME,
-            SESSION_KEY_PLAN,
-            FlowExecutorView,
-        )
-
         requires_flow_executor = self.requires_flow_executor(allowed_silent_types)
 
         if not requires_flow_executor:

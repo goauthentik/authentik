@@ -35,6 +35,7 @@ from authentik.enterprise.lifecycle.offboarding.tasks import (
 from authentik.enterprise.tests import enterprise_test
 from authentik.events.models import Event, EventAction
 from authentik.lib.generators import generate_id
+lazy from authentik.enterprise.lifecycle.expiration.models import UserExpirationRule
 
 
 def _add_session(user: User) -> AuthenticatedSession:
@@ -269,7 +270,7 @@ class TestOffboardingConcurrency(TransactionTestCase):
                     connection.close()
 
         with patch(
-            "authentik.enterprise.lifecycle.offboarding.actions.offboard_user",
+            "authentik.enterprise.lifecycle.offboarding.models.offboard_user",
             side_effect=slow_offboard,
         ):
             first = Worker()
@@ -336,7 +337,7 @@ class TestOffboardingConcurrency(TransactionTestCase):
                     connection.close()
 
         with patch(
-            "authentik.enterprise.lifecycle.offboarding.actions.offboard_user",
+            "authentik.enterprise.lifecycle.offboarding.models.offboard_user",
             side_effect=slow_offboard,
         ):
             worker = Worker()
@@ -550,8 +551,6 @@ class TestOffboardingAPI(APITestCase):
         self.assertEqual(offboarding.action, OffboardingAction.DEACTIVATE)
 
     def test_generated_filter_keeps_rows_of_deleted_rules(self):
-        from authentik.enterprise.lifecycle.expiration.models import UserExpirationRule
-
         with patch(
             "authentik.enterprise.lifecycle.expiration.tasks.apply_expiration_rule.send_with_options"
         ):

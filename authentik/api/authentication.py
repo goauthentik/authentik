@@ -18,6 +18,8 @@ from authentik.core.middleware import CTX_AUTH_VIA
 from authentik.core.models import Token, TokenIntents, User, UserTypes
 from authentik.lib.tracing import active_tracer
 from authentik.outposts.models import Outpost
+lazy from authentik.outposts.apps import MANAGED_OUTPOST
+lazy from authentik.providers.oauth2.models import AccessToken
 
 if TYPE_CHECKING:
     from drf_spectacular.openapi import AutoSchema
@@ -112,8 +114,6 @@ class TokenAuthentication(BaseAuthentication):
 
     def auth_user_lookup(self, raw_header: bytes) -> tuple[User, Any] | None:
         """raw_header in the Format of `Bearer ....`"""
-        from authentik.providers.oauth2.models import AccessToken
-
         auth_credentials = validate_auth(raw_header)
         if not auth_credentials:
             return None
@@ -157,8 +157,6 @@ class TokenAuthentication(BaseAuthentication):
     def token_secret_key(self, value: str) -> tuple[User, Outpost] | None:
         """Check if the token is the secret key
         and return the service account for the managed outpost"""
-        from authentik.outposts.apps import MANAGED_OUTPOST
-
         if not compare_digest(value, settings.SECRET_KEY):
             return None
         outposts = Outpost.objects.filter(managed=MANAGED_OUTPOST)

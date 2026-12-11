@@ -8,6 +8,10 @@ from authentik.core.models import User
 from authentik.enterprise.lifecycle.expiration.models import UserExpirationRule
 from authentik.enterprise.lifecycle.offboarding.models import OffboardingStatus
 from authentik.tasks.schedules.models import Schedule
+lazy from authentik.enterprise.lifecycle.expiration.tasks import (
+    apply_expiration_rule,
+    apply_expiration_rules,
+)
 
 
 @receiver(user_logged_in)
@@ -28,11 +32,6 @@ def expiration_on_user_save(sender, instance: User, created: bool, update_fields
 
 @receiver(post_save, sender=UserExpirationRule)
 def expiration_post_rule_save(sender, instance: UserExpirationRule, **_):
-    from authentik.enterprise.lifecycle.expiration.tasks import (
-        apply_expiration_rule,
-        apply_expiration_rules,
-    )
-
     # The schedule may not exist yet when blueprints are applied before schedules.
     schedule = Schedule.objects.filter(actor_name=apply_expiration_rules.actor_name).first()
     # Queue after commit, so the sweep sees the transports saved with the rule.

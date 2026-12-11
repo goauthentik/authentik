@@ -21,6 +21,11 @@ from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import SerializerModel
 from authentik.lib.utils.http import get_http_session
 from authentik.stages.authenticator.models import SideChannelDevice, ThrottlingMixin
+lazy from authentik.stages.authenticator_sms.api import (
+    AuthenticatorSMSStageSerializer,
+    SMSDeviceSerializer,
+)
+lazy from authentik.stages.authenticator_sms.stage import AuthenticatorSMSStageView
 
 LOGGER = get_logger()
 
@@ -162,14 +167,10 @@ class AuthenticatorSMSStage(ConfigurableStage, FriendlyNamedStage, Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_sms.api import AuthenticatorSMSStageSerializer
-
         return AuthenticatorSMSStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.authenticator_sms.stage import AuthenticatorSMSStageView
-
         return AuthenticatorSMSStageView
 
     @property
@@ -220,8 +221,6 @@ class SMSDevice(SerializerModel, ThrottlingMixin, SideChannelDevice):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_sms.api import SMSDeviceSerializer
-
         return SMSDeviceSerializer
 
     def verify_token(self, token: str) -> bool:

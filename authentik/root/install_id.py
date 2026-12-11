@@ -4,6 +4,8 @@ from functools import lru_cache
 from uuid import uuid4
 
 from psycopg import connect
+lazy from django.conf import settings
+lazy from django.db import connection
 
 from authentik.lib.config import CONFIG
 
@@ -19,9 +21,6 @@ QUERY = """SELECT id FROM {}.authentik_install_id ORDER BY id LIMIT 1;""".format
 def get_install_id() -> str:
     """Get install ID of this instance. The method is cached as the install ID is
     not expected to change"""
-    from django.conf import settings
-    from django.db import connection
-
     if settings.TEST:
         return str(uuid4())
     with connection.cursor() as cursor:

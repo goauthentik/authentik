@@ -26,6 +26,12 @@ from authentik.lib.models import (
 )
 from authentik.lib.utils.time import timedelta_string_validator
 from authentik.stages.authenticator.models import Device as Authenticator
+lazy from authentik.endpoints.connectors.agent.api.connectors import AgentConnectorSerializer
+lazy from authentik.endpoints.connectors.agent.api.enrollment_tokens import (
+    EnrollmentTokenSerializer,
+)
+lazy from authentik.endpoints.connectors.agent.controller import AgentConnectorController
+lazy from authentik.endpoints.connectors.agent.stage import AuthenticatorEndpointStageView
 
 if TYPE_CHECKING:
     from authentik.endpoints.connectors.agent.controller import AgentConnectorController
@@ -68,24 +74,14 @@ class AgentConnector(Connector):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.connectors.agent.api.connectors import (
-            AgentConnectorSerializer,
-        )
-
         return AgentConnectorSerializer
 
     @property
     def stage(self) -> type[StageView] | None:
-        from authentik.endpoints.connectors.agent.stage import (
-            AuthenticatorEndpointStageView,
-        )
-
         return AuthenticatorEndpointStageView
 
     @property
     def controller(self) -> type[AgentConnectorController]:
-        from authentik.endpoints.connectors.agent.controller import AgentConnectorController
-
         return AgentConnectorController
 
     @property
@@ -192,10 +188,6 @@ class EnrollmentToken(ExpiringModel, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.connectors.agent.api.enrollment_tokens import (
-            EnrollmentTokenSerializer,
-        )
-
         return EnrollmentTokenSerializer
 
     class Meta:

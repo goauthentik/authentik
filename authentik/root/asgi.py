@@ -10,9 +10,11 @@ https://docs.djangoproject.com/en/3.0/howto/deployment/asgi/
 import django
 from channels.routing import ProtocolTypeRouter, URLRouter
 from django.core.asgi import get_asgi_application
+lazy from sentry_sdk.integrations.asgi import SentryAsgiMiddleware
 
 from authentik.lib.tracing import sentry_enabled
 from authentik.root.setup import setup
+lazy from authentik.root.signals import post_startup, pre_startup, startup
 
 # DJANGO_SETTINGS_MODULE is set in gunicorn.conf.py
 
@@ -66,9 +68,6 @@ class AuthentikAsgi:
 
     def __init__(self, app):
         if sentry_enabled():
-            # Only import the Sentry SDK when it's configured
-            from sentry_sdk.integrations.asgi import SentryAsgiMiddleware
-
             app = SentryAsgiMiddleware(app)
         self.app = app
 
@@ -76,8 +75,6 @@ class AuthentikAsgi:
         return await self.app(scope, receive, send)
 
     def call_startup(self):
-        from authentik.root.signals import post_startup, pre_startup, startup
-
         pre_startup.send(sender=self)
         startup.send(sender=self)
         post_startup.send(sender=self)

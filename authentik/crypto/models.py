@@ -32,6 +32,7 @@ from structlog.stdlib import get_logger
 from authentik.blueprints.models import ManagedModel
 from authentik.lib.jwt_mldsa import KEY_LOAD_ERRORS
 from authentik.lib.models import CreatedUpdatedModel, SerializerModel
+lazy from authentik.crypto.api import CertificateKeyPairSerializer
 
 LOGGER = get_logger()
 
@@ -188,8 +189,6 @@ class CertificateKeyPair(SerializerModel, ManagedModel, CreatedUpdatedModel):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.crypto.api import CertificateKeyPairSerializer
-
         return CertificateKeyPairSerializer
 
     @property

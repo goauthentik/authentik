@@ -19,6 +19,12 @@ from authentik.lib.utils.time import timedelta_string_validator
 from authentik.stages.authenticator.models import SideChannelDevice, ThrottlingMixin
 from authentik.stages.email.models import EmailTemplates
 from authentik.stages.email.utils import TemplateEmailMessage
+lazy from authentik.stages.authenticator_email.api import (
+    AuthenticatorEmailStageSerializer,
+    EmailDeviceSerializer,
+)
+lazy from authentik.stages.authenticator_email.stage import AuthenticatorEmailStageView
+lazy from authentik.stages.email.tasks import send_mails
 
 
 class AuthenticatorEmailStage(ConfigurableStage, FriendlyNamedStage, Stage):
@@ -51,14 +57,10 @@ class AuthenticatorEmailStage(ConfigurableStage, FriendlyNamedStage, Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_email.api import AuthenticatorEmailStageSerializer
-
         return AuthenticatorEmailStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.authenticator_email.stage import AuthenticatorEmailStageView
-
         return AuthenticatorEmailStageView
 
     @property
@@ -103,9 +105,6 @@ class AuthenticatorEmailStage(ConfigurableStage, FriendlyNamedStage, Stage):
         )
 
     def send(self, request: HttpRequest, device: EmailDevice):
-        # Lazy import here to avoid circular import
-        from authentik.stages.email.tasks import send_mails
-
         # Compose the message using templates
         message = device._compose_email(request)
         return send_mails(device.stage, message)
@@ -128,8 +127,6 @@ class EmailDevice(SerializerModel, ThrottlingMixin, SideChannelDevice):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_email.api import EmailDeviceSerializer
-
         return EmailDeviceSerializer
 
     def verify_token(self, token: str) -> bool:

@@ -20,6 +20,7 @@ from authentik.events.signals import get_login_event
 from authentik.lib.generators import generate_id
 from authentik.lib.tracing import active_tracer
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
+lazy from authentik.providers.oauth2.views.userinfo import UserInfoView
 
 if TYPE_CHECKING:
     from authentik.providers.oauth2.models import BaseGrantModel, OAuth2Provider
@@ -124,8 +125,6 @@ class IDToken:
 
         # Include (or not) user standard claims in the id_token.
         if provider.include_claims_in_id_token:
-            from authentik.providers.oauth2.views.userinfo import UserInfoView
-
             user_info = UserInfoView()
             user_info.request = request
             id_token.claims = user_info.get_claims(token.provider, token)

@@ -6,6 +6,9 @@ from uuid import UUID
 
 from dramatiq.actor import Actor
 from psqlextra.types import ConflictAction
+lazy from django.contrib.contenttypes.models import ContentType
+
+lazy from authentik.tasks.schedules.models import Schedule
 
 if TYPE_CHECKING:
     from authentik.tasks.schedules.models import Schedule
@@ -42,10 +45,6 @@ class ScheduleSpec:
         return pickle.dumps(options)
 
     def update_or_create(self) -> Schedule:
-        from django.contrib.contenttypes.models import ContentType
-
-        from authentik.tasks.schedules.models import Schedule
-
         paused = self.paused
         update_values = {
             "_uid": self.uid,

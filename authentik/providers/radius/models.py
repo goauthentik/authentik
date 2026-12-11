@@ -11,6 +11,10 @@ from authentik.core.models import PropertyMapping, Provider
 from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.generators import generate_id
 from authentik.outposts.models import OutpostModel
+lazy from authentik.providers.radius.api.property_mappings import (
+    RadiusProviderPropertyMappingSerializer,
+)
+lazy from authentik.providers.radius.api.providers import RadiusProviderSerializer
 
 
 class RadiusProvider(OutpostModel, Provider):
@@ -60,8 +64,6 @@ class RadiusProvider(OutpostModel, Provider):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.radius.api.providers import RadiusProviderSerializer
-
         return RadiusProviderSerializer
 
     def get_required_objects(self) -> Iterable[models.Model | str | tuple[str, models.Model]]:
@@ -91,10 +93,6 @@ class RadiusProviderPropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.radius.api.property_mappings import (
-            RadiusProviderPropertyMappingSerializer,
-        )
-
         return RadiusProviderPropertyMappingSerializer
 
     def __str__(self):

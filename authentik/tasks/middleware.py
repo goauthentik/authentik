@@ -15,6 +15,8 @@ from dramatiq.middleware import Middleware
 from prometheus_client import CollectorRegistry
 from psycopg.errors import Error
 from structlog.stdlib import get_logger
+lazy from prometheus_client import multiprocess, values
+lazy from prometheus_client.values import MultiProcessValue
 
 from authentik.events.models import Event, EventAction
 from authentik.lib.tracing.exceptions import should_ignore_exception
@@ -178,9 +180,6 @@ class MetricsMiddleware(BaseMetricsMiddleware):
         if settings.TEST:
             return super().before_worker_boot(broker, worker)
 
-        from prometheus_client import values
-        from prometheus_client.values import MultiProcessValue
-
         values.ValueClass = MultiProcessValue(lambda: worker.worker_id)
 
         return super().before_worker_boot(broker, worker)
@@ -188,7 +187,5 @@ class MetricsMiddleware(BaseMetricsMiddleware):
     def after_worker_shutdown(self, broker: Broker, worker: Any) -> None:
         if settings.TEST:
             return
-
-        from prometheus_client import multiprocess
 
         multiprocess.mark_process_dead(worker.worker_id)

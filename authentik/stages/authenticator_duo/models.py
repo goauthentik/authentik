@@ -13,6 +13,11 @@ from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import SerializerModel
 from authentik.lib.utils.http import authentik_user_agent
 from authentik.stages.authenticator.models import Device
+lazy from authentik.stages.authenticator_duo.api import (
+    AuthenticatorDuoStageSerializer,
+    DuoDeviceSerializer,
+)
+lazy from authentik.stages.authenticator_duo.stage import AuthenticatorDuoStageView
 
 
 class AuthenticatorDuoStage(ConfigurableStage, FriendlyNamedStage, Stage):
@@ -28,14 +33,10 @@ class AuthenticatorDuoStage(ConfigurableStage, FriendlyNamedStage, Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_duo.api import AuthenticatorDuoStageSerializer
-
         return AuthenticatorDuoStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.authenticator_duo.stage import AuthenticatorDuoStageView
-
         return AuthenticatorDuoStageView
 
     def auth_client(self) -> Auth:
@@ -91,8 +92,6 @@ class DuoDevice(SerializerModel, Device):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.stages.authenticator_duo.api import DuoDeviceSerializer
-
         return DuoDeviceSerializer
 
     def __str__(self):

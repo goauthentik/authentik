@@ -23,6 +23,8 @@ from authentik.stages.password import (
     BACKEND_KERBEROS,
     BACKEND_LDAP,
 )
+lazy from authentik.stages.password.api import PasswordStageSerializer
+lazy from authentik.stages.password.stage import PasswordStageView
 
 
 def get_authentication_backends():
@@ -93,14 +95,10 @@ class PasswordStage(ConfigurableStage, Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.password.api import PasswordStageSerializer
-
         return PasswordStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.password.stage import PasswordStageView
-
         return PasswordStageView
 
     @property

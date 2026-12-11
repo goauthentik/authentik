@@ -23,6 +23,25 @@ from authentik.lib.sync.outgoing.models import (
     OutgoingSyncObjectQueryMixin,
     OutgoingSyncProvider,
 )
+lazy from authentik.enterprise.providers.google_workspace.api.groups import (
+    GoogleWorkspaceProviderGroupSerializer,
+)
+lazy from authentik.enterprise.providers.google_workspace.api.property_mappings import (
+    GoogleWorkspaceProviderMappingSerializer,
+)
+lazy from authentik.enterprise.providers.google_workspace.api.providers import (
+    GoogleWorkspaceProviderSerializer,
+)
+lazy from authentik.enterprise.providers.google_workspace.api.users import (
+    GoogleWorkspaceProviderUserSerializer,
+)
+lazy from authentik.enterprise.providers.google_workspace.clients.groups import (
+    GoogleWorkspaceGroupClient,
+)
+lazy from authentik.enterprise.providers.google_workspace.clients.users import (
+    GoogleWorkspaceUserClient,
+)
+lazy from authentik.enterprise.providers.google_workspace.tasks import google_workspace_sync
 
 
 def default_scopes() -> list[str]:
@@ -45,10 +64,6 @@ class GoogleWorkspaceProviderUser(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.google_workspace.api.users import (
-            GoogleWorkspaceProviderUserSerializer,
-        )
-
         return GoogleWorkspaceProviderUserSerializer
 
     class Meta:
@@ -71,10 +86,6 @@ class GoogleWorkspaceProviderGroup(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.google_workspace.api.groups import (
-            GoogleWorkspaceProviderGroupSerializer,
-        )
-
         return GoogleWorkspaceProviderGroupSerializer
 
     class Meta:
@@ -128,8 +139,6 @@ class GoogleWorkspaceProvider(
 
     @property
     def sync_actor(self) -> Actor:
-        from authentik.enterprise.providers.google_workspace.tasks import google_workspace_sync
-
         return google_workspace_sync
 
     def client_for_model(
@@ -137,16 +146,8 @@ class GoogleWorkspaceProvider(
         model: type[User | Group | GoogleWorkspaceProviderUser | GoogleWorkspaceProviderGroup],
     ) -> BaseOutgoingSyncClient[User | Group, Any, Any, Self]:
         if issubclass(model, User | GoogleWorkspaceProviderUser):
-            from authentik.enterprise.providers.google_workspace.clients.users import (
-                GoogleWorkspaceUserClient,
-            )
-
             return GoogleWorkspaceUserClient(self)
         if issubclass(model, Group | GoogleWorkspaceProviderGroup):
-            from authentik.enterprise.providers.google_workspace.clients.groups import (
-                GoogleWorkspaceGroupClient,
-            )
-
             return GoogleWorkspaceGroupClient(self)
         raise ValueError(f"Invalid model {model}")
 
@@ -179,10 +180,6 @@ class GoogleWorkspaceProvider(
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.google_workspace.api.providers import (
-            GoogleWorkspaceProviderSerializer,
-        )
-
         return GoogleWorkspaceProviderSerializer
 
     def __str__(self):
@@ -249,10 +246,6 @@ class GoogleWorkspaceProviderMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.google_workspace.api.property_mappings import (
-            GoogleWorkspaceProviderMappingSerializer,
-        )
-
         return GoogleWorkspaceProviderMappingSerializer
 
     def __str__(self):

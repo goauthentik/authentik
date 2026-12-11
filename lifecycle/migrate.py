@@ -10,6 +10,7 @@ from typing import Any
 from packaging.version import Version
 from psycopg import Connection, Cursor, connect
 from structlog.stdlib import get_logger
+lazy from django.core.management import execute_from_command_line
 
 from authentik import authentik_version, authentik_version_family_previous
 from authentik.lib.config import CONFIG, django_db_config, postgresql_direct_connection_kwargs
@@ -178,7 +179,6 @@ def run_migrations():
                     LOGGER.info("Migration finished applying", migration=migration_path.name)
         LOGGER.info("applying django migrations")
         environ.setdefault("DJANGO_SETTINGS_MODULE", "authentik.root.settings")
-        from django.core.management import execute_from_command_line
 
         execute_from_command_line(["", "migrate"])
         # Run django system checks for all databases

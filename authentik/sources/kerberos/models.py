@@ -17,6 +17,7 @@ from kadmin import KAdm5Variant, KAdmin, KAdminApiVersion
 from kadmin import exceptions as kadmin_exceptions
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
+lazy import gssapi
 
 from authentik.core.models import (
     GroupSourceConnection,
@@ -30,6 +31,15 @@ from authentik.lib.config import advisory_lock_db_alias
 from authentik.lib.sync.incoming.models import IncomingSyncSource
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.sources.kerberos.api.property_mappings import (
+    KerberosSourcePropertyMappingSerializer,
+)
+lazy from authentik.sources.kerberos.api.source import KerberosSourceSerializer
+lazy from authentik.sources.kerberos.api.source_connection import (
+    GroupKerberosSourceConnectionSerializer,
+    UserKerberosSourceConnectionSerializer,
+)
+lazy from authentik.sources.kerberos.tasks import kerberos_connectivity_check, kerberos_sync
 
 if TYPE_CHECKING:
     import gssapi
@@ -124,8 +134,6 @@ class KerberosSource(IncomingSyncSource):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.kerberos.api.source import KerberosSourceSerializer
-
         return KerberosSourceSerializer
 
     @property
@@ -141,8 +149,6 @@ class KerberosSource(IncomingSyncSource):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.sources.kerberos.tasks import kerberos_connectivity_check, kerberos_sync
-
         return [
             ScheduleSpec(
                 actor=kerberos_sync,
@@ -331,8 +337,6 @@ class KerberosSource(IncomingSyncSource):
 
     def get_gssapi_creds(self) -> gssapi.creds.Credentials | None:
         """Get GSSAPI credentials for this source"""
-        import gssapi
-
         try:
             name = None
             if self.spnego_server_name:
@@ -385,10 +389,6 @@ class KerberosSourcePropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.kerberos.api.property_mappings import (
-            KerberosSourcePropertyMappingSerializer,
-        )
-
         return KerberosSourcePropertyMappingSerializer
 
     def __str__(self):
@@ -404,10 +404,6 @@ class UserKerberosSourceConnection(UserSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.kerberos.api.source_connection import (
-            UserKerberosSourceConnectionSerializer,
-        )
-
         return UserKerberosSourceConnectionSerializer
 
     class Meta:
@@ -420,10 +416,6 @@ class GroupKerberosSourceConnection(GroupSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.kerberos.api.source_connection import (
-            GroupKerberosSourceConnectionSerializer,
-        )
-
         return GroupKerberosSourceConnectionSerializer
 
     class Meta:

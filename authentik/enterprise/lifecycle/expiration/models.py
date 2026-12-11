@@ -28,6 +28,9 @@ from authentik.events.models import Event, EventAction, NotificationSeverity, No
 from authentik.lib.models import SerializerModel, SimpleThroughModel
 from authentik.lib.utils.time import timedelta_from_string, timedelta_string_validator
 from authentik.policies.models import PolicyBinding, PolicyBindingModel
+lazy from authentik.enterprise.lifecycle.expiration.api import UserExpirationRuleSerializer
+lazy from authentik.enterprise.lifecycle.review.tasks import send_notification
+lazy from authentik.policies.engine import FilterPolicyEngine
 
 LOGGER = get_logger()
 
@@ -132,8 +135,6 @@ class UserExpirationRule(SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.lifecycle.expiration.api import UserExpirationRuleSerializer
-
         return UserExpirationRuleSerializer
 
     def __str__(self):
@@ -252,7 +253,6 @@ class UserExpirationRule(SerializerModel, PolicyBindingModel):
         """Policies run per user, so only apply them to an already narrowed set."""
         if not PolicyBinding.objects.filter(target=self, enabled=True).exists():
             return qs
-        from authentik.policies.engine import FilterPolicyEngine
 
         return FilterPolicyEngine(self, qs).build().result
 
@@ -295,8 +295,6 @@ class UserExpirationRule(SerializerModel, PolicyBindingModel):
     def _warn(self, user: User, offboarding: UserOffboarding):
         if not self.warn_before:
             return
-
-        from authentik.enterprise.lifecycle.review.tasks import send_notification
 
         event = Event.new(
             EventAction.USER_EXPIRATION_WARNING,

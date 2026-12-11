@@ -14,6 +14,7 @@ from rest_framework.request import Request
 
 from authentik.core.api.utils import PassiveSerializer, ThemedUrlsSerializer
 from authentik.lib.utils.errors import exception_to_string
+lazy from authentik.core.models import USER_ATTRIBUTE_DEBUG
 
 if TYPE_CHECKING:
     from authentik.flows.stage import StageView
@@ -119,7 +120,6 @@ class FlowErrorChallenge(Challenge):
         if not request or not error:
             return
         self.initial_data["request_id"] = request.request_id
-        from authentik.core.models import USER_ATTRIBUTE_DEBUG
 
         if request.user and request.user.is_authenticated:
             if request.user.is_superuser or request.user.group_attributes(request).get(

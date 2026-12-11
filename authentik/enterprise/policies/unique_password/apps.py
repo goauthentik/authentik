@@ -3,6 +3,10 @@
 from authentik.enterprise.apps import EnterpriseConfig
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.enterprise.policies.unique_password.tasks import (
+    check_and_purge_password_history,
+    trim_password_histories,
+)
 
 
 class AuthentikEnterprisePoliciesUniquePasswordConfig(EnterpriseConfig):
@@ -13,11 +17,6 @@ class AuthentikEnterprisePoliciesUniquePasswordConfig(EnterpriseConfig):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.enterprise.policies.unique_password.tasks import (
-            check_and_purge_password_history,
-            trim_password_histories,
-        )
-
         return [
             ScheduleSpec(
                 actor=trim_password_histories,

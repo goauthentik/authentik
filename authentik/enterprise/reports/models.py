@@ -16,6 +16,13 @@ from authentik.enterprise.reports.utils import MockRequest
 from authentik.events.models import Event, EventAction, Notification, NotificationSeverity
 from authentik.lib.models import SerializerModel
 from authentik.lib.utils.db import chunked_queryset
+lazy from authentik.core.api.users import UserViewSet
+lazy from authentik.enterprise.reports.api.reports import DataExportSerializer
+lazy from authentik.enterprise.reports.serializers import (
+    ExportEventSerializer,
+    ExportUserSerializer,
+)
+lazy from authentik.events.api.events import EventViewSet
 
 
 class DataExport(SerializerModel):
@@ -34,8 +41,6 @@ class DataExport(SerializerModel):
     @property
     def serializer(self) -> type[Serializer]:
         """Get serializer for this model"""
-        from authentik.enterprise.reports.api.reports import DataExportSerializer
-
         return DataExportSerializer
 
     def generate(self) -> None:
@@ -99,9 +104,6 @@ class DataExport(SerializerModel):
         return queryset
 
     def get_viewset(self) -> ModelViewSet:
-        from authentik.core.api.users import UserViewSet
-        from authentik.events.api.events import EventViewSet
-
         model = (self.content_type.app_label, self.content_type.model)
         if model == ("authentik_core", "user"):
             return UserViewSet()
@@ -110,11 +112,6 @@ class DataExport(SerializerModel):
         raise NotImplementedError(f"Unsupported data export type {self.content_type.model}")
 
     def get_serializer_class(self) -> type[Serializer]:
-        from authentik.enterprise.reports.serializers import (
-            ExportEventSerializer,
-            ExportUserSerializer,
-        )
-
         if self.content_type.model == "user":
             return ExportUserSerializer
         elif self.content_type.model == "event":

@@ -7,11 +7,13 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer
 from structlog.stdlib import get_logger
+lazy from zxcvbn import zxcvbn
 
 from authentik.lib.utils.http import get_http_session
 from authentik.policies.models import Policy
 from authentik.policies.types import PolicyRequest, PolicyResult
 from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
+lazy from authentik.policies.password.api import PasswordPolicySerializer
 
 LOGGER = get_logger()
 RE_LOWER = re.compile("[a-z]")
@@ -51,8 +53,6 @@ class PasswordPolicy(Policy):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.password.api import PasswordPolicySerializer
-
         return PasswordPolicySerializer
 
     @property
@@ -140,8 +140,6 @@ class PasswordPolicy(Policy):
 
     def passes_zxcvbn(self, password: str, request: PolicyRequest) -> PolicyResult:
         """Check Dropbox's zxcvbn password estimator"""
-        from zxcvbn import zxcvbn
-
         user_inputs = []
         if request.user.is_authenticated:
             user_inputs.append(request.user.username)

@@ -7,12 +7,11 @@ from django.apps import apps
 
 from authentik.blueprints.apps import ManagedAppConfig
 from authentik.blueprints.models import BlueprintInstance
+lazy from authentik.blueprints.v1.importer import Importer
 
 
 def apply_blueprint(*files: str):
     """Apply blueprint before test"""
-
-    from authentik.blueprints.v1.importer import Importer
 
     def wrapper_outer(func: Callable):
         """Apply blueprint before test"""

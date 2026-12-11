@@ -47,6 +47,9 @@ from authentik.lib.models import (
 )
 from authentik.lib.utils.time import timedelta_string_validator
 from authentik.sources.saml.models import SAMLNameIDPolicy
+lazy from authentik.providers.saml.api.property_mappings import SAMLPropertyMappingSerializer
+lazy from authentik.providers.saml.api.providers import SAMLProviderSerializer
+lazy from authentik.providers.saml.api.sessions import SAMLSessionSerializer
 
 LOGGER = get_logger()
 
@@ -305,8 +308,6 @@ class SAMLProvider(Provider):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.saml.api.providers import SAMLProviderSerializer
-
         return SAMLProviderSerializer
 
     @property
@@ -351,8 +352,6 @@ class SAMLPropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.saml.api.property_mappings import SAMLPropertyMappingSerializer
-
         return SAMLPropertyMappingSerializer
 
     def __str__(self):
@@ -402,8 +401,6 @@ class SAMLSession(InternallyManagedMixin, SerializerModel, ExpiringModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.saml.api.sessions import SAMLSessionSerializer
-
         return SAMLSessionSerializer
 
     def __str__(self):

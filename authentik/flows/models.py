@@ -24,6 +24,8 @@ from authentik.lib.config import CONFIG
 from authentik.lib.models import InheritanceForeignKey, InternallyManagedMixin, SerializerModel
 from authentik.lib.utils.reflection import class_to_path
 from authentik.policies.models import PolicyBindingModel
+lazy from authentik.flows.api.bindings import FlowStageBindingSerializer
+lazy from authentik.flows.api.flows import FlowSerializer
 
 if TYPE_CHECKING:
     from authentik.flows.planner import FlowPlan
@@ -233,8 +235,6 @@ class Flow(SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.flows.api.flows import FlowSerializer
-
         return FlowSerializer
 
     def inspector_accessible(self, request: HttpRequest) -> bool:
@@ -298,8 +298,6 @@ class FlowStageBinding(SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.flows.api.bindings import FlowStageBindingSerializer
-
         return FlowStageBindingSerializer
 
     def __str__(self) -> str:

@@ -8,6 +8,15 @@ from django.utils.translation import gettext_lazy as _
 from authentik.crypto.models import CertificateKeyPair
 from authentik.endpoints.models import Connector
 from authentik.lib.models import SimpleThroughModel
+lazy from authentik.enterprise.endpoints.connectors.microsoft_intune.api import (
+    MicrosoftIntuneConnectorSerializer,
+)
+lazy from authentik.enterprise.endpoints.connectors.microsoft_intune.controller import (
+    MicrosoftIntuneController,
+)
+lazy from authentik.enterprise.endpoints.connectors.microsoft_intune.stage import (
+    MicrosoftIntuneStageView,
+)
 
 if TYPE_CHECKING:
     from authentik.enterprise.endpoints.connectors.microsoft_intune.controller import (
@@ -43,26 +52,14 @@ class MicrosoftIntuneConnector(Connector):
 
     @property
     def serializer(self):
-        from authentik.enterprise.endpoints.connectors.microsoft_intune.api import (
-            MicrosoftIntuneConnectorSerializer,
-        )
-
         return MicrosoftIntuneConnectorSerializer
 
     @property
     def controller(self) -> type[MicrosoftIntuneController]:
-        from authentik.enterprise.endpoints.connectors.microsoft_intune.controller import (
-            MicrosoftIntuneController,
-        )
-
         return MicrosoftIntuneController
 
     @property
     def stage(self):
-        from authentik.enterprise.endpoints.connectors.microsoft_intune.stage import (
-            MicrosoftIntuneStageView,
-        )
-
         return MicrosoftIntuneStageView
 
     @property

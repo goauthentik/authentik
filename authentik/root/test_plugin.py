@@ -1,4 +1,5 @@
 import math
+from datetime import UTC, datetime
 from os import environ
 from ssl import OPENSSL_VERSION
 from time import monotonic
@@ -9,9 +10,14 @@ import freezegun.api
 import pytest
 from cryptography.hazmat.backends.openssl.backend import backend
 from pytest import Config, Item, TerminalReporter
+lazy from cryptography.x509.verification import PolicyBuilder
+lazy from django.utils import translation
 
 from authentik import authentik_full_version
 from tests.decorators import get_local_ip
+lazy from authentik.admin.utils import get_system_settings
+lazy from authentik.brands.utils import get_brand_for_request
+lazy from authentik.enterprise.license import LicenseKey
 
 IS_CI = "CI" in environ
 
@@ -35,10 +41,6 @@ def pytest_sessionstart(*_, **__):
     # cryptography ("TypeError: 'datetime' object is not an instance
     # of 'FakeDatetime'"). The discard is intentional — only side
     # effect needed is the type-cache initialization.
-    from datetime import UTC, datetime
-
-    from cryptography.x509.verification import PolicyBuilder
-
     PolicyBuilder().time(datetime.now(tz=UTC))
     yield
 
@@ -57,12 +59,6 @@ def pytest_report_header(*_, **__):
 def pytest_runtest_setup(item: Item):
     """In-memory caches and active translations outlive each test's transaction rollback, so start
     every test clean. This runs after fixture setup."""
-    from django.utils import translation
-
-    from authentik.admin.utils import get_system_settings
-    from authentik.brands.utils import get_brand_for_request
-    from authentik.enterprise.license import LicenseKey
-
     get_brand_for_request.cache_clear()
     get_system_settings.cache_clear()
     LicenseKey.cached_summary.cache_clear()

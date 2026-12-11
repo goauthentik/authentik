@@ -10,6 +10,7 @@ from authentik.events.context_processors.mmdb import MMDBContextProcessor
 from authentik.lib.config import CONFIG
 from authentik.lib.tracing import active_tracer
 from authentik.root.middleware import ClientIPMiddleware
+lazy from authentik.api.v3.config import Capabilities
 
 if TYPE_CHECKING:
     from authentik.api.v3.config import Capabilities
@@ -31,8 +32,6 @@ class ASNContextProcessor(MMDBContextProcessor):
     legacy_path = "/geoip/GeoLite2-ASN.mmdb"
 
     def capability(self) -> Capabilities | None:
-        from authentik.api.v3.config import Capabilities
-
         return Capabilities.CAN_ASN
 
     def path(self) -> str | None:

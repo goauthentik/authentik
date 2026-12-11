@@ -8,6 +8,7 @@ from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from dramatiq.actor import Actor
 from rest_framework.serializers import Serializer
+lazy from azure.identity.aio import ClientSecretCredential
 
 from authentik.core.models import (
     BackchannelProvider,
@@ -22,6 +23,25 @@ from authentik.lib.sync.outgoing.models import (
     OutgoingSyncObjectQueryMixin,
     OutgoingSyncProvider,
 )
+lazy from authentik.enterprise.providers.microsoft_entra.api.groups import (
+    MicrosoftEntraProviderGroupSerializer,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.api.property_mappings import (
+    MicrosoftEntraProviderMappingSerializer,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.api.providers import (
+    MicrosoftEntraProviderSerializer,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.api.users import (
+    MicrosoftEntraProviderUserSerializer,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.clients.groups import (
+    MicrosoftEntraGroupClient,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.clients.users import (
+    MicrosoftEntraUserClient,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.tasks import microsoft_entra_sync
 
 
 class MicrosoftEntraProviderUser(InternallyManagedMixin, SerializerModel):
@@ -35,10 +55,6 @@ class MicrosoftEntraProviderUser(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.microsoft_entra.api.users import (
-            MicrosoftEntraProviderUserSerializer,
-        )
-
         return MicrosoftEntraProviderUserSerializer
 
     class Meta:
@@ -61,10 +77,6 @@ class MicrosoftEntraProviderGroup(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.microsoft_entra.api.groups import (
-            MicrosoftEntraProviderGroupSerializer,
-        )
-
         return MicrosoftEntraProviderGroupSerializer
 
     class Meta:
@@ -116,8 +128,6 @@ class MicrosoftEntraProvider(
 
     @property
     def sync_actor(self) -> Actor:
-        from authentik.enterprise.providers.microsoft_entra.tasks import microsoft_entra_sync
-
         return microsoft_entra_sync
 
     def client_for_model(
@@ -125,16 +135,8 @@ class MicrosoftEntraProvider(
         model: type[User | Group | MicrosoftEntraProviderUser | MicrosoftEntraProviderGroup],
     ) -> BaseOutgoingSyncClient[User | Group, Any, Any, Self]:
         if issubclass(model, User | MicrosoftEntraProviderUser):
-            from authentik.enterprise.providers.microsoft_entra.clients.users import (
-                MicrosoftEntraUserClient,
-            )
-
             return MicrosoftEntraUserClient(self)
         if issubclass(model, Group | MicrosoftEntraProviderGroup):
-            from authentik.enterprise.providers.microsoft_entra.clients.groups import (
-                MicrosoftEntraGroupClient,
-            )
-
             return MicrosoftEntraGroupClient(self)
         raise ValueError(f"Invalid model {model}")
 
@@ -151,8 +153,6 @@ class MicrosoftEntraProvider(
         raise ValueError(f"Invalid type {type(obj)}")
 
     def microsoft_credentials(self):
-        from azure.identity.aio import ClientSecretCredential
-
         return {
             "credentials": ClientSecretCredential(
                 self.tenant_id, self.client_id, self.client_secret
@@ -169,10 +169,6 @@ class MicrosoftEntraProvider(
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.microsoft_entra.api.providers import (
-            MicrosoftEntraProviderSerializer,
-        )
-
         return MicrosoftEntraProviderSerializer
 
     def __str__(self):
@@ -239,10 +235,6 @@ class MicrosoftEntraProviderMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.microsoft_entra.api.property_mappings import (
-            MicrosoftEntraProviderMappingSerializer,
-        )
-
         return MicrosoftEntraProviderMappingSerializer
 
     def __str__(self):

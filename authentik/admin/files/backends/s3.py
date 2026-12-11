@@ -6,6 +6,9 @@ from urllib.parse import urlsplit, urlunsplit
 
 from django.db import connection
 from django.http.request import HttpRequest
+lazy import boto3
+lazy from botocore.config import Config
+lazy from botocore.exceptions import ClientError
 
 from authentik.admin.files.backends.base import ManageableBackend, get_content_type
 from authentik.admin.files.usage import FileUsage
@@ -74,9 +77,6 @@ class S3Backend(ManageableBackend):
     @property
     def session(self) -> boto3.Session:
         """Create boto3 session with configured credentials."""
-        # boto3 is heavy, only import it when S3 is used
-        import boto3
-
         session_profile, session_profile_r = self._get_config("session_profile", None)
         if session_profile is not None:
             if session_profile_r or self._session is None:
@@ -103,8 +103,6 @@ class S3Backend(ManageableBackend):
     @property
     def client(self):
         """Create S3 client with configured endpoint and region."""
-        from botocore.config import Config
-
         endpoint_url, endpoint_url_r = self._get_config("endpoint", None)
         session = self.session
         use_ssl, use_ssl_r = self._get_bool_config("use_ssl", True)
@@ -279,8 +277,6 @@ class S3Backend(ManageableBackend):
 
     def file_exists(self, name: str) -> bool:
         """Check if a file exists in S3."""
-        from botocore.exceptions import ClientError
-
         try:
             self.client.head_object(
                 Bucket=self.bucket_name,

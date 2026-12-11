@@ -9,6 +9,7 @@ from psqlextra.manager import PostgresManager
 from authentik.lib.models import SerializerModel
 from authentik.tasks.models import TasksModel
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.tasks.schedules.api import ScheduleSerializer
 
 
 class Schedule(TasksModel, SerializerModel, ScheduleBase):
@@ -57,8 +58,6 @@ class Schedule(TasksModel, SerializerModel, ScheduleBase):
 
     @property
     def serializer(self):
-        from authentik.tasks.schedules.api import ScheduleSerializer
-
         return ScheduleSerializer
 
 

@@ -10,6 +10,7 @@ from structlog.stdlib import get_logger
 from authentik.flows.models import FlowStageBinding
 from authentik.policies.engine import PolicyEngine
 from authentik.policies.models import PolicyBinding
+lazy from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER
 
 if TYPE_CHECKING:
     from authentik.flows.planner import FlowPlan
@@ -45,8 +46,6 @@ class ReevaluateMarker(StageMarker):
         http_request: HttpRequest,
     ) -> FlowStageBinding | None:
         """Re-evaluate policies bound to stage, and if they fail, remove from plan"""
-        from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER
-
         LOGGER.debug(
             "f(plan_inst): running re-evaluation",
             marker="ReevaluateMarker",

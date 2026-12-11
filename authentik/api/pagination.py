@@ -10,6 +10,7 @@ from authentik.admin.utils import get_system_settings
 from authentik.api.search.ql import QLSearch
 from authentik.api.v3.schema.pagination import PAGINATION
 from authentik.api.v3.schema.search import AUTOCOMPLETE_SCHEMA
+lazy from authentik.api.search.schema import AKQLSchemaSerializer
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
@@ -61,8 +62,6 @@ class Pagination(pagination.PageNumberPagination):
         schema = QLSearch().get_schema(self.request, self.view)
         introspections = {}
         if hasattr(self.view, "get_ql_fields"):
-            from authentik.api.search.schema import AKQLSchemaSerializer
-
             introspections = AKQLSchemaSerializer().serialize(
                 schema(self.page.paginator.object_list.model)
             )

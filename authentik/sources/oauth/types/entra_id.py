@@ -6,6 +6,17 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from structlog.stdlib import get_logger
+lazy from httpx import HTTPError
+lazy from kiota_abstractions.api_error import APIError
+lazy from kiota_abstractions.authentication.anonymous_authentication_provider import (
+    AnonymousAuthenticationProvider,
+)
+lazy from kiota_abstractions.base_request_configuration import RequestConfiguration
+lazy from kiota_abstractions.headers_collection import HeadersCollection
+lazy from kiota_http.kiota_client_factory import KiotaClientFactory
+lazy from msgraph.graph_request_adapter import GraphRequestAdapter, options
+lazy from msgraph.graph_service_client import GraphServiceClient
+lazy from msgraph_core import GraphClientFactory
 
 from authentik.events.utils import sanitize_item
 from authentik.sources.oauth.clients.oauth2 import UserprofileHeaderAuthClient
@@ -51,10 +62,6 @@ class EntraIDClient(UserprofileHeaderAuthClient):
     """Fetch EntraID group information"""
 
     def get_profile_info(self, token):
-        # The Graph SDK is heavy, only import it when an Entra ID source is used
-        from httpx import HTTPError
-        from kiota_abstractions.api_error import APIError
-
         profile_data = super().get_profile_info(token)
         group_scope = get_graph_url(self.source, "/GroupMember.Read.All")
         scopes = self.source.additional_scopes.removeprefix("*").split()
@@ -69,16 +76,6 @@ class EntraIDClient(UserprofileHeaderAuthClient):
 
     async def get_groups(self, token):
         """Fetch all memberships and convert Graph entities for property mappings."""
-        from kiota_abstractions.authentication.anonymous_authentication_provider import (
-            AnonymousAuthenticationProvider,
-        )
-        from kiota_abstractions.base_request_configuration import RequestConfiguration
-        from kiota_abstractions.headers_collection import HeadersCollection
-        from kiota_http.kiota_client_factory import KiotaClientFactory
-        from msgraph.graph_request_adapter import GraphRequestAdapter, options
-        from msgraph.graph_service_client import GraphServiceClient
-        from msgraph_core import GraphClientFactory
-
         # RequestConfiguration shares its default headers between instances
         config = RequestConfiguration(headers=HeadersCollection())
         config.headers.add("Authorization", f"{token['token_type']} {token['access_token']}")

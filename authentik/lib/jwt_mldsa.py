@@ -10,7 +10,7 @@ raw public key and `priv` the raw private key, both base64url encoded.
 This module is imported during process setup (see authentik.root.setup) and must not import
 Django."""
 
-from json import loads
+from json import dumps, loads
 from typing import Any
 
 from cryptography.exceptions import InternalError, InvalidSignature, UnsupportedAlgorithm
@@ -94,7 +94,6 @@ class MLDSAAlgorithm(Algorithm):
         jwk["pub"] = base64url_encode(key_obj.public_bytes_raw()).decode("ascii")
         if as_dict:
             return jwk
-        from json import dumps
 
         return dumps(jwk)
 

@@ -25,6 +25,13 @@ from authentik.lib.utils.time import timedelta_from_string, timedelta_string_val
 from authentik.policies.models import PolicyBinding, PolicyBindingModel
 from authentik.tasks.schedules.common import ScheduleSpec
 from authentik.tasks.schedules.models import ScheduledModel
+lazy from authentik.endpoints.api.device_access_group import DeviceAccessGroupSerializer
+lazy from authentik.endpoints.api.device_connections import DeviceConnectionSerializer
+lazy from authentik.endpoints.api.device_fact_snapshots import DeviceFactSnapshotSerializer
+lazy from authentik.endpoints.api.stages import EndpointStageSerializer
+lazy from authentik.endpoints.controller import Capabilities, ConnectorSyncException
+lazy from authentik.endpoints.stage import EndpointStageView
+lazy from authentik.endpoints.tasks import endpoints_sync
 
 if TYPE_CHECKING:
     from authentik.endpoints.controller import BaseController
@@ -168,8 +175,6 @@ class DeviceConnection(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.api.device_connections import DeviceConnectionSerializer
-
         return DeviceConnectionSerializer
 
     class Meta:
@@ -188,8 +193,6 @@ class DeviceFactSnapshot(InternallyManagedMixin, ExpiringModel, SerializerModel)
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.api.device_fact_snapshots import DeviceFactSnapshotSerializer
-
         return DeviceFactSnapshotSerializer
 
     class Meta(ExpiringModel.Meta):
@@ -224,9 +227,6 @@ class Connector(ScheduledModel, SerializerModel):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.endpoints.controller import Capabilities, ConnectorSyncException
-        from authentik.endpoints.tasks import endpoints_sync
-
         try:
             if Capabilities.ENROLL_AUTOMATIC_API not in self.controller(self).capabilities():
                 return []
@@ -248,8 +248,6 @@ class DeviceAccessGroup(AttributesMixin, SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.api.device_access_group import DeviceAccessGroupSerializer
-
         return DeviceAccessGroupSerializer
 
     class Meta:
@@ -273,14 +271,10 @@ class EndpointStage(Stage):
 
     @property
     def view(self) -> type[StageView]:
-        from authentik.endpoints.stage import EndpointStageView
-
         return EndpointStageView
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.api.stages import EndpointStageSerializer
-
         return EndpointStageSerializer
 
     @property

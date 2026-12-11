@@ -6,10 +6,19 @@ from django.db import models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer
+lazy from google.auth.exceptions import GoogleAuthError
+lazy from google.oauth2.service_account import Credentials
 
 from authentik.endpoints.controller import ConnectorSyncException
 from authentik.endpoints.models import Connector
 from authentik.flows.stage import StageView
+lazy from authentik.enterprise.endpoints.connectors.google_chrome.api import (
+    GoogleChromeConnectorSerializer,
+)
+lazy from authentik.enterprise.endpoints.connectors.google_chrome.controller import (
+    GoogleChromeController,
+)
+lazy from authentik.enterprise.endpoints.connectors.google_chrome.stage import GoogleChromeStageView
 
 if TYPE_CHECKING:
     from authentik.enterprise.endpoints.connectors.google_chrome.controller import (
@@ -23,9 +32,6 @@ class GoogleChromeConnector(Connector):
     credentials = models.JSONField()
 
     def google_credentials(self):
-        from google.auth.exceptions import GoogleAuthError
-        from google.oauth2.service_account import Credentials
-
         try:
             return {
                 "credentials": Credentials.from_service_account_info(
@@ -41,26 +47,14 @@ class GoogleChromeConnector(Connector):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.endpoints.connectors.google_chrome.api import (
-            GoogleChromeConnectorSerializer,
-        )
-
         return GoogleChromeConnectorSerializer
 
     @property
     def stage(self) -> type[StageView] | None:
-        from authentik.enterprise.endpoints.connectors.google_chrome.stage import (
-            GoogleChromeStageView,
-        )
-
         return GoogleChromeStageView
 
     @property
     def controller(self) -> type[GoogleChromeController]:
-        from authentik.enterprise.endpoints.connectors.google_chrome.controller import (
-            GoogleChromeController,
-        )
-
         return GoogleChromeController
 
     @property

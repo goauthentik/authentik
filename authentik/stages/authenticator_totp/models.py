@@ -17,6 +17,11 @@ from authentik.lib.models import SerializerModel
 from authentik.stages.authenticator.models import Device, ThrottlingMixin
 from authentik.stages.authenticator.oath import TOTP
 from authentik.stages.authenticator.util import hex_validator, random_hex
+lazy from authentik.stages.authenticator_totp.api import (
+    AuthenticatorTOTPStageSerializer,
+    TOTPDeviceSerializer,
+)
+lazy from authentik.stages.authenticator_totp.stage import AuthenticatorTOTPStageView
 
 
 class TOTPDigits(models.TextChoices):
@@ -33,14 +38,10 @@ class AuthenticatorTOTPStage(ConfigurableStage, FriendlyNamedStage, Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_totp.api import AuthenticatorTOTPStageSerializer
-
         return AuthenticatorTOTPStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.authenticator_totp.stage import AuthenticatorTOTPStageView
-
         return AuthenticatorTOTPStageView
 
     @property
@@ -153,8 +154,6 @@ class TOTPDevice(SerializerModel, ThrottlingMixin, Device):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_totp.api import TOTPDeviceSerializer
-
         return TOTPDeviceSerializer
 
     @property

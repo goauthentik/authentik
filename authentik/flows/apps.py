@@ -6,6 +6,7 @@ from prometheus_client import Gauge, Histogram
 from authentik.admin.flags import Flag
 from authentik.blueprints.apps import ManagedAppConfig
 from authentik.lib.utils.reflection import all_subclasses
+lazy from authentik.flows.models import Stage
 
 GAUGE_FLOWS_CACHED = Gauge(
     "authentik_flows_cached",
@@ -41,8 +42,6 @@ class AuthentikFlowsConfig(ManagedAppConfig):
     default = True
 
     def import_related(self):
-        from authentik.flows.models import Stage
-
         for stage in all_subclasses(Stage):
             _ = stage().view
         return super().import_related()

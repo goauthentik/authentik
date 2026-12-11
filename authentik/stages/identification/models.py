@@ -12,6 +12,8 @@ from authentik.lib.models import SimpleThroughModel
 from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage
 from authentik.stages.captcha.models import CaptchaStage
 from authentik.stages.password.models import PasswordStage
+lazy from authentik.stages.identification.api import IdentificationStageSerializer
+lazy from authentik.stages.identification.stage import IdentificationStageView
 
 
 class UserFields(models.TextChoices):
@@ -137,14 +139,10 @@ class IdentificationStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.identification.api import IdentificationStageSerializer
-
         return IdentificationStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.identification.stage import IdentificationStageView
-
         return IdentificationStageView
 
     @property

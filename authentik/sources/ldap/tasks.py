@@ -9,6 +9,7 @@ from dramatiq.actor import actor
 from dramatiq.composition import group
 from dramatiq.message import Message
 from structlog.stdlib import get_logger
+lazy from ldap3.core.exceptions import LDAPException
 
 from authentik.lib.config import CONFIG
 from authentik.lib.sync.incoming.models import SyncOutgoingTriggerMode
@@ -19,6 +20,14 @@ from authentik.lib.utils.reflection import all_subclasses, class_to_path, path_t
 from authentik.sources.ldap.models import LDAPSource
 from authentik.tasks.middleware import CurrentTask
 from authentik.tasks.models import Task
+lazy from authentik.sources.ldap.sync.forward_delete_groups import GroupLDAPForwardDeletion
+lazy from authentik.sources.ldap.sync.forward_delete_users import UserLDAPForwardDeletion
+lazy from authentik.sources.ldap.sync.groups import GroupLDAPSynchronizer
+lazy from authentik.sources.ldap.sync.membership import (
+    GroupHierarchyLDAPSynchronizer,
+    MembershipLDAPSynchronizer,
+)
+lazy from authentik.sources.ldap.sync.users import UserLDAPSynchronizer
 
 if TYPE_CHECKING:
     from authentik.sources.ldap.sync.base import BaseLDAPSynchronizer
@@ -48,16 +57,6 @@ def ldap_connectivity_check(pk: str | None = None):
 )
 def ldap_sync(source_pk: str):
     """Sync a single source"""
-    # Sync classes pull in ldap3, only import them when an LDAP source is synced
-    from authentik.sources.ldap.sync.forward_delete_groups import GroupLDAPForwardDeletion
-    from authentik.sources.ldap.sync.forward_delete_users import UserLDAPForwardDeletion
-    from authentik.sources.ldap.sync.groups import GroupLDAPSynchronizer
-    from authentik.sources.ldap.sync.membership import (
-        GroupHierarchyLDAPSynchronizer,
-        MembershipLDAPSynchronizer,
-    )
-    from authentik.sources.ldap.sync.users import UserLDAPSynchronizer
-
     task = CurrentTask.get_task()
     source: LDAPSource = LDAPSource.objects.filter(pk=source_pk, enabled=True).first()
     if not source:
@@ -141,8 +140,6 @@ def ldap_sync_paginator(
 )
 def ldap_sync_page(source_pk: str, sync_class: str, page_cache_key: str):
     """Synchronization of an LDAP Source"""
-    from ldap3.core.exceptions import LDAPException
-
     self = CurrentTask.get_task()
     source: LDAPSource = LDAPSource.objects.filter(pk=source_pk).first()
     if not source:

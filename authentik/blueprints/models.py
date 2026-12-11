@@ -14,6 +14,7 @@ from authentik.blueprints.v1.oci import OCI_PREFIX, BlueprintOCIClient, OCIExcep
 from authentik.lib.config import CONFIG
 from authentik.lib.models import CreatedUpdatedModel, SerializerModel
 from authentik.lib.tracing.exceptions import TracingIgnoredException
+lazy from authentik.blueprints.api import BlueprintInstanceSerializer
 
 LOGGER = get_logger()
 
@@ -123,6 +124,4 @@ class BlueprintInstance(SerializerModel, ManagedModel, CreatedUpdatedModel):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.blueprints.api import BlueprintInstanceSerializer
-
         return BlueprintInstanceSerializer

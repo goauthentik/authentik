@@ -12,6 +12,8 @@ from model_utils.managers import InheritanceManager
 from rest_framework.serializers import BaseSerializer
 
 from authentik.lib.utils.reflection import class_to_path
+lazy from authentik.core.api.sources import SourceSerializer
+lazy from authentik.events.models import Event
 
 
 class SerializerModel(models.Model):
@@ -29,8 +31,6 @@ class SerializerModel(models.Model):
             and hasattr(self, "MANAGED_INBUILT")
             and self.managed == self.MANAGED_INBUILT
         ):
-            from authentik.core.api.sources import SourceSerializer
-
             return SourceSerializer
         raise NotImplementedError
 
@@ -177,8 +177,6 @@ class ExpiringModel(models.Model):
     def filter_not_expired(cls, **kwargs) -> models.QuerySet[Self]:
         """Filer for tokens which are not expired yet or are not expiring,
         and match filters in `kwargs`"""
-        from authentik.events.models import Event
-
         deprecation_id = f"{class_to_path(cls)}.filter_not_expired"
 
         Event.log_deprecation(

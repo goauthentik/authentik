@@ -15,7 +15,7 @@ from authentik.flows.planner import PLAN_CONTEXT_REDIRECT, FlowPlan
 from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_GET, SESSION_KEY_PLAN
 from authentik.lib.generators import generate_id
-from authentik.sources.telegram.models import UserTelegramSourceConnection
+from authentik.sources.telegram.models import TelegramSource, UserTelegramSourceConnection
 from authentik.sources.telegram.stage import TelegramChallengeResponse
 from authentik.stages.identification.models import IdentificationStage, UserFields
 
@@ -51,8 +51,6 @@ class TestTelegramSource(MockTelegramResponseMixin, TestCase):
     """Telegram Source tests"""
 
     def setUp(self):
-        from authentik.sources.telegram.models import TelegramSource
-
         self.source = TelegramSource.objects.create(
             name="test",
             slug="test",
@@ -120,7 +118,6 @@ class TestTelegramViews(MockTelegramResponseMixin, APIFlowTestCase):
 
     def setUp(self):
         super().setUp()
-        from authentik.sources.telegram.models import TelegramSource
 
         self.pre_auth_flow = create_test_flow()
 

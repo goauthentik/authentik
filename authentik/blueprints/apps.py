@@ -13,6 +13,11 @@ from structlog.stdlib import BoundLogger, get_logger
 from authentik.lib.utils.time import fqdn_rand
 from authentik.root.signals import startup
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.blueprints.v1.tasks import (
+    BlueprintWatcherMiddleware,
+    blueprints_discovery,
+    clear_failed_blueprints,
+)
 
 
 class ManagedAppConfig(AppConfig):
@@ -112,14 +117,10 @@ class AuthentikBlueprintsConfig(ManagedAppConfig):
 
     @ManagedAppConfig.reconcile
     def tasks_middlewares(self):
-        from authentik.blueprints.v1.tasks import BlueprintWatcherMiddleware
-
         get_broker().add_middleware(BlueprintWatcherMiddleware())
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.blueprints.v1.tasks import blueprints_discovery, clear_failed_blueprints
-
         return [
             ScheduleSpec(
                 actor=blueprints_discovery,

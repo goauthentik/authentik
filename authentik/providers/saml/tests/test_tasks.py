@@ -13,6 +13,7 @@ from authentik.providers.saml.tasks import (
     send_saml_logout_request,
     send_saml_logout_response,
 )
+lazy from authentik.providers.saml.processors.logout_request import LogoutRequestProcessor
 
 
 class TestSendSamlLogoutResponse(TestCase):
@@ -224,8 +225,6 @@ class TestSendPostLogoutRequest(TestCase):
     @patch("authentik.providers.saml.tasks.requests.post")
     def test_successful_post(self, mock_post):
         """Test successful POST returns True"""
-        from authentik.providers.saml.processors.logout_request import LogoutRequestProcessor
-
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.raise_for_status = MagicMock()
@@ -248,8 +247,6 @@ class TestSendPostLogoutRequest(TestCase):
     @patch("authentik.providers.saml.tasks.requests.post")
     def test_with_relay_state(self, mock_post):
         """Test POST includes RelayState when present"""
-        from authentik.providers.saml.processors.logout_request import LogoutRequestProcessor
-
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.raise_for_status = MagicMock()
@@ -277,8 +274,6 @@ class TestSendPostLogoutRequest(TestCase):
     @patch("authentik.providers.saml.tasks.requests.post")
     def test_connection_error_raises(self, mock_post):
         """Test connection error raises exception"""
-        from authentik.providers.saml.processors.logout_request import LogoutRequestProcessor
-
         mock_post.side_effect = ConnectionError("Connection refused")
 
         processor = LogoutRequestProcessor(

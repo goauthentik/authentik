@@ -20,6 +20,14 @@ from authentik.lib.models import (
 from authentik.lib.utils.time import timedelta_from_string, timedelta_string_validator
 from authentik.policies.engine import FilterPolicyEngine
 from authentik.policies.models import PolicyBinding, PolicyBindingModel
+lazy from authentik.enterprise.requests.api.grant_requests import GrantRequestSerializer
+lazy from authentik.enterprise.requests.api.request_rule_bindings import (
+    RequestRuleBindingSerializer,
+)
+lazy from authentik.enterprise.requests.api.request_rule_child_bindings import (
+    RequestRuleChildBindingSerializer,
+)
+lazy from authentik.enterprise.requests.api.request_rules import RequestRuleSerializer
 
 
 class RequestNotificationMode(models.TextChoices):
@@ -42,10 +50,6 @@ class RequestRuleChildBinding(SerializerModel):
 
     @property
     def serializer(self):
-        from authentik.enterprise.requests.api.request_rule_child_bindings import (
-            RequestRuleChildBindingSerializer,
-        )
-
         return RequestRuleChildBindingSerializer
 
     class Meta:
@@ -87,10 +91,6 @@ class RequestRuleBinding(SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self):
-        from authentik.enterprise.requests.api.request_rule_bindings import (
-            RequestRuleBindingSerializer,
-        )
-
         return RequestRuleBindingSerializer
 
     class Meta:
@@ -130,8 +130,6 @@ class RequestRule(CreatedUpdatedModel, SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self):
-        from authentik.enterprise.requests.api.request_rules import RequestRuleSerializer
-
         return RequestRuleSerializer
 
     def reviewers_among(self, users: models.QuerySet[User]) -> models.QuerySet[User]:
@@ -238,8 +236,6 @@ class GrantRequest(SerializerModel, ExpiringModel, CreatedUpdatedModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.requests.api.grant_requests import GrantRequestSerializer
-
         return GrantRequestSerializer
 
     def _rule_satisfied(self, rule: RequestRule, approving_users) -> bool:

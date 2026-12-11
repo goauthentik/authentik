@@ -7,6 +7,8 @@ from rest_framework.serializers import BaseSerializer
 
 from authentik.flows.models import Stage
 from authentik.lib.utils.time import timedelta_string_validator
+lazy from authentik.stages.user_login.api import UserLoginStageSerializer
+lazy from authentik.stages.user_login.stage import UserLoginStageView
 
 
 class NetworkBinding(models.TextChoices):
@@ -75,14 +77,10 @@ class UserLoginStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.user_login.api import UserLoginStageSerializer
-
         return UserLoginStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.user_login.stage import UserLoginStageView
-
         return UserLoginStageView
 
     @property

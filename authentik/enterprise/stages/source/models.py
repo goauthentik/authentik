@@ -9,6 +9,8 @@ from rest_framework.serializers import BaseSerializer
 from authentik.core.sources.matcher import MatchFailureReason
 from authentik.flows.models import Stage
 from authentik.lib.utils.time import timedelta_string_validator
+lazy from authentik.enterprise.stages.source.api import SourceStageSerializer
+lazy from authentik.enterprise.stages.source.stage import SourceStageView
 
 
 class SourceStage(Stage):
@@ -35,14 +37,10 @@ class SourceStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.stages.source.api import SourceStageSerializer
-
         return SourceStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.enterprise.stages.source.stage import SourceStageView
-
         return SourceStageView
 
     @property

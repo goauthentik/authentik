@@ -25,12 +25,11 @@ from authentik.lib.utils.reflection import get_env
 from authentik.outposts.apps import MANAGED_OUTPOST
 from authentik.outposts.models import Outpost
 from authentik.rbac.permissions import HasPermission
+lazy from authentik.enterprise.license import LicenseKey
 
 
 def fips_enabled():
     try:
-        from authentik.enterprise.license import LicenseKey
-
         return backend._fips_enabled if LicenseKey.get_total().status().is_valid else None
     except ModuleNotFoundError:
         return None

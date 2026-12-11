@@ -11,9 +11,12 @@ from typing import Any
 
 from dramatiq import Worker, get_broker
 from structlog.stdlib import get_logger
+lazy from django.db import DatabaseError, InterfaceError, OperationalError, connections
+lazy from psycopg.errors import AdminShutdown
 
 from authentik.lib.config import CONFIG
 from authentik.lib.debug import start_debug_server, start_pyroscope
+lazy from authentik.root.monitoring import monitoring_set
 
 LOGGER = get_logger()
 INITIAL_WORKER_ID = 1000
@@ -21,19 +24,12 @@ INITIAL_WORKER_ID = 1000
 
 class HttpHandler(BaseHTTPRequestHandler):
     def check_db(self):
-        from django.db import connections
-
         for db_conn in connections.all():
             # Force connection reload
             db_conn.connect()
             _ = db_conn.cursor()
 
     def do_GET(self):
-        from django.db import DatabaseError, InterfaceError, OperationalError, connections
-        from psycopg.errors import AdminShutdown
-
-        from authentik.root.monitoring import monitoring_set
-
         DATABASE_ERRORS = (
             AdminShutdown,
             InterfaceError,

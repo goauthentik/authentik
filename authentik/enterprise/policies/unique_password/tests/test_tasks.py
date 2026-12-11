@@ -12,6 +12,7 @@ from authentik.enterprise.policies.unique_password.tasks import (
     trim_password_histories,
 )
 from authentik.policies.models import PolicyBinding, PolicyBindingModel
+lazy from authentik.stages.prompt.models import PromptStage
 
 
 class TestUniquePasswordPolicyModel(TestCase):
@@ -29,8 +30,6 @@ class TestUniquePasswordPolicyModel(TestCase):
 
     def test_is_in_use_with_promptstage(self):
         """Test is_in_use returns True when attached to a PromptStage"""
-        from authentik.stages.prompt.models import PromptStage
-
         # Create a UniquePasswordPolicy and attach it to a PromptStage
         policy = UniquePasswordPolicy.objects.create(num_historical_passwords=5)
         prompt_stage = PromptStage.objects.create(

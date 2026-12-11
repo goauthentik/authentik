@@ -35,6 +35,7 @@ from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import AccessToken, OAuth2Provider
 from authentik.stages.authenticator import devices_for_user
 from authentik.stages.email.utils import TemplateEmailMessage
+lazy from authentik.stages.email.tasks import send_mails
 
 if TYPE_CHECKING:
     from authentik.stages.email.models import EmailStage
@@ -284,9 +285,6 @@ class BaseEvaluator:
         Returns:
             bool: True if email was queued successfully, False otherwise
         """
-        # Deferred imports to avoid circular import issues
-        from authentik.stages.email.tasks import send_mails
-
         if body and template:
             raise ValueError("body and template parameters are mutually exclusive")
 

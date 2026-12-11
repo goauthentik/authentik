@@ -39,6 +39,7 @@ from authentik.flows.planner import (
 from authentik.lib.avatars import DEFAULT_AVATAR, get_avatar
 from authentik.lib.tracing import active_tracer
 from authentik.lib.utils.reflection import class_to_path
+lazy from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_GET
 
 if TYPE_CHECKING:
     from authentik.flows.views.executor import FlowExecutorView
@@ -186,8 +187,6 @@ class ChallengeStageView(StageView):
 
     @property
     def cancel_url(self) -> str:
-        from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_GET
-
         next_param = self.request.session.get(SESSION_KEY_GET, {}).get(NEXT_ARG_NAME)
         url = reverse("authentik_flows:cancel")
         if next_param:
