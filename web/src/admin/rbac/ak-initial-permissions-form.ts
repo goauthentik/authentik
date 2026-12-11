@@ -81,9 +81,7 @@ export class InitialPermissionsForm extends ModelForm<InitialPermissions, string
                     blankable: false,
                 })}
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "When a user with the selected Role creates an object, the Initial Permissions will be applied to that object.",
-                    )}
+                    ${msg("When a user with the selected Role creates an object, the Initial Permissions will be applied to that object.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal label=${msg("Permissions")} name="permissions">

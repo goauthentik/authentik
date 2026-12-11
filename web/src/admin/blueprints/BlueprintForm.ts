@@ -149,12 +149,7 @@ export class BlueprintForm extends ModelForm<BlueprintInstance, string> {
                                   placeholder="oci://..."
                                   value="${ifDefined(this.instance?.path)}"
                                   .bighelp=${html`<p class="pf-c-form__helper-text">
-                                          ${msg(
-                                              html` A valid OCI manifest URL, prefixed with the
-                                                  protocol e.g.&nbsp;<code
-                                                      >oci://registry.domain.tld/path/to/manifest</code
-                                                  >`,
-                                          )}
+                                          ${msg(html` A valid OCI manifest URL, prefixed with the protocol e.g.&nbsp;<code>oci://registry.domain.tld/path/to/manifest</code>`)}
                                       </p>
                                       <p class="pf-c-form__helper-text">
                                           <span>
@@ -162,9 +157,7 @@ export class BlueprintForm extends ModelForm<BlueprintInstance, string> {
                                               <a
                                                   target="_blank"
                                                   rel="noopener noreferrer"
-                                                  href=${docLink(
-                                                      "/customize/blueprints/#storage---oci",
-                                                  )}
+                                                  href=${docLink("/customize/blueprints/#storage---oci")}
                                                   >${msg("OCI Support")}</a
                                               >.
                                           </span>

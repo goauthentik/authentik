@@ -115,9 +115,7 @@ export function renderForm({ provider, errors = {}, brand }: LDAPProviderFormPro
                     value="${provider.baseDn ?? "DC=ldap,DC=goauthentik,DC=io"}"
                     input-hint="code"
                     .errorMessages=${errors.baseDn}
-                    help=${msg(
-                        "LDAP DN under which bind requests and search requests can be made.",
-                    )}
+                    help=${msg("LDAP DN under which bind requests and search requests can be made.")}
                 >
                 </ak-text-input>
 

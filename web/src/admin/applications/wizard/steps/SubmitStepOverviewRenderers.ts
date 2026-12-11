@@ -79,22 +79,7 @@ const renderRACOverview: ProviderOverview<RACProvider> = (provider) => {
 function formatRedirectUris(uris: RedirectURI[] = []) {
     return uris.length > 0
         ? html`<ul class="pf-c-list pf-m-plain">
-              ${uris.map(
-                  (uri) =>
-                      html`<li>
-                          ${uri.url}
-                          (${
-                              uri.matchingMode === MatchingModeEnum.Strict
-                                  ? msg("strict")
-                                  : msg("regexp")
-                          },
-                          ${
-                              uri.redirectUriType === RedirectURITypeEnum.Logout
-                                  ? msg("post logout")
-                                  : msg("authorization")
-                          })
-                      </li>`,
-              )}
+              ${uris.map((uri) => html`<li>${uri.url} (${uri.matchingMode === MatchingModeEnum.Strict ? msg("strict") : msg("regexp")}, ${uri.redirectUriType === RedirectURITypeEnum.Logout ? msg("post logout") : msg("authorization")})</li>`)}
           </ul>`
         : "-";
 }

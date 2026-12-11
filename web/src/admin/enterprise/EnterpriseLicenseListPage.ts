@@ -313,12 +313,7 @@ export class EnterpriseLicenseListPage extends TablePage<License> {
                         icon="object.user"
                         label=${msg("Expiry")}
                         subtext=${msg("Cumulative license expiry")}
-                        >${
-                            this.summary &&
-                            this.summary?.status !== LicenseSummaryStatusEnum.Unlicensed
-                                ? Timestamp(this.summary.latestValid)
-                                : html`<span aria-label=${msg("No expiry")}>-</span>`
-                        }</ak-aggregate-card
+                        >${this.summary && this.summary?.status !== LicenseSummaryStatusEnum.Unlicensed ? Timestamp(this.summary.latestValid) : html`<span aria-label=${msg("No expiry")}>-</span>`}</ak-aggregate-card
                     >
                 </div>
             </section>

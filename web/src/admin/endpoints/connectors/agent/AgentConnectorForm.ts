@@ -120,16 +120,12 @@ export class AgentConnectorForm extends WithBrandConfig(ModelForm<AgentConnector
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${oauth2ProvidersProvider}
-                            .selector=${oauth2ProvidersSelector(
-                                this.instance?.jwtFederationProviders,
-                            )}
+                            .selector=${oauth2ProvidersSelector(this.instance?.jwtFederationProviders)}
                             available-label=${msg("Available Providers")}
                             selected-label=${msg("Selected Providers")}
                         ></ak-dual-select-dynamic-selected>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "JWTs signed by the selected providers can be used to authenticate to devices.",
-                            )}
+                            ${msg("JWTs signed by the selected providers can be used to authenticate to devices.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>
@@ -152,9 +148,7 @@ export class AgentConnectorForm extends WithBrandConfig(ModelForm<AgentConnector
                         required
                         value="${ifDefined(this.instance?.challengeIdleTimeout ?? "seconds=3")}"
                         .bighelp=${html`<p class="pf-c-form__helper-text">
-                                ${msg(
-                                    "Duration the flow executor will wait before continuing without a response.",
-                                )}
+                                ${msg("Duration the flow executor will wait before continuing without a response.")}
                             </p>
                             <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
                     >
@@ -174,18 +168,14 @@ export class AgentConnectorForm extends WithBrandConfig(ModelForm<AgentConnector
                         required
                         name="nssUidOffset"
                         value="${this.instance?.nssUidOffset ?? 2000}"
-                        help=${msg(
-                            "The start for user ID numbers, this number is added to the user ID to make sure that the numbers aren't too low for POSIX users. Default is 2000 to prevent collisions with local users.",
-                        )}
+                        help=${msg("The start for user ID numbers, this number is added to the user ID to make sure that the numbers aren't too low for POSIX users. Default is 2000 to prevent collisions with local users.")}
                     ></ak-number-input>
                     <ak-number-input
                         label=${msg("NSS Group ID offset")}
                         required
                         name="nssGidOffset"
                         value="${this.instance?.nssGidOffset ?? 4000}"
-                        help=${msg(
-                            "The start for group ID numbers, this number is added to a number generated from the groups' ID to make sure that the numbers aren't too low for POSIX groups. Default is 4000 to prevent collisions with local groups.",
-                        )}
+                        help=${msg("The start for group ID numbers, this number is added to a number generated from the groups' ID to make sure that the numbers aren't too low for POSIX groups. Default is 4000 to prevent collisions with local groups.")}
                     ></ak-number-input>
                 </div>
             </ak-form-group>`;

@@ -171,16 +171,12 @@ export function renderForm({ provider, errors, update }: SCIMProviderFormProps) 
                                 label: msg("Token"),
                                 value: SCIMAuthenticationModeEnum.Token,
                                 default: true,
-                                description: html`${msg(
-                                    "Authenticate SCIM requests using a static token.",
-                                )}`,
+                                description: html`${msg("Authenticate SCIM requests using a static token.")}`,
                             },
                             {
                                 label: msg("Basic"),
                                 value: SCIMAuthenticationModeEnum.Basic,
-                                description: html`${msg(
-                                    "Authenticate SCIM requests using HTTP Basic authentication.",
-                                )}`,
+                                description: html`${msg("Authenticate SCIM requests using HTTP Basic authentication.")}`,
                             },
                             {
                                 label: msg("OAuth (Silent)"),
@@ -191,9 +187,8 @@ export function renderForm({ provider, errors, update }: SCIMProviderFormProps) 
                             {
                                 label: msg("OAuth (Interactive)"),
                                 value: SCIMAuthenticationModeEnum.OauthInteractive,
-                                description: html`${msg(
-                                        "Authenticate SCIM requests using OAuth, interactively authorized.",
-                                    )} <ak-license-notice></ak-license-notice>`,
+                                description: html`${msg("Authenticate SCIM requests using OAuth, interactively authorized.")}
+                                    <ak-license-notice></ak-license-notice>`,
                             },
                         ]}
                     ></ak-radio>
@@ -216,9 +211,7 @@ export function renderForm({ provider, errors, update }: SCIMProviderFormProps) 
                         {
                             label: msg("AWS"),
                             value: CompatibilityModeEnum.Aws,
-                            description: html`${msg(
-                                "Altered behavior for usage with Amazon Web Services.",
-                            )}`,
+                            description: html`${msg("Altered behavior for usage with Amazon Web Services.")}`,
                         },
                         {
                             label: msg("Slack"),
@@ -243,14 +236,10 @@ export function renderForm({ provider, errors, update }: SCIMProviderFormProps) 
                         {
                             label: msg("vCenter"),
                             value: CompatibilityModeEnum.Vcenter,
-                            description: html`${msg(
-                                "Altered behavior for usage with VMware vCenter.",
-                            )}`,
+                            description: html`${msg("Altered behavior for usage with VMware vCenter.")}`,
                         },
                     ]}
-                    help=${msg(
-                        "Alter authentik's behavior for vendor-specific SCIM implementations.",
-                    )}
+                    help=${msg("Alter authentik's behavior for vendor-specific SCIM implementations.")}
                 ></ak-radio-input>
                 <ak-text-input
                     name="serviceProviderConfigCacheTimeout"
@@ -260,9 +249,7 @@ export function renderForm({ provider, errors, update }: SCIMProviderFormProps) 
                     value="${provider.serviceProviderConfigCacheTimeout ?? "hours=1"}"
                     .errorMessages=${errors.service_provider_config_cache_timeout}
                     .bighelp=${html`<p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Cache duration for ServiceProviderConfig responses. Set minutes=0 to disable caching.",
-                            )}
+                            ${msg("Cache duration for ServiceProviderConfig responses. Set minutes=0 to disable caching.")}
                         </p>
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
                 >
@@ -271,9 +258,7 @@ export function renderForm({ provider, errors, update }: SCIMProviderFormProps) 
                     name="dryRun"
                     label=${msg("Enable dry-run mode")}
                     ?checked=${provider.dryRun ?? false}
-                    help=${msg(
-                        "When enabled, mutating requests will be dropped and logged instead.",
-                    )}
+                    help=${msg("When enabled, mutating requests will be dropped and logged instead.")}
                 ></ak-switch-input>
             </div>
         </ak-form-group>
@@ -298,10 +283,7 @@ export function renderForm({ provider, errors, update }: SCIMProviderFormProps) 
                 >
                     <ak-dual-select-dynamic-selected
                         .provider=${propertyMappingsProvider}
-                        .selector=${propertyMappingsSelector(
-                            provider.propertyMappings,
-                            "goauthentik.io/providers/scim/user",
-                        )}
+                        .selector=${propertyMappingsSelector(provider.propertyMappings, "goauthentik.io/providers/scim/user")}
                         available-label=${msg("Available User Property Mappings")}
                         selected-label=${msg("Selected User Property Mappings")}
                     ></ak-dual-select-dynamic-selected>
@@ -315,10 +297,7 @@ export function renderForm({ provider, errors, update }: SCIMProviderFormProps) 
                 >
                     <ak-dual-select-dynamic-selected
                         .provider=${propertyMappingsProvider}
-                        .selector=${propertyMappingsSelector(
-                            provider.propertyMappingsGroup,
-                            "goauthentik.io/providers/scim/group",
-                        )}
+                        .selector=${propertyMappingsSelector(provider.propertyMappingsGroup, "goauthentik.io/providers/scim/group")}
                         available-label=${msg("Available Group Property Mappings")}
                         selected-label=${msg("Selected Group Property Mappings")}
                     ></ak-dual-select-dynamic-selected>

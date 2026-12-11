@@ -82,7 +82,7 @@ export class PromptStage extends WithCapabilitiesConfig(
     ): SlottedTemplateResult {
         return html`<div class="pf-c-alert pf-m-${level} pf-m-inline">
             <div class="pf-c-alert__icon">
-                <i class="fas fa-fw ${icon}" aria-hidden="true"></i>
+                <ak-i icon=${icon} aria-hidden="true"></ak-i>
             </div>
             ${prompt.label ? html`<h4 class="pf-c-alert__title">${prompt.label}</h4>` : null}
             <div class="pf-c-alert__description pf-c-content">
@@ -229,11 +229,11 @@ ${prompt.initialValue}</textarea>`;
             case PromptTypeEnum.Static:
                 return html`<p>${unsafeHTML(prompt.initialValue)}</p>`;
             case PromptTypeEnum.AlertInfo:
-                return this.renderPromptAlert(prompt, "info", "fa-info-circle");
+                return this.renderPromptAlert(prompt, "info", "status.info");
             case PromptTypeEnum.AlertWarning:
-                return this.renderPromptAlert(prompt, "warning", "fa-exclamation-triangle");
+                return this.renderPromptAlert(prompt, "warning", "status.warning");
             case PromptTypeEnum.AlertDanger:
-                return this.renderPromptAlert(prompt, "danger", "fa-exclamation-circle");
+                return this.renderPromptAlert(prompt, "danger", "status.error");
             case PromptTypeEnum.Dropdown:
                 return html`<select class="pf-c-form-control" name="${prompt.fieldKey}">
                     ${prompt.choices?.map((choice) => {
@@ -306,11 +306,7 @@ ${prompt.initialValue}</textarea>`;
                     ?required=${prompt.required}
                 />
                 <label class="pf-c-check__label" for="${prompt.fieldKey}">${prompt.label}</label>
-                ${
-                    prompt.required
-                        ? html`<p class="pf-c-form__helper-text">${msg("Required.")}</p>`
-                        : null
-                }
+                ${prompt.required ? html`<p class="pf-c-form__helper-text">${msg("Required.")}</p>` : null}
                 <p class="pf-c-form__helper-text">${unsafeHTML(prompt.subText)}</p>
             </div>`;
         }

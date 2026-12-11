@@ -92,13 +92,7 @@ export class MFADevicesPage extends Table<Device> {
                         return html`<li role="presentation">
                             <a
                                 role="menuitem"
-                                href=${ifDefined(
-                                    stage.configureUrl &&
-                                        withNext(
-                                            stage.configureUrl,
-                                            toUserInterface("settings/credentials"),
-                                        ),
-                                )}
+                                href=${ifDefined(stage.configureUrl && withNext(stage.configureUrl, toUserInterface("settings/credentials")))}
                                 class="pf-c-dropdown__menu-item"
                             >
                                 ${stageToAuthenticatorName(stage)}

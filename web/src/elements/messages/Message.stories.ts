@@ -49,10 +49,7 @@ export const Levels: Story = {
     parameters: describe("Each `level` sets the alert colour and its default icon."),
     render: () =>
         container(
-            html`${Object.values(MessageLevel).map(
-                (level) =>
-                    html`<ak-message level=${level}>A message at level ${level}.</ak-message>`,
-            )}`,
+            html`${Object.values(MessageLevel).map((level) => html`<ak-message level=${level}>A message at level ${level}.</ak-message>`)}`,
         ),
 };
 
@@ -86,7 +83,7 @@ export const CustomIcon: Story = {
     parameters: describe("`icon` replaces the level's icon with any Font Awesome class list."),
     render: () =>
         container(
-            html`<ak-message level=${MessageLevel.success} icon="fas fa-key">
+            html`<ak-message level=${MessageLevel.success} icon="object.credential">
                 Token copied to clipboard.
             </ak-message>`,
         ),

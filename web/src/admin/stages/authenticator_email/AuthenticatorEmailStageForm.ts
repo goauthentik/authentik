@@ -159,9 +159,7 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
                     class="pf-c-form-control"
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Display name of this authenticator, used by users when they enroll an authenticator.",
-                    )}
+                    ${msg("Display name of this authenticator, used by users when they enroll an authenticator.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-switch-input
@@ -172,9 +170,7 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
                     this.showConnectionSettings = !target.checked;
                 }}
                 label=${msg("Use global connection settings")}
-                help=${msg(
-                    "When enabled, global email connection settings will be used and connection settings below will be ignored.",
-                )}
+                help=${msg("When enabled, global email connection settings will be used and connection settings below will be ignored.")}
             ></ak-switch-input>
             ${this.renderConnectionSettings()}
             <ak-form-group open label="${msg("Stage-specific settings")}">
@@ -217,9 +213,7 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.",
-                            )}
+                            ${msg("Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Template")} name="template">
@@ -232,11 +226,7 @@ export class AuthenticatorEmailStageForm extends BaseStageForm<AuthenticatorEmai
                                     ? this.templates.map((template: TypeCreate) => {
                                           return html`<option
                                               value="${template.name}"
-                                              ?selected=${
-                                                  this.instance?.template === template.name ||
-                                                  (!this.instance?.template &&
-                                                      template.name === "email/email_otp.html")
-                                              }
+                                              ?selected=${this.instance?.template === template.name || (!this.instance?.template && template.name === "email/email_otp.html")}
                                           >
                                               ${template.description}
                                           </option>`;

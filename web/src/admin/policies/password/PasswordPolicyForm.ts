@@ -138,9 +138,7 @@ export class PasswordPolicyForm extends BasePolicyForm<PasswordPolicy> {
                 >
                     <input
                         type="text"
-                        value="${ifDefined(
-                            this.instance?.symbolCharset || "!\\\"#$%&'()*+,-./:;<=>?@[]^_`{|}~ ",
-                        )}"
+                        value="${ifDefined(this.instance?.symbolCharset || "!\\\"#$%&'()*+,-./:;<=>?@[]^_`{|}~ ")}"
                         class="pf-c-form-control"
                         required
                     />
@@ -192,9 +190,7 @@ export class PasswordPolicyForm extends BasePolicyForm<PasswordPolicy> {
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "If the password's score is less than or equal this value, the policy will fail.",
-                            )}
+                            ${msg("If the password's score is less than or equal this value, the policy will fail.")}
                         </p>
                         <p class="pf-c-form__helper-text">
                             ${msg("0: Too guessable: risky password. (guesses < 10^3)", {
@@ -241,9 +237,7 @@ export class PasswordPolicyForm extends BasePolicyForm<PasswordPolicy> {
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Checks the value from the policy request against several rules, mostly used to ensure password strength.",
-                )}
+                ${msg("Checks the value from the policy request against several rules, mostly used to ensure password strength.")}
             </span>
             <ak-form-element-horizontal label=${msg("Name")} required name="name">
                 <input
@@ -257,9 +251,7 @@ export class PasswordPolicyForm extends BasePolicyForm<PasswordPolicy> {
                 name="executionLogging"
                 label=${msg("Execution logging")}
                 ?checked=${this.instance?.executionLogging ?? false}
-                help=${msg(
-                    "When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.",
-                )}
+                help=${msg("When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.")}
             ></ak-switch-input>
             <ak-form-element-horizontal
                 label=${msg("Password field")}

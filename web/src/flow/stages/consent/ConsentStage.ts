@@ -129,11 +129,7 @@ export class ConsentStage extends BaseStage<ConsentChallenge, ConsentChallengeRe
                 }}
             >
                 ${FlowUserDetails({ challenge: this.challenge })}
-                ${
-                    this.challenge?.additionalPermissions.length
-                        ? this.renderAdditional()
-                        : this.renderNoPrevious()
-                }
+                ${this.challenge?.additionalPermissions.length ? this.renderAdditional() : this.renderNoPrevious()}
 
                 <fieldset class="ak-c-fieldset pf-c-form__group pf-m-action">
                     <legend class="sr-only">${msg("Form actions")}</legend>

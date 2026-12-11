@@ -51,16 +51,12 @@ export const clientTypeOptions: RadioOption<ClientTypeEnum>[] = [
         label: msg("Confidential"),
         value: ClientTypeEnum.Confidential,
         default: true,
-        description: html`${msg(
-            "Confidential clients are capable of maintaining the confidentiality of their credentials such as client secrets",
-        )}`,
+        description: html`${msg("Confidential clients are capable of maintaining the confidentiality of their credentials such as client secrets")}`,
     },
     {
         label: msg("Public"),
         value: ClientTypeEnum.Public,
-        description: html`${msg(
-            "Public clients are incapable of maintaining the confidentiality and should use methods like PKCE. ",
-        )}`,
+        description: html`${msg("Public clients are incapable of maintaining the confidentiality and should use methods like PKCE. ")}`,
     },
 ];
 
@@ -104,9 +100,7 @@ export const subjectModeOptions: RadioOption<SubModeEnum>[] = [
     {
         label: msg("Based on the User's UPN"),
         value: SubModeEnum.UserUpn,
-        description: html`${msg(
-            "Requires the user to have a 'upn' attribute set, and falls back to hashed user ID. Use this mode only if you have different UPN and Mail domains.",
-        )}`,
+        description: html`${msg("Requires the user to have a 'upn' attribute set, and falls back to hashed user ID. Use this mode only if you have different UPN and Mail domains.")}`,
     },
 ];
 
@@ -219,11 +213,7 @@ export function renderForm({
                 <ak-secret-text-input
                     name="clientSecret"
                     label=${msg("Client Secret")}
-                    value=${ifDefined(
-                        provider.pk
-                            ? provider.clientSecret
-                            : randomString(128, ascii_letters + digits),
-                    )}
+                    value=${ifDefined(provider.pk ? provider.clientSecret : randomString(128, ascii_letters + digits))}
                     input-hint="code"
                     plaintext
                     ?revealed=${!provider.pk}
@@ -271,9 +261,7 @@ export function renderForm({
                         }}
                     >
                     </ak-array-input>
-                    ${redirectUriHelpMessages.map(
-                        (m) => html`<p class="pf-c-form__helper-text">${m}</p>`,
-                    )}
+                    ${redirectUriHelpMessages.map((m) => html`<p class="pf-c-form__helper-text">${m}</p>`)}
                 </ak-form-element-horizontal>
 
                 <ak-text-input
@@ -283,9 +271,7 @@ export function renderForm({
                     input-hint="code"
                     inputmode="url"
                     placeholder=${msg("https://...")}
-                    .help=${msg(
-                        "URI to send logout notifications to when users log out. Required for OpenID Connect Logout functionality.",
-                    )}
+                    .help=${msg("URI to send logout notifications to when users log out. Required for OpenID Connect Logout functionality.")}
                     @input=${(ev: Event) => {
                         const target = ev.target as HTMLInputElement;
                         showLogoutMethodCallback?.(!!target.value);
@@ -297,15 +283,10 @@ export function renderForm({
                         ? html`<ak-radio-input
                               label=${msg("Logout Method")}
                               name="logoutMethod"
-                              .value=${
-                                  provider.logoutMethod ||
-                                  OAuth2ProviderLogoutMethodEnum.Backchannel
-                              }
+                              .value=${provider.logoutMethod || OAuth2ProviderLogoutMethodEnum.Backchannel}
                               required
                               .options=${logoutMethodOptions}
-                              .help=${msg(
-                                  "The logout method determines how the logout URI is called — back-channel (server-to-server) or front-channel (browser iframe).",
-                              )}
+                              .help=${msg("The logout method determines how the logout URI is called — back-channel (server-to-server) or front-channel (browser iframe).")}
                           ></ak-radio-input>`
                         : html``
                 }
@@ -313,9 +294,7 @@ export function renderForm({
                 <ak-form-element-horizontal label=${msg("Signing Key")} name="signingKey">
                     ${AKCertificateSearch({ name: "signingKey", label: msg("Signing Key"), placeholder: msg("Select a signing key..."), value: provider.signingKey, singleton: !provider.pk, allowedKeyTypes: JWTSigningKeyTypes })}
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Key used to sign tokens. If no signing key is selected, tokens are signed with HS256 using this provider's client secret.",
-                        )}
+                        ${msg("Key used to sign tokens. If no signing key is selected, tokens are signed with HS256 using this provider's client secret.")}
                     </p>
                 </ak-form-element-horizontal>
             </div>
@@ -380,9 +359,7 @@ export function renderForm({
                     input-hint="code"
                     required
                     .bighelp=${html` <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "When renewing a refresh token, if the existing refresh token's expiry is within this threshold, the refresh token will be renewed. Set to seconds=0 to always renew the refresh token.",
-                            )}
+                            ${msg("When renewing a refresh token, if the existing refresh token's expiry is within this threshold, the refresh token will be renewed. Set to seconds=0 to always renew the refresh token.")}
                         </p>
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
                 >
@@ -396,18 +373,14 @@ export function renderForm({
                     ></ak-dual-select-dynamic-selected>
 
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Select which scopes can be used by the client. The client still has to specify the scope to access the data.",
-                        )}
+                        ${msg("Select which scopes can be used by the client. The client still has to specify the scope to access the data.")}
                     </p>
                 </ak-form-element-horizontal>
                 <ak-form-element-horizontal label=${msg("Encryption Key")} name="encryptionKey">
                     <!-- NOTE: 'null' cast to 'undefined' on encryptionKey to satisfy Lit requirements -->
                     ${AKCertificateSearch({ name: "encryptionKey", label: msg("Encryption Key"), placeholder: msg("Select an encryption key..."), value: provider.encryptionKey, allowedKeyTypes: JWEEncryptionKeyTypes })}
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Key used to encrypt the tokens. Only enable this if the application using this provider supports JWE tokens.",
-                        )}
+                        ${msg("Key used to encrypt the tokens. Only enable this if the application using this provider supports JWE tokens.")}
                     </p>
                     <p class="pf-c-form__helper-text">
                         ${msg("authentik only supports RSA-OAEP-256 for encryption.")}
@@ -420,18 +393,14 @@ export function renderForm({
                     required
                     .options=${subjectModeOptions}
                     .value=${provider.subMode}
-                    help=${msg(
-                        "Configure what data should be used as unique User Identifier. For most cases, the default should be fine.",
-                    )}
+                    help=${msg("Configure what data should be used as unique User Identifier. For most cases, the default should be fine.")}
                 >
                 </ak-radio-input>
                 <ak-switch-input
                     name="includeClaimsInIdToken"
                     label=${msg("Include claims in id_token")}
                     ?checked=${provider.includeClaimsInIdToken ?? true}
-                    help=${msg(
-                        "Include User claims from scopes in the id_token, for applications that don't access the userinfo endpoint.",
-                    )}
+                    help=${msg("Include User claims from scopes in the id_token, for applications that don't access the userinfo endpoint.")}
                 ></ak-switch-input>
                 <ak-radio-input
                     name="issuerMode"
@@ -458,9 +427,7 @@ export function renderForm({
                         selected-label=${msg("Selected Sources")}
                     ></ak-dual-select-dynamic-selected>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "JWTs signed by certificates configured in the selected sources can be used to authenticate to this provider.",
-                        )}
+                        ${msg("JWTs signed by certificates configured in the selected sources can be used to authenticate to this provider.")}
                     </p>
                 </ak-form-element-horizontal>
                 <ak-form-element-horizontal
@@ -474,9 +441,7 @@ export function renderForm({
                         selected-label=${msg("Selected Providers")}
                     ></ak-dual-select-dynamic-selected>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Selected providers can authenticate to this provider with their JWTs, request its tokens via token exchange, and introspect or revoke them.",
-                        )}
+                        ${msg("Selected providers can authenticate to this provider with their JWTs, request its tokens via token exchange, and introspect or revoke them.")}
                     </p>
                 </ak-form-element-horizontal>
             </div>

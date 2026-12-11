@@ -109,7 +109,7 @@ export class LibraryPage extends AKElement {
         }
 
         if (this.apps.error) {
-            return html`<ak-empty-state icon="fa-ban"
+            return html`<ak-empty-state icon="status.denied"
                 ><span>${msg("Failed to fetch applications.")}</span>
                 <div slot="body">${pluckErrorDetail(this.apps.error)}</div>
             </ak-empty-state>`;

@@ -147,14 +147,7 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
 
     protected renderBar(counts: Partial<Record<K, number>>) {
         return html`<div class="bar" aria-hidden="true">
-            ${(Object.keys(this.kinds) as K[])
-                .filter((k) => counts[k])
-                .map(
-                    (k) =>
-                        html`<div
-                            style="flex: ${counts[k]}; background: ${this.kinds[k].color}"
-                        ></div>`,
-                )}
+            ${(Object.keys(this.kinds) as K[]).filter((k) => counts[k]).map((k) => html`<div style="flex: ${counts[k]}; background: ${this.kinds[k].color}"></div>`)}
         </div>`;
     }
 

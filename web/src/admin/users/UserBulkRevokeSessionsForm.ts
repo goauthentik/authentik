@@ -60,11 +60,7 @@ export class UserBulkRevokeSessionsTable extends StaticTable<User> {
         return [
             html`${item.username}`,
             html`${item.name || msg("No name set")}`,
-            html`${
-                sessionCount !== undefined
-                    ? sessionCount
-                    : html`<ak-spinner size="sm"></ak-spinner>`
-            }`,
+            html`${sessionCount !== undefined ? sessionCount : html`<ak-spinner size="sm"></ak-spinner>`}`,
         ];
     }
 }
@@ -175,9 +171,7 @@ export class UserBulkRevokeSessionsForm extends ModalButton {
                         })}
                     </p>
                     <p>
-                        ${msg(
-                            "This will force the selected users to re-authenticate on all their devices.",
-                        )}
+                        ${msg("This will force the selected users to re-authenticate on all their devices.")}
                     </p>
                 </form>
             </section>

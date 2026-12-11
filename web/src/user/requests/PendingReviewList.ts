@@ -51,7 +51,7 @@ export class PendingReviewList extends Table<GrantRequest> {
 
     protected override renderEmpty(): SlottedTemplateResult {
         return super.renderEmpty(
-            html`<ak-empty-state icon="pf-icon-catalog"
+            html`<ak-empty-state icon="object.event"
                 ><span>${msg("Nothing to review.")}</span>
                 <div slot="body">
                     ${msg("Requests waiting on your approval will show up here.")}

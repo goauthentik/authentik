@@ -73,9 +73,7 @@ export class RACProviderFormPage extends ModelForm<RACProvider, number> {
                     required
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Determines how long a session lasts before being disconnected and requiring re-authorization.",
-                    )}
+                    ${msg("Determines how long a session lasts before being disconnected and requiring re-authorization.")}
                 </p>
                 <ak-utils-time-delta-help></ak-utils-time-delta-help>
             </ak-form-element-horizontal>
@@ -83,9 +81,7 @@ export class RACProviderFormPage extends ModelForm<RACProvider, number> {
                 name="deleteTokenOnDisconnect"
                 label=${msg("Delete authorization on disconnect")}
                 ?checked=${this.instance?.deleteTokenOnDisconnect ?? false}
-                help=${msg(
-                    "When enabled, connection authorizations will be deleted when a client disconnects. This will force clients with flaky internet connections to re-authorize the device.",
-                )}
+                help=${msg("When enabled, connection authorizations will be deleted when a client disconnects. This will force clients with flaky internet connections to re-authorize the device.")}
             >
             </ak-switch-input>
 
@@ -97,9 +93,7 @@ export class RACProviderFormPage extends ModelForm<RACProvider, number> {
                     placeholder: msg("Select a device access group..."),
                 })}
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Only devices in this access group can be accessed through this provider. Leave empty to allow every device the user has access to.",
-                    )}
+                    ${msg("Only devices in this access group can be accessed through this provider. Leave empty to allow every device the user has access to.")}
                 </p>
             </ak-form-element-horizontal>
 
@@ -110,9 +104,7 @@ export class RACProviderFormPage extends ModelForm<RACProvider, number> {
                         name="maximumConnections"
                         required
                         value="${this.instance?.maximumConnections ?? 1}"
-                        help=${msg(
-                            "Maximum concurrent allowed connections to a single device. Can be set to -1 to disable the limit.",
-                        )}
+                        help=${msg("Maximum concurrent allowed connections to a single device. Can be set to -1 to disable the limit.")}
                     >
                     </ak-number-input>
                     <ak-form-element-horizontal

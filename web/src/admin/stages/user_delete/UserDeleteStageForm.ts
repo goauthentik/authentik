@@ -22,9 +22,7 @@ export class UserDeleteStageForm extends BaseStageForm<UserDeleteStage> {
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Delete the currently pending user. CAUTION, this stage does not ask for confirmation. Use a consent stage to ensure the user is aware of their actions.",
-                )}
+                ${msg("Delete the currently pending user. CAUTION, this stage does not ask for confirmation. Use a consent stage to ensure the user is aware of their actions.")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {

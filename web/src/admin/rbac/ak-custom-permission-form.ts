@@ -62,11 +62,7 @@ export class CustomPermissionForm extends ModelForm<CustomPermission, string> {
                     placeholder=${msg("Search for a model...")}
                 ></ak-search-select>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        html`The model the permission applies to. Use
-                            <code>authentik_rbac.systempermission</code> for permissions about
-                            authentik as a whole. It cannot be changed later.`,
-                    )}
+                    ${msg(html`The model the permission applies to. Use <code>authentik_rbac.systempermission</code> for permissions about authentik as a whole. It cannot be changed later.`)}
                 </p>
             </ak-form-element-horizontal>
             <ak-text-input
@@ -74,12 +70,7 @@ export class CustomPermissionForm extends ModelForm<CustomPermission, string> {
                 required
                 name="codename"
                 value=${this.instance?.codename ?? "custom_"}
-                .bighelp=${html`<p class="pf-c-form__helper-text">
-                    ${msg(
-                        html`Starts with <code>custom_</code>, followed by lowercase letters, digits
-                            and underscores. It cannot be changed later.`,
-                    )}
-                </p>`}
+                .bighelp=${html`<p class="pf-c-form__helper-text">${msg(html`Starts with <code>custom_</code>, followed by lowercase letters, digits and underscores. It cannot be changed later.`)}</p>`}
             >
             </ak-text-input>
             <ak-text-input

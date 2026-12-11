@@ -80,22 +80,12 @@ export class SyncObjectForm extends Form<SyncObjectRequest> {
     }
 
     renderForm() {
-        return html` ${
-                this.model === SyncObjectModelEnum.AuthentikCoreModelsUser
-                    ? this.renderSelectUser()
-                    : nothing
-            }
-            ${
-                this.model === SyncObjectModelEnum.AuthentikCoreModelsGroup
-                    ? this.renderSelectGroup()
-                    : nothing
-            }
+        return html` ${this.model === SyncObjectModelEnum.AuthentikCoreModelsUser ? this.renderSelectUser() : nothing}
+            ${this.model === SyncObjectModelEnum.AuthentikCoreModelsGroup ? this.renderSelectGroup() : nothing}
             <ak-switch-input
                 name="overrideDryRun"
                 label=${msg("Override dry-run mode")}
-                help=${msg(
-                    "When enabled, this sync will still execute mutating requests regardless of the dry-run mode in the provider.",
-                )}
+                help=${msg("When enabled, this sync will still execute mutating requests regardless of the dry-run mode in the provider.")}
             ></ak-switch-input>
             ${this.result ? this.renderResult() : nothing}`;
     }

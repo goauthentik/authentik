@@ -46,9 +46,7 @@ export class SourceStageForm extends BaseStageForm<SourceStage> {
     protected override renderForm(): TemplateResult {
         return html`
             <span
-                >${msg(
-                    "Inject an OAuth or SAML Source into the flow execution. This allows for additional user verification, or to dynamically access different sources for different user identifiers (username, email address, etc).",
-                )}</span
+                >${msg("Inject an OAuth or SAML Source into the flow execution. This allows for additional user verification, or to dynamically access different sources for different user identifiers (username, email address, etc).")}</span
             >
             <ak-text-input
                 label=${msg("Stage Name", {
@@ -108,9 +106,7 @@ export class SourceStageForm extends BaseStageForm<SourceStage> {
                     required
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Amount of time a user can take to return from the source to continue the flow.",
-                    )}
+                    ${msg("Amount of time a user can take to return from the source to continue the flow.")}
                 </p>
                 <ak-utils-time-delta-help></ak-utils-time-delta-help>
             </ak-form-element-horizontal>

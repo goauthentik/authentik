@@ -89,11 +89,7 @@ export function renderForm({ provider, errors, brand }: RADIUSProviderFormProps)
                     name="sharedSecret"
                     label=${msg("Shared secret")}
                     .errorMessages=${errors.sharedSecret}
-                    value=${ifDefined(
-                        provider.pk
-                            ? provider.sharedSecret
-                            : randomString(128, ascii_letters + digits),
-                    )}
+                    value=${ifDefined(provider.pk ? provider.sharedSecret : randomString(128, ascii_letters + digits))}
                     input-hint="code"
                     plaintext
                     ?required=${!provider.pk}
@@ -111,9 +107,7 @@ export function renderForm({ provider, errors, brand }: RADIUSProviderFormProps)
                 <ak-form-element-horizontal label=${msg("Certificate")} name="certificate">
                     ${AKCertificateSearch({ name: "certificate", value: provider?.certificate, allowedKeyTypes: TLSKeyTypes })}
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Certificate used for EAP-TLS. Requires Mutual TLS Stage in authentication flow.",
-                        )}
+                        ${msg("Certificate used for EAP-TLS. Requires Mutual TLS Stage in authentication flow.")}
                     </p>
                     <ak-license-notice></ak-license-notice>
                 </ak-form-element-horizontal>

@@ -254,9 +254,7 @@ export class UserListPage extends WithLicenseSummary(
                                       <ak-i icon="status.warning" aria-hidden="true"></ak-i>
                                   </div>
                                   <h4 class="pf-c-alert__title">
-                                      ${msg(
-                                          str`Warning: You are about to delete user ${shouldShowWarning.username}, but you are currently logged in as this user. Proceed at your own risk.`,
-                                      )}
+                                      ${msg(str`Warning: You are about to delete user ${shouldShowWarning.username}, but you are currently logged in as this user. Proceed at your own risk.`)}
                                   </h4>
                               </div>
                           </div>`

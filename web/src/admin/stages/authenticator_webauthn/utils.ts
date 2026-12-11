@@ -29,23 +29,10 @@ export function additionalAcceptedOriginsField(name: string, origins: string[] =
         <ak-array-input
             .items=${origins}
             .newItem=${() => ""}
-            .row=${(origin: string) => html`
-                <ak-text-input
-                    name="origin"
-                    label=${msg("Origin", { id: "webauthn.additional-origins.entry.label" })}
-                    .value=${origin}
-                    @change=${forwardOriginChange}
-                    input-hint="code"
-                    required
-                    style="width: 100%"
-                ></ak-text-input>
-            `}
+            .row=${(origin: string) => html` <ak-text-input name="origin" label=${msg("Origin", { id: "webauthn.additional-origins.entry.label" })} .value=${origin} @change=${forwardOriginChange} input-hint="code" required style="width: 100%"></ak-text-input> `}
         ></ak-array-input>
         <p class="pf-c-form__helper-text">
-            ${msg(
-                "Additional trusted origins, matched exactly, such as HTTPS or android:apk-key-hash origins. The current request origin is always accepted. Android apps also require externally hosted Digital Asset Links on the relying-party domain.",
-                { id: "webauthn.additional-origins.description" },
-            )}
+            ${msg("Additional trusted origins, matched exactly, such as HTTPS or android:apk-key-hash origins. The current request origin is always accepted. Android apps also require externally hosted Digital Asset Links on the relying-party domain.", { id: "webauthn.additional-origins.description" })}
         </p>
     </ak-form-element-horizontal>`;
 }

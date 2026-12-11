@@ -70,16 +70,12 @@ export class EndpointStageForm extends BaseStageForm<EndpointStage> {
                                     label: msg("Device optional"),
                                     value: StageModeEnum.Optional,
                                     default: true,
-                                    description: html`${msg(
-                                        "If no device was provided, this stage will succeed and continue to the next stage.",
-                                    )}`,
+                                    description: html`${msg("If no device was provided, this stage will succeed and continue to the next stage.")}`,
                                 },
                                 {
                                     label: msg("Device required"),
                                     value: StageModeEnum.Required,
-                                    description: html`${msg(
-                                        "If no device was provided, this stage will stop flow execution.",
-                                    )}`,
+                                    description: html`${msg("If no device was provided, this stage will stop flow execution.")}`,
                                 },
                             ]}
                             .value=${this.instance?.mode}

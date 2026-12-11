@@ -75,10 +75,7 @@ export class UserOffboardingForm extends ModelForm<UserOffboarding, string> {
                         label: msg("Deactivate", { id: "offboarding.action.deactivate.label" }),
                         value: OffboardingActionEnum.Deactivate,
                         default: true,
-                        description: html`${msg(
-                            "Lock the user out of authentik without removing their account.",
-                            { id: "offboarding.action.deactivate.description" },
-                        )}`,
+                        description: html`${msg("Lock the user out of authentik without removing their account.", { id: "offboarding.action.deactivate.description" })}`,
                     },
                     {
                         label: msg("Delete", { id: "offboarding.action.delete.label" }),

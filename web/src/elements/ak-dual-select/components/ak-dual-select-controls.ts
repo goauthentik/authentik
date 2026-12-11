@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { type DualSelectCommandEventType, DualSelectEvent } from "../events.js";
 import { DualSelectEventType } from "../types.js";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -112,7 +113,7 @@ export class AkDualSelectControls extends AKElement {
                     @click=${() => this.dispatchEvent(new DualSelectEvent(eventType))}
                     data-ouia-component-type="AK/Button"
                 >
-                    <i class="fa ${direction}" aria-hidden="true"></i>
+                    <ak-i icon=${direction} aria-hidden="true"></ak-i>
                 </button>
             </div>
         </div>`;
@@ -121,46 +122,10 @@ export class AkDualSelectControls extends AKElement {
     render() {
         return html`
             <div class="ak-dual-list-selector__controls">
-                ${this.renderButton(
-                    msg("Add"),
-                    DualSelectEventType.AddSelected,
-                    this.addActive,
-                    "fa-angle-right",
-                )}
-                ${
-                    this.selectAll
-                        ? html`
-                              ${this.renderButton(
-                                  msg("Add All Available"),
-                                  DualSelectEventType.AddAll,
-                                  this.addAllActive,
-                                  "fa-angle-double-right",
-                              )}
-                              ${this.renderButton(
-                                  msg("Remove All Available"),
-                                  DualSelectEventType.RemoveAll,
-                                  this.removeAllActive,
-                                  "fa-angle-double-left",
-                              )}
-                          `
-                        : nothing
-                }
-                ${this.renderButton(
-                    msg("Remove"),
-                    DualSelectEventType.RemoveSelected,
-                    this.removeActive,
-                    "fa-angle-left",
-                )}
-                ${
-                    this.deleteAll
-                        ? html`${this.renderButton(
-                              msg("Remove All"),
-                              DualSelectEventType.DeleteAll,
-                              this.enableDeleteAll,
-                              "fa-times",
-                          )}`
-                        : nothing
-                }
+                ${this.renderButton(msg("Add"), DualSelectEventType.AddSelected, this.addActive, "action.add-selected")}
+                ${this.selectAll ? html` ${this.renderButton(msg("Add All Available"), DualSelectEventType.AddAll, this.addAllActive, "fa-angle-double-right")} ${this.renderButton(msg("Remove All Available"), DualSelectEventType.RemoveAll, this.removeAllActive, "fa-angle-double-left")} ` : nothing}
+                ${this.renderButton(msg("Remove"), DualSelectEventType.RemoveSelected, this.removeActive, "action.remove-selected")}
+                ${this.deleteAll ? html`${this.renderButton(msg("Remove All"), DualSelectEventType.DeleteAll, this.enableDeleteAll, "fa-times")}` : nothing}
             </div>
         `;
     }

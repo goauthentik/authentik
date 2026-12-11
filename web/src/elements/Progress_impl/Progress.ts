@@ -137,11 +137,7 @@ export class Progress extends LitElement {
             ${status}
             <div part="bar">
                 <div part="indicator" style=${styleMap(width)}>
-                    ${
-                        this.variant === "inside"
-                            ? html`<span part="measure">${this.renderedValue}</span>`
-                            : nothing
-                    }
+                    ${this.variant === "inside" ? html`<span part="measure">${this.renderedValue}</span>` : nothing}
                 </div>
             </div>
         </div>`;

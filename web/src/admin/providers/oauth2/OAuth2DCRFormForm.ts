@@ -63,9 +63,7 @@ export function renderForm({ dcr }: OAuth2DCRFormProps) {
                 selected-label=${msg("Selected Scopes")}
             ></ak-dual-select-dynamic-selected>
             <p class="pf-c-form__helper-text">
-                ${msg(
-                    "Scope mappings applied to dynamically registered clients. When not selected, scope mappings of the parent provider are used.",
-                )}
+                ${msg("Scope mappings applied to dynamically registered clients. When not selected, scope mappings of the parent provider are used.")}
             </p>
         </ak-form-element-horizontal>
         <ak-form-group open label=${msg("Advanced settings")}>

@@ -135,11 +135,7 @@ export class TaskList extends Table<Task> {
     ];
 
     render(): TemplateResult {
-        return html`${
-            this.includeOverview
-                ? html`<ak-task-status-summary .status=${this.status}></ak-task-status-summary>`
-                : nothing
-        }${super.render()}`;
+        return html`${this.includeOverview ? html`<ak-task-status-summary .status=${this.status}></ak-task-status-summary>` : nothing}${super.render()}`;
     }
 
     renderToolbarAfter(): TemplateResult {
@@ -222,18 +218,7 @@ export class TaskList extends Table<Task> {
             >
                 <ak-log-viewer display-box="contents" .items=${item.logs}></ak-log-viewer>
             </ak-section-card>
-            ${
-                item.previousLogs.length > 0
-                    ? html`<ak-section-card
-                          label=${msg("Previous executions logs", { id: "tasks.execution-logs.previous" })}
-                      >
-                          <ak-log-viewer
-                              display-box="contents"
-                              .items=${item.previousLogs}
-                          ></ak-log-viewer
-                      ></ak-section-card>`
-                    : nothing
-            }`;
+            ${item.previousLogs.length > 0 ? html`<ak-section-card label=${msg("Previous executions logs", { id: "tasks.execution-logs.previous" })}> <ak-log-viewer display-box="contents" .items=${item.previousLogs}></ak-log-viewer></ak-section-card>` : nothing}`;
     }
 }
 

@@ -119,11 +119,7 @@ export class ApplicationForm extends WithCapabilitiesConfig(ModelForm<Applicatio
         const providerPrefilled = !this.instance && this.provider !== null;
 
         return html`
-            ${
-                this.instance || this.provider
-                    ? null
-                    : html`<ak-alert level="pf-m-info">${alertMsg}</ak-alert>`
-            }
+            ${this.instance || this.provider ? null : html`<ak-alert level="pf-m-info">${alertMsg}</ak-alert>`}
             <ak-text-input
                 name="name"
                 autocomplete="off"
@@ -148,9 +144,7 @@ export class ApplicationForm extends WithCapabilitiesConfig(ModelForm<Applicatio
                 value=${ifDefined(this.instance?.group)}
                 label=${msg("Group")}
                 placeholder=${msg("e.g. Collaboration, Communication, Internal, etc.")}
-                help=${msg(
-                    "Optionally enter a group name. Applications with identical groups are shown grouped together.",
-                )}
+                help=${msg("Optionally enter a group name. Applications with identical groups are shown grouped together.")}
                 input-hint="code"
             ></ak-text-input>
             <ak-provider-search-input
@@ -164,16 +158,11 @@ export class ApplicationForm extends WithCapabilitiesConfig(ModelForm<Applicatio
             <ak-backchannel-providers-input
                 name="backchannelProviders"
                 label=${msg("Backchannel Providers")}
-                help=${msg(
-                    "Select backchannel providers which augment the functionality of the main provider.",
-                )}
+                help=${msg("Select backchannel providers which augment the functionality of the main provider.")}
                 .providers=${this.backchannelProviders}
                 .confirm=${this.#handleConfirmBackchannelProviders}
                 .remover=${this.#makeRemoveBackchannelProviderHandler}
-                .tooltip=${html`<pf-tooltip
-                    position="top"
-                    content=${msg("Add provider")}
-                ></pf-tooltip>`}
+                .tooltip=${html`<pf-tooltip position="top" content=${msg("Add provider")}></pf-tooltip>`}
             >
             </ak-backchannel-providers-input>
             <ak-radio-input
@@ -190,27 +179,21 @@ export class ApplicationForm extends WithCapabilitiesConfig(ModelForm<Applicatio
                         label=${msg("Launch URL")}
                         placeholder=${msg("https://...")}
                         value=${ifDefined(this.instance?.metaLaunchUrl)}
-                        help=${msg(
-                            "If left empty, authentik will try to extract the launch URL based on the selected provider.",
-                        )}
+                        help=${msg("If left empty, authentik will try to extract the launch URL based on the selected provider.")}
                         input-hint="code"
                     ></ak-text-input>
                     <ak-switch-input
                         name="openInNewTab"
                         ?checked=${this.instance?.openInNewTab ?? false}
                         label=${msg("Open in new tab")}
-                        help=${msg(
-                            "If checked, the launch URL will open in a new browser tab or window from the user's Application Dashboard.",
-                        )}
+                        help=${msg("If checked, the launch URL will open in a new browser tab or window from the user's Application Dashboard.")}
                     >
                     </ak-switch-input>
                     <ak-switch-input
                         name="metaHide"
                         ?checked=${this.instance?.metaHide ?? false}
                         label=${msg("Hide from Application Dashboard")}
-                        help=${msg(
-                            "If checked, this application will not be shown on the user's Application Dashboard.",
-                        )}
+                        help=${msg("If checked, this application will not be shown on the user's Application Dashboard.")}
                     >
                     </ak-switch-input>
                     <ak-file-search-input
@@ -218,9 +201,7 @@ export class ApplicationForm extends WithCapabilitiesConfig(ModelForm<Applicatio
                         label=${msg("Icon")}
                         value=${ifPresent(this.instance?.metaIcon)}
                         .usage=${UsageEnum.Media}
-                        help=${msg(
-                            "Select from uploaded files, or type a Font Awesome icon (fa://fa-icon-name) or URL.",
-                        )}
+                        help=${msg("Select from uploaded files, or type a Font Awesome icon (fa://fa-icon-name) or URL.")}
                         blankable
                     ></ak-file-search-input>
                     <ak-text-input
@@ -235,9 +216,7 @@ export class ApplicationForm extends WithCapabilitiesConfig(ModelForm<Applicatio
                         name="metaDescription"
                         placeholder=${msg("Type an optional description...")}
                         value=${ifDefined(this.instance?.metaDescription)}
-                        help=${msg(
-                            "The description is shown in the Application Dashboard and may provide additional information about the application to end users.",
-                        )}
+                        help=${msg("The description is shown in the Application Dashboard and may provide additional information about the application to end users.")}
                     ></ak-textarea-input>
                 </div>
             </ak-form-group>

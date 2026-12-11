@@ -74,9 +74,7 @@ export class ObjectAttributeForm extends ModelForm<ObjectAttribute, string> {
                 label=${msg("Key")}
                 placeholder=${msg("Type a unique identifier...")}
                 required
-                help=${msg(
-                    "Unique identifier per object type, which is used as a key in the attributes field.",
-                )}
+                help=${msg("Unique identifier per object type, which is used as a key in the attributes field.")}
             ></ak-text-input>
             <ak-text-input
                 name="group"
@@ -89,9 +87,7 @@ export class ObjectAttributeForm extends ModelForm<ObjectAttribute, string> {
                 name="enabled"
                 label=${msg("Enabled")}
                 ?checked=${this.instance?.enabled ?? true}
-                help=${msg(
-                    "When checked, attribute will be shown in forms for the selected object type.",
-                )}
+                help=${msg("When checked, attribute will be shown in forms for the selected object type.")}
             ></ak-switch-input>
             <ak-form-element-horizontal label=${msg("Type")} required name="type">
                 <ak-radio
@@ -136,9 +132,7 @@ export class ObjectAttributeForm extends ModelForm<ObjectAttribute, string> {
                         name="isUnique"
                         label=${msg("Attribute is unique")}
                         ?checked=${this.instance?.isUnique}
-                        help=${msg(
-                            "Value of the attribute must be unique across all instances of the selected object type.",
-                        )}
+                        help=${msg("Value of the attribute must be unique across all instances of the selected object type.")}
                     ></ak-switch-input>
                     <ak-text-input
                         name="regex"
@@ -146,9 +140,7 @@ export class ObjectAttributeForm extends ModelForm<ObjectAttribute, string> {
                         label=${msg("RegEx")}
                         input-hint="code"
                         placeholder=${msg("Enter an optional Regular Expression for validation...")}
-                        help=${msg(
-                            "Optional RegEx to validate any value against. Uses the Python RegEx engine.",
-                        )}
+                        help=${msg("Optional RegEx to validate any value against. Uses the Python RegEx engine.")}
                     ></ak-text-input>
                 </div>
             </ak-form-group>`;

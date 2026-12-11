@@ -39,11 +39,7 @@ export function renderEventUser(
     if (!event.user.username) return html`-`;
 
     const linkOrSpan = (inner: TemplateResult, evu: EventUser) => {
-        return html`${
-            evu.pk && !evu.is_anonymous
-                ? html`<a href=${toAdminInterface(`identity/users/${evu.pk}`)}>${inner}</a>`
-                : html`<span>${inner}</span>`
-        }`;
+        return html`${evu.pk && !evu.is_anonymous ? html`<a href=${toAdminInterface(`identity/users/${evu.pk}`)}>${inner}</a>` : html`<span>${inner}</span>`}`;
     };
 
     const renderUsername = (evu: EventUser) => {
@@ -65,30 +61,20 @@ export function renderEventUser(
 
     if (event.user.on_behalf_of) {
         return html`${body}<small>
-                ${linkOrSpan(
-                    html`${msg(str`On behalf of ${renderUsername(event.user.on_behalf_of)}`)}`,
-                    event.user.on_behalf_of,
-                )}
+                ${linkOrSpan(html`${msg(str`On behalf of ${renderUsername(event.user.on_behalf_of)}`)}`, event.user.on_behalf_of)}
             </small>`;
     }
 
     if (event.user.authenticated_as) {
         return html`${body}<small>
-                ${linkOrSpan(
-                    html`${msg(
-                        str`Authenticated as ${renderUsername(event.user.authenticated_as)}`,
-                    )}`,
-                    event.user.authenticated_as,
-                )}
+                ${linkOrSpan(html`${msg(str`Authenticated as ${renderUsername(event.user.authenticated_as)}`)}`, event.user.authenticated_as)}
             </small>`;
     }
 
     if (event.context.device) {
         return html`${body}<small>
                 <a
-                    href=${toAdminInterface(
-                        `endpoints/devices/${formatUUID(event.context.device.pk)}`,
-                    )}
+                    href=${toAdminInterface(`endpoints/devices/${formatUUID(event.context.device.pk)}`)}
                 >
                     ${msg(str`Via ${event.context.device.name}`)}
                 </a>

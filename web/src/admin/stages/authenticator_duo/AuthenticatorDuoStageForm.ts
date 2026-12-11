@@ -36,9 +36,7 @@ export class AuthenticatorDuoStageForm extends BaseStageForm<AuthenticatorDuoSta
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Stage used to configure a duo-based authenticator. This stage should be used for configuration flows.",
-                )}
+                ${msg("Stage used to configure a duo-based authenticator. This stage should be used for configuration flows.")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {
@@ -63,9 +61,7 @@ export class AuthenticatorDuoStageForm extends BaseStageForm<AuthenticatorDuoSta
                     class="pf-c-form-control"
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Display name of this authenticator, used by users when they enroll an authenticator.",
-                    )}
+                    ${msg("Display name of this authenticator, used by users when they enroll an authenticator.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal label=${msg("API Hostname")} required name="apiHostname">
@@ -103,9 +99,7 @@ export class AuthenticatorDuoStageForm extends BaseStageForm<AuthenticatorDuoSta
             </ak-form-group>
             <ak-form-group
                 label=${msg("Duo Admin API (optional)")}
-                description="${msg(
-                    `When using a Duo MFA, Access or Beyond plan, an Admin API application can be created. This will allow authentik to import devices automatically.`,
-                )}"
+                description="${msg(`When using a Duo MFA, Access or Beyond plan, an Admin API application can be created. This will allow authentik to import devices automatically.`)}"
             >
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
@@ -141,9 +135,7 @@ export class AuthenticatorDuoStageForm extends BaseStageForm<AuthenticatorDuoSta
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.",
-                            )}
+                            ${msg("Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

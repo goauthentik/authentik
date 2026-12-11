@@ -22,13 +22,7 @@ function bindingPair(id: string, functions?: string, unknownFields?: string[]): 
         id,
         html`<div class="selection-main">${id}</div>
             ${functions ? html`<div class="selection-desc">${functions}</div>` : nothing}
-            ${
-                unknownFields?.length
-                    ? html`<ak-label color="orange" compact>
-                          ${msg(str`Paths started with fields it lacks: ${unknownFields.join(", ")}`)}
-                      </ak-label>`
-                    : nothing
-            }`,
+            ${unknownFields?.length ? html`<ak-label color="orange" compact> ${msg(str`Paths started with fields it lacks: ${unknownFields.join(", ")}`)} </ak-label>` : nothing}`,
         `${id} ${functions ?? ""}`,
     ];
 }
@@ -99,9 +93,7 @@ export class PermissionCheckForm extends ModelForm<PermissionCheck, string> {
                     selected-label=${msg("Bound")}
                 ></ak-dual-select-provider>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "API endpoints this check decides on, like core/users:list. An endpoint can be bound to one check only.",
-                    )}
+                    ${msg("API endpoints this check decides on, like core/users:list. An endpoint can be bound to one check only.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal label=${msg("Expression")} required name="expression">

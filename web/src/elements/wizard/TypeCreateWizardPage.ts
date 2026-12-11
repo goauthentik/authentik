@@ -170,12 +170,7 @@ export class TypeCreateWizardPage extends WithLicenseSummary(WizardPage) {
                                   aria-hidden="true"
                                   class="pf-c-card__header-main"
                               >
-                                  ${renderSourceIcon(
-                                      msg(str`${type.name} Icon`),
-                                      type.iconUrl,
-                                      type.iconThemedUrls,
-                                      this.activeTheme,
-                                  )}
+                                  ${renderSourceIcon(msg(str`${type.name} Icon`), type.iconUrl, type.iconThemedUrls, this.activeTheme)}
                               </div>
                           </div>`
                         : null
@@ -252,13 +247,7 @@ export class TypeCreateWizardPage extends WithLicenseSummary(WizardPage) {
                 <span id="${inputID}-description" class="pf-c-radio__description"
                     >${type.description}
                     ${disabled ? html`<ak-license-notice></ak-license-notice>` : null}
-                    ${
-                        type.deprecated
-                            ? html`<ak-alert class="pf-c-radio__description" inline plain>
-                                  ${msg("This type is deprecated.")}
-                              </ak-alert>`
-                            : null
-                    }
+                    ${type.deprecated ? html`<ak-alert class="pf-c-radio__description" inline plain> ${msg("This type is deprecated.")} </ak-alert>` : null}
                 </span>
             </label>`;
         });

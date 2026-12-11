@@ -46,37 +46,37 @@ interface DevicePickerProps {
 const createDevicePickerPropMap = () =>
     ({
         [DeviceClassesEnum.Duo]: {
-            icon: "fa-mobile-alt",
+            icon: "object.authenticator",
             label: msg("Duo push-notifications"),
             description: msg("Receive a push notification on your device."),
         },
         [DeviceClassesEnum.Webauthn]: {
-            icon: "fa-mobile-alt",
+            icon: "object.authenticator",
             label: msg("Security key"),
             description: msg("Use a Passkey or security key to prove your identity."),
         },
         [DeviceClassesEnum.Totp]: {
-            icon: "fa-clock",
+            icon: "object.totp-device",
             label: msg("Traditional authenticator"),
             description: msg("Use a code-based authenticator."),
         },
         [DeviceClassesEnum.Static]: {
-            icon: "fa-key",
+            icon: "object.credential",
             label: msg("Recovery keys"),
             description: msg("In case you lose access to your primary authenticators."),
         },
         [DeviceClassesEnum.Sms]: {
-            icon: "fa-comment",
+            icon: "object.sms-device",
             label: msg("SMS"),
             description: msg("Tokens sent via SMS."),
         },
         [DeviceClassesEnum.Email]: {
-            icon: "fa-envelope",
+            icon: "object.email-device",
             label: msg("Email"),
             description: msg("Tokens sent via email."),
         },
         [DeviceClassesEnum.UnknownDefaultOpenApi]: {
-            icon: "fa-question",
+            icon: "object.unknown",
             label: msg("Unknown device"),
             description: msg("An unknown device class was provided."),
         },
@@ -278,7 +278,7 @@ export class AuthenticatorValidateStage
                             this.selectedDeviceChallenge = challenges;
                         }}
                     >
-                        <i class="fas ${icon}" aria-hidden="true"></i>
+                        <ak-i icon=${icon} aria-hidden="true"></ak-i>
                         <div class="content">
                             <h1 class="pf-c-title pf-m-sm" id=${labelID}>${label}</h1>
                             <p class="pf-c-form__helper-text" id=${descriptionID}>${description}</p>
@@ -357,11 +357,7 @@ export class AuthenticatorValidateStage
 
     protected override render(): TemplateResult {
         return html`<ak-flow-card .challenge=${this.challenge}>
-            ${
-                this.selectedDeviceChallenge
-                    ? this.renderDeviceChallenge()
-                    : this.renderAuthenticatorSelection()
-            }
+            ${this.selectedDeviceChallenge ? this.renderDeviceChallenge() : this.renderAuthenticatorSelection()}
         </ak-flow-card>`;
     }
 }

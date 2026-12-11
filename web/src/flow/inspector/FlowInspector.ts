@@ -216,7 +216,7 @@ ${stringify(this.getStage(currentPlan?.nextPlannedStage?.stageObj))}</pre>
                                       <div class="pf-c-progress-stepper__step-connector">
                                           <span class="pf-c-progress-stepper__step-icon">
                                               <i
-                                                  class="pficon pf-icon-resources-full"
+                                                  class="pf-icon-resources-full"
                                                   aria-hidden="true"
                                               ></i>
                                           </span>
@@ -259,9 +259,9 @@ ${stringify(this.getStage(currentPlan?.nextPlannedStage?.stageObj))}</pre>
         return html`<div class="pf-c-card">
             <fieldset class="ak-c-fieldset">
                 <legend class="pf-c-card__title">${msg("Current plan context")}</legend>
-                <pre class="pf-c-card__body"><code>${stringify(
-                    currentPlan?.planContext,
-                )}</code></pre>
+                <pre
+                    class="pf-c-card__body"
+                ><code>${stringify(currentPlan?.planContext)}</code></pre>
             </fieldset>
         </div>`;
     }

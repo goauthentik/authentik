@@ -1,6 +1,7 @@
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFFlex from "@patternfly/patternfly/layouts/Flex/flex.css";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
+import "#elements/ak-i";
 
 import CardStyles from "#elements/cards/AggregateCard.css";
 import { EventChart } from "#elements/charts/EventChart";
@@ -126,14 +127,7 @@ export abstract class ChartCardWithStats extends EventChart {
                                 : html`<span class="stat-label">${stat.label}</span>`
                         }
                         <span class="stat-value">${stat.value}</span>
-                        ${
-                            stat.delta
-                                ? html`<span
-                                      class="stat-delta ${stat.tone ? `pf-m-${stat.tone}` : ""}"
-                                      >${stat.delta}</span
-                                  >`
-                                : nothing
-                        }
+                        ${stat.delta ? html`<span class="stat-delta ${stat.tone ? `pf-m-${stat.tone}` : ""}">${stat.delta}</span>` : nothing}
                     </div>`,
             )}
         </div>`;
@@ -143,15 +137,9 @@ export abstract class ChartCardWithStats extends EventChart {
         return html`<section class="pf-c-card pf-c-card-aggregate">
             <header class="pf-c-card__header pf-l-flex pf-m-justify-content-space-between">
                 <h1 class="pf-c-card__title">
-                    ${this.icon ? html`<i aria-hidden="true" class="${this.icon}"></i>` : nothing}
+                    ${this.icon ? html`<ak-i icon=${this.icon} aria-hidden="true"></ak-i>` : nothing}
                     <span>${this.label || nothing}</span>
-                    ${
-                        this.headerLink
-                            ? html`<a href="${this.headerLink}"
-                                  ><i aria-hidden="true" class="fa fa-link"></i
-                              ></a>`
-                            : nothing
-                    }
+                    ${this.headerLink ? html`<a href="${this.headerLink}"><ak-i icon="navigation.link" aria-hidden="true"></ak-i></a>` : nothing}
                 </h1>
             </header>
             <div class="pf-c-card__body chart-card-body">

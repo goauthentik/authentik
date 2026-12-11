@@ -42,17 +42,13 @@ function createSyncOutgoingTriggerModeOptions(): RadioOption<SyncOutgoingTrigger
         {
             label: msg("Immediate"),
             value: SyncOutgoingTriggerModeEnum.Immediate,
-            description: html`${msg(
-                "Outgoing syncs will be triggered immediately for each object that is updated. This can create many background tasks and is therefore not recommended",
-            )}`,
+            description: html`${msg("Outgoing syncs will be triggered immediately for each object that is updated. This can create many background tasks and is therefore not recommended")}`,
         },
         {
             label: msg("Deferred until end"),
             value: SyncOutgoingTriggerModeEnum.DeferredEnd,
             default: true,
-            description: html`${msg(
-                "Outgoing syncs will be triggered at the end of the source synchronization.",
-            )}`,
+            description: html`${msg("Outgoing syncs will be triggered at the end of the source synchronization.")}`,
         },
     ];
 }
@@ -102,9 +98,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                 name=${this.field("passwordLoginUpdateInternalPassword")}
                 label=${msg("Update internal password on login")}
                 ?checked=${this.instance?.passwordLoginUpdateInternalPassword ?? false}
-                help=${msg(
-                    "When the user logs in to authentik using this source password backend, update their credentials in authentik.",
-                )}
+                help=${msg("When the user logs in to authentik using this source password backend, update their credentials in authentik.")}
             ></ak-switch-input>
             <ak-switch-input
                 name=${this.field("syncUsers")}
@@ -115,9 +109,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                 name=${this.field("syncUsersPassword")}
                 label=${msg("User password writeback")}
                 ?checked=${this.instance?.syncUsersPassword ?? true}
-                help=${msg(
-                    "Login password is synced from LDAP into authentik automatically. Enable this option only to write password changes in authentik back to LDAP.",
-                )}
+                help=${msg("Login password is synced from LDAP into authentik automatically. Enable this option only to write password changes in authentik back to LDAP.")}
             ></ak-switch-input>
             <ak-switch-input
                 name=${this.field("syncGroups")}
@@ -134,9 +126,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                 name=${this.field("deleteNotFoundObjects")}
                 label=${msg("Delete Not Found Objects")}
                 ?checked=${this.instance?.deleteNotFoundObjects ?? false}
-                help=${msg(
-                    "Delete authentik users and groups which were previously supplied by this source, but are now missing from it.",
-                )}
+                help=${msg("Delete authentik users and groups which were previously supplied by this source, but are now missing from it.")}
             ></ak-switch-input>
             <ak-form-group open label="${msg("Connection settings")}">
                 <div class="pf-c-form">
@@ -178,10 +168,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                         <select class="pf-c-form-control">
                             <option
                                 value=${ServiceBindMethodEnum.Simple}
-                                ?selected=${
-                                    !this.instance?.serviceBindMethod ||
-                                    this.instance.serviceBindMethod === ServiceBindMethodEnum.Simple
-                                }
+                                ?selected=${!this.instance?.serviceBindMethod || this.instance.serviceBindMethod === ServiceBindMethodEnum.Simple}
                             >
                                 ${msg("Simple or anonymous bind", {
                                     id: "ldap-source.service-bind-method.simple.label",
@@ -189,10 +176,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                             </option>
                             <option
                                 value=${ServiceBindMethodEnum.SaslExternal}
-                                ?selected=${
-                                    this.instance?.serviceBindMethod ===
-                                    ServiceBindMethodEnum.SaslExternal
-                                }
+                                ?selected=${this.instance?.serviceBindMethod === ServiceBindMethodEnum.SaslExternal}
                             >
                                 ${msg("SASL EXTERNAL", {
                                     id: "ldap-source.service-bind-method.sasl-external.label",
@@ -200,10 +184,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                             </option>
                         </select>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Simple bind uses the Bind CN and password, or binds anonymously when both are empty. SASL EXTERNAL uses the TLS client certificate for synchronization and writeback.",
-                                { id: "ldap-source.service-bind-method.description" },
-                            )}
+                            ${msg("Simple bind uses the Bind CN and password, or binds anonymously when both are empty. SASL EXTERNAL uses the TLS client certificate for synchronization and writeback.", { id: "ldap-source.service-bind-method.description" })}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -212,9 +193,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                     >
                         ${AKCertificateSearch({ name: "peerCertificate", value: this.instance?.peerCertificate, noKey: true })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Leave empty to skip certificate validation, or select a certificate/keypair containing the LDAP server CA chain to validate the remote certificate.",
-                            )}
+                            ${msg("Leave empty to skip certificate validation, or select a certificate/keypair containing the LDAP server CA chain to validate the remote certificate.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -223,10 +202,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                     >
                         ${AKCertificateSearch({ name: "clientCertificate", value: this.instance?.clientCertificate })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Client certificate keypair presented to the LDAP server. Required when the service bind method is SASL EXTERNAL.",
-                                { id: "ldap-source.client-certificate.description" },
-                            )}
+                            ${msg("Client certificate keypair presented to the LDAP server. Required when the service bind method is SASL EXTERNAL.", { id: "ldap-source.client-certificate.description" })}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -266,9 +242,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.userPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.userPropertyMappings)}
                             available-label="${msg("Available User Property Mappings")}"
                             selected-label="${msg("Selected User Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>
@@ -282,9 +256,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.groupPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.groupPropertyMappings)}
                             available-label="${msg("Available Group Property Mappings")}"
                             selected-label="${msg("Selected Group Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>
@@ -316,9 +288,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                     >
                         <input
                             type="text"
-                            value="${
-                                this.instance?.userPathTemplate ?? "goauthentik.io/sources/%(slug)s"
-                            }"
+                            value="${this.instance?.userPathTemplate ?? "goauthentik.io/sources/%(slug)s"}"
                             class="pf-c-form-control"
                         />
                         <p class="pf-c-form__helper-text">${placeholderHelperText}</p>
@@ -391,9 +361,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Field which contains members of a group. The value of this field is matched against User membership attribute.",
-                            )}
+                            ${msg("Field which contains members of a group. The value of this field is matched against User membership attribute.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -415,9 +383,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                         name=${this.field("lookupGroupsFromUser")}
                         label=${msg("Lookup using user attribute")}
                         ?checked=${this.instance?.lookupGroupsFromUser ?? false}
-                        help=${msg(
-                            "Field which contains DNs of groups the user is a member of. This field is used to lookup groups from users, e.g. 'memberOf'. To lookup nested groups in an Active Directory environment use 'memberOf:1.2.840.113556.1.4.1941:'.",
-                        )}
+                        help=${msg("Field which contains DNs of groups the user is a member of. This field is used to lookup groups from users, e.g. 'memberOf'. To lookup nested groups in an Active Directory environment use 'memberOf:1.2.840.113556.1.4.1941:'.")}
                     ></ak-switch-input>
                     <ak-form-element-horizontal
                         label=${msg("Object uniqueness field")}

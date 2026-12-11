@@ -37,9 +37,7 @@ export class ApplicationWizardRACProviderForm extends ApplicationWizardProviderF
                     label=${msg("Connection expiry")}
                     required
                     value="${provider.connectionExpiry ?? "hours=8"}"
-                    help=${msg(
-                        "Determines how long a session lasts before being disconnected and requiring re-authorization.",
-                    )}
+                    help=${msg("Determines how long a session lasts before being disconnected and requiring re-authorization.")}
                     input-hint="code"
                 ></ak-text-input>
 

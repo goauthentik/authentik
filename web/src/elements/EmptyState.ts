@@ -105,9 +105,7 @@ export class EmptyState extends AKElement implements IEmptyState {
                           </div>`
                         : html`<i
                               part="icon"
-                              class="pf-icon fa ${
-                                  this.icon || "fa-question-circle"
-                              } pf-c-empty-state__icon"
+                              class="pf-icon fa ${this.icon || "status.unknown"} pf-c-empty-state__icon"
                               aria-hidden="true"
                           ></i>`
                 }

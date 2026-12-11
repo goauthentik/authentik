@@ -133,10 +133,7 @@ export class UserViewPage extends WithLazyTabs(
                     aria-label=${msg("Roles")}
                     @activate=${() => this.activateTab("page-roles")}
                 >
-                    ${this.renderWhenActive(
-                        "page-roles",
-                        html`<ak-user-roles-tab .user=${this.user}></ak-user-roles-tab>`,
-                    )}
+                    ${this.renderWhenActive("page-roles", html`<ak-user-roles-tab .user=${this.user}></ak-user-roles-tab>`)}
                 </div>
                 <div
                     role="tabpanel"
@@ -162,12 +159,7 @@ export class UserViewPage extends WithLazyTabs(
                     aria-label=${msg("Credentials / Tokens")}
                     @activate=${() => this.activateTab("page-credentials")}
                 >
-                    ${this.renderWhenActive(
-                        "page-credentials",
-                        html`<ak-user-credentials-tab
-                            .user=${this.user}
-                        ></ak-user-credentials-tab>`,
-                    )}
+                    ${this.renderWhenActive("page-credentials", html`<ak-user-credentials-tab .user=${this.user}></ak-user-credentials-tab>`)}
                 </div>
                 <div
                     role="tabpanel"
@@ -177,12 +169,7 @@ export class UserViewPage extends WithLazyTabs(
                     aria-label=${msg("Applications")}
                     @activate=${() => this.activateTab("page-applications")}
                 >
-                    ${this.renderWhenActive(
-                        "page-applications",
-                        html`<ak-user-applications-tab
-                            .user=${this.user}
-                        ></ak-user-applications-tab>`,
-                    )}
+                    ${this.renderWhenActive("page-applications", html`<ak-user-applications-tab .user=${this.user}></ak-user-applications-tab>`)}
                 </div>
                 <div
                     role="tabpanel"
@@ -192,13 +179,7 @@ export class UserViewPage extends WithLazyTabs(
                     aria-label=${msg("Permissions")}
                     @activate=${() => this.activateTab("page-permissions")}
                 >
-                    ${this.renderWhenActive(
-                        "page-permissions",
-                        html`<ak-rbac-object-permission-page
-                            model=${ModelEnum.AuthentikCoreUser}
-                            objectPk=${this.user.pk}
-                        ></ak-rbac-object-permission-page>`,
-                    )}
+                    ${this.renderWhenActive("page-permissions", html`<ak-rbac-object-permission-page model=${ModelEnum.AuthentikCoreUser} objectPk=${this.user.pk}></ak-rbac-object-permission-page>`)}
                 </div>
             </ak-tabs>
         </main>`;

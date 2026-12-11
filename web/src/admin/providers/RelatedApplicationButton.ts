@@ -28,9 +28,7 @@ export class RelatedApplicationButton extends AKElement {
     protected override render(): SlottedTemplateResult {
         if (this.mode === "primary" && this.provider?.assignedApplicationSlug) {
             return html`<a
-                href=${toAdminInterface(
-                    `core/applications/${this.provider.assignedApplicationSlug}`,
-                )}
+                href=${toAdminInterface(`core/applications/${this.provider.assignedApplicationSlug}`)}
             >
                 ${this.provider.assignedApplicationName}
             </a>`;
@@ -38,9 +36,7 @@ export class RelatedApplicationButton extends AKElement {
 
         if (this.mode === "backchannel" && this.provider?.assignedBackchannelApplicationSlug) {
             return html`<a
-                href=${toAdminInterface(
-                    `core/applications/${this.provider.assignedBackchannelApplicationSlug}`,
-                )}
+                href=${toAdminInterface(`core/applications/${this.provider.assignedBackchannelApplicationSlug}`)}
             >
                 ${this.provider.assignedBackchannelApplicationName}
             </a>`;

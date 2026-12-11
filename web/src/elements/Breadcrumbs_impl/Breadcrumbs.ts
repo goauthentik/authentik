@@ -31,11 +31,7 @@ export function render(entries: BreadcrumbItem[] | null) {
                 const isLast = index === lastIndex;
 
                 return html`<li part="item">
-                    ${
-                        path && !isLast
-                            ? html`<a part="link" href="${path}">${label}</a>`
-                            : html`<span aria-current=${isLast ? "page" : nothing}>${label}</span>`
-                    }
+                    ${path && !isLast ? html`<a part="link" href="${path}">${label}</a>` : html`<span aria-current=${isLast ? "page" : nothing}>${label}</span>`}
                 </li>`;
             })}
         </ol>

@@ -208,13 +208,7 @@ export class Radio<T extends Jsonifiable = never> extends FormAssociatedElement<
                 part="input"
             />
 
-            ${
-                option.description
-                    ? html`<span class="pf-c-radio__description" part="description"
-                          >${option.description}</span
-                      >`
-                    : null
-            }
+            ${option.description ? html`<span class="pf-c-radio__description" part="description">${option.description}</span>` : null}
         </label>`;
     };
 

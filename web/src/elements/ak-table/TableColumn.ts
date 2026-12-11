@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { bound } from "#elements/decorators/bound";
 
 import { html } from "lit";
@@ -60,9 +61,9 @@ export class TableColumn {
     private sortIndicator(orderBy: string) {
         // prettier-ignore
         switch(orderBy) {
-            case this.orderBy:       return "fa-long-arrow-alt-up";
-            case `-${this.orderBy}`: return "fa-long-arrow-alt-down";
-            default:                 return "fa-arrows-alt-v";
+            case this.orderBy:       return "control.sort-ascending";
+            case `-${this.orderBy}`: return "control.sort-descending";
+            default:                 return "action.sort-none";
         }
     }
 
@@ -71,7 +72,7 @@ export class TableColumn {
             <div class="pf-c-table__button-content">
                 <span part="column-text" class="pf-c-table__text">${this.value}</span>
                 <span part="column-sort" class="pf-c-table__sort-indicator">
-                    <i class="fas ${this.sortIndicator(orderBy)}" aria-hidden="true"></i>
+                    <ak-i icon=${this.sortIndicator(orderBy)} aria-hidden="true"></ak-i>
                 </span>
             </div>
         </button>`;

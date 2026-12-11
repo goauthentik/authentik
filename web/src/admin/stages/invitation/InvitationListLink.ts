@@ -102,19 +102,7 @@ export class InvitationListLink extends AKElement {
                 msg("Enrollment Flow"),
             )}
             <select class="pf-c-form-control" @change=${this.changeListener} id="flow">
-                ${
-                    this.flows
-                        ? this.flows.map(
-                              (flow) =>
-                                  html`<option
-                                      value=${flow.slug}
-                                      ?selected=${flow.slug === this.selectedFlow}
-                                  >
-                                      ${flow.title} (${flow.slug})
-                                  </option>`,
-                          )
-                        : html`<option>${msg("Loading...")}</option>`
-                }
+                ${this.flows ? this.flows.map((flow) => html`<option value=${flow.slug} ?selected=${flow.slug === this.selectedFlow}>${flow.title} (${flow.slug})</option>`) : html`<option>${msg("Loading...")}</option>`}
             </select>
         </ak-form-element-horizontal>`;
     }

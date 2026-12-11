@@ -131,13 +131,7 @@ export class AkMultiSelect extends AKControlElement {
                     ${ref(this.selectRef)}
                     @change=${this.handleChange}
                 >
-                    ${map(
-                        this.options,
-                        ([value, label]) =>
-                            html`<option value=${value} ?selected=${this.values.includes(value)}>
-                                ${label}
-                            </option>`,
-                    )}
+                    ${map(this.options, ([value, label]) => html`<option value=${value} ?selected=${this.values.includes(value)}>${label}</option>`)}
                 </select>
                 ${this.renderHelp()}
             </ak-form-element-horizontal>

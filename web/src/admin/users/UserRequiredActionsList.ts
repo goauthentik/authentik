@@ -197,8 +197,7 @@ export class UserRequiredActionsList extends Table<RequiredActionRow> {
             html`<ak-forms-delete-bulk
                 action="remove"
                 .objects=${[item]}
-                .delete=${() =>
-                    this.#patch((actions) => actions.filter((entry) => entry !== item.slug))}
+                .delete=${() => this.#patch((actions) => actions.filter((entry) => entry !== item.slug))}
             >
                 <button
                     slot="trigger"

@@ -55,16 +55,12 @@ export class MTLSStageForm extends BaseStageForm<MutualTLSStage> {
                                     label: msg("Certificate optional"),
                                     value: StageModeEnum.Optional,
                                     default: true,
-                                    description: html`${msg(
-                                        "If no certificate was provided, this stage will succeed and continue to the next stage.",
-                                    )}`,
+                                    description: html`${msg("If no certificate was provided, this stage will succeed and continue to the next stage.")}`,
                                 },
                                 {
                                     label: msg("Certificate required"),
                                     value: StageModeEnum.Required,
-                                    description: html`${msg(
-                                        "If no certificate was provided, this stage will stop flow execution.",
-                                    )}`,
+                                    description: html`${msg("If no certificate was provided, this stage will stop flow execution.")}`,
                                 },
                             ]}
                             .value=${this.instance?.mode}
@@ -82,9 +78,7 @@ export class MTLSStageForm extends BaseStageForm<MutualTLSStage> {
                             selected-label=${msg("Selected Certificates")}
                         ></ak-dual-select-dynamic-selected>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Configure the certificate authority client certificates are validated against. The certificate authority can also be configured on a brand, which allows for different certificate authorities for different domains.",
-                            )}
+                            ${msg("Configure the certificate authority client certificates are validated against. The certificate authority can also be configured on a brand, which allows for different certificate authorities for different domains.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -112,9 +106,7 @@ export class MTLSStageForm extends BaseStageForm<MutualTLSStage> {
                         >
                         </ak-radio>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Configure the attribute of the certificate used to look for a user.",
-                            )}
+                            ${msg("Configure the attribute of the certificate used to look for a user.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal

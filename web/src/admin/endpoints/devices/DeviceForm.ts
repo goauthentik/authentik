@@ -65,9 +65,7 @@ export class EndpointDeviceForm extends ModelForm<EndpointDevice, string> {
                 value=${ifDefined(this.instance?.rac?.host)}
                 input-hint="code"
                 ?required=${!this.instance}
-                help=${msg(
-                    "Hostname/IP to connect to. Optionally specify the port. Devices which are enrolled through a connector report this themselves.",
-                )}
+                help=${msg("Hostname/IP to connect to. Optionally specify the port. Devices which are enrolled through a connector report this themselves.")}
             ></ak-text-input>
             <ak-radio-input
                 label=${msg("Protocol")}

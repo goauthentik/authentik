@@ -40,10 +40,7 @@ export class UserAgentsPage extends AKElement {
                         </div>
                         <div class="pf-c-card__body">
                             <p>
-                                ${msg(
-                                    "Create expiring agent identities and hand their token to a harness so it can act on your behalf via the API.",
-                                    { id: "agent.page.description" },
-                                )}
+                                ${msg("Create expiring agent identities and hand their token to a harness so it can act on your behalf via the API.", { id: "agent.page.description" })}
                             </p>
                         </div>
                         <ak-user-agent-list></ak-user-agent-list>

@@ -133,24 +133,14 @@ export class AggregateCard extends AKElement implements IAggregateCard {
                 class="pf-c-card__header pf-l-flex pf-m-justify-content-space-between"
             >
                 <h1 part="card-title" class="pf-c-card__title" id="card-title">
-                    ${this.icon ? html`<ak-i aria-hidden="true" icon="${this.icon}"></ak-i>` : nothing}
-                    ${
-                        this.tooltip
-                            ? html`<pf-tooltip position="top" content=${this.tooltip}
-                                  ><span>${this.label || nothing}</span></pf-tooltip
-                              >`
-                            : html`<span>${this.label || nothing}</span>`
-                    }
+                    ${this.icon ? html`<ak-i aria-hidden="true" icon=${this.icon}></ak-i>` : nothing}
+                    ${this.tooltip ? html`<pf-tooltip position="top" content=${this.tooltip}><span>${this.label || nothing}</span></pf-tooltip>` : html`<span>${this.label || nothing}</span>`}
                     ${this.renderHeaderLink()}
                 </h1>
             </header>
             <div part="card-body" class="pf-c-card__body">
                 ${this.renderInner()}
-                ${
-                    this.subtext
-                        ? html`<p part="card-subtext" class="subtext">${this.subtext}</p>`
-                        : nothing
-                }
+                ${this.subtext ? html`<p part="card-subtext" class="subtext">${this.subtext}</p>` : nothing}
             </div>
             <div class="pf-c-card__footer"></div>
         </section>`;

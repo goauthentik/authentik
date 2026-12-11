@@ -65,7 +65,7 @@ export function writeToClipboard(
         if (hasAsyncData) {
             showMessage({
                 level: MessageLevel.info,
-                icon: "fas fa-clipboard-check",
+                icon: "status.copied",
                 message: entityLabel
                     ? msg(str`Copying ${entityLabel}...`, {
                           id: "clipboard.progress.message.entity",
@@ -89,7 +89,7 @@ export function writeToClipboard(
         .then(() => {
             showMessage({
                 level: MessageLevel.success,
-                icon: "fas fa-clipboard-check",
+                icon: "status.copied",
                 message: entityLabel
                     ? msg(str`${entityLabel} copied to clipboard.`, {
                           id: "clipboard.write.success.message.entity",

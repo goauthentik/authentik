@@ -124,9 +124,7 @@ export class EmailStageForm extends BaseStageForm<EmailStage> {
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Verify the user's email address by sending them a one-time-link. Can also be used for recovery to verify the user's authenticity.",
-                )}
+                ${msg("Verify the user's email address by sending them a one-time-link. Can also be used for recovery to verify the user's authenticity.")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {
@@ -146,9 +144,7 @@ export class EmailStageForm extends BaseStageForm<EmailStage> {
                         name="activateUserOnSuccess"
                         ?checked=${this.instance?.activateUserOnSuccess ?? true}
                         label=${msg("Activate pending user on success")}
-                        help=${msg(
-                            "When a user returns from the email successfully, their account will be activated.",
-                        )}
+                        help=${msg("When a user returns from the email successfully, their account will be activated.")}
                     ></ak-switch-input>
                     <ak-switch-input
                         name="useGlobalSettings"
@@ -158,9 +154,7 @@ export class EmailStageForm extends BaseStageForm<EmailStage> {
                             this.showConnectionSettings = !target.checked;
                         }}
                         label=${msg("Use global connection settings")}
-                        help=${msg(
-                            "When enabled, global email connection settings will be used and connection settings below will be ignored.",
-                        )}
+                        help=${msg("When enabled, global email connection settings will be used and connection settings below will be ignored.")}
                     ></ak-switch-input>
                     <ak-form-element-horizontal
                         label=${msg("Token expiration")}
@@ -224,9 +218,7 @@ export class EmailStageForm extends BaseStageForm<EmailStage> {
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "The time window used to count recent account recovery attempts.",
-                            )}
+                            ${msg("The time window used to count recent account recovery attempts.")}
                         </p>
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>
                     </ak-form-element-horizontal>

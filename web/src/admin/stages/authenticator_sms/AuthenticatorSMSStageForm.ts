@@ -133,9 +133,7 @@ export class AuthenticatorSMSStageForm extends BaseStageForm<AuthenticatorSMSSta
                 input-hint="code"
                 ?required=${!this.instance}
                 ?revealed=${!this.instance}
-                help=${msg(
-                    "This is the username to be used with basic auth or the token when used with bearer token",
-                )}
+                help=${msg("This is the username to be used with basic auth or the token when used with bearer token")}
             ></ak-secret-text-input>
             <ak-secret-text-input
                 name="authPassword"
@@ -174,9 +172,7 @@ export class AuthenticatorSMSStageForm extends BaseStageForm<AuthenticatorSMSSta
                     class="pf-c-form-control"
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Display name of this authenticator, used by users when they enroll an authenticator.",
-                    )}
+                    ${msg("Display name of this authenticator, used by users when they enroll an authenticator.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-group open label="${msg("Stage-specific settings")}">
@@ -220,11 +216,7 @@ export class AuthenticatorSMSStageForm extends BaseStageForm<AuthenticatorSMSSta
                             ${msg("Number the SMS will be sent from.")}
                         </p>
                     </ak-form-element-horizontal>
-                    ${
-                        this.provider === ProviderEnum.Generic
-                            ? this.renderProviderGeneric()
-                            : this.renderProviderTwillio()
-                    }
+                    ${this.provider === ProviderEnum.Generic ? this.renderProviderGeneric() : this.renderProviderTwillio()}
                     <ak-form-element-horizontal label=${msg("Mapping")} name="mapping">
                         ${AKSearchSelect({
                             name: "mapping",
@@ -240,9 +232,7 @@ export class AuthenticatorSMSStageForm extends BaseStageForm<AuthenticatorSMSSta
                         name="verifyOnly"
                         label=${msg("Hash phone number")}
                         ?checked=${this.instance?.verifyOnly ?? false}
-                        help=${msg(
-                            "If enabled, only a hash of the phone number will be saved. This can be done for data-protection reasons. Devices created from a stage with this enabled cannot be used with the authenticator validation stage.",
-                        )}
+                        help=${msg("If enabled, only a hash of the phone number will be saved. This can be done for data-protection reasons. Devices created from a stage with this enabled cannot be used with the authenticator validation stage.")}
                     ></ak-switch-input>
                     <ak-form-element-horizontal
                         label=${msg("Configuration flow")}
@@ -255,9 +245,7 @@ export class AuthenticatorSMSStageForm extends BaseStageForm<AuthenticatorSMSSta
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.",
-                            )}
+                            ${msg("Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

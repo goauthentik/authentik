@@ -104,17 +104,12 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                             {
                                 label: msg("Suspend", { id: "common.actions.suspend.label" }),
                                 value: OutgoingSyncDeleteAction.Suspend,
-                                description: html`${msg(
-                                    "User is suspended, and connection to user in authentik is removed.",
-                                    { id: "providers.user-deletion.suspend.description" },
-                                )}`,
+                                description: html`${msg("User is suspended, and connection to user in authentik is removed.", { id: "providers.user-deletion.suspend.description" })}`,
                             },
                             {
                                 label: msg("Do Nothing"),
                                 value: OutgoingSyncDeleteAction.DoNothing,
-                                description: html`${msg(
-                                    "The connection is removed but the user is not modified",
-                                )}`,
+                                description: html`${msg("The connection is removed but the user is not modified")}`,
                             },
                         ]}
                         .value=${this.instance?.userDeleteAction}
@@ -135,9 +130,7 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                             {
                                 label: msg("Do Nothing"),
                                 value: OutgoingSyncDeleteAction.DoNothing,
-                                description: html`${msg(
-                                    "The connection is removed but the group is not modified",
-                                )}`,
+                                description: html`${msg("The connection is removed but the group is not modified")}`,
                             },
                         ]}
                         .value=${this.instance?.groupDeleteAction}
@@ -148,9 +141,7 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                         name="dryRun"
                         label=${msg("Enable dry-run mode")}
                         ?checked=${this.instance?.dryRun ?? false}
-                        help=${msg(
-                            "When enabled, mutating requests will be dropped and logged instead.",
-                        )}
+                        help=${msg("When enabled, mutating requests will be dropped and logged instead.")}
                     ></ak-switch-input>
                 </div>
             </ak-form-group>
@@ -172,10 +163,7 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.propertyMappings,
-                                "goauthentik.io/providers/microsoft_entra/user",
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.propertyMappings, "goauthentik.io/providers/microsoft_entra/user")}
                             available-label=${msg("Available Property Mappings")}
                             selected-label=${msg("Selected Property Mappings")}
                         ></ak-dual-select-dynamic-selected>
@@ -189,10 +177,7 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.propertyMappingsGroup,
-                                "goauthentik.io/providers/microsoft_entra/group",
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.propertyMappingsGroup, "goauthentik.io/providers/microsoft_entra/group")}
                             available-label=${msg("Available Property Mappings")}
                             selected-label=${msg("Selected Property Mappings")}
                         ></ak-dual-select-dynamic-selected>

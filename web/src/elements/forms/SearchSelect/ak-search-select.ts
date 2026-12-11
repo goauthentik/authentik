@@ -734,16 +734,7 @@ export class SearchSelect<T = unknown>
             @click=${() => this.#activate(option)}
         >
             <span class="ak-c-search-select__option-label">${option.label}</span>
-            ${
-                descriptionID
-                    ? html`<span
-                          id=${descriptionID}
-                          class="ak-c-search-select__option-description"
-                          aria-hidden="true"
-                          >${option.description}</span
-                      >`
-                    : nothing
-            }
+            ${descriptionID ? html`<span id=${descriptionID} class="ak-c-search-select__option-description" aria-hidden="true">${option.description}</span>` : nothing}
         </div>`;
     }
 

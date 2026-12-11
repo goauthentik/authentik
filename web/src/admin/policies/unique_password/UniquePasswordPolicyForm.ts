@@ -32,9 +32,7 @@ export class UniquePasswordPolicyForm extends BasePolicyForm<UniquePasswordPolic
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Ensure that the user's new password is different from their previous passwords. The number of past passwords to check is configurable.",
-                )}
+                ${msg("Ensure that the user's new password is different from their previous passwords. The number of past passwords to check is configurable.")}
             </span>
             <ak-form-element-horizontal label=${msg("Name")} required name="name">
                 <input
@@ -48,9 +46,7 @@ export class UniquePasswordPolicyForm extends BasePolicyForm<UniquePasswordPolic
                 name="executionLogging"
                 label=${msg("Execution logging")}
                 ?checked=${this.instance?.executionLogging ?? false}
-                help=${msg(
-                    "When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.",
-                )}
+                help=${msg("When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.")}
             >
             </ak-switch-input>
             <ak-form-element-horizontal

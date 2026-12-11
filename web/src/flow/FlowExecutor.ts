@@ -446,9 +446,7 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
                 aria-label=${msg("Site footer")}
                 name="site-footer"
                 part="footer"
-                class="pf-c-login__footer ${
-                    this.layout === FlowLayoutEnum.Stacked ? "pf-m-dark" : ""
-                }"
+                class="pf-c-login__footer ${this.layout === FlowLayoutEnum.Stacked ? "pf-m-dark" : ""}"
             >
                 ${this.#footerSlot}
             </footer>`;

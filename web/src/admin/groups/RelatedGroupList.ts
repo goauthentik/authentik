@@ -156,9 +156,7 @@ export class RelatedGroupList extends Table<Group> {
 
         return html`<ak-forms-delete-bulk
             action="remove"
-            action-subtext=${msg(
-                str`Are you sure you want to remove user ${this.targetUser?.username} from the following groups?`,
-            )}
+            action-subtext=${msg(str`Are you sure you want to remove user ${this.targetUser?.username} from the following groups?`)}
             .objects=${this.selectedElements}
             .delete=${(item: Group) => {
                 if (!this.targetUser) return;
@@ -194,16 +192,7 @@ export class RelatedGroupList extends Table<Group> {
 
     renderToolbar(): TemplateResult {
         return html`
-            ${
-                this.targetUser
-                    ? html`<button
-                          class="pf-c-button pf-m-primary"
-                          ${modalInvoker(RelatedGroupAdd, { user: this.targetUser })}
-                      >
-                          ${msg("Add to existing group")}
-                      </button>`
-                    : nothing
-            }
+            ${this.targetUser ? html`<button class="pf-c-button pf-m-primary" ${modalInvoker(RelatedGroupAdd, { user: this.targetUser })}>${msg("Add to existing group")}</button>` : nothing}
             <button class="pf-c-button pf-m-secondary" ${modalInvoker(GroupForm)}>
                 ${msg("Add new group")}
             </button>

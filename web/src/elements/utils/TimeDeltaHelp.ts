@@ -28,11 +28,7 @@ export class TimeDeltaHelp extends AKElement {
         return html`<div class="pf-c-form__helper-text">
             <div class="ak-c-timedelta--help">
                 <span>
-                    ${
-                        this.negative
-                            ? msg(html`(Format: <code>hours=-1;minutes=-2;seconds=-3)</code>`)
-                            : msg(html`(Format: <code>hours=1;minutes=2;seconds=3)</code>`)
-                    }
+                    ${this.negative ? msg(html`(Format: <code>hours=-1;minutes=-2;seconds=-3)</code>`) : msg(html`(Format: <code>hours=1;minutes=2;seconds=3)</code>`)}
                 </span>
                 <pf-tooltip position="top">
                     <ak-i icon="help.tooltip" aria-hidden="true"></ak-i>

@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { pageBounds, PaginatorPageBounds } from "./bounds";
 import { PageChangeEvent } from "./events";
 import Styles from "./Paginator.styles";
@@ -16,7 +17,7 @@ type NavAction = "first" | "prev" | "next" | "last";
 const NAV_CONTROLS = {
     first: { modifier: "first", icon: "fa-angle-double-left" },
     prev: {  modifier: "prev",  icon: "fa-angle-left" },
-    next: {  modifier: "next",  icon: "fa-angle-right" },
+    next: {  modifier: "next",  icon: "action.next-page" },
     last: {  modifier: "last",  icon: "fa-angle-double-right" },
 };
 
@@ -114,7 +115,7 @@ export class Paginator extends AKElement {
                 aria-label=${NAV_LABELS[action]}
                 @click=${() => this.goto(page)}
             >
-                <i class="fas ${icon}" aria-hidden="true"></i>
+                <ak-i icon=${icon} aria-hidden="true"></ak-i>
             </button>
         </div>`;
     }

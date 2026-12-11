@@ -154,17 +154,7 @@ export class AKTimestamp extends AKElement {
                           <br />`
                     : nothing
             }
-            ${
-                this.datetime
-                    ? html`<small part="datetime" id="datetime"
-                          >${
-                              this.dateOnly
-                                  ? this.timestamp.toLocaleDateString()
-                                  : this.timestamp.toLocaleString()
-                          }</small
-                      >`
-                    : nothing
-            }
+            ${this.datetime ? html`<small part="datetime" id="datetime">${this.dateOnly ? this.timestamp.toLocaleDateString() : this.timestamp.toLocaleString()}</small>` : nothing}
         </time>`;
     }
 }

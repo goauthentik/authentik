@@ -151,9 +151,7 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
                 })}
             </select>
             <p class="pf-c-form__helper-text">
-                ${msg(
-                    "You can select from popular providers with preset configurations or choose a custom setup to specify your own endpoints and keys.",
-                )}
+                ${msg("You can select from popular providers with preset configurations or choose a custom setup to specify your own endpoints and keys.")}
             </p>
 
             ${guard([this.#currentPreset], () => {
@@ -170,12 +168,7 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
                                   this.selectedProvider === "cap"
                                       ? msg(
                                             html`Use the
-                                            ${html`<a
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                href=${keyURL}
-                                                >${apiSourceLabel}</a
-                                            >`}
+                                            ${html`<a target="_blank" rel="noopener noreferrer" href=${keyURL}>${apiSourceLabel}</a>`}
                                             to self-host Cap and configure the endpoint.`,
                                             {
                                                 id: "captcha.provider-link.cap",
@@ -184,12 +177,7 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
                                         )
                                       : msg(
                                             html`API keys can be obtained from the
-                                            ${html`<a
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    href=${keyURL}
-                                                    >${apiSourceLabel}</a
-                                                >.`}`,
+                                            ${html`<a target="_blank" rel="noopener noreferrer" href=${keyURL}>${apiSourceLabel}</a>.`}`,
                                             {
                                                 id: "captcha.provider-link",
                                                 desc: "Supplementary help text with link to provider dashboard.",
@@ -260,9 +248,7 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
             return html`<ak-form-group open label="${msg("Score Configuration")}">
                 <div class="pf-c-form">
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "This CAPTCHA provider does not support scoring. Score thresholds will be ignored.",
-                        )}
+                        ${msg("This CAPTCHA provider does not support scoring. Score thresholds will be ignored.")}
                     </p>
                     <input type="hidden" name="scoreMinThreshold" value="0" />
                     <input type="hidden" name="scoreMaxThreshold" value="1" />
@@ -280,9 +266,7 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
                     required
                     name="scoreMinThreshold"
                     value="${ifDefined(formValues.scoreMinThreshold)}"
-                    help=${msg(
-                        "Minimum required score to allow continuing. Lower scores indicate more suspicious behavior.",
-                    )}
+                    help=${msg("Minimum required score to allow continuing. Lower scores indicate more suspicious behavior.")}
                     ?allowFloat=${true}
                 ></ak-number-input>
                 <ak-number-input
@@ -290,18 +274,14 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
                     required
                     name="scoreMaxThreshold"
                     value="${ifDefined(formValues.scoreMaxThreshold)}"
-                    help=${msg(
-                        "Maximum allowed score to allow continuing. Set to -1 to disable upper bound checking.",
-                    )}
+                    help=${msg("Maximum allowed score to allow continuing. Set to -1 to disable upper bound checking.")}
                     ?allowFloat=${true}
                 ></ak-number-input>
                 <ak-switch-input
                     ?checked=${formValues.errorOnInvalidScore}
                     name="errorOnInvalidScore"
                     label=${msg("Error on Invalid Score")}
-                    help=${msg(
-                        "When enabled and the score is outside the threshold, the user will not be able to continue. When disabled, the user can continue and the score can be used in policies.",
-                    )}
+                    help=${msg("When enabled and the score is outside the threshold, the user will not be able to continue. When disabled, the user can continue and the score can be used in policies.")}
                 ></ak-switch-input>
             </div>
         </ak-form-group>`;
@@ -334,35 +314,17 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
                     type="url"
                     value="${ifDefined(formValues.apiUrl)}"
                     required
-                    help=${
-                        this.selectedProvider === "cap"
-                            ? msg(
-                                  "Cap's server-side verification endpoint, for example https://cap.example.com/site-key/siteverify.",
-                              )
-                            : msg(
-                                  "URL used to validate CAPTCHA response on the backend. Automatically set based on provider selection but can be customized.",
-                              )
-                    }
+                    help=${this.selectedProvider === "cap" ? msg("Cap's server-side verification endpoint, for example https://cap.example.com/site-key/siteverify.") : msg("URL used to validate CAPTCHA response on the backend. Automatically set based on provider selection but can be customized.")}
                 ></ak-text-input>
                 <ak-form-element-horizontal
                     label=${msg("Request Content Type")}
                     name="requestContentType"
                 >
                     <select class="pf-c-form-control" name="requestContentType">
-                        ${CAPTCHA_REQUEST_CONTENT_TYPES.map(
-                            (type) =>
-                                html`<option
-                                    value=${type.value}
-                                    ?selected=${type.value === formValues.requestContentType}
-                                >
-                                    ${type.displayName}
-                                </option>`,
-                        )}
+                        ${CAPTCHA_REQUEST_CONTENT_TYPES.map((type) => html`<option value=${type.value} ?selected=${type.value === formValues.requestContentType}>${type.displayName}</option>`)}
                     </select>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Content-Type used for server-side verification. Cap requires JSON; most other providers use form-encoded requests.",
-                        )}
+                        ${msg("Content-Type used for server-side verification. Cap requires JSON; most other providers use form-encoded requests.")}
                     </p>
                 </ak-form-element-horizontal>
             </div>
@@ -374,9 +336,7 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
 
         return html`
             <header>
-                ${msg(
-                    "This stage checks the user's current session against a CAPTCHA service to prevent automated abuse.",
-                )}
+                ${msg("This stage checks the user's current session against a CAPTCHA service to prevent automated abuse.")}
             </header>
             <ak-text-input
                 label=${msg("Stage Name", {
@@ -397,9 +357,7 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
                         name="interactive"
                         label=${msg("Interactive")}
                         ?checked=${formValues.interactive}
-                        help=${msg(
-                            "Enable this if the CAPTCHA requires user interaction (clicking checkbox, solving puzzles, etc.). Required for reCAPTCHA v2, hCaptcha interactive mode, and Cloudflare Turnstile.",
-                        )}
+                        help=${msg("Enable this if the CAPTCHA requires user interaction (clicking checkbox, solving puzzles, etc.). Required for reCAPTCHA v2, hCaptcha interactive mode, and Cloudflare Turnstile.")}
                     ></ak-switch-input>
                 </div>
             </ak-form-group>

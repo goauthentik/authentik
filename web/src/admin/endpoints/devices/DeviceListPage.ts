@@ -80,9 +80,7 @@ export class DeviceListPage extends TablePage<EndpointDevice> {
                           <div slot="body">
                               ${this.search ? this.renderEmptyClearSearch() : nothing}
                               <p>
-                                  ${msg(
-                                      "No connectors configured. Navigate to Connectors in the sidebar and first create a connector.",
-                                  )}
+                                  ${msg("No connectors configured. Navigate to Connectors in the sidebar and first create a connector.")}
                               </p>
                           </div>
                       </ak-empty-state>`
@@ -116,9 +114,7 @@ export class DeviceListPage extends TablePage<EndpointDevice> {
                         class="pf-l-grid__item"
                         icon="object.laptop"
                         label=${msg("Unreachable devices")}
-                        subtext=${msg(
-                            "Devices that authentik hasn't received information about in 24h.",
-                        )}
+                        subtext=${msg("Devices that authentik hasn't received information about in 24h.")}
                     >
                         ${this.summary?.unreachableCount ?? "-"}
                     </ak-aggregate-card>
@@ -148,11 +144,7 @@ export class DeviceListPage extends TablePage<EndpointDevice> {
         return [
             html`<a href=${toAdminInterface(`endpoints/devices/${item.deviceUuid}`)}>
                 <div>${this.renderName(item)}</div>
-                ${
-                    item.facts?.data.hardware?.serial
-                        ? html`<small>${item.facts?.data.hardware?.serial}</small>`
-                        : nothing
-                }
+                ${item.facts?.data.hardware?.serial ? html`<small>${item.facts?.data.hardware?.serial}</small>` : nothing}
             </a>`,
             html`${item.facts?.data.os ? html`${item.facts?.data.os?.name} ${item.facts?.data.os?.version}` : html`-`}`,
             item.primaryBindingObj ? getPolicyUserGroupRow(item.primaryBindingObj) : html`-`,

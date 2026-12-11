@@ -118,12 +118,7 @@ export class TreeViewNode extends AKElement {
                             this.openable
                                 ? html` <button
                                       type="button"
-                                      aria-label=${ifPresent(
-                                          this.openable,
-                                          this.open
-                                              ? msg(str`Collapse "${itemLabel}"`)
-                                              : msg(str`Expand "${itemLabel}"`),
-                                      )}
+                                      aria-label=${ifPresent(this.openable, this.open ? msg(str`Collapse "${itemLabel}"`) : msg(str`Expand "${itemLabel}"`))}
                                       class="pf-c-tree-view__node-toggle"
                                       @click=${(e: Event) => {
                                           if (this.openable) {
@@ -140,7 +135,7 @@ export class TreeViewNode extends AKElement {
                         }
                         <span class="pf-c-tree-view__node-icon">
                             <i
-                                class="fas ${this.open ? "fa-folder-open" : "fa-folder"}"
+                                class="fas ${this.open ? "control.collapsed" : "fa-folder"}"
                                 aria-hidden="true"
                             ></i>
                         </span>

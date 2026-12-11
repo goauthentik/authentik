@@ -146,19 +146,7 @@ export class RoleViewPage extends WithLicenseSummary(AKElement) {
                     model=${ModelEnum.AuthentikRbacRole}
                     objectPk=${this.targetRole.pk}
                 ></ak-rbac-object-permission-page>
-                ${
-                    this.hasEnterpriseLicense
-                        ? html`<ak-object-lifecycle-page
-                              role="tabpanel"
-                              tabindex="0"
-                              slot="page-lifecycle"
-                              id="page-lifecycle"
-                              aria-label="${msg("Lifecycle")}"
-                              model=${ContentTypeEnum.AuthentikRbacRole}
-                              object-pk=${this.targetRole.pk}
-                          ></ak-object-lifecycle-page>`
-                        : nothing
-                }
+                ${this.hasEnterpriseLicense ? html`<ak-object-lifecycle-page role="tabpanel" tabindex="0" slot="page-lifecycle" id="page-lifecycle" aria-label="${msg("Lifecycle")}" model=${ContentTypeEnum.AuthentikRbacRole} object-pk=${this.targetRole.pk}></ak-object-lifecycle-page>` : nothing}
             </ak-tabs>
         </main>`;
     }

@@ -82,9 +82,7 @@ export class ReviewListPage extends TablePage<LifecycleIteration> {
             // `translateHashRoute` returns null for a non-legacy hash; the row then
             // renders as plain text rather than a link to nowhere.
             html`<a
-                href=${ifDefined(
-                    translateHashRoute(`#${item.objectAdminUrl}`, getRouterConfig()) ?? undefined,
-                )}
+                href=${ifDefined(translateHashRoute(`#${item.objectAdminUrl}`, getRouterConfig()) ?? undefined)}
                 >${item.objectVerbose}</a
             >`,
             html`${item.rule.name}`,

@@ -99,10 +99,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
                             })}
                         </p>
                         <p>
-                            ${msg(
-                                "This can permanently delete matching accounts, including users with an offboarding already scheduled. Deleted accounts cannot be restored.",
-                                { id: "user-expiration.delete-confirmation.warning" },
-                            )}
+                            ${msg("This can permanently delete matching accounts, including users with an offboarding already scheduled. Deleted accounts cannot be restored.", { id: "user-expiration.delete-confirmation.warning" })}
                         </p>
                         ${
                             this.instance?.pk
@@ -281,10 +278,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
                         )}`,
                     },
                 ]}
-                help=${msg(
-                    "Activity is stored independently of event retention. Preview the effect before changing this setting.",
-                    { id: "user-expiration.field.activity-basis.description" },
-                )}
+                help=${msg("Activity is stored independently of event retention. Preview the effect before changing this setting.", { id: "user-expiration.field.activity-basis.description" })}
                 .bighelp=${html`<p class="pf-c-form__helper-text">
                     <a
                         target="_blank"
@@ -310,10 +304,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
                     blankable: true,
                 })}
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Only expire members of this group, including members of its child groups. Leave empty to apply the rule to every user.",
-                        { id: "user-expiration.field.group.description" },
-                    )}
+                    ${msg("Only expire members of this group, including members of its child groups. Leave empty to apply the rule to every user.", { id: "user-expiration.field.group.description" })}
                 </p>
             </ak-form-element-horizontal>
 
@@ -328,10 +319,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
                     msg("User types", { id: "user-expiration.field.user-types.label" }),
                 )}
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Only expire users of these types. Service accounts are excluded by default.",
-                        { id: "user-expiration.field.user-types.description" },
-                    )}
+                    ${msg("Only expire users of these types. Service accounts are excluded by default.", { id: "user-expiration.field.user-types.description" })}
                 </p>
                 <ak-checkbox-group
                     id="user-expiration-user-types"
@@ -340,9 +328,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
                         name: type,
                         label: userTypeToLabel(type),
                     }))}
-                    .value=${selectedUserTypes.filter((type) =>
-                        SELECTABLE_USER_TYPES.includes(type),
-                    )}
+                    .value=${selectedUserTypes.filter((type) => SELECTABLE_USER_TYPES.includes(type))}
                 ></ak-checkbox-group>
             </ak-form-element-horizontal>
 
@@ -354,10 +340,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
                 required
                 value=${this.instance?.inactivityDuration || "days=90"}
                 input-hint="code"
-                help=${msg(
-                    "How long a user may be inactive before they expire, using the selected activity basis. The account creation date is the baseline for users who have never been active.",
-                    { id: "user-expiration.field.inactivity-duration.description" },
-                )}
+                help=${msg("How long a user may be inactive before they expire, using the selected activity basis. The account creation date is the baseline for users who have never been active.", { id: "user-expiration.field.inactivity-duration.description" })}
                 .bighelp=${html`<ak-utils-time-delta-help></ak-utils-time-delta-help>`}
             ></ak-text-input>
 
@@ -371,10 +354,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
                         label: msg("Deactivate", { id: "offboarding.action.deactivate.label" }),
                         value: OffboardingActionEnum.Deactivate,
                         default: true,
-                        description: html`${msg(
-                            "Lock the user out of authentik without removing their account.",
-                            { id: "offboarding.action.deactivate.description" },
-                        )}`,
+                        description: html`${msg("Lock the user out of authentik without removing their account.", { id: "offboarding.action.deactivate.description" })}`,
                     },
                     {
                         label: msg("Delete", { id: "offboarding.action.delete.label" }),
@@ -425,10 +405,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
                 placeholder=${msg("e.g. days=7", {
                     id: "user-expiration.field.warn-before.placeholder",
                 })}
-                help=${msg(
-                    "Schedule the offboarding and notify the user this long before they expire. Leave empty to expire users without warning. Must be shorter than the inactivity duration.",
-                    { id: "user-expiration.field.warn-before.description" },
-                )}
+                help=${msg("Schedule the offboarding and notify the user this long before they expire. Leave empty to expire users without warning. Must be shorter than the inactivity duration.", { id: "user-expiration.field.warn-before.description" })}
                 .bighelp=${html`<ak-utils-time-delta-help></ak-utils-time-delta-help>`}
             ></ak-text-input>
 
@@ -449,10 +426,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
                     })}
                 ></ak-dual-select-dynamic-selected>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Select which transports should be used to warn the user. If none are selected, the notification is only shown in the authentik UI.",
-                        { id: "user-expiration.field.notification-transports.description" },
-                    )}
+                    ${msg("Select which transports should be used to warn the user. If none are selected, the notification is only shown in the authentik UI.", { id: "user-expiration.field.notification-transports.description" })}
                 </p>
             </ak-form-element-horizontal>
 
@@ -464,10 +438,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
                 required
                 .value=${this.instance?.policyEngineMode}
                 .options=${policyEngineModes}
-                help=${msg(
-                    "How the policies bound to this rule are combined. A user is only expired if they pass them.",
-                    { id: "user-expiration.field.policy-engine-mode.description" },
-                )}
+                help=${msg("How the policies bound to this rule are combined. A user is only expired if they pass them.", { id: "user-expiration.field.policy-engine-mode.description" })}
             ></ak-radio-input>
 
             <ak-switch-input

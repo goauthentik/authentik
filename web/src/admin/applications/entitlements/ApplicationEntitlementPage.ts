@@ -116,9 +116,7 @@ export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
                 ><span>${msg("No app entitlements created.")}</span>
 
                 <div slot="body">
-                    ${msg(
-                        "This application does currently not have any application entitlements defined.",
-                    )}
+                    ${msg("This application does currently not have any application entitlements defined.")}
                 </div>
                 <div slot="primary"></div>
             </ak-empty-state>`,

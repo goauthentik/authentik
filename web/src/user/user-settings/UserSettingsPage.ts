@@ -109,9 +109,7 @@ export class UserSettingsPage extends WithLicenseSummary(WithSession(AKElement))
                         <div class="pf-c-card__title">${msg("Account Lockdown")}</div>
                         <div class="pf-c-card__body">
                             <p>
-                                ${msg(
-                                    "If you suspect your account has been compromised, you can immediately lock it to prevent unauthorized access.",
-                                )}
+                                ${msg("If you suspect your account has been compromised, you can immediately lock it to prevent unauthorized access.")}
                             </p>
                         </div>
                         <div class="pf-c-card__footer">
@@ -154,13 +152,7 @@ export class UserSettingsPage extends WithLicenseSummary(WithSession(AKElement))
                                 <ak-user-settings-flow-executor></ak-user-settings-flow-executor>
                             </div>
                             <div class="pf-l-stack__item">
-                                ${
-                                    pwStage.length > 0
-                                        ? html`<ak-user-settings-password
-                                              configureUrl=${ifDefined(pwStage[0].configureUrl)}
-                                          ></ak-user-settings-password>`
-                                        : nothing
-                                }
+                                ${pwStage.length > 0 ? html`<ak-user-settings-password configureUrl=${ifDefined(pwStage[0].configureUrl)}></ak-user-settings-password>` : nothing}
                             </div>
                         </div>
                     </div>
@@ -229,9 +221,7 @@ export class UserSettingsPage extends WithLicenseSummary(WithSession(AKElement))
                     >
                         <div class="pf-c-card">
                             <div class="pf-c-card__title">
-                                ${msg(
-                                    "Connect your user account to the services listed below, to allow you to login using the service instead of traditional credentials.",
-                                )}
+                                ${msg("Connect your user account to the services listed below, to allow you to login using the service instead of traditional credentials.")}
                             </div>
                             <ak-user-settings-source
                                 allow-configuration

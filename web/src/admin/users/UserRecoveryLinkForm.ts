@@ -37,9 +37,7 @@ export class UserRecoveryLinkForm extends Form<UserRecoveryLinkRequest> {
                 name="tokenDuration"
                 label=${msg("Token duration")}
                 value="days=1"
-                .bighelp=${html`<p class="pf-c-form__helper-text">
-                    ${msg("If a recovery token already exists, its duration is updated.")}
-                </p>`}
+                .bighelp=${html`<p class="pf-c-form__helper-text">${msg("If a recovery token already exists, its duration is updated.")}</p>`}
             ></ak-text-input>
         `;
     }

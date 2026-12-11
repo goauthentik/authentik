@@ -27,9 +27,7 @@ export class AuthenticatorStaticStageForm extends BaseStageForm<AuthenticatorSta
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Stage used to configure a static authenticator (i.e. static tokens). This stage should be used for configuration flows.",
-                )}
+                ${msg("Stage used to configure a static authenticator (i.e. static tokens). This stage should be used for configuration flows.")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {
@@ -54,9 +52,7 @@ export class AuthenticatorStaticStageForm extends BaseStageForm<AuthenticatorSta
                     class="pf-c-form-control"
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Display name of this authenticator, used by users when they enroll an authenticator.",
-                    )}
+                    ${msg("Display name of this authenticator, used by users when they enroll an authenticator.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-group open label="${msg("Stage-specific settings")}">
@@ -73,9 +69,7 @@ export class AuthenticatorStaticStageForm extends BaseStageForm<AuthenticatorSta
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "The number of tokens generated whenever this stage is used. Every token generated per stage execution will be attached to a single static device.",
-                            )}
+                            ${msg("The number of tokens generated whenever this stage is used. Every token generated per stage execution will be attached to a single static device.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -92,9 +86,7 @@ export class AuthenticatorStaticStageForm extends BaseStageForm<AuthenticatorSta
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "The length of the individual generated tokens. Can be set to a maximum of 100 characters.",
-                            )}
+                            ${msg("The length of the individual generated tokens. Can be set to a maximum of 100 characters.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -108,9 +100,7 @@ export class AuthenticatorStaticStageForm extends BaseStageForm<AuthenticatorSta
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.",
-                            )}
+                            ${msg("Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

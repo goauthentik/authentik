@@ -420,9 +420,7 @@ export class SAMLProviderViewPage extends AKElement {
                                               value="${ifDefined(this.provider.urlUnified)}"
                                           />
                                           <p class="pf-c-form__helper-text">
-                                              ${msg(
-                                                  "SAML provider endpoint. Use this URL for SP configuration.",
-                                              )}
+                                              ${msg("SAML provider endpoint. Use this URL for SP configuration.")}
                                           </p>
                                       </div>
                                       <div class="pf-c-form__group">

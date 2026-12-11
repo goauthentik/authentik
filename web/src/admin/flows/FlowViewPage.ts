@@ -120,9 +120,7 @@ export class FlowViewPage extends AKElement {
                                     [
                                         msg("Execute flow"),
                                         html`<button
-                                                aria-label=${msg(
-                                                    str`Execute "${this.flow.name}" normally`,
-                                                )}
+                                                aria-label=${msg(str`Execute "${this.flow.name}" normally`)}
                                                 class="pf-c-button pf-m-block pf-m-primary"
                                                 @click=${() => {
                                                     const finalURL = toFlowInterface(
@@ -138,9 +136,7 @@ export class FlowViewPage extends AKElement {
                                                 ${msg("Normal")}
                                             </button>
                                             <button
-                                                aria-label=${msg(
-                                                    str`Execute "${this.flow.name}" as current user`,
-                                                )}
+                                                aria-label=${msg(str`Execute "${this.flow.name}" as current user`)}
                                                 class="pf-c-button pf-m-block pf-m-secondary"
                                                 @click=${() => {
                                                     aki(FlowsApi)
@@ -158,9 +154,7 @@ export class FlowViewPage extends AKElement {
                                                 ${msg("Current user")}
                                             </button>
                                             <button
-                                                aria-label=${msg(
-                                                    str`Execute "${this.flow.name}" with inspector`,
-                                                )}
+                                                aria-label=${msg(str`Execute "${this.flow.name}" with inspector`)}
                                                 class="pf-c-button pf-m-block pf-m-secondary"
                                                 @click=${() => {
                                                     aki(FlowsApi)

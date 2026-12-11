@@ -123,17 +123,13 @@ export class IdentificationStageForm extends BaseStageForm<IdentificationStage> 
                         )}
 
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Fields a user can identify themselves with. If no fields are selected, the user will only be able to use sources.",
-                            )}
+                            ${msg("Fields a user can identify themselves with. If no fields are selected, the user will only be able to use sources.")}
                         </p>
 
                         <ak-checkbox-group
                             class="user-field-select"
                             .options=${userSelectFields}
-                            .value=${userSelectFields
-                                .map(({ name }) => name)
-                                .filter((name) => this.isUserFieldSelected(name))}
+                            .value=${userSelectFields.map(({ name }) => name).filter((name) => this.isUserFieldSelected(name))}
                         ></ak-checkbox-group>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Password stage")} name="passwordStage">
@@ -144,9 +140,7 @@ export class IdentificationStageForm extends BaseStageForm<IdentificationStage> 
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "When selected, a password field is shown on the same page instead of a separate page. This prevents username enumeration attacks.",
-                            )}
+                            ${msg("When selected, a password field is shown on the same page instead of a separate page. This prevents username enumeration attacks.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Captcha stage")} name="captchaStage">
@@ -157,42 +151,32 @@ export class IdentificationStageForm extends BaseStageForm<IdentificationStage> 
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "When set, adds functionality exactly like a Captcha stage, but baked into the Identification stage.",
-                            )}
+                            ${msg("When set, adds functionality exactly like a Captcha stage, but baked into the Identification stage.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-switch-input
                         name="caseInsensitiveMatching"
                         label=${msg("Case insensitive matching")}
                         ?checked=${this.instance?.caseInsensitiveMatching ?? true}
-                        help=${msg(
-                            "When enabled, user fields are matched regardless of their casing.",
-                        )}
+                        help=${msg("When enabled, user fields are matched regardless of their casing.")}
                     ></ak-switch-input>
                     <ak-switch-input
                         name="pretendUserExists"
                         label=${msg("Pretend user exists")}
                         ?checked=${this.instance?.pretendUserExists ?? true}
-                        help=${msg(
-                            "When enabled, the stage will always accept the given user identifier and continue.",
-                        )}
+                        help=${msg("When enabled, the stage will always accept the given user identifier and continue.")}
                     ></ak-switch-input>
                     <ak-switch-input
                         name="showMatchedUser"
                         label=${msg("Show matched user")}
                         ?checked=${this.instance?.showMatchedUser ?? true}
-                        help=${msg(
-                            "When a valid username/email has been entered, and this option is enabled, the user's username and avatar will be shown. Otherwise, the text that the user entered will be shown.",
-                        )}
+                        help=${msg("When a valid username/email has been entered, and this option is enabled, the user's username and avatar will be shown. Otherwise, the text that the user entered will be shown.")}
                     ></ak-switch-input>
                     <ak-switch-input
                         name="enableRememberMe"
                         label=${msg('Enable "Remember me on this device"')}
                         ?checked=${this.instance?.enableRememberMe}
-                        help=${msg(
-                            "When enabled, the user can save their username in a cookie, allowing them to skip directly to entering their password.",
-                        )}
+                        help=${msg("When enabled, the user can save their username in a cookie, allowing them to skip directly to entering their password.")}
                     ></ak-switch-input>
                 </div>
             </ak-form-group>
@@ -209,9 +193,7 @@ export class IdentificationStageForm extends BaseStageForm<IdentificationStage> 
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "When set, allows users to authenticate using passkeys directly from the browser's autofill dropdown without entering a username first.",
-                            )}
+                            ${msg("When set, allows users to authenticate using passkeys directly from the browser's autofill dropdown without entering a username first.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>
@@ -226,18 +208,14 @@ export class IdentificationStageForm extends BaseStageForm<IdentificationStage> 
                             selected-label="${msg("Selected Sources")}"
                         ></ak-dual-select-dynamic-selected>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Select sources should be shown for users to authenticate with. This only affects web-based sources, not LDAP.",
-                            )}
+                            ${msg("Select sources should be shown for users to authenticate with. This only affects web-based sources, not LDAP.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-switch-input
                         name="showSourceLabels"
                         label=${msg("Show sources' labels")}
                         ?checked=${this.instance?.showSourceLabels ?? false}
-                        help=${msg(
-                            "By default, only icons are shown for sources. Enable this to show their full names.",
-                        )}
+                        help=${msg("By default, only icons are shown for sources. Enable this to show their full names.")}
                     ></ak-switch-input>
                 </div>
             </ak-form-group>
@@ -253,9 +231,7 @@ export class IdentificationStageForm extends BaseStageForm<IdentificationStage> 
                             value: this.instance?.passwordlessFlow,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Optional passwordless flow, which is linked at the bottom of the page. When configured, users can use this flow to authenticate with a WebAuthn authenticator, without entering any details.",
-                            )}
+                            ${msg("Optional passwordless flow, which is linked at the bottom of the page. When configured, users can use this flow to authenticate with a WebAuthn authenticator, without entering any details.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -269,9 +245,7 @@ export class IdentificationStageForm extends BaseStageForm<IdentificationStage> 
                         })}
 
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Optional enrollment flow, which is linked at the bottom of the page.",
-                            )}
+                            ${msg("Optional enrollment flow, which is linked at the bottom of the page.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Recovery flow")} name="recoveryFlow">
@@ -281,9 +255,7 @@ export class IdentificationStageForm extends BaseStageForm<IdentificationStage> 
                             value: this.instance?.recoveryFlow,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Optional recovery flow, which is linked at the bottom of the page.",
-                            )}
+                            ${msg("Optional recovery flow, which is linked at the bottom of the page.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

@@ -53,9 +53,7 @@ export class LDAPSourceUserForm extends ModelForm<UserLDAPSourceConnection, numb
                 input-hint="code"
                 required
                 value="${ifDefined(this.instance?.identifier)}"
-                help=${msg(
-                    str`The unique identifier of this object in LDAP, the value of the '${this.source?.objectUniquenessField}' attribute.`,
-                )}
+                help=${msg(str`The unique identifier of this object in LDAP, the value of the '${this.source?.objectUniquenessField}' attribute.`)}
             >
             </ak-text-input>`;
     }

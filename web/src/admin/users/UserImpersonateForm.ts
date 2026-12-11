@@ -65,9 +65,7 @@ export class UserImpersonateForm extends Form<ImpersonationRequest> {
             label=${msg("Reason")}
             autocomplete="off"
             placeholder=${msg("Reason for impersonating the user")}
-            help=${msg(
-                "A brief explanation of why you are impersonating the user. This will be included in audit logs.",
-            )}
+            help=${msg("A brief explanation of why you are impersonating the user. This will be included in audit logs.")}
             ?required=${this.requireReason}
         ></ak-text-input>`;
     }

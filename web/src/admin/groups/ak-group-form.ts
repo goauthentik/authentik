@@ -142,9 +142,7 @@ export class GroupForm extends ObjectAttributeModelForm<Group, string> {
                     selected-label=${msg("Selected Roles")}
                 ></ak-dual-select-provider>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Select roles to grant this groups' users' permissions from the selected roles.",
-                    )}
+                    ${msg("Select roles to grant this groups' users' permissions from the selected roles.")}
                 </p>
             </ak-form-element-horizontal>
             ${this.renderObjectAttributes(this.objAttributes, this.instance)}`;

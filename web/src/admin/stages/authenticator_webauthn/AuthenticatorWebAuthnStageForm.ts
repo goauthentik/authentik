@@ -64,9 +64,7 @@ export class AuthenticatorWebAuthnStageForm extends BaseStageForm<AuthenticatorW
             .filter(Boolean);
 
         return html` <span>
-                ${msg(
-                    "Stage used to configure a WebAuthn authenticator (i.e. Yubikey, FaceID/Windows Hello).",
-                )}
+                ${msg("Stage used to configure a WebAuthn authenticator (i.e. Yubikey, FaceID/Windows Hello).")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {
@@ -91,17 +89,12 @@ export class AuthenticatorWebAuthnStageForm extends BaseStageForm<AuthenticatorW
                     class="pf-c-form-control"
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Display name of this authenticator, used by users when they enroll an authenticator.",
-                    )}
+                    ${msg("Display name of this authenticator, used by users when they enroll an authenticator.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-group open label="${msg("Stage-specific settings")}">
                 <div class="pf-c-form">
-                    ${additionalAcceptedOriginsField(
-                        "additionalAcceptedOrigins",
-                        this.instance?.additionalAcceptedOrigins,
-                    )}
+                    ${additionalAcceptedOriginsField("additionalAcceptedOrigins", this.instance?.additionalAcceptedOrigins)}
                     <ak-form-element-horizontal
                         label=${msg("User verification")}
                         required
@@ -191,9 +184,7 @@ export class AuthenticatorWebAuthnStageForm extends BaseStageForm<AuthenticatorW
                         >
                         </ak-radio>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Controls the authenticatorAttachment parameter sent to the browser during WebAuthn registration. If Hints are configured and this is left as 'No preference', a value is inferred from the selected hints for backward compatibility with older browsers.",
-                            )}
+                            ${msg("Controls the authenticatorAttachment parameter sent to the browser during WebAuthn registration. If Hints are configured and this is left as 'No preference', a value is inferred from the selected hints for backward compatibility with older browsers.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Hints")} name="hints">
@@ -211,9 +202,7 @@ export class AuthenticatorWebAuthnStageForm extends BaseStageForm<AuthenticatorW
                             no-status
                         ></ak-dual-select-provider>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Optional hints to guide the browser in prioritizing the preferred authenticator type during registration. Order matters - the first hint has highest priority. These are advisory and may be ignored by browsers.",
-                            )}
+                            ${msg("Optional hints to guide the browser in prioritizing the preferred authenticator type during registration. Order matters - the first hint has highest priority. These are advisory and may be ignored by browsers.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-number-input
@@ -221,9 +210,7 @@ export class AuthenticatorWebAuthnStageForm extends BaseStageForm<AuthenticatorW
                         required
                         name="maxAttempts"
                         value="${this.instance?.maxAttempts || 0}"
-                        help=${msg(
-                            "Maximum allowed registration attempts. When set to 0 attempts, attempts are not limited.",
-                        )}
+                        help=${msg("Maximum allowed registration attempts. When set to 0 attempts, attempts are not limited.")}
                     ></ak-number-input>
                     <ak-form-element-horizontal
                         label=${msg("Device type restrictions")}
@@ -243,16 +230,12 @@ export class AuthenticatorWebAuthnStageForm extends BaseStageForm<AuthenticatorW
                                         };
                                     });
                             }}
-                            .selected=${(this.instance?.deviceTypeRestrictionsObj ?? []).map(
-                                deviceTypeRestrictionPair,
-                            )}
+                            .selected=${(this.instance?.deviceTypeRestrictionsObj ?? []).map(deviceTypeRestrictionPair)}
                             available-label="${msg("Available Device types")}"
                             selected-label="${msg("Selected Device types")}"
                         ></ak-dual-select-provider>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Optionally restrict which WebAuthn device types may be used. When no device types are selected, all devices are allowed.",
-                            )}
+                            ${msg("Optionally restrict which WebAuthn device types may be used. When no device types are selected, all devices are allowed.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -266,9 +249,7 @@ export class AuthenticatorWebAuthnStageForm extends BaseStageForm<AuthenticatorW
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.",
-                            )}
+                            ${msg("Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

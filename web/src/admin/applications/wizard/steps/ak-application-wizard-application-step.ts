@@ -146,9 +146,7 @@ export class ApplicationWizardApplicationStep extends ApplicationWizardStep {
                     label=${msg("Group")}
                     placeholder=${msg("e.g. Collaboration, Communication, Internal, etc.")}
                     .errorMessages=${errors.group}
-                    help=${msg(
-                        "Optionally enter a group name. Applications with identical groups are shown grouped together.",
-                    )}
+                    help=${msg("Optionally enter a group name. Applications with identical groups are shown grouped together.")}
                     input-hint="code"
                 ></ak-text-input>
                 <ak-radio-input
@@ -166,30 +164,22 @@ export class ApplicationWizardApplicationStep extends ApplicationWizardStep {
                             label=${msg("Launch URL")}
                             placeholder=${msg("https://...")}
                             value=${ifDefined(app.metaLaunchUrl)}
-                            .errorMessages=${
-                                errors.metaLaunchUrl ?? this.errorMessages("metaLaunchUrl")
-                            }
-                            help=${msg(
-                                "If left empty, authentik will try to extract the launch URL based on the selected provider.",
-                            )}
+                            .errorMessages=${errors.metaLaunchUrl ?? this.errorMessages("metaLaunchUrl")}
+                            help=${msg("If left empty, authentik will try to extract the launch URL based on the selected provider.")}
                             input-hint="code"
                         ></ak-text-input>
                         <ak-switch-input
                             name="openInNewTab"
                             ?checked=${app.openInNewTab ?? false}
                             label=${msg("Open in new tab")}
-                            help=${msg(
-                                "If checked, the launch URL will open in a new browser tab or window from the user's Application Dashboard.",
-                            )}
+                            help=${msg("If checked, the launch URL will open in a new browser tab or window from the user's Application Dashboard.")}
                         >
                         </ak-switch-input>
                         <ak-switch-input
                             name="metaHide"
                             ?checked=${app.metaHide ?? false}
                             label=${msg("Hide from Application Dashboard")}
-                            help=${msg(
-                                "If checked, this application will not be shown on the user's Application Dashboard.",
-                            )}
+                            help=${msg("If checked, this application will not be shown on the user's Application Dashboard.")}
                         >
                         </ak-switch-input>
                         <ak-file-search-input
@@ -197,9 +187,7 @@ export class ApplicationWizardApplicationStep extends ApplicationWizardStep {
                             label=${msg("Icon")}
                             value=${ifDefined(app.metaIcon)}
                             .usage=${UsageEnum.Media}
-                            help=${msg(
-                                "Select from uploaded files, or type a Font Awesome icon (fa://fa-icon-name) or URL.",
-                            )}
+                            help=${msg("Select from uploaded files, or type a Font Awesome icon (fa://fa-icon-name) or URL.")}
                             blankable
                         ></ak-file-search-input>
                         <ak-text-input
@@ -214,9 +202,7 @@ export class ApplicationWizardApplicationStep extends ApplicationWizardStep {
                             name="metaDescription"
                             value=${ifDefined(app.metaDescription)}
                             .errorMessages=${errors.metaDescription}
-                            help=${msg(
-                                "The description is shown in the Application Dashboard and may provide additional information about the application to end users.",
-                            )}
+                            help=${msg("The description is shown in the Application Dashboard and may provide additional information about the application to end users.")}
                         ></ak-textarea-input>
                     </div>
                 </ak-form-group>

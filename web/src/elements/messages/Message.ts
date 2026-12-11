@@ -14,10 +14,10 @@ import { classMap } from "lit/directives/class-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 const LevelIconMap = {
-    [MessageLevel.error]: "fas fa-exclamation-circle",
-    [MessageLevel.warning]: "fas fa-exclamation-triangle",
-    [MessageLevel.success]: "fas fa-check-circle",
-    [MessageLevel.info]: "fas fa-info-circle",
+    [MessageLevel.error]: "status.error",
+    [MessageLevel.warning]: "status.warning",
+    [MessageLevel.success]: "status.success",
+    [MessageLevel.info]: "status.info",
 } as const satisfies Record<MessageLevel, string>;
 
 const LevelARIALiveMap = {
@@ -119,7 +119,7 @@ export class Message extends AKElement {
                 })}"
             >
                 <div class="pf-c-alert__icon">
-                    <i class="${icon}" aria-hidden="true"></i>
+                    <ak-i icon=${icon} aria-hidden="true"></ak-i>
                 </div>
                 <p class="pf-c-alert__title" id="message-title">
                     <slot></slot>

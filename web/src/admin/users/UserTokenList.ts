@@ -136,11 +136,7 @@ export class AdminUserTokenList extends Table<Token> {
     protected override row(item: Token): SlottedTemplateResult[] {
         return [
             html`<div>${item.identifier}</div>
-                ${
-                    item.managed
-                        ? html`<small>${msg("Token is managed by authentik.")}</small>`
-                        : nothing
-                }`,
+                ${item.managed ? html`<small>${msg("Token is managed by authentik.")}</small>` : nothing}`,
             html`<ak-status-label type="warning" ?good=${item.expiring}></ak-status-label>`,
             Timestamp(item.expires && item.expiring ? item.expires : null),
             html`${formatIntentLabel(item.intent ?? IntentEnum.Api)}`,

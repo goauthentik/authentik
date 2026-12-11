@@ -91,10 +91,7 @@ export class EventMatcherPolicyForm extends BasePolicyForm<EventMatcherPolicy> {
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Matches an event against a set of criteria. If all of the configured values match, the policy passes.",
-                    { id: "policies.event-matcher.description" },
-                )}
+                ${msg("Matches an event against a set of criteria. If all of the configured values match, the policy passes.", { id: "policies.event-matcher.description" })}
             </span>
             <ak-form-element-horizontal label=${msg("Name")} required name="name">
                 <input
@@ -108,9 +105,7 @@ export class EventMatcherPolicyForm extends BasePolicyForm<EventMatcherPolicy> {
                 name="executionLogging"
                 label=${msg("Execution logging")}
                 ?checked=${this.instance?.executionLogging ?? false}
-                help=${msg(
-                    "When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.",
-                )}
+                help=${msg("When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.")}
             >
             </ak-switch-input>
             <ak-form-group open label="${msg("Policy-specific settings")}">
@@ -128,9 +123,7 @@ export class EventMatcherPolicyForm extends BasePolicyForm<EventMatcherPolicy> {
                             <a
                                 rel="noopener noreferrer"
                                 target="_blank"
-                                href=${docLink(
-                                    "/sys-mgmt/akql/#use-akql-in-an-event-matcher-policy",
-                                )}
+                                href=${docLink("/sys-mgmt/akql/#use-akql-in-an-event-matcher-policy")}
                             >
                                 ${msg("See documentation for examples.")}
                             </a>
@@ -144,9 +137,7 @@ export class EventMatcherPolicyForm extends BasePolicyForm<EventMatcherPolicy> {
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Match created events with this action type. When left empty, all action types will be matched.",
-                            )}
+                            ${msg("Match created events with this action type. When left empty, all action types will be matched.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Client IP")} name="clientIp">
@@ -158,9 +149,7 @@ export class EventMatcherPolicyForm extends BasePolicyForm<EventMatcherPolicy> {
                             spellcheck="false"
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Matches Event's Client IP (strict matching, for network matching use an Expression Policy).",
-                            )}
+                            ${msg("Matches Event's Client IP (strict matching, for network matching use an Expression Policy).")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("App")} name="app">
@@ -171,9 +160,7 @@ export class EventMatcherPolicyForm extends BasePolicyForm<EventMatcherPolicy> {
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Match events created by selected application. When left empty, all applications are matched.",
-                            )}
+                            ${msg("Match events created by selected application. When left empty, all applications are matched.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Model")} name="model">
@@ -184,9 +171,7 @@ export class EventMatcherPolicyForm extends BasePolicyForm<EventMatcherPolicy> {
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Match events created by selected model. When left empty, all models are matched.",
-                            )}
+                            ${msg("Match events created by selected model. When left empty, all models are matched.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

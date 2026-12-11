@@ -58,9 +58,7 @@ doesn't pass when either or both of the selected options are equal or above the 
                 name="executionLogging"
                 label=${msg("Execution logging")}
                 ?checked=${this.instance?.executionLogging ?? false}
-                help=${msg(
-                    "When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.",
-                )}
+                help=${msg("When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.")}
             >
             </ak-switch-input>
             <ak-form-group open label="${msg("Policy-specific settings")}">

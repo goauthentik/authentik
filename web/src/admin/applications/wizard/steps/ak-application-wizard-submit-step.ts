@@ -364,16 +364,7 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
     renderNextSteps() {
         const needsOutpost = outpostProviderModels.has(this.wizard.providerModel);
 
-        return html`${
-                needsOutpost
-                    ? html`<div class="pf-c-empty-state__body">
-                          ${msg(
-                              "This provider must be assigned to an outpost before users can access the application.",
-                              { id: "application.wizard.next-steps.outpost.description" },
-                          )}
-                      </div>`
-                    : null
-            }
+        return html`${needsOutpost ? html`<div class="pf-c-empty-state__body">${msg("This provider must be assigned to an outpost before users can access the application.", { id: "application.wizard.next-steps.outpost.description" })}</div>` : null}
             <div class="pf-c-empty-state__primary">
                 ${
                     typeof this.createdProviderPk === "number"
@@ -431,9 +422,7 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
                     { detail: P.nonNullable },
                     () =>
                         html`<p>
-                            ${msg(
-                                "There was an error. Please go back and review the application.",
-                            )}:
+                            ${msg("There was an error. Please go back and review the application.")}:
                             ${errors.detail}
                         </p>`,
                 )
@@ -444,18 +433,14 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
                     () =>
                         html`<p>${msg("There was an error:")}:</p>
                             <ul>
-                                ${(errors.nonFieldErrors ?? []).map(
-                                    (reason) => html`<li>${reason}</li>`,
-                                )}
+                                ${(errors.nonFieldErrors ?? []).map((reason) => html`<li>${reason}</li>`)}
                             </ul>
                             <p>${msg("Please go back and review the application.")}</p>`,
                 )
                 .otherwise(
                     () =>
                         html`<p>
-                            ${msg(
-                                "There was an error creating the application, but no error message was sent. Please review the server logs.",
-                            )}
+                            ${msg("There was an error creating the application, but no error message was sent. Please review the server logs.")}
                         </p>`,
                 )}`;
     }

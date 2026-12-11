@@ -78,11 +78,7 @@ async function mount(items: Link[], init: MountInit = {}) {
                 ?required=${init.required}
                 .items=${nextItems}
                 .newItem=${() => ({ name: "", href: "" })}
-                .row=${(link: Link) =>
-                    html`<ak-test-array-input-row
-                        name="link"
-                        .link=${link}
-                    ></ak-test-array-input-row>`}
+                .row=${(link: Link) => html`<ak-test-array-input-row name="link" .link=${link}></ak-test-array-input-row>`}
             ></ak-array-input>`,
             form,
         );

@@ -60,7 +60,9 @@ export class PasswordStageForm extends WithLicenseSummary(BaseStageForm<Password
                           })
                         : msg(
                               "Lock password login after this many consecutive failed attempts, until an administrator unlocks it. LDAP users are exempt while any LDAP source is enabled; Kerberos users are exempt when linked to an enabled source. The corresponding backend must be selected. Set to 0 to never lock.",
-                              { id: "password-stage.lockout-threshold.description" },
+                              {
+                                  id: "password-stage.lockout-threshold.description",
+                              },
                           )
                 }
             ></ak-number-input>
@@ -71,10 +73,7 @@ export class PasswordStageForm extends WithLicenseSummary(BaseStageForm<Password
                 name="lastAttemptWarningMessage"
                 value=${this.instance?.lastAttemptWarningMessage ?? ""}
                 ?readonly=${readOnly}
-                help=${msg(
-                    "Warning shown when the user has one password attempt remaining. Leave blank to show no warning.",
-                    { id: "password-stage.last-attempt-warning-message.description" },
-                )}
+                help=${msg("Warning shown when the user has one password attempt remaining. Leave blank to show no warning.", { id: "password-stage.last-attempt-warning-message.description" })}
             ></ak-text-input>
             <ak-text-input
                 label=${msg("Lockout message", {
@@ -83,10 +82,7 @@ export class PasswordStageForm extends WithLicenseSummary(BaseStageForm<Password
                 name="lockoutMessage"
                 value=${this.instance?.lockoutMessage ?? ""}
                 ?readonly=${readOnly}
-                help=${msg(
-                    "Message shown when the user's password has been locked. Leave blank to show a generic authentication error.",
-                    { id: "password-stage.lockout-message.description" },
-                )}
+                help=${msg("Message shown when the user's password has been locked. Leave blank to show a generic authentication error.", { id: "password-stage.lockout-message.description" })}
             ></ak-text-input>`;
     }
 
@@ -146,9 +142,7 @@ export class PasswordStageForm extends WithLicenseSummary(BaseStageForm<Password
                         <ak-checkbox-group
                             class="user-field-select"
                             .options=${backends}
-                            .value=${backends
-                                .map(({ name }) => name)
-                                .filter((name) => this.isBackendSelected(name))}
+                            .value=${backends.map(({ name }) => name).filter((name) => this.isBackendSelected(name))}
                         ></ak-checkbox-group>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -164,9 +158,7 @@ export class PasswordStageForm extends WithLicenseSummary(BaseStageForm<Password
                             defaultFlowSlug: this.instance?.pk ? null : "default-password-change",
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow used by an authenticated user to configure their password. If empty, user will not be able to change their password.",
-                            )}
+                            ${msg("Flow used by an authenticated user to configure their password. If empty, user will not be able to change their password.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal

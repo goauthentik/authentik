@@ -46,10 +46,7 @@ export class AuthenticatorEmailStage extends BaseStage<
                 ${FlowUserDetails({ challenge: this.challenge })}
 
                 <div class="pf-c-form__group">
-                    ${AKLabel(
-                        { required: true, htmlFor: "email-input" },
-                        msg("Configure your email"),
-                    )}
+                    ${AKLabel({ required: true, htmlFor: "email-input" }, msg("Configure your email"))}
                     <input
                         id="email-input"
                         type="email"

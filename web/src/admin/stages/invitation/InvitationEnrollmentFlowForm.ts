@@ -125,9 +125,7 @@ export class InvitationEnrollmentFlowForm extends Form<InvitationEnrollmentFlowF
                 label=${msg("Continue flow without invitation")}
                 checked
                 name="continueFlowWithoutInvitation"
-                help=${msg(
-                    "If enabled, the stage will jump to the next stage when no invitation is given. If disabled, the flow will be cancelled without a valid invitation.",
-                )}
+                help=${msg("If enabled, the stage will jump to the next stage when no invitation is given. If disabled, the flow will be cancelled without a valid invitation.")}
             ></ak-switch-input>`;
     }
 }

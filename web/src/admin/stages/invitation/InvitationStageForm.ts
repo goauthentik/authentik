@@ -41,9 +41,7 @@ export class InvitationStageForm extends BaseStageForm<InvitationStage> {
                 name="continueFlowWithoutInvitation"
                 label=${msg("Continue flow without invitation")}
                 ?checked=${this.instance?.continueFlowWithoutInvitation ?? false}
-                help=${msg(
-                    "If this flag is set, this Stage will jump to the next Stage when no Invitation is given. By default this Stage will cancel the Flow when no invitation is given.",
-                )}
+                help=${msg("If this flag is set, this Stage will jump to the next Stage when no Invitation is given. By default this Stage will cancel the Flow when no invitation is given.")}
             ></ak-switch-input>`;
     }
 }

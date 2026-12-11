@@ -49,7 +49,12 @@ export const ThemedImage: LitFC<ThemedImageProps> = ({
             .filter(Boolean)
             .join(" ");
 
-        return html`<i part="icon font-awesome" role="img" class=${classes} ${spread(props)}></i>`;
+        return html`<ak-i
+            part="icon font-awesome"
+            role="img"
+            class=${classes}
+            ${spread(props)}
+        ></ak-i>`;
     }
 
     // Use themed URL if available, otherwise use src directly

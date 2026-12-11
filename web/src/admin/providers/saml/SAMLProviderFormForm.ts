@@ -104,9 +104,7 @@ function renderHasSlsUrl(
             name="slsBinding"
             .options=${serviceProviderBindingOptions}
             .value=${provider?.slsBinding ?? SAMLBindingsEnum.Redirect}
-            help=${msg(
-                "Determines how authentik sends the logout response back to the Service Provider.",
-            )}
+            help=${msg("Determines how authentik sends the logout response back to the Service Provider.")}
             @change=${setSlsBinding}
         >
         </ak-radio-input>
@@ -199,22 +197,10 @@ export function renderForm({
                     inputmode="url"
                     value="${ifDefined(provider.slsUrl)}"
                     .errorMessages=${errors.slsUrl}
-                    help=${msg(
-                        "Optional Single Logout Service URL to send logout responses to. If not set, no logout response will be sent.",
-                    )}
+                    help=${msg("Optional Single Logout Service URL to send logout responses to. If not set, no logout response will be sent.")}
                     @input=${setHasSlsUrl}
                 ></ak-text-input>
-                ${
-                    hasSlsUrl
-                        ? renderHasSlsUrl(
-                              provider,
-                              hasPostBinding,
-                              setSlsBinding,
-                              logoutMethod,
-                              setLogoutMethod,
-                          )
-                        : nothing
-                }
+                ${hasSlsUrl ? renderHasSlsUrl(provider, hasPostBinding, setSlsBinding, logoutMethod, setLogoutMethod) : nothing}
             </div>
         </ak-form-group>
 
@@ -230,9 +216,7 @@ export function renderForm({
                 <ak-form-element-horizontal label=${msg("Signing Certificate")} name="signingKp">
                     ${AKCertificateSearch({ name: "signingKp", value: provider.signingKp, singleton: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: setHasSigningKp })}
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Certificate used to sign outgoing Responses going to the Service Provider.",
-                        )}
+                        ${msg("Certificate used to sign outgoing Responses going to the Service Provider.")}
                     </p>
                 </ak-form-element-horizontal>
                 ${hasSigningKp ? renderHasSigningKp(provider) : nothing}
@@ -243,9 +227,7 @@ export function renderForm({
                 >
                     ${AKCertificateSearch({ name: "verificationKp", value: provider.verificationKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes })}
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default.",
-                        )}
+                        ${msg("When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default.")}
                     </p>
                 </ak-form-element-horizontal>
                 <ak-form-element-horizontal
@@ -265,19 +247,7 @@ export function renderForm({
                               name="encryptionAlgorithm"
                           >
                               <select class="pf-c-form-control">
-                                  ${encryptionAlgorithmOptions.map(
-                                      (opt) => html`
-                                          <option
-                                              value=${opt.value}
-                                              ?selected=${
-                                                  provider?.encryptionAlgorithm === opt.value ||
-                                                  (!provider?.encryptionAlgorithm && opt.default)
-                                              }
-                                          >
-                                              ${opt.label}
-                                          </option>
-                                      `,
-                                  )}
+                                  ${encryptionAlgorithmOptions.map((opt) => html` <option value=${opt.value} ?selected=${provider?.encryptionAlgorithm === opt.value || (!provider?.encryptionAlgorithm && opt.default)}>${opt.label}</option> `)}
                               </select>
                               <p class="pf-c-form__helper-text">
                                   ${msg("Block cipher used to encrypt the assertion.")}
@@ -331,35 +301,27 @@ export function renderForm({
                     label=${msg("Default relay state")}
                     value="${provider.defaultRelayState || ""}"
                     .errorMessages=${errors.sessionValidNotOnOrAfter}
-                    help=${msg(
-                        "When using IDP-initiated logins, the relay state will be set to this value.",
-                    )}
+                    help=${msg("When using IDP-initiated logins, the relay state will be set to this value.")}
                 ></ak-text-input>
                 <ak-text-input
                     label=${msg("EntityID/Issuer override")}
                     name="issuerOverride"
                     value="${ifDefined(provider.issuerOverride ?? undefined)}"
                     .errorMessages=${errors.issuerOverride}
-                    help=${msg(
-                        "Sets a custom EntityID/Issuer to override the authentik generated default.",
-                    )}
+                    help=${msg("Sets a custom EntityID/Issuer to override the authentik generated default.")}
                 ></ak-text-input>
                 <ak-radio-input
                     label=${msg("Service Provider Binding")}
                     name="spBinding"
                     .options=${serviceProviderBindingOptions}
                     .value=${provider.spBinding ?? SAMLBindingsEnum.Post}
-                    help=${msg(
-                        "Determines how authentik sends the response back to the Service Provider.",
-                    )}
+                    help=${msg("Determines how authentik sends the response back to the Service Provider.")}
                 ></ak-radio-input>
                 <ak-switch-input
                     name="ignoreForceAuthn"
                     label=${msg("Ignore ForceAuthn")}
                     ?checked=${provider.ignoreForceAuthn ?? false}
-                    help=${msg(
-                        "When enabled, the ForceAuthn attribute set by the Service Provider is ignored and an existing session is used. When disabled, ForceAuthn requires the user to re-authenticate.",
-                    )}
+                    help=${msg("When enabled, the ForceAuthn attribute set by the Service Provider is ignored and an existing session is used. When disabled, ForceAuthn requires the user to re-authenticate.")}
                 ></ak-switch-input>
                 <ak-form-element-horizontal
                     label=${msg("Default NameID Policy")}
@@ -369,63 +331,43 @@ export function renderForm({
                     <select class="pf-c-form-control">
                         <option
                             value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatPersistent}
-                            ?selected=${
-                                provider?.defaultNameIdPolicy ===
-                                SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatPersistent
-                            }
+                            ?selected=${provider?.defaultNameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatPersistent}
                         >
                             ${msg("Persistent")}
                         </option>
                         <option
                             value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatEmailAddress}
-                            ?selected=${
-                                provider?.defaultNameIdPolicy ===
-                                SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatEmailAddress
-                            }
+                            ?selected=${provider?.defaultNameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatEmailAddress}
                         >
                             ${msg("Email address")}
                         </option>
                         <option
                             value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatWindowsDomainQualifiedName}
-                            ?selected=${
-                                provider?.defaultNameIdPolicy ===
-                                SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatWindowsDomainQualifiedName
-                            }
+                            ?selected=${provider?.defaultNameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatWindowsDomainQualifiedName}
                         >
                             ${msg("Windows")}
                         </option>
                         <option
                             value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatX509SubjectName}
-                            ?selected=${
-                                provider?.defaultNameIdPolicy ===
-                                SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatX509SubjectName
-                            }
+                            ?selected=${provider?.defaultNameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatX509SubjectName}
                         >
                             ${msg("X509 Subject")}
                         </option>
                         <option
                             value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatTransient}
-                            ?selected=${
-                                provider?.defaultNameIdPolicy ===
-                                SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatTransient
-                            }
+                            ?selected=${provider?.defaultNameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatTransient}
                         >
                             ${msg("Transient")}
                         </option>
                         <option
                             value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatUnspecified}
-                            ?selected=${
-                                provider?.defaultNameIdPolicy ===
-                                SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatUnspecified
-                            }
+                            ?selected=${provider?.defaultNameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatUnspecified}
                         >
                             ${msg("Unspecified")}
                         </option>
                     </select>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Configure the default NameID Policy used by IDP-initiated logins and when an incoming assertion doesn't specify a NameID Policy (also applies when using a custom NameID Mapping).",
-                        )}
+                        ${msg("Configure the default NameID Policy used by IDP-initiated logins and when an incoming assertion doesn't specify a NameID Policy (also applies when using a custom NameID Mapping).")}
                     </p>
                 </ak-form-element-horizontal>
 
@@ -435,19 +377,7 @@ export function renderForm({
                     name="digestAlgorithm"
                 >
                     <select class="pf-c-form-control">
-                        ${digestAlgorithmOptions.map(
-                            (opt) => html`
-                                <option
-                                    value=${opt.value}
-                                    ?selected=${
-                                        provider?.digestAlgorithm === opt.value ||
-                                        (!provider?.digestAlgorithm && opt.default)
-                                    }
-                                >
-                                    ${opt.label}
-                                </option>
-                            `,
-                        )}
+                        ${digestAlgorithmOptions.map((opt) => html` <option value=${opt.value} ?selected=${provider?.digestAlgorithm === opt.value || (!provider?.digestAlgorithm && opt.default)}>${opt.label}</option> `)}
                     </select>
                 </ak-form-element-horizontal>
 
@@ -473,11 +403,7 @@ export function renderForm({
                             return html`
                                 <option
                                     value=${algorithmValue}
-                                    ?selected=${
-                                        provider?.signatureAlgorithm === algorithmValue ||
-                                        (!isCurrentAlgorithmAvailable &&
-                                            hash === DEFAULT_HASH_ALGORITHM)
-                                    }
+                                    ?selected=${provider?.signatureAlgorithm === algorithmValue || (!isCurrentAlgorithmAvailable && hash === DEFAULT_HASH_ALGORITHM)}
                                 >
                                     ${hash}
                                 </option>
@@ -501,9 +427,7 @@ export function renderForm({
                         selected-label=${msg("Selected Providers")}
                     ></ak-dual-select-dynamic-selected>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Selected providers can exchange their JWTs for a SAML Response of this provider via token exchange.",
-                        )}
+                        ${msg("Selected providers can exchange their JWTs for a SAML Response of this provider via token exchange.")}
                     </p>
                 </ak-form-element-horizontal>
             </div>

@@ -28,17 +28,9 @@ export class OutpostHealthList extends StaticTable<OutpostHealth> {
 
         return [
             html`${item.hostname}`,
-            html`${
-                item.versionOutdated
-                    ? html`<ak-label status="danger" compact
-                          >${msg(str`${item.version}, should be ${item.versionShould}`)}
-                      </ak-label>`
-                    : html`<ak-label status="success" compact>${versionString} </ak-label>`
-            }`,
+            html`${item.versionOutdated ? html`<ak-label status="danger" compact>${msg(str`${item.version}, should be ${item.versionShould}`)} </ak-label>` : html`<ak-label status="success" compact>${versionString} </ak-label>`}`,
             html`<ak-label status="success" compact>
-                ${msg(
-                    str`${formatElapsedTime(item.lastSeen)} (${item.lastSeen?.toLocaleTimeString()})`,
-                )}
+                ${msg(str`${formatElapsedTime(item.lastSeen)} (${item.lastSeen?.toLocaleTimeString()})`)}
             </ak-label>`,
         ];
     }

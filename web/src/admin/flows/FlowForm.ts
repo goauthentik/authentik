@@ -94,17 +94,13 @@ export class FlowForm extends WithCapabilitiesConfig(ModelForm<Flow, string>) {
                     </option>
                     <option
                         value=${FlowDesignationEnum.Authentication}
-                        ?selected=${
-                            this.instance?.designation === FlowDesignationEnum.Authentication
-                        }
+                        ?selected=${this.instance?.designation === FlowDesignationEnum.Authentication}
                     >
                         ${DesignationToLabel(FlowDesignationEnum.Authentication)}
                     </option>
                     <option
                         value=${FlowDesignationEnum.Authorization}
-                        ?selected=${
-                            this.instance?.designation === FlowDesignationEnum.Authorization
-                        }
+                        ?selected=${this.instance?.designation === FlowDesignationEnum.Authorization}
                     >
                         ${DesignationToLabel(FlowDesignationEnum.Authorization)}
                     </option>
@@ -128,9 +124,7 @@ export class FlowForm extends WithCapabilitiesConfig(ModelForm<Flow, string>) {
                     </option>
                     <option
                         value=${FlowDesignationEnum.StageConfiguration}
-                        ?selected=${
-                            this.instance?.designation === FlowDesignationEnum.StageConfiguration
-                        }
+                        ?selected=${this.instance?.designation === FlowDesignationEnum.StageConfiguration}
                     >
                         ${DesignationToLabel(FlowDesignationEnum.StageConfiguration)}
                     </option>
@@ -142,9 +136,7 @@ export class FlowForm extends WithCapabilitiesConfig(ModelForm<Flow, string>) {
                     </option>
                 </select>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Decides what this Flow is used for. For example, the Authentication flow is redirect to when an un-authenticated user visits authentik.",
-                    )}
+                    ${msg("Decides what this Flow is used for. For example, the Authentication flow is redirect to when an un-authenticated user visits authentik.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal required name="authentication">
@@ -167,55 +159,39 @@ export class FlowForm extends WithCapabilitiesConfig(ModelForm<Flow, string>) {
                     </option>
                     <option
                         value=${AuthenticationEnum.RequireAuthenticated}
-                        ?selected=${
-                            this.instance?.authentication ===
-                            AuthenticationEnum.RequireAuthenticated
-                        }
+                        ?selected=${this.instance?.authentication === AuthenticationEnum.RequireAuthenticated}
                     >
                         ${msg("Require authentication")}
                     </option>
                     <option
                         value=${AuthenticationEnum.RequireUnauthenticated}
-                        ?selected=${
-                            this.instance?.authentication ===
-                            AuthenticationEnum.RequireUnauthenticated
-                        }
+                        ?selected=${this.instance?.authentication === AuthenticationEnum.RequireUnauthenticated}
                     >
                         ${msg("Require no authentication")}
                     </option>
                     <option
                         value=${AuthenticationEnum.RequireSuperuser}
-                        ?selected=${
-                            this.instance?.authentication === AuthenticationEnum.RequireSuperuser
-                        }
+                        ?selected=${this.instance?.authentication === AuthenticationEnum.RequireSuperuser}
                     >
                         ${msg("Require superuser")}
                     </option>
                     <option
                         value=${AuthenticationEnum.RequireRedirect}
-                        ?selected=${
-                            this.instance?.authentication === AuthenticationEnum.RequireRedirect
-                        }
+                        ?selected=${this.instance?.authentication === AuthenticationEnum.RequireRedirect}
                     >
                         ${msg("Require being redirected from another flow")}
                     </option>
                     <option
                         value=${AuthenticationEnum.RequireOutpost}
-                        ?selected=${
-                            this.instance?.authentication === AuthenticationEnum.RequireOutpost
-                        }
+                        ?selected=${this.instance?.authentication === AuthenticationEnum.RequireOutpost}
                     >
                         ${msg("Require Outpost (flow can only be executed from an outpost)")}
                     </option>
                     <option
                         value=${AuthenticationEnum.RequireToken}
-                        ?selected=${
-                            this.instance?.authentication === AuthenticationEnum.RequireToken
-                        }
+                        ?selected=${this.instance?.authentication === AuthenticationEnum.RequireToken}
                     >
-                        ${msg(
-                            "Require Flow token (flow can only be executed from a generated recovery link)",
-                        )}
+                        ${msg("Require Flow token (flow can only be executed from a generated recovery link)")}
                     </option>
                 </select>
                 <p class="pf-c-form__helper-text">
@@ -228,9 +204,7 @@ export class FlowForm extends WithCapabilitiesConfig(ModelForm<Flow, string>) {
                         name="compatibilityMode"
                         label=${msg("Compatibility mode")}
                         ?checked=${this.instance?.compatibilityMode ?? false}
-                        help=${msg(
-                            "Increases compatibility with password managers and mobile devices.",
-                        )}
+                        help=${msg("Increases compatibility with password managers and mobile devices.")}
                     >
                     </ak-switch-input>
                     <ak-form-element-horizontal
@@ -244,32 +218,24 @@ export class FlowForm extends WithCapabilitiesConfig(ModelForm<Flow, string>) {
                                     label: "MESSAGE_CONTINUE",
                                     value: DeniedActionEnum.MessageContinue,
                                     default: true,
-                                    description: html`${msg(
-                                        "Will follow the ?next parameter if set, otherwise show a message",
-                                    )}`,
+                                    description: html`${msg("Will follow the ?next parameter if set, otherwise show a message")}`,
                                 },
                                 {
                                     label: "CONTINUE",
                                     value: DeniedActionEnum.Continue,
-                                    description: html`${msg(
-                                        "Will either follow the ?next parameter or redirect to the default interface",
-                                    )}`,
+                                    description: html`${msg("Will either follow the ?next parameter or redirect to the default interface")}`,
                                 },
                                 {
                                     label: "MESSAGE",
                                     value: DeniedActionEnum.Message,
-                                    description: html`${msg(
-                                        "Will notify the user the flow isn't applicable",
-                                    )}`,
+                                    description: html`${msg("Will notify the user the flow isn't applicable")}`,
                                 },
                             ]}
                             .value=${this.instance?.deniedAction}
                         >
                         </ak-radio>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Decides the response when a policy denies access to this flow for a user.",
-                            )}
+                            ${msg("Decides the response when a policy denies access to this flow for a user.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -330,19 +296,13 @@ export class FlowForm extends WithCapabilitiesConfig(ModelForm<Flow, string>) {
                             </option>
                             <option
                                 value=${FlowLayoutEnum.SidebarLeftFrameBackground}
-                                ?selected=${
-                                    this.instance?.layout ===
-                                    FlowLayoutEnum.SidebarLeftFrameBackground
-                                }
+                                ?selected=${this.instance?.layout === FlowLayoutEnum.SidebarLeftFrameBackground}
                             >
                                 ${LayoutToLabel(FlowLayoutEnum.SidebarLeftFrameBackground)}
                             </option>
                             <option
                                 value=${FlowLayoutEnum.SidebarRightFrameBackground}
-                                ?selected=${
-                                    this.instance?.layout ===
-                                    FlowLayoutEnum.SidebarRightFrameBackground
-                                }
+                                ?selected=${this.instance?.layout === FlowLayoutEnum.SidebarRightFrameBackground}
                             >
                                 ${LayoutToLabel(FlowLayoutEnum.SidebarRightFrameBackground)}
                             </option>

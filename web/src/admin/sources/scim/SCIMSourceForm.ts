@@ -60,9 +60,7 @@ export class SCIMSourceForm extends BaseSourceForm<SCIMSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.userPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.userPropertyMappings)}
                             available-label="${msg("Available User Property Mappings")}"
                             selected-label="${msg("Selected User Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>
@@ -76,9 +74,7 @@ export class SCIMSourceForm extends BaseSourceForm<SCIMSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.groupPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.groupPropertyMappings)}
                             available-label="${msg("Available Group Property Mappings")}"
                             selected-label="${msg("Selected Group Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>
@@ -93,9 +89,7 @@ export class SCIMSourceForm extends BaseSourceForm<SCIMSource> {
                     <ak-form-element-horizontal label=${msg("User path")} name="userPathTemplate">
                         <input
                             type="text"
-                            value="${
-                                this.instance?.userPathTemplate ?? "goauthentik.io/sources/%(slug)s"
-                            }"
+                            value="${this.instance?.userPathTemplate ?? "goauthentik.io/sources/%(slug)s"}"
                             class="pf-c-form-control"
                         />
                         <p class="pf-c-form__helper-text">${placeholderHelperText}</p>

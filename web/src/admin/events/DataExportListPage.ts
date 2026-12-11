@@ -92,11 +92,7 @@ export class DataExportListPage extends TablePage<DataExport> {
                 >${item.requestedBy.username}</a
             >`,
             Timestamp(item.requestedOn),
-            html`${
-                item.completed
-                    ? html`<ak-label status="success">${msg("Finished")}</ak-label>`
-                    : html`<ak-label>${msg("Queued")}</ak-label>`
-            }`,
+            html`${item.completed ? html`<ak-label status="success">${msg("Finished")}</ak-label>` : html`<ak-label>${msg("Queued")}</ak-label>`}`,
             item.completed && item.fileUrl
                 ? html`<div>
                       <a href="${item.fileUrl}">
@@ -125,11 +121,7 @@ export class DataExportListPage extends TablePage<DataExport> {
         return super.renderEmpty(
             html`<ak-empty-state icon=${this.pageIcon}
                 ><span
-                    >${msg(
-                        html`To create a data export, navigate to
-                            <a href=${toAdminInterface("identity/users")}>Directory > Users</a> or
-                            to <a href=${toAdminInterface("events/log")}>Events > Logs</a>.`,
-                    )}</span
+                    >${msg(html`To create a data export, navigate to <a href=${toAdminInterface("identity/users")}>Directory > Users</a> or to <a href=${toAdminInterface("events/log")}>Events > Logs</a>.`)}</span
                 >
             </ak-empty-state>`,
         );

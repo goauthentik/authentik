@@ -565,11 +565,7 @@ export class AKModal extends AKElement implements TransclusionParentElement {
                       class="pf-c-button pf-m-link"
                       type="button"
                   >
-                      ${
-                          this.cancelButtonLabel ??
-                          slottedElement?.cancelButtonLabel ??
-                          msg("Cancel")
-                      }
+                      ${this.cancelButtonLabel ?? slottedElement?.cancelButtonLabel ?? msg("Cancel")}
                   </button>`
                 : null;
 

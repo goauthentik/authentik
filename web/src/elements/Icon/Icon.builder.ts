@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import type { IconEffect, IconRenderMode, IconVariant, IconSize } from "./Icon.component";
 import type { IconName } from "./IconRegistry";
 

@@ -133,11 +133,7 @@ export class BlueprintListPage extends TablePage<BlueprintInstance> {
 
         return [
             html`<div>${name}</div>
-                ${
-                    description
-                        ? html`<small><ak-mdx .content=${description}></ak-mdx></small>`
-                        : null
-                }
+                ${description ? html`<small><ak-mdx .content=${description}></ak-mdx></small>` : null}
                 ${path ? html`<div><small>${urlLabel}:&nbsp;${path}</small></div>` : null}`,
 
             BlueprintStatus(item),
@@ -193,11 +189,7 @@ export class BlueprintListPage extends TablePage<BlueprintInstance> {
                                 >${msg("Flow Examples")}</a
                             >
                             <span slot="banner-warning">
-                                ${msg(
-                                    "Warning: Blueprint files may contain objects such as users, policies and expression.",
-                                )}<br />${msg(
-                                    "You should only import files from trusted sources and review blueprints before importing them.",
-                                )}
+                                ${msg("Warning: Blueprint files may contain objects such as users, policies and expression.")}<br />${msg("You should only import files from trusted sources and review blueprints before importing them.")}
                             </span>
                         </ak-blueprint-import-form>`;
                     })}

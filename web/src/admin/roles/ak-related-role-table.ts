@@ -212,9 +212,7 @@ export class RelatedRoleTable extends Table<Role> {
 
         return html`<ak-forms-delete-bulk
             action="remove"
-            action-subtext=${msg(
-                str`Are you sure you want to remove user ${this.targetUser?.username} from the following roles?`,
-            )}
+            action-subtext=${msg(str`Are you sure you want to remove user ${this.targetUser?.username} from the following roles?`)}
             .objects=${this.selectedElements}
             .delete=${(item: Role) => {
                 if (!this.targetUser) return;

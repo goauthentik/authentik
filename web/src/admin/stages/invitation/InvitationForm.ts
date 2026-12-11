@@ -141,9 +141,7 @@ export class InvitationForm extends ModelForm<Invitation, string> {
                 name="name"
                 value="${this.instance?.name || ""}"
                 autofocus
-                help=${msg(
-                    "The name of an invitation must be a slug: only lower case letters, numbers, and the hyphen are permitted here.",
-                )}
+                help=${msg("The name of an invitation must be a slug: only lower case letters, numbers, and the hyphen are permitted here.")}
             ></ak-slug-input>
             <ak-form-element-horizontal label=${msg("Expires")} required name="expires">
                 <input
@@ -151,9 +149,7 @@ export class InvitationForm extends ModelForm<Invitation, string> {
                     data-type="datetime-local"
                     class="pf-c-form-control"
                     required
-                    value="${dateTimeLocal(
-                        this.instance?.expires ?? new Date(Date.now() + 48 * 60 * 60 * 1000),
-                    )}"
+                    value="${dateTimeLocal(this.instance?.expires ?? new Date(Date.now() + 48 * 60 * 60 * 1000))}"
                 />
             </ak-form-element-horizontal>
             <ak-form-element-horizontal label=${msg("Flow")} required name="flow">
@@ -167,9 +163,7 @@ export class InvitationForm extends ModelForm<Invitation, string> {
                     onAction: this.openNewEnrollmentFlowModal,
                 })}
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "The enrollment flow the invitation link will use. The flow should have an invitation stage bound to it for the invitation to be accepted.",
-                    )}
+                    ${msg("The enrollment flow the invitation link will use. The flow should have an invitation stage bound to it for the invitation to be accepted.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-switch-input
@@ -185,9 +179,7 @@ export class InvitationForm extends ModelForm<Invitation, string> {
                 >
                 </ak-code-editor>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Optional data which is loaded into the flow's 'prompt_data' context variable. YAML or JSON.",
-                    )}
+                    ${msg("Optional data which is loaded into the flow's 'prompt_data' context variable. YAML or JSON.")}
                 </p>
             </ak-form-element-horizontal>`;
     }

@@ -155,10 +155,7 @@ export class AgentForm extends Form<AgentCreateRequest> {
 
     protected renderResponseForm(): SlottedTemplateResult {
         return html`<p>
-                ${msg(
-                    "Use the token below to authenticate as this agent. It is shown only once — store it now.",
-                    { id: "agent.token.description" },
-                )}
+                ${msg("Use the token below to authenticate as this agent. It is shown only once — store it now.", { id: "agent.token.description" })}
             </p>
             <form class="pf-c-form pf-m-horizontal">
                 <ak-hidden-text-input

@@ -1,4 +1,5 @@
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
+import "#elements/ak-i";
 
 import { AKElement } from "#elements/Base";
 
@@ -55,8 +56,8 @@ export class VisibilityToggle extends AKElement implements VisibilityToggleProps
 
     render() {
         const [label, icon] = this.open
-            ? [this.hideMessage, "fa-eye"]
-            : [this.showMessage, "fa-eye-slash"];
+            ? [this.hideMessage, "action.unmask"]
+            : [this.showMessage, "action.unmask"];
 
         const onClick = (ev: PointerEvent) => {
             ev.stopPropagation();
@@ -71,7 +72,7 @@ export class VisibilityToggle extends AKElement implements VisibilityToggleProps
             class="pf-c-button pf-m-control"
             type="button"
         >
-            <i class="fas ${icon}" aria-hidden="true"></i>
+            <ak-i icon=${icon} aria-hidden="true"></ak-i>
         </button>`;
     }
 }

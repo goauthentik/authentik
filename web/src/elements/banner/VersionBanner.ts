@@ -35,9 +35,7 @@ export class VersionBanner extends WithBrandConfig(WithVersion(AKElement)) {
                     <ak-i icon="status.warning" aria-hidden="true"></ak-i>
                 </div>
                 <div class="pf-l-flex__item">
-                    ${msg(
-                        str`A newer version (${this.version.versionCurrent}) of the UI is available.`,
-                    )}
+                    ${msg(str`A newer version (${this.version.versionCurrent}) of the UI is available.`)}
                 </div>
             </div>
         </div>`;

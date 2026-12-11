@@ -69,9 +69,7 @@ export class LifecycleRuleListPage extends TablePage<LifecycleRule> {
                         id: item.id,
                     });
             }}
-            .metadata=${(item: LifecycleRule) => [
-                { key: msg("Target"), value: item.targetVerbose },
-            ]}
+            .metadata=${(item: LifecycleRule) => [{ key: msg("Target"), value: item.targetVerbose }]}
         >
             <button ?disabled=${disabled} slot="trigger" class="pf-c-button pf-m-danger">
                 ${msg("Delete")}

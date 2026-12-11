@@ -68,9 +68,7 @@ export const InAList: Story = {
     render: () =>
         container(
             html`<ul style="display: grid; gap: 1rem; list-style: none; padding: 0">
-                ${["0 0 * * *", "*/15 * * * *", "0 6 1 * *", "30 2 * * 0"].map(
-                    (cron) => html`<li><ak-crontab cron=${cron}></ak-crontab></li>`,
-                )}
+                ${["0 0 * * *", "*/15 * * * *", "0 6 1 * *", "30 2 * * 0"].map((cron) => html`<li><ak-crontab cron=${cron}></ak-crontab></li>`)}
             </ul>`,
         ),
 };

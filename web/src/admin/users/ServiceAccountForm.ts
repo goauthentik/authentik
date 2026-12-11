@@ -127,9 +127,7 @@ export class ServiceAccountForm extends Form<UserServiceAccountRequest> {
                 required
                 maxlength=${150}
                 autofocus
-                help=${msg(
-                    "The user's primary identifier used for authentication. 150 characters or fewer.",
-                )}
+                help=${msg("The user's primary identifier used for authentication. 150 characters or fewer.")}
             ></ak-text-input>
 
             <ak-switch-input
@@ -142,9 +140,7 @@ export class ServiceAccountForm extends Form<UserServiceAccountRequest> {
             <ak-switch-input
                 name="expiring"
                 label=${msg("Expiring")}
-                help=${msg(
-                    "Whether the token will expire. Upon expiration, the token will be rotated.",
-                )}
+                help=${msg("Whether the token will expire. Upon expiration, the token will be rotated.")}
                 @change=${this.#expiringChangeListener}
                 ?checked=${this.expiresAt}
             ></ak-switch-input>
@@ -187,9 +183,7 @@ export class ServiceAccountForm extends Form<UserServiceAccountRequest> {
                     value="${this.result?.token ?? ""}"
                     input-hint="code"
                     readonly
-                    .help=${msg(
-                        "You can retrieve the password from the user's Credentials/Tokens tab or from Directory > Tokens and App Passwords.",
-                    )}
+                    .help=${msg("You can retrieve the password from the user's Credentials/Tokens tab or from Directory > Tokens and App Passwords.")}
                 >
                 </ak-hidden-text-input>
             </form>`;

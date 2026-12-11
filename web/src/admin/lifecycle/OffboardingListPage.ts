@@ -149,10 +149,7 @@ export class OffboardingListPage extends TablePage<UserOffboarding> {
     protected renderScheduledBy(item: UserOffboarding): SlottedTemplateResult {
         if (item.rule) {
             return html`<a href=${toAdminInterface("events/expiration-rules")}
-                >${
-                    item.ruleObj?.name ??
-                    msg("Expiration rule", { id: "offboarding.source.rule-fallback" })
-                }</a
+                >${item.ruleObj?.name ?? msg("Expiration rule", { id: "offboarding.source.rule-fallback" })}</a
             >`;
         }
 

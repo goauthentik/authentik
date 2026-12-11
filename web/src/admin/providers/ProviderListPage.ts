@@ -102,9 +102,7 @@ export class ProviderListPage extends TablePage<Provider> {
             return html`<ak-i icon="state.true" aria-hidden="true"></ak-i>
                 ${msg("Assigned to application (backchannel) ")}
                 <a
-                    href=${toAdminInterface(
-                        `core/applications/${item.assignedBackchannelApplicationSlug}`,
-                    )}
+                    href=${toAdminInterface(`core/applications/${item.assignedBackchannelApplicationSlug}`)}
                     >${item.assignedBackchannelApplicationName}</a
                 >`;
         }

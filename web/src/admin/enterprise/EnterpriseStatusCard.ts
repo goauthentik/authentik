@@ -153,16 +153,8 @@ export class EnterpriseStatusCard extends AKElement {
                     </dl>
                     <div class="pf-l-split__item pf-m-fill">
                         <div class="pf-l-stack pf-m-gutter">
-                            ${progressBar(
-                                msg("Internal user usage"),
-                                currentInternalUsers,
-                                licensedInternalUsers,
-                            )}
-                            ${progressBar(
-                                msg("External user usage"),
-                                currentExternalUsers,
-                                licensedExternalUsers,
-                            )}
+                            ${progressBar(msg("Internal user usage"), currentInternalUsers, licensedInternalUsers)}
+                            ${progressBar(msg("External user usage"), currentExternalUsers, licensedExternalUsers)}
                         </div>
                     </div>
                 </div>

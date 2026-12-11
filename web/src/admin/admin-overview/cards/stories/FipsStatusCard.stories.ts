@@ -21,8 +21,7 @@ type Story = StoryObj<FipsStatusCardArgs>;
 const Template: Story = {
     render: ({ fipsEnabled }) =>
         html`<ak-admin-fips-status-system
-            .getPrimaryValue=${() =>
-                Promise.resolve({ runtime: { opensslFipsEnabled: fipsEnabled } } as SystemInfo)}
+            .getPrimaryValue=${() => Promise.resolve({ runtime: { opensslFipsEnabled: fipsEnabled } } as SystemInfo)}
         ></ak-admin-fips-status-system>`,
 };
 

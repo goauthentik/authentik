@@ -130,9 +130,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                 placeholder="subdomain.example.com"
                 value="${this.instance?.domain ?? window.location.host}"
                 label=${msg("Domain")}
-                help=${msg(
-                    "Matching is done based on domain suffix, so if you enter domain.tld, foo.domain.tld will still match.",
-                )}
+                help=${msg("Matching is done based on domain suffix, so if you enter domain.tld, foo.domain.tld will still match.")}
                 ?autofocus=${!this.instance}
             ></ak-text-input>
 
@@ -181,9 +179,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                         label=${msg("Default flow background")}
                         value=${defaultFlowBackground}
                         .usage=${UsageEnum.Media}
-                        help=${msg(
-                            "Default background used during flow execution. Can be overridden per flow.",
-                        )}
+                        help=${msg("Default background used during flow execution. Can be overridden per flow.")}
                     ></ak-file-search-input>
 
                     <ak-text-input
@@ -237,9 +233,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "When configured, external users will automatically be redirected to this application when not attempting to access a different application",
-                            )}
+                            ${msg("When configured, external users will automatically be redirected to this application when not attempting to access a different application")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>
@@ -253,9 +247,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                     >
                         ${AKFlowSearch({ name: "flowAuthentication", placeholder: msg("Select an authentication flow..."), flowType: FlowDesignationEnum.Authentication, value: this.instance?.flowAuthentication })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow used to authenticate users. If left empty, the first applicable flow sorted by the slug is used.",
-                            )}
+                            ${msg("Flow used to authenticate users. If left empty, the first applicable flow sorted by the slug is used.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -273,10 +265,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                             value: this.instance?.flowUserSwitch,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Authentication flow used when switching between users signed in on the same browser. If left empty, user switching is disabled.",
-                                { id: "brand.form.flow-user-switch.description" },
-                            )}
+                            ${msg("Authentication flow used when switching between users signed in on the same browser. If left empty, user switching is disabled.", { id: "brand.form.flow-user-switch.description" })}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -286,9 +275,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                         ${AKFlowSearch({ name: "flowInvalidation", placeholder: msg("Select an invalidation flow..."), flowType: FlowDesignationEnum.Invalidation, value: this.instance?.flowInvalidation })}
 
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow used to logout. If left empty, the first applicable flow sorted by the slug is used.",
-                            )}
+                            ${msg("Flow used to logout. If left empty, the first applicable flow sorted by the slug is used.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Recovery flow")} name="flowRecovery">
@@ -300,9 +287,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                     >
                         ${AKFlowSearch({ name: "flowUnenrollment", placeholder: msg("Select an unenrollment flow..."), flowType: FlowDesignationEnum.Unenrollment, value: this.instance?.flowUnenrollment })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "If set, users are able to unenroll themselves using this flow. If no flow is set, option is not shown.",
-                            )}
+                            ${msg("If set, users are able to unenroll themselves using this flow. If no flow is set, option is not shown.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -320,9 +305,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                     >
                         ${AKFlowSearch({ name: "flowDeviceCode", placeholder: msg("Select a device code flow..."), flowType: FlowDesignationEnum.StageConfiguration, value: this.instance?.flowDeviceCode })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "If set, the OAuth Device Code profile can be used, and the selected flow will be used to enter the code.",
-                            )}
+                            ${msg("If set, the OAuth Device Code profile can be used, and the selected flow will be used to enter the code.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -331,19 +314,9 @@ export class BrandForm extends ModelForm<Brand, string> {
                     >
                         ${AKFlowSearch({ name: "flowLockdown", placeholder: msg("Select an account lockdown flow..."), flowType: FlowDesignationEnum.StageConfiguration, value: this.instance?.flowLockdown, onChange: this.lockdownFlowInputListener })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow used when a user triggers account lockdown (e.g. in case of compromise). Should contain an Account Lockdown stage.",
-                            )}
+                            ${msg("Flow used when a user triggers account lockdown (e.g. in case of compromise). Should contain an Account Lockdown stage.")}
                         </p>
-                        ${
-                            this.lockdownWarningVisible
-                                ? html`<ak-alert inline>
-                                      ${msg(
-                                          "Account lockdown flows should require authentication so they can only be started from a signed-in session.",
-                                      )}
-                                  </ak-alert>`
-                                : null
-                        }
+                        ${this.lockdownWarningVisible ? html`<ak-alert inline> ${msg("Account lockdown flows should require authentication so they can only be started from a signed-in session.")} </ak-alert>` : null}
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Request flow")} name="flowRequest">
                         ${AKFlowSearch({ name: "flowRequest", placeholder: msg("Select a request flow..."), flowType: FlowDesignationEnum.StageConfiguration, value: this.instance?.flowRequest })}
@@ -391,9 +364,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                         >
                         </ak-code-editor>
                         <p class="pf-c-form__helper-text" id="attributes-help">
-                            ${msg(
-                                "Set custom attributes using YAML or JSON. Any attributes set here will be inherited by users, if the request is handled by this brand.",
-                            )}
+                            ${msg("Set custom attributes using YAML or JSON. Any attributes set here will be inherited by users, if the request is handled by this brand.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

@@ -84,18 +84,14 @@ export class RuleForm extends ModelForm<NotificationRule, string> {
                     ${msg("Select the group of users which the alerts are sent to. ")}
                 </p>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "If no group is selected and 'Send notification to event user' is disabled, the rule is disabled.",
-                    )}
+                    ${msg("If no group is selected and 'Send notification to event user' is disabled, the rule is disabled.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-switch-input
                 name="destinationEventUser"
                 label=${msg("Send notification to event user")}
                 ?checked=${this.instance?.destinationEventUser ?? false}
-                help=${msg(
-                    "When enabled, notification will be sent to the user that triggered the event in addition to any users in the group above. The event user will always be the first user, to send a notification only to the event user enabled 'Send once' in the notification transport.",
-                )}
+                help=${msg("When enabled, notification will be sent to the user that triggered the event in addition to any users in the group above. The event user will always be the first user, to send a notification only to the event user enabled 'Send once' in the notification transport.")}
             >
             </ak-switch-input>
             <ak-form-element-horizontal label=${msg("Transports")} required name="transports">
@@ -106,9 +102,7 @@ export class RuleForm extends ModelForm<NotificationRule, string> {
                     selected-label="${msg("Selected Transports")}"
                 ></ak-dual-select-dynamic-selected>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Select which transports should be used to notify the user. Select a transport in Local mode to show the notification in the authentik UI. If none are selected, no notification is created.",
-                    )}
+                    ${msg("Select which transports should be used to notify the user. Select a transport in Local mode to show the notification in the authentik UI. If none are selected, no notification is created.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal label=${msg("Severity")} required name="severity">

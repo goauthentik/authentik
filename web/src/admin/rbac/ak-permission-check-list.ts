@@ -79,16 +79,7 @@ export class PermissionCheckListPage extends TablePage<PermissionCheck> {
     protected override row(item: PermissionCheck): SlottedTemplateResult[] {
         return [
             item.name,
-            html`${(item.endpoints ?? []).map(
-                (endpoint) =>
-                    html`<code>${endpoint}</code> ${
-                            item.unknownEndpoints.includes(endpoint)
-                                ? html`<ak-label color="orange" compact>
-                                      ${msg("No longer exists")}
-                                  </ak-label>`
-                                : nothing
-                        }<br />`,
-            )}`,
+            html`${(item.endpoints ?? []).map((endpoint) => html`<code>${endpoint}</code> ${item.unknownEndpoints.includes(endpoint) ? html`<ak-label color="orange" compact> ${msg("No longer exists")} </ak-label>` : nothing}<br />`)}`,
             html`<div class="ak-c-table__actions">
                 ${IconEditButton(PermissionCheckForm, item.pk)}
             </div>`,

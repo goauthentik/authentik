@@ -73,8 +73,6 @@ export const AKSyncedGroupsField: LitFC<SyncedGroupsFieldProps> = ({ groupFilter
             selected-label=${msg("Selected Groups")}
         ></ak-dual-select-dynamic-selected>
         <p class="pf-c-form__helper-text">
-            ${msg(
-                "Only these groups are synced. If empty, all groups are synced. This does not limit which users are synced; users are synced based on access to the application.",
-            )}
+            ${msg("Only these groups are synced. If empty, all groups are synced. This does not limit which users are synced; users are synced based on access to the application.")}
         </p>
     </ak-form-element-horizontal>`;

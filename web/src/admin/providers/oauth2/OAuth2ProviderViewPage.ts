@@ -237,13 +237,7 @@ export class OAuth2ProviderViewPage extends AKElement {
     }
 
     renderTabOverview(provider: OAuth2Provider): SlottedTemplateResult {
-        return html`${
-                provider.assignedApplicationName
-                    ? nothing
-                    : html`<div slot="header" class="pf-c-banner pf-m-warning">
-                          ${msg("Warning: Provider is not used by an Application.")}
-                      </div>`
-            }
+        return html`${provider.assignedApplicationName ? nothing : html`<div slot="header" class="pf-c-banner pf-m-warning">${msg("Warning: Provider is not used by an Application.")}</div>`}
             <div class="pf-c-page__main-section pf-m-no-padding-mobile pf-l-grid pf-m-gutter">
                 <div
                     class="pf-c-card pf-l-grid__item pf-m-12-col pf-m-4-col-on-xl pf-m-4-col-on-2xl"
@@ -435,9 +429,7 @@ export class OAuth2ProviderViewPage extends AKElement {
                                                   class="pf-c-form-control"
                                                   readonly
                                                   type="text"
-                                                  value="${
-                                                      this.providerUrls?.dcrRegistration || msg("-")
-                                                  }"
+                                                  value="${this.providerUrls?.dcrRegistration || msg("-")}"
                                               />
                                           </div>
                                       </form>
@@ -513,11 +505,7 @@ export class OAuth2ProviderViewPage extends AKElement {
                     )}
                 </div>
                 <div class="pf-c-card__body">
-                    ${
-                        this.preview
-                            ? html`<pre>${JSON.stringify(this.preview?.preview, null, 4)}</pre>`
-                            : html` <ak-empty-state loading></ak-empty-state> `
-                    }
+                    ${this.preview ? html`<pre>${JSON.stringify(this.preview?.preview, null, 4)}</pre>` : html` <ak-empty-state loading></ak-empty-state> `}
                 </div>
             </div>
         </div>`;
@@ -535,9 +523,7 @@ export class OAuth2ProviderViewPage extends AKElement {
                         <ak-empty-state icon="status.disabled">
                             <span>${msg("Dynamic Client Registration is not enabled.")}</span>
                             <p slot="body">
-                                ${msg(
-                                    "Allow OAuth2/OIDC clients to register themselves against this provider (RFC 7591).",
-                                )}
+                                ${msg("Allow OAuth2/OIDC clients to register themselves against this provider (RFC 7591).")}
                             </p>
                             <div slot="primary">
                                 <button
@@ -566,19 +552,11 @@ export class OAuth2ProviderViewPage extends AKElement {
                     ${renderDescriptionList([
                         [
                             msg("Default application group"),
-                            html`${
-                                dcr.defaultApplicationGroup !== ""
-                                    ? dcr.defaultApplicationGroup
-                                    : "-"
-                            }`,
+                            html`${dcr.defaultApplicationGroup !== "" ? dcr.defaultApplicationGroup : "-"}`,
                         ],
                         [
                             msg("Allowed grant types"),
-                            html`${
-                                (dcr.allowedGrantTypes || []).length > 0
-                                    ? dcr.allowedGrantTypes?.join(", ")
-                                    : msg("All")
-                            }`,
+                            html`${(dcr.allowedGrantTypes || []).length > 0 ? dcr.allowedGrantTypes?.join(", ") : msg("All")}`,
                         ],
                         [
                             msg("Related actions"),
@@ -591,12 +569,8 @@ export class OAuth2ProviderViewPage extends AKElement {
                                     ${msg("Edit")}
                                 </button>
                                 <ak-forms-confirm
-                                    successMessage=${msg(
-                                        "Successfully deleted Dynamic Client Registration configuration",
-                                    )}
-                                    errorMessage=${msg(
-                                        "Failed to delete Dynamic Client Registration configuration",
-                                    )}
+                                    successMessage=${msg("Successfully deleted Dynamic Client Registration configuration")}
+                                    errorMessage=${msg("Failed to delete Dynamic Client Registration configuration")}
                                     action=${msg("Delete")}
                                     .onConfirm=${() => {
                                         return aki(ProvidersApi)
@@ -609,14 +583,10 @@ export class OAuth2ProviderViewPage extends AKElement {
                                     }}
                                 >
                                     <span slot="header"
-                                        >${msg(
-                                            "Delete Dynamic Client Registration configuration",
-                                        )}</span
+                                        >${msg("Delete Dynamic Client Registration configuration")}</span
                                     >
                                     <p slot="body">
-                                        ${msg(
-                                            "Are you sure you want to delete the Dynamic Client Registration configuration for this provider? No new clients will be able to register themselves, existing clients will not be removed.",
-                                        )}
+                                        ${msg("Are you sure you want to delete the Dynamic Client Registration configuration for this provider? No new clients will be able to register themselves, existing clients will not be removed.")}
                                     </p>
                                     <button
                                         slot="trigger"
@@ -638,9 +608,7 @@ export class OAuth2ProviderViewPage extends AKElement {
                     .policyEngineMode=${this.dcrConfig.policyEngineMode}
                 >
                     <span slot="description">
-                        ${msg(
-                            "Bindings configured here will be copied to dynamically registered applications. If no bindings are created, bindings of this providers' application are copied.",
-                        )}
+                        ${msg("Bindings configured here will be copied to dynamically registered applications. If no bindings are created, bindings of this providers' application are copied.")}
                     </span>
                 </ak-bound-policies-list>
             </div>

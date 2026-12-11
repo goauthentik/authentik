@@ -91,9 +91,7 @@ export class AgentConnectorSetup extends AKElement {
                 </div>
                 <div class="pf-l-grid__item pf-m-12-col">
                     <p>
-                        ${msg(
-                            "Next, download the configuration to deploy the authentik Agent via MDM",
-                        )}
+                        ${msg("Next, download the configuration to deploy the authentik Agent via MDM")}
                     </p>
                 </div>
             </div>

@@ -417,9 +417,7 @@ export class Tabs extends AKElement {
                     aria-orientation=${this.vertical ? "vertical" : "horizontal"}
                     aria-label=${ifPresent(this.ariaLabel)}
                 >
-                    ${Array.from(this.tabs, ([slotName, tabPanel]) =>
-                        this.renderTab(slotName, tabPanel),
-                    )}
+                    ${Array.from(this.tabs, ([slotName, tabPanel]) => this.renderTab(slotName, tabPanel))}
                 </ul>
             </div>
             <slot name="header"></slot>

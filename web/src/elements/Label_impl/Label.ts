@@ -3,6 +3,7 @@
  */
 
 import Styles from "./Label.styles";
+import "#elements/ak-i";
 
 import { classList } from "#elements/directives/class-list";
 import FAIcons from "#elements/Icons_impl/Icons.styles";
@@ -37,15 +38,15 @@ type StatusDetail = [LabelColor, string];
 const chromeList: Map<Status, StatusDetail> = new Map([
     ["danger",  ["red", "fa-times"]],
     ["error",   ["red", "fa-times"]],
-    ["warning", ["orange", "fa-exclamation-triangle"]],
-    ["bad",     ["orange", "fa-exclamation-triangle"]],
-    ["success", ["green", "fa-check"]],
-    ["good",    ["green", "fa-check"]],
-    ["ok",      ["green", "fa-check"]],
-    ["running", ["blue", "fa-clock"]],
-    ["info",    ["gray", "fa-info-circle"]],
+    ["warning", ["orange", "status.warning"]],
+    ["bad",     ["orange", "status.warning"]],
+    ["success", ["green", "status.ok"]],
+    ["good",    ["green", "status.ok"]],
+    ["ok",      ["green", "status.ok"]],
+    ["running", ["blue", "status.waiting"]],
+    ["info",    ["gray", "status.info"]],
     ["neutral", ["gray", "fa-times"]],
-    ["unknown", ["gray", "fa-question"]],
+    ["unknown", ["gray", "status.unknown"]],
 ]);
 
 export class Label extends LitElement {
@@ -96,7 +97,7 @@ export class Label extends LitElement {
         const [_, iconClass] = this.statusDetails;
         const icon = this.icon ?? iconClass;
 
-        return icon ? html`<i class="fas fa-fw ${icon}" aria-hidden="true"></i>` : nothing;
+        return icon ? html`<ak-i icon=${icon} aria-hidden="true"></ak-i>` : nothing;
     }
 
     getColor() {

@@ -263,13 +263,7 @@ export class RelatedUserList extends WithBrandConfig(WithCapabilitiesConfig(Tabl
 
         return html`<ak-forms-delete-bulk
             action="remove"
-            action-subtext=${
-                targetLabel
-                    ? msg(
-                          str`Are you sure you want to remove the selected users from ${targetLabel}?`,
-                      )
-                    : msg("Are you sure you want to remove the selected users?")
-            }
+            action-subtext=${targetLabel ? msg(str`Are you sure you want to remove the selected users from ${targetLabel}?`) : msg("Are you sure you want to remove the selected users?")}
             .objects=${this.selectedElements}
             .metadata=${(item: User) => {
                 return [
@@ -380,9 +374,7 @@ export class RelatedUserList extends WithBrandConfig(WithCapabilitiesConfig(Tabl
     protected openAddUserToTargetGroupModal = () => {
         const banner = this.targetGroup?.isSuperuser
             ? html`<div class="pf-c-banner pf-m-warning" slot="before-body">
-                  ${msg(
-                      "Warning: This group is configured with superuser access. Added users will have superuser access.",
-                  )}
+                  ${msg("Warning: This group is configured with superuser access. Added users will have superuser access.")}
               </div>`
             : nothing;
 
@@ -448,26 +440,8 @@ export class RelatedUserList extends WithBrandConfig(WithCapabilitiesConfig(Tabl
 
     protected override renderToolbar(): TemplateResult {
         return html`
-            ${
-                this.targetGroup
-                    ? html`<button
-                          class="pf-c-button pf-m-primary"
-                          @click=${this.openAddUserToTargetGroupModal}
-                      >
-                          ${msg("Add Existing User")}
-                      </button>`
-                    : null
-            }
-            ${
-                this.targetRole
-                    ? html`<button
-                          class="pf-c-button pf-m-primary"
-                          @click=${this.openAddUserToTargetRoleModal}
-                      >
-                          ${msg("Add Existing User")}
-                      </button>`
-                    : null
-            }
+            ${this.targetGroup ? html`<button class="pf-c-button pf-m-primary" @click=${this.openAddUserToTargetGroupModal}>${msg("Add Existing User")}</button>` : null}
+            ${this.targetRole ? html`<button class="pf-c-button pf-m-primary" @click=${this.openAddUserToTargetRoleModal}>${msg("Add Existing User")}</button>` : null}
 
             <ak-dropdown class="pf-c-dropdown">
                 <button

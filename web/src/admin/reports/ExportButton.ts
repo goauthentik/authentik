@@ -70,9 +70,7 @@ export class ExportButton extends WithCapabilitiesConfig(
     renderBody() {
         if (!this.can(CapabilitiesEnum.CanSaveReports)) {
             return html`<p>
-                    ${msg(
-                        "Data exports are not available as storage for reports is not configured.",
-                    )}
+                    ${msg("Data exports are not available as storage for reports is not configured.")}
                 </p>
                 <a href=${docLink("install-config/configuration/#storage-settings")}
                     >${msg("Learn more")}</a
@@ -80,9 +78,7 @@ export class ExportButton extends WithCapabilitiesConfig(
         }
 
         return html`<p>
-                ${msg(
-                    str`${this.brand.brandingTitle} will collect all objects with the specified parameters:`,
-                )}
+                ${msg(str`${this.brand.brandingTitle} will collect all objects with the specified parameters:`)}
             </p>
             <br />
             ${renderDescriptionList(

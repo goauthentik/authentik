@@ -282,9 +282,7 @@ export class RememberMeController implements ReactiveController {
         return html`<label
             class="pf-c-switch remember-me-switch"
             for="authentik-remember-me"
-            aria-description=${msg(
-                "When enabled, your username will be remembered on this device for future logins.",
-            )}
+            aria-description=${msg("When enabled, your username will be remembered on this device for future logins.")}
         >
             <input
                 class="pf-c-switch__input"

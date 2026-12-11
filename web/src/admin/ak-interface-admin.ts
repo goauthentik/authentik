@@ -307,9 +307,7 @@ export class AdminInterface extends WithLicenseSummary(
                         aria-controls="global-nav"
                         class="pf-c-button pf-m-plain"
                         @click=${this.toggleSidebar}
-                        aria-label=${
-                            this.sidebarOpen ? msg("Collapse navigation") : msg("Expand navigation")
-                        }
+                        aria-label=${this.sidebarOpen ? msg("Collapse navigation") : msg("Expand navigation")}
                         aria-expanded=${this.sidebarOpen ? "true" : "false"}
                     >
                         <ak-i icon="navigation.menu" aria-hidden="true"></ak-i>
@@ -343,10 +341,7 @@ export class AdminInterface extends WithLicenseSummary(
                                         tabindex="-1"
                                         id="main-content"
                                         .routes=${ROUTES}
-                                        .prefix=${formatInterfacePrefix(
-                                            globalAK().api.relBase,
-                                            "admin",
-                                        )}
+                                        .prefix=${formatInterfacePrefix(globalAK().api.relBase, "admin")}
                                         .defaultPath=${DEFAULT_PATH}
                                     >
                                     </ak-router-view>

@@ -78,9 +78,7 @@ export class SSFProviderFormPage extends BaseProviderForm<SSFProvider> {
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Determines how long events are stored for. If an event could not be sent correctly, its expiration is also increased by this duration.",
-                            )}
+                            ${msg("Determines how long events are stored for. If an event could not be sent correctly, its expiration is also increased by this duration.")}
                         </p>
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>
                     </ak-form-element-horizontal>
@@ -100,9 +98,7 @@ export class SSFProviderFormPage extends BaseProviderForm<SSFProvider> {
                             selected-label=${msg("Selected Providers")}
                         ></ak-dual-select-dynamic-selected>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "JWTs signed by the selected providers can be used to authenticate to this provider.",
-                            )}
+                            ${msg("JWTs signed by the selected providers can be used to authenticate to this provider.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

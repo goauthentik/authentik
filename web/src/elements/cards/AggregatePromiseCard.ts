@@ -50,14 +50,13 @@ export class AggregatePromiseCard extends AggregateCard implements IAggregatePro
         try {
             const value = await this.promise;
 
-            return html`<i class="fa fa-check-circle" aria-hidden="true"></i
+            return html`<ak-i icon="status.success" aria-hidden="true"></ak-i
                 >&nbsp;${value.toString()}`;
         } catch (error: unknown) {
             console.warn(error);
 
-            return html`<ak-i icon="status.error" aria-hidden="true"></ak-i>&nbsp;${
-                    this.failureMessage
-                }`;
+            return html`<ak-i icon="status.error" aria-hidden="true"></ak-i
+                >&nbsp;${this.failureMessage}`;
         }
     }
 

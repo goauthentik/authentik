@@ -77,17 +77,7 @@ export const CardMenu: LitFC<CardMenuProps> = ({
                                             </div>`
                                           : null
                                   }
-                                  ${
-                                      truncatedDescription
-                                          ? html`<p
-                                                class="pf-c-content"
-                                                part="card-header-action-description"
-                                                id=${descriptionID}
-                                            >
-                                                ${truncatedDescription}
-                                            </p>`
-                                          : null
-                                  }
+                                  ${truncatedDescription ? html`<p class="pf-c-content" part="card-header-action-description" id=${descriptionID}>${truncatedDescription}</p>` : null}
                               </div>
                           </li>
                           <ak-divider></ak-divider>`

@@ -51,9 +51,7 @@ function renderHttpBasic(provider: Partial<ProxyProvider>) {
             name="basicAuthUserAttribute"
             label=${msg("HTTP-Basic Username Key")}
             value="${ifDefined(provider.basicAuthUserAttribute)}"
-            help=${msg(
-                "User/Group Attribute used for the user part of the HTTP-Basic Header. If not set, the user's Email address is used.",
-            )}
+            help=${msg("User/Group Attribute used for the user part of the HTTP-Basic Header. If not set, the user's Email address is used.")}
             input-hint="code"
         >
         </ak-text-input>
@@ -83,9 +81,7 @@ function renderModeSelector(mode: ProxyMode, onSet: SetMode) {
 
 function renderProxySettings(provider: Partial<ProxyProvider> = {}, errors: ValidationError = {}) {
     return html`<p class="pf-u-mb-xl">
-            ${msg(
-                "This provider will behave like a transparent reverse-proxy, except requests must be authenticated. If your upstream application uses HTTPS, make sure to connect to the outpost using HTTPS as well.",
-            )}
+            ${msg("This provider will behave like a transparent reverse-proxy, except requests must be authenticated. If your upstream application uses HTTPS, make sure to connect to the outpost using HTTPS as well.")}
         </p>
         <ak-text-input
             name="externalHost"
@@ -96,9 +92,7 @@ function renderProxySettings(provider: Partial<ProxyProvider> = {}, errors: Vali
             value="${ifDefined(provider.externalHost)}"
             required
             .errorMessages=${errors.externalHost}
-            help=${msg(
-                "The external URL you'll access the application at. Include any non-standard port.",
-            )}
+            help=${msg("The external URL you'll access the application at. Include any non-standard port.")}
         ></ak-text-input>
         <ak-text-input
             name="internalHost"
@@ -126,9 +120,7 @@ function renderForwardSingleSettings(
     errors: ValidationError = {},
 ) {
     return html`<p class="pf-u-mb-xl">
-            ${msg(
-                "Use this provider with nginx's auth_request or traefik's forwardAuth. Each application/domain needs its own provider. Additionally, on each domain, /outpost.goauthentik.io must be routed to the outpost (when using a managed outpost, this is done for you).",
-            )}
+            ${msg("Use this provider with nginx's auth_request or traefik's forwardAuth. Each application/domain needs its own provider. Additionally, on each domain, /outpost.goauthentik.io must be routed to the outpost (when using a managed outpost, this is done for you).")}
         </p>
         <ak-text-input
             name="externalHost"
@@ -139,9 +131,7 @@ function renderForwardSingleSettings(
             value="${ifDefined(provider.externalHost)}"
             required
             .errorMessages=${errors.externalHost}
-            help=${msg(
-                "The external URL you'll access the application at. Include any non-standard port.",
-            )}
+            help=${msg("The external URL you'll access the application at. Include any non-standard port.")}
         ></ak-text-input>`;
 }
 
@@ -150,9 +140,7 @@ function renderForwardDomainSettings(
     errors: ValidationError = {},
 ) {
     return html`<p class="pf-u-mb-xl">
-            ${msg(
-                "Use this provider with nginx's auth_request or traefik's forwardAuth. Only a single provider is required per root domain. You can't do per-application authorization, but you don't have to create a provider for each application.",
-            )}
+            ${msg("Use this provider with nginx's auth_request or traefik's forwardAuth. Only a single provider is required per root domain. You can't do per-application authorization, but you don't have to create a provider for each application.")}
         </p>
         <div class="pf-u-mb-xl">
             ${msg("An example setup can look like this:")}
@@ -160,9 +148,7 @@ function renderForwardDomainSettings(
                 <li>${msg("authentik running on auth.example.com")}</li>
                 <li>${msg("app1 running on app1.example.com")}</li>
             </ul>
-            ${msg(
-                "In this case, you'd set the Authentication URL to auth.example.com and Cookie domain to example.com.",
-            )}
+            ${msg("In this case, you'd set the Authentication URL to auth.example.com and Cookie domain to example.com.")}
         </div>
 
         <ak-text-input
@@ -174,9 +160,7 @@ function renderForwardDomainSettings(
             value="${provider.externalHost ?? window.location.origin}"
             required
             .errorMessages=${errors.externalHost}
-            help=${msg(
-                "The external URL you'll authenticate at. The authentik core server should be reachable under this URL.",
-            )}
+            help=${msg("The external URL you'll authenticate at. The authentik core server should be reachable under this URL.")}
         ></ak-text-input>
 
         <ak-text-input
@@ -187,9 +171,7 @@ function renderForwardDomainSettings(
             value="${ifDefined(provider.cookieDomain)}"
             required
             .errorMessages=${errors.cookieDomain}
-            help=${msg(
-                "Set this to the domain you wish the authentication to be valid for. Must be a parent domain of the URL above. If you're running applications as app1.domain.tld, app2.domain.tld, set this to 'domain.tld'.",
-            )}
+            help=${msg("Set this to the domain you wish the authentication to be valid for. Must be a parent domain of the URL above. If you're running applications as app1.domain.tld, app2.domain.tld, set this to 'domain.tld'.")}
         ></ak-text-input> `;
 }
 
@@ -265,24 +247,16 @@ export function renderForm({ provider = {}, errors = {}, args }: ProxyProviderFo
                 </ak-form-element-horizontal>
 
                 <ak-form-element-horizontal
-                    label="${
-                        mode === ProxyMode.ForwardDomain
-                            ? msg("Unauthenticated URLs")
-                            : msg("Unauthenticated Paths")
-                    }"
+                    label="${mode === ProxyMode.ForwardDomain ? msg("Unauthenticated URLs") : msg("Unauthenticated Paths")}"
                     name="skipPathRegex"
                 >
                     <textarea class="pf-c-form-control pf-m-monospace">
 ${provider.skipPathRegex}</textarea>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Regular expressions for which authentication is not required. Each new line is interpreted as a new expression.",
-                        )}
+                        ${msg("Regular expressions for which authentication is not required. Each new line is interpreted as a new expression.")}
                     </p>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "When using proxy or forward auth (single application) mode, the requested URL Path is checked against the regular expressions. When using forward auth (domain mode), the full requested URL including scheme and host is matched against the regular expressions.",
-                        )}
+                        ${msg("When using proxy or forward auth (single application) mode, the requested URL Path is checked against the regular expressions. When using forward auth (domain mode), the full requested URL including scheme and host is matched against the regular expressions.")}
                     </p>
                 </ak-form-element-horizontal>
             </div>
@@ -293,9 +267,7 @@ ${provider.skipPathRegex}</textarea>
                     name="interceptHeaderAuth"
                     label=${msg("Intercept header authentication")}
                     ?checked=${provider.interceptHeaderAuth ?? true}
-                    help=${msg(
-                        "When enabled, authentik will intercept the Authorization header to authenticate the request.",
-                    )}
+                    help=${msg("When enabled, authentik will intercept the Authorization header to authenticate the request.")}
                 >
                 </ak-switch-input>
 
@@ -303,9 +275,7 @@ ${provider.skipPathRegex}</textarea>
                     name="basicAuthEnabled"
                     label=${msg("Send HTTP-Basic Authentication")}
                     ?checked=${provider.basicAuthEnabled ?? false}
-                    help=${msg(
-                        "Send a custom HTTP-Basic Authentication header based on values from authentik.",
-                    )}
+                    help=${msg("Send a custom HTTP-Basic Authentication header based on values from authentik.")}
                     @change=${onSetShowHttpBasic}
                 >
                 </ak-switch-input>
@@ -322,9 +292,7 @@ ${provider.skipPathRegex}</textarea>
                         selected-label=${msg("Selected Sources")}
                     ></ak-dual-select-dynamic-selected>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "JWTs signed by certificates configured in the selected sources can be used to authenticate to this provider.",
-                        )}
+                        ${msg("JWTs signed by certificates configured in the selected sources can be used to authenticate to this provider.")}
                     </p>
                 </ak-form-element-horizontal>
                 <ak-form-element-horizontal
@@ -338,9 +306,7 @@ ${provider.skipPathRegex}</textarea>
                         selected-label=${msg("Selected Providers")}
                     ></ak-dual-select-dynamic-selected>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "JWTs signed by the selected providers can be used to authenticate to this provider.",
-                        )}
+                        ${msg("JWTs signed by the selected providers can be used to authenticate to this provider.")}
                     </p>
                 </ak-form-element-horizontal>
             </div>

@@ -50,10 +50,7 @@ export class AuthenticatorSMSStage extends BaseStage<
                 ${FlowUserDetails({ challenge: this.challenge })}
 
                 <div class="pf-c-form__group">
-                    ${AKLabel(
-                        { required: true, htmlFor: "phone-number-input" },
-                        msg("Phone number"),
-                    )}
+                    ${AKLabel({ required: true, htmlFor: "phone-number-input" }, msg("Phone number"))}
 
                     <input
                         type="tel"

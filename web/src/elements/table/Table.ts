@@ -721,7 +721,7 @@ export abstract class Table<T extends object, D = T>
     protected renderError(): SlottedTemplateResult {
         if (!this.error) return nothing;
 
-        return html`<ak-empty-state icon="fa-ban"
+        return html`<ak-empty-state icon="status.denied"
             ><span>${msg("Failed to fetch objects.")}</span>
             <div slot="body">${pluckErrorDetail(this.error)}</div>
         </ak-empty-state>`;
@@ -784,9 +784,7 @@ export abstract class Table<T extends object, D = T>
 
             if (!groupKey) {
                 return html`<tbody>
-                    ${groupItems.map((item, itemIndex) =>
-                        this.#renderRowGroupItem(item, itemIndex, groupItems, 0),
-                    )}
+                    ${groupItems.map((item, itemIndex) => this.#renderRowGroupItem(item, itemIndex, groupItems, 0))}
                 </tbody>`;
             }
         }
@@ -802,9 +800,7 @@ export abstract class Table<T extends object, D = T>
                     </tr>
                 </thead>
                 <tbody>
-                    ${items.map((item, itemIndex) =>
-                        this.#renderRowGroupItem(item, itemIndex, items, groupIndex),
-                    )}
+                    ${items.map((item, itemIndex) => this.#renderRowGroupItem(item, itemIndex, items, groupIndex))}
                 </tbody>`;
         });
     }
@@ -1041,13 +1037,7 @@ export abstract class Table<T extends object, D = T>
             aria-label="${label}"
             part="toolbar"
         >
-            ${
-                primaryToolbar.length
-                    ? html`<div class="pf-c-toolbar__content" part="toolbar-primary">
-                          ${primaryToolbar}
-                      </div>`
-                    : nothing
-            }
+            ${primaryToolbar.length ? html`<div class="pf-c-toolbar__content" part="toolbar-primary">${primaryToolbar}</div>` : nothing}
 
             <div class="pf-c-toolbar__content" part="toolbar-secondary">
                 <div class="pf-c-toolbar__group">
@@ -1247,9 +1237,7 @@ export abstract class Table<T extends object, D = T>
                 ${this.renderTablePagination()}
             </div>`;
 
-        return html`${this.renderLoadingBar()}${
-                this.needChipGroup ? this.renderChipGroup() : nothing
-            }
+        return html`${this.renderLoadingBar()}${this.needChipGroup ? this.renderChipGroup() : nothing}
             ${this.renderToolbarContainer()}
             <div part="table-container">
                 <table
@@ -1263,14 +1251,7 @@ export abstract class Table<T extends object, D = T>
                     <thead aria-label=${msg("Column actions")}>
                         <tr class="pf-c-table__header-row">
                             ${this.checkbox ? this.renderAllOnThisPageCheckbox() : nothing}
-                            ${
-                                this.expandable
-                                    ? html`<th
-                                          class="pf-c-table__toggle pf-m-pressable"
-                                          aria-hidden="true"
-                                      ></th>`
-                                    : nothing
-                            }
+                            ${this.expandable ? html`<th class="pf-c-table__toggle pf-m-pressable" aria-hidden="true"></th>` : nothing}
                             ${this.columns.map((column, idx) => {
                                 const [label, orderBy, ariaLabel] = column;
                                 const columnID = this.#columnIDs.get(column) ?? `column-${idx}`;

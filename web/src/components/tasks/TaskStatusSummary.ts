@@ -33,14 +33,14 @@ export class TaskStatusSummary extends AKElement {
         return [
             [
                 msg("Running tasks"),
-                "fas fa-fw fa-spinner",
+                "fa-spinner",
                 this.status
                     ? this.status.running + this.status.preprocess + this.status.postprocess
                     : null,
             ],
             [
                 msg("Queued tasks"),
-                "pf-icon pf-icon-pending",
+                "status.queued",
                 this.status ? this.status.queued + this.status.consumed : null,
             ],
             [
@@ -61,17 +61,7 @@ export class TaskStatusSummary extends AKElement {
             <div
                 class="pf-l-grid pf-m-gutter pf-m-all-6-col-on-sm pf-m-all-4-col-on-md pf-m-all-3-col-on-lg pf-m-all-3-col-on-xl"
             >
-                ${map(
-                    this.cards,
-                    (c) =>
-                        html` <ak-aggregate-card
-                            role="status"
-                            class="pf-l-grid__item"
-                            icon=${c[1]}
-                            label=${c[0]}
-                            >${c[2] === null ? html`<ak-spinner></ak-spinner>` : c[2]}
-                        </ak-aggregate-card>`,
-                )}
+                ${map(this.cards, (c) => html` <ak-aggregate-card role="status" class="pf-l-grid__item" icon=${c[1]} label=${c[0]}>${c[2] === null ? html`<ak-spinner></ak-spinner>` : c[2]} </ak-aggregate-card>`)}
             </div>
         </section>`;
     }

@@ -1,5 +1,6 @@
 import faIconsCSS from "#styles/global/vendor/patternfly-fa-icons.css";
 import pfIconsCSS from "#styles/global/vendor/patternfly-pf-icons.css";
+import "#elements/ak-i";
 
 import type { Meta, StoryObj } from "@storybook/web-components";
 
@@ -24,7 +25,7 @@ function renderGrid(names: string[], classesFor: (name: string) => string) {
                 html`<li
                     style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;"
                 >
-                    <i class=${classesFor(name)} style="font-size: 2rem;" aria-hidden="true"></i>
+                    <ak-i icon=${classesFor(name)} size="xl" aria-hidden="true"></ak-i>
                     <code style="font-size: 0.75rem; overflow-wrap: anywhere;">${name}</code>
                 </li>`,
         )}

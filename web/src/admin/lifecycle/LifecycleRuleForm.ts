@@ -239,19 +239,13 @@ export class LifecycleRuleForm extends ModelForm<LifecycleRule, string, Lifecycl
                 name="minReviewers"
                 required
                 value="${this.instance?.minReviewers ?? 1}"
-                help=${msg(
-                    "Number of users from the selected reviewer groups that must approve the review.",
-                )}
+                help=${msg("Number of users from the selected reviewer groups that must approve the review.")}
             ></ak-number-input>
             <ak-switch-input
                 name="minReviewersIsPerGroup"
                 ?checked=${this.instance?.minReviewersIsPerGroup ?? false}
                 label=${msg("Minimum reviewers is per-group")}
-                .help=${msg(
-                    html`If checked, approving a review will require at least that many users from
-                        <em>each</em> of the selected groups. When disabled, the value is a total
-                        across all groups.`,
-                )}
+                .help=${msg(html`If checked, approving a review will require at least that many users from <em>each</em> of the selected groups. When disabled, the value is a total across all groups.`)}
             >
             </ak-switch-input>
 
@@ -284,9 +278,7 @@ export class LifecycleRuleForm extends ModelForm<LifecycleRule, string, Lifecycl
                     blankable: true,
                 })}
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "When set, the rule will apply to the selected individual object. Otherwise, the rule applies to all objects of the selected type.",
-                    )}
+                    ${msg("When set, the rule will apply to the selected individual object. Otherwise, the rule applies to all objects of the selected type.")}
                 </p>
             </ak-form-element-horizontal>`,
         );
@@ -311,9 +303,7 @@ export class LifecycleRuleForm extends ModelForm<LifecycleRule, string, Lifecycl
                 selected-label=${msg("Selected Users")}
             ></ak-dual-select-provider>
             <p class="pf-c-form__helper-text">
-                ${msg(
-                    "A review will require approval from each of the users selected here in addition to group members as per above settings.",
-                )}
+                ${msg("A review will require approval from each of the users selected here in addition to group members as per above settings.")}
             </p>`;
     }
 

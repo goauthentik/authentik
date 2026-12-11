@@ -27,16 +27,12 @@ const UserTypeOptions: readonly RadioOption<UserTypeEnum>[] = [
         label: msg("Internal"),
         value: UserTypeEnum.Internal,
         default: true,
-        description: html`${msg(
-            "Company employees with access to the full enterprise feature set.",
-        )}`,
+        description: html`${msg("Company employees with access to the full enterprise feature set.")}`,
     },
     {
         label: msg("External"),
         value: UserTypeEnum.External,
-        description: html`${msg(
-            "External consultants or B2C customers without access to enterprise features.",
-        )}`,
+        description: html`${msg("External consultants or B2C customers without access to enterprise features.")}`,
     },
     {
         label: msg("Service account"),
@@ -191,9 +187,7 @@ export class UserForm extends ObjectAttributeModelForm<User, number> {
                 input-hint="code"
                 required
                 maxlength=${150}
-                help=${msg(
-                    "The user's primary identifier used for authentication. 150 characters or fewer.",
-                )}
+                help=${msg("The user's primary identifier used for authentication. 150 characters or fewer.")}
             ></ak-text-input>
 
             <ak-text-input
@@ -223,9 +217,7 @@ export class UserForm extends ObjectAttributeModelForm<User, number> {
                                                 label: msg("Internal Service account"),
                                                 value: UserTypeEnum.InternalServiceAccount,
                                                 disabled: true,
-                                                description: html`${msg(
-                                                    "Managed by authentik and cannot be assigned manually.",
-                                                )}`,
+                                                description: html`${msg("Managed by authentik and cannot be assigned manually.")}`,
                                             },
                                         ]
                                       : []),
@@ -246,9 +238,7 @@ export class UserForm extends ObjectAttributeModelForm<User, number> {
                 name="isActive"
                 label=${msg("Active")}
                 ?checked=${this.instance?.isActive ?? true}
-                help=${msg(
-                    "Whether this user is active and allowed to authenticate. Setting this to inactive can be used to temporarily disable a user without deleting their account.",
-                )}
+                help=${msg("Whether this user is active and allowed to authenticate. Setting this to inactive can be used to temporarily disable a user without deleting their account.")}
             >
             </ak-switch-input>
             <ak-text-input
@@ -260,14 +250,10 @@ export class UserForm extends ObjectAttributeModelForm<User, number> {
                 input-hint="code"
                 required
                 .bighelp=${html`<p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Paths can be used to organize users into folders depending on which source created them or organizational structure.",
-                        )}
+                        ${msg("Paths can be used to organize users into folders depending on which source created them or organizational structure.")}
                     </p>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Paths may not start or end with a slash, but they can contain any other character as path segments. The paths are currently purely used for organization, it does not affect their permissions, group memberships, or anything else.",
-                        )}
+                        ${msg("Paths may not start or end with a slash, but they can contain any other character as path segments. The paths are currently purely used for organization, it does not affect their permissions, group memberships, or anything else.")}
                     </p>`}
             ></ak-text-input>
 

@@ -165,17 +165,7 @@ export class AuthenticatorValidateStageWebAuthn extends BaseDeviceStage<
 
         return html`<fieldset class="ak-c-fieldset pf-c-form__group pf-m-action">
             <legend class="sr-only">${msg("Form actions")}</legend>
-            ${
-                errorMessages.length
-                    ? html`<button
-                          class="pf-c-button pf-m-primary pf-m-block"
-                          @click=${this.tryAuthenticating}
-                          type="button"
-                      >
-                          ${msg("Retry authentication")}
-                      </button>`
-                    : null
-            }
+            ${errorMessages.length ? html`<button class="pf-c-button pf-m-primary pf-m-block" @click=${this.tryAuthenticating} type="button">${msg("Retry authentication")}</button>` : null}
             ${this.renderReturnToDevicePicker()}
         </fieldset>`;
     }
@@ -200,7 +190,10 @@ export class AuthenticatorValidateStageWebAuthn extends BaseDeviceStage<
 
         return html`<form class="pf-c-form">
             ${this.renderUserInfo()}
-            <ak-empty-state ?loading=${loading} icon=${loading ? "status.waiting" : "status.failed"}
+            <ak-empty-state
+                ?loading=${loading}
+                icon=${loading ? "status.waiting" : "status.failed"}
+            >
                 ${this.renderAuthenticationStatus()}
             </ak-empty-state>
             ${this.renderAuthenticationActions()}

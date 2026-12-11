@@ -98,15 +98,7 @@ const Template: Story = {
         >
             ${args.headingText ? html`<span>${args.headingText}</span>` : nothing}
             ${args.bodyText ? html`<span slot="body">${args.bodyText}</span>` : nothing}
-            ${
-                args.primaryButtonText
-                    ? html`
-                          <button slot="primary" class="pf-c-button pf-m-primary">
-                              ${args.primaryButtonText}
-                          </button>
-                      `
-                    : nothing
-            }
+            ${args.primaryButtonText ? html` <button slot="primary" class="pf-c-button pf-m-primary">${args.primaryButtonText}</button> ` : nothing}
         </ak-empty-state>
     `,
 };
@@ -114,7 +106,7 @@ const Template: Story = {
 export const Basic: Story = {
     ...Template,
     args: {
-        icon: "fa-folder-open",
+        icon: "control.expanded",
         headingText: "No files found",
         bodyText: "This folder is empty. Upload some files to get started.",
     },
@@ -133,7 +125,7 @@ export const Empty: Story = {
 export const WithAction: Story = {
     ...Template,
     args: {
-        icon: "fa-users",
+        icon: "object.group",
         headingText: "No users yet",
         bodyText: "Get started by creating your first user account.",
         primaryButtonText: html`<button>Create User</button>`,
@@ -181,7 +173,7 @@ export const LoadingDefaultWithButton: Story = {
 export const FullHeight: Story = {
     ...Template,
     args: {
-        icon: "fa-search",
+        icon: "control.search",
         headingText: "No search results",
         bodyText: "Try adjusting your search criteria or browse our categories.",
         fullHeight: true,
@@ -222,7 +214,7 @@ export const IconShowcase: Story = {
         <div
             style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;"
         >
-            <ak-empty-state icon="fa-users">
+            <ak-empty-state icon="object.group">
                 <span>Users</span>
                 <span slot="body">No users found</span>
             </ak-empty-state>
@@ -232,7 +224,7 @@ export const IconShowcase: Story = {
                 <span slot="body">No records</span>
             </ak-empty-state>
 
-            <ak-empty-state icon="fa-envelope">
+            <ak-empty-state icon="object.email-device">
                 <span>Messages</span>
                 <span slot="body">No messages</span>
             </ak-empty-state>
@@ -247,7 +239,7 @@ export const IconShowcase: Story = {
                 <span slot="body">No configuration</span>
             </ak-empty-state>
 
-            <ak-empty-state icon="fa-shield-alt">
+            <ak-empty-state icon="status.enforced">
                 <span>Security</span>
                 <span slot="body">No alerts</span>
             </ak-empty-state>

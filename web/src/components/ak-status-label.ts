@@ -1,4 +1,5 @@
 import PFLabel from "@patternfly/patternfly/components/Label/label.css";
+import "#elements/ak-i";
 
 import { AKElement } from "#elements/Base";
 import { SlottedTemplateResult } from "#elements/types";
@@ -16,9 +17,9 @@ import { classMap } from "lit/directives/class-map.js";
 
 const statusToDetails = new Map<P4Disposition, [string, string]>([
     [P4Disposition.Error, ["pf-m-red", "fa-times"]],
-    [P4Disposition.Warning, ["pf-m-orange", "fa-exclamation-triangle"]],
-    [P4Disposition.Danger, ["pf-m-red", "fa-exclamation-triangle"]],
-    [P4Disposition.Info, ["pf-m-gray", "fa-info-circle"]],
+    [P4Disposition.Warning, ["pf-m-orange", "status.warning"]],
+    [P4Disposition.Danger, ["pf-m-red", "status.warning"]],
+    [P4Disposition.Info, ["pf-m-gray", "status.info"]],
     [P4Disposition.Neutral, ["pf-m-gray", "fa-times"]],
 ]);
 
@@ -69,7 +70,7 @@ export class AkStatusLabel extends AKElement {
         }
 
         const [label, color, icon] = match(this.good)
-            .with(true, () => [this.goodLabel, "pf-m-green", "fa-check"] as const)
+            .with(true, () => [this.goodLabel, "pf-m-green", "statu.ok"] as const)
             .with(false, () => [this.badLabel, ...details] as const)
             .exhaustive();
 
@@ -81,8 +82,7 @@ export class AkStatusLabel extends AKElement {
 
         return html`<span class="${classMap(classes)}" aria-label=${label} role="status">
             <span class="pf-c-label__content">
-                <span class="pf-c-label__icon">
-                    <i class="fas fa-fw ${icon}" aria-hidden="true"></i> </span
+                <span class="pf-c-label__icon"> <ak-i icon=${icon} aria-hidden="true"></ak-i> </span
                 >${label}
             </span>
         </span>`;

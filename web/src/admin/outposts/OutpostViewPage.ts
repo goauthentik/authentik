@@ -176,15 +176,7 @@ export class OutpostViewPage extends AKElement {
 
     protected renderTabOverview(): SlottedTemplateResult {
         return html`
-            ${
-                (this.outpost?.config.authentik_host ?? "") === ""
-                    ? html`<div slot="header" class="pf-c-banner pf-m-warning">
-                          ${msg(
-                              "Warning: authentik Domain is not configured, authentication will not work.",
-                          )}
-                      </div>`
-                    : null
-            }
+            ${(this.outpost?.config.authentik_host ?? "") === "" ? html`<div slot="header" class="pf-c-banner pf-m-warning">${msg("Warning: authentik Domain is not configured, authentication will not work.")}</div>` : null}
             <div class="pf-l-grid pf-m-gutter pf-c-page__main-section pf-m-no-padding-mobile">
                 <div
                     class="pf-c-card pf-l-grid__item pf-m-12-col pf-m-3-col-on-xl pf-m-3-col-on-2xl"
@@ -205,9 +197,7 @@ export class OutpostViewPage extends AKElement {
                                 html`<button
                                     @click=${this.openEditModal}
                                     class="pf-c-button pf-m-block pf-m-secondary"
-                                    aria-label=${msg(
-                                        str`Edit "${this.outpost?.name || "outpost"}"`,
-                                    )}
+                                    aria-label=${msg(str`Edit "${this.outpost?.name || "outpost"}"`)}
                                 >
                                     ${msg("Edit")}
                                 </button>`,
@@ -278,9 +268,7 @@ export class OutpostViewPage extends AKElement {
                         </div>
                     </div>
                     <h3>
-                        ${msg(
-                            "If your authentik Instance is using a self-signed certificate, set this value.",
-                        )}
+                        ${msg("If your authentik Instance is using a self-signed certificate, set this value.")}
                     </h3>
                     <div class="pf-c-form__group">
                         <label class="pf-c-form__label">
@@ -292,9 +280,7 @@ export class OutpostViewPage extends AKElement {
                         this.outpost?.type === OutpostTypeEnum.Proxy
                             ? html`
                                   <h3>
-                                      ${msg(
-                                          "If your authentik_host setting does not match the URL you want to login with, add this setting.",
-                                      )}
+                                      ${msg("If your authentik_host setting does not match the URL you want to login with, add this setting.")}
                                   </h3>
                                   <div class="pf-c-form__group">
                                       <label class="pf-c-form__label">

@@ -45,9 +45,7 @@ export class ConsentStageForm extends BaseStageForm<ConsentStage> {
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Prompt for the user's consent. The consent can either be permanent or expire in a defined amount of time.",
-                )}
+                ${msg("Prompt for the user's consent. The consent can either be permanent or expire in a defined amount of time.")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {

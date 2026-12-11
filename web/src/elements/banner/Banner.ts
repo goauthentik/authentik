@@ -136,15 +136,11 @@ export class Banner extends AKElement {
                 })}
             >
                 <span class="pf-c-banner__icon" part="icon">
-                    <i class=${iconClass} aria-hidden="true"></i>
+                    <ak-i icon=${iconClass} aria-hidden="true"></ak-i>
                 </span>
                 <div class="pf-c-banner__content" part="content">
                     <slot></slot>
-                    ${
-                        actionHref && actionLabel
-                            ? html`<a part="action-link" href=${actionHref}>${actionLabel}</a>`
-                            : null
-                    }
+                    ${actionHref && actionLabel ? html`<a part="action-link" href=${actionHref}>${actionLabel}</a>` : null}
                 </div>
                 ${
                     dismissKey

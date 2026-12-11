@@ -67,11 +67,7 @@ export class ServiceConnectionDockerForm extends ModelForm<DockerServiceConnecti
                     required
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        html`Can be in the format of <code>unix://</code> when connecting to a local
-                            docker daemon, using <code>ssh://</code> to connect via SSH, or
-                            <code>https://:2376</code> when connecting to a remote system.`,
-                    )}
+                    ${msg(html`Can be in the format of <code>unix://</code> when connecting to a local docker daemon, using <code>ssh://</code> to connect via SSH, or <code>https://:2376</code> when connecting to a remote system.`)}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal
@@ -80,9 +76,7 @@ export class ServiceConnectionDockerForm extends ModelForm<DockerServiceConnecti
             >
                 ${AKCertificateSearch({ name: "tlsVerification", value: this.instance?.tlsVerification, noKey: true })}
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "CA which the endpoint's Certificate is verified against. Can be left empty for no validation.",
-                    )}
+                    ${msg("CA which the endpoint's Certificate is verified against. Can be left empty for no validation.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal
@@ -91,9 +85,7 @@ export class ServiceConnectionDockerForm extends ModelForm<DockerServiceConnecti
             >
                 ${AKCertificateSearch({ name: "tlsAuthentication", value: this.instance?.tlsAuthentication })}
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Certificate/Key used for authentication. Can be left empty for no authentication.",
-                    )}
+                    ${msg("Certificate/Key used for authentication. Can be left empty for no authentication.")}
                 </p>
                 <p class="pf-c-form__helper-text">
                     ${msg("When connecting via SSH, this keypair is used for authentication.")}

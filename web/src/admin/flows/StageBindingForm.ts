@@ -207,9 +207,7 @@ export class StageBindingForm extends ModelForm<FlowStageBinding, string> {
                 >
                 </ak-radio>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Configure how the flow executor should handle an invalid response to a challenge given by this bound stage.",
-                    )}
+                    ${msg("Configure how the flow executor should handle an invalid response to a challenge given by this bound stage.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal

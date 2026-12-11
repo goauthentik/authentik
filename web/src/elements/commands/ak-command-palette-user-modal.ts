@@ -124,7 +124,7 @@ export class AKCommandPaletteUserModal extends AKCommandPaletteModal {
 
     protected override renderEmpty(): SlottedTemplateResult {
         if (this.loading && !this.filteredCommands) {
-            return html`<ak-empty-state part="empty-state" icon="pf-icon-user" loading
+            return html`<ak-empty-state part="empty-state" icon="object.user" loading
                 ><span>${msg("Fetching users...")}</span>
             </ak-empty-state>`;
         }
@@ -133,7 +133,7 @@ export class AKCommandPaletteUserModal extends AKCommandPaletteModal {
             return null;
         }
 
-        return html`<ak-empty-state part="empty-state" icon="pf-icon-user"
+        return html`<ak-empty-state part="empty-state" icon="object.user"
             ><span>${msg("No matching users")}</span>
             <div slot="body">
                 ${msg("No matching users.", {

@@ -94,11 +94,7 @@ export class TokenListPage extends TablePage<Token> {
     protected override row(item: Token): SlottedTemplateResult[] {
         return [
             html`<div>${item.identifier}</div>
-                ${
-                    item.managed
-                        ? html`<small>${msg("Token is managed by authentik.")}</small>`
-                        : nothing
-                }`,
+                ${item.managed ? html`<small>${msg("Token is managed by authentik.")}</small>` : nothing}`,
             html`<a href=${toAdminInterface(`identity/users/${item.userObj?.pk}`)}
                 >${item.userObj?.username}</a
             >`,

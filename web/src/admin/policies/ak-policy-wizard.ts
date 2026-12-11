@@ -102,9 +102,7 @@ export class PolicyWizard extends CreateWizard {
         return html`<ak-form-group
             slot="pre-items"
             label=${msg("Bind Existing...")}
-            description=${msg(
-                "Select a type to bind an existing object instead of creating a new one.",
-            )}
+            description=${msg("Select a type to bind an existing object instead of creating a new one.")}
             open
         >
             <ak-radio

@@ -106,9 +106,7 @@ export class AuthenticatorValidateStageForm extends BaseStageForm<AuthenticatorV
 
         return html`
             <span>
-                ${msg(
-                    "Stage used to validate any authenticator. This stage should be used during authentication or authorization flows.",
-                )}
+                ${msg("Stage used to validate any authenticator. This stage should be used during authentication or authorization flows.")}
             </span>
 
             <ak-text-input
@@ -141,11 +139,7 @@ export class AuthenticatorValidateStageForm extends BaseStageForm<AuthenticatorV
                             name="users"
                             class="user-field-select"
                             .options=${authenticators}
-                            .value=${authenticators
-                                .map((authenticator) => authenticator[0])
-                                .filter((name) =>
-                                    this.isDeviceClassSelected(name as DeviceClassesEnum),
-                                )}
+                            .value=${authenticators.map((authenticator) => authenticator[0]).filter((name) => this.isDeviceClassSelected(name as DeviceClassesEnum))}
                         ></ak-checkbox-group>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -162,9 +156,7 @@ export class AuthenticatorValidateStageForm extends BaseStageForm<AuthenticatorV
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "If the user has successfully authenticated with a device in the classes listed above within this configured duration, this stage will be skipped.",
-                            )}
+                            ${msg("If the user has successfully authenticated with a device in the classes listed above within this configured duration, this stage will be skipped.")}
                         </p>
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>
                     </ak-form-element-horizontal>
@@ -190,28 +182,19 @@ export class AuthenticatorValidateStageForm extends BaseStageForm<AuthenticatorV
                         >
                             <option
                                 value=${NotConfiguredActionEnum.Configure}
-                                ?selected=${
-                                    this.instance?.notConfiguredAction ===
-                                    NotConfiguredActionEnum.Configure
-                                }
+                                ?selected=${this.instance?.notConfiguredAction === NotConfiguredActionEnum.Configure}
                             >
                                 ${msg("Force the user to configure an authenticator")}
                             </option>
                             <option
                                 value=${NotConfiguredActionEnum.Deny}
-                                ?selected=${
-                                    this.instance?.notConfiguredAction ===
-                                    NotConfiguredActionEnum.Deny
-                                }
+                                ?selected=${this.instance?.notConfiguredAction === NotConfiguredActionEnum.Deny}
                             >
                                 ${msg("Deny the user access")}
                             </option>
                             <option
                                 value=${NotConfiguredActionEnum.Skip}
-                                ?selected=${
-                                    this.instance?.notConfiguredAction ===
-                                    NotConfiguredActionEnum.Skip
-                                }
+                                ?selected=${this.instance?.notConfiguredAction === NotConfiguredActionEnum.Skip}
                             >
                                 ${msg("Continue")}
                             </option>
@@ -226,21 +209,15 @@ export class AuthenticatorValidateStageForm extends BaseStageForm<AuthenticatorV
                                   >
                                       <ak-dual-select-dynamic-selected
                                           .provider=${stagesProvider}
-                                          .selector=${stagesSelector(
-                                              this.instance?.configurationStages,
-                                          )}
+                                          .selector=${stagesSelector(this.instance?.configurationStages)}
                                           available-label="${msg("Available Stages")}"
                                           selected-label="${msg("Selected Stages")}"
                                       ></ak-dual-select-dynamic-selected>
                                       <p class="pf-c-form__helper-text">
-                                          ${msg(
-                                              "Stages used to configure Authenticator when user doesn't have any compatible devices. After this configuration Stage passes, the user is not prompted again.",
-                                          )}
+                                          ${msg("Stages used to configure Authenticator when user doesn't have any compatible devices. After this configuration Stage passes, the user is not prompted again.")}
                                       </p>
                                       <p class="pf-c-form__helper-text">
-                                          ${msg(
-                                              "When multiple stages are selected, the user can choose which one they want to enroll.",
-                                          )}
+                                          ${msg("When multiple stages are selected, the user can choose which one they want to enroll.")}
                                       </p>
                                   </ak-form-element-horizontal>
                               `
@@ -314,10 +291,7 @@ export class AuthenticatorValidateStageForm extends BaseStageForm<AuthenticatorV
             </ak-form-group>
             <ak-form-group open label="${msg("WebAuthn-specific settings")}">
                 <div class="pf-c-form">
-                    ${additionalAcceptedOriginsField(
-                        "webauthnAdditionalAcceptedOrigins",
-                        this.instance?.webauthnAdditionalAcceptedOrigins,
-                    )}
+                    ${additionalAcceptedOriginsField("webauthnAdditionalAcceptedOrigins", this.instance?.webauthnAdditionalAcceptedOrigins)}
                     <ak-form-element-horizontal
                         label=${msg("WebAuthn User verification")}
                         required
@@ -360,9 +334,7 @@ export class AuthenticatorValidateStageForm extends BaseStageForm<AuthenticatorV
                             no-status
                         ></ak-dual-select-provider>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Optional hints to guide the browser in prioritizing the preferred authenticator type. Order matters - the first hint has highest priority. These are advisory and may be ignored by browsers.",
-                            )}
+                            ${msg("Optional hints to guide the browser in prioritizing the preferred authenticator type. Order matters - the first hint has highest priority. These are advisory and may be ignored by browsers.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -371,16 +343,12 @@ export class AuthenticatorValidateStageForm extends BaseStageForm<AuthenticatorV
                     >
                         <ak-dual-select-provider
                             .provider=${authenticatorWebauthnDeviceTypesListProvider}
-                            .selected=${(this.instance?.webauthnAllowedDeviceTypesObj ?? []).map(
-                                deviceTypeRestrictionPair,
-                            )}
+                            .selected=${(this.instance?.webauthnAllowedDeviceTypesObj ?? []).map(deviceTypeRestrictionPair)}
                             available-label="${msg("Available Device types")}"
                             selected-label="${msg("Selected Device types")}"
                         ></ak-dual-select-provider>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Optionally restrict which WebAuthn device types may be used. When no device types are selected, all devices are allowed.",
-                            )}
+                            ${msg("Optionally restrict which WebAuthn device types may be used. When no device types are selected, all devices are allowed.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

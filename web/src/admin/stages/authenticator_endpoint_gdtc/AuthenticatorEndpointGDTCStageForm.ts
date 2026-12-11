@@ -41,9 +41,7 @@ export class AuthenticatorEndpointGDTCStageForm extends BaseStageForm<Authentica
                 <a href="mailto:hello+feature/gdtc@goauthentik.io">${msg("Send us feedback!")}</a>
             </div>
             <span>
-                ${msg(
-                    "Stage used to verify users' browsers using Google Chrome Device Trust. This stage can be used in authentication/authorization flows.",
-                )}
+                ${msg("Stage used to verify users' browsers using Google Chrome Device Trust. This stage can be used in authentication/authorization flows.")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {

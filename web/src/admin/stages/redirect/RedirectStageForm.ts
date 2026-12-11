@@ -44,9 +44,7 @@ export class RedirectStageForm extends BaseStageForm<RedirectStage> {
 
     protected override renderForm(): TemplateResult {
         return html`<span>
-                ${msg(
-                    "Redirect the user to a static URL or another flow, optionally with all gathered context.",
-                )}
+                ${msg("Redirect the user to a static URL or another flow, optionally with all gathered context.")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {

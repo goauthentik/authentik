@@ -136,9 +136,7 @@ export function renderForm({
                 <ak-form-element-horizontal label=${msg("Signing Certificate")} name="signingKp">
                     ${AKCertificateSearch({ name: "signingKp", value: provider.signingKp, singleton: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: setHasSigningKp })}
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Certificate used to sign outgoing Responses going to the Service Provider.",
-                        )}
+                        ${msg("Certificate used to sign outgoing Responses going to the Service Provider.")}
                     </p>
                 </ak-form-element-horizontal>
                 ${
@@ -147,9 +145,7 @@ export function renderForm({
                                   name="signAssertion"
                                   label=${msg("Sign assertions")}
                                   ?checked=${provider.signAssertion ?? true}
-                                  help=${msg(
-                                      "When enabled, the assertion element of the SAML response will be signed.",
-                                  )}
+                                  help=${msg("When enabled, the assertion element of the SAML response will be signed.")}
                               >
                               </ak-switch-input>
                               <ak-switch-input
@@ -179,19 +175,7 @@ export function renderForm({
                               name="encryptionAlgorithm"
                           >
                               <select class="pf-c-form-control">
-                                  ${encryptionAlgorithmOptions.map(
-                                      (opt) => html`
-                                          <option
-                                              value=${opt.value}
-                                              ?selected=${
-                                                  provider?.encryptionAlgorithm === opt.value ||
-                                                  (!provider?.encryptionAlgorithm && opt.default)
-                                              }
-                                          >
-                                              ${opt.label}
-                                          </option>
-                                      `,
-                                  )}
+                                  ${encryptionAlgorithmOptions.map((opt) => html` <option value=${opt.value} ?selected=${provider?.encryptionAlgorithm === opt.value || (!provider?.encryptionAlgorithm && opt.default)}>${opt.label}</option> `)}
                               </select>
                               <p class="pf-c-form__helper-text">
                                   ${msg("Block cipher used to encrypt the assertion.")}
@@ -227,20 +211,10 @@ export function renderForm({
                     name="defaultNameIdPolicy"
                 >
                     <select class="pf-c-form-control">
-                        ${samlNameIDPolicyAndLabel.map(
-                            ([policy, label]) =>
-                                html`<option
-                                    value=${policy}
-                                    ?selected=${provider?.defaultNameIdPolicy === policy}
-                                >
-                                    ${label}
-                                </option>`,
-                        )}
+                        ${samlNameIDPolicyAndLabel.map(([policy, label]) => html`<option value=${policy} ?selected=${provider?.defaultNameIdPolicy === policy}>${label}</option>`)}
                     </select>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Configure the default NameID Policy used by IDP-initiated logins and when an incoming assertion doesn't specify a NameID Policy (also applies when using a custom NameID Mapping).",
-                        )}
+                        ${msg("Configure the default NameID Policy used by IDP-initiated logins and when an incoming assertion doesn't specify a NameID Policy (also applies when using a custom NameID Mapping).")}
                     </p>
                 </ak-form-element-horizontal>
 
@@ -252,22 +226,10 @@ export function renderForm({
                     name="samlVersion"
                 >
                     <select class="pf-c-form-control">
-                        ${samlVersionAndLabel.map(
-                            ([version, label]) => html`
-                                <option
-                                    value=${version}
-                                    ?selected=${provider?.samlVersion === version}
-                                >
-                                    ${label}
-                                </option>
-                            `,
-                        )}
+                        ${samlVersionAndLabel.map(([version, label]) => html` <option value=${version} ?selected=${provider?.samlVersion === version}>${label}</option> `)}
                     </select>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Microsoft Entra ID and classic ADFS-style relying parties typically require SAML 1.1.",
-                            { id: "wsfed.saml-version.description" },
-                        )}
+                        ${msg("Microsoft Entra ID and classic ADFS-style relying parties typically require SAML 1.1.", { id: "wsfed.saml-version.description" })}
                     </p>
                 </ak-form-element-horizontal>
 
@@ -277,19 +239,7 @@ export function renderForm({
                     name="digestAlgorithm"
                 >
                     <select class="pf-c-form-control">
-                        ${digestAlgorithmOptions.map(
-                            (opt) => html`
-                                <option
-                                    value=${opt.value}
-                                    ?selected=${
-                                        provider?.digestAlgorithm === opt.value ||
-                                        (!provider?.digestAlgorithm && opt.default)
-                                    }
-                                >
-                                    ${opt.label}
-                                </option>
-                            `,
-                        )}
+                        ${digestAlgorithmOptions.map((opt) => html` <option value=${opt.value} ?selected=${provider?.digestAlgorithm === opt.value || (!provider?.digestAlgorithm && opt.default)}>${opt.label}</option> `)}
                     </select>
                 </ak-form-element-horizontal>
 
@@ -313,11 +263,7 @@ export function renderForm({
                             return html`
                                 <option
                                     value=${algorithmValue}
-                                    ?selected=${
-                                        provider?.signatureAlgorithm === algorithmValue ||
-                                        (!isCurrentAlgorithmAvailable &&
-                                            hash === DEFAULT_HASH_ALGORITHM)
-                                    }
+                                    ?selected=${provider?.signatureAlgorithm === algorithmValue || (!isCurrentAlgorithmAvailable && hash === DEFAULT_HASH_ALGORITHM)}
                                 >
                                     ${hash}
                                 </option>

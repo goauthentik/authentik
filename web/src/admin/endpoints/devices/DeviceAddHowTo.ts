@@ -40,9 +40,7 @@ export class DeviceAddHowTo extends ModalButton {
 
     renderNone() {
         return html`<p>
-            ${msg(
-                "No connectors configured. Navigate to connectors in the sidebar and create a connector.",
-            )}
+            ${msg("No connectors configured. Navigate to connectors in the sidebar and create a connector.")}
         </p>`;
     }
 

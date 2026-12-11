@@ -8,9 +8,7 @@ export const bindModeOptions = [
         label: msg("Cached binding"),
         value: LDAPAPIAccessMode.Cached,
         default: true,
-        description: html`${msg(
-            "Flow is executed and session is cached in memory. Flow is executed when session expires",
-        )}`,
+        description: html`${msg("Flow is executed and session is cached in memory. Flow is executed when session expires")}`,
     },
     {
         label: msg("Direct binding"),
@@ -24,9 +22,7 @@ export const searchModeOptions = [
         label: msg("Cached querying"),
         value: LDAPAPIAccessMode.Cached,
         default: true,
-        description: html`${msg(
-            "The outpost holds all users and groups in-memory and will refresh every 5 Minutes",
-        )}`,
+        description: html`${msg("The outpost holds all users and groups in-memory and will refresh every 5 Minutes")}`,
     },
     {
         label: msg("Direct querying"),

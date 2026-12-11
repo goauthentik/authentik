@@ -158,15 +158,7 @@ export class GoogleWorkspaceProviderViewPage extends AKElement {
     }
 
     renderTabOverview(provider: GoogleWorkspaceProvider): SlottedTemplateResult {
-        return html`${
-                !provider.assignedBackchannelApplicationName
-                    ? html`<div slot="header" class="pf-c-banner pf-m-warning">
-                          ${msg(
-                              "Warning: Provider is not assigned to an application as backchannel provider.",
-                          )}
-                      </div>`
-                    : nothing
-            }
+        return html`${!provider.assignedBackchannelApplicationName ? html`<div slot="header" class="pf-c-banner pf-m-warning">${msg("Warning: Provider is not assigned to an application as backchannel provider.")}</div>` : nothing}
             <div class="pf-c-page__main-section pf-m-no-padding-mobile pf-l-grid pf-m-gutter">
                 <div
                     class="pf-c-card pf-l-grid__item pf-m-12-col pf-m-6-col-on-xl pf-m-6-col-on-2xl"

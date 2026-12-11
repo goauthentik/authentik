@@ -190,16 +190,7 @@ export class OutpostForm extends ModelForm<Outpost, string> {
                         this.load();
                     }}
                 >
-                    ${map(
-                        typeOptions,
-                        ([instanceType, label]) =>
-                            html` <option
-                                value=${instanceType}
-                                ?selected=${this.instance?.type === instanceType}
-                            >
-                                ${label}
-                            </option>`,
-                    )}
+                    ${map(typeOptions, ([instanceType, label]) => html` <option value=${instanceType} ?selected=${this.instance?.type === instanceType}>${label}</option>`)}
                 </select>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal name="serviceConnection">
@@ -220,9 +211,7 @@ export class OutpostForm extends ModelForm<Outpost, string> {
                 })}
                 <div id="service-connection-help">
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Selecting an integration enables the management of the outpost by authentik.",
-                        )}
+                        ${msg("Selecting an integration enables the management of the outpost by authentik.")}
                     </p>
                     <p class="pf-c-form__helper-text">
                         ${msg("Read more about")}&nbsp;
@@ -263,9 +252,7 @@ export class OutpostForm extends ModelForm<Outpost, string> {
                             id="configuration"
                             name="config"
                             mode="yaml"
-                            value="${YAML.stringify(
-                                this.instance ? this.instance.config : this.defaultConfig?.config,
-                            )}"
+                            value="${YAML.stringify(this.instance ? this.instance.config : this.defaultConfig?.config)}"
                             aria-describedby="config-help"
                         ></ak-code-editor>
                         <div id="config-help">

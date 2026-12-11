@@ -82,11 +82,7 @@ export class UsedByTable<T extends object> extends StaticTable<T> {
             return this.renderUsedBy(this.usedByData.get(item) || []);
         };
 
-        return html`${
-            this.usedBy
-                ? until(handler(), html`<ak-spinner size=${PFSize.Large}></ak-spinner>`)
-                : null
-        }`;
+        return html`${this.usedBy ? until(handler(), html`<ak-spinner size=${PFSize.Large}></ak-spinner>`) : null}`;
     }
 
     protected renderUsedBy(usedBy: UsedBy[]): SlottedTemplateResult {

@@ -79,10 +79,7 @@ export class AdminSettingsForm extends Form<SettingsRequest> {
                 value="${ifDefined(settings.baseUrl)}"
                 input-hint="code"
                 required
-                help=${msg(
-                    "Configure the base URL under which this authentik instance is reachable, e.g. https://authentik.company. Do not include any path component (for example, /authentik).",
-                    { id: "settings.base-url.description" },
-                )}
+                help=${msg("Configure the base URL under which this authentik instance is reachable, e.g. https://authentik.company. Do not include any path component (for example, /authentik).", { id: "settings.base-url.description" })}
             >
             </ak-text-input>
             <ak-text-input
@@ -93,16 +90,12 @@ export class AdminSettingsForm extends Form<SettingsRequest> {
                 required
                 .bighelp=${html`
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Configure how authentik should show avatars for users. The following values can be set:",
-                        )}
+                        ${msg("Configure how authentik should show avatars for users. The following values can be set:")}
                     </p>
                     <ul class="pf-c-list">
                         <li class="pf-c-form__helper-text">
                             <code>none</code>:
-                            ${msg(
-                                "Disables per-user avatars and just shows a 1x1 pixel transparent picture",
-                            )}
+                            ${msg("Disables per-user avatars and just shows a 1x1 pixel transparent picture")}
                         </li>
                         <li class="pf-c-form__helper-text">
                             <code>gravatar</code>:
@@ -113,9 +106,7 @@ export class AdminSettingsForm extends Form<SettingsRequest> {
                             ${msg("Generated avatars based on the user's name")}
                         </li>
                         <li class="pf-c-form__helper-text">
-                            ${msg(
-                                "Any URL: If you want to use images hosted on another server, you can set any URL. Additionally, these placeholders can be used:",
-                            )}
+                            ${msg("Any URL: If you want to use images hosted on another server, you can set any URL. Additionally, these placeholders can be used:")}
                             <ul class="pf-c-list">
                                 <li class="pf-c-form__helper-text">
                                     <code>%(username)s</code>: ${msg("The user's username")}
@@ -131,23 +122,12 @@ export class AdminSettingsForm extends Form<SettingsRequest> {
                             </ul>
                         </li>
                         <li class="pf-c-form__helper-text">
-                            ${msg(
-                                html`An attribute path like
-                                    <code>attributes.something.avatar</code>, which can be used in
-                                    combination with the file field to allow users to upload custom
-                                    avatars for themselves.`,
-                            )}
+                            ${msg(html`An attribute path like <code>attributes.something.avatar</code>, which can be used in combination with the file field to allow users to upload custom avatars for themselves.`)}
                         </li>
                     </ul>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Multiple values can be set, comma-separated, and authentik will fallback to the next mode when no avatar could be found.",
-                        )}
-                        ${msg(
-                            html`For example, setting this to <code>gravatar,initials</code> will
-                                attempt to get an avatar from Gravatar, and if the user has not
-                                configured on there, it will fallback to a generated avatar.`,
-                        )}
+                        ${msg("Multiple values can be set, comma-separated, and authentik will fallback to the next mode when no avatar could be found.")}
+                        ${msg(html`For example, setting this to <code>gravatar,initials</code> will attempt to get an avatar from Gravatar, and if the user has not configured on there, it will fallback to a generated avatar.`)}
                     </p>
                 `}
             >
@@ -183,15 +163,10 @@ export class AdminSettingsForm extends Form<SettingsRequest> {
                         ${msg("Duration after which events will be deleted from the database.")}
                     </p>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            html`When using an external logging solution for archiving, this can be
-                                set to <code>minutes=5</code>.`,
-                        )}
+                        ${msg(html`When using an external logging solution for archiving, this can be set to <code>minutes=5</code>.`)}
                     </p>
                     <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "This setting only affects new Events, as the expiration is saved per-event.",
-                        )}
+                        ${msg("This setting only affects new Events, as the expiration is saved per-event.")}
                     </p>
                     <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
             >
@@ -223,18 +198,14 @@ export class AdminSettingsForm extends Form<SettingsRequest> {
                 >
                 </ak-array-input>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "This option configures the footer links on the flow executor pages. The URL is limited to web and mail addresses. If the name is left blank, the URL will be shown.",
-                    )}
+                    ${msg("This option configures the footer links on the flow executor pages. The URL is limited to web and mail addresses. If the name is left blank, the URL will be shown.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-switch-input
                 name="gdprCompliance"
                 label=${msg("GDPR compliance")}
                 ?checked=${settings.gdprCompliance}
-                help=${msg(
-                    "When enabled, all the events caused by a user will be deleted upon the user's deletion.",
-                )}
+                help=${msg("When enabled, all the events caused by a user will be deleted upon the user's deletion.")}
             >
             </ak-switch-input>
             <ak-switch-input
@@ -286,45 +257,35 @@ export class AdminSettingsForm extends Form<SettingsRequest> {
             ></ak-number-input>
             <ak-form-group
                 label=${msg("Flags")}
-                description=${msg(
-                    "Flags allow you to enable new functionality and behavior in authentik early.",
-                )}
+                description=${msg("Flags allow you to enable new functionality and behavior in authentik early.")}
             >
                 <div class="pf-c-form">
                     <ak-switch-input
                         name="flags.coreDefaultAppAccess"
                         ?checked=${settings?.flags.coreDefaultAppAccess ?? true}
                         label=${msg("Allow application access with no policies")}
-                        help=${msg(
-                            "Applications with no policies bound can be accessed by any user..",
-                        )}
+                        help=${msg("Applications with no policies bound can be accessed by any user..")}
                     >
                     </ak-switch-input>
                     <ak-switch-input
                         name="flags.enterpriseAuditIncludeExpandedDiff"
                         ?checked=${settings?.flags.enterpriseAuditIncludeExpandedDiff ?? false}
                         label=${msg("Include additional data in Audit logs")}
-                        help=${msg(
-                            "When enabled, additional data about objects added/removed is saved in the audit log. May reduce performance in certain requests.",
-                        )}
+                        help=${msg("When enabled, additional data about objects added/removed is saved in the audit log. May reduce performance in certain requests.")}
                     >
                     </ak-switch-input>
                     <ak-switch-input
                         name="flags.flowsContinuousLogin"
                         ?checked=${settings?.flags.flowsContinuousLogin ?? false}
                         label=${msg("Continuous Login")}
-                        help=${msg(
-                            "Upon successful authentication, re-start authentication in other open tabs.",
-                        )}
+                        help=${msg("Upon successful authentication, re-start authentication in other open tabs.")}
                     >
                     </ak-switch-input>
                     <ak-switch-input
                         name="flags.rbacCustomPermissions"
                         ?checked=${settings?.flags.rbacCustomPermissions ?? false}
                         label=${msg("Custom permissions")}
-                        help=${msg(
-                            "Let custom permission checks override access control decisions made by authentik.",
-                        )}
+                        help=${msg("Let custom permission checks override access control decisions made by authentik.")}
                     >
                     </ak-switch-input>
                 </div>

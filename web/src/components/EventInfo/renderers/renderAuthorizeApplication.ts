@@ -31,9 +31,7 @@ export const renderAuthorizeApplication = (event: EventWithContext) =>
                                 })
                                 .then((resp) => {
                                     return html`<a
-                                        href=${toAdminInterface(
-                                            `flow/flows/${resp.results[0].slug}`,
-                                        )}
+                                        href=${toAdminInterface(`flow/flows/${resp.results[0].slug}`)}
                                         >${resp.results[0].name}</a
                                     >`;
                                 }),

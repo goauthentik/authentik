@@ -109,11 +109,7 @@ export class AkProviderInput extends AKElement {
                 },
                 this.label,
             )}
-            ${
-                readOnlyValue
-                    ? html`<input type="hidden" name=${this.name} value=${this.value ?? ""} />`
-                    : nothing
-            }
+            ${readOnlyValue ? html`<input type="hidden" name=${this.name} value=${this.value ?? ""} />` : nothing}
             <ak-search-select
                 id=${ifPresent(this.fieldID)}
                 label=${ifPresent(this.label)}

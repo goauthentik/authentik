@@ -218,14 +218,8 @@ export class AboutModal extends WithLicenseSummary(WithBrandConfig(AKModal)) {
                         <dl>
                             <dt>${msg("UI Version")}</dt>
                             <dd>${import.meta.env.AK_VERSION}</dd>
-                            ${until(
-                                this.refreshPromise?.then(this.renderVersionInfo),
-                                this.renderVersionInfo(),
-                            )}
-                            ${until(
-                                this.refreshPromise?.then(this.renderSystemInfo),
-                                this.renderSystemInfo(),
-                            )}
+                            ${until(this.refreshPromise?.then(this.renderVersionInfo), this.renderVersionInfo())}
+                            ${until(this.refreshPromise?.then(this.renderSystemInfo), this.renderSystemInfo())}
                         </dl>
                     </div>
                 </div>

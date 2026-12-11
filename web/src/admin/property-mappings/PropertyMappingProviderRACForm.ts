@@ -140,9 +140,7 @@ export class PropertyMappingProviderRACForm extends BasePropertyMappingForm<RACP
                             <a
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                href=${docLink(
-                                    "/add-secure-apps/providers/property-mappings/expression",
-                                )}
+                                href=${docLink("/add-secure-apps/providers/property-mappings/expression")}
                             >
                                 ${msg("See documentation for a list of all variables.")}
                             </a>

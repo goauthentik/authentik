@@ -66,9 +66,7 @@ export class TelegramSourceForm extends BaseSourceForm<TelegramSource> {
                 name="promoted"
                 label=${msg("Promoted")}
                 ?checked=${this.instance?.promoted ?? false}
-                help=${msg(
-                    "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.",
-                )}
+                help=${msg("When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.")}
             ></ak-switch-input>
             <ak-form-element-horizontal
                 label=${msg("User matching mode")}
@@ -78,41 +76,31 @@ export class TelegramSourceForm extends BaseSourceForm<TelegramSource> {
                 <select class="pf-c-form-control">
                     <option
                         value=${UserMatchingModeEnum.Identifier}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.Identifier
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.Identifier}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.EmailLink}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.EmailLink
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.EmailLink}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailLink)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.EmailDeny}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.EmailDeny
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.EmailDeny}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailDeny)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.UsernameLink}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameLink
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameLink}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameLink)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.UsernameDeny}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameDeny
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameDeny}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameDeny)}
                     </option>
@@ -154,9 +142,7 @@ export class TelegramSourceForm extends BaseSourceForm<TelegramSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.userPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.userPropertyMappings)}
                             available-label="${msg("Available User Property Mappings")}"
                             selected-label="${msg("Selected User Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>
@@ -170,9 +156,7 @@ export class TelegramSourceForm extends BaseSourceForm<TelegramSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.groupPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.groupPropertyMappings)}
                             available-label="${msg("Available Group Property Mappings")}"
                             selected-label="${msg("Selected Group Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>

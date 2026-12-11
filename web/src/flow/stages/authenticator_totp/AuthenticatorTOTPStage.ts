@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import "#flow/FormStatic";
 import "#flow/components/ak-flow-card";
 import "webcomponent-qr-code";
@@ -127,7 +128,7 @@ export class AuthenticatorTOTPStage extends BaseStage<
                                 @click=${this.#copyTOTPToClipboard}
                             >
                                 <span class="pf-c-button__progress"
-                                    ><i class="fas fa-code" aria-hidden="true"></i
+                                    ><ak-i icon="object.totp-config" aria-hidden="true"></ak-i
                                 ></span>
                                 ${msg("Copy TOTP Config")}
                             </button>
@@ -138,7 +139,7 @@ export class AuthenticatorTOTPStage extends BaseStage<
                                 @click=${this.#copySecretToClipboard}
                             >
                                 <span class="pf-c-button__progress"
-                                    ><i class="fas fa-key" aria-hidden="true"></i
+                                    ><ak-i icon="object.credential" aria-hidden="true"></ak-i
                                 ></span>
                                 ${msg("Copy Secret")}
                             </button>
@@ -146,9 +147,7 @@ export class AuthenticatorTOTPStage extends BaseStage<
                     </div>
                 </div>
                 <p>
-                    ${msg(
-                        "Please scan the QR code above using the Microsoft Authenticator, Google Authenticator, or other authenticator apps on your device, and enter the code the device displays below to finish setting up the MFA device.",
-                    )}
+                    ${msg("Please scan the QR code above using the Microsoft Authenticator, Google Authenticator, or other authenticator apps on your device, and enter the code the device displays below to finish setting up the MFA device.")}
                 </p>
                 <div class="pf-c-form__group">
                     ${AKLabel(

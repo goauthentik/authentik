@@ -160,9 +160,7 @@ export class PolicyListPage extends TablePage<Policy> {
             >
                 <span slot="header">${msg("Clear Policy cache")}</span>
                 <p slot="body">
-                    ${msg(
-                        "Are you sure you want to clear the policy cache? This will cause all policies to be re-evaluated on their next usage.",
-                    )}
+                    ${msg("Are you sure you want to clear the policy cache? This will cause all policies to be re-evaluated on their next usage.")}
                 </p>
                 <button slot="trigger" class="pf-c-button pf-m-secondary" type="button">
                     ${msg("Clear cache")}

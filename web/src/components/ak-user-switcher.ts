@@ -128,15 +128,7 @@ export class UserSwitcher extends WithSession(AKElement) {
                         <div part="name">${label}</div>
                         ${description ? html`<div part="description">${description}</div>` : null}
                     </div>
-                    ${
-                        current
-                            ? html`<i
-                                  class="fas fa-check pf-u-display-none pf-u-display-block-on-sm"
-                                  part="current-indicator"
-                                  aria-hidden="true"
-                              ></i>`
-                            : null
-                    }
+                    ${current ? html`<i class="fas fa-check pf-u-display-none pf-u-display-block-on-sm" part="current-indicator" aria-hidden="true"></i>` : null}
                 </div>
             </button>
         </li>`;

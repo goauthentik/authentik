@@ -24,9 +24,7 @@ export class DenyStageForm extends BaseStageForm<DenyStage> {
     protected override renderForm(): TemplateResult {
         return html`
             <span>
-                ${msg(
-                    "Statically deny the flow. To use this stage effectively, disable *Evaluate when flow is planned* on the respective binding.",
-                )}
+                ${msg("Statically deny the flow. To use this stage effectively, disable *Evaluate when flow is planned* on the respective binding.")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {

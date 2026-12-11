@@ -103,13 +103,7 @@ export class UserExpirationRulePreviewModal extends ModalButton {
                         </li>`,
                 )}
             </ul>
-            ${
-                hidden > 0
-                    ? html`<p>
-                          ${msg(str`and ${hidden} more`, { id: "user-expiration.preview.more" })}
-                      </p>`
-                    : nothing
-            }`;
+            ${hidden > 0 ? html`<p>${msg(str`and ${hidden} more`, { id: "user-expiration.preview.more" })}</p>` : nothing}`;
     }
 
     protected renderSettings(
@@ -125,16 +119,8 @@ export class UserExpirationRulePreviewModal extends ModalButton {
         return html`${offboardingActionLabel(action)}
             <ak-timestamp .timestamp=${scheduledAt} datetime></ak-timestamp>
             <span>
-                ${
-                    revokeSessions
-                        ? msg("Revoke sessions", { id: "user-expiration.preview.sessions.revoke" })
-                        : msg("Keep sessions", { id: "user-expiration.preview.sessions.keep" })
-                };
-                ${
-                    revokeTokens
-                        ? msg("Revoke tokens", { id: "user-expiration.preview.tokens.revoke" })
-                        : msg("Keep tokens", { id: "user-expiration.preview.tokens.keep" })
-                }
+                ${revokeSessions ? msg("Revoke sessions", { id: "user-expiration.preview.sessions.revoke" }) : msg("Keep sessions", { id: "user-expiration.preview.sessions.keep" })};
+                ${revokeTokens ? msg("Revoke tokens", { id: "user-expiration.preview.tokens.revoke" }) : msg("Keep tokens", { id: "user-expiration.preview.tokens.keep" })}
             </span>`;
     }
 
@@ -160,34 +146,18 @@ export class UserExpirationRulePreviewModal extends ModalButton {
                                 <strong>
                                     ${msg("Before:", { id: "user-expiration.preview.before.label" })}
                                 </strong>
-                                ${this.renderSettings(
-                                    row.previousAction,
-                                    row.previousScheduledAt,
-                                    row.previousRevokeSessions,
-                                    row.previousRevokeTokens,
-                                )}
+                                ${this.renderSettings(row.previousAction, row.previousScheduledAt, row.previousRevokeSessions, row.previousRevokeTokens)}
                             </p>
                             <p>
                                 <strong>
                                     ${msg("After:", { id: "user-expiration.preview.after.label" })}
                                 </strong>
-                                ${this.renderSettings(
-                                    row.action,
-                                    row.scheduledAt,
-                                    row.revokeSessions,
-                                    row.revokeTokens,
-                                )}
+                                ${this.renderSettings(row.action, row.scheduledAt, row.revokeSessions, row.revokeTokens)}
                             </p>
                         </li>`,
                 )}
             </ul>
-            ${
-                hidden > 0
-                    ? html`<p>
-                          ${msg(str`and ${hidden} more`, { id: "user-expiration.preview.more" })}
-                      </p>`
-                    : nothing
-            }`;
+            ${hidden > 0 ? html`<p>${msg(str`and ${hidden} more`, { id: "user-expiration.preview.more" })}</p>` : nothing}`;
     }
 
     protected renderBody(): SlottedTemplateResult {
@@ -223,17 +193,11 @@ export class UserExpirationRulePreviewModal extends ModalButton {
             </p>
             <h2>${msg("New offboardings", { id: "user-expiration.preview.new.title" })}</h2>
             <p>
-                ${msg(
-                    str`The next run of this rule would schedule an offboarding for ${count} user(s).`,
-                    { id: "user-expiration.preview.count" },
-                )}
+                ${msg(str`The next run of this rule would schedule an offboarding for ${count} user(s).`, { id: "user-expiration.preview.count" })}
             </p>
             ${this.renderUsers(this.preview)}
             <p>
-                ${msg(
-                    str`Existing offboardings: ${updated.count} updated, ${takenOver.count} taken over from other rules, ${removed.count} removed.`,
-                    { id: "user-expiration.preview.pending.count" },
-                )}
+                ${msg(str`Existing offboardings: ${updated.count} updated, ${takenOver.count} taken over from other rules, ${removed.count} removed.`, { id: "user-expiration.preview.pending.count" })}
             </p>
             ${this.renderPending(
                 msg("Pending offboardings updated", {
@@ -254,10 +218,7 @@ export class UserExpirationRulePreviewModal extends ModalButton {
                 removed,
             )}
             <p>
-                ${msg(
-                    "Manual offboardings and exemptions from canceled offboardings are not changed. Existing offboardings with unchanged settings are not listed.",
-                    { id: "user-expiration.preview.exclusions" },
-                )}
+                ${msg("Manual offboardings and exemptions from canceled offboardings are not changed. Existing offboardings with unchanged settings are not listed.", { id: "user-expiration.preview.exclusions" })}
             </p>`;
     }
 
@@ -266,13 +227,7 @@ export class UserExpirationRulePreviewModal extends ModalButton {
                 <h1 class="pf-c-title pf-m-2xl" id="modal-title">
                     ${msg("Expiration preview", { id: "user-expiration.preview.header" })}
                 </h1>
-                ${
-                    this.rule
-                        ? html`<p class="pf-c-modal-box__description" id="modal-description">
-                              ${this.rule.name}
-                          </p>`
-                        : nothing
-                }
+                ${this.rule ? html`<p class="pf-c-modal-box__description" id="modal-description">${this.rule.name}</p>` : nothing}
             </div>
             <div class="pf-c-modal-box__body pf-c-content">${this.renderBody()}</div>
             <fieldset class="ak-c-fieldset pf-c-modal-box__footer">

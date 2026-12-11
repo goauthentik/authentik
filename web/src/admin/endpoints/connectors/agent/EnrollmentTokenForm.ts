@@ -136,9 +136,7 @@ export class EnrollmentTokenForm extends WithBrandConfig(ModelForm<EnrollmentTok
             <ak-switch-input
                 name="expiring"
                 label=${msg("Expiring")}
-                help=${msg(
-                    "Whether the token will expire. Upon expiration, the token will be rotated.",
-                )}
+                help=${msg("Whether the token will expire. Upon expiration, the token will be rotated.")}
                 @change=${this.#expiringChangeListener}
                 ?checked=${this.expiresAt}
             ></ak-switch-input>

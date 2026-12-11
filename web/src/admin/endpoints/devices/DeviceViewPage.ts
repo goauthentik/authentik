@@ -200,10 +200,7 @@ export class DeviceViewPage extends AKElement {
                                               value="${rootDisk.capacityUsedBytes}"
                                               max="${rootDisk.capacityTotalBytes}"
                                           ></progress>
-                                          ${Math.round(
-                                              (rootDisk.capacityUsedBytes * 100) /
-                                                  rootDisk.capacityTotalBytes,
-                                          )}%`
+                                          ${Math.round((rootDisk.capacityUsedBytes * 100) / rootDisk.capacityTotalBytes)}%`
                                     : "-",
                             ],
                         ],
@@ -222,11 +219,7 @@ export class DeviceViewPage extends AKElement {
                                         ${this.agentVersion(conn) ?? "-"}
                                     </div>
                                     <div class="pf-c-description-list__text">
-                                        ${
-                                            conn.latestSnapshot?.created
-                                                ? Timestamp(conn.latestSnapshot.created)
-                                                : nothing
-                                        }
+                                        ${conn.latestSnapshot?.created ? Timestamp(conn.latestSnapshot.created) : nothing}
                                     </div>`,
                             ];
                         }) as DescriptionPair[],
@@ -288,9 +281,7 @@ export class DeviceViewPage extends AKElement {
         }
 
         return html`<ak-endpoints-device-software-table
-            .items=${(this.device?.facts?.data.software || []).sort((a, b) =>
-                a.name.localeCompare(b.name),
-            )}
+            .items=${(this.device?.facts?.data.software || []).sort((a, b) => a.name.localeCompare(b.name))}
         ></ak-endpoints-device-software-table>`;
     }
 
@@ -314,14 +305,7 @@ export class DeviceViewPage extends AKElement {
                             </div>
                             <div class="pf-l-stack__item pf-c-card">
                                 <div class="pf-c-card__title">${msg("Users / Groups")}</div>
-                                ${
-                                    this.device
-                                        ? html`<ak-bound-device-users-list
-                                              no-wizard
-                                              .target=${this.device?.pbmUuid}
-                                          ></ak-bound-device-users-list>`
-                                        : nothing
-                                }
+                                ${this.device ? html`<ak-bound-device-users-list no-wizard .target=${this.device?.pbmUuid}></ak-bound-device-users-list>` : nothing}
                             </div>
                             <div class="pf-l-stack__item pf-c-card">
                                 <ak-object-attributes-card

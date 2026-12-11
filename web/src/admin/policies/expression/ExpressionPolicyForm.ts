@@ -34,9 +34,7 @@ export class ExpressionPolicyForm extends BasePolicyForm<ExpressionPolicy> {
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Executes the python snippet to determine whether to allow or deny a request.",
-                )}
+                ${msg("Executes the python snippet to determine whether to allow or deny a request.")}
             </span>
             <ak-form-element-horizontal label=${msg("Name")} required name="name">
                 <input
@@ -50,9 +48,7 @@ export class ExpressionPolicyForm extends BasePolicyForm<ExpressionPolicy> {
                 name="executionLogging"
                 label=${msg("Execution logging")}
                 ?checked=${this.instance?.executionLogging ?? false}
-                help=${msg(
-                    "When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.",
-                )}
+                help=${msg("When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.")}
             >
             </ak-switch-input>
             <ak-form-group open label="${msg("Policy-specific settings")}">

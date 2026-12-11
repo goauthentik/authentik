@@ -355,7 +355,7 @@ export abstract class ModelForm<
 
         if (this.error && !this.#loadedAt) {
             // The form is in an error state and has not successfully loaded before.
-            return html`<ak-empty-state icon="pf-icon-warning-triangle" part="error-state">
+            return html`<ak-empty-state icon="status.warning" part="error-state">
                 <span>${msg(str`An error occurred while loading ${this.verboseName}.`)}</span>
                 <div slot="body">
                     <p>${pluckErrorDetail(this.error)}</p>

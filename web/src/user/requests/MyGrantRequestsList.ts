@@ -83,7 +83,7 @@ export class MyGrantRequestsList extends WithSession(Table<GrantRequest>) {
 
     protected override renderEmpty(): SlottedTemplateResult {
         return super.renderEmpty(
-            html`<ak-empty-state icon="pf-icon-catalog"
+            html`<ak-empty-state icon="object.event"
                 ><span>${msg("No requests yet.")}</span>
                 <div slot="body">${msg("Requests you've made for access will show up here.")}</div>
             </ak-empty-state>`,

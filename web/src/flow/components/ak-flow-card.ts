@@ -59,11 +59,7 @@ export class FlowCard extends AKElement {
 
         return html`${title ? html`<div class="pf-c-login__main-header">${title}</div>` : null}
             <div class="pf-c-login__main-body">${inner}</div>
-            ${
-                footer || footerBand
-                    ? html`<div class="pf-c-login__main-footer">${footer}${footerBand}</div>`
-                    : null
-            }`;
+            ${footer || footerBand ? html`<div class="pf-c-login__main-footer">${footer}${footerBand}</div>` : null}`;
     }
 }
 

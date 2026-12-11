@@ -87,9 +87,7 @@ export class ProgressBar extends AKElement {
 
     protected render() {
         return html`<div
-            class="pf-c-progress ${this.classList} ${
-                this.indeterminate ? "pf-m-indeterminate" : ""
-            } ${this.size}"
+            class="pf-c-progress ${this.classList} ${this.indeterminate ? "pf-m-indeterminate" : ""} ${this.size}"
         >
             ${
                 this.findSlotted("description")

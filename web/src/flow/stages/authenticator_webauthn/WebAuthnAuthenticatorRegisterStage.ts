@@ -157,18 +157,10 @@ export class WebAuthnAuthenticatorRegisterStage extends BaseStage<
 
                 <ak-empty-state ?loading="${this.registerRunning}" icon="status.failed">
                     <span
-                        >${
-                            this.registerRunning
-                                ? msg("Registering...")
-                                : this.errorMessage || msg("Failed to register")
-                        }
+                        >${this.registerRunning ? msg("Registering...") : this.errorMessage || msg("Failed to register")}
                     </span>
                 </ak-empty-state>
-                ${
-                    this.challenge?.responseErrors
-                        ? html`<p>${this.challenge.responseErrors.response[0].string}</p>`
-                        : nothing
-                }
+                ${this.challenge?.responseErrors ? html`<p>${this.challenge.responseErrors.response[0].string}</p>` : nothing}
                 <fieldset class="ak-c-fieldset pf-c-form__group pf-m-action">
                     <legend class="sr-only">${msg("Form actions")}</legend>
                     ${

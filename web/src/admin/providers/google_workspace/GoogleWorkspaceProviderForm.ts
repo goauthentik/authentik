@@ -76,9 +76,7 @@ export class GoogleWorkspaceProviderFormPage extends BaseProviderForm<GoogleWork
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Email address of the user the actions of authentik will be delegated to.",
-                            )}
+                            ${msg("Email address of the user the actions of authentik will be delegated to.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -93,9 +91,7 @@ export class GoogleWorkspaceProviderFormPage extends BaseProviderForm<GoogleWork
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Default domain that is used to generate a group's email address. Can be customized using property mappings.",
-                            )}
+                            ${msg("Default domain that is used to generate a group's email address. Can be customized using property mappings.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-radio-input
@@ -112,16 +108,12 @@ export class GoogleWorkspaceProviderFormPage extends BaseProviderForm<GoogleWork
                             {
                                 label: msg("Suspend"),
                                 value: OutgoingSyncDeleteAction.Suspend,
-                                description: html`${msg(
-                                    "User is suspended, and connection to user in authentik is removed.",
-                                )}`,
+                                description: html`${msg("User is suspended, and connection to user in authentik is removed.")}`,
                             },
                             {
                                 label: msg("Do Nothing"),
                                 value: OutgoingSyncDeleteAction.DoNothing,
-                                description: html`${msg(
-                                    "The connection is removed but the user is not modified",
-                                )}`,
+                                description: html`${msg("The connection is removed but the user is not modified")}`,
                             },
                         ]}
                         .value=${this.instance?.userDeleteAction}
@@ -142,9 +134,7 @@ export class GoogleWorkspaceProviderFormPage extends BaseProviderForm<GoogleWork
                             {
                                 label: msg("Do Nothing"),
                                 value: OutgoingSyncDeleteAction.DoNothing,
-                                description: html`${msg(
-                                    "The connection is removed but the group is not modified",
-                                )}`,
+                                description: html`${msg("The connection is removed but the group is not modified")}`,
                             },
                         ]}
                         .value=${this.instance?.groupDeleteAction}
@@ -155,9 +145,7 @@ export class GoogleWorkspaceProviderFormPage extends BaseProviderForm<GoogleWork
                         name="dryRun"
                         label=${msg("Enable dry-run mode")}
                         ?checked=${this.instance?.dryRun ?? false}
-                        help=${msg(
-                            "When enabled, mutating requests will be dropped and logged instead.",
-                        )}
+                        help=${msg("When enabled, mutating requests will be dropped and logged instead.")}
                     ></ak-switch-input>
                 </div>
             </ak-form-group>
@@ -179,10 +167,7 @@ export class GoogleWorkspaceProviderFormPage extends BaseProviderForm<GoogleWork
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.propertyMappings,
-                                "goauthentik.io/providers/google_workspace/user",
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.propertyMappings, "goauthentik.io/providers/google_workspace/user")}
                             available-label=${msg("Available Property Mappings")}
                             selected-label=${msg("Selected Property Mappings")}
                         ></ak-dual-select-dynamic-selected>
@@ -196,10 +181,7 @@ export class GoogleWorkspaceProviderFormPage extends BaseProviderForm<GoogleWork
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.propertyMappingsGroup,
-                                "goauthentik.io/providers/google_workspace/group",
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.propertyMappingsGroup, "goauthentik.io/providers/google_workspace/group")}
                             available-label=${msg("Available Property Mappings")}
                             selected-label=${msg("Selected Property Mappings")}
                         ></ak-dual-select-dynamic-selected>

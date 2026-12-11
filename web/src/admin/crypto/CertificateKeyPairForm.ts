@@ -69,9 +69,7 @@ export class CryptoCertificateForm extends ModelForm<CertificateKeyPair, string>
                 name="keyData"
                 input-hint="code"
                 ?revealed=${!this.instance}
-                help=${msg(
-                    "Optional Private Key. If this is set, you can use this keypair for encryption.",
-                )}
+                help=${msg("Optional Private Key. If this is set, you can use this keypair for encryption.")}
             ></ak-secret-textarea-input>`;
     }
 }

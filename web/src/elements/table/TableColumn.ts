@@ -1,3 +1,4 @@
+import "#elements/ak-i";
 import { TableLike } from "#elements/table/shared";
 import { ifPresent } from "#elements/utils/attributes";
 
@@ -10,11 +11,11 @@ type SortDirection = "ascending" | "descending" | "none" | "other";
 function formatSortIndicator(direction: SortDirection): string {
     switch (direction) {
         case "ascending":
-            return "fa-long-arrow-alt-up";
+            return "control.sort-ascending";
         case "descending":
-            return "fa-long-arrow-alt-down";
+            return "control.sort-descending";
         default:
-            return "fa-arrows-alt-v";
+            return "action.sort-none";
     }
 }
 
@@ -73,7 +74,7 @@ export function renderTableColumn({
               <div class="pf-c-table__button-content">
                   <span class="pf-c-table__text">${label}</span>
                   <span class="pf-c-table__sort-indicator">
-                      <i aria-hidden="true" class="fas ${formatSortIndicator(direction)}"></i>
+                      <ak-i icon=${formatSortIndicator(direction)} aria-hidden="true"></ak-i>
                   </span>
               </div>
           </button>`

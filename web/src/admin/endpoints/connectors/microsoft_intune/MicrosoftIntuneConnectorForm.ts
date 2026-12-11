@@ -98,9 +98,7 @@ export class MicrosoftIntuneConnectorForm extends ModelForm<MicrosoftIntuneConne
                             selected-label=${msg("Selected Certificates")}
                         ></ak-dual-select-dynamic-selected>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Certificate authorities which issue device certificates via Intune (Cloud PKI, SCEP or PKCS profiles), used by the endpoint stage to validate certificates. If none are selected, the client certificates configured on the brand are used.",
-                            )}
+                            ${msg("Certificate authorities which issue device certificates via Intune (Cloud PKI, SCEP or PKCS profiles), used by the endpoint stage to validate certificates. If none are selected, the client certificates configured on the brand are used.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

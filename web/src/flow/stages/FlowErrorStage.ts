@@ -43,11 +43,7 @@ export class FlowErrorStage extends BaseStage<FlowErrorChallenge, FlowChallengeR
             <form class="pf-c-form">
                 <ak-empty-state icon="fa-times"
                     ><span>
-                        ${
-                            this.challenge.error
-                                ? this.challenge.error
-                                : msg("Something went wrong! Please try again later.")
-                        }</span
+                        ${this.challenge.error ? this.challenge.error : msg("Something went wrong! Please try again later.")}</span
                     >
                     <div slot="body">
                         ${

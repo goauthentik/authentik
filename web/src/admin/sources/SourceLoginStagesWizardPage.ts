@@ -106,10 +106,7 @@ export class SourceLoginStagesWizardPage extends WizardPage {
         }
 
         return html`<p>
-                ${msg(
-                    "Add this source to an Identification stage if you want it displayed on the login page. Otherwise, you can skip this step.",
-                    { id: "source.wizard.login-stages.description" },
-                )}
+                ${msg("Add this source to an Identification stage if you want it displayed on the login page. Otherwise, you can skip this step.", { id: "source.wizard.login-stages.description" })}
             </p>
             ${
                 stages.length

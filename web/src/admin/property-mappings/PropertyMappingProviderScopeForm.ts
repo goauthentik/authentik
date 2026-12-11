@@ -48,9 +48,7 @@ export class PropertyMappingProviderScopeForm extends BasePropertyMappingForm<Sc
                     class="pf-c-form-control"
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Description shown to the user when consenting. If left empty, the user won't be informed.",
-                    )}
+                    ${msg("Description shown to the user when consenting. If left empty, the user won't be informed.")}
                 </p>
             </ak-form-element-horizontal>`;
     }

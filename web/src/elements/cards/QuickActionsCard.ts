@@ -1,5 +1,6 @@
 import "#elements/cards/AggregateCard";
 import PFList from "@patternfly/patternfly/components/List/list.css";
+import "#elements/ak-i";
 
 import { AKElement } from "#elements/Base";
 
@@ -19,14 +20,7 @@ export interface IQuickActionsCard {
 function renderItem([label, url, external]: QuickAction) {
     return html` <li>
         <a class="pf-u-mb-xl" href=${url} target=${ifDefined(external ? "_blank" : undefined)}
-            >${label}${
-                external
-                    ? html`&nbsp;<i
-                              aria-hidden="true"
-                              class="fas fa-external-link-alt ak-external-link"
-                          ></i>`
-                    : nothing
-            }
+            >${label}${external ? html`&nbsp;<ak-i icon="navigation.external" aria-hidden="true"></ak-i>` : nothing}
         </a>
     </li>`;
 }

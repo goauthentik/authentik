@@ -108,9 +108,7 @@ export class AccessRequestListPage extends TablePage<GrantRequest> {
             >
                 <span slot="header">${msg("Revoke grant")}</span>
                 <p slot="body">
-                    ${msg(
-                        "Are you sure you want to revoke this grant? Access will be removed immediately.",
-                    )}
+                    ${msg("Are you sure you want to revoke this grant? Access will be removed immediately.")}
                 </p>
                 <button slot="trigger" class="pf-c-button pf-m-danger" type="button">
                     ${msg("Revoke")}

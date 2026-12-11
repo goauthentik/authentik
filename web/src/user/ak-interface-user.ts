@@ -195,11 +195,7 @@ class UserInterface extends WithLicenseSummary(
         return html`<ak-enterprise-status interface="user"></ak-enterprise-status>
             <div part="page" class="pf-c-page">
                 <div part="background-wrapper" style=${ifPresent(backgroundStyles)}>
-                    ${
-                        !backgroundStyles
-                            ? html`<div part="background-default-slant"></div>`
-                            : nothing
-                    }
+                    ${!backgroundStyles ? html`<div part="background-default-slant"></div>` : nothing}
                 </div>
                 <header
                     role="banner"
@@ -223,11 +219,7 @@ class UserInterface extends WithLicenseSummary(
                 </header>
                 <div class="pf-c-page__drawer">
                     <div
-                        class="pf-c-drawer ${
-                            this.drawer.notifications || this.drawer.api
-                                ? "pf-m-expanded"
-                                : "pf-m-collapsed"
-                        }"
+                        class="pf-c-drawer ${this.drawer.notifications || this.drawer.api ? "pf-m-expanded" : "pf-m-collapsed"}"
                     >
                         <div class="pf-c-drawer__main">
                             <div class="pf-c-drawer__content">
@@ -237,10 +229,7 @@ class UserInterface extends WithLicenseSummary(
                                         tabindex="-1"
                                         id="main-content"
                                         .routes=${ROUTES}
-                                        .prefix=${formatInterfacePrefix(
-                                            globalAK().api.relBase,
-                                            "user",
-                                        )}
+                                        .prefix=${formatInterfacePrefix(globalAK().api.relBase, "user")}
                                         .defaultPath=${DEFAULT_PATH}
                                     >
                                     </ak-router-view>

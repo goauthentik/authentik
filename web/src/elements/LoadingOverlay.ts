@@ -53,11 +53,7 @@ export class LoadingOverlay extends AKElement implements ILoadingOverlay {
         // Nested slots. Can get a little cognitively heavy, so be careful if you're editing here...
         return html`<ak-empty-state ?loading=${!this.noSpinner} icon=${ifPresent(this.icon)}>
             ${this.findSlotted() ? html`<span><slot></slot></span>` : nothing}
-            ${
-                this.findSlotted("body")
-                    ? html`<span slot="body"><slot name="body"></slot></span>`
-                    : nothing
-            }
+            ${this.findSlotted("body") ? html`<span slot="body"><slot name="body"></slot></span>` : nothing}
         </ak-empty-state>`;
     }
 }

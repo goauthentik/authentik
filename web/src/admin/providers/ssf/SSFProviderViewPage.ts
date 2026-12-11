@@ -142,11 +142,7 @@ export class SSFProviderViewPage extends AKElement {
                                 readonly
                                 type="text"
                                 value=${this.provider.ssfUrl || ""}
-                                placeholder=${
-                                    this.provider.ssfUrl
-                                        ? msg("SSF URL")
-                                        : msg("No assigned application")
-                                }
+                                placeholder=${this.provider.ssfUrl ? msg("SSF URL") : msg("No assigned application")}
                             />`,
                         ],
                         [
@@ -157,9 +153,7 @@ export class SSFProviderViewPage extends AKElement {
                                           return html`
                                               <li>
                                                   <a
-                                                      href=${toAdminInterface(
-                                                          `core/providers/${provider.pk}`,
-                                                      )}
+                                                      href=${toAdminInterface(`core/providers/${provider.pk}`)}
                                                   >
                                                       ${provider.name}
                                                   </a>

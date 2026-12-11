@@ -145,11 +145,7 @@ export class FlowListPage extends TablePage<Flow> {
                             >${msg("Flow Examples")}</a
                         >
                         <span slot="banner-warning">
-                            ${msg(
-                                "Warning: Flow imports are blueprint files, which may contain objects other than flows (such as users, policies, etc).",
-                            )}<br />${msg(
-                                "You should only import files from trusted sources and review blueprints before importing them.",
-                            )}
+                            ${msg("Warning: Flow imports are blueprint files, which may contain objects other than flows (such as users, policies, etc).")}<br />${msg("You should only import files from trusted sources and review blueprints before importing them.")}
                         </span>
                     </ak-blueprint-import-form>`;
                 })}

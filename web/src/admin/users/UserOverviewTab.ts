@@ -72,10 +72,7 @@ export class UserOverviewTab extends WithLicenseSummary(AKElement) {
                               ${msg("Required actions", { id: "user-required-actions.card.title" })}
                           </div>
                           <div class="pf-c-card__body">
-                              ${msg(
-                                  "The user must complete these flows in order before they can continue. Changes apply on their next request.",
-                                  { id: "user-required-actions.card.description" },
-                              )}
+                              ${msg("The user must complete these flows in order before they can continue. Changes apply on their next request.", { id: "user-required-actions.card.description" })}
                           </div>
                           <ak-user-required-actions-list
                               .user=${this.user}

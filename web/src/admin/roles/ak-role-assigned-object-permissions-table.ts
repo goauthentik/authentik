@@ -89,9 +89,7 @@ export class RoleAssignedObjectPermissionTable extends Table<ExtraRoleObjectPerm
                     ? html`${item.objectDescription}`
                     : html`<pf-tooltip
                           position="top"
-                          content=${msg(
-                              "Role doesn't have view permission so description cannot be retrieved.",
-                          )}
+                          content=${msg("Role doesn't have view permission so description cannot be retrieved.")}
                       >
                           <pre>${item.objectPk}</pre>
                       </pf-tooltip>`

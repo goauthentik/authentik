@@ -32,9 +32,7 @@ export class PasswordExpiryPolicyForm extends BasePolicyForm<PasswordExpiryPolic
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Checks if the request's user's password has been changed in the last x days, and denys based on settings.",
-                )}
+                ${msg("Checks if the request's user's password has been changed in the last x days, and denys based on settings.")}
             </span>
             <ak-form-element-horizontal label=${msg("Name")} required name="name">
                 <input
@@ -48,9 +46,7 @@ export class PasswordExpiryPolicyForm extends BasePolicyForm<PasswordExpiryPolic
                 name="executionLogging"
                 label=${msg("Execution logging")}
                 ?checked=${this.instance?.executionLogging ?? false}
-                help=${msg(
-                    "When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.",
-                )}
+                help=${msg("When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.")}
             >
             </ak-switch-input>
             <ak-form-group open label="${msg("Policy-specific settings")}">

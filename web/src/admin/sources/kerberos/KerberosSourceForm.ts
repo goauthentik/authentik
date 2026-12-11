@@ -50,17 +50,13 @@ function createSyncOutgoingTriggerModeOptions(): RadioOption<SyncOutgoingTrigger
         {
             label: msg("Immediate"),
             value: SyncOutgoingTriggerModeEnum.Immediate,
-            description: html`${msg(
-                "Outgoing syncs will be triggered immediately for each object that is updated. This can create many background tasks and is therefore not recommended",
-            )}`,
+            description: html`${msg("Outgoing syncs will be triggered immediately for each object that is updated. This can create many background tasks and is therefore not recommended")}`,
         },
         {
             label: msg("Deferred until end"),
             value: SyncOutgoingTriggerModeEnum.DeferredEnd,
             default: true,
-            description: html`${msg(
-                "Outgoing syncs will be triggered at the end of the source synchronization.",
-            )}`,
+            description: html`${msg("Outgoing syncs will be triggered at the end of the source synchronization.")}`,
         },
     ];
 }
@@ -102,17 +98,13 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                 name="promoted"
                 ?checked=${this.instance?.promoted ?? false}
                 label=${msg("Promoted")}
-                help=${msg(
-                    "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.",
-                )}
+                help=${msg("When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.")}
             ></ak-switch-input>
             <ak-switch-input
                 name="passwordLoginUpdateInternalPassword"
                 ?checked=${this.instance?.passwordLoginUpdateInternalPassword ?? false}
                 label=${msg("Update internal password on login")}
-                help=${msg(
-                    "When the user logs in to authentik using this source password backend, update their credentials in authentik.",
-                )}
+                help=${msg("When the user logs in to authentik using this source password backend, update their credentials in authentik.")}
             ></ak-switch-input>
             <ak-switch-input
                 name="syncUsers"
@@ -123,9 +115,7 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                 name="syncUsersPassword"
                 ?checked=${this.instance?.syncUsersPassword ?? true}
                 label=${msg("User password writeback")}
-                help=${msg(
-                    "Enable this option to write password changes made in authentik back to Kerberos. Ignored if sync is disabled.",
-                )}
+                help=${msg("Enable this option to write password changes made in authentik back to Kerberos. Ignored if sync is disabled.")}
             ></ak-switch-input>
             <ak-form-group open label="${msg("Realm settings")}">
                 <div class="pf-c-form">
@@ -140,9 +130,7 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                         name="krb5Conf"
                         label=${msg("Kerberos 5 configuration")}
                         value=${ifDefined(this.instance?.krb5Conf)}
-                        help=${msg(
-                            "Kerberos 5 configuration. See man krb5.conf(5) for configuration format. If left empty, a default krb5.conf will be used.",
-                        )}
+                        help=${msg("Kerberos 5 configuration. See man krb5.conf(5) for configuration format. If left empty, a default krb5.conf will be used.")}
                     ></ak-textarea-input>
                     <ak-form-element-horizontal
                         label=${msg("User matching mode")}
@@ -152,46 +140,31 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                         <select class="pf-c-form-control">
                             <option
                                 value=${UserMatchingModeEnum.Identifier}
-                                ?selected=${
-                                    this.instance?.userMatchingMode ===
-                                    UserMatchingModeEnum.Identifier
-                                }
+                                ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.Identifier}
                             >
                                 ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                             </option>
                             <option
                                 value=${UserMatchingModeEnum.EmailLink}
-                                ?selected=${
-                                    this.instance?.userMatchingMode ===
-                                    UserMatchingModeEnum.EmailLink
-                                }
+                                ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.EmailLink}
                             >
                                 ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailLink)}
                             </option>
                             <option
                                 value=${UserMatchingModeEnum.EmailDeny}
-                                ?selected=${
-                                    this.instance?.userMatchingMode ===
-                                    UserMatchingModeEnum.EmailDeny
-                                }
+                                ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.EmailDeny}
                             >
                                 ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailDeny)}
                             </option>
                             <option
                                 value=${UserMatchingModeEnum.UsernameLink}
-                                ?selected=${
-                                    this.instance?.userMatchingMode ===
-                                    UserMatchingModeEnum.UsernameLink
-                                }
+                                ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameLink}
                             >
                                 ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameLink)}
                             </option>
                             <option
                                 value=${UserMatchingModeEnum.UsernameDeny}
-                                ?selected=${
-                                    this.instance?.userMatchingMode ===
-                                    UserMatchingModeEnum.UsernameDeny
-                                }
+                                ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameDeny}
                             >
                                 ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameDeny)}
                             </option>
@@ -205,28 +178,19 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                         <select class="pf-c-form-control">
                             <option
                                 value=${GroupMatchingModeEnum.Identifier}
-                                ?selected=${
-                                    this.instance?.groupMatchingMode ===
-                                    GroupMatchingModeEnum.Identifier
-                                }
+                                ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.Identifier}
                             >
                                 ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                             </option>
                             <option
                                 value=${GroupMatchingModeEnum.NameLink}
-                                ?selected=${
-                                    this.instance?.groupMatchingMode ===
-                                    GroupMatchingModeEnum.NameLink
-                                }
+                                ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameLink}
                             >
                                 ${GroupMatchingModeToLabel(GroupMatchingModeEnum.NameLink)}
                             </option>
                             <option
                                 value=${GroupMatchingModeEnum.NameDeny}
-                                ?selected=${
-                                    this.instance?.groupMatchingMode ===
-                                    GroupMatchingModeEnum.NameDeny
-                                }
+                                ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameDeny}
                             >
                                 ${GroupMatchingModeToLabel(GroupMatchingModeEnum.NameDeny)}
                             </option>
@@ -269,25 +233,19 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                         name="syncPassword"
                         label=${msg("Sync password")}
                         ?revealed=${!this.instance}
-                        help=${msg(
-                            "Password used to authenticate to the KDC for syncing. Optional if Sync keytab or Sync credentials cache is provided.",
-                        )}
+                        help=${msg("Password used to authenticate to the KDC for syncing. Optional if Sync keytab or Sync credentials cache is provided.")}
                     ></ak-secret-text-input>
                     <ak-secret-textarea-input
                         name="syncKeytab"
                         label=${msg("Sync keytab")}
                         ?revealed=${!this.instance}
-                        help=${msg(
-                            "Keytab used to authenticate to the KDC for syncing. Optional if Sync password or Sync credentials cache is provided. Must be base64 encoded or in the form TYPE:residual.",
-                        )}
+                        help=${msg("Keytab used to authenticate to the KDC for syncing. Optional if Sync password or Sync credentials cache is provided. Must be base64 encoded or in the form TYPE:residual.")}
                     ></ak-secret-textarea-input>
                     <ak-secret-text-input
                         name="syncCcache"
                         label=${msg("Sync credentials cache")}
                         ?revealed=${!this.instance}
-                        help=${msg(
-                            "Credentials cache used to authenticate to the KDC for syncing. Optional if Sync password or Sync keytab is provided. Must be in the form TYPE:residual.",
-                        )}
+                        help=${msg("Credentials cache used to authenticate to the KDC for syncing. Optional if Sync password or Sync keytab is provided. Must be in the form TYPE:residual.")}
                     ></ak-secret-text-input>
                 </div>
             </ak-form-group>
@@ -297,25 +255,19 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                         name="spnegoServerName"
                         label=${msg("SPNEGO server name")}
                         value=${ifDefined(this.instance?.spnegoServerName)}
-                        help=${msg(
-                            "Force the use of a specific server name for SPNEGO. Must be in the form HTTP@domain",
-                        )}
+                        help=${msg("Force the use of a specific server name for SPNEGO. Must be in the form HTTP@domain")}
                     ></ak-text-input>
                     <ak-secret-textarea-input
                         name="spnegoKeytab"
                         label=${msg("SPNEGO keytab")}
                         ?revealed=${!this.instance}
-                        help=${msg(
-                            "Keytab used for SPNEGO. Optional if SPNEGO credentials cache is provided. Must be base64 encoded or in the form TYPE:residual.",
-                        )}
+                        help=${msg("Keytab used for SPNEGO. Optional if SPNEGO credentials cache is provided. Must be base64 encoded or in the form TYPE:residual.")}
                     ></ak-secret-textarea-input>
                     <ak-secret-text-input
                         name="spnegoCcache"
                         label=${msg("SPNEGO credentials cache")}
                         ?revealed=${!this.instance}
-                        help=${msg(
-                            "Credentials cache used for SPNEGO. Optional if SPNEGO keytab is provided. Must be in the form TYPE:residual.",
-                        )}
+                        help=${msg("Credentials cache used for SPNEGO. Optional if SPNEGO keytab is provided. Must be in the form TYPE:residual.")}
                     ></ak-secret-text-input>
                 </div>
             </ak-form-group>
@@ -327,10 +279,7 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                "user",
-                                this.instance?.userPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector("user", this.instance?.userPropertyMappings)}
                             available-label="${msg("Available User Property Mappings")}"
                             selected-label="${msg("Selected User Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>
@@ -344,10 +293,7 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                "group",
-                                this.instance?.groupPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector("group", this.instance?.groupPropertyMappings)}
                             available-label="${msg("Available Group Property Mappings")}"
                             selected-label="${msg("Selected Group Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>
@@ -368,9 +314,7 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                     <ak-text-input
                         name="userPathTemplate"
                         label=${msg("User path")}
-                        value=${
-                            this.instance?.userPathTemplate ?? "goauthentik.io/sources/%(slug)s"
-                        }
+                        value=${this.instance?.userPathTemplate ?? "goauthentik.io/sources/%(slug)s"}
                         help=${placeholderHelperText}
                     ></ak-text-input>
                 </div>

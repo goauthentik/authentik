@@ -82,13 +82,7 @@ export class RadiusProviderViewPage extends AKElement {
                     aria-label="${msg("Overview")}"
                     class="pf-c-page__main-section pf-m-no-padding-mobile"
                 >
-                    ${
-                        this.provider?.outpostSet.length < 1
-                            ? html`<div slot="header" class="pf-c-banner pf-m-warning">
-                                  ${msg("Warning: Provider is not used by any Outpost.")}
-                              </div>`
-                            : nothing
-                    }
+                    ${this.provider?.outpostSet.length < 1 ? html`<div slot="header" class="pf-c-banner pf-m-warning">${msg("Warning: Provider is not used by any Outpost.")}</div>` : nothing}
                     <div class="pf-u-display-flex pf-u-justify-content-center">
                         <div class="pf-u-w-75">
                             <div class="pf-c-card">

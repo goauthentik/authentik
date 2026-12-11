@@ -50,9 +50,7 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
 
     protected override renderForm(): TemplateResult {
         return html`<span>
-                ${msg(
-                    "Ensure the user satisfies requirements of geography or network topology, based on IP address. If any of the configured values match, the policy passes.",
-                )}
+                ${msg("Ensure the user satisfies requirements of geography or network topology, based on IP address. If any of the configured values match, the policy passes.")}
             </span>
             <ak-form-element-horizontal label=${msg("Name")} required name="name">
                 <input
@@ -66,9 +64,7 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
                 name="executionLogging"
                 label=${msg("Execution logging")}
                 ?checked=${this.instance?.executionLogging ?? false}
-                help=${msg(
-                    "When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.",
-                )}
+                help=${msg("When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.")}
             >
             </ak-switch-input>
             <ak-form-group label="${msg("Distance settings")}">
@@ -77,9 +73,7 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
                         name="checkHistoryDistance"
                         label=${msg("Check historical distance of logins")}
                         ?checked=${this.instance?.checkHistoryDistance ?? false}
-                        help=${msg(
-                            "When this option enabled, the GeoIP data of the policy request is compared to the specified number of historical logins.",
-                        )}
+                        help=${msg("When this option enabled, the GeoIP data of the policy request is compared to the specified number of historical logins.")}
                     >
                     </ak-switch-input>
                     <ak-form-element-horizontal
@@ -93,9 +87,7 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
                             class="pf-c-form-control"
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Maximum distance a login attempt is allowed from in kilometers.",
-                            )}
+                            ${msg("Maximum distance a login attempt is allowed from in kilometers.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -130,9 +122,7 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
                         name="checkImpossibleTravel"
                         label=${msg("Check impossible travel")}
                         ?checked=${this.instance?.checkImpossibleTravel ?? true}
-                        help=${msg(
-                            "When this option enabled, the GeoIP data of the policy request is compared to the specified number of historical logins and if the travel would have been possible in the amount of time since the previous event.",
-                        )}
+                        help=${msg("When this option enabled, the GeoIP data of the policy request is compared to the specified number of historical logins and if the travel would have been possible in the amount of time since the previous event.")}
                     >
                     </ak-switch-input>
                     <ak-form-element-horizontal
@@ -162,9 +152,7 @@ export class GeoIPPolicyForm extends BasePolicyForm<GeoIPPolicy> {
                             spellcheck="false"
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "List of autonomous system numbers. Comma separated. E.g. 13335, 15169, 20940",
-                            )}
+                            ${msg("List of autonomous system numbers. Comma separated. E.g. 13335, 15169, 20940")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Countries")} name="countries">

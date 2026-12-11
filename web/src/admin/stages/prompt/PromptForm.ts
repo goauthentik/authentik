@@ -161,13 +161,7 @@ export class PromptForm extends ModelForm<Prompt, string> {
 
         const currentType = this.instance?.type;
 
-        return html` ${map(
-            promptTypesWithLabels,
-            ([promptType, label]) =>
-                html`<option value=${promptType} ?selected=${promptType === currentType}>
-                    ${label}
-                </option>`,
-        )}`;
+        return html` ${map(promptTypesWithLabels, ([promptType, label]) => html`<option value=${promptType} ?selected=${promptType === currentType}>${label}</option>`)}`;
     }
 
     protected override renderForm(): TemplateResult {
@@ -251,9 +245,7 @@ export class PromptForm extends ModelForm<Prompt, string> {
                     ${msg("Name of the form field, also used to store the value.")}
                 </p>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "When used in conjunction with a User Write stage, use attributes.foo to write attributes.",
-                    )}
+                    ${msg("When used in conjunction with a User Write stage, use attributes.foo to write attributes.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal label=${msg("Label")} required name="label">

@@ -121,7 +121,7 @@ export const NoSpinner: Story = {
 
 export const WithCustomIcon: Story = {
     args: {
-        icon: "fa-info-circle",
+        icon: "status.info",
         headingText: "Processing",
         bodyText: "Your request is being processed...",
     },

@@ -189,17 +189,7 @@ export class CertificateKeyPairListPage extends TablePage<CertificateKeyPair> {
                         >
                             ${msg("Download Certificate")}
                         </a>
-                        ${
-                            item.privateKeyAvailable
-                                ? html`<a
-                                      class="pf-c-button pf-m-secondary"
-                                      target="_blank"
-                                      href=${item.privateKeyDownloadUrl}
-                                  >
-                                      ${msg("Download Private key")}
-                                  </a>`
-                                : nothing
-                        }
+                        ${item.privateKeyAvailable ? html`<a class="pf-c-button pf-m-secondary" target="_blank" href=${item.privateKeyDownloadUrl}> ${msg("Download Private key")} </a>` : nothing}
                     </div>
                 </dd>
             </div>

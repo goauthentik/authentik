@@ -59,11 +59,7 @@ export class AuthenticatorValidateStageWebDuo extends BaseDeviceStage<
             ${this.renderUserInfo()}
             <ak-empty-state ?loading="${this.authenticating}" icon="status.denied"
                 ><span
-                    >${
-                        this.authenticating
-                            ? msg("Sending Duo push notification...")
-                            : errorMessage.join(", ") || msg("Failed to authenticate")
-                    }</span
+                    >${this.authenticating ? msg("Sending Duo push notification...") : errorMessage.join(", ") || msg("Failed to authenticate")}</span
                 >
             </ak-empty-state>
             ${

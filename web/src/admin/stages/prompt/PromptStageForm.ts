@@ -34,11 +34,7 @@ export class PromptStageForm extends BaseStageForm<PromptStage> {
 
     protected override renderForm(): TemplateResult {
         return html`<p>
-                ${msg(
-                    html`Show arbitrary input fields to the user, for example during enrollment.
-                        Data is saved in the flow context under the
-                        <code class="ak-m-code-emphasis">prompt_data</code> variable.`,
-                )}
+                ${msg(html`Show arbitrary input fields to the user, for example during enrollment. Data is saved in the flow context under the <code class="ak-m-code-emphasis">prompt_data</code> variable.`)}
             </p>
             <ak-text-input
                 label=${msg("Stage Name", {
@@ -89,9 +85,7 @@ export class PromptStageForm extends BaseStageForm<PromptStage> {
                             selected-label="${msg("Selected Policies")}"
                         ></ak-dual-select-dynamic-selected>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Selected policies are executed when the stage is submitted to validate the data.",
-                            )}
+                            ${msg("Selected policies are executed when the stage is submitted to validate the data.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

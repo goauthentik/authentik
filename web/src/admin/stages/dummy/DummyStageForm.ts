@@ -23,9 +23,7 @@ export class DummyStageForm extends BaseStageForm<DummyStage> {
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Dummy stage used for testing. Shows a simple continue button and always passes.",
-                )}
+                ${msg("Dummy stage used for testing. Shows a simple continue button and always passes.")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {

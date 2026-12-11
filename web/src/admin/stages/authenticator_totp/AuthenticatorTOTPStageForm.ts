@@ -32,9 +32,7 @@ export class AuthenticatorTOTPStageForm extends BaseStageForm<AuthenticatorTOTPS
 
     protected override renderForm(): TemplateResult {
         return html` <span>
-                ${msg(
-                    "Stage used to configure a TOTP authenticator (i.e. Authy/Google Authenticator).",
-                )}
+                ${msg("Stage used to configure a TOTP authenticator (i.e. Authy/Google Authenticator).")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {
@@ -59,9 +57,7 @@ export class AuthenticatorTOTPStageForm extends BaseStageForm<AuthenticatorTOTPS
                     class="pf-c-form-control"
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Display name of this authenticator, used by users when they enroll an authenticator.",
-                    )}
+                    ${msg("Display name of this authenticator, used by users when they enroll an authenticator.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-group open label="${msg("Stage-specific settings")}">
@@ -78,9 +74,7 @@ export class AuthenticatorTOTPStageForm extends BaseStageForm<AuthenticatorTOTPS
                                 value="${DigitsEnum._8}"
                                 ?selected=${this.instance?.digits === DigitsEnum._8}
                             >
-                                ${msg(
-                                    "8 digits, not compatible with apps like Google Authenticator",
-                                )}
+                                ${msg("8 digits, not compatible with apps like Google Authenticator")}
                             </option>
                         </select>
                     </ak-form-element-horizontal>
@@ -95,9 +89,7 @@ export class AuthenticatorTOTPStageForm extends BaseStageForm<AuthenticatorTOTPS
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.",
-                            )}
+                            ${msg("Flow used by an authenticated user to configure this Stage. If empty, user will not be able to configure this stage.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

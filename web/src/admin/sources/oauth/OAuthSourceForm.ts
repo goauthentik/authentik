@@ -140,11 +140,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                 >
                     <input
                         type="text"
-                        value="${
-                            this.instance?.authorizationUrl ??
-                            this.providerType.authorizationUrl ??
-                            ""
-                        }"
+                        value="${this.instance?.authorizationUrl ?? this.providerType.authorizationUrl ?? ""}"
                         class="pf-c-form-control pf-m-monospace"
                         autocomplete="off"
                         spellcheck="false"
@@ -156,9 +152,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                 <ak-form-element-horizontal label=${msg("Access token URL")} name="accessTokenUrl">
                     <input
                         type="url"
-                        value="${
-                            this.instance?.accessTokenUrl ?? this.providerType.accessTokenUrl ?? ""
-                        }"
+                        value="${this.instance?.accessTokenUrl ?? this.providerType.accessTokenUrl ?? ""}"
                         class="pf-c-form-control pf-m-monospace"
                         autocomplete="off"
                         spellcheck="false"
@@ -192,9 +186,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                                   autocomplete="off"
                               />
                               <p class="pf-c-form__helper-text">
-                                  ${msg(
-                                      "URL used to request the initial token. This URL is only required for OAuth 1.",
-                                  )}
+                                  ${msg("URL used to request the initial token. This URL is only required for OAuth 1.")}
                               </p>
                           </ak-form-element-horizontal> `
                         : nothing
@@ -208,19 +200,13 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                           >
                               <input
                                   type="url"
-                                  value="${
-                                      this.instance?.oidcWellKnownUrl ??
-                                      this.providerType.oidcWellKnownUrl ??
-                                      ""
-                                  }"
+                                  value="${this.instance?.oidcWellKnownUrl ?? this.providerType.oidcWellKnownUrl ?? ""}"
                                   class="pf-c-form-control pf-m-monospace"
                                   autocomplete="off"
                                   spellcheck="false"
                               />
                               <p class="pf-c-form__helper-text">
-                                  ${msg(
-                                      "OIDC well-known configuration URL. Can be used to automatically configure the URLs above.",
-                                  )}
+                                  ${msg("OIDC well-known configuration URL. Can be used to automatically configure the URLs above.")}
                               </p>
                           </ak-form-element-horizontal>`
                         : nothing
@@ -234,19 +220,13 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                               >
                                   <input
                                       type="url"
-                                      value="${
-                                          this.instance?.oidcJwksUrl ??
-                                          this.providerType.oidcJwksUrl ??
-                                          ""
-                                      }"
+                                      value="${this.instance?.oidcJwksUrl ?? this.providerType.oidcJwksUrl ?? ""}"
                                       class="pf-c-form-control pf-m-monospace"
                                       autocomplete="off"
                                       spellcheck="false"
                                   />
                                   <p class="pf-c-form__helper-text">
-                                      ${msg(
-                                          "JSON Web Key URL. Keys from the URL will be used to validate JWTs from this source.",
-                                      )}
+                                      ${msg("JSON Web Key URL. Keys from the URL will be used to validate JWTs from this source.")}
                                   </p>
                               </ak-form-element-horizontal>
                               <ak-form-element-horizontal label=${msg("OIDC JWKS")} name="oidcJwks">
@@ -276,9 +256,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                               required
                               .options=${authorizationCodeAuthMethodOptions}
                               .value=${this.instance?.authorizationCodeAuthMethod}
-                              help=${msg(
-                                  "How to perform authentication during an authorization_code token request flow",
-                              )}
+                              help=${msg("How to perform authentication during an authorization_code token request flow")}
                           >
                           </ak-radio-input>`
                         : nothing
@@ -312,9 +290,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                 name="promoted"
                 label=${msg("Promoted")}
                 ?checked=${this.instance?.promoted ?? false}
-                help=${msg(
-                    "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.",
-                )}
+                help=${msg("When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.")}
             ></ak-switch-input>
             <ak-form-element-horizontal
                 label=${msg("User matching mode")}
@@ -324,41 +300,31 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                 <select class="pf-c-form-control">
                     <option
                         value=${UserMatchingModeEnum.Identifier}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.Identifier
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.Identifier}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.EmailLink}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.EmailLink
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.EmailLink}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailLink)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.EmailDeny}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.EmailDeny
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.EmailDeny}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailDeny)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.UsernameLink}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameLink
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameLink}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameLink)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.UsernameDeny}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameDeny
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameDeny}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameDeny)}
                     </option>
@@ -372,25 +338,19 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                 <select class="pf-c-form-control">
                     <option
                         value=${GroupMatchingModeEnum.Identifier}
-                        ?selected=${
-                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.Identifier
-                        }
+                        ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.Identifier}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                     </option>
                     <option
                         value=${GroupMatchingModeEnum.NameLink}
-                        ?selected=${
-                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameLink
-                        }
+                        ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameLink}
                     >
                         ${GroupMatchingModeToLabel(GroupMatchingModeEnum.NameLink)}
                     </option>
                     <option
                         value=${GroupMatchingModeEnum.NameDeny}
-                        ?selected=${
-                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameDeny
-                        }
+                        ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameDeny}
                     >
                         ${GroupMatchingModeToLabel(GroupMatchingModeEnum.NameDeny)}
                     </option>
@@ -436,9 +396,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                         label=${msg("Consumer secret")}
                         name="consumerSecret"
                         input-hint="code"
-                        help=${msg(
-                            "Also known as Client Secret. Can be left empty for public clients using PKCE.",
-                        )}
+                        help=${msg("Also known as Client Secret. Can be left empty for public clients using PKCE.")}
                         ?revealed=${!this.instance}
                     ></ak-secret-textarea-input>
                     <ak-form-element-horizontal label=${msg("Scopes")} name="additionalScopes">
@@ -450,9 +408,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                             spellcheck="false"
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Additional scopes to be passed to the OAuth Provider, separated by space. To replace existing scopes, prefix with *.",
-                            )}
+                            ${msg("Additional scopes to be passed to the OAuth Provider, separated by space. To replace existing scopes, prefix with *.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>
@@ -466,9 +422,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.userPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.userPropertyMappings)}
                             available-label="${msg("Available User Property Mappings")}"
                             selected-label="${msg("Selected User Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>
@@ -482,9 +436,7 @@ export class OAuthSourceForm extends BaseSourceForm<OAuthSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.groupPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.groupPropertyMappings)}
                             available-label="${msg("Available Group Property Mappings")}"
                             selected-label="${msg("Selected Group Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>

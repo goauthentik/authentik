@@ -81,9 +81,7 @@ export class AuthenticatorDuoStage extends BaseStage<
                         alt=${msg("Duo activation QR code")}
                     />
                     <p>
-                        ${msg(
-                            "Alternatively, if your current device has Duo installed, click on this link:",
-                        )}
+                        ${msg("Alternatively, if your current device has Duo installed, click on this link:")}
                     </p>
                     <a href=${this.challenge.activationCode}>${msg("Duo activation")}</a>
 

@@ -66,24 +66,18 @@ export class UserWriteStageForm extends BaseStageForm<UserWriteStage> {
                                 {
                                     label: msg("Never create users"),
                                     value: UserCreationModeEnum.NeverCreate,
-                                    description: html`${msg(
-                                        "When no user is present in the flow context, the stage will fail.",
-                                    )}`,
+                                    description: html`${msg("When no user is present in the flow context, the stage will fail.")}`,
                                 },
                                 {
                                     label: msg("Create users when required"),
                                     value: UserCreationModeEnum.CreateWhenRequired,
                                     default: true,
-                                    description: html`${msg(
-                                        "When no user is present in the the flow context, a new user is created.",
-                                    )}`,
+                                    description: html`${msg("When no user is present in the the flow context, a new user is created.")}`,
                                 },
                                 {
                                     label: msg("Always create new users"),
                                     value: UserCreationModeEnum.AlwaysCreate,
-                                    description: html`${msg(
-                                        "Create a new user even if a user is in the flow context.",
-                                    )}`,
+                                    description: html`${msg("Create a new user even if a user is in the flow context.")}`,
                                 },
                             ]}
                             .value=${this.instance?.userCreationMode}
@@ -106,23 +100,17 @@ export class UserWriteStageForm extends BaseStageForm<UserWriteStage> {
                                     label: msg("Internal"),
                                     value: UserTypeEnum.Internal,
                                     default: true,
-                                    description: html`${msg(
-                                        "Internal users might be users such as company employees, which will get access to the full Enterprise feature set.",
-                                    )}`,
+                                    description: html`${msg("Internal users might be users such as company employees, which will get access to the full Enterprise feature set.")}`,
                                 },
                                 {
                                     label: msg("External"),
                                     value: UserTypeEnum.External,
-                                    description: html`${msg(
-                                        "External users might be external consultants or B2C customers. These users don't get access to enterprise features.",
-                                    )}`,
+                                    description: html`${msg("External users might be external consultants or B2C customers. These users don't get access to enterprise features.")}`,
                                 },
                                 {
                                     label: msg("Service account"),
                                     value: UserTypeEnum.ServiceAccount,
-                                    description: html`${msg(
-                                        "Service accounts should be used for machine-to-machine authentication or other automations.",
-                                    )}`,
+                                    description: html`${msg("Service accounts should be used for machine-to-machine authentication or other automations.")}`,
                                 },
                             ] satisfies RadioOption<UserTypeEnum>[]
                         }
@@ -141,9 +129,7 @@ export class UserWriteStageForm extends BaseStageForm<UserWriteStage> {
                             spellcheck="false"
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Path new users will be created under. If left blank, the default path will be used.",
-                            )}
+                            ${msg("Path new users will be created under. If left blank, the default path will be used.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Group")} name="createUsersGroup">
@@ -154,9 +140,7 @@ export class UserWriteStageForm extends BaseStageForm<UserWriteStage> {
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Newly created users are added to this group, if a group is selected.",
-                            )}
+                            ${msg("Newly created users are added to this group, if a group is selected.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

@@ -119,9 +119,7 @@ export class PlexSourceForm extends BaseSourceForm<PlexSource> {
             </button>
             <ak-switch-input
                 name="allowFriends"
-                label=${msg(
-                    "Allow friends to authenticate via Plex, even if you don't share any servers",
-                )}
+                label=${msg("Allow friends to authenticate via Plex, even if you don't share any servers")}
                 ?checked=${this.instance?.allowFriends ?? true}
             ></ak-switch-input>
             <ak-form-element-horizontal
@@ -143,9 +141,7 @@ export class PlexSourceForm extends BaseSourceForm<PlexSource> {
                     })}
                 </select>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Select which server a user has to be a member of to be allowed to authenticate.",
-                    )}
+                    ${msg("Select which server a user has to be a member of to be allowed to authenticate.")}
                 </p>
             </ak-form-element-horizontal>`;
     }
@@ -175,9 +171,7 @@ export class PlexSourceForm extends BaseSourceForm<PlexSource> {
                 name="promoted"
                 label=${msg("Promoted")}
                 ?checked=${this.instance?.promoted ?? false}
-                help=${msg(
-                    "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.",
-                )}
+                help=${msg("When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.")}
             ></ak-switch-input>
             <ak-form-element-horizontal
                 label=${msg("User matching mode")}
@@ -187,41 +181,31 @@ export class PlexSourceForm extends BaseSourceForm<PlexSource> {
                 <select class="pf-c-form-control">
                     <option
                         value=${UserMatchingModeEnum.Identifier}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.Identifier
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.Identifier}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.EmailLink}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.EmailLink
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.EmailLink}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailLink)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.EmailDeny}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.EmailDeny
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.EmailDeny}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailDeny)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.UsernameLink}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameLink
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameLink}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameLink)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.UsernameDeny}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameDeny
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameDeny}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameDeny)}
                     </option>
@@ -235,25 +219,19 @@ export class PlexSourceForm extends BaseSourceForm<PlexSource> {
                 <select class="pf-c-form-control">
                     <option
                         value=${GroupMatchingModeEnum.Identifier}
-                        ?selected=${
-                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.Identifier
-                        }
+                        ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.Identifier}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                     </option>
                     <option
                         value=${GroupMatchingModeEnum.NameLink}
-                        ?selected=${
-                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameLink
-                        }
+                        ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameLink}
                     >
                         ${GroupMatchingModeToLabel(GroupMatchingModeEnum.NameLink)}
                     </option>
                     <option
                         value=${GroupMatchingModeEnum.NameDeny}
-                        ?selected=${
-                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameDeny
-                        }
+                        ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameDeny}
                     >
                         ${GroupMatchingModeToLabel(GroupMatchingModeEnum.NameDeny)}
                     </option>
@@ -302,9 +280,7 @@ export class PlexSourceForm extends BaseSourceForm<PlexSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.userPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.userPropertyMappings)}
                             available-label="${msg("Available User Property Mappings")}"
                             selected-label="${msg("Selected User Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>
@@ -318,9 +294,7 @@ export class PlexSourceForm extends BaseSourceForm<PlexSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.groupPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.groupPropertyMappings)}
                             available-label="${msg("Available Group Property Mappings")}"
                             selected-label="${msg("Selected Group Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>

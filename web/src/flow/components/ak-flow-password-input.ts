@@ -29,11 +29,11 @@ interface VisibilityProps {
  */
 const Visibility = {
     Reveal: {
-        icon: "fa-eye",
+        icon: "action.unmask",
         label: msg("Show password"),
     },
     Mask: {
-        icon: "fa-eye-slash",
+        icon: "action.unmask",
         label: msg("Hide password"),
     },
 } as const satisfies Record<string, VisibilityProps>;
@@ -298,7 +298,7 @@ export class InputPassword extends AKElement {
             class="pf-c-button pf-m-control"
             type="button"
         >
-            <i class="fas ${icon}" aria-hidden="true"></i>
+            <ak-i icon="${icon}" aria-hidden="true"></ak-i>
         </button>`;
     }
 

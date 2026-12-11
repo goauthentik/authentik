@@ -27,9 +27,7 @@ export class AccountLockdownStageForm extends BaseStageForm<AccountLockdownStage
 
     protected override renderForm(): SlottedTemplateResult {
         return html`<span>
-                ${msg(
-                    "This stage executes account lockdown actions on a target user. Configure which actions to perform when this stage runs.",
-                )}
+                ${msg("This stage executes account lockdown actions on a target user. Configure which actions to perform when this stage runs.")}
             </span>
             <ak-text-input
                 label=${msg("Stage Name", {
@@ -70,9 +68,7 @@ export class AccountLockdownStageForm extends BaseStageForm<AccountLockdownStage
                         name="revokeTokens"
                         label=${msg("Revoke tokens")}
                         ?checked=${this.instance?.revokeTokens ?? true}
-                        help=${msg(
-                            "Revoke all tokens for the user (API, app password, recovery, verification).",
-                        )}
+                        help=${msg("Revoke all tokens for the user (API, app password, recovery, verification).")}
                     >
                     </ak-switch-input>
                 </div>
@@ -80,9 +76,7 @@ export class AccountLockdownStageForm extends BaseStageForm<AccountLockdownStage
             <ak-form-group
                 label=${msg("Self-service completion")}
                 open
-                description=${msg(
-                    "Configure what happens after a user locks their own account. Since all sessions are deleted, the user cannot continue in the current flow and will be redirected to a separate completion flow.",
-                )}
+                description=${msg("Configure what happens after a user locks their own account. Since all sessions are deleted, the user cannot continue in the current flow and will be redirected to a separate completion flow.")}
             >
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
@@ -91,9 +85,7 @@ export class AccountLockdownStageForm extends BaseStageForm<AccountLockdownStage
                     >
                         ${AKFlowSearch({ name: "selfServiceCompletionFlow", placeholder: msg("Select a completion flow..."), value: this.instance?.selfServiceCompletionFlow })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Flow to redirect users to after self-service lockdown. This flow must not require authentication since the user's session is deleted.",
-                            )}
+                            ${msg("Flow to redirect users to after self-service lockdown. This flow must not require authentication since the user's session is deleted.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>

@@ -95,17 +95,7 @@ export class OutpostListPage extends TablePage<Outpost> {
         return [
             html`<a href=${toAdminInterface(`outpost/outposts/${item.pk}`)}
                 ><div>${item.name}</div>
-                ${
-                    (item.config.authentik_host ?? "") === ""
-                        ? html`<ak-label status="warning" compact>
-                              ${msg(
-                                  "Warning: authentik Domain is not configured, authentication will not work.",
-                              )}
-                          </ak-label>`
-                        : html`<ak-label status="success" compact>
-                              ${msg(str`Logging in via ${item.config.authentik_host}.`)}
-                          </ak-label>`
-                }</a
+                ${(item.config.authentik_host ?? "") === "" ? html`<ak-label status="warning" compact> ${msg("Warning: authentik Domain is not configured, authentication will not work.")} </ak-label>` : html`<ak-label status="success" compact> ${msg(str`Logging in via ${item.config.authentik_host}.`)} </ak-label>`}</a
             >`,
             html`${outpostTypeToLabel(item.type)}`,
             this.renderItemProviders(item),

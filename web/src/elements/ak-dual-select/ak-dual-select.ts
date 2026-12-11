@@ -361,14 +361,7 @@ export class AkDualSelect extends AKElement {
                             </div>
                         </div>
                     </div>
-                    ${
-                        this.noSearch
-                            ? nothing
-                            : html`<ak-search-bar
-                                  placeholder=${msg(str`Search ${this.availableLabel}...`)}
-                                  name="ak-dual-list-available-search"
-                              ></ak-search-bar>`
-                    }
+                    ${this.noSearch ? nothing : html`<ak-search-bar placeholder=${msg(str`Search ${this.availableLabel}...`)} name="ak-dual-list-available-search"></ak-search-bar>`}
                     ${
                         this.noStatus
                             ? nothing
@@ -385,16 +378,7 @@ export class AkDualSelect extends AKElement {
                         .options=${this.options}
                         .selected=${this.#selectedKeys}
                     ></ak-dual-select-available-pane>
-                    ${
-                        this.needPagination
-                            ? html`<ak-paginator
-                                  compact
-                                  item-count=${this.itemCount}
-                                  items-per-page=${this.itemsPerPage}
-                                  page=${this.page}
-                              ></ak-paginator>`
-                            : nothing
-                    }
+                    ${this.needPagination ? html`<ak-paginator compact item-count=${this.itemCount} items-per-page=${this.itemsPerPage} page=${this.page}></ak-paginator>` : nothing}
                 </div>
                 <ak-dual-select-controls
                     ?add-active=${(this.availablePane.value?.moveable.length ?? 0) > 0}
@@ -413,14 +397,7 @@ export class AkDualSelect extends AKElement {
                             </div>
                         </div>
                     </div>
-                    ${
-                        this.noSearch
-                            ? nothing
-                            : html`<ak-search-bar
-                                  placeholder=${msg(str`Search ${this.selectedLabel}...`)}
-                                  name="ak-dual-list-selected-search"
-                              ></ak-search-bar>`
-                    }
+                    ${this.noSearch ? nothing : html`<ak-search-bar placeholder=${msg(str`Search ${this.selectedLabel}...`)} name="ak-dual-list-selected-search"></ak-search-bar>`}
                     ${
                         this.noStatus
                             ? nothing
@@ -435,9 +412,7 @@ export class AkDualSelect extends AKElement {
 
                     <ak-dual-select-selected-pane
                         ${ref(this.selectedPane)}
-                        .selected=${
-                            this.preserveOrder ? selected : selected.toSorted(localeComparator)
-                        }
+                        .selected=${this.preserveOrder ? selected : selected.toSorted(localeComparator)}
                     ></ak-dual-select-selected-pane>
                 </div>
             </div>

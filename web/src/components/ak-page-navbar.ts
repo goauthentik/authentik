@@ -132,9 +132,7 @@ export class AKPageNavbar
                     return html`<img
                         aria-hidden="true"
                         class="accent-icon pf-icon"
-                        src=${ifPresent(
-                            resolveThemedUrl(this.activeTheme, this.iconThemedUrls, this.icon),
-                        )}
+                        src=${ifPresent(resolveThemedUrl(this.activeTheme, this.iconThemedUrls, this.icon))}
                         alt="page icon"
                     />`;
                 }
@@ -175,13 +173,7 @@ export class AKPageNavbar
 
                 <div class="items primary pf-c-content block-sibling">
                     <h1 aria-labelledby="page-navbar-heading" class="page-title">
-                        ${
-                            this.hasIcon
-                                ? html`<slot aria-hidden="true" name="icon"
-                                      >${this.renderIcon()}</slot
-                                  >`
-                                : nothing
-                        }
+                        ${this.hasIcon ? html`<slot aria-hidden="true" name="icon">${this.renderIcon()}</slot>` : nothing}
                         <span id="page-navbar-heading">${this.header}</span
                         ><slot name="bookmark"></slot>
                     </h1>

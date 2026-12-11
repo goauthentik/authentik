@@ -169,17 +169,7 @@ export class AKFormGroup extends AKElement {
                             ${headerSlotted ? this.headerSlot : null}
                         </div>
                     </header>
-                    ${
-                        this.description || descriptionSlotted
-                            ? html`<div
-                                  class="pf-c-form__field-group-header-description"
-                                  data-test-id="form-group-header-description"
-                                  id="form-group-expandable-content-description"
-                              >
-                                  ${this.description} ${this.descriptionSlot}
-                              </div>`
-                            : null
-                    }
+                    ${this.description || descriptionSlotted ? html`<div class="pf-c-form__field-group-header-description" data-test-id="form-group-header-description" id="form-group-expandable-content-description">${this.description} ${this.descriptionSlot}</div>` : null}
                 </div>
             </summary>
             ${this.defaultSlot}

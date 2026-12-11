@@ -82,10 +82,8 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
 
         return html`<ak-forms-delete-bulk
             .objects=${this.selectedElements}
-            .usedBy=${(item: UserExpirationRule) =>
-                aki(LifecycleApi).lifecycleUserExpirationRulesUsedByList({ id: item.pk! })}
-            .delete=${(item: UserExpirationRule) =>
-                aki(LifecycleApi).lifecycleUserExpirationRulesDestroy({ id: item.pk! })}
+            .usedBy=${(item: UserExpirationRule) => aki(LifecycleApi).lifecycleUserExpirationRulesUsedByList({ id: item.pk! })}
+            .delete=${(item: UserExpirationRule) => aki(LifecycleApi).lifecycleUserExpirationRulesDestroy({ id: item.pk! })}
             .metadata=${(item: UserExpirationRule) => [
                 {
                     key: msg("Action", { id: "offboarding.field.action.label" }),
@@ -131,10 +129,7 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
                 .policyEngineMode=${item.policyEngineMode}
             >
                 <span slot="description"
-                    >${msg(
-                        "Users must pass these policies to be expired. With no bindings, every user in scope is expired.",
-                        { id: "user-expiration.policies.description" },
-                    )}</span
+                    >${msg("Users must pass these policies to be expired. With no bindings, every user in scope is expired.", { id: "user-expiration.policies.description" })}</span
                 >
             </ak-bound-policies-list>
         </div>`;

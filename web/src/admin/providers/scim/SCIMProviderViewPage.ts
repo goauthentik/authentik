@@ -212,15 +212,7 @@ export class SCIMProviderViewPage extends AKElement {
             return nothing;
         }
 
-        return html` ${
-                !this.provider?.assignedBackchannelApplicationName
-                    ? html`<div slot="header" class="pf-c-banner pf-m-warning">
-                          ${msg(
-                              "Warning: Provider is not assigned to an application as backchannel provider.",
-                          )}
-                      </div>`
-                    : nothing
-            }
+        return html` ${!this.provider?.assignedBackchannelApplicationName ? html`<div slot="header" class="pf-c-banner pf-m-warning">${msg("Warning: Provider is not assigned to an application as backchannel provider.")}</div>` : nothing}
             <div class="pf-c-page__main-section pf-m-no-padding-mobile pf-l-grid pf-m-gutter">
                 <div
                     class="pf-c-card pf-l-grid__item pf-m-12-col pf-m-4-col-on-xl pf-m-4-col-on-2xl"
@@ -282,20 +274,13 @@ export class SCIMProviderViewPage extends AKElement {
                                                   [
                                                       msg("OAuth Status"),
                                                       html`<ak-status-label
-                                                              ?good=${
-                                                                  this.provider
-                                                                      .authOauthTokenLastUpdated !==
-                                                                  null
-                                                              }
+                                                              ?good=${this.provider.authOauthTokenLastUpdated !== null}
                                                               good-label=${msg("Authenticated")}
                                                               bad-label=${msg("No token saved")}
                                                           ></ak-status-label>
                                                           <a
                                                               class="pf-c-button pf-m-primary"
-                                                              href=${
-                                                                  this.provider
-                                                                      ?.authOauthUrlStart || ""
-                                                              }
+                                                              href=${this.provider?.authOauthUrlStart || ""}
                                                               target="_blank"
                                                               >${msg("(Re-)authenticate")}</a
                                                           >`,
@@ -306,10 +291,7 @@ export class SCIMProviderViewPage extends AKElement {
                                                           class="pf-c-form-control"
                                                           readonly
                                                           type="text"
-                                                          value="${
-                                                              this.provider.authOauthUrlCallback ||
-                                                              ""
-                                                          }"
+                                                          value="${this.provider.authOauthUrlCallback || ""}"
                                                       />`,
                                                   ],
                                               ],

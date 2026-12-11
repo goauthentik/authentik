@@ -164,9 +164,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                             msg("Provider"),
                             this.application.providerObj
                                 ? html` <a
-                                      href=${toAdminInterface(
-                                          `core/providers/${this.application.providerObj?.pk}`,
-                                      )}
+                                      href=${toAdminInterface(`core/providers/${this.application.providerObj?.pk}`)}
                                   >
                                       ${this.application.providerObj?.name}
                                       (${this.application.providerObj?.verboseName})
@@ -181,9 +179,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                                           return html`
                                               <li>
                                                   <a
-                                                      href=${toAdminInterface(
-                                                          `core/providers/${provider.pk}`,
-                                                      )}
+                                                      href=${toAdminInterface(`core/providers/${provider.pk}`)}
                                                   >
                                                       ${provider.name} (${provider.verboseName})
                                                   </a>
@@ -221,18 +217,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                                 >
                                     ${msg("Check access")}
                                 </button>
-                                ${
-                                    this.application.launchUrl
-                                        ? html`<a
-                                              target="_blank"
-                                              href=${this.application.launchUrl}
-                                              slot="trigger"
-                                              class="pf-c-button pf-m-secondary pf-m-block"
-                                          >
-                                              ${msg("Launch")}
-                                          </a>`
-                                        : null
-                                }`,
+                                ${this.application.launchUrl ? html`<a target="_blank" href=${this.application.launchUrl} slot="trigger" class="pf-c-button pf-m-secondary pf-m-block"> ${msg("Launch")} </a>` : null}`,
                         ],
                     ])}
                 </div>
@@ -273,11 +258,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                     ${msg("Logins over the last week (per 8 hours)")}
                 </div>
                 <div class="pf-c-card__body">
-                    ${
-                        this.application &&
-                        html`<ak-charts-application-authorize application-id=${this.application.pk}>
-                        </ak-charts-application-authorize>`
-                    }
+                    ${this.application && html`<ak-charts-application-authorize application-id=${this.application.pk}> </ak-charts-application-authorize>`}
                 </div>
             </div>
             <div class="pf-c-card pf-l-grid__item pf-m-12-col">
@@ -348,9 +329,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                     <div class="pf-c-page__main-section pf-m-no-padding-mobile">
                         <div class="pf-c-card">
                             <div class="pf-c-card__title">
-                                ${msg(
-                                    "These entitlements can be used to configure user access in this application.",
-                                )}
+                                ${msg("These entitlements can be used to configure user access in this application.")}
                             </div>
                             <ak-application-entitlements-list .app=${this.application.pk}>
                             </ak-application-entitlements-list>
@@ -367,9 +346,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                 >
                     <div class="pf-c-card">
                         <div class="pf-c-card__title">
-                            ${msg(
-                                "These policies control which users can access this application.",
-                            )}
+                            ${msg("These policies control which users can access this application.")}
                         </div>
                         <ak-bound-policies-list
                             .target=${this.application.pk}
@@ -415,9 +392,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                               >
                                   <div class="pf-c-card">
                                       <div class="pf-c-card__title">
-                                          ${msg(
-                                              "Configure rules which grant users the ability to request access to this app.",
-                                          )}
+                                          ${msg("Configure rules which grant users the ability to request access to this app.")}
                                       </div>
                                       <ak-bound-request-rules-table .target=${this.application.pk}>
                                       </ak-bound-request-rules-table>

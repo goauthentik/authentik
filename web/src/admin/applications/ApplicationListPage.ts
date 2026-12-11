@@ -205,9 +205,7 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
                         role="menuitem"
                         class="pf-c-dropdown__menu-item"
                         ${AKApplicationWizard.asModalInvoker()}
-                        aria-description=${msg(
-                            "Opens the new application wizard, which will guide you through creating a new application with an existing provider.",
-                        )}
+                        aria-description=${msg("Opens the new application wizard, which will guide you through creating a new application with an existing provider.")}
                     >
                         ${msg("with New Provider...")}
                     </button>
@@ -218,9 +216,7 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
                         role="menuitem"
                         class="pf-c-dropdown__menu-item"
                         ${ApplicationForm.asModalInvoker()}
-                        aria-description=${msg(
-                            "Opens the new application form, which will guide you through creating a new application with an existing provider.",
-                        )}
+                        aria-description=${msg("Opens the new application form, which will guide you through creating a new application with an existing provider.")}
                     >
                         ${msg("with Existing Provider...")}
                     </button>
@@ -241,9 +237,7 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
             >
                 <span slot="header">${msg("Clear Application cache")}</span>
                 <p slot="body">
-                    ${msg(
-                        "Are you sure you want to clear the application cache? This will cause all policies to be re-evaluated on their next usage.",
-                    )}
+                    ${msg("Are you sure you want to clear the application cache? This will cause all policies to be re-evaluated on their next usage.")}
                 </p>
                 <button slot="trigger" class="pf-c-button pf-m-secondary" type="button">
                     ${msg("Clear cache")}

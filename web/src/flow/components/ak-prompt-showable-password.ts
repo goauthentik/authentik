@@ -1,4 +1,5 @@
 import { MessageFormatter } from "#common/ui/locale/format";
+import "#elements/ak-i";
 
 import { AKElement } from "#elements/Base";
 
@@ -22,12 +23,12 @@ interface VisibilityProps {
 const Visibility = {
     Reveal: {
         kind: "password",
-        icon: "fa-eye-slash",
+        icon: "action.unmask",
         label: () => msg("View password", { id: "showable-password.show-password" }),
     },
     Mask: {
         kind: "text",
-        icon: "fa-eye",
+        icon: "action.unmask",
         label: () => msg("Hide password", { id: "showable-password.hide-password" }),
     },
 } as const satisfies Record<string, VisibilityProps>;
@@ -116,7 +117,7 @@ export class ShowablePassword extends AKElement {
                 class="pf-c-button pf-m-plain"
                 type="button"
             >
-                <i class="ak-c-visible-password--icon fas ${icon}" aria-hidden="true"></i>
+                <ak-i class="ak-c-visible-password--icon" icon=${icon} aria-hidden="true"></ak-i>
             </button>
         </div>`;
     }

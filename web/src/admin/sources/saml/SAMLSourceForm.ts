@@ -71,17 +71,13 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                 name="signedAssertion"
                 label=${msg("Verify Assertion Signature")}
                 ?checked=${this.instance?.signedAssertion ?? true}
-                help=${msg(
-                    "When enabled, authentik will look for a Signature inside of the Assertion element.",
-                )}
+                help=${msg("When enabled, authentik will look for a Signature inside of the Assertion element.")}
             ></ak-switch-input>
             <ak-switch-input
                 name="signedResponse"
                 label=${msg("Verify Response Signature")}
                 ?checked=${this.instance?.signedResponse ?? false}
-                help=${msg(
-                    "When enabled, authentik will look for a Signature inside of the Response element.",
-                )}
+                help=${msg("When enabled, authentik will look for a Signature inside of the Response element.")}
             ></ak-switch-input>`;
     }
 
@@ -110,9 +106,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                 name="promoted"
                 label=${msg("Promoted")}
                 ?checked=${this.instance?.promoted ?? false}
-                help=${msg(
-                    "When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.",
-                )}
+                help=${msg("When enabled, this source will be displayed as a prominent button on the login page, instead of a small icon.")}
             ></ak-switch-input>
             <ak-form-element-horizontal
                 label=${msg("User matching mode")}
@@ -122,41 +116,31 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                 <select class="pf-c-form-control">
                     <option
                         value=${UserMatchingModeEnum.Identifier}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.Identifier
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.Identifier}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.EmailLink}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.EmailLink
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.EmailLink}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailLink)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.EmailDeny}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.EmailDeny
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.EmailDeny}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.EmailDeny)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.UsernameLink}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameLink
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameLink}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameLink)}
                     </option>
                     <option
                         value=${UserMatchingModeEnum.UsernameDeny}
-                        ?selected=${
-                            this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameDeny
-                        }
+                        ?selected=${this.instance?.userMatchingMode === UserMatchingModeEnum.UsernameDeny}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.UsernameDeny)}
                     </option>
@@ -170,25 +154,19 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                 <select class="pf-c-form-control">
                     <option
                         value=${GroupMatchingModeEnum.Identifier}
-                        ?selected=${
-                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.Identifier
-                        }
+                        ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.Identifier}
                     >
                         ${UserMatchingModeToLabel(UserMatchingModeEnum.Identifier)}
                     </option>
                     <option
                         value=${GroupMatchingModeEnum.NameLink}
-                        ?selected=${
-                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameLink
-                        }
+                        ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameLink}
                     >
                         ${GroupMatchingModeToLabel(GroupMatchingModeEnum.NameLink)}
                     </option>
                     <option
                         value=${GroupMatchingModeEnum.NameDeny}
-                        ?selected=${
-                            this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameDeny
-                        }
+                        ?selected=${this.instance?.groupMatchingMode === GroupMatchingModeEnum.NameDeny}
                     >
                         ${GroupMatchingModeToLabel(GroupMatchingModeEnum.NameDeny)}
                     </option>
@@ -241,9 +219,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                                 {
                                     label: msg("Post-auto binding"),
                                     value: BindingTypeEnum.PostAuto,
-                                    description: html`${msg(
-                                        "Post binding but the request is automatically sent and the user doesn't have to confirm.",
-                                    )}`,
+                                    description: html`${msg("Post binding but the request is automatically sent and the user doesn't have to confirm.")}`,
                                 },
                                 {
                                     label: msg("Post binding"),
@@ -257,9 +233,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                     <ak-form-element-horizontal label=${msg("Signing keypair")} name="signingKp">
                         ${AKCertificateSearch({ name: "signingKp", value: this.instance?.signingKp, allowedKeyTypes: XMLSigningKeyTypes })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Keypair which is used to sign outgoing requests. Leave empty to disable signing.",
-                            )}
+                            ${msg("Keypair which is used to sign outgoing requests. Leave empty to disable signing.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -268,9 +242,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                     >
                         ${AKCertificateSearch({ name: "verificationKp", value: this.instance?.verificationKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: this.setHasSigningCert })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default.",
-                            )}
+                            ${msg("When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default.")}
                         </p>
                     </ak-form-element-horizontal>
                     ${this.hasSigningCert ? this.renderHasSigningCert() : nothing}
@@ -282,17 +254,13 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                         name="allowIdpInitiated"
                         label=${msg(" Allow IDP-initiated logins")}
                         ?checked=${this.instance?.allowIdpInitiated ?? false}
-                        help=${msg(
-                            "Allows authentication flows initiated by the IdP. This can be a security risk, as no validation of the request ID is done.",
-                        )}
+                        help=${msg("Allows authentication flows initiated by the IdP. This can be a security risk, as no validation of the request ID is done.")}
                     ></ak-switch-input>
                     <ak-switch-input
                         name="forceAuthn"
                         label=${msg("Force authentication")}
                         ?checked=${!!this.instance?.forceAuthn}
-                        help=${msg(
-                            "When enabled, the IdP is requested to force re-authentication of the user, even if the user has an existing session.",
-                        )}
+                        help=${msg("When enabled, the IdP is requested to force re-authentication of the user, even if the user has an existing session.")}
                     ></ak-switch-input>
                     <ak-form-element-horizontal
                         label=${msg("Issuer override")}
@@ -315,55 +283,37 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                         <select class="pf-c-form-control">
                             <option
                                 value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatPersistent}
-                                ?selected=${
-                                    this.instance?.nameIdPolicy ===
-                                    SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatPersistent
-                                }
+                                ?selected=${this.instance?.nameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatPersistent}
                             >
                                 ${msg("Persistent")}
                             </option>
                             <option
                                 value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatEmailAddress}
-                                ?selected=${
-                                    this.instance?.nameIdPolicy ===
-                                    SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatEmailAddress
-                                }
+                                ?selected=${this.instance?.nameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatEmailAddress}
                             >
                                 ${msg("Email address")}
                             </option>
                             <option
                                 value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatWindowsDomainQualifiedName}
-                                ?selected=${
-                                    this.instance?.nameIdPolicy ===
-                                    SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatWindowsDomainQualifiedName
-                                }
+                                ?selected=${this.instance?.nameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatWindowsDomainQualifiedName}
                             >
                                 ${msg("Windows")}
                             </option>
                             <option
                                 value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatX509SubjectName}
-                                ?selected=${
-                                    this.instance?.nameIdPolicy ===
-                                    SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatX509SubjectName
-                                }
+                                ?selected=${this.instance?.nameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatX509SubjectName}
                             >
                                 ${msg("X509 Subject")}
                             </option>
                             <option
                                 value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatTransient}
-                                ?selected=${
-                                    this.instance?.nameIdPolicy ===
-                                    SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatTransient
-                                }
+                                ?selected=${this.instance?.nameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml20NameidFormatTransient}
                             >
                                 ${msg("Transient")}
                             </option>
                             <option
                                 value=${SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatUnspecified}
-                                ?selected=${
-                                    this.instance?.nameIdPolicy ===
-                                    SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatUnspecified
-                                }
+                                ?selected=${this.instance?.nameIdPolicy === SAMLNameIDPolicyEnum.UrnOasisNamesTcSaml11NameidFormatUnspecified}
                             >
                                 ${msg("Unspecified")}
                             </option>
@@ -372,9 +322,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                     <ak-form-element-horizontal label=${msg("User path")} name="userPathTemplate">
                         <input
                             type="text"
-                            value="${
-                                this.instance?.userPathTemplate ?? "goauthentik.io/sources/%(slug)s"
-                            }"
+                            value="${this.instance?.userPathTemplate ?? "goauthentik.io/sources/%(slug)s"}"
                             class="pf-c-form-control"
                         />
                         <p class="pf-c-form__helper-text">${placeholderHelperText}</p>
@@ -391,9 +339,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Time offset when temporary users should be deleted. This only applies if your IDP uses the NameID Format 'transient', and the user doesn't log out manually.",
-                            )}
+                            ${msg("Time offset when temporary users should be deleted. This only applies if your IDP uses the NameID Format 'transient', and the user doesn't log out manually.")}
                         </p>
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>
                     </ak-form-element-horizontal>
@@ -465,9 +411,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                     >
                         ${AKCertificateSearch({ name: "encryptionKp", value: this.instance?.encryptionKp, allowedKeyTypes: XMLSigningKeyTypes })}
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "When selected, encrypted assertions will be decrypted using this keypair.",
-                            )}
+                            ${msg("When selected, encrypted assertions will be decrypted using this keypair.")}
                         </p>
                     </ak-form-element-horizontal>
                 </div>
@@ -480,9 +424,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.userPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.userPropertyMappings)}
                             available-label="${msg("Available User Property Mappings")}"
                             selected-label="${msg("Selected User Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>
@@ -496,9 +438,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                     >
                         <ak-dual-select-dynamic-selected
                             .provider=${propertyMappingsProvider}
-                            .selector=${propertyMappingsSelector(
-                                this.instance?.groupPropertyMappings,
-                            )}
+                            .selector=${propertyMappingsSelector(this.instance?.groupPropertyMappings)}
                             available-label="${msg("Available Group Property Mappings")}"
                             selected-label="${msg("Selected Group Property Mappings")}"
                         ></ak-dual-select-dynamic-selected>

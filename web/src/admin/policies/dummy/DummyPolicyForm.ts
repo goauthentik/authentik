@@ -33,9 +33,7 @@ export class DummyPolicyForm extends BasePolicyForm<DummyPolicy> {
 
     protected override renderForm(): TemplateResult {
         return html`<span>
-                ${msg(
-                    "A policy used for testing. Always returns the same result as specified below after waiting a random duration.",
-                )}
+                ${msg("A policy used for testing. Always returns the same result as specified below after waiting a random duration.")}
             </span>
             <ak-text-input
                 label=${msg("Policy Name")}
@@ -51,9 +49,7 @@ export class DummyPolicyForm extends BasePolicyForm<DummyPolicy> {
                 name="executionLogging"
                 label=${msg("Execution logging")}
                 ?checked=${this.instance?.executionLogging ?? false}
-                help=${msg(
-                    "When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.",
-                )}
+                help=${msg("When this option is enabled, all executions of this policy will be logged. By default, only execution errors are logged.")}
             >
             </ak-switch-input>
             <ak-form-group open label="${msg("Policy-specific settings")}">
@@ -72,9 +68,7 @@ export class DummyPolicyForm extends BasePolicyForm<DummyPolicy> {
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "The policy takes a random time to execute. This controls the minimum time it will take.",
-                            )}
+                            ${msg("The policy takes a random time to execute. This controls the minimum time it will take.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal label=${msg("Wait (max)")} required name="waitMax">

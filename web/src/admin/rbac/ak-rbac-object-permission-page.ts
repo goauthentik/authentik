@@ -70,9 +70,7 @@ export class ObjectPermissionPage extends AKElement {
                 <div class="pf-c-card">
                     <div class="pf-c-card__title">${msg("Assigned global permissions")}</div>
                     <div class="pf-c-card__body">
-                        ${msg(
-                            "Permissions assigned to this role which affect all object instances of a given type.",
-                        )}
+                        ${msg("Permissions assigned to this role which affect all object instances of a given type.")}
                     </div>
                     <ak-role-assigned-global-permissions-table
                         role-uuid=${ifPresent(this.objectPk)}
@@ -91,9 +89,7 @@ export class ObjectPermissionPage extends AKElement {
                 <div class="pf-c-card">
                     <div class="pf-c-card__title">${msg("Assigned object permissions")}</div>
                     <div class="pf-c-card__body">
-                        ${msg(
-                            "Permissions assigned to this role affecting specific object instances.",
-                        )}
+                        ${msg("Permissions assigned to this role affecting specific object instances.")}
                     </div>
                     <ak-role-assigned-object-permissions-table
                         role-uuid=${ifPresent(this.objectPk)}

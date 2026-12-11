@@ -17,11 +17,11 @@ export const P4Disposition = {
 export type P4Disposition = (typeof P4Disposition)[keyof typeof P4Disposition];
 
 export const P4BannerDispositionIconClassName = {
-    [P4Disposition.Info]: "fas fa-info-circle",
-    [P4Disposition.Warning]: "fas fa-exclamation-triangle",
-    [P4Disposition.Danger]: "fas fa-exclamation-triangle",
+    [P4Disposition.Info]: "status.info",
+    [P4Disposition.Warning]: "status.warning",
+    [P4Disposition.Danger]: "status.warning",
     [P4Disposition.Neutral]: "fas fa-times",
-    [P4Disposition.Error]: "fas fa-exclamation-circle",
+    [P4Disposition.Error]: "status.error",
     [P4Disposition.Success]: "fas fa-check",
 } as const satisfies Record<P4Disposition, string>;
 

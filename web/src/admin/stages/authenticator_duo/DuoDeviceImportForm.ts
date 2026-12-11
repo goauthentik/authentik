@@ -62,9 +62,7 @@ export class DuoDeviceImportForm extends ModelForm<AuthenticatorDuoStage, string
     }
 
     protected override renderForm(): SlottedTemplateResult {
-        return html` ${
-            this.instance?.adminIntegrationKey !== "" ? this.renderFormAutomatic() : nothing
-        }
+        return html` ${this.instance?.adminIntegrationKey !== "" ? this.renderFormAutomatic() : nothing}
         ${this.renderFormManual()}`;
     }
 

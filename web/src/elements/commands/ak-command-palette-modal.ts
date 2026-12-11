@@ -574,32 +574,14 @@ export class AKCommandPaletteModal extends AKModal {
                                                 aria-labelledby="command-${currentIndex}-label"
                                                 aria-describedby="command-${currentIndex}-description"
                                             >
-                                                ${
-                                                    formattedPrefix
-                                                        ? html`<div
-                                                              part="command-item-prefix"
-                                                              id="command-${currentIndex}-prefix"
-                                                          >
-                                                              ${formattedPrefix}
-                                                          </div>`
-                                                        : null
-                                                }
+                                                ${formattedPrefix ? html`<div part="command-item-prefix" id="command-${currentIndex}-prefix">${formattedPrefix}</div>` : null}
                                                 <div
                                                     part="command-item-label"
                                                     id="command-${currentIndex}-label"
                                                 >
                                                     ${label}
                                                 </div>
-                                                ${
-                                                    suffix
-                                                        ? html`<div
-                                                              part="command-item-suffix"
-                                                              id="command-${currentIndex}-suffix"
-                                                          >
-                                                              ${suffix}
-                                                          </div>`
-                                                        : null
-                                                }
+                                                ${suffix ? html`<div part="command-item-suffix" id="command-${currentIndex}-suffix">${suffix}</div>` : null}
                                                 <div
                                                     part="command-item-description"
                                                     id="command-${currentIndex}-description"
@@ -632,9 +614,7 @@ export class AKCommandPaletteModal extends AKModal {
                 role="combobox"
                 aria-label=${msg("Command palette")}
                 aria-haspopup="listbox"
-                aria-activedescendant=${
-                    this.selectionIndex === -1 ? "" : `command-${this.selectionIndex}`
-                }
+                aria-activedescendant=${this.selectionIndex === -1 ? "" : `command-${this.selectionIndex}`}
             >
                 <div part="command-field">
                     <label
@@ -690,7 +670,7 @@ export class AKCommandPaletteModal extends AKModal {
         }
 
         if (value.startsWith(this.actionNamespaceSymbol)) {
-            return html`<ak-empty-state part="empty-state" icon="pf-icon-module"
+            return html`<ak-empty-state part="empty-state" icon="object.modal"
                 ><span>${msg("No commands")}</span>
                 <div slot="body">
                     ${msg("No matching commands.", {
@@ -700,7 +680,7 @@ export class AKCommandPaletteModal extends AKModal {
             </ak-empty-state>`;
         }
 
-        return html`<ak-empty-state part="empty-state" icon="pf-icon-module"
+        return html`<ak-empty-state part="empty-state" icon="object.modal"
             ><span>${msg("No commands")}</span>
             <div slot="body">
                 ${msg("No commands are currently available.", {

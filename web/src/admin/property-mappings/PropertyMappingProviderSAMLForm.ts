@@ -40,9 +40,7 @@ export class PropertyMappingProviderSAMLForm extends BasePropertyMappingForm<SAM
                     required
                 />
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Attribute name used for SAML Assertions. Can be a URN OID, a schema reference, or a any other string. If this property mapping is used for NameID Property, this field is discarded.",
-                    )}
+                    ${msg("Attribute name used for SAML Assertions. Can be a URN OID, a schema reference, or a any other string. If this property mapping is used for NameID Property, this field is discarded.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal label=${msg("Friendly Name")} name="friendlyName">

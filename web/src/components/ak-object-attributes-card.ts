@@ -77,17 +77,7 @@ export class ObjectAttributesCard extends AKElement {
         return html`
             <div class="pf-c-card__title">${msg("Custom Attributes")}</div>
             <div class="pf-c-card__body">
-                ${
-                    attrs.length > 0
-                        ? renderDescriptionList(
-                              attrs.map(([key, value]) => [
-                                  key,
-                                  formatValue(value),
-                              ]) as DescriptionPair[],
-                              { horizontal: true },
-                          )
-                        : html`<p>${msg("No custom attributes defined.")}</p>`
-                }
+                ${attrs.length > 0 ? renderDescriptionList(attrs.map(([key, value]) => [key, formatValue(value)]) as DescriptionPair[], { horizontal: true }) : html`<p>${msg("No custom attributes defined.")}</p>`}
             </div>
         `;
     }

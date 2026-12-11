@@ -88,9 +88,7 @@ export class RoleObjectPermissionForm extends ModelForm<RoleAssignData, number> 
         }
 
         return html`<span
-                >${msg(
-                    "Choose the object permissions that you want the selected role to have on this object. These object permissions are in addition to any global permissions already within the role.",
-                )}</span
+                >${msg("Choose the object permissions that you want the selected role to have on this object. These object permissions are in addition to any global permissions already within the role.")}</span
             >
             <form class="pf-c-form pf-m-horizontal">
                 <ak-form-element-horizontal label=${msg("Role")} name="role">

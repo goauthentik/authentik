@@ -88,9 +88,7 @@ export const Default: Story = {
             id="ak-array-input"
             .items=${items}
             .newItem=${() => ({ name: "", href: "" })}
-            .row=${(f?: FooterLink) =>
-                html`<ak-admin-settings-footer-link name="footerLink" .footerLink=${f}>
-                </ak-admin-settings-footer-link>`}
+            .row=${(f?: FooterLink) => html`<ak-admin-settings-footer-link name="footerLink" .footerLink=${f}> </ak-admin-settings-footer-link>`}
             validate
         ></ak-array-input>`,
 };

@@ -85,14 +85,7 @@ export class TableFilterSelect<T extends Jsonifiable> extends AKElement {
                     this.open = false;
                 }}
             >
-                ${
-                    opt.description
-                        ? html`<span class="pf-c-select__menu-item-main">${inner}</span>
-                              <span class="pf-c-select__menu-item-description">
-                                  ${opt.description}
-                              </span>`
-                        : inner
-                }
+                ${opt.description ? html`<span class="pf-c-select__menu-item-main">${inner}</span> <span class="pf-c-select__menu-item-description"> ${opt.description} </span>` : inner}
             </button>
         </li>`;
     }
@@ -124,11 +117,7 @@ export class TableFilterSelect<T extends Jsonifiable> extends AKElement {
                 <div class="pf-c-select__toggle-wrapper">
                     <span class="pf-c-select__toggle-text">
                         <ak-i icon="control.filter" aria-hidden="true"></ak-i>
-                        ${
-                            this.selectedOption
-                                ? html`${this.selectedOption.label}`
-                                : html`<slot></slot>`
-                        }
+                        ${this.selectedOption ? html`${this.selectedOption.label}` : html`<slot></slot>`}
                     </span>
                 </div>
                 <span class="pf-c-select__toggle-arrow">

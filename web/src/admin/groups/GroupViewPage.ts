@@ -120,9 +120,7 @@ export class GroupViewPage extends WithLicenseSummary(AKElement) {
                                                       ${this.group.rolesObj.map((role) => {
                                                           return html`<li>
                                                               <a
-                                                                  href=${toAdminInterface(
-                                                                      `identity/roles/${role.pk}`,
-                                                                  )}
+                                                                  href=${toAdminInterface(`identity/roles/${role.pk}`)}
                                                                   >${role.name}
                                                               </a>
                                                           </li>`;
@@ -131,16 +129,12 @@ export class GroupViewPage extends WithLicenseSummary(AKElement) {
                                                           (role) => {
                                                               return html`<li>
                                                                   <a
-                                                                      href=${toAdminInterface(
-                                                                          `identity/roles/${role.pk}`,
-                                                                      )}
+                                                                      href=${toAdminInterface(`identity/roles/${role.pk}`)}
                                                                       >${role.name}
                                                                   </a>
                                                                   <pf-tooltip
                                                                       position="top"
-                                                                      content=${msg(
-                                                                          "Inherited from parent group",
-                                                                      )}
+                                                                      content=${msg("Inherited from parent group")}
                                                                   >
                                                                       <span
                                                                           class="pf-c-label pf-m-outline pf-m-cyan"
@@ -177,19 +171,7 @@ export class GroupViewPage extends WithLicenseSummary(AKElement) {
                         >
                             <div class="pf-c-card__title">${msg("Notes")}</div>
                             <div class="pf-c-card__body">
-                                ${
-                                    this.group?.attributes?.notes
-                                        ? html`<ak-mdx
-                                              .content=${this.group.attributes.notes}
-                                          ></ak-mdx>`
-                                        : html`
-                                              <p>
-                                                  ${msg(
-                                                      "Edit the notes attribute of this group to add notes here.",
-                                                  )}
-                                              </p>
-                                          `
-                                }
+                                ${this.group?.attributes?.notes ? html`<ak-mdx .content=${this.group.attributes.notes}></ak-mdx>` : html` <p>${msg("Edit the notes attribute of this group to add notes here.")}</p> `}
                             </div>
                         </div>
                         <div
@@ -239,19 +221,7 @@ export class GroupViewPage extends WithLicenseSummary(AKElement) {
                     model=${ModelEnum.AuthentikCoreGroup}
                     objectPk=${this.group.pk}
                 ></ak-rbac-object-permission-page>
-                ${
-                    this.hasEnterpriseLicense
-                        ? html`<ak-object-lifecycle-page
-                              role="tabpanel"
-                              tabindex="0"
-                              slot="page-lifecycle"
-                              id="page-lifecycle"
-                              aria-label="${msg("Lifecycle")}"
-                              model=${ContentTypeEnum.AuthentikCoreGroup}
-                              object-pk=${this.group.pk}
-                          ></ak-object-lifecycle-page>`
-                        : nothing
-                }
+                ${this.hasEnterpriseLicense ? html`<ak-object-lifecycle-page role="tabpanel" tabindex="0" slot="page-lifecycle" id="page-lifecycle" aria-label="${msg("Lifecycle")}" model=${ContentTypeEnum.AuthentikCoreGroup} object-pk=${this.group.pk}></ak-object-lifecycle-page>` : nothing}
             </ak-tabs>
         </main>`;
     }

@@ -67,18 +67,14 @@ export class OutpostHealthSimpleElement extends AKElement {
 
         if (outdatedOutposts.length) {
             return html`<ak-label status="danger">
-                ${msg(
-                    str`${outdatedOutposts[0].version}, should be ${outdatedOutposts[0].versionShould}`,
-                )}</ak-label
+                ${msg(str`${outdatedOutposts[0].version}, should be ${outdatedOutposts[0].versionShould}`)}</ak-label
             >`;
         }
 
         const lastSeen = this.outpostHealths[0].lastSeen;
 
         return html`<ak-label status="success">
-            ${msg(
-                str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString()})`,
-            )}</ak-label
+            ${msg(str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString()})`)}</ak-label
         >`;
     }
 }

@@ -67,19 +67,13 @@ export class UserAgentForm extends WithSession(Form<AgentCreateRequest>) {
                 })}
             ></ak-text-input>
             <p class="pf-c-form__helper-text">
-                ${msg(
-                    "This agent mirrors your access: it can act on exactly the applications you can, and never more.",
-                    { id: "agent.mirror.description" },
-                )}
+                ${msg("This agent mirrors your access: it can act on exactly the applications you can, and never more.", { id: "agent.mirror.description" })}
             </p>`;
     }
 
     protected renderResponseForm(): SlottedTemplateResult {
         return html`<p>
-                ${msg(
-                    "Use the token below to authenticate as this agent. It is shown only once — store it now.",
-                    { id: "agent.token.description" },
-                )}
+                ${msg("Use the token below to authenticate as this agent. It is shown only once — store it now.", { id: "agent.token.description" })}
             </p>
             <form class="pf-c-form pf-m-horizontal">
                 <ak-hidden-text-input

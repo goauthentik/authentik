@@ -173,9 +173,7 @@ export class RequestRuleBindingForm extends ModelForm<RequestRuleBinding, string
                 required
                 value="${ifDefined(this.instance?.expiryPending ?? "hours=1")}"
                 .bighelp=${html`<p class="pf-c-form__helper-text">
-                        ${msg(
-                            "How long a request against this binding stays pending before it automatically lapses if not approved or denied.",
-                        )}
+                        ${msg("How long a request against this binding stays pending before it automatically lapses if not approved or denied.")}
                     </p>
                     <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
             >
@@ -187,9 +185,7 @@ export class RequestRuleBindingForm extends ModelForm<RequestRuleBinding, string
                 required
                 value="${ifDefined(this.instance?.expiryGrantedMax ?? "hours=1")}"
                 .bighelp=${html`<p class="pf-c-form__helper-text">
-                        ${msg(
-                            "The maximum duration a grant approved against this binding can last. Requesters may ask for less, but never more.",
-                        )}
+                        ${msg("The maximum duration a grant approved against this binding can last. Requesters may ask for less, but never more.")}
                     </p>
                     <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
             >
@@ -213,9 +209,7 @@ export class RequestRuleBindingForm extends ModelForm<RequestRuleBinding, string
                 selected-label=${msg("Granted entitlements")}
             ></ak-dual-select-provider>
             <p class="pf-c-form__helper-text">
-                ${msg(
-                    "Application entitlements granted alongside access to this object when a request is approved.",
-                )}
+                ${msg("Application entitlements granted alongside access to this object when a request is approved.")}
             </p>
         </ak-form-element-horizontal>`;
     }

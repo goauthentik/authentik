@@ -126,27 +126,21 @@ export class InvitationSendEmailForm extends Form<InvitationSendEmailRequestWith
                 name="emailAddresses"
                 required
                 placeholder=${msg("jessie.lorem@example.com, kelly.ipsum@example.com...")}
-                help=${msg(
-                    "One email address per line, or comma/semicolon separated. Each recipient will receive a separate email with an invitation link.",
-                )}
+                help=${msg("One email address per line, or comma/semicolon separated. Each recipient will receive a separate email with an invitation link.")}
             >
             </ak-textarea-input>
             <ak-textarea-input
                 label=${msg("CC")}
                 placeholder=${msg("Type optional CC addresses...")}
                 name="ccAddresses"
-                help=${msg(
-                    "A comma-separated list of addresses to receive copies of the invitation. Recipients will receive the full list of other addresses in this list.",
-                )}
+                help=${msg("A comma-separated list of addresses to receive copies of the invitation. Recipients will receive the full list of other addresses in this list.")}
             >
             </ak-textarea-input>
             <ak-textarea-input
                 label=${msg("BCC")}
                 placeholder=${msg("Type optional BCC addresses...")}
                 name="bccAddresses"
-                help=${msg(
-                    "A comma-separated list of addresses to receive copies of the invitation. Recipients will not receive the addresses of other recipients.",
-                )}
+                help=${msg("A comma-separated list of addresses to receive copies of the invitation. Recipients will not receive the addresses of other recipients.")}
             >
             </ak-textarea-input>
             <ak-form-element-horizontal label=${msg("Template")} required name="template">

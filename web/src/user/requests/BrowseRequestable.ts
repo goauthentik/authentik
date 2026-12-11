@@ -108,7 +108,7 @@ export class BrowseRequestable extends AKElement {
         }
 
         if (this.applications.length < 1) {
-            return html`<ak-empty-state icon="pf-icon-catalog"
+            return html`<ak-empty-state icon="object.event"
                 ><span>${msg("Nothing available to request.")}</span>
                 <div slot="body">
                     ${msg("There's currently nothing you're eligible to request access to.")}

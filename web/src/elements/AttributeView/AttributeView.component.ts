@@ -1,4 +1,5 @@
 import "#elements/ToggleGroup";
+import "#elements/ak-i";
 import Styles from "./AttributeView.styles";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import "../ak-structured-view";
@@ -73,7 +74,7 @@ export class AkAttributeView extends AKElement {
     }
 
     // prettier-ignore
-    copyIcon = html`<i class="fas fa-copy"></i>`;
+    copyIcon = html`<ak-i icon="action.copy"></ak-i>`;
 
     get cleanedValue() {
         const cleanObject = (ob: unknown): JsonValue =>

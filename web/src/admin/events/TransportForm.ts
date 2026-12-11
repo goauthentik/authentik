@@ -107,9 +107,7 @@ export class TransportForm extends ModelForm<NotificationTransport, string> {
                 name="sendOnce"
                 label=${msg("Send once")}
                 ?checked=${this.instance?.sendOnce ?? false}
-                help=${msg(
-                    "Only send notification once, for example when sending a webhook into a chat channel.",
-                )}
+                help=${msg("Only send notification once, for example when sending a webhook into a chat channel.")}
             >
             </ak-switch-input>
             <ak-form-element-horizontal label=${msg("Mode")} required name="mode">
@@ -156,9 +154,7 @@ export class TransportForm extends ModelForm<NotificationTransport, string> {
             >
                 ${AKCertificateSearch({ name: "webhookCa", value: this.instance?.webhookCa, noKey: true })}
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Keypair used to validate the certificate of the webhook endpoint. When not configured, the standard CA bundle is used.",
-                    )}
+                    ${msg("Keypair used to validate the certificate of the webhook endpoint. When not configured, the standard CA bundle is used.")}
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal

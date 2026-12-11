@@ -81,19 +81,13 @@ export class RequestRuleForm extends ModelForm<RequestRule, string> {
                 name="minReviewers"
                 required
                 value="${this.instance?.minReviewers ?? 1}"
-                help=${msg(
-                    "Number of reviewers that must approve the request before it is granted.",
-                )}
+                help=${msg("Number of reviewers that must approve the request before it is granted.")}
             ></ak-number-input>
             <ak-switch-input
                 name="minReviewersIsPerGroup"
                 ?checked=${this.instance?.minReviewersIsPerGroup ?? false}
                 label=${msg("Minimum reviewers is per-group")}
-                .help=${msg(
-                    html`When enabled, fulfilling the request requires at least that many reviewers
-                        from <em>each</em> of the reviewer groups bound to this rule. When disabled,
-                        the value is a total across all reviewer groups.`,
-                )}
+                .help=${msg(html`When enabled, fulfilling the request requires at least that many reviewers from <em>each</em> of the reviewer groups bound to this rule. When disabled, the value is a total across all reviewer groups.`)}
             >
             </ak-switch-input>
 
@@ -109,9 +103,7 @@ export class RequestRuleForm extends ModelForm<RequestRule, string> {
             <ak-form-element-horizontal label=${msg("Request flow")} name="requestFlow">
                 ${AKFlowSearch({ name: "requestFlow", flowType: FlowDesignationEnum.StageConfiguration, value: this.instance?.requestFlow })}
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Optional flow to use when a user requests access to a target bound to this rule.",
-                    )}
+                    ${msg("Optional flow to use when a user requests access to a target bound to this rule.")}
                 </p>
             </ak-form-element-horizontal>`;
     }
@@ -129,9 +121,7 @@ export class RequestRuleForm extends ModelForm<RequestRule, string> {
                     selected-label="${msg("Selected Transports")}"
                 ></ak-dual-select-dynamic-selected>
                 <p class="pf-c-form__helper-text">
-                    ${msg(
-                        "Select which transports should be used to notify reviewers. If none are selected, the notification will only be shown in the authentik UI.",
-                    )}
+                    ${msg("Select which transports should be used to notify reviewers. If none are selected, the notification will only be shown in the authentik UI.")}
                 </p>
             </ak-form-element-horizontal>
         `;

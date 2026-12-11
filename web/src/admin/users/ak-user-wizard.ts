@@ -93,9 +93,7 @@ export class ServiceAccountResultPage extends WizardPage<UserWizardState> {
 
         return html`<h3 class="pf-c-wizard__main-title">${msg("Review Credentials")}</h3>
             <h4 class="pf-c-title pf-m-md">
-                ${msg(
-                    "Use the username and password below to authenticate. The password can be retrieved later on the Tokens page.",
-                )}
+                ${msg("Use the username and password below to authenticate. The password can be retrieved later on the Tokens page.")}
             </h4>
             <form class="pf-c-form pf-m-horizontal">
                 <ak-text-input
@@ -109,9 +107,7 @@ export class ServiceAccountResultPage extends WizardPage<UserWizardState> {
                     value="${token}"
                     input-hint="code"
                     readonly
-                    .help=${msg(
-                        "Valid for 360 days, after which the password will automatically rotate. You can copy the password from the Token List.",
-                    )}
+                    .help=${msg("Valid for 360 days, after which the password will automatically rotate. You can copy the password from the Token List.")}
                 ></ak-hidden-text-input>
             </form>`;
     }

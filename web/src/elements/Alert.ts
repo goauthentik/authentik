@@ -1,4 +1,5 @@
 import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
+import "#elements/ak-i";
 
 import { AKElement } from "#elements/Base";
 import { type SlottedTemplateResult, type Spread } from "#elements/types";
@@ -62,7 +63,7 @@ export class AKAlert extends AKElement implements IAlert {
      * @attr
      */
     @property()
-    public icon = "fa-exclamation-circle";
+    public icon = "status.error";
 
     static styles = [
         PFAlert,
@@ -89,7 +90,7 @@ export class AKAlert extends AKElement implements IAlert {
     render() {
         return html`<div class="${classMap(this.classmap)}" part="container">
             <div class="pf-c-alert__icon">
-                <i aria-hidden="true" class="fas ${this.icon}"></i>
+                <ak-i icon=${this.icon} aria-hidden="true"></ak-i>
             </div>
             <div class="pf-c-alert__title"><slot></slot></div>
         </div>`;

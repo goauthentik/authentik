@@ -144,9 +144,7 @@ export class BlueprintImportForm extends Form<ManagedBlueprintsImportCreateReque
 
                               <div id="blueprint-help">
                                   <p class="pf-c-form__helper-text">
-                                      ${msg(
-                                          ".yaml files, which can be found in the Example Flows documentation",
-                                      )}
+                                      ${msg(".yaml files, which can be found in the Example Flows documentation")}
                                   </p>
                                   ${
                                       this.findSlotted("read-more-link")

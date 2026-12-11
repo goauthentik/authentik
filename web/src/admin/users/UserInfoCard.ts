@@ -156,17 +156,7 @@ export class UserInfoCard extends AKElement {
                 className: "pf-m-block",
                 hasEnterpriseLicense: this.hasEnterpriseLicense,
             })}
-            ${
-                showEnterpriseActions
-                    ? html`<button
-                          class="pf-c-button pf-m-danger pf-m-block"
-                          @click=${this.lockdownUser}
-                          type="button"
-                      >
-                          ${msg("Account Lockdown")}
-                      </button>`
-                    : nothing
-            }
+            ${showEnterpriseActions ? html`<button class="pf-c-button pf-m-danger pf-m-block" @click=${this.lockdownUser} type="button">${msg("Account Lockdown")}</button>` : nothing}
             ${showEnterpriseActions ? this.renderOffboardingButton(user) : nothing}
             <ak-forms-delete-bulk
                 verbose-name=${msg("User", { id: "users.verbose-name.label" })}
@@ -181,16 +171,7 @@ export class UserInfoCard extends AKElement {
                 .delete=${this.deleteUser}
                 @ak-refresh=${this.handleUserDeleted}
             >
-                ${
-                    user.pk === this.currentUserPk
-                        ? html`<ak-label slot="notice" status="warning">
-                              ${msg(
-                                  str`Warning: You are about to delete user ${user.username}, but you are currently logged in as this user. Proceed at your own risk.`,
-                                  { id: "users.delete.self-warning.description" },
-                              )}
-                          </ak-label>`
-                        : nothing
-                }
+                ${user.pk === this.currentUserPk ? html`<ak-label slot="notice" status="warning"> ${msg(str`Warning: You are about to delete user ${user.username}, but you are currently logged in as this user. Proceed at your own risk.`, { id: "users.delete.self-warning.description" })} </ak-label>` : nothing}
                 <button slot="trigger" class="pf-c-button pf-m-danger pf-m-block" type="button">
                     ${msg("Delete")}
                 </button>
@@ -316,7 +297,9 @@ export class UserInfoCard extends AKElement {
                             ? html`<p>
                                   ${msg(
                                       "Canceling exempts this user from automatic expiration until their recorded last login advances. Application access and token refreshes do not end this exemption, even for Last activity rules. If they never log in again, they remain exempt.",
-                                      { id: "user-expiration.cancel.exemption.description" },
+                                      {
+                                          id: "user-expiration.cancel.exemption.description",
+                                      },
                                   )}
                               </p>`
                             : null

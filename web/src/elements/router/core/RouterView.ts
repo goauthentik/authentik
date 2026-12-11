@@ -266,10 +266,7 @@ export class RouterView extends AKElement {
             return html`<ak-router-404 url=${window.location.pathname}></ak-router-404>`;
         }
 
-        return html`${until(
-            this.#resolve(this.current),
-            html`<ak-empty-state loading></ak-empty-state>`,
-        )}`;
+        return html`${until(this.#resolve(this.current), html`<ak-empty-state loading></ak-empty-state>`)}`;
     }
 
     //#endregion

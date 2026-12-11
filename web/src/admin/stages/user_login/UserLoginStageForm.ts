@@ -55,15 +55,11 @@ export class UserLoginStageForm extends BaseStageForm<UserLoginStage> {
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Determines how long a session lasts. Default of 0 seconds means that the sessions lasts until the browser is closed.",
-                            )}
+                            ${msg("Determines how long a session lasts. Default of 0 seconds means that the sessions lasts until the browser is closed.")}
                         </p>
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>
                         <ak-alert inline>
-                            ${msg(
-                                "Different browsers handle session cookies differently, and might not remove them even when the browser is closed.",
-                            )}
+                            ${msg("Different browsers handle session cookies differently, and might not remove them even when the browser is closed.")}
                             <a
                                 href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie#expiresdate"
                                 target="_blank"
@@ -86,9 +82,7 @@ export class UserLoginStageForm extends BaseStageForm<UserLoginStage> {
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                'If set to a duration above 0, the user will have the option to choose to "stay signed in", which will extend their session by the time specified here.',
-                            )}
+                            ${msg('If set to a duration above 0, the user will have the option to choose to "stay signed in", which will extend their session by the time specified here.')}
                         </p>
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>
                     </ak-form-element-horizontal>
@@ -106,9 +100,7 @@ export class UserLoginStageForm extends BaseStageForm<UserLoginStage> {
                             required
                         />
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "If set to a duration above 0, a cookie will be stored for the duration specified which will allow authentik to know if the user is signing in from a new device.",
-                            )}
+                            ${msg("If set to a duration above 0, a cookie will be stored for the duration specified which will allow authentik to know if the user is signing in from a new device.")}
                         </p>
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>
                     </ak-form-element-horizontal>
@@ -141,9 +133,7 @@ export class UserLoginStageForm extends BaseStageForm<UserLoginStage> {
                         >
                         </ak-radio>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Configure if sessions created by this stage should be bound to the Networks they were created in.",
-                            )}
+                            ${msg("Configure if sessions created by this stage should be bound to the Networks they were created in.")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-form-element-horizontal
@@ -175,18 +165,14 @@ export class UserLoginStageForm extends BaseStageForm<UserLoginStage> {
                         >
                         </ak-radio>
                         <p class="pf-c-form__helper-text">
-                            ${msg(
-                                "Configure if sessions created by this stage should be bound to their GeoIP-based location",
-                            )}
+                            ${msg("Configure if sessions created by this stage should be bound to their GeoIP-based location")}
                         </p>
                     </ak-form-element-horizontal>
                     <ak-switch-input
                         name="terminateOtherSessions"
                         label=${msg("Terminate other sessions")}
                         ?checked=${this.instance?.terminateOtherSessions ?? false}
-                        help=${msg(
-                            "When enabled, all previous sessions of the user will be terminated.",
-                        )}
+                        help=${msg("When enabled, all previous sessions of the user will be terminated.")}
                     ></ak-switch-input>
                 </div>
             </ak-form-group>`;
