@@ -12,6 +12,7 @@ import {
     SAMLBindingsEnum,
     SAMLLogoutMethods,
     SAMLProvider,
+    SAMLProviderRequest,
     CertificateKeyPair,
 } from "@goauthentik/api";
 
@@ -44,12 +45,30 @@ export class ApplicationWizardProviderSamlForm extends ApplicationWizardProvider
     @state()
     protected selectedConfigurationMode: SAMLProviderConfigurationMode | null = null;
 
+    /**
+     * Contents of the selected metadata file. Reading a file is asynchronous while
+     * {@linkcode formValues} is not, so the file is read as soon as it is selected.
+     */
+    @state()
+    protected selectedMetadata: string | null = null;
+
+    protected get metadata(): string | undefined {
+        return (
+            this.selectedMetadata ??
+            (this.wizard.provider as Partial<SAMLProviderRequest> | undefined)?.metadata
+        );
+    }
+
     protected get configurationMode(): SAMLProviderConfigurationMode {
         if (this.selectedConfigurationMode) return this.selectedConfigurationMode;
 
-        return (this.wizard.provider as Partial<SAMLProvider> | undefined)?.metadataUrl
-            ? SAMLProviderConfigurationMode.Metadata
-            : SAMLProviderConfigurationMode.Manual;
+        const provider = this.wizard.provider as Partial<SAMLProviderRequest> | undefined;
+
+        if (provider?.metadataUrl) return SAMLProviderConfigurationMode.Metadata;
+
+        if (provider?.metadata) return SAMLProviderConfigurationMode.MetadataFile;
+
+        return SAMLProviderConfigurationMode.Manual;
     }
 
     get formValues() {
@@ -57,11 +76,18 @@ export class ApplicationWizardProviderSamlForm extends ApplicationWizardProvider
 
         // Only the fields of the active mode are rendered, so make sure the values of the
         // other mode don't linger in the wizard state.
-        if (this.configurationMode === SAMLProviderConfigurationMode.Manual) {
+        const { configurationMode } = this;
+
+        if (configurationMode !== SAMLProviderConfigurationMode.Metadata) {
             values.metadataUrl = "";
-        } else {
+        }
+
+        if (configurationMode !== SAMLProviderConfigurationMode.Manual) {
             values.acsUrl = "";
         }
+
+        (values as Partial<SAMLProviderRequest>).metadata =
+            configurationMode === SAMLProviderConfigurationMode.MetadataFile ? this.metadata : "";
 
         // If SLS binding is redirect, ensure logout method is not backchannel
         if (
@@ -114,6 +140,12 @@ export class ApplicationWizardProviderSamlForm extends ApplicationWizardProvider
             this.logoutMethod = target.value;
         };
 
+        const setMetadataFile = async (ev: Event) => {
+            const file = (ev.target as HTMLInputElement).files?.[0];
+
+            this.selectedMetadata = file ? await file.text() : null;
+        };
+
         return html`<h3 class="pf-c-wizard__main-title">${this.label}</h3>
             <form id="providerform" class="pf-c-form pf-m-horizontal" slot="form">
                 ${renderForm({
@@ -134,6 +166,10 @@ export class ApplicationWizardProviderSamlForm extends ApplicationWizardProvider
                     setConfigurationMode: (mode) => {
                         this.selectedConfigurationMode = mode;
                     },
+                    // A file read on an earlier visit to this step is kept in the wizard
+                    // state, while the file input itself starts out empty again.
+                    hasMetadataFile: !this.selectedMetadata && !!this.metadata,
+                    setMetadataFile,
                 })}
             </form>`;
     }
