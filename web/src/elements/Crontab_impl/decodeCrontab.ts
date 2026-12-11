@@ -36,6 +36,7 @@ const localeToCronstrue: Record<TargetLanguageTag, CronstrueLocale> = {
     "pt-BR": "pt_BR",
     "ru-RU": "ru",
     "sk-SK": "sk",
+    "sv-SE": "sv",
     "tr-TR": "tr",
     "zh-Hans": "zh_CN",
     "zh-Hant": "zh_TW",
@@ -59,17 +60,20 @@ export function isValidDjangoCron(value: string): boolean {
 }
 
 export function decodeCrontab(value: string, language: TargetLanguageTag): string {
-    try {
-        if (!isValidDjangoCron(value)) {
-            throw new TypeError(`Not a server-accepted crontab: ${value}`);
-        }
+    const parseFailed = () => msg("Cron string does not parse.", { id: "crontab.parse-failed" });
 
+    if (!isValidDjangoCron(value)) {
+        return parseFailed();
+    }
+
+    try {
         return cronstrue.toString(value, {
             throwExceptionOnParseError: true,
             use24HourTimeFormat: true,
             locale: localeToCronstrue[language] ?? localeFallback,
         });
     } catch {
-        return msg("Cron string does not parse.", { id: "crontab.parse-failed" });
+        // Partial input is expected while the user is typing.
+        return parseFailed();
     }
 }
