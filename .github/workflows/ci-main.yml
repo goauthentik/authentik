@@ -77,6 +77,47 @@ jobs:
         GIT_BUILD_HASH=${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       should-cache: "${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}"
       cache-suffix: "-${{ needs.build-compute-tags.outputs.safe-branch-name }}"
+  build-web:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+      - name: Setup Node.js
+        uses: ./.github/actions/setup-node
+        with:
+          workspace: web
+      - name: Build web UI
+        working-directory: web
+        env:
+          NODE_ENV: "production"
+        run: |
+          pnpm run build
+          pnpm run build:sfe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-dist
+          path: web/dist
+          retention-days: 2
+          if-no-files-found: error
+  build-test-kit:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+      - id: cache-test-kit
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
+        with:
+          path: test-kit
+          key: test-kit-${{ runner.os }}-${{ hashFiles('lifecycle/container/Dockerfile', 'pyproject.toml', 'uv.lock', 'tests/container/**') }}
+      - name: Build test-kit
+        if: steps.cache-test-kit.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p test-kit
+          docker buildx build --target test-kit --output type=tar,dest=test-kit/test-kit.tar -f lifecycle/container/Dockerfile .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-kit
+          path: test-kit/test-kit.tar
+          retention-days: 2
+          if-no-files-found: error
   lint:
     strategy:
       fail-fast: false
@@ -322,6 +363,7 @@ jobs:
     needs:
       - build-compute-tags
       - build
+      - build-web
     strategy:
       fail-fast: false
       matrix:
@@ -369,6 +411,11 @@ jobs:
           done
           rm -rf container/
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v5
+        if: contains(matrix.job.profiles, 'selenium')
+        with:
+          name: web-dist
+          path: web/dist
       - name: Setup authentik env
         uses: ./.github/actions/setup
         with:
@@ -378,33 +425,6 @@ jobs:
           COMPOSE_PROFILES: ${{ matrix.job.profiles }}
         run: |
           docker compose -f tests/e2e/compose.yml up -d --quiet-pull
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - name: Pin pnpm store directory
-        run: |
-          echo "PNPM_HOME=${RUNNER_TEMP}/pnpm-home" >> "$GITHUB_ENV"
-          echo "npm_config_store_dir=${RUNNER_TEMP}/pnpm-home/store" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: package.json
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - id: cache-web
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
-        if: contains(matrix.job.profiles, 'selenium')
-        with:
-          path: web/dist
-          key: ${{ runner.os }}-web-${{ hashFiles('web/package.json', 'web/pnpm-lock.yaml', 'pnpm-lock.yaml', 'web/src/**', 'web/packages/sfe/src/**') }}-b
-      - name: prepare web ui
-        if: steps.cache-web.outputs.cache-hit != 'true' && contains(matrix.job.profiles, 'selenium')
-        working-directory: web
-        env:
-          NODE_ENV: "production"
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm run build
-          pnpm run build:sfe
       - name: run e2e
         run: |
           uv run coverage run manage.py test ${{ matrix.job.glob }}
@@ -425,6 +445,7 @@ jobs:
     timeout-minutes: 30
     needs:
       - build
+      - build-test-kit
       - test-make-seed
     strategy:
       fail-fast: false
@@ -442,11 +463,16 @@ jobs:
         run: |
           skopeo copy "oci-archive:container/server${{ matrix.tag-suffix }}-amd64.oci.tar" "docker-daemon:authentik.invalid/goauthentik/server:ci${{ matrix.tag-suffix }}"
           rm -rf container/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v5
+        with:
+          name: test-kit
+          path: ${{ runner.temp }}/test-kit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
       - name: Run tests in the server image
         env:
           AUTHENTIK_IMAGE: authentik.invalid/goauthentik/server
           AUTHENTIK_TAG: ci${{ matrix.tag-suffix }}
+          AUTHENTIK_TEST_KIT_TAR: ${{ runner.temp }}/test-kit/test-kit.tar
           CI_TEST_SEED: ${{ needs.test-make-seed.outputs.seed }}
           CI_RUN_ID: ${{ matrix.run_id }}
           CI_TOTAL_RUNS: "10"
@@ -457,6 +483,8 @@ jobs:
     name: test-openid-conformance (${{ matrix.job.name }})
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+    needs:
+      - build-web
     strategy:
       fail-fast: false
       matrix:
@@ -477,10 +505,14 @@ jobs:
             glob: tests/openid_conformance/test_ssf_transmitter.py
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v5
+        with:
+          name: web-dist
+          path: web/dist
       - name: Setup authentik env
         uses: ./.github/actions/setup
         with:
-          dependencies: "python,postgres,node-web"
+          dependencies: "python,postgres"
       - name: Setup e2e env (chrome, etc)
         env:
           COMPOSE_PROFILES: selenium
@@ -489,19 +521,6 @@ jobs:
       - name: Setup conformance suite
         run: |
           docker compose -f tests/openid_conformance/compose.yml up -d --quiet-pull --wait
-      - id: cache-web
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
-        with:
-          path: web/dist
-          key: ${{ runner.os }}-web-${{ hashFiles('web/pnpm-lock.yaml', 'web/src/**', 'web/packages/sfe/src/**') }}-b
-      - name: prepare web ui
-        if: steps.cache-web.outputs.cache-hit != 'true'
-        env:
-          NODE_ENV: "production"
-        run: |
-          pnpm --dir web install --frozen-lockfile
-          pnpm --dir web run build
-          pnpm --dir web run build:sfe
       - name: run conformance
         run: |
           uv run coverage run manage.py test ${{ matrix.job.glob }}
@@ -682,6 +701,8 @@ jobs:
     if: always()
     needs:
       - build
+      - build-web
+      - build-test-kit
       - lint
       - lint-migrations
       - test-gen
