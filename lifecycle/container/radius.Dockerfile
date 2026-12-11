@@ -41,6 +41,9 @@ RUN --mount=type=cache,sharing=locked,target=/go/pkg/mod \
 # Stage 2: Run
 FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:cfc75111b4d813804119ade7669af321ecebeeb0a969ad930bdea0ce71d97227
 
+# Release builds pass a new VERSION, so declaring it before the upgrade re-runs
+# the upgrade for every release instead of reusing main's cached layer
+ARG VERSION
 RUN apt-get update && \
     apt-get upgrade -y && \
     apt-get clean && \
@@ -48,7 +51,6 @@ RUN apt-get update && \
 
 COPY --from=builder /go/radius /
 
-ARG VERSION
 ARG GIT_BUILD_HASH
 
 LABEL org.opencontainers.image.authors="Authentik Security Inc." \

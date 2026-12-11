@@ -226,6 +226,10 @@ FROM python-base AS runtime-assemble
 
 WORKDIR /
 
+# Release builds pass a new VERSION, so declaring it before the upgrade re-runs
+# the upgrade for every release instead of reusing main's cached layer
+ARG VERSION
+
 # We cannot cache this layer otherwise we'll end up with a bigger image
 RUN apt-get update && \
     apt-get upgrade -y && \
