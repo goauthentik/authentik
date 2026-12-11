@@ -1134,8 +1134,6 @@ class TestUsersAPI(APITestCase):
 
     def test_filter_last_login(self):
         """Test API filtering by last_login"""
-        from datetime import timedelta
-
         from django.utils import timezone
 
         User.objects.all().delete()
@@ -1179,8 +1177,6 @@ class TestUsersAPI(APITestCase):
 
     def test_sort_by_last_login(self):
         """Test API sorting by last_login"""
-        from datetime import timedelta
-
         from django.utils import timezone
 
         User.objects.all().delete()
