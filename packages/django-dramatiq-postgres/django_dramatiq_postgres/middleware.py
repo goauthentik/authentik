@@ -14,6 +14,7 @@ from dramatiq.broker import Broker, MessageProxy
 from dramatiq.common import current_millis
 from dramatiq.message import Message
 from dramatiq.middleware.middleware import Middleware
+from psycopg.pq import TransactionStatus
 from structlog.stdlib import get_logger
 
 from django_dramatiq_postgres.conf import Conf
@@ -70,7 +71,30 @@ class DbConnectionMiddleware(Middleware):
         close_old_connections()
 
     before_process_message = _close_old_connections
-    after_process_message = _close_old_connections
+    after_ack = _close_old_connections
+    after_nack = _close_old_connections
+
+    def after_process_message(
+        self,
+        broker: Broker,
+        message: MessageProxy,
+        *,
+        result: Any | None = None,
+        exception: BaseException | None = None,
+    ) -> None:
+        # The ack runs next on this thread and would reopen a connection closed here, so keep
+        # it until after_ack, unless the task failed or left it in a transaction or broken.
+        if exception is not None or any(
+            conn.connection is not None
+            and (
+                conn.in_atomic_block
+                or conn.errors_occurred
+                or not conn.get_autocommit()
+                or conn.connection.info.transaction_status != TransactionStatus.IDLE
+            )
+            for conn in connections.all(initialized_only=True)
+        ):
+            self._close_old_connections()
 
     def _close_connections(self, *args: Any, **kwargs: Any) -> None:
         connections.close_all()
