@@ -5,7 +5,7 @@ from http import HTTPStatus
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlencode, urlparse
 
-from django.test import RequestFactory
+from django.test import Client, RequestFactory
 from django.urls import reverse
 from django.utils import translation
 from django.utils.timezone import now
@@ -23,7 +23,7 @@ from authentik.core.tests.utils import create_test_admin_user, create_test_brand
 from authentik.events.models import Event, EventAction
 from authentik.flows.models import Flow, FlowAuthenticationRequirement, FlowStageBinding
 from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.views.executor import SESSION_KEY_PLAN, SESSION_KEY_POST
 from authentik.lib.generators import generate_id
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.providers.oauth2.errors import AuthorizeError, ClientIdError, RedirectUriError
@@ -544,6 +544,89 @@ class TestAuthorize(OAuthTestCase):
         )
         Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
         return auth_flow.slug
+
+    def test_authorize_post_redirects_to_get(self):
+        """A form POST is answered with a 303 to the equivalent GET, without a CSRF check"""
+        url = reverse("authentik_providers_oauth2:authorize")
+        data = {
+            "client_id": "test",
+            "redirect_uri": "foo://localhost",
+            "response_type": "code",
+            "state": "post-state",
+        }
+        response = Client(enforce_csrf_checks=True).post(
+            url,
+            urlencode(data),
+            content_type="application/x-www-form-urlencoded",
+            HTTP_ORIGIN="https://client.example",
+        )
+        self.assertEqual(response.status_code, HTTPStatus.SEE_OTHER)
+        location = urlparse(response.url)
+        self.assertEqual(location.path, url)
+        self.assertEqual(parse_qs(location.query), {key: [value] for key, value in data.items()})
+
+    def test_authorize_post_body_overrides_query(self):
+        """Body parameters take precedence over query parameters, which are kept"""
+        url = reverse("authentik_providers_oauth2:authorize")
+        response = Client(enforce_csrf_checks=True).post(
+            f"{url}?state=query-state&ui_locales=de",
+            urlencode(
+                {
+                    "client_id": "test",
+                    "redirect_uri": "foo://localhost",
+                    "response_type": "code",
+                    "state": "body-state",
+                }
+            ),
+            content_type="application/x-www-form-urlencoded",
+            HTTP_ORIGIN="https://client.example",
+        )
+        self.assertEqual(response.status_code, HTTPStatus.SEE_OTHER)
+        query = parse_qs(urlparse(response.url).query)
+        self.assertEqual(query["state"], ["body-state"])
+        self.assertEqual(query["ui_locales"], ["de"])
+
+    def test_authorize_post_login_roundtrip(self):
+        """A POST from an unauthenticated user keeps its parameters across login"""
+        authentication_flow = create_test_flow()
+        FlowStageBinding.objects.create(
+            target=authentication_flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=10,
+        )
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id="test",
+            authorization_flow=create_test_flow(),
+            authentication_flow=authentication_flow,
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "foo://localhost")],
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+        )
+        Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
+        client = Client(enforce_csrf_checks=True)
+        response = client.post(
+            reverse("authentik_providers_oauth2:authorize"),
+            urlencode(
+                {
+                    "client_id": "test",
+                    "redirect_uri": "foo://localhost",
+                    "response_type": "code",
+                    "state": "post-state",
+                }
+            ),
+            content_type="application/x-www-form-urlencoded",
+            HTTP_ORIGIN="https://client.example",
+        )
+        response = client.get(response.url)
+        self.assertIn(authentication_flow.slug, response.url)
+        next_url = parse_qs(urlparse(response.url).query)["next"][0]
+        self.assertEqual(parse_qs(urlparse(next_url).query)["state"], ["post-state"])
+        self.assertNotIn(SESSION_KEY_POST, client.session)
+        user = create_test_admin_user()
+        client.force_login(user)
+        response = client.get(next_url)
+        code = AuthorizationCode.objects.get(user=user)
+        self.assertEqual(response.url, f"foo://localhost?code={code.code}&state=post-state")
 
     def _max_age_request(self, max_age: str):
         return self._reauth_request(max_age=max_age)

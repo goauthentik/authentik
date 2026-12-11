@@ -3,6 +3,7 @@
 import re
 import traceback
 from collections.abc import Callable
+from copy import deepcopy
 from datetime import datetime, timedelta
 from enum import StrEnum
 from hashlib import sha256
@@ -500,9 +501,9 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
         including the users attributes"""
         final_attributes = {}
         if request and hasattr(request, "brand"):
-            always_merger.merge(final_attributes, request.brand.attributes)
+            always_merger.merge(final_attributes, deepcopy(request.brand.attributes))
         for group in self.all_groups().order_by("name"):
-            always_merger.merge(final_attributes, group.attributes)
+            always_merger.merge(final_attributes, deepcopy(group.attributes))
         always_merger.merge(final_attributes, self.attributes)
         return final_attributes
 
@@ -1100,8 +1101,6 @@ class Source(ManagedModel, SerializerModel, PolicyBindingModel):
     def property_mapping_type(self) -> type[PropertyMapping]:
         """Return property mapping type used by this object"""
         if self.managed == self.MANAGED_INBUILT:
-            from authentik.core.models import PropertyMapping
-
             return PropertyMapping
         raise NotImplementedError
 
