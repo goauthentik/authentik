@@ -159,6 +159,11 @@ class IDToken:
             return user.attributes.get("upn", user.uid)
         raise ValueError(f"Provider {provider} has invalid sub_mode selected: {provider.sub_mode}")
 
+    @property
+    def effective_sub(self) -> str | None:
+        """The `sub` as issued to the RP, which a scope mapping might have overridden"""
+        return self.claims.get("sub", self.sub)
+
     def to_dict(self) -> dict[str, Any]:
         """Convert dataclass to dict, and update with keys from `claims`"""
         id_dict = asdict(self)
