@@ -1,7 +1,7 @@
 """Custom SCIM schemas"""
 
 from enum import StrEnum
-from typing import Self
+from typing import Any, Self
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -22,6 +22,16 @@ from pydanticscim.user import User as BaseUser
 SCIM_USER_SCHEMA = "urn:ietf:params:scim:schemas:core:2.0:User"
 SCIM_GROUP_SCHEMA = "urn:ietf:params:scim:schemas:core:2.0:Group"
 SCIM_PATCH_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+
+
+class _ForceIncludeSchema(BaseModel):
+    """Make sure the `schemas` field is always marked as manually set so its included
+    even if `exclude_unset` is used."""
+
+    def model_post_init(self, context: Any) -> None:
+        # Always serialize schemas, even with exclude_unset=True
+        self.model_fields_set.add("schemas")
+        super().model_post_init(context)
 
 
 class Address(BaseModel):
@@ -122,7 +132,7 @@ class Email(BaseModel):
         return self
 
 
-class User(BaseUser):
+class User(_ForceIncludeSchema, BaseUser):
     """Modified User schema with added externalId field"""
 
     model_config = ConfigDict(serialize_by_alias=True, extra="allow")
@@ -153,7 +163,7 @@ class User(BaseUser):
     )
 
 
-class Group(BaseGroup):
+class Group(_ForceIncludeSchema, BaseGroup):
     """Modified Group schema with added externalId field"""
 
     model_config = ConfigDict(extra="allow")
@@ -225,7 +235,7 @@ class PatchOp(StrEnum):
         return None
 
 
-class PatchRequest(BasePatchRequest):
+class PatchRequest(_ForceIncludeSchema, BasePatchRequest):
     """PatchRequest which correctly sets schemas"""
 
     schemas: tuple[str] = (SCIM_PATCH_SCHEMA,)

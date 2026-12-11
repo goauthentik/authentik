@@ -15,7 +15,6 @@ from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.policies.utils import delete_none_values
 from authentik.providers.scim.clients.base import SCIMClient
 from authentik.providers.scim.clients.schema import (
-    SCIM_PATCH_SCHEMA,
     SCIM_USER_SCHEMA,
     PatchOp,
     PatchOperation,
@@ -77,7 +76,6 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
                 "PATCH",
                 f"/Users/{identifier}",
                 json=PatchRequest(
-                    schemas=[SCIM_PATCH_SCHEMA],
                     Operations=[PatchOperation(op=PatchOp.replace, path="active", value=False)],
                 ).model_dump(mode="json", exclude_unset=True, exclude_none=True),
             )
