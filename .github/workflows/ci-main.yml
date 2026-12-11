@@ -31,7 +31,10 @@ jobs:
   changes:
     runs-on: ubuntu-26.04
     outputs:
+      matches: ${{ steps.changes.outputs.matches }}
       code: ${{ fromJSON(steps.changes.outputs.matches).code }}
+      python: ${{ fromJSON(steps.changes.outputs.matches).python }}
+      rust: ${{ fromJSON(steps.changes.outputs.matches).rust }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
         with:
@@ -44,6 +47,9 @@ jobs:
           filters: |
             # Everything except PRs that only touch the docs sites.
             code: * !website/* !.github/workflows/ci-docs.yml !.github/workflows/ci-api-docs.yml
+            python: authentik/* lifecycle/* blueprints/* tests/* schemas/* locale/* scripts/* manage.py pyproject.toml uv.lock .python-version schema.yml packages/ak-guardian/* packages/django-* packages/client-* .github/workflows/ci-main.yml .github/actions/setup/* .github/actions/changes/* Makefile
+            # Rust tests run against a migrated database, so Python changes count.
+            rust: src/* .cargo/* Cargo.toml Cargo.lock rust-toolchain.toml packages/ak-axum/* packages/ak-common/* authentik/* lifecycle/* blueprints/* tests/* schemas/* locale/* scripts/* manage.py pyproject.toml uv.lock .python-version schema.yml packages/ak-guardian/* packages/django-* packages/client-* .github/workflows/ci-main.yml .github/actions/setup/* .github/actions/changes/* Makefile
   build-compute-tags:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -103,34 +109,47 @@ jobs:
         include:
           - job: bandit
             deps: python
+            area: python
           - job: black
             deps: python
+            area: python
           - job: spellcheck
             deps: node
+            area: always
           - job: catalogs
             deps: node
+            area: always
           - job: locales
             deps: python
+            area: code
           - job: oxlint-fixtures
             deps: node
+            area: code
           - job: pending-migrations
             deps: python,runtime
+            area: python
           - job: ruff
             deps: python
+            area: python
           - job: mypy
             deps: python
+            area: python
           - job: cargo-deny
             deps: rust
+            area: rust
           - job: cargo-machete
             deps: rust
+            area: rust
           - job: clippy
             deps: rust
+            area: rust
           - job: rustfmt
             deps: rust-nightly
+            area: rust
     runs-on: ubuntu-26.04
     env:
-      # Spellcheck and catalogs also read website/, so they run on docs-only PRs.
-      RUN_LINT: ${{ needs.changes.outputs.code == 'true' || matrix.job == 'spellcheck' || matrix.job == 'catalogs' }}
+      # `always` jobs also read website/, so they run on docs-only PRs.
+      RUN_LINT: ${{ matrix.area == 'always' || fromJSON(needs.changes.outputs.matches)[matrix.area] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
         if: env.RUN_LINT == 'true'
@@ -151,7 +170,7 @@ jobs:
         run: make ci-lint-${{ matrix.job }}
   lint-migrations:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -173,7 +192,7 @@ jobs:
         run: make ci-lint-migrations MIGRATIONS_BASE=${{ steps.prev-stable.outputs.tag }}
   test-gen:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -191,7 +210,7 @@ jobs:
         run: git diff --exit-code -- schema.yml blueprints/schema.json packages/client-go packages/client-rust packages/client-ts
   test-migrations:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -210,10 +229,13 @@ jobs:
     outputs:
       seed: ${{ steps.seed.outputs.seed }}
   test-migrations-from-stable:
+    if: needs.changes.outputs.python == 'true'
     name: test-migrations-from-stable - PostgreSQL ${{ matrix.psql }} - Run ${{ matrix.run_id }}/10
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    needs: test-make-seed
+    needs:
+      - changes
+      - test-make-seed
     strategy:
       fail-fast: false
       matrix:
@@ -291,10 +313,13 @@ jobs:
         with:
           flags: unit-migrate
   test-unittest:
+    if: needs.changes.outputs.python == 'true'
     name: test-unittest - PostgreSQL ${{ matrix.psql }} - Run ${{ matrix.run_id }}/10
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    needs: test-make-seed
+    needs:
+      - changes
+      - test-make-seed
     strategy:
       fail-fast: false
       matrix:
@@ -544,7 +569,7 @@ jobs:
           path: tests/openid_conformance/exports/
   test-rust:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
