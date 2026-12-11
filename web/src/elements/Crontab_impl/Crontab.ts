@@ -2,11 +2,11 @@
  * @file Implementation code for the Crontab component
  */
 
-import styles from "./Crontab.styles";
-import { decodeCrontab } from "./decodeCrontab";
-
+import Styles from "#elements/Crontab_impl/Crontab.styles";
+import { decodeCrontab } from "#elements/Crontab_impl/decode";
+import { loadCronstrueLocale } from "#elements/Crontab_impl/locale/definitions";
 import { WithLocale } from "#elements/mixins/locale";
-import { type ElementRest } from "#elements/types";
+import { SlottedTemplateResult, type ElementRest } from "#elements/types";
 
 import { spread } from "@open-wc/lit-helpers";
 
@@ -18,7 +18,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
  * @element ak-crontab
  * @summary A crontab display
  *
- * @attr {string} cron - The cron string to display as text
+ * @attr {string} value - The crontab entry to display as text
  * @attr {boolean} hide-crontab - Set this to show only the explainer text.
  *
  * See the `Crontab.root.css` file in this folder for the CSS Custom Properties that control the
@@ -26,32 +26,39 @@ import { ifDefined } from "lit/directives/if-defined.js";
  */
 
 export class Crontab extends WithLocale(LitElement) {
-    static readonly styles = [styles];
+    public static readonly styles = [Styles];
 
-    @property({ attribute: "cron" })
-    public cronString = "* * * * *";
+    /**
+     * The crontab entry to display.
+     */
+    @property({ useDefault: true })
+    public value = "* * * * *";
 
     @property({ type: Boolean, attribute: "hide-crontab" })
     public hideCrontab = false;
 
-    get label() {
-        return decodeCrontab(this.cronString, this.activeLanguageTag);
+    protected override scheduleUpdate(): void | Promise<unknown> {
+        const pending = loadCronstrueLocale(this.activeLanguageTag);
+
+        return pending ? pending.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
     }
 
-    render() {
-        return html`<div part="crontab">
-            ${
-                this.hideCrontab
-                    ? html`<div part="natural">${this.label}</div>`
-                    : html`<code part="cronstring">${this.cronString}</code>
-                          <div part="natural">${this.label}</div>`
-            }
-        </div>`;
+    public get label() {
+        return decodeCrontab(this.value, this.activeLanguageTag);
+    }
+
+    protected override render(): SlottedTemplateResult {
+        const content = this.hideCrontab
+            ? html`<div part="natural">${this.label}</div>`
+            : html`<code part="cronstring">${this.value}</code>
+                  <div part="natural">${this.label}</div>`;
+
+        return html`<div part="crontab">${content}</div>`;
     }
 }
 
 export type CrontabProps = ElementRest & {
-    cron?: string;
+    value?: string;
     hideCrontab?: boolean;
 };
 
@@ -62,13 +69,11 @@ export type CrontabProps = ElementRest & {
  * @see {@link Crontab} - The underlying web component
  */
 export function akCrontab(options: CrontabProps = {}) {
-    const { cron, hideCrontab, ...rest } = options;
+    const { value, hideCrontab, ...rest } = options;
 
-    return html`
-        <ak-crontab
-            ${spread(rest)}
-            ?hide-crontab=${hideCrontab}
-            cron=${ifDefined(cron)}
-        ></ak-crontab>
-    `;
+    return html`<ak-crontab
+        ${spread(rest)}
+        ?hide-crontab=${hideCrontab}
+        value=${ifDefined(value)}
+    ></ak-crontab>`;
 }

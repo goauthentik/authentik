@@ -1,4 +1,7 @@
 import "#components/ak-cron-input";
+import { decodeCrontab } from "#elements/Crontab_impl/decode";
+import { loadCronstrueLocale } from "#elements/Crontab_impl/locale/definitions";
+
 import { AKCronInput } from "#components/ak-cron-input";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -13,7 +16,7 @@ async function mount(value?: string): Promise<AKCronInput> {
     element.name = "crontab";
     element.label = "Crontab";
 
-    if (value !== undefined) {
+    if (value) {
         element.value = value;
     }
 
@@ -131,5 +134,13 @@ describe("ak-cron-input: accessibility", () => {
         const label = element.querySelector(`label[for="${control.id}"]`);
 
         expect(label?.textContent).toContain("Crontab");
+    });
+});
+
+describe("ak-cron-input: translation", () => {
+    it("describes an entry in the page's language", async () => {
+        await loadCronstrueLocale("fr-FR");
+
+        expect(decodeCrontab("*/5 * * * *", "fr-FR")).toBe("Toutes les 5 minutes");
     });
 });

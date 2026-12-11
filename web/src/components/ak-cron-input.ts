@@ -1,6 +1,7 @@
 import { HorizontalLightComponent } from "./HorizontalLightComponent.js";
 
-import { decodeCrontab } from "#elements/Crontab_impl/decodeCrontab";
+import { decodeCrontab } from "#elements/Crontab_impl/decode";
+import { loadCronstrueLocale } from "#elements/Crontab_impl/locale/definitions";
 import { WithLocale } from "#elements/mixins/locale";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -26,6 +27,12 @@ export class AKCronInput extends WithLocale(HorizontalLightComponent<string>) {
      */
     @property({ type: Boolean, attribute: "readonly" })
     public readOnly = false;
+
+    protected override scheduleUpdate(): void | Promise<unknown> {
+        const pending = loadCronstrueLocale(this.activeLanguageTag);
+
+        return pending ? pending.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+    }
 
     #inputListener(ev: InputEvent) {
         this.value = (ev.target as HTMLInputElement).value;
