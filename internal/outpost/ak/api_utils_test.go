@@ -59,6 +59,46 @@ func Test_BadRequest(t *testing.T) {
 	assert.Equal(t, []fakeAPIType{}, res)
 }
 
+type fakeMultiPageAPIRequest struct {
+	t     *testing.T
+	page  int32
+	calls int
+}
+
+func (fapi *fakeMultiPageAPIRequest) Page(page int32) *fakeMultiPageAPIRequest {
+	fapi.page = page
+	return fapi
+}
+
+func (fapi *fakeMultiPageAPIRequest) PageSize(size int32) *fakeMultiPageAPIRequest {
+	return fapi
+}
+
+func (fapi *fakeMultiPageAPIRequest) Execute() (*fakeAPIResponse, *http.Response, error) {
+	fapi.calls++
+	if fapi.calls > 5 {
+		fapi.t.Fatalf("Paginator looped indefinitely on page %d (%d calls)", fapi.page, fapi.calls)
+	}
+	if fapi.page == 1 {
+		return &fakeAPIResponse{
+			results: []fakeAPIType{{}},
+			pagination: api.Pagination{
+				Next:       2,
+				TotalPages: 2,
+			},
+		}, &http.Response{StatusCode: 200}, nil
+	}
+	return nil, &http.Response{StatusCode: 500}, errors.New("page 2 failed")
+}
+
+func Test_SecondPageError(t *testing.T) {
+	req := &fakeMultiPageAPIRequest{t: t}
+	res, err := Paginator(req, PaginatorOptions{})
+	assert.Error(t, err)
+	assert.Len(t, res, 1)
+	assert.Equal(t, 2, req.calls)
+}
+
 // func Test_PaginatorCompile(t *testing.T) {
 // 	req := api.ApiCoreUsersListRequest{}
 // 	Paginator(req, PaginatorOptions{
