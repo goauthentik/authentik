@@ -30,10 +30,10 @@ async function mount(init: MountInit = {}): Promise<Crontab> {
     return element;
 }
 
-const part = (element: Crontab, name: "cronstring" | "natural") =>
+const part = (element: Crontab, name: "value" | "description") =>
     element.renderRoot.querySelector<HTMLElement>(`[part="${name}"]`);
 
-const text = (element: Crontab, name: "cronstring" | "natural") =>
+const text = (element: Crontab, name: "value" | "description") =>
     part(element, name)?.textContent?.replace(/\s+/g, " ").trim();
 
 afterEach(() => {
@@ -45,27 +45,27 @@ describe("ak-crontab: rendering", () => {
     it("shows the cron string and its description", async () => {
         const element = await mount({ value: "*/5 * * * *" });
 
-        expect(text(element, "cronstring")).toBe("*/5 * * * *");
-        expect(text(element, "natural")).toBe("Every 5 minutes");
+        expect(text(element, "value")).toBe("*/5 * * * *");
+        expect(text(element, "description")).toBe("Every 5 minutes");
     });
 
     it("defaults to every minute", async () => {
         const element = await mount();
 
-        expect(text(element, "cronstring")).toBe("* * * * *");
-        expect(text(element, "natural")).toBe("Every minute");
+        expect(text(element, "value")).toBe("* * * * *");
+        expect(text(element, "description")).toBe("Every minute");
     });
 
     it("describes a weekday schedule", async () => {
         const element = await mount({ value: "0 9 * * 1-5" });
 
-        expect(text(element, "natural")).toBe("At 09:00, Monday through Friday");
+        expect(text(element, "description")).toBe("At 09:00, Monday through Friday");
     });
 
     it("renders times in 24 hour format", async () => {
         const element = await mount({ value: "30 14 * * *" });
 
-        expect(text(element, "natural")).toBe("At 14:30");
+        expect(text(element, "description")).toBe("At 14:30");
     });
 
     it("updates when the value attribute changes", async () => {
@@ -74,8 +74,8 @@ describe("ak-crontab: rendering", () => {
         element.setAttribute("value", "30 14 * * *");
         await element.updateComplete;
 
-        expect(text(element, "cronstring")).toBe("30 14 * * *");
-        expect(text(element, "natural")).toBe("At 14:30");
+        expect(text(element, "value")).toBe("30 14 * * *");
+        expect(text(element, "description")).toBe("At 14:30");
     });
 
     it("returns to the default schedule when the value attribute is removed", async () => {
@@ -84,8 +84,8 @@ describe("ak-crontab: rendering", () => {
         element.removeAttribute("value");
         await element.updateComplete;
 
-        expect(text(element, "cronstring")).toBe("* * * * *");
-        expect(text(element, "natural")).toBe("Every minute");
+        expect(text(element, "value")).toBe("* * * * *");
+        expect(text(element, "description")).toBe("Every minute");
     });
 });
 
@@ -93,8 +93,8 @@ describe("ak-crontab: compact", () => {
     it("omits the cron string and keeps the description", async () => {
         const element = await mount({ value: "*/5 * * * *", compact: true });
 
-        expect(part(element, "cronstring")).toBeNull();
-        expect(text(element, "natural")).toBe("Every 5 minutes");
+        expect(part(element, "value")).toBeNull();
+        expect(text(element, "description")).toBe("Every 5 minutes");
     });
 
     it("reflects the compact attribute", async () => {
@@ -104,7 +104,7 @@ describe("ak-crontab: compact", () => {
         await element.updateComplete;
 
         expect(element.compact).toBe(true);
-        expect(part(element, "cronstring")).toBeNull();
+        expect(part(element, "value")).toBeNull();
     });
 });
 
@@ -117,13 +117,13 @@ describe("ak-crontab: invalid input", () => {
     ])("falls back to a message for %s", async (_label, value) => {
         const element = await mount({ value });
 
-        expect(text(element, "natural")).toBe("Cron string does not parse.");
+        expect(text(element, "description")).toBe("Cron string does not parse.");
     });
 
     it("still shows the offending string so it can be corrected", async () => {
         const element = await mount({ value: "nope" });
 
-        expect(text(element, "cronstring")).toBe("nope");
+        expect(text(element, "value")).toBe("nope");
     });
 });
 
@@ -141,7 +141,7 @@ describe("ak-crontab: akCrontab helper", () => {
         const element = renderHelper({ value: "30 14 * * *" });
         await element.updateComplete;
 
-        expect(text(element, "natural")).toBe("At 14:30");
+        expect(text(element, "description")).toBe("At 14:30");
     });
 
     it("forwards compact as the compact attribute", async () => {
@@ -149,7 +149,7 @@ describe("ak-crontab: akCrontab helper", () => {
         await element.updateComplete;
 
         expect(element.hasAttribute("compact")).toBe(true);
-        expect(part(element, "cronstring")).toBeNull();
+        expect(part(element, "value")).toBeNull();
     });
 
     it("leaves the default value when none is given", async () => {
@@ -157,7 +157,7 @@ describe("ak-crontab: akCrontab helper", () => {
         await element.updateComplete;
 
         expect(element.hasAttribute("value")).toBe(false);
-        expect(text(element, "natural")).toBe("Every minute");
+        expect(text(element, "description")).toBe("Every minute");
     });
 
     it("spreads remaining options onto the element", async () => {

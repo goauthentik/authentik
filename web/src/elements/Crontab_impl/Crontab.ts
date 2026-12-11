@@ -21,8 +21,22 @@ import { ifDefined } from "lit/directives/if-defined.js";
  * @attr {string} value - The crontab entry to display as text
  * @attr {boolean} compact - Show only the description, without the crontab entry.
  *
- * See the `Crontab.root.css` file in this folder for the CSS Custom Properties that control the
- * appearance of this component.
+ * @csspart value - The crontab entry.
+ * @csspart description - The readable description of the entry.
+ *
+ * @cssprop --ak-crontab--Direction - Stacks the parts (`column`) or lines them up (`row`).
+ * @cssprop --ak-crontab--Gap - Space between the parts.
+ * @cssprop --ak-crontab--BackgroundColor
+ * @cssprop --ak-crontab--WordBreak
+ * @cssprop --ak-crontab--value--Color
+ * @cssprop --ak-crontab--value--FontSize
+ * @cssprop --ak-crontab--value--FontStyle
+ * @cssprop --ak-crontab--description--Color
+ * @cssprop --ak-crontab--description--FontSize
+ * @cssprop --ak-crontab--description--FontStyle
+ * @cssprop --ak-crontab--description--MaxWidth
+ *
+ * The defaults live in `Crontab.root.css`.
  */
 
 export class Crontab extends WithLocale(LitElement) {
@@ -51,12 +65,13 @@ export class Crontab extends WithLocale(LitElement) {
     }
 
     protected override render(): SlottedTemplateResult {
-        const content = this.compact
-            ? html`<div part="natural">${this.label}</div>`
-            : html`<code part="cronstring">${this.value}</code>
-                  <div part="natural">${this.label}</div>`;
+        const description = html`<div part="description">${this.label}</div>`;
 
-        return html`<div part="crontab">${content}</div>`;
+        if (this.compact) {
+            return description;
+        }
+
+        return html`<code part="value">${this.value}</code>${description}`;
     }
 }
 

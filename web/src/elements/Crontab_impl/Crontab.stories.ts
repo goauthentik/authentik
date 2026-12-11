@@ -82,9 +82,9 @@ export const Themed: Story = {
             html`<ak-crontab
                 style="
                     --ak-crontab--Direction: row;
-                    --ak-crontab--Gap: var(--pf-global--spacing--lg);
-                    --ak-crontab--crontab--Color: var(--pf-global--primary-color--100);
-                    --ak-crontab--natural--FontStyle: normal;
+                    --ak-crontab--Gap: var(--pf-global--spacer--lg);
+                    --ak-crontab--value--Color: var(--pf-global--primary-color--100);
+                    --ak-crontab--description--FontStyle: normal;
                 "
                 value="0 9 * * 1-5"
             ></ak-crontab>`,
