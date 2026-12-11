@@ -1,12 +1,13 @@
 ---
-title: Log in with a WeChat Service Account
+title: Log in to authentik with a WeChat Service Account
 sidebar_label: WeChat Service Account
+description: "Let users log in to authentik with a WeChat Service Account."
 tags:
     - source
     - wechat
 ---
 
-This source lets users authenticate with a WeChat Service Account (服务号) by configuring it as a federated identity provider with OAuth 2.0.
+This source lets users log in to authentik with a WeChat Service Account (服务号) by configuring it as a federated identity provider with OAuth 2.0.
 
 It uses WeChat's [web authorization](https://developers.weixin.qq.com/doc/service/guide/h5/auth.html) (网页授权) flow, which is complementary to the [WeChat](../wechat/index.mdx) source:
 
@@ -21,7 +22,7 @@ The web authorization flow only works inside WeChat's built-in browser. Opening 
 :::
 
 :::info Account requirements
-WeChat restricts web authorization to **verified Service Accounts** (已认证的服务号). Subscription Accounts (订阅号, which WeChat's documentation now calls 公众号), unverified Service Accounts, Mini Programs and Mobile Applications cannot use it. WeChat makes a narrow exception for verified government, public institution and media accounts.
+WeChat restricts web authorization to **verified Service Accounts** (已认证的服务号). Subscription Accounts (订阅号, which WeChat's documentation now calls 公众号), unverified Service Accounts, Mini Programs, and Mobile Applications cannot use it. WeChat makes a narrow exception for verified government, public institution, and media accounts.
 :::
 
 ## Preparation
@@ -50,12 +51,13 @@ To support the integration of a WeChat Service Account with authentik, you need 
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Directory** > **Federation and Social login**, click **New Source**, and then configure the following settings:
-    - **Select type**: select **WeChat Service Account OAuth Source** as the source type.
-    - **Create OAuth Source**: provide a name, a slug (e.g. `wechat-service-account`), and set the following required configurations:
+    - **Choose Source Type**: select **WeChat Service Account OAuth Source** as the source type.
+    - **WeChat Service Account OAuth Source Details**: provide a **Source Name**, a **Slug** (e.g. `wechat-service-account`), and set the following required configurations, then click **Next**:
         - **Protocol settings**
-            - **Consumer key**: Enter the **AppID** from the WeChat Official Accounts Platform.
-            - **Consumer secret**: Enter the **AppSecret** from the WeChat Official Accounts Platform.
+            - **Consumer key**: enter the **AppID** from the WeChat Official Accounts Platform.
+            - **Consumer secret**: enter the **AppSecret** from the WeChat Official Accounts Platform.
             - **Scopes**: define any further access scopes.
+    - **Show on login page**: optionally select the identification stages where you want the source to appear on the login page.
 3. Click **Finish**.
 
 :::info Display new source on login screen
@@ -63,7 +65,7 @@ For instructions on how to display the new source on the authentik login page, r
 :::
 
 :::info Embed new source in flow :ak-enterprise
-For instructions on embedding the new source within a flow, such as an authorization flow, refer to the [Source Stage documentation](../../../../../add-secure-apps/flows-stages/stages/source/).
+For instructions on embedding the new source within a flow, such as an authorization flow, refer to the [Source Stage documentation](../../../../add-secure-apps/flows-stages/stages/source/index.mdx).
 :::
 
 ## Source property mappings
@@ -79,7 +81,7 @@ The following data is retrieved from WeChat and mapped to the user's attributes 
 | `headimgurl`            | `attributes.headimgurl` | URL to the user's avatar.       |
 
 :::info
-WeChat does not provide the user's email address via the API. Since October 2021 it also no longer returns gender or region for this interface, so the `sex`, `city`, `province` and `country` attributes that the [WeChat](../wechat/index.mdx) source records are not populated here.
+WeChat does not provide the user's email address via the API. Since October 2021, it also no longer returns gender or region for this interface, so the `sex`, `city`, `province`, and `country` attributes that the [WeChat](../wechat/index.mdx) source records are not populated here.
 :::
 
 ### User matching
@@ -96,7 +98,7 @@ This source requests the `snsapi_userinfo` scope, which shows a consent screen a
 The silent `snsapi_base` scope is not supported: it only yields an `openid` and WeChat then rejects calls to the userinfo endpoint, so authentik cannot retrieve the attributes it needs to enroll a user.
 
 :::warning
-Since July 2022 WeChat may serve a read-only "webpage snapshot" (网页快照) instead of the consent screen when it considers an application's use of `snsapi_userinfo` non-compliant. If users report that the login page renders but the consent prompt never appears, this is the likely cause.
+Since July 2022, WeChat might serve a read-only "webpage snapshot" (网页快照) instead of the consent screen when it considers an application's use of `snsapi_userinfo` non-compliant. If users report that the login page renders but the consent prompt never appears, this is the likely cause.
 :::
 
 ## Resources
