@@ -6,6 +6,7 @@ from django.test import RequestFactory
 from django.urls import reverse
 from rest_framework.exceptions import ErrorDetail, ValidationError
 
+from authentik.core.expression.exceptions import PropertyMappingExpressionException
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow
 from authentik.flows.markers import StageMarker
 from authentik.flows.models import FlowStageBinding
@@ -448,6 +449,38 @@ class TestPromptStage(APIFlowTestCase):
             prompt.get_placeholder(context, self.user, self.factory.get("/")), context["foo"]
         )
 
+    def test_prompt_label(self):
+        """Test label and expression"""
+        context = {
+            "foo": generate_id(),
+        }
+        prompt: Prompt = Prompt(
+            field_key="text_prompt_expression",
+            label="return prompt_context['foo']",
+            type=FieldTypes.TEXT,
+            label_expression=True,
+        )
+        self.assertEqual(
+            prompt.get_label(context, self.user, self.factory.get("/")), context["foo"]
+        )
+        prompt.label_expression = False
+        self.assertEqual(
+            prompt.get_label(context, self.user, self.factory.get("/")),
+            "return prompt_context['foo']",
+        )
+
+    def test_prompt_label_invalid_expression(self):
+        """Test that a failing label expression returns the label itself, and raises in a dry run"""
+        prompt: Prompt = Prompt(
+            field_key="text_prompt_expression",
+            label="return [",
+            type=FieldTypes.TEXT,
+            label_expression=True,
+        )
+        self.assertEqual(prompt.get_label({}, self.user, self.factory.get("/")), "return [")
+        with self.assertRaises(PropertyMappingExpressionException):
+            prompt.get_label({}, self.user, self.factory.get("/"), dry_run=True)
+
     def test_prompt_initial_value(self):
         """Test initial_value and expression"""
         context = {
@@ -804,6 +837,22 @@ class TestPromptStage(APIFlowTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("non_field_errors", response.content.decode())
+
+    def test_api_preview_label_expression(self):
+        """Test API preview with a label expression"""
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("authentik_api:prompt-preview"),
+            data={
+                "field_key": "text_prompt_expression",
+                "label": 'return "Hello world"',
+                "label_expression": True,
+                "type": FieldTypes.TEXT,
+                "order": 123,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["fields"][0]["label"], "Hello world")
 
 
 def field_type_tester_factory(field_type: FieldTypes, required: bool):
