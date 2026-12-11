@@ -81,18 +81,11 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
-      - id: cache-web
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
-        with:
-          path: web/dist
-          key: web-dist-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'web/package.json', 'web/pnpm-lock.yaml', 'web/src/**', 'web/packages/**', 'web/scripts/**', 'web/bundler/**', 'packages/client-ts/**', 'packages/fonts/**', 'packages/theme/**', 'packages/tsconfig/**', 'packages/geo/tiles/**') }}
       - name: Setup Node.js
-        if: steps.cache-web.outputs.cache-hit != 'true'
         uses: ./.github/actions/setup-node
         with:
           workspace: web
       - name: Build web UI
-        if: steps.cache-web.outputs.cache-hit != 'true'
         working-directory: web
         env:
           NODE_ENV: "production"
@@ -103,7 +96,7 @@ jobs:
         with:
           name: web-dist
           path: web/dist
-          retention-days: 1
+          retention-days: 2
           if-no-files-found: error
   build-test-kit:
     runs-on: ubuntu-26.04
@@ -123,7 +116,7 @@ jobs:
         with:
           name: test-kit
           path: test-kit/test-kit.tar
-          retention-days: 1
+          retention-days: 2
           if-no-files-found: error
   lint:
     strategy:
