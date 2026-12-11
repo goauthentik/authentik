@@ -46,7 +46,7 @@ export const Daily: Story = {
     render: () => container(html`<ak-crontab value="30 14 * * *"></ak-crontab>`),
 };
 
-export const HideCrontab: Story = {
+export const Compact: Story = {
     parameters: describe("`compact` shows only the description."),
     render: () => container(html`<ak-crontab compact value="0 9 * * 1-5"></ak-crontab>`),
 };
