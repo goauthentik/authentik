@@ -255,7 +255,7 @@ export class ObjectReviewIteration extends Table<Review> {
 
     protected override renderEmpty(): SlottedTemplateResult {
         return super.renderEmpty(
-            html` <ak-empty-state icon="pf-icon-task"
+            html` <ak-empty-state icon="object.task"
                 ><span>${this.formatEmptyStateMessage()}</span></ak-empty-state
             >`,
         );

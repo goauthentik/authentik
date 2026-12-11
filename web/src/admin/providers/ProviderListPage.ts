@@ -45,7 +45,7 @@ export class ProviderListPage extends TablePage<Provider> {
         "Provide support for protocols like SAML and OAuth to assigned applications.",
     );
 
-    public pageIcon = "pf-icon pf-icon-integration";
+    public pageIcon = "object.provider";
 
     override checkbox = true;
     override clearOnRefresh = true;

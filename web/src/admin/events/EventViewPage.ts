@@ -141,7 +141,7 @@ export class EventViewPage extends AKElement {
         super.updated(changed);
 
         setPageDetails({
-            icon: "pf-icon pf-icon-catalog",
+            icon: "navigation.events",
             header: this.event ? msg(str`Event ${this.event.pk}`) : msg("Loading..."),
         });
     }

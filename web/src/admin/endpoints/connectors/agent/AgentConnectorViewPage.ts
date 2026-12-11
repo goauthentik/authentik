@@ -61,7 +61,7 @@ export class AgentConnectorViewPage extends WithLicenseSummary(AKElement) {
         super.updated(changed);
 
         setPageDetails({
-            icon: "pf-icon pf-icon-data-source",
+            icon: "object.connector",
             header: this.connector?.name,
             description: this.connector?.verboseName,
         });

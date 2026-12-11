@@ -36,7 +36,7 @@ export class OffboardingListPage extends TablePage<UserOffboarding> {
     public override pageDescription = msg(
         "Scheduled deactivation or deletion of users, and their outcomes.",
     );
-    public override pageIcon = "pf-icon pf-icon-user";
+    public override pageIcon = "object.user";
 
     public override order = "scheduled_at";
 

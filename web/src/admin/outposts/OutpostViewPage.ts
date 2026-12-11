@@ -98,7 +98,7 @@ export class OutpostViewPage extends AKElement {
 
         if (changed.has("outpost") && this.outpost) {
             setPageDetails({
-                icon: "pf-icon pf-icon-zone",
+                icon: "object.outpost",
                 header: this.outpost?.name,
                 description: outpostTypeToLabel(this.outpost?.type),
             });

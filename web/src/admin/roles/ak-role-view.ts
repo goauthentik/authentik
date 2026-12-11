@@ -167,7 +167,7 @@ export class RoleViewPage extends WithLicenseSummary(AKElement) {
         super.updated(changed);
 
         setPageDetails({
-            icon: "fa fa-lock",
+            icon: "object.role",
             header: this.targetRole?.name ? msg(str`Role ${this.targetRole.name}`) : msg("Role"),
         });
     }

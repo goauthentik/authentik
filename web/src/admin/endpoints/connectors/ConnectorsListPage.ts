@@ -27,7 +27,7 @@ export class ConnectorsListPage extends TablePage<Connector> {
     public static override verboseNamePlural = msg("Connectors");
 
     public override searchPlaceholder = msg("Search connectors by name or type...");
-    public override pageIcon = "pf-icon pf-icon-data-source";
+    public override pageIcon = "object.connector";
     public override pageTitle = msg("Connectors");
     public override pageDescription = msg(
         "Configure how devices connect with authentik and ingest external device data.",

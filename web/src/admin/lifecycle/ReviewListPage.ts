@@ -33,7 +33,7 @@ export class ReviewListPage extends TablePage<LifecycleIteration> {
     protected override searchEnabled = false;
     public pageTitle = msg("Open Reviews");
     public pageDescription = msg("See all currently open reviews.");
-    public pageIcon = "pf-icon pf-icon-history";
+    public pageIcon = "object.lifecycle-rule";
 
     @property()
     order = "grace_period_till";

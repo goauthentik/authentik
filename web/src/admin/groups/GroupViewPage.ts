@@ -294,7 +294,7 @@ export class GroupViewPage extends WithLicenseSummary(AKElement) {
         super.updated(changed);
 
         setPageDetails({
-            icon: "pf-icon pf-icon-users",
+            icon: "object.group",
             header: this.group?.name ? msg(str`Group ${this.group.name}`) : msg("Group"),
             description: this.group?.name,
         });

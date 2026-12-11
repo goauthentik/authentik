@@ -39,7 +39,7 @@ export class RoleListPage extends TablePage<Role> {
     public override pageDescription = msg(
         "Manage roles which grant permissions to objects within authentik.",
     );
-    public override pageIcon = "fa fa-lock";
+    public override pageIcon = "object.role";
 
     public override order = "name";
 

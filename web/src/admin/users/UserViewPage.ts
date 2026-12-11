@@ -69,7 +69,7 @@ export class UserViewPage extends WithLazyTabs(
 
         if (changed.has("user") && this.user) {
             const { username, avatar, name, email } = this.user;
-            const icon = avatar ?? "pf-icon pf-icon-user";
+            const icon = avatar ?? "object.user";
 
             setPageDetails({
                 icon,

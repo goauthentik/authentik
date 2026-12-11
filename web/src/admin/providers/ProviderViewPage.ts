@@ -96,7 +96,7 @@ export class ProviderViewPage extends AKElement {
         super.updated(changed);
 
         setPageDetails({
-            icon: "pf-icon pf-icon-integration",
+            icon: "object.provider",
             header: this.provider?.name,
             description: this.provider?.verboseName,
         });

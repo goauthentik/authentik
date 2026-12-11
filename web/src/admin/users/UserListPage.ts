@@ -102,7 +102,7 @@ export class UserListPage extends WithLicenseSummary(
 
     public override pageTitle = msg("Users");
     public override pageDescription = "";
-    public override pageIcon = "pf-icon pf-icon-user";
+    public override pageIcon = "object.user";
 
     @property({ type: String })
     public order = "-last_login";

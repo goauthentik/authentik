@@ -532,7 +532,7 @@ export class OAuth2ProviderViewPage extends AKElement {
             return html`<div class="pf-c-page__main-section pf-m-no-padding-mobile">
                 <div class="pf-c-card">
                     <div class="pf-c-card__body">
-                        <ak-empty-state icon="fa-plug">
+                        <ak-empty-state icon="status.disabled">
                             <span>${msg("Dynamic Client Registration is not enabled.")}</span>
                             <p slot="body">
                                 ${msg(

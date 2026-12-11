@@ -32,7 +32,7 @@ export class ReputationListPage extends TablePage<Reputation> {
     public override pageDescription = msg(
         "Reputation for IP and user identifiers. Scores are decreased for each failed login and increased for each successful login.",
     );
-    public override pageIcon = "fa fa-ban";
+    public override pageIcon = "object.reputation";
     public override order = "identifier";
     public override checkbox = true;
     public override clearOnRefresh = true;

@@ -34,7 +34,7 @@ export class StageListPage extends TablePage<Stage> {
     public override pageDescription = msg(
         "Stages are single steps of a Flow that a user is guided through. A stage can only be executed from within a flow.",
     );
-    public override pageIcon = "pf-icon pf-icon-plugged";
+    public override pageIcon = "object.stage";
     protected override searchEnabled = true;
 
     public override checkbox = true;

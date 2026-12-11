@@ -43,7 +43,7 @@ export class TransportListPage extends TablePage<NotificationTransport> {
     public pageDescription = msg(
         "Define how notifications are sent to users, like Email or Webhook.",
     );
-    public pageIcon = "pf-icon pf-icon-export";
+    public pageIcon = "object.data-export";
 
     public override checkbox = true;
     public override clearOnRefresh = true;

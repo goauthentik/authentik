@@ -45,7 +45,7 @@ export class PolicyListPage extends TablePage<Policy> {
     public override pageDescription = msg(
         "Allow users to use Applications based on properties, enforce Password Criteria and selectively apply Stages.",
     );
-    public override pageIcon = "pf-icon pf-icon-infrastructure";
+    public override pageIcon = "object.policy";
 
     public override searchPlaceholder = msg("Search for a policy by name or type...");
 

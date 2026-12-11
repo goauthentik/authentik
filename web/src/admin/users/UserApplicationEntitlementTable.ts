@@ -42,7 +42,7 @@ export class UserApplicationEntitlementTable extends Table<ApplicationEntitlemen
 
     protected override renderEmpty(): SlottedTemplateResult {
         return super.renderEmpty(
-            html`<ak-empty-state icon="pf-icon-module">
+            html`<ak-empty-state icon="object.entitlement">
                 <span>
                     ${msg("No application entitlements.", {
                         id: "user.entitlements.empty.label",

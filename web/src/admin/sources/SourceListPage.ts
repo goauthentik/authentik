@@ -34,7 +34,7 @@ export class SourceListPage extends TablePage<Source> {
     public override pageDescription = msg(
         "Sources of identities, which can either be synced into authentik's database, or can be used by users to authenticate and enroll themselves.",
     );
-    public override pageIcon = "pf-icon pf-icon-middleware";
+    public override pageIcon = "object.source";
     protected override searchEnabled = true;
 
     public override searchPlaceholder = msg("Search for a source...");

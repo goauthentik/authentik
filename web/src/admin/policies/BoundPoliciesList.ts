@@ -241,10 +241,10 @@ export class BoundPoliciesList<T extends PolicyBinding = PolicyBinding> extends 
             html`${getPolicyUserGroupRow(item)}`,
             html`<ak-status-label type="warning" ?good=${item.enabled}></ak-status-label>`,
             item.dryRun
-                ? html`<ak-label color="pf-m-blue" icon="fa-vial">
+                ? html`<ak-label color="pf-m-blue" icon="action.test">
                       ${msg("Dry-run", { id: "policies.bindings.dry-run.label" })}
                   </ak-label>`
-                : html`<ak-label icon="fa-shield-alt">
+                : html`<ak-label icon="status.enforced">
                       ${msg("Enforced", { id: "policies.bindings.enforced.label" })}
                   </ak-label>`,
             item.expiring ? Timestamp(item.expires) : "-",
@@ -258,7 +258,7 @@ export class BoundPoliciesList<T extends PolicyBinding = PolicyBinding> extends 
                         typeNotices: this.typeNotices,
                         targetPk: this.target || "",
                     },
-                    iconName: "fa-link",
+                    iconName: "action.edit-binding",
                 })}
                 ${IconPermissionButton(getPolicyUserGroupRowLabel(item), {
                     model: ModelEnum.AuthentikPoliciesPolicybinding,
@@ -271,7 +271,7 @@ export class BoundPoliciesList<T extends PolicyBinding = PolicyBinding> extends 
 
     protected override renderEmpty(): SlottedTemplateResult {
         return super.renderEmpty(
-            html`<ak-empty-state icon="pf-icon-module"
+            html`<ak-empty-state icon="object.entitlement"
                 ><span>${msg("No Policies bound.")}</span>
                 <div slot="body">${msg("No policies are currently bound to this object.")}</div>
                 <div class="pf-c-form__group pf-m-action" slot="primary">

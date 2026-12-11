@@ -76,7 +76,7 @@ export class SourceViewPage extends AKElement {
         super.updated(changed);
 
         setPageDetails({
-            icon: "pf-icon pf-icon-middleware",
+            icon: "object.source",
             header: this.source?.name,
             description: this.source?.verboseName,
         });

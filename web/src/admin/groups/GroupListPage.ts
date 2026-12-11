@@ -38,7 +38,7 @@ export class GroupListPage extends TablePage<Group> {
     public pageDescription = msg(
         "Group users together and give them permissions based on the membership.",
     );
-    public pageIcon = "pf-icon pf-icon-users";
+    public pageIcon = "object.group";
     public supportsQL = true;
 
     @property()

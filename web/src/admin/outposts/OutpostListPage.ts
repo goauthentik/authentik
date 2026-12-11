@@ -39,7 +39,7 @@ export class OutpostListPage extends TablePage<Outpost> {
         "Outposts are deployments of authentik components to support different environments and protocols, like reverse proxies.",
     );
 
-    public override pageIcon = "pf-icon pf-icon-zone";
+    public override pageIcon = "object.outpost";
 
     protected async apiEndpoint(): Promise<PaginatedResponse<Outpost>> {
         const outposts = await aki(OutpostsApi).outpostsInstancesList(

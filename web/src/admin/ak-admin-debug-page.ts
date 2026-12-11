@@ -87,7 +87,7 @@ export class DebugPage extends AKElement {
         super.updated(changed);
 
         setPageDetails({
-            icon: "fas fa-wrench",
+            icon: "object.debugger",
             header: "Debug",
         });
     }
