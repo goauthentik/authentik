@@ -2,8 +2,10 @@ import math
 from os import environ
 from ssl import OPENSSL_VERSION
 from time import monotonic
-from typing import TextIO
+from types import LazyImportType, ModuleType
+from typing import Any, TextIO
 
+import freezegun.api
 import pytest
 from cryptography.hazmat.backends.openssl.backend import backend
 from pytest import Config, Item, TerminalReporter
@@ -14,11 +16,18 @@ from tests.decorators import get_local_ip
 IS_CI = "CI" in environ
 
 
+def module_attributes_without_lazy_imports(module: ModuleType) -> list[tuple[str, Any]]:
+    return [
+        (name, value) for name, value in vars(module).items() if type(value) is not LazyImportType
+    ]
+
+
 @pytest.hookimpl(hookwrapper=True)
 def pytest_sessionstart(*_, **__):
     """Clear the console ahead of the pytest output starting"""
     if not IS_CI:
         print("\x1b[2J\x1b[H")
+    freezegun.api._get_module_attributes = module_attributes_without_lazy_imports
     # Pre-warm cryptography's PyO3 PyDateTime type cache with the real
     # datetime class. If the first extraction happens under @freeze_time
     # (e.g. in MTLSStageTests), PyO3 caches freezegun's FakeDatetime,
