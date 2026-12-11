@@ -13,7 +13,6 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("authentik_tenants", "0005_tenant_reputation_lower_limit_and_more"),
         ("contenttypes", "0002_remove_content_type_name"),
     ]
 
@@ -87,14 +86,6 @@ class Migration(migrations.Migration):
                         null=True,
                         on_delete=django.db.models.deletion.CASCADE,
                         to="contenttypes.contenttype",
-                    ),
-                ),
-                (
-                    "tenant",
-                    models.ForeignKey(
-                        help_text="Tenant this task belongs to",
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to="authentik_tenants.tenant",
                     ),
                 ),
             ],
