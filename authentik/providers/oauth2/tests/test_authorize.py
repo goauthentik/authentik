@@ -1,7 +1,9 @@
 """Test authorize view"""
 
+from base64 import urlsafe_b64encode
 from datetime import timedelta
 from http import HTTPStatus
+from json import dumps
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -247,6 +249,55 @@ class TestAuthorize(OAuthTestCase):
             )
             OAuthAuthorizationParams.from_request(request)
         self.assertEqual(cm.exception.error, "unsupported_response_type")
+
+    @apply_blueprint("system/providers-oauth2.yaml")
+    def test_response_type_order(self):
+        """Test that the order of the values in response_type does not matter"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id="test",
+            authorization_flow=create_test_flow(),
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid/Foo")],
+            grant_types=[GrantType.IMPLICIT, GrantType.HYBRID],
+        )
+        provider.property_mappings.set(
+            ScopeMapping.objects.filter(managed="goauthentik.io/providers/oauth2/scope-openid")
+        )
+        for given, expected in [
+            ("token id_token", "id_token token"),
+            ("token code", "code token"),
+            ("id_token code", "code id_token"),
+            ("token id_token code", "code id_token token"),
+        ]:
+            with self.subTest(response_type=given):
+                request = self.factory.get(
+                    "/",
+                    data={
+                        "response_type": given,
+                        "client_id": "test",
+                        "redirect_uri": "http://local.invalid/Foo",
+                        "scope": "openid",
+                        "nonce": generate_id(),
+                    },
+                )
+                params = OAuthAuthorizationParams.from_request(request)
+                self.assertEqual(params.response_type, expected)
+
+        # response_type only passed inside the (unsupported) request object
+        claims = urlsafe_b64encode(dumps({"response_type": "token id_token"}).encode()).decode()
+        request = self.factory.get(
+            "/",
+            data={
+                "client_id": "test",
+                "redirect_uri": "http://local.invalid/Foo",
+                "request": f"e30.{claims}.",
+            },
+        )
+        with self.assertRaises(AuthorizeError) as cm:
+            OAuthAuthorizationParams.from_request(request)
+        self.assertEqual(cm.exception.error, "request_not_supported")
+        self.assertEqual(cm.exception.grant_type, GrantType.IMPLICIT)
+        self.assertEqual(cm.exception.response_mode, ResponseMode.FRAGMENT)
 
     def test_invalid_client_id(self):
         """Test invalid client ID"""
