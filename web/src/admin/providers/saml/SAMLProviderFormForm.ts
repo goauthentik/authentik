@@ -191,6 +191,15 @@ export function renderForm({
                     value="${ifDefined(provider.audience)}"
                     .errorMessages=${errors.audience}
                 ></ak-text-input>
+                <ak-form-element-horizontal label=${msg("Signing Certificate")} name="signingKp">
+                    ${AKCertificateSearch({ name: "signingKp", value: provider.signingKp, singleton: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: setHasSigningKp })}
+                    <p class="pf-c-form__helper-text">
+                        ${msg(
+                            "Certificate used to sign outgoing Responses going to the Service Provider.",
+                        )}
+                    </p>
+                </ak-form-element-horizontal>
+                ${hasSigningKp ? renderHasSigningKp(provider) : nothing}
                 <ak-text-input
                     name="slsUrl"
                     label=${msg("SLS URL")}
@@ -204,163 +213,6 @@ export function renderForm({
                     )}
                     @input=${setHasSlsUrl}
                 ></ak-text-input>
-                ${
-                    hasSlsUrl
-                        ? renderHasSlsUrl(
-                              provider,
-                              hasPostBinding,
-                              setSlsBinding,
-                              logoutMethod,
-                              setLogoutMethod,
-                          )
-                        : nothing
-                }
-            </div>
-        </ak-form-group>
-
-        <ak-form-group label="${msg("Advanced flow settings")}">
-            <div class="pf-c-form">
-                ${AKAuthenticationFlowField({ value: provider.authenticationFlow })}
-                ${AKInvalidationFlowField({ value: provider.invalidationFlow })}
-            </div>
-        </ak-form-group>
-
-        <ak-form-group label="${msg("Advanced protocol settings")}">
-            <div class="pf-c-form">
-                <ak-form-element-horizontal label=${msg("Signing Certificate")} name="signingKp">
-                    ${AKCertificateSearch({ name: "signingKp", value: provider.signingKp, singleton: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: setHasSigningKp })}
-                    <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Certificate used to sign outgoing Responses going to the Service Provider.",
-                        )}
-                    </p>
-                </ak-form-element-horizontal>
-                ${hasSigningKp ? renderHasSigningKp(provider) : nothing}
-
-                <ak-form-element-horizontal
-                    label=${msg("Verification Certificate")}
-                    name="verificationKp"
-                >
-                    ${AKCertificateSearch({ name: "verificationKp", value: provider.verificationKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes })}
-                    <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default.",
-                        )}
-                    </p>
-                </ak-form-element-horizontal>
-                <ak-form-element-horizontal
-                    label=${msg("Encryption Certificate")}
-                    name="encryptionKp"
-                >
-                    ${AKCertificateSearch({ name: "encryptionKp", value: provider.encryptionKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: setHasEncryptionKp })}
-                    <p class="pf-c-form__helper-text">
-                        ${msg("When selected, assertions will be encrypted using this keypair.")}
-                    </p>
-                </ak-form-element-horizontal>
-                ${
-                    hasEncryptionKp
-                        ? html`<ak-form-element-horizontal
-                              label=${msg("Encryption algorithm")}
-                              required
-                              name="encryptionAlgorithm"
-                          >
-                              <select class="pf-c-form-control">
-                                  ${encryptionAlgorithmOptions.map(
-                                      (opt) => html`
-                                          <option
-                                              value=${opt.value}
-                                              ?selected=${
-                                                  provider?.encryptionAlgorithm === opt.value ||
-                                                  (!provider?.encryptionAlgorithm && opt.default)
-                                              }
-                                          >
-                                              ${opt.label}
-                                          </option>
-                                      `,
-                                  )}
-                              </select>
-                              <p class="pf-c-form__helper-text">
-                                  ${msg("Block cipher used to encrypt the assertion.")}
-                              </p>
-                          </ak-form-element-horizontal>`
-                        : nothing
-                }
-                <ak-form-element-horizontal
-                    label=${msg("Property mappings")}
-                    name="propertyMappings"
-                >
-                    <ak-dual-select-dynamic-selected
-                        .provider=${propertyMappingsProvider}
-                        .selector=${propertyMappingsSelector(provider.propertyMappings)}
-                        available-label=${msg("Available User Property Mappings")}
-                        selected-label=${msg("Selected User Property Mappings")}
-                    ></ak-dual-select-dynamic-selected>
-                </ak-form-element-horizontal>
-                ${AKNameIDMappingField({ value: provider.nameIdMapping })}
-                ${AKAuthnContextClassRefMappingField({ value: provider.authnContextClassRefMapping })}
-
-                <ak-text-input
-                    name="assertionValidNotBefore"
-                    label=${msg("Assertion valid not before")}
-                    value="${provider.assertionValidNotBefore || "minutes=-5"}"
-                    required
-                    .errorMessages=${errors.assertionValidNotBefore}
-                    help=${msg("Configure the maximum allowed time drift for an assertion.")}
-                ></ak-text-input>
-
-                <ak-text-input
-                    name="assertionValidNotOnOrAfter"
-                    label=${msg("Assertion valid not on or after")}
-                    value="${provider.assertionValidNotOnOrAfter || "minutes=5"}"
-                    required
-                    .errorMessages=${errors.assertionValidNotBefore}
-                    help=${msg("Assertion not valid on or after current time + this value.")}
-                ></ak-text-input>
-
-                <ak-text-input
-                    name="sessionValidNotOnOrAfter"
-                    label=${msg("Session valid not on or after")}
-                    value="${provider.sessionValidNotOnOrAfter || "minutes=86400"}"
-                    required
-                    .errorMessages=${errors.sessionValidNotOnOrAfter}
-                    help=${msg("Session not valid on or after current time + this value.")}
-                ></ak-text-input>
-
-                <ak-text-input
-                    name="defaultRelayState"
-                    label=${msg("Default relay state")}
-                    value="${provider.defaultRelayState || ""}"
-                    .errorMessages=${errors.sessionValidNotOnOrAfter}
-                    help=${msg(
-                        "When using IDP-initiated logins, the relay state will be set to this value.",
-                    )}
-                ></ak-text-input>
-                <ak-text-input
-                    label=${msg("EntityID/Issuer override")}
-                    name="issuerOverride"
-                    value="${ifDefined(provider.issuerOverride ?? undefined)}"
-                    .errorMessages=${errors.issuerOverride}
-                    help=${msg(
-                        "Sets a custom EntityID/Issuer to override the authentik generated default.",
-                    )}
-                ></ak-text-input>
-                <ak-radio-input
-                    label=${msg("Service Provider Binding")}
-                    name="spBinding"
-                    .options=${serviceProviderBindingOptions}
-                    .value=${provider.spBinding ?? SAMLBindingsEnum.Post}
-                    help=${msg(
-                        "Determines how authentik sends the response back to the Service Provider.",
-                    )}
-                ></ak-radio-input>
-                <ak-switch-input
-                    name="ignoreForceAuthn"
-                    label=${msg("Ignore ForceAuthn")}
-                    ?checked=${provider.ignoreForceAuthn ?? false}
-                    help=${msg(
-                        "When enabled, the ForceAuthn attribute set by the Service Provider is ignored and an existing session is used. When disabled, ForceAuthn requires the user to re-authenticate.",
-                    )}
-                ></ak-switch-input>
                 <ak-form-element-horizontal
                     label=${msg("Default NameID Policy")}
                     required
@@ -428,6 +280,158 @@ export function renderForm({
                         )}
                     </p>
                 </ak-form-element-horizontal>
+                ${AKNameIDMappingField({ value: provider.nameIdMapping })}
+            </div>
+        </ak-form-group>
+
+        <ak-form-group label=${msg("Attribute mapping settings")}>
+            <div class="pf-c-form">
+                <ak-form-element-horizontal
+                    label=${msg("Property mappings")}
+                    name="propertyMappings"
+                >
+                    <ak-dual-select-dynamic-selected
+                        .provider=${propertyMappingsProvider}
+                        .selector=${propertyMappingsSelector(provider.propertyMappings)}
+                        available-label=${msg("Available User Property Mappings")}
+                        selected-label=${msg("Selected User Property Mappings")}
+                    ></ak-dual-select-dynamic-selected>
+                </ak-form-element-horizontal>
+                ${AKAuthnContextClassRefMappingField({ value: provider.authnContextClassRefMapping })}
+            </div>
+        </ak-form-group>
+
+        <ak-form-group label="${msg("Flow settings")}">
+            <div class="pf-c-form">
+                ${AKAuthenticationFlowField({ value: provider.authenticationFlow })}
+                ${AKInvalidationFlowField({ value: provider.invalidationFlow })}
+            </div>
+        </ak-form-group>
+
+        <ak-form-group label="${msg("Additional protocol settings")}">
+            <div class="pf-c-form">
+                ${
+                    hasSlsUrl
+                        ? renderHasSlsUrl(
+                              provider,
+                              hasPostBinding,
+                              setSlsBinding,
+                              logoutMethod,
+                              setLogoutMethod,
+                          )
+                        : nothing
+                }
+                <ak-form-element-horizontal
+                    label=${msg("Verification Certificate")}
+                    name="verificationKp"
+                >
+                    ${AKCertificateSearch({ name: "verificationKp", value: provider.verificationKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes })}
+                    <p class="pf-c-form__helper-text">
+                        ${msg(
+                            "When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default.",
+                        )}
+                    </p>
+                </ak-form-element-horizontal>
+                <ak-form-element-horizontal
+                    label=${msg("Encryption Certificate")}
+                    name="encryptionKp"
+                >
+                    ${AKCertificateSearch({ name: "encryptionKp", value: provider.encryptionKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: setHasEncryptionKp })}
+                    <p class="pf-c-form__helper-text">
+                        ${msg("When selected, assertions will be encrypted using this keypair.")}
+                    </p>
+                </ak-form-element-horizontal>
+                ${
+                    hasEncryptionKp
+                        ? html`<ak-form-element-horizontal
+                              label=${msg("Encryption algorithm")}
+                              required
+                              name="encryptionAlgorithm"
+                          >
+                              <select class="pf-c-form-control">
+                                  ${encryptionAlgorithmOptions.map(
+                                      (opt) => html`
+                                          <option
+                                              value=${opt.value}
+                                              ?selected=${
+                                                  provider?.encryptionAlgorithm === opt.value ||
+                                                  (!provider?.encryptionAlgorithm && opt.default)
+                                              }
+                                          >
+                                              ${opt.label}
+                                          </option>
+                                      `,
+                                  )}
+                              </select>
+                              <p class="pf-c-form__helper-text">
+                                  ${msg("Block cipher used to encrypt the assertion.")}
+                              </p>
+                          </ak-form-element-horizontal>`
+                        : nothing
+                }
+
+                <ak-text-input
+                    name="assertionValidNotBefore"
+                    label=${msg("Assertion valid not before")}
+                    value="${provider.assertionValidNotBefore || "minutes=-5"}"
+                    required
+                    .errorMessages=${errors.assertionValidNotBefore}
+                    help=${msg("Configure the maximum allowed time drift for an assertion.")}
+                ></ak-text-input>
+
+                <ak-text-input
+                    name="assertionValidNotOnOrAfter"
+                    label=${msg("Assertion valid not on or after")}
+                    value="${provider.assertionValidNotOnOrAfter || "minutes=5"}"
+                    required
+                    .errorMessages=${errors.assertionValidNotBefore}
+                    help=${msg("Assertion not valid on or after current time + this value.")}
+                ></ak-text-input>
+
+                <ak-text-input
+                    name="sessionValidNotOnOrAfter"
+                    label=${msg("Session valid not on or after")}
+                    value="${provider.sessionValidNotOnOrAfter || "minutes=86400"}"
+                    required
+                    .errorMessages=${errors.sessionValidNotOnOrAfter}
+                    help=${msg("Session not valid on or after current time + this value.")}
+                ></ak-text-input>
+
+                <ak-text-input
+                    name="defaultRelayState"
+                    label=${msg("Default relay state")}
+                    value="${provider.defaultRelayState || ""}"
+                    .errorMessages=${errors.sessionValidNotOnOrAfter}
+                    help=${msg(
+                        "When using IDP-initiated logins, the relay state will be set to this value.",
+                    )}
+                ></ak-text-input>
+                <ak-text-input
+                    label=${msg("EntityID/Issuer override")}
+                    name="issuerOverride"
+                    value="${ifDefined(provider.issuerOverride ?? undefined)}"
+                    .errorMessages=${errors.issuerOverride}
+                    help=${msg(
+                        "Sets a custom EntityID/Issuer to override the authentik generated default.",
+                    )}
+                ></ak-text-input>
+                <ak-radio-input
+                    label=${msg("Service Provider Binding")}
+                    name="spBinding"
+                    .options=${serviceProviderBindingOptions}
+                    .value=${provider.spBinding ?? SAMLBindingsEnum.Post}
+                    help=${msg(
+                        "Determines how authentik sends the response back to the Service Provider.",
+                    )}
+                ></ak-radio-input>
+                <ak-switch-input
+                    name="ignoreForceAuthn"
+                    label=${msg("Ignore ForceAuthn")}
+                    ?checked=${provider.ignoreForceAuthn ?? false}
+                    help=${msg(
+                        "When enabled, the ForceAuthn attribute set by the Service Provider is ignored and an existing session is used. When disabled, ForceAuthn requires the user to re-authenticate.",
+                    )}
+                ></ak-switch-input>
 
                 <ak-form-element-horizontal
                     label=${msg("Digest algorithm")}

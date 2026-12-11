@@ -130,14 +130,14 @@ export function renderForm({ provider, errors, brand }: RADIUSProviderFormProps)
                 </ak-form-element-horizontal>
             </div>
         </ak-form-group>
-        <ak-form-group label="${msg("Advanced flow settings")}">
+        <ak-form-group label="${msg("Flow settings")}">
             <div class="pf-c-form">
                 ${AKInvalidationFlowField({
                     value: provider.invalidationFlow,
                     defaultFlowSlug: "default-invalidation-flow",
                     errors: errors.invalidationFlow,
                 })}
-            </div></ak-form-group
-        >
+            </div>
+        </ak-form-group>
     `;
 }

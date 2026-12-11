@@ -292,24 +292,6 @@ export function renderForm({
                     }}
                 ></ak-text-input>
 
-                ${
-                    showLogoutMethod
-                        ? html`<ak-radio-input
-                              label=${msg("Logout Method")}
-                              name="logoutMethod"
-                              .value=${
-                                  provider.logoutMethod ||
-                                  OAuth2ProviderLogoutMethodEnum.Backchannel
-                              }
-                              required
-                              .options=${logoutMethodOptions}
-                              .help=${msg(
-                                  "The logout method determines how the logout URI is called — back-channel (server-to-server) or front-channel (browser iframe).",
-                              )}
-                          ></ak-radio-input>`
-                        : html``
-                }
-
                 <ak-form-element-horizontal label=${msg("Signing Key")} name="signingKey">
                     ${AKCertificateSearch({ name: "signingKey", label: msg("Signing Key"), placeholder: msg("Select a signing key..."), value: provider.signingKey, singleton: !provider.pk, allowedKeyTypes: JWTSigningKeyTypes })}
                     <p class="pf-c-form__helper-text">
@@ -318,10 +300,24 @@ export function renderForm({
                         )}
                     </p>
                 </ak-form-element-horizontal>
+                <ak-form-element-horizontal label=${msg("Scopes")} name="propertyMappings">
+                    <ak-dual-select-dynamic-selected
+                        .provider=${propertyMappingsProvider}
+                        .selector=${propertyMappingsSelector(provider.propertyMappings)}
+                        available-label=${msg("Available Scopes")}
+                        selected-label=${msg("Selected Scopes")}
+                    ></ak-dual-select-dynamic-selected>
+
+                    <p class="pf-c-form__helper-text">
+                        ${msg(
+                            "Select which scopes can be used by the client. The client still has to specify the scope to access the data.",
+                        )}
+                    </p>
+                </ak-form-element-horizontal>
             </div>
         </ak-form-group>
 
-        <ak-form-group label=${msg("Advanced flow settings")}>
+        <ak-form-group label=${msg("Flow settings")}>
             <div class="pf-c-form">
                 ${AKAuthenticationFlowField({
                     value: provider.authenticationFlow,
@@ -334,7 +330,7 @@ export function renderForm({
             </div>
         </ak-form-group>
 
-        <ak-form-group label="${msg("Advanced protocol settings")}">
+        <ak-form-group label="${msg("Validity settings")}">
             <div class="pf-c-form">
                 <ak-text-input
                     name="accessCodeValidity"
@@ -360,7 +356,6 @@ export function renderForm({
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
                 >
                 </ak-text-input>
-
                 <ak-text-input
                     name="refreshTokenValidity"
                     label=${msg("Refresh Token Validity")}
@@ -387,20 +382,29 @@ export function renderForm({
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
                 >
                 </ak-text-input>
-                <ak-form-element-horizontal label=${msg("Scopes")} name="propertyMappings">
-                    <ak-dual-select-dynamic-selected
-                        .provider=${propertyMappingsProvider}
-                        .selector=${propertyMappingsSelector(provider.propertyMappings)}
-                        available-label=${msg("Available Scopes")}
-                        selected-label=${msg("Selected Scopes")}
-                    ></ak-dual-select-dynamic-selected>
+            </div>
+        </ak-form-group>
 
-                    <p class="pf-c-form__helper-text">
-                        ${msg(
-                            "Select which scopes can be used by the client. The client still has to specify the scope to access the data.",
-                        )}
-                    </p>
-                </ak-form-element-horizontal>
+        <ak-form-group label="${msg("Additional protocol settings")}">
+            <div class="pf-c-form">
+                ${
+                    showLogoutMethod
+                        ? html`<ak-radio-input
+                              label=${msg("Logout Method")}
+                              name="logoutMethod"
+                              .value=${
+                                  provider.logoutMethod ||
+                                  OAuth2ProviderLogoutMethodEnum.Backchannel
+                              }
+                              required
+                              .options=${logoutMethodOptions}
+                              .help=${msg(
+                                  "The logout method determines how the logout URI is called — back-channel (server-to-server) or front-channel (browser iframe).",
+                              )}
+                          ></ak-radio-input>`
+                        : html``
+                }
+
                 <ak-form-element-horizontal label=${msg("Encryption Key")} name="encryptionKey">
                     <!-- NOTE: 'null' cast to 'undefined' on encryptionKey to satisfy Lit requirements -->
                     ${AKCertificateSearch({ name: "encryptionKey", label: msg("Encryption Key"), placeholder: msg("Select an encryption key..."), value: provider.encryptionKey, allowedKeyTypes: JWEEncryptionKeyTypes })}

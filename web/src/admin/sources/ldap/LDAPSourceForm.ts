@@ -258,7 +258,7 @@ export class LDAPSourceForm extends BaseSourceForm<LDAPSource, LDAPSourceRequest
                     </ak-form-element-horizontal>
                 </div>
             </ak-form-group>
-            <ak-form-group open label="${msg("LDAP Attribute mapping")}">
+            <ak-form-group label="${msg("Attribute mapping settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("User Property Mappings")}

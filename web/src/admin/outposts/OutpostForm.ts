@@ -247,7 +247,7 @@ export class OutpostForm extends ModelForm<Outpost, string> {
                     selected-label="${msg("Selected Applications")}"
                 ></ak-dual-select-provider>
             </ak-form-element-horizontal>
-            <ak-form-group label=${msg("Advanced settings")}>
+            <ak-form-group label=${msg("Additional settings")}>
                 <div class="pf-c-form">
                     <ak-form-element-horizontal name="config">
                         ${AKLabel(
