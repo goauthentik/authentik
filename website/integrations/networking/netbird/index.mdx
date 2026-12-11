@@ -55,7 +55,7 @@ To support adding authentik as an external identity provider in NetBird, you nee
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Note the **Client ID** and **Client Secret** values because they will be required later.
         - Leave **Redirect URIs/Origins** empty. NetBird generates the redirect URI in a later step.
-        - Under **Advanced protocol settings** > **Selected Scopes**, add `authentik default OAuth Mapping: OpenID 'entitlements'`.
+        - Under **Protocol settings** > **Selected Scopes**, add `authentik default OAuth Mapping: OpenID 'entitlements'`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
@@ -92,7 +92,7 @@ Name each entitlement exactly as the NetBird group value that NetBird should syn
 NetBird can sync group membership from a JWT claim. Use the `entitlements` claim so NetBird receives the application entitlements assigned to the user.
 
 1. In authentik, edit the NetBird provider.
-2. Under **Advanced protocol settings**, enable **Include claims in id_token**.
+2. Under **Additional protocol settings**, enable **Include claims in id_token**.
 3. Ensure the `entitlements` scope is selected.
 4. In NetBird, enable JWT group sync and set the JWT claim to `entitlements`.
 
@@ -115,9 +115,9 @@ To support replacing NetBird's embedded IdP with authentik, you need to create a
         - Add a **Redirect URI** of type `Strict` `Authorization` as `http://localhost:53000`.
         - Add a **Redirect URI** of type `Regex` `Authorization` as `https://netbird.company/.*`.
         - Select any available signing key.
-        - Under **Advanced protocol settings**, set **Access Code Validity** to `minutes=10`.
-        - Under **Advanced protocol settings**, set **Subject Mode** to `Based on the User's ID`.
-        - Under **Advanced protocol settings**, add the `authentik default OAuth Mapping: OpenID 'offline_access'`, `authentik default OAuth Mapping: OpenID 'entitlements'`, and `authentik default OAuth Mapping: authentik API access` scopes to **Selected Scopes**.
+        - Under **Validity settings**, set **Access Code Validity** to `minutes=10`.
+        - Under **Additional protocol settings**, set **Subject Mode** to `Based on the User's ID`.
+        - Under **Protocol settings**, add the `authentik default OAuth Mapping: OpenID 'offline_access'`, `authentik default OAuth Mapping: OpenID 'entitlements'`, and `authentik default OAuth Mapping: authentik API access` scopes to **Selected Scopes**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.

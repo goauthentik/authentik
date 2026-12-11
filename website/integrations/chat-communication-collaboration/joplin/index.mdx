@@ -57,7 +57,8 @@ Joplin requires SAML assertions to include `email` and `displayName` attributes.
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - **ACS URL**: `https://joplin.company/api/saml`
         - **Audience**: `<application_slug>`
-        - Under **Advanced protocol settings**, select an available **Signing Certificate**, enable **Sign assertions** and **Sign responses**, and add the two property mappings created in the previous section.
+        - Under **Protocol settings**, select an available **Signing Certificate** and enable **Sign assertions** and **Sign responses**.
+        - Under **Attribute mapping settings**, add the two property mappings created in the previous section.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
 

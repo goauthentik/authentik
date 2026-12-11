@@ -98,9 +98,10 @@ Create SAML property mappings for the attributes that WorkOS expects from the id
     - **Configure the Provider**: provide a name or accept the auto-provided name, the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to `https://temp.temp`. You will replace this after Anthropic provides the real ACS URL.
         - Set the **Audience** to `https://temp.temp`. You will replace this after Anthropic provides the real SP Entity ID.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Attribute mapping settings**:
             - Add the property mappings that you created earlier.
     - **Configure Bindings** _(optional)_: create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page. When a SCIM provider is added as a backchannel provider later, only users who can view this application are synchronized.
 3. Click **Submit** to save the new application and provider.

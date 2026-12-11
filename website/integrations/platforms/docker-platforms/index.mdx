@@ -44,16 +44,17 @@ To support the integration of Docker platforms with authentik, create an [applic
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
     - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings. Note the **Slug** value because it is required later.
-        - Under **UI Settings**, set **Launch URL** to `https://hub.docker.com/`.
+        - Under **UI settings**, set **Launch URL** to `https://hub.docker.com/`.
     - **Choose a Provider type**: select **SAML Provider** as the provider type.
     - **Configure the Provider**: provide a name or accept the auto-provided name, select the authorization flow to use for this provider, and configure the following settings:
         - **ACS URL**: enter the **ACS URL** from Docker.
         - **Audience**: enter the **Entity ID** from Docker.
-        - Set **Service Provider Binding** to **Post**.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
             - Set **Default NameID Policy** to **Email address**.
+        - Under **Additional protocol settings**:
+            - Set **Service Provider Binding** to **Post**.
     - **Configure Bindings** _(optional)_: create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage which users can access Docker platforms from their **Application Dashboard** page.
 3. Click **Submit** to save the application and provider.
 

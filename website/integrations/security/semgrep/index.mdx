@@ -59,10 +59,11 @@ To support the integration of Semgrep with authentik, you need to create several
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations:
         - Set the **ACS URL** to `https://temp.temp`.
         - Set the **Audience** to `https://temp.temp`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
-            - Add the five **Property mappings** that you created in the previous section.
             - Set **NameID Property Mapping** to `semgrep-email`.
+        - Under **Attribute mapping settings**:
+            - Add the five **Property mappings** that you created in the previous section.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Create Application** to save the new application and provider.
 

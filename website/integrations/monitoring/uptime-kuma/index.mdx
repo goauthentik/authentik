@@ -36,7 +36,7 @@ To support the integration of Uptime Kuma with authentik, you need to create an 
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set **External host** to `https://uptime-kuma.company`.
         - Set **Internal host** to `http://uptime-kuma:3001`, where `uptime-kuma:3001` is the hostname and port of your Uptime Kuma instance as reached by the authentik proxy outpost.
-        - Under **Advanced protocol settings**, set **Unauthenticated Paths** to the following value to allow unauthenticated access to public status pages, badges, push monitor endpoints, and their static assets:
+        - Under **Additional protocol settings**, set **Unauthenticated Paths** to the following value to allow unauthenticated access to public status pages, badges, push monitor endpoints, and their static assets:
 
             ```text
             ^/status(/.*)?$

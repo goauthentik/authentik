@@ -41,9 +41,10 @@ To support the integration of Grafana with authentik, you need to create an [app
         - Note the **Client ID** and **Client Secret** values because they will be required later.
         - Add a **Redirect URI** of type `Strict` `Authorization` as `https://grafana.company/login/generic_oauth`.
         - Set the **Logout URI** to `https://grafana.company/logout`.
-        - Set the **Logout Method** to `Front-channel`.
         - Select any available **Signing Key**.
-        - Under **Advanced protocol settings** > **Selected Scopes**, add `authentik default OAuth Mapping: Application Entitlements`.
+        - Under **Protocol settings** > **Selected Scopes**, add `authentik default OAuth Mapping: Application Entitlements`.
+        - Under **Additional protocol settings**:
+            - Set the **Logout Method** to `Front-channel`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
 

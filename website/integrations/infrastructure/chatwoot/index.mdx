@@ -78,10 +78,11 @@ Chatwoot requires the SAML assertion to include `email`, `first_name`, and `last
     - **Configure the Provider**: provide a name or accept the auto-provided name, select the authorization flow to use for this provider, and configure the following settings:
         - **ACS URL**: `https://chatwoot.company/omniauth/saml/callback?account_id=<account_id>`
         - **Audience**: `https://chatwoot.company/saml/sp/<account_id>`
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `Chatwoot email`.
             - Set **Default NameID Policy** to **Email address**.
+        - Under **Attribute mapping settings**:
             - Add `Chatwoot email`, `Chatwoot first name`, and `Chatwoot last name` to **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 4. Click **Submit** to save the application and provider.

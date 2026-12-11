@@ -53,7 +53,7 @@ To support the integration of FortiGate SSL VPN with authentik, you need to crea
         - Set the **ACS URL** to `https://fortigate.company/remote/saml/login`.
         - Set the **Audience** to `https://fortigate.company/remote/saml/metadata`.
         - Set the **SLS URL** to `https://fortigate.company/remote/saml/logout`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set **Signing Certificate** to the certificate authentik should use to sign SAML responses.
             - Enable **Sign responses**.
     - **Configure Bindings**: create a [binding](/docs/add-secure-apps/bindings-overview/) to the FortiGate SSL VPN user group.

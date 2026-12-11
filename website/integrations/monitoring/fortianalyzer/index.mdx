@@ -58,10 +58,11 @@ FortiAnalyzer also accepts `profilename` and `adoms` attributes for wildcard SSO
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to `https://faz.company/saml/?acs`.
         - Set the **SLS URL** to `https://faz.company/saml/?sls`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set the **Signing Certificate** to any available certificate.
-            - Add `FortiAnalyzer username` to **Selected User Property Mappings**.
             - Set the **NameID Property Mapping** to `authentik default SAML Mapping: Username`.
+        - Under **Attribute mapping settings**:
+            - Add `FortiAnalyzer username` to **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
@@ -82,7 +83,7 @@ FortiAnalyzer also accepts `profilename` and `adoms` attributes for wildcard SSO
     - **IdP Login URL**: `https://authentik.company/application/saml/<application_slug>/`
     - **IdP Logout URL**: `https://authentik.company/application/saml/<application_slug>/`
     - **IdP Certificate**: import the signing certificate that you selected in the authentik SAML provider. You can download it from the authentik SAML provider page, under **Related objects** > **Download signing certificate**.
-5. If you enabled any options under **Signing Options** in FortiAnalyzer, align them with the corresponding options under **Advanced protocol settings** in the authentik SAML provider.
+5. If you enabled any options under **Signing Options** in FortiAnalyzer, align them with the corresponding options under **Protocol settings** in the authentik SAML provider.
 6. Click **Apply** to save the configuration.
 
 :::info Administrator permissions

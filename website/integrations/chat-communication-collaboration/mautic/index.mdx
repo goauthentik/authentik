@@ -73,9 +73,10 @@ Mautic requires first name and last name attributes in the SAML response. Create
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set **ACS URL** to `https://mautic.company/s/saml/login_check`.
         - Set **Audience** to `https://mautic.company`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Enable **Sign responses**.
+        - Under **Attribute mapping settings**:
             - Add `SAML-FirstName-from-Name` and `SAML-LastName-from-Name` to **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.

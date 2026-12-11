@@ -54,7 +54,7 @@ To support the integration of the Application Load Balancer with authentik, you 
         - Note the **Client ID** and **Client Secret** values because they are required later.
         - Add a **Redirect URI** of type `Strict` `Authorization` as `https://app.company/oauth2/idpresponse`.
         - Select an available RSA **Signing Key**.
-        - Under **Advanced protocol settings**, clear **Include claims in id_token**. The Application Load Balancer reads user claims from the user info endpoint, and leaving this setting enabled repeats the claims in the access token, which counts toward the load balancer's size limit.
+        - Under **Additional protocol settings**, clear **Include claims in id_token**. The Application Load Balancer reads user claims from the user info endpoint, and leaving this setting enabled repeats the claims in the access token, which counts toward the load balancer's size limit.
     - **Configure Bindings**: bind the groups whose members should be allowed to access the application. authentik denies the authorization request for users who do not match a binding, so they cannot start a new session on the Application Load Balancer. Existing sessions are not immediately invalidated, so set a shorter `SessionTimeout` on the listener rule if access changes need to take effect sooner.
 3. Click **Submit** to save the new application and provider.
 

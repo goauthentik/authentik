@@ -82,7 +82,7 @@ DigitalOcean expects the `team_role` claim to be sent as an array. This scope ma
         - Note the **Client ID** and **Client Secret** values because they will be required later.
         - Add a **Redirect URI** of type `Strict` `Authorization` as `https://cloud.digitalocean.com/sessions/sso/callback`.
         - Select any available signing key.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Add the `profile` scope created in the previous section. Do not remove authentik’s `authentik default OAuth Mapping: OpenID 'profile'`, as claims such as `name` are required by DigitalOcean.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
@@ -122,7 +122,7 @@ After saving the DigitalOcean SSO configuration, update the authentik applicatio
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications**, then select your DigitalOcean application.
-3. Click **Edit**, expand **UI Settings**, and set **Launch URL** to the **SSO sign-in URL** copied from the DigitalOcean control panel.
+3. Click **Edit**, expand **UI settings**, and set **Launch URL** to the **SSO sign-in URL** copied from the DigitalOcean control panel.
 4. Click **Update**.
 
 ## Configuration verification

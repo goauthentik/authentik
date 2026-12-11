@@ -89,11 +89,12 @@ Figma identifies users by their email address in the SAML NameID and supports fo
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set **ACS URL** to `https://temp.temp`. You will replace this value after Figma generates your Tenant ID.
         - Set **Audience** to `https://temp.temp`. You will replace this value after Figma generates your Tenant ID.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
-            - Under **Property mappings**, add the SAML property mappings that you created earlier to **Selected User Property Mappings**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
             - Set **Default NameID Policy** to `Email address`.
+        - Under **Attribute mapping settings**:
+            - Under **Property mappings**, add the SAML property mappings that you created earlier to **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page. If you add a SCIM provider as a backchannel provider later, only users who have access to this application are synchronized.
 3. Click **Submit** to save the new application and provider.
 
@@ -207,7 +208,7 @@ On the Figma Enterprise plan, you can extend this mapping with `roles` (for exam
     - **URL**: `https://www.figma.com/scim/v2/<tenant_id>` (replace `<tenant_id>` with your Figma Tenant ID, or use `https://figma-gov.com/scim/v2/<tenant_id>` for Figma for Government).
     - **Token**: paste the SCIM API token that you generated in Figma.
     - **Synced groups** _(optional)_: select only the authentik groups that you want to synchronize to Figma.
-    - Under **Attribute mapping**:
+    - Under **Attribute mapping settings**:
         - Under **User Property Mappings**, remove `authentik default SCIM Mapping: User` from **Selected User Property Mappings** and add `Figma SCIM user`.
 4. Click **Create** to save the provider.
 

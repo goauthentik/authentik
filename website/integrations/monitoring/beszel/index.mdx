@@ -45,7 +45,7 @@ Refer to [Email scope verification](/docs/add-secure-apps/providers/oauth2/#emai
         - Note the **Client ID** and **Client Secret** values because they will be required later.
         - Add a **Redirect URI** of type `Strict` `Authorization` as `https://beszel.company/api/oauth2-redirect`.
         - Select any available signing key.
-        - **Advanced protocol settings** > **Scopes**:
+        - **Protocol settings** > **Scopes**:
             - Add `OAuth Mapping: OpenID 'email' with "email_verified"` to the **Selected Scopes**.
             - Remove the `authentik default OAuth Mapping: OpenID 'email'` scope.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.

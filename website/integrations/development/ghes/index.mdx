@@ -46,10 +46,11 @@ Create a SAML application/provider pair. To add SCIM provisioning, also create a
     - **Configure the Provider**: provide a name, select an authorization flow, and configure the following settings:
         - **ACS URL**: `https://github.company/saml/consume`
         - **Audience**: `https://github.company`
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select a **Signing certificate** and download the certificate for use in GitHub Enterprise Server.
-            - Set **Property mappings** to `authentik default SAML Mapping: Username`, `authentik default SAML Mapping: Email`, and `authentik default SAML Mapping: Name`.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Username`.
+        - Under **Attribute mapping settings**:
+            - Set **Property mappings** to `authentik default SAML Mapping: Username`, `authentik default SAML Mapping: Email`, and `authentik default SAML Mapping: Name`.
     - **Configure Bindings**:
         - For SAML without SCIM, bindings are optional and control who can access the application.
         - For SCIM, add at least one user, group, or policy binding that selects every user who should be provisioned. If the application has no bindings, authentik includes all users in the provisioning scope.

@@ -40,10 +40,11 @@ To support the integration of Zoom with authentik, you need to create an [applic
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations:
         - Set the **ACS URL** to `https://company.zoom.us/saml/SSO`.
         - Set the **SLS URL** to `https://company.zoom.us/saml/SingleLogout`.
-        - Set the **SLS Binding** to `Redirect`.
-        - Set the **Logout Method** to `Front-channel (Native)`.
         - Set the **Audience** to `company.zoom.us`.
-        - Under **Advanced protocol settings**, select an available **Signing Certificate**.
+        - Under **Protocol settings**, select an available **Signing Certificate**.
+        - Under **Additional protocol settings**:
+            - Set the **SLS Binding** to `Redirect`.
+            - Set the **Logout Method** to `Front-channel (Native)`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.

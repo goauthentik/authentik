@@ -89,10 +89,11 @@ Notion uses the SAML NameID as the user's email address. It can also consume SAM
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set **ACS URL** to `https://temp.temp`. You will replace this after completing the Notion configuration.
         - Set **Audience** to `https://www.notion.so/sso/saml`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
             - Set **Default NameID Policy** to `Email address`.
+        - Under **Attribute mapping settings**:
             - Add the four property mappings that you created in the previous section.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page. If you add the SCIM provider as a backchannel provider later, only users who can view this application are synchronized.
 3. Click **Submit** to save the new application and provider.
@@ -180,7 +181,7 @@ Notion requires the SCIM `userName` field to contain the user's email address.
     - **Configure the Provider**: provide a name for the provider, and the following required configurations.
         - **URL**: `https://api.notion.com/scim/v2`
         - **Token**: paste the SCIM API token from Notion.
-        - Under **Attribute mapping**:
+        - Under **Attribute mapping settings**:
             - Remove `authentik default SCIM Mapping: User` from **Selected User Property Mappings** and add `Notion SCIM user`.
             - Under **Selected Group Property Mappings**, add `authentik default SCIM Mapping: Group`.
 3. Click **Finish** to save the provider.

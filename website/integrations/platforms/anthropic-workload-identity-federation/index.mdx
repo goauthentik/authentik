@@ -52,7 +52,7 @@ To support the integration of Anthropic Workload Identity Federation with authen
         - Under **Grant Types**, select only **Client credentials**.
         - Leave **Redirect URIs/Origins (RegEx)** empty.
         - Under **Protocol settings**, select a **Signing Key**.
-        - Under **Advanced protocol settings**, set **Access Token Validity** to the amount of time that the authentik-issued identity token should remain valid. This value must not exceed the maximum identity token lifetime that you configure in Anthropic.
+        - Under **Validity settings**, set **Access Token Validity** to the amount of time that the authentik-issued identity token should remain valid. This value must not exceed the maximum identity token lifetime that you configure in Anthropic.
     - **Configure Bindings** _(optional)_: leave bindings empty for the initial setup. After the first token request creates the generated authentik service account, you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) if you need to restrict access to this application.
 3. Click **Submit** to save the new application and provider.
 

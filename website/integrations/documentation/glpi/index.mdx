@@ -91,9 +91,9 @@ GLPI uses the SAML `givenname` and `surname` claims when creating users through 
     - **Configure the Provider**: provide a name, the authorization flow to use for this provider, and the following required configurations:
         - **ACS URL**: the **AcsUrl** value from GLPI.
         - **SLS URL**: the **SloUrl** value from GLPI.
-        - Under **Advanced protocol settings**, select any available **Signing Certificate**.
-        - Under **Advanced protocol settings**, set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
-        - Under **Advanced protocol settings**, add the `givenname` and `surname` property mappings that you created earlier. Leave the managed email property mapping selected.
+        - Under **Protocol settings**, select any available **Signing Certificate**.
+        - Under **Protocol settings**, set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Attribute mapping settings**, add the `givenname` and `surname` property mappings that you created earlier. Leave the managed email property mapping selected.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
