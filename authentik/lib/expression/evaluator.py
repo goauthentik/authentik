@@ -34,6 +34,7 @@ from authentik.policies.utils import delete_none_values
 from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import AccessToken, OAuth2Provider
 from authentik.stages.authenticator import devices_for_user
+from authentik.stages.authenticator_webauthn.models import WebAuthnDevice
 from authentik.stages.email.utils import TemplateEmailMessage
 
 if TYPE_CHECKING:
@@ -156,16 +157,21 @@ class BaseEvaluator:
             return None
 
     @staticmethod
-    def expr_func_user_has_authenticator(user: User, device_type: str | None = None) -> bool:
-        """Check if a user has any authenticator devices, optionally matching *device_type*"""
-        user_devices = devices_for_user(user)
-        if device_type:
-            for device in user_devices:
+    def expr_func_user_has_authenticator(
+        user: User, device_type: str | None = None, webauthn_rp_id: str | None = None
+    ) -> bool:
+        """Check for a confirmed authenticator, optionally filtering WebAuthn devices by RP ID."""
+        rp_id = webauthn_rp_id.lower() if webauthn_rp_id is not None else None
+        for device in devices_for_user(user):
+            if device_type:
                 device_class = device.__class__.__name__.lower().replace("device", "")
-                if device_class == device_type:
-                    return True
-            return False
-        return len(list(user_devices)) > 0
+                if device_class != device_type:
+                    continue
+            if rp_id is not None and isinstance(device, WebAuthnDevice):
+                if device.rp_id.lower() != rp_id:
+                    continue
+            return True
+        return False
 
     @staticmethod
     def expr_obj_attr(obj: Model, attr_key: str, fallback: str | None = None) -> Any:

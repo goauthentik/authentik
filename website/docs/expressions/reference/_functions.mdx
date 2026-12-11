@@ -81,7 +81,7 @@ other_user = ak_user_by(username="other_user")
 other_user = ak_user_by(attributes__<custom_attribute_name>="<value>")
 ```
 
-### `ak_user_has_authenticator(user: User, device_type: Optional[str] = None) -> bool`
+### `ak_user_has_authenticator(user: User, device_type: Optional[str] = None, webauthn_rp_id: Optional[str] = None) -> bool`
 
 Check if a user has any authenticator devices. Only fully validated devices are counted.
 
@@ -92,11 +92,27 @@ Optionally, you can filter by a specific device type. The following options are 
 - `static`
 - `webauthn`
 
+Set `webauthn_rp_id` to count only WebAuthn devices registered for that relying party ID (RP ID). The comparison ignores case. The RP ID filter applies only to WebAuthn devices. :ak-version[2027.2]
+
 Example:
 
 ```python
 return ak_user_has_authenticator(request.user)
 ```
+
+To check for WebAuthn enrollment under the current request's RP ID, use `get_rp_id` so that the check accounts for the brand's configured RP ID.
+
+```python
+from authentik.stages.authenticator_webauthn.utils import get_rp_id
+
+return ak_user_has_authenticator(
+    request.user,
+    "webauthn",
+    webauthn_rp_id=get_rp_id(request.http_request),
+)
+```
+
+If the flow identifies the user in an earlier stage, configure the [stage binding](../../add-secure-apps/flows-stages/flow/planner.mdx#planning-and-stage-policies) to evaluate this check only when the stage runs.
 
 ### `ak_create_event(action: str, **kwargs) -> None`
 
