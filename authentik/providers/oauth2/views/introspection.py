@@ -48,6 +48,11 @@ class TokenIntrospectionParams:
         if provider.client_type != ClientType.CONFIDENTIAL:
             LOGGER.info("Introspection request from public provider, denying.")
             raise TokenIntrospectionError
+        if not raw_token:
+            # Never look the token up without one: `token=None` would match every row with no
+            # plaintext token
+            LOGGER.info("Introspection request without token")
+            raise TokenIntrospectionError
 
         provider_query = Q(provider=provider) | Q(provider__jwt_federation_providers__in=[provider])
 
