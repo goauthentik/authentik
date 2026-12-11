@@ -43,10 +43,7 @@ def start_pyroscope(component: str, **tags: str) -> bool:
     if not server:
         return False
 
-    try:
-        import pyroscope
-    except ModuleNotFoundError:
-        return
+    import pyroscope
 
     LOGGER.debug("Starting pyroscope profiler", server=server, component=component)
     pyroscope.configure(
