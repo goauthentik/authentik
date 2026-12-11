@@ -1,6 +1,7 @@
 """authentik Sentry integration"""
 
 from contextlib import contextmanager
+from logging import ERROR, INFO
 from typing import Any
 
 import sentry_sdk
@@ -9,21 +10,32 @@ from sentry_sdk import HttpTransport, get_current_scope
 from sentry_sdk.integrations.argv import ArgvIntegration
 from sentry_sdk.integrations.django import DjangoIntegration
 from sentry_sdk.integrations.dramatiq import DramatiqIntegration
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.socket import SocketIntegration
 from sentry_sdk.integrations.stdlib import StdlibIntegration
 from sentry_sdk.integrations.threading import ThreadingIntegration
-from sentry_sdk.tracing import BAGGAGE_HEADER_NAME, SENTRY_TRACE_HEADER_NAME
+from sentry_sdk.traces import BAGGAGE_HEADER_NAME, SENTRY_TRACE_HEADER_NAME
 from structlog.stdlib import get_logger
 
 from authentik import authentik_build_hash, authentik_version
 from authentik.lib.config import CONFIG
-from authentik.lib.tracing.common import Tracer
+from authentik.lib.tracing.common import AttributeSpan, Tracer
 from authentik.lib.tracing.exceptions import should_ignore_exception
 from authentik.lib.utils.http import authentik_user_agent
 from authentik.lib.utils.reflection import get_env
 
 LOGGER = get_logger()
 _root_path = CONFIG.get("web.path", "/")
+# Roughly what Sentry SDK 2.x collected with send_default_pii=False
+_DATA_COLLECTION_NO_PII = {
+    "user_info": False,
+    "http_bodies": [],
+    "cookies": {"mode": "off"},
+    "http_headers": {
+        "request": {"mode": "denylist", "terms": ["forwarded", "-ip", "remote-", "via", "-user"]}
+    },
+    "database_query_data": False,
+}
 
 
 class _SentryTransport(HttpTransport):
@@ -78,33 +90,39 @@ class SentryTracer(Tracer):
 
     def setup_pre_fork(self) -> None:
         """Configure and initialize the Sentry SDK"""
-        tracing_args: dict[str, Any] = {}
+        init_args: dict[str, Any] = {}
         if self.tracing:
-            tracing_args = {
+            init_args = {
                 "traces_sampler": _traces_sampler,
-                "profiles_sample_rate": float(CONFIG.get("error_reporting.sample_rate", 0.1)),
+                "profile_session_sample_rate": float(
+                    CONFIG.get("error_reporting.sample_rate", 0.1)
+                ),
+                "profile_lifecycle": "trace",
             }
+        if not CONFIG.get_bool("error_reporting.send_pii", False):
+            init_args["data_collection"] = _DATA_COLLECTION_NO_PII
         sentry_sdk.init(
             dsn=CONFIG.get("error_reporting.sentry_dsn"),
             environment=CONFIG.get("error_reporting.environment", "customer"),
-            send_default_pii=CONFIG.get_bool("error_reporting.send_pii", False),
             integrations=[
                 ArgvIntegration(),
                 DjangoIntegration(
-                    transaction_style="url",
                     cache_spans=self.tracing,
                     middleware_spans=self.tracing,
                     signals_spans=self.tracing,
                 ),
                 DramatiqIntegration(),
+                # No longer enabled by default; keep the 2.x behavior of
+                # error events from log records, without Sentry logs
+                LoggingIntegration(level=None, event_level=ERROR, breadcrumb_level=INFO),
                 SocketIntegration(),
                 StdlibIntegration(),
-                ThreadingIntegration(propagate_hub=True),
+                ThreadingIntegration(),
             ],
             before_send=_before_send,
             release=f"authentik@{authentik_version()}",
             transport=_SentryTransport,
-            **tracing_args,
+            **init_args,
             **CONFIG.get_dict_from_b64_json("error_reporting.extra_args", {}),
         )
         sentry_sdk.set_tag("authentik.build_hash", authentik_build_hash("tagged"))
@@ -126,5 +144,5 @@ class SentryTracer(Tracer):
 
     @contextmanager
     def start_span(self, op: str, name: str | None = None):
-        with sentry_sdk.start_span(op=op, name=name) as span:
-            yield span
+        with sentry_sdk.start_span(name=name or op, attributes={"sentry.op": op}) as span:
+            yield AttributeSpan(span)

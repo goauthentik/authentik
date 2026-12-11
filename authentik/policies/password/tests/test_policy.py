@@ -37,6 +37,15 @@ class TestPasswordPolicy(TestCase):
         self.assertFalse(result.passing)
         self.assertEqual(result.messages, ("test message",))
 
+    def test_failed_default_message(self):
+        """Blank error message falls back to the default"""
+        self.policy.error_message = ""
+        request = PolicyRequest(get_anonymous_user())
+        request.context["password"] = "test"  # nosec
+        result: PolicyResult = self.policy.passes(request)
+        self.assertFalse(result.passing)
+        self.assertEqual(result.messages, ("Invalid password.",))
+
     def test_failed_lowercase(self):
         """not enough lowercase"""
         request = PolicyRequest(get_anonymous_user())
