@@ -1,0 +1,13 @@
+name: "Free disk space on runner"
+description: "Remove the preinstalled Android SDK asynchronously in the background to free runner disk space without blocking the job"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Make space on disk
+      shell: bash
+      run: |
+        if [ -d /usr/local/lib/android ]; then
+          sudo mv /usr/local/lib/android /tmp/android-rm
+          RUNNER_TRACKING_ID="" nohup sudo ionice -c 3 rm -rf /tmp/android-rm </dev/null >/dev/null 2>&1 &
+        fi
