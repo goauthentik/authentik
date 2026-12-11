@@ -15,11 +15,15 @@ import { live } from "lit/directives/live.js";
  */
 @customElement("ak-cron-input")
 export class AKCronInput extends WithLocale(HorizontalLightComponent<string>) {
-    /** The crontab entry, in the five-field format the server accepts. */
+    /**
+     * The crontab entry, in the five-field format the server accepts.
+     */
     @property({ type: String })
     public value = "";
 
-    /** Whether the user can edit the entry. */
+    /**
+     * Whether the user can edit the entry.
+     */
     @property({ type: Boolean, attribute: "readonly" })
     public readOnly = false;
 
