@@ -10,11 +10,12 @@ from pydantic import ValidationError
 from authentik.core.models import User
 from authentik.lib.merge import MERGE_LIST_UNIQUE
 from authentik.lib.sync.mapper import PropertyMappingManager
-from authentik.lib.sync.outgoing.exceptions import ObjectExistsSyncException, StopSync
+from authentik.lib.sync.outgoing.exceptions import NotFoundSyncException, ObjectExistsSyncException, StopSync
 from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.policies.utils import delete_none_values
 from authentik.providers.scim.clients.base import SCIMClient
 from authentik.providers.scim.clients.schema import (
+    SCIM_PATCH_SCHEMA,
     SCIM_USER_SCHEMA,
     PatchOp,
     PatchOperation,
@@ -59,11 +60,15 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
         """Delete user"""
         # The connection may already be gone, e.g. when the user was deleted and the
         # connection was cascade-deleted before this ran, so only the identifier is used
-        SCIMProviderUser.objects.filter(provider=self.provider, scim_id=identifier).delete()
         if self.provider.user_delete_action == OutgoingSyncDeleteAction.DELETE:
-            return self._request("DELETE", f"/Users/{identifier}")
+            try:
+                self._request("DELETE", f"/Users/{identifier}")
+            except NotFoundSyncException:
+                # allow not found exception, the user didn't exist anyways
+                pass
+            SCIMProviderUser.objects.filter(provider=self.provider, scim_id=identifier).delete()
         if self.provider.user_delete_action == OutgoingSyncDeleteAction.SUSPEND:
-            return self._suspend(identifier)
+            self._suspend(identifier)
 
     def _suspend(self, identifier: str):
         """Set a remote user inactive"""
@@ -72,7 +77,8 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
                 "PATCH",
                 f"/Users/{identifier}",
                 json=PatchRequest(
-                    Operations=[PatchOperation(op=PatchOp.replace, path="active", value=False)]
+                    schemas=[SCIM_PATCH_SCHEMA],
+                    Operations=[PatchOperation(op=PatchOp.replace, path="active", value=False)],
                 ).model_dump(mode="json", exclude_unset=True, exclude_none=True),
             )
         # Without PATCH, the full object has to be replaced, so fetch the current remote state

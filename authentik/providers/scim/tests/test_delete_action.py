@@ -12,6 +12,7 @@ from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application, Group, User
 from authentik.core.tests.utils import create_test_admin_user
 from authentik.lib.generators import generate_id
+from authentik.lib.sync.outgoing.exceptions import TransientSyncException
 from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.lib.sync.outgoing.signals import sync_outgoing_inhibit_dispatch
 from authentik.providers.scim.models import (
@@ -82,13 +83,22 @@ class SCIMDeleteActionTests(TestCase):
         self.assertFalse(SCIMProviderUser.objects.filter(pk=self.user_conn.pk).exists())
 
     @Mocker()
+    def test_user_delete_error(self, mock: Mocker):
+        """A failed remote DELETE keeps the connection so the delete can be retried"""
+        mock.get("https://localhost/ServiceProviderConfig", json={})
+        mock.delete(f"https://localhost/Users/{self.scim_id}", status_code=503)
+        with self.assertRaises(TransientSyncException):
+            self.provider.client_for_model(User).delete(self.scim_id)
+        self.assertTrue(SCIMProviderUser.objects.filter(pk=self.user_conn.pk).exists())
+
+    @Mocker()
     def test_user_do_nothing(self, mock: Mocker):
-        """Do-nothing action sends no write request but still removes the connection"""
+        """Do-nothing action sends no write request and keeps the connection"""
         self._set(user=OutgoingSyncDeleteAction.DO_NOTHING)
         mock.get("https://localhost/ServiceProviderConfig", json={})
         self.provider.client_for_model(User).delete(self.scim_id)
         self.assertEqual([r for r in mock.request_history if r.method != "GET"], [])
-        self.assertFalse(SCIMProviderUser.objects.filter(provider=self.provider).exists())
+        self.assertTrue(SCIMProviderUser.objects.filter(pk=self.user_conn.pk).exists())
 
     @Mocker()
     def test_user_suspend_put(self, mock: Mocker):
@@ -110,7 +120,7 @@ class SCIMDeleteActionTests(TestCase):
         # The local user itself must not be deactivated
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_active)
-        self.assertFalse(SCIMProviderUser.objects.filter(provider=self.provider).exists())
+        self.assertTrue(SCIMProviderUser.objects.filter(pk=self.user_conn.pk).exists())
 
     @Mocker()
     def test_user_suspend_patch(self, mock: Mocker):
@@ -133,10 +143,13 @@ class SCIMDeleteActionTests(TestCase):
         writes = [r for r in mock.request_history if r.method != "GET"]
         self.assertEqual([r.method for r in writes], ["PATCH"])
         self.assertEqual(
-            loads(writes[0].body)["Operations"],
-            [{"op": "replace", "path": "active", "value": False}],
+            loads(writes[0].body),
+            {
+                "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+                "Operations": [{"op": "replace", "path": "active", "value": False}],
+            },
         )
-        self.assertFalse(SCIMProviderUser.objects.filter(provider=self.provider).exists())
+        self.assertTrue(SCIMProviderUser.objects.filter(pk=self.user_conn.pk).exists())
 
     @Mocker()
     def test_user_missing_connection(self, mock: Mocker):
