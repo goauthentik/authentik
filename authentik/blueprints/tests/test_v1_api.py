@@ -2,12 +2,16 @@
 
 from json import dumps, loads
 from tempfile import NamedTemporaryFile, mkdtemp
+from uuid import uuid4
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django_dramatiq_postgres.models import TaskState
 from rest_framework.test import APITestCase
 from yaml import dump
 
+from authentik.blueprints.models import BlueprintInstance
+from authentik.core.api.used_by import DeleteAction
 from authentik.core.tests.utils import create_test_admin_user
 from authentik.flows.models import Flow
 from authentik.lib.config import CONFIG
@@ -25,6 +29,29 @@ class TestBlueprintsV1API(APITestCase):
     def setUp(self) -> None:
         self.user = create_test_admin_user()
         self.client.force_login(self.user)
+
+    def test_used_by_includes_tasks(self):
+        """The preview includes tasks linked through the blueprint's generic relation."""
+        blueprint = BlueprintInstance.objects.create(name=generate_id())
+        task = blueprint.tasks.create(
+            message_id=uuid4(), actor_name="test.actor", message=b"\x00", state=TaskState.DONE
+        )
+
+        response = self.client.get(
+            reverse("authentik_api:blueprintinstance-used-by", kwargs={"pk": blueprint.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            {
+                "app": "authentik_tasks",
+                "model_name": "task",
+                "pk": str(task.pk),
+                "name": str(task),
+                "action": DeleteAction.CASCADE.value,
+            },
+            response.json(),
+        )
 
     @CONFIG.patch("blueprints_dir", TMP)
     def test_api_available(self):

@@ -47,6 +47,8 @@ from authentik.crypto.validators import TLS_KEY_TYPES, XML_SIGNING_KEY_TYPES, Ke
 from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id, generate_key
 from authentik.providers.oauth2.models import OAuth2Provider, RedirectURI, RedirectURIMatchingMode
+from authentik.providers.proxy.models import ProxyProvider
+from authentik.providers.saml.models import SAMLProvider
 from authentik.root.monitoring import monitoring_set
 
 
@@ -473,6 +475,70 @@ class TestCrypto(APITestCase):
                     "name": str(provider),
                     "action": DeleteAction.SET_NULL.value,
                 }
+            ],
+        )
+
+    def test_used_by_saml_signing_kp(self):
+        """The preview lists SAML providers that use the certificate for signing."""
+        self.client.force_login(create_test_admin_user())
+        keypair = create_test_cert()
+        provider = SAMLProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            signing_kp=keypair,
+        )
+
+        response = self.client.get(
+            reverse("authentik_api:certificatekeypair-used-by", kwargs={"pk": keypair.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            [
+                {
+                    "app": "authentik_providers_saml",
+                    "model_name": "samlprovider",
+                    "pk": str(provider.pk),
+                    "name": str(provider),
+                    "action": DeleteAction.SET_NULL.value,
+                }
+            ],
+        )
+
+    def test_used_by_proxy_shadows_only_its_oauth2_parent(self):
+        """A proxy sharing a certificate with other OAuth2 providers only shadows its own row."""
+        self.client.force_login(create_test_admin_user())
+        keypair = create_test_cert()
+        flow = create_test_flow()
+        proxy = ProxyProvider.objects.create(
+            name=generate_id(),
+            client_id=generate_id(),
+            authorization_flow=flow,
+            certificate=keypair,
+            signing_key=keypair,
+        )
+        oauth2_providers = [
+            OAuth2Provider.objects.create(
+                name=generate_id(),
+                client_id=generate_id(),
+                authorization_flow=flow,
+                signing_key=keypair,
+            )
+            for _ in range(2)
+        ]
+
+        response = self.client.get(
+            reverse("authentik_api:certificatekeypair-used-by", kwargs={"pk": keypair.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertCountEqual(
+            [(entry["model_name"], entry["pk"], entry["action"]) for entry in response.json()],
+            [
+                ("proxyprovider", str(proxy.pk), DeleteAction.SET_NULL.value),
+                ("oauth2provider", str(oauth2_providers[0].pk), DeleteAction.SET_NULL.value),
+                ("oauth2provider", str(oauth2_providers[1].pk), DeleteAction.SET_NULL.value),
             ],
         )
 
