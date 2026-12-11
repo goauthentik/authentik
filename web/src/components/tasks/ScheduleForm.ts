@@ -53,8 +53,7 @@ export class ScheduleForm extends ModelForm<Schedule, string> {
                 label=${msg("Paused")}
                 ?checked=${this.instance?.paused ?? false}
                 help=${msg("Pause this schedule")}
-            >
-            </ak-switch-input>`;
+            ></ak-switch-input>`;
     }
 }
 

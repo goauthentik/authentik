@@ -9,26 +9,22 @@ export const styles = css`
         background-color: var(--ak-crontab--BackgroundColor);
         word-break: var(--ak-crontab--WordBreak);
         text-wrap: balance;
-        display: inline-block;
-    }
-
-    [part="crontab"] {
-        display: flex;
+        display: inline-flex;
         flex-direction: var(--ak-crontab--Direction);
         gap: var(--ak-crontab--Gap);
     }
 
-    [part="natural"] {
-        font-size: var(--ak-crontab--natural--FontSize);
-        font-style: var(--ak-crontab--natural--FontStyle);
-        color: var(--ak-crontab--natural--Color);
-        max-width: var(--ak-crontab--natural--MaxWidth);
+    [part="description"] {
+        font-size: var(--ak-crontab--description--FontSize);
+        font-style: var(--ak-crontab--description--FontStyle);
+        color: var(--ak-crontab--description--Color);
+        max-width: var(--ak-crontab--description--MaxWidth);
     }
 
-    [part="cronstring"] {
-        font-size: var(--ak-crontab--crontab--FontSize);
-        font-style: var(--ak-crontab--crontab--FontStyle);
-        color: var(--ak-crontab--crontab--Color);
+    [part="value"] {
+        font-size: var(--ak-crontab--value--FontSize);
+        font-style: var(--ak-crontab--value--FontStyle);
+        color: var(--ak-crontab--value--Color);
     }
 `;
 
