@@ -61,10 +61,17 @@ jobs:
       image-digest: "${{ steps.build.outputs.digest }}"
       artifact-id: "${{ steps.upload.outputs.artifact-id }}"
     steps:
+      # Inlined from .github/actions/free-disk-space: release-tag.yml checks out an
+      # older release branch below, which may not have that action
+      - name: Make space on disk
+        run: |
+          if [ -d /usr/local/lib/android ]; then
+            sudo mv /usr/local/lib/android /tmp/android-rm
+            RUNNER_TRACKING_ID="" nohup sudo ionice -c 3 rm -rf /tmp/android-rm </dev/null >/dev/null 2>&1 &
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
         with:
           ref: "${{ inputs.ref || github.ref }}"
-      - uses: ./.github/actions/free-disk-space
       - uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003 # v4.4.0
         with:
           cleanup: false
