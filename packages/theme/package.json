@@ -87,7 +87,7 @@
         "build:assets": "node ./build.ts",
         "build:demo": "node ./build-demo.ts",
         "build:dtcg": "styleframe dtcg export --config styleframe.config.ts --output dist/dtcg --collection authentik",
-        "build:src": "tsgo -p .",
+        "build:src": "tsc -p .",
         "check": "run-s lint:check format:check lint-output",
         "clean": "rimraf ./public",
         "demo": "run-s build build:demo demo:run",
@@ -100,7 +100,7 @@
         "lint:bridge": "node lint-bridge.ts",
         "lint:check": "oxlint --max-warnings=0",
         "lint:css": "stylelint \"dist/*.css\"",
-        "watch": "tsgo -p . --watch"
+        "watch": "tsc -p . --watch"
     },
     "wireit": {
         "build": {
@@ -133,13 +133,12 @@
         "@styleframe/cli": "4.2.1",
         "@types/culori": "^4.0.1",
         "@types/node": "catalog:",
-        "@typescript/native-preview": "7.0.0-dev.20260707.2",
         "culori": "^4.0.2",
         "http-server": "^14.1.1",
         "npm-run-all": "^4.1.5",
         "oxfmt": "catalog:",
         "oxlint": "catalog:",
-        "stylelint": "^18.1.0",
+        "stylelint": "^18.2.0",
         "stylelint-config-recommended": "^19.1.0",
         "typescript": "catalog:",
         "wireit": "^0.15.0"
@@ -161,7 +160,7 @@
     "packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975",
     "#exports-comment": [
         "The TypeScript entry points resolve to src/ for tooling that can read",
-        "TypeScript directly — tsc via `types`, node via jiti/tsgo, and bundlers",
+        "TypeScript directly — tsc via `types`, node via jiti, and bundlers",
         "that opt into the `bundler` condition (see web/scripts/build-web.ts).",
         "`default` keeps the built dist/ output for plain Node and any consumer",
         "that does not set a condition; publishConfig.exports points every entry",

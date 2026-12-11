@@ -40,8 +40,6 @@ class UniquePasswordPolicy(Policy):
         return "ak-policy-password-uniqueness-form"
 
     def passes(self, request: PolicyRequest) -> PolicyResult:
-        from authentik.enterprise.policies.unique_password.models import UserPasswordHistory
-
         password = request.context.get(PLAN_CONTEXT_PROMPT, {}).get(
             self.password_field, request.context.get(self.password_field)
         )
