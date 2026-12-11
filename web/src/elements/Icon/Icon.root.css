@@ -1,0 +1,59 @@
+:root {
+    --ak-c-icon--Width: 1em;
+    --ak-c-icon--Height: 1em;
+    --ak-c-icon--Color: inherit;
+    --ak-c-icon--m-inline--VerticalAlign: -0.125em;
+    --ak-c-icon--m-sm--Width: var(--pf-global--icon--FontSize--sm);
+    --ak-c-icon--m-sm--Height: var(--pf-global--icon--FontSize--sm);
+    --ak-c-icon--m-md--Width: var(--pf-global--icon--FontSize--md);
+    --ak-c-icon--m-md--Height: var(--pf-global--icon--FontSize--md);
+    --ak-c-icon--m-lg--Width: var(--pf-global--icon--FontSize--lg);
+    --ak-c-icon--m-lg--Height: var(--pf-global--icon--FontSize--lg);
+    --ak-c-icon--m-xl--Width: var(--pf-global--icon--FontSize--xl);
+    --ak-c-icon--m-xl--Height: var(--pf-global--icon--FontSize--xl);
+    --ak-c-icon--m-danger--Color: var(--pf-global--danger-color--100);
+    --ak-c-icon--m-warning--Color: var(--pf-global--warning-color--100);
+    --ak-c-icon--m-success--Color: var(--pf-global--success-color--100);
+    --ak-c-icon--m-info--Color: var(--pf-global--info-color--100);
+
+    --ak-c-icon--AnimationDelay: 0s;
+    --ak-c-icon--AnimationDirection: normal;
+    --ak-c-icon--AnimationIterationCount: infinite;
+
+    --ak-c-icon--m-beat--AnimationDuration: 1s;
+    --ak-c-icon--m-beat--AnimationTimingFunction: ease-in-out;
+    --ak-c-icon--m-beat--Scale: 1.25;
+
+    --ak-c-icon--m-bounce--AnimationDuration: 1s;
+    --ak-c-icon--m-bounce--AnimationTimingFunction: cubic-bezier(0.28, 0.84, 0.42, 1);
+    --ak-c-icon--m-bounce--StartScale: 1.1, 0.9;
+    --ak-c-icon--m-bounce--JumpScale: 0.9, 1.1;
+    --ak-c-icon--m-bounce--JumpHeight: 0.5em;
+    --ak-c-icon--m-bounce--LandScale: 1.05, 0.95;
+    --ak-c-icon--m-bounce--ReboundHeight: 0.125em;
+
+    --ak-c-icon--m-fade--AnimationDuration: 1s;
+    --ak-c-icon--m-fade--AnimationTimingFunction: cubic-bezier(0.4, 0, 0.6, 1);
+    --ak-c-icon--m-fade--Opacity: 0.4;
+
+    --ak-c-icon--m-beat-fade--AnimationDuration: 1s;
+    --ak-c-icon--m-beat-fade--AnimationTimingFunction: cubic-bezier(0.4, 0, 0.6, 1);
+    --ak-c-icon--m-beat-fade--Opacity: 0.4;
+    --ak-c-icon--m-beat-fade--Scale: 1.125;
+
+    --ak-c-icon--m-flip--AnimationDuration: 1s;
+    --ak-c-icon--m-flip--AnimationTimingFunction: ease-in-out;
+    --ak-c-icon--m-flip--Axis: 0, 1, 0;
+    --ak-c-icon--m-flip--Angle: -180deg;
+
+    --ak-c-icon--m-flip-down--AnimationDuration: 1s;
+    --ak-c-icon--m-flip-down--AnimationTimingFunction: ease-in-out;
+    --ak-c-icon--m-flip-down--Axis: 1, 0, 0;
+    --ak-c-icon--m-flip-down--Angle: -180deg;
+
+    --ak-c-icon--m-shake--AnimationDuration: 1s;
+    --ak-c-icon--m-shake--AnimationTimingFunction: linear;
+
+    --ak-c-icon--m-spin--AnimationDuration: 2s;
+    --ak-c-icon--m-spin--AnimationTimingFunction: linear;
+}
