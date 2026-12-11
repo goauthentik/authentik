@@ -16,6 +16,9 @@ use crate::{
 
 static DB: OnceLock<PgPool> = OnceLock::new();
 
+/// How long an idle connection is kept when `postgresql.conn_max_age` is `0`.
+const IDLE_TIMEOUT_NON_PERSISTENT: Duration = Duration::from_secs(5);
+
 async fn get_connect_opts() -> Result<PgConnectOptions> {
     let config = config::get();
     let mut application_name = format!("authentik-{}@{}", Mode::get(), authentik_full_version());
@@ -96,7 +99,16 @@ pub async fn init(tasks: &mut Tasks) -> Result<()> {
         });
 
     let pool_options = match config.postgresql.conn_max_age {
-        Some(0) => pool_options.after_release(|_conn, _meta| Box::pin(async { Ok(false) })),
+        // Django closes its connection at the end of each request, after running all of that
+        // request's queries on it. Closing after every query instead costs a connection per
+        // query, so keep idle connections for a moment to serve a burst of queries. Don't hold
+        // a minimum, or the pool would open a connection again whenever the last one idles out.
+        // Check a connection before reusing it, so one the server closed is replaced instead
+        // of failing a query.
+        Some(0) => pool_options
+            .min_connections(0)
+            .idle_timeout(IDLE_TIMEOUT_NON_PERSISTENT)
+            .test_before_acquire(true),
         other => pool_options.max_lifetime(other.map(Duration::from_secs)),
     };
 
