@@ -1101,8 +1101,6 @@ class Source(ManagedModel, SerializerModel, PolicyBindingModel):
     def property_mapping_type(self) -> type[PropertyMapping]:
         """Return property mapping type used by this object"""
         if self.managed == self.MANAGED_INBUILT:
-            from authentik.core.models import PropertyMapping
-
             return PropertyMapping
         raise NotImplementedError
 

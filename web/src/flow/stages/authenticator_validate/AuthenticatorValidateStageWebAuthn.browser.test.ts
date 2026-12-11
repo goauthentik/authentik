@@ -99,6 +99,11 @@ const retryButton = (stage: HTMLElement) =>
         button.textContent?.includes("Retry authentication"),
     );
 
+const authenticateButton = (stage: HTMLElement) =>
+    Array.from(stage.shadowRoot?.querySelectorAll("button") ?? []).find(
+        (button) => button.textContent?.trim() === "Authenticate",
+    );
+
 const spinning = (stage: HTMLElement) =>
     stage.shadowRoot?.querySelector("ak-empty-state")?.hasAttribute("loading") ?? false;
 
@@ -200,5 +205,47 @@ describe("AuthenticatorValidateStageWebAuthn", () => {
         await stage.updateComplete;
 
         expect(stage.shadowRoot?.textContent).toContain("Failed to authenticate");
+    });
+
+    it("waits for a user click when userActivation is inactive", async () => {
+        vi.stubGlobal("navigator", {
+            ...navigator,
+            credentials: { get: credentialsGet },
+            userActivation: { isActive: false, hasBeenActive: false },
+        });
+
+        const stage = createStage();
+
+        stage.challenge = challengeOf();
+        await stage.updateComplete;
+
+        expect(credentialsGet).not.toHaveBeenCalled();
+        expect(spinning(stage)).toBe(false);
+        expect(retryButton(stage)).toBeUndefined();
+
+        const button = authenticateButton(stage);
+        expect(button).toBeDefined();
+
+        button!.click();
+
+        await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+        expect(credentialsGet).toHaveBeenCalledOnce();
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it("auto-starts when userActivation is active", async () => {
+        vi.stubGlobal("navigator", {
+            ...navigator,
+            credentials: { get: credentialsGet },
+            userActivation: { isActive: true, hasBeenActive: true },
+        });
+
+        const stage = createStage();
+
+        stage.challenge = challengeOf();
+
+        await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+        expect(credentialsGet).toHaveBeenCalledOnce();
+        expect(authenticateButton(stage)).toBeUndefined();
     });
 });
