@@ -19,10 +19,15 @@ To create a provider along with the corresponding application that uses it for a
 If you have exported SAML metadata from your SP, you can optionally create the authentik SAML provider by importing this metadata.
 
 1. Log in to authentik as an administrator, and open the authentik Admin interface.
-2. Navigate to **Applications** > **Providers** and click **New Provider** to create a provider.
-3. Select **SAML Provider from Metadata** as the **Provider Type**, and then click **Next**.
-4. On the **New SAML Provider from Metadata** page, provide the configuration settings along with either an SP metadata file or a **Metadata URL**, and then click **Finish** to create the provider.
-5. (Optional) Edit the created SAML provider and configure any further settings.
+2. Navigate to **Applications** > **Providers** and click **New Provider** to create a provider. Alternatively, navigate to **Applications** > **Applications** and click **New Application** to create an application and provider pair.
+3. Select **SAML Provider** as the **Provider Type**, and then click **Next**.
+4. Under **Protocol settings**, select **Metadata file** and upload the SP metadata file, or select **Metadata URL** and enter the URL of the SP metadata.
+5. Provide the remaining configuration settings, and then click **Finish** to create the provider.
+6. (Optional) Edit the created SAML provider and configure any further settings.
+
+:::info
+Before authentik 2026.11, SP metadata was imported through a separate **SAML Provider from Metadata** provider type. That provider type has been removed in favor of the **Metadata file** and **Metadata URL** options of the SAML provider.
+:::
 
 ### Keep a SAML provider updated from a metadata URL:ak-version[2026.11]
 
@@ -36,7 +41,7 @@ Saving a provider with **Manual configuration** or **Metadata file** selected re
 
 ### Configure a SAML provider from a metadata file:ak-version[2026.11]
 
-Under **Protocol settings**, select **Metadata file** and upload the SP's SAML metadata as an XML file. This works both when you create a provider and when you edit an existing one. When the provider is saved, authentik fills in the same settings as for a metadata URL from the file.
+Under **Protocol settings**, select **Metadata file** and upload the SP's SAML metadata as an XML file. This works when you create a provider, when you create an application and provider pair, and when you edit an existing provider. When the provider is saved, authentik fills in the same settings as for a metadata URL from the file.
 
 The file is applied once and is not stored. Afterwards, the provider's settings are shown under **Manual configuration** and can be changed there. To apply newer metadata, upload a file again.
 

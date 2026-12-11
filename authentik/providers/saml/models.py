@@ -30,7 +30,6 @@ from authentik.common.saml.constants import (
     SHA384,
     SHA512,
 )
-from authentik.core.api.object_types import CreatableType
 from authentik.core.models import (
     AuthenticatedSession,
     PropertyMapping,
@@ -372,23 +371,6 @@ class SAMLPropertyMapping(PropertyMapping):
     class Meta:
         verbose_name = _("SAML Provider Property Mapping")
         verbose_name_plural = _("SAML Provider Property Mappings")
-
-
-class SAMLProviderImportModel(CreatableType, Provider):
-    """Create a SAML Provider by importing its Metadata."""
-
-    @property
-    def component(self):
-        return "ak-provider-saml-import-form"
-
-    @property
-    def icon_url(self) -> str | None:
-        return static("authentik/sources/saml/light.png")
-
-    class Meta:
-        abstract = True
-        verbose_name = _("SAML Provider from Metadata")
-        verbose_name_plural = _("SAML Providers from Metadata")
 
 
 class SAMLSession(InternallyManagedMixin, SerializerModel, ExpiringModel):

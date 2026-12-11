@@ -28,11 +28,8 @@ import {
     CoreApi,
     instanceOfValidationError,
     type ModelRequest,
-    PoliciesApi,
     type PolicyBinding,
     ProviderModelEnum,
-    ProvidersApi,
-    type ProvidersSamlImportMetadataCreateRequest,
     ProxyMode,
     type ProxyProviderRequest,
     type TransactionApplicationRequest,
@@ -120,60 +117,6 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
     @state()
     protected createdProviderPk: number | null = null;
 
-    async sendSAMLMetadataImport() {
-        const providerData = this.wizard.provider as ProvidersSamlImportMetadataCreateRequest;
-        const providersApi = aki(ProvidersApi);
-        const coreApi = aki(CoreApi);
-        const policiesApi = aki(PoliciesApi);
-
-        try {
-            // Step 1: Import SAML metadata to create the provider
-            const createdProvider = await providersApi.providersSamlImportMetadataCreate({
-                file: providerData.file,
-                url: providerData.url || undefined,
-                name: providerData.name,
-                authorizationFlow: providerData.authorizationFlow || "",
-                invalidationFlow: providerData.invalidationFlow || "",
-            });
-
-            // Step 2: Create the application linked to the provider
-            const appData = cleanApplication(this.wizard.app);
-            appData.provider = createdProvider.pk;
-
-            const createdApp = await coreApi.coreApplicationsCreate({
-                applicationRequest: appData,
-            });
-
-            // Step 3: Create policy bindings
-            for (const binding of this.wizard.bindings ?? []) {
-                const bindingData = cleanBinding(binding);
-
-                await policiesApi.policiesBindingsCreate({
-                    policyBindingRequest: {
-                        ...bindingData,
-                        target: createdApp.pk,
-                    },
-                });
-            }
-
-            this.dispatchEvent(new AKRefreshEvent());
-            this.createdProviderPk = createdProvider.pk;
-            this.state = "submitted";
-        } catch (error) {
-            const parsedError = await parseAPIResponseError(error);
-
-            if (!instanceOfValidationError(parsedError)) {
-                showAPIErrorMessage(parsedError);
-                this.state = "reviewing";
-
-                return;
-            }
-
-            this.dispatchEvents({ update: { errors: parsedError } });
-            this.state = "reviewing";
-        }
-    }
-
     async send() {
         const app = this.wizard.app;
         const provider = this.wizard.provider as ModelRequest;
@@ -187,11 +130,6 @@ export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
         }
 
         this.state = "running";
-
-        // Special case for SAML metadata import - use a two-step process
-        if (this.wizard.providerModel === "samlproviderimportmodel") {
-            return this.sendSAMLMetadataImport();
-        }
 
         // Stringly-based API. Not the best, but it works. Just be aware that it is
         // stringly-based.
