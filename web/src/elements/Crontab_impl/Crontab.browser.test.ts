@@ -77,6 +77,16 @@ describe("ak-crontab: rendering", () => {
         expect(text(element, "cronstring")).toBe("30 14 * * *");
         expect(text(element, "natural")).toBe("At 14:30");
     });
+
+    it("returns to the default schedule when the value attribute is removed", async () => {
+        const element = await mount({ value: "*/5 * * * *" });
+
+        element.removeAttribute("value");
+        await element.updateComplete;
+
+        expect(text(element, "cronstring")).toBe("* * * * *");
+        expect(text(element, "natural")).toBe("Every minute");
+    });
 });
 
 describe("ak-crontab: compact", () => {
@@ -114,16 +124,6 @@ describe("ak-crontab: invalid input", () => {
         const element = await mount({ value: "nope" });
 
         expect(text(element, "cronstring")).toBe("nope");
-    });
-
-    it("returns to the default schedule when the value attribute is removed", async () => {
-        const element = await mount({ value: "*/5 * * * *" });
-
-        element.removeAttribute("value");
-        await element.updateComplete;
-
-        expect(text(element, "cronstring")).toBe("* * * * *");
-        expect(text(element, "natural")).toBe("Every minute");
     });
 });
 
