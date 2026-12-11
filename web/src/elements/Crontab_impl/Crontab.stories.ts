@@ -8,8 +8,8 @@ import { Meta, StoryObj } from "@storybook/web-components";
 import { html, TemplateResult } from "lit";
 
 interface CrontabProps {
-    cron?: string;
-    hideCrontab?: boolean;
+    value?: string;
+    compact?: boolean;
 }
 
 const meta: Meta<CrontabProps> = {
@@ -38,21 +38,21 @@ const container = (testItem: TemplateResult) =>
 
 export const Default: Story = {
     parameters: describe("A crontab entry with its description."),
-    render: () => container(html`<ak-crontab cron="*/5 9-17 * * 1-5"></ak-crontab>`),
+    render: () => container(html`<ak-crontab value="*/5 9-17 * * 1-5"></ak-crontab>`),
 };
 
 export const Daily: Story = {
     parameters: describe("Times render in 24 hour format."),
-    render: () => container(html`<ak-crontab cron="30 14 * * *"></ak-crontab>`),
+    render: () => container(html`<ak-crontab value="30 14 * * *"></ak-crontab>`),
 };
 
-export const HideCrontab: Story = {
-    parameters: describe("`hide-crontab` shows only the description."),
-    render: () => container(html`<ak-crontab hide-crontab cron="0 9 * * 1-5"></ak-crontab>`),
+export const Compact: Story = {
+    parameters: describe("`compact` shows only the description."),
+    render: () => container(html`<ak-crontab compact value="0 9 * * 1-5"></ak-crontab>`),
 };
 
 export const DefaultCron: Story = {
-    parameters: describe("With no `cron` attribute the component shows `* * * * *`."),
+    parameters: describe("With no `value` attribute the component shows `* * * * *`."),
     render: () => container(html`<ak-crontab></ak-crontab>`),
 };
 
@@ -60,7 +60,7 @@ export const Invalid: Story = {
     parameters: describe(
         "An unparseable string keeps the original text and replaces the description.",
     ),
-    render: () => container(html`<ak-crontab cron="every tuesday"></ak-crontab>`),
+    render: () => container(html`<ak-crontab value="every tuesday"></ak-crontab>`),
 };
 
 export const InAList: Story = {
@@ -69,7 +69,7 @@ export const InAList: Story = {
         container(
             html`<ul style="display: grid; gap: 1rem; list-style: none; padding: 0">
                 ${["0 0 * * *", "*/15 * * * *", "0 6 1 * *", "30 2 * * 0"].map(
-                    (cron) => html`<li><ak-crontab cron=${cron}></ak-crontab></li>`,
+                    (cron) => html`<li><ak-crontab value=${cron}></ak-crontab></li>`,
                 )}
             </ul>`,
         ),
@@ -82,11 +82,11 @@ export const Themed: Story = {
             html`<ak-crontab
                 style="
                     --ak-crontab--Direction: row;
-                    --ak-crontab--Gap: var(--pf-global--spacing--lg);
-                    --ak-crontab--crontab--Color: var(--pf-global--primary-color--100);
-                    --ak-crontab--natural--FontStyle: normal;
+                    --ak-crontab--Gap: var(--pf-global--spacer--lg);
+                    --ak-crontab--value--Color: var(--pf-global--primary-color--100);
+                    --ak-crontab--description--FontStyle: normal;
                 "
-                cron="0 9 * * 1-5"
+                value="0 9 * * 1-5"
             ></ak-crontab>`,
         ),
 };

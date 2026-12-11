@@ -107,7 +107,7 @@ export class ScheduleList extends Table<Schedule> {
         return [
             html`<div>${item.description}</div>
                 <small>${item.uid}</small>`,
-            html`<ak-crontab cron=${item.crontab}></ak-crontab>`,
+            html`<ak-crontab value=${item.crontab}></ak-crontab>`,
             html` ${item.paused ? html`${msg("Paused")}` : Timestamp(item.nextRun)} `,
             html`<ak-task-status .status=${item.lastTaskStatus}></ak-task-status>`,
             html`<ak-action-button

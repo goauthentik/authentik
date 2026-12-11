@@ -2,93 +2,82 @@
  * @file Implementation code for the Crontab component
  */
 
-import styles from "./Crontab.styles";
-
+import Styles from "#elements/Crontab_impl/Crontab.styles";
+import { decodeCrontab } from "#elements/Crontab_impl/decode";
+import { loadCronstrueLocale } from "#elements/Crontab_impl/locale/definitions";
 import { WithLocale } from "#elements/mixins/locale";
-import { type ElementRest } from "#elements/types";
+import { SlottedTemplateResult, type ElementRest } from "#elements/types";
 
 import { spread } from "@open-wc/lit-helpers";
-import cronstrue from "cronstrue/i18n";
 
-import { msg } from "@lit/localize";
 import { html, LitElement } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
-
-export const localeFallback = "en";
-
-const localeToCronstrue = new Map([
-    ["ar", "ar"],
-    ["bg-BG", "bg"],
-    ["bn-BD", localeFallback],
-    ["cs-CZ", "cs"],
-    ["de-DE", "de"],
-    ["en", "en"],
-    ["en-XA", localeFallback],
-    ["es-ES", "es"],
-    ["fi-FI", "fi"],
-    ["fr-FR", "fr"],
-    ["it-IT", "it"],
-    ["ja-JP", "ja"],
-    ["ko-KR", "ko"],
-    ["nb-NO", "nb"],
-    ["nl-NL", "nl"],
-    ["pl-PL", "pl"],
-    ["pt-BR", "pt_BR"],
-    ["ru-RU", "ru"],
-    ["sk-SK", "sk"],
-    ["tr-TR", "tr"],
-    ["zh-Hans", "zh_CN"],
-    ["zh-Hant", "zh_TW"],
-]);
 
 /**
  * @element ak-crontab
  * @summary A crontab display
  *
- * @attr {string} cron - The cron string to display as text
- * @attr {boolean} hide-crontab - Set this to show only the explainer text.
+ * @attr {string} value - The crontab entry to display as text
+ * @attr {boolean} compact - Show only the description, without the crontab entry.
  *
- * See the `Crontab.root.css` file in this folder for the CSS Custom Properties that
- * control the appearance of this component.
+ * @csspart value - The crontab entry.
+ * @csspart description - The readable description of the entry.
+ *
+ * @cssprop --ak-crontab--Direction - Stacks the parts (`column`) or lines them up (`row`).
+ * @cssprop --ak-crontab--Gap - Space between the parts.
+ * @cssprop --ak-crontab--BackgroundColor
+ * @cssprop --ak-crontab--WordBreak
+ * @cssprop --ak-crontab--value--Color
+ * @cssprop --ak-crontab--value--FontSize
+ * @cssprop --ak-crontab--value--FontStyle
+ * @cssprop --ak-crontab--description--Color
+ * @cssprop --ak-crontab--description--FontSize
+ * @cssprop --ak-crontab--description--FontStyle
+ * @cssprop --ak-crontab--description--MaxWidth
+ *
+ * The defaults live in `Crontab.root.css`.
  */
 
 export class Crontab extends WithLocale(LitElement) {
-    static readonly styles = [styles];
+    public static readonly styles = [Styles];
 
-    @property({ attribute: "cron" })
-    public cronString = "* * * * *";
+    /**
+     * The crontab entry to display.
+     */
+    @property({ useDefault: true })
+    public value = "* * * * *";
 
-    @property({ type: Boolean, attribute: "hide-crontab" })
-    public hideCrontab = false;
+    /**
+     * Show only the description, without the crontab entry.
+     */
+    @property({ type: Boolean })
+    public compact = false;
 
-    get label() {
-        try {
-            return cronstrue.toString(this.cronString, {
-                throwExceptionOnParseError: true,
-                use24HourTimeFormat: true,
-                locale: localeToCronstrue.get(this.activeLanguageTag) ?? "en",
-            });
-        } catch {
-            return msg("Cron string does not parse.", { id: "crontab.parse-failed" });
-        }
+    protected override scheduleUpdate(): void | Promise<unknown> {
+        const pending = loadCronstrueLocale(this.activeLanguageTag);
+
+        return pending ? pending.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
     }
 
-    render() {
-        return html`<div part="crontab">
-            ${
-                this.hideCrontab
-                    ? html`<div part="natural">${this.label}</div>`
-                    : html`<code part="cronstring">${this.cronString}</code>
-                          <div part="natural">${this.label}</div>`
-            }
-        </div>`;
+    public get label() {
+        return decodeCrontab(this.value, this.activeLanguageTag);
+    }
+
+    protected override render(): SlottedTemplateResult {
+        const description = html`<div part="description">${this.label}</div>`;
+
+        if (this.compact) {
+            return description;
+        }
+
+        return html`<code part="value">${this.value}</code>${description}`;
     }
 }
 
 export type CrontabProps = ElementRest & {
-    cron?: string;
-    hideCrontab?: boolean;
+    value?: string;
+    compact?: boolean;
 };
 
 /**
@@ -98,13 +87,11 @@ export type CrontabProps = ElementRest & {
  * @see {@link Crontab} - The underlying web component
  */
 export function akCrontab(options: CrontabProps = {}) {
-    const { cron, hideCrontab, ...rest } = options;
+    const { value, compact, ...rest } = options;
 
-    return html`
-        <ak-crontab
-            ${spread(rest)}
-            ?hide-crontab=${hideCrontab}
-            cron=${ifDefined(cron)}
-        ></ak-crontab>
-    `;
+    return html`<ak-crontab
+        ${spread(rest)}
+        ?compact=${compact}
+        value=${ifDefined(value)}
+    ></ak-crontab>`;
 }
