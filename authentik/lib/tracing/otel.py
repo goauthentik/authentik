@@ -22,40 +22,19 @@ from opentelemetry.sdk.resources import HOST_ARCH, HOST_NAME, Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.sampling import ParentBased, TraceIdRatioBased
-from opentelemetry.trace import Span as OtelSpan
 from opentelemetry.trace import Status, StatusCode
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 from structlog.stdlib import get_logger
 
 from authentik import authentik_build_hash, authentik_version
 from authentik.lib.config import CONFIG
-from authentik.lib.tracing.common import Tracer
+from authentik.lib.tracing.common import AttributeSpan, Tracer
 from authentik.lib.utils.reflection import get_env
 
 LOGGER = get_logger()
 _root_path = CONFIG.get("web.path", "/")
 
 tracer = trace.get_tracer("authentik")
-
-
-class _Span:
-    """Thin wrapper around an OpenTelemetry span exposing a sentry_sdk-like API"""
-
-    def __init__(self, span: OtelSpan):
-        self._span = span
-        self._description: str | None = None
-
-    def set_data(self, key: str, value: Any) -> None:
-        self._span.set_attribute(key, str(value))
-
-    @property
-    def description(self) -> str | None:
-        return self._description
-
-    @description.setter
-    def description(self, value: str) -> None:
-        self._description = value
-        self._span.set_attribute("description", str(value))
 
 
 class OpenTelemetryTracer(Tracer):
@@ -116,10 +95,7 @@ class OpenTelemetryTracer(Tracer):
             else OTLPSpanExporter()
         )
         if environ.get("AUTHENTIK_PYROSCOPE_HOST"):
-            try:
-                from pyroscope.otel import PyroscopeSpanProcessor
-            except ModuleNotFoundError:
-                pass
+            from pyroscope.otel import PyroscopeSpanProcessor
 
             provider.add_span_processor(PyroscopeSpanProcessor())
         provider.add_span_processor(BatchSpanProcessor(exporter))
@@ -142,4 +118,4 @@ class OpenTelemetryTracer(Tracer):
     @contextmanager
     def start_span(self, op: str, name: str | None = None):
         with tracer.start_as_current_span(op, attributes={"name": name or op}) as span:
-            yield _Span(span)
+            yield AttributeSpan(span)
