@@ -178,14 +178,8 @@ def run_migrations():
                     LOGGER.info("Migration finished applying", migration=migration_path.name)
         LOGGER.info("applying django migrations")
         environ.setdefault("DJANGO_SETTINGS_MODULE", "authentik.root.settings")
-        try:
-            from django.core.management import execute_from_command_line
-        except ImportError as exc:
-            raise ImportError(
-                "Couldn't import Django. Are you sure it's installed and "
-                "available on your PYTHONPATH environment variable? Did you "
-                "forget to activate a virtual environment?"
-            ) from exc
+        from django.core.management import execute_from_command_line
+
         execute_from_command_line(["", "migrate"])
         # Run django system checks for all databases
         check_args = ["", "check"]
