@@ -1,0 +1,41 @@
+---
+title: Browser-Konfiguration für SPNEGO
+---
+
+Browser erfordern eine explizite Vertrauenskonfiguration für Ihre Domäne, bevor sie Kerberos-(SPNEGO-)Tickets senden. Alle Details zur Einrichtung finden Sie in der [Dokumentation zur Kerberos-Quelle](./index.mdx).
+
+## Firefox
+
+1. Öffnen Sie `about:config` und filtern Sie nach `negotiate`.
+2. Bearbeiten Sie `network.negotiate-auth.trusted-uris` und tragen Sie Ihre Domäne ein (zum Beispiel `.example.com`).
+
+Automatisieren Sie die Verteilung unter Windows per [Gruppenrichtlinie](https://support.mozilla.org/en-US/kb/customizing-firefox-using-group-policy-windows) oder unter Linux und macOS per [`policies.json`](https://support.mozilla.org/en-US/kb/customizing-firefox-using-policiesjson).
+
+## Chrome und Chromium (macOS und Linux)
+
+1. Erstellen Sie das Verzeichnis für verwaltete Richtlinien:
+
+    ```shell
+    mkdir -p /etc/opt/chrome/policies/managed/
+    ```
+
+    Verwenden Sie für Chromium `/etc/chromium/policies/managed/`.
+
+2. Erstellen Sie `/etc/opt/chrome/policies/managed/mydomain.json` mit Schreibrechten ausschließlich für root oder einen Systemadministrator:
+
+    ```json
+    {
+        "AuthServerAllowlist": "*.example.com"
+    }
+    ```
+
+Automatisieren Sie die Verteilung mit [Chrome-Unternehmensrichtlinien](https://support.google.com/chrome/a/answer/187202).
+
+## Windows (Edge und Chrome)
+
+Melden Sie sich mit einem Konto Ihres Kerberos-Realms an und öffnen Sie **Internetoptionen** (**Internet Options**) über die Windows-Suche oder die Systemsteuerung:
+
+1. Öffnen Sie **Sicherheit** (**Security**) → **Lokales Intranet** (**Local intranet**) → **Sites** → **Erweitert** (**Advanced**) und fügen Sie Ihre Domäne hinzu.
+2. Wählen Sie unter **Sicherheit** → **Lokales Intranet** → **Stufe anpassen** (**Custom Level**) die Option **Automatisches Anmelden nur in der Intranetzone** (**Automatic login only in Intranet zone**).
+
+Automatisieren Sie die Verteilung per [Gruppenrichtlinie](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/administration/how-to-configure-group-policy-preference-settings).

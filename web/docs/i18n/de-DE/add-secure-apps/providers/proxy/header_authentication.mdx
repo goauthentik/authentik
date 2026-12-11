@@ -1,0 +1,41 @@
+---
+title: Header-Authentifizierung
+---
+
+Proxy-Provider können HTTP-Basic-Zugangsdaten an eine Upstream-Anwendung senden und HTTP-Basic- oder Bearer-Zugangsdaten in eingehenden Anfragen entgegennehmen. Alle Details finden Sie in der [Dokumentation zur Header-Authentifizierung](./header_authentication.mdx).
+
+## HTTP-Basic-Authentifizierung senden
+
+Aktivieren Sie **HTTP-Basic Authentifizierung senden** am Proxy-Provider, konfigurieren Sie **HTTP-Basic Benutzername Schlüssel** und **HTTP-Basic Passwort Schlüssel** (zum Beispiel `app_username` und `app_password`) und setzen Sie diese Attribute an einem Benutzer oder an einer Gruppe, in der der Benutzer Mitglied ist:
+
+```yaml
+app_username: admin
+app_password: admin-password
+```
+
+authentik liest diese Attribute, wenn sich der Benutzer am Proxy authentifiziert. Fehlt das Benutzernamen-Attribut, verwendet authentik die E-Mail-Adresse des Benutzers; fehlt das Passwort-Attribut, bleibt das Passwort leer.
+
+## Authentifizierung empfangen
+
+Die Zugriffskontrolle erfolgt über die an die Anwendung gebundenen Richtlinien. Bei gültigen Zugangsdaten entfernt authentik den `Authorization`-Header, bevor die Anfrage an die Upstream-Anwendung weitergeleitet wird.
+
+Wenn **Header-Authentifizierung abfangen** aktiviert ist (Standard), liefert ein ungültiger `Authorization`-Header HTTP `401`, während Anfragen ohne Header dem normalen Anmelde-Flow folgen. Deaktivieren Sie die Option, wenn die Upstream-Anwendung einen eigenen `Authorization`-Header benötigt; authentik versucht weiterhin, gültige Zugangsdaten zu interpretieren, und fällt andernfalls auf das Standardverhalten zurück.
+
+### HTTP Basic
+
+Verwenden Sie einen authentik-Benutzernamen und ein [App-Passwort](../../../users-sources/user/user-interface.mdx#tokens-and-app-passwords) (erfordert weder **HTTP-Basic Authentifizierung senden** noch Benutzerattribute):
+
+```shell
+curl --user '<username>' https://app.company/api
+```
+
+- Bei Forward Auth muss Ihr Reverse-Proxy den `Authorization`-Header an den Outpost weitergeben.
+- Melden Sie sich bei Clients, die nur Basic-Authentifizierung unterstützen, mit dem reservierten Benutzernamen `goauthentik.io/token` und einem Bearer-Token als Passwort an.
+
+### HTTP Bearer
+
+Senden Sie ein OAuth-2.0-JWT, das über den [OAuth2-Machine-to-Machine-Authentifizierungs-Flow](../oauth2/machine_to_machine.mdx) (statische oder JWT-Authentifizierung) für die oben angezeigte **Client ID** dieses Providers ausgestellt wurde. App-Passwörter und authentik-API-Token können nicht direkt als Bearer-Token gesendet werden.
+
+:::danger Outpost-Cookies speichern
+Clients, die HTTP-Basic- oder Bearer-Authentifizierung nutzen, sollten die vom Outpost zurückgegebenen Cookies speichern. Ohne Cookie-Persistenz wird jede Anfrage erneut gegenüber authentik authentifiziert, was die Serverlast erhöht (insbesondere bei HTTP Basic).
+:::

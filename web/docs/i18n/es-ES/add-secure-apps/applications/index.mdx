@@ -1,0 +1,22 @@
+---
+title: Aplicaciones
+---
+
+Las aplicaciones definen el control de acceso y la apariencia en **Application Dashboard** para un software en authentik. Los usuarios ven todas las aplicaciones a las que tienen permiso para acceder.
+
+Una aplicación suele emparejarse en relación 1 a 1 con un proveedor principal y también puede vincular [proveedores de canal secundario](./manage_apps.mdx#backchannel-providers) (como SCIM) para la sincronización de directorios o la autenticación de backend. [RAC (Remote Access Control)](../providers/rac/index.mdx) usa una sola aplicación y un solo proveedor con varios endpoints remotos.
+
+## Visibilidad en el panel
+
+Una aplicación aparece en **Application Dashboard** cuando el usuario tiene acceso (por defecto si no hay políticas vinculadas), hay una **URL de lanzamiento** compatible configurada o inferida a partir del proveedor y **Hide from Application Dashboard** está desactivado. Consulta [Ocultar aplicaciones](./manage_apps.mdx#hide-applications) para ocultar una entrada sin cambiar el acceso.
+
+## Ajustes de la interfaz
+
+- **Nombre de la aplicación**: nombre que se muestra en la tarjeta de la aplicación.
+- **URL de lanzamiento**: destino que se abre cuando un usuario hace clic en la tarjeta. Déjala vacía para inferirla a partir del proveedor. Acepta una URL absoluta `https://` o `http://`, o una ruta del mismo origen que empiece por `/` (como `/grafana/`). Admite marcadores de posición de usuario como `%(username)s` (consulta el [esquema de la API de usuarios](https://api.goauthentik.io/reference/core-users-retrieve/)); las URL relativas deben permanecer en el mismo origen tras la sustitución.
+- **Icono**: icono opcional para la tarjeta desde la biblioteca de [Archivos](../../customize/files.mdx) o mediante una URL absoluta.
+- **Editorial** y **Descripción**: se muestran en el menú de tres puntos (⋮) de la tarjeta de la aplicación.
+
+:::info
+Para ver instrucciones paso a paso, consulta [Gestionar aplicaciones](./manage_apps.mdx) y la [documentación de Aplicaciones](./index.mdx).
+:::
