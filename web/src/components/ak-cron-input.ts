@@ -2,13 +2,14 @@ import { HorizontalLightComponent } from "./HorizontalLightComponent.js";
 
 import { decodeCrontab } from "#elements/Crontab_impl/decodeCrontab";
 import { WithLocale } from "#elements/mixins/locale";
+import { SlottedTemplateResult } from "#elements/types";
 
-import { html, nothing } from "lit";
+import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 @customElement("ak-cron-input")
-export class AkCronInput extends WithLocale(HorizontalLightComponent<string>) {
+export class AKCronInput extends WithLocale(HorizontalLightComponent<string>) {
     /**
      * @property *
      * @attribute
@@ -21,13 +22,13 @@ export class AkCronInput extends WithLocale(HorizontalLightComponent<string>) {
      * @attribute
      */
     @property({ type: Boolean, attribute: "readonly" })
-    readOnly = false;
+    public readOnly = false;
 
     #inputListener(ev: InputEvent) {
         this.value = (ev.target as HTMLInputElement).value;
     }
 
-    renderControl() {
+    protected override renderControl(): SlottedTemplateResult {
         return html`<input
             type="text"
             name=${this.name}
@@ -45,21 +46,23 @@ export class AkCronInput extends WithLocale(HorizontalLightComponent<string>) {
         />`;
     }
 
-    get decode() {
+    public get decode() {
         return decodeCrontab(this.value, this.activeLanguageTag);
     }
 
-    protected override renderHelp() {
-        if (!this.value?.trim()) return nothing;
+    protected override renderHelp(): SlottedTemplateResult {
+        if (!this.value?.trim()) {
+            return null;
+        }
 
         return html`<p class="pf-c-form__helper-text">${this.decode}</p>`;
     }
 }
 
-export default AkCronInput;
+export default AKCronInput;
 
 declare global {
     interface HTMLElementTagNameMap {
-        "ak-cron-input": AkCronInput;
+        "ak-cron-input": AKCronInput;
     }
 }
