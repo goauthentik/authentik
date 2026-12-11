@@ -41,7 +41,7 @@ export class CustomPermissionListPage extends TablePage<CustomPermission> {
 
     public override order = "codename";
 
-    protected override async apiEndpoint(): Promise<PaginatedResponse<CustomPermission>> {
+    public override async apiEndpoint(): Promise<PaginatedResponse<CustomPermission>> {
         return aki(RbacApi).rbacCustomPermissionsList(await this.defaultEndpointConfig());
     }
 

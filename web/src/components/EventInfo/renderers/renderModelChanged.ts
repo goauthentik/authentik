@@ -1,3 +1,4 @@
+import "#elements/Expand";
 import { getModelInfo, renderDefault } from "../EventInfo.shared";
 
 import { EventModel, EventWithContext } from "#common/events";

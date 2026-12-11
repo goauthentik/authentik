@@ -1,3 +1,4 @@
+import "#elements/Expand";
 import { getEmailInfo } from "../EventInfo.shared";
 
 import { EventWithContext } from "#common/events";

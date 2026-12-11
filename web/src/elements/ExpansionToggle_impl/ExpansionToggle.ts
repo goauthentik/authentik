@@ -38,6 +38,9 @@ const DEFAULT_CLOSE_LABEL = msg("Close", {
     desc: "Accessible name for an icon-only disclosure toggle that is currently open.",
 });
 
+/**
+ * @attr {boolean} reversed - Places the icon at the end.
+ */
 export class ExpansionToggle extends AKElement {
     static readonly styles = [Styles];
 

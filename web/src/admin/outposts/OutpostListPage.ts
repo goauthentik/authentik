@@ -1,3 +1,4 @@
+import "#elements/Label";
 import "#admin/outposts/OutpostForm";
 import "#admin/outposts/OutpostHealthSimple";
 import "#elements/buttons/SpinnerButton/index";
