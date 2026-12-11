@@ -1,5 +1,6 @@
 import { expect, test } from "#e2e";
 import { randomName } from "#e2e/utils/generators";
+import { TOTPAuthenticator } from "#e2e/utils/totp";
 
 import { AuthenticatorValidationChallengeFromJSON, DeviceClassesEnum } from "@goauthentik/api";
 import { IDGenerator } from "@goauthentik/core/id";
@@ -270,6 +271,143 @@ test.describe("Passkeys", () => {
                 "Tab A authenticates successfully with the original assertion",
             ).toBeVisible();
         });
+    });
+
+    test("Pre-select the security key when it was used after TOTP", async ({
+        session,
+        navigator,
+        form,
+        pointer,
+        passkey,
+        page,
+    }, testInfo) => {
+        test.setTimeout(180_000);
+
+        const username = usernames.get(testInfo.testId)!;
+        const password = passwords.get(testInfo.testId)!;
+
+        const { fill } = form;
+        const { click } = pointer;
+
+        const userInterface = "/if/user/";
+
+        const signInToMFA = async () => {
+            await page.goto("/if/user/");
+            await form.fill("Username", username);
+
+            if (!(await session.$passwordField.isVisible())) {
+                await session.$submitButton.click();
+            }
+
+            await session.$passwordField.fill(password);
+            await session.$submitButton.click();
+        };
+
+        const chooseMethod = async (name: string) => {
+            const option = page.getByRole("button", { name: new RegExp(`^${name}`) });
+
+            const back = page.getByRole("button", {
+                name: "Select another authentication method",
+            });
+
+            await expect(option.or(back), "MFA stage is shown").toBeVisible();
+
+            if (!(await option.isVisible())) await back.click();
+
+            await option.click();
+        };
+
+        const openCredentials = async () => {
+            await page.goto(CREDENTIALS_SETTINGS);
+
+            await expect(
+                page.getByRole("button", { name: "Enroll" }),
+                "Enroll control is visible",
+            ).toBeVisible();
+        };
+
+        const totp = await test.step("Enroll a second security key and TOTP", async () => {
+            await session.login({ username, password, to: "/if/user/" });
+
+            const restore = await passkey.keepOnly();
+
+            await openCredentials();
+            await click("Enroll", "button");
+            await click("WebAuthn device", "menuitem");
+            await navigator.waitForPathname(userInterface);
+            await restore();
+
+            expect(
+                await passkey.credentials(),
+                "Virtual authenticator holds two credentials",
+            ).toHaveLength(2);
+
+            await openCredentials();
+            await click("Enroll", "button");
+            await click("TOTP Device", "menuitem");
+
+            const authenticator = new TOTPAuthenticator(
+                await page.locator('input[name="otp_uri"]').inputValue(),
+            );
+
+            await fill("Time-based one-time password", await authenticator.code());
+            await session.$submitButton.click();
+            await navigator.waitForPathname(userInterface);
+
+            await session.signOut();
+
+            return authenticator;
+        });
+
+        // We test every key regardless of server order.
+        for (const [index, { id }] of (await passkey.credentials()).entries()) {
+            await test.step(`Sign in with TOTP before key ${index + 1}`, async () => {
+                const restore = await passkey.keepOnly();
+
+                await signInToMFA();
+
+                await chooseMethod("Traditional authenticator");
+                await page.getByLabel("Authentication code").fill(await totp.code());
+                await click("Continue", "button");
+                await navigator.waitForPathname(userInterface);
+
+                await restore();
+                await session.signOut();
+            });
+
+            await test.step(`Sign in with key ${index + 1}`, async () => {
+                const restore = await passkey.keepOnly(id);
+
+                await signInToMFA();
+
+                await chooseMethod("Security key");
+                await navigator.waitForPathname(userInterface);
+
+                await session.signOut();
+                await restore();
+            });
+
+            await test.step(`Next sign-in pre-selects key ${index + 1}`, async () => {
+                const assertionSubmitted = page.waitForRequest(
+                    (request) =>
+                        request.method() === "POST" &&
+                        request.url().includes(AUTHENTICATION_EXECUTOR) &&
+                        (request.postData() ?? "").includes("webauthn"),
+                    { timeout: 15_000 },
+                );
+
+                await signInToMFA();
+                await assertionSubmitted;
+                await navigator.waitForPathname(userInterface);
+
+                await expect(
+                    page.getByRole("button", { name: "Toggle user navigation menu" }),
+                    "Signed in without choosing a method",
+                ).toBeVisible();
+
+                await session.signOut();
+            });
+        }
     });
 
     //#endregion

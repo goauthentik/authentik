@@ -189,6 +189,8 @@ class AuthenticatorValidateStageView(ChallengeStageView):
         # static and totp are only shown once
         # since their challenges are device-independent
         seen_classes = []
+        last_used: dict[str, datetime] = {}
+        class_devices: list[tuple[str, Device]] = []
 
         stage: AuthenticatorValidateStage = self.executor.current_stage
 
@@ -219,18 +221,24 @@ class AuthenticatorValidateStageView(ChallengeStageView):
                         "WebAuthn device type not allowed", device=device, type=device.device_type
                     )
                     continue
+            # Report the most recent use of any device in the class
+            if device.last_used and (
+                last_used.get(device_class) is None or device.last_used > last_used[device_class]
+            ):
+                last_used[device_class] = device.last_used
             # Ensure only one challenge per device class
             # WebAuthn does another device loop to find all WebAuthn devices
             if device_class in seen_classes:
                 continue
-            if device_class not in seen_classes:
-                seen_classes.append(device_class)
+            seen_classes.append(device_class)
+            class_devices.append((device_class, device))
+        for device_class, device in class_devices:
             challenge = DeviceChallenge(
                 data={
                     "device_class": device_class,
                     "device_uid": device.pk,
                     "challenge": get_challenge_for_device(self, stage, device),
-                    "last_used": device.last_used,
+                    "last_used": last_used.get(device_class),
                 }
             )
             challenge.is_valid()
