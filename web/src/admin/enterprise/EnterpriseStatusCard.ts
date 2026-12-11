@@ -10,6 +10,7 @@ import PFSplit from "@patternfly/patternfly/layouts/Split/split.css";
 import PFStack from "@patternfly/patternfly/layouts/Stack/stack.css";
 
 import { AKElement } from "#elements/Base";
+import type { LabelColor } from "#elements/Label";
 import { ifPresent } from "#elements/utils/attributes";
 
 import { LicenseSummary, LicenseSummaryStatusEnum, LicenseUserCounts } from "@goauthentik/api";
@@ -21,7 +22,7 @@ import { msg, str } from "@lit/localize";
 import { css, CSSResult, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
-const badgeDetails = new Map<LicenseSummaryStatusEnum, [string, string]>([
+const badgeDetails = new Map<LicenseSummaryStatusEnum, [LabelColor, string]>([
     [LicenseSummaryStatusEnum.Expired, ["red", msg("Expired")]],
     [LicenseSummaryStatusEnum.ExpirySoon, ["orange", msg("Expiring soon")]],
     [LicenseSummaryStatusEnum.Unlicensed, ["gray", msg("Unlicensed")]],

@@ -44,6 +44,10 @@ export class ExpansionToggle extends AKElement {
     @property({ type: Boolean, reflect: true })
     expanded = false;
 
+    // This will let lit-analyzer report when we set them wrong
+    @property({ type: Boolean })
+    reversed = false;
+
     @property({ attribute: "close-label" })
     closeLabel = DEFAULT_CLOSE_LABEL;
 

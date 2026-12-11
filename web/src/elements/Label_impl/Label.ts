@@ -58,6 +58,19 @@ export class Label extends LitElement {
     @property()
     icon?: string;
 
+    // Even though these aren't used by the code— they affect only how CSS works— keeping the
+    // properties present and visible makes it possible for lit-analyze to see them and validate
+    // they're being used properly. This constrains color usage to our design system and allows us
+    // to validate color and other property names without having to go the hard-coded enum route.
+    @property()
+    color?: LabelColor;
+
+    @property({ type: Boolean })
+    compact = false;
+
+    @property({ type: Boolean })
+    outline = false;
+
     // This is *deliberately* not included in the slot lifecycle.  It is here
     // for child classes to provide their own labeling scheme.
     @state()
@@ -122,7 +135,7 @@ export class Label extends LitElement {
 
 export interface LabelProps {
     icon?: string;
-    color?: string;
+    color?: LabelColor;
     compact?: boolean;
     outline?: boolean;
     status?: Status;
