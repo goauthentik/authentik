@@ -12,7 +12,7 @@ export class SentryMiddleware implements Middleware {
 
         context.init.headers = {
             ...context.init.headers,
-            "baggage": traceData.baggage || "",
+            baggage: traceData.baggage || "",
             "sentry-trace": traceData["sentry-trace"] || "",
         };
 

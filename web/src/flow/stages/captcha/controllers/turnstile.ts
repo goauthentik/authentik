@@ -51,12 +51,12 @@ export class TurnstileController extends CaptchaController {
      */
     public mount = async (container: HTMLElement): Promise<void> => {
         this.#widgetID = window.turnstile.render(container, {
-            "sitekey": this.host.challenge?.siteKey ?? "",
-            "callback": this.host.onTokenChange,
+            sitekey: this.host.challenge?.siteKey ?? "",
+            callback: this.host.onTokenChange,
             "error-callback": this.#delegateError,
-            "theme": this.host.activeTheme,
-            "language": this.host.activeLanguageTag.toLowerCase(),
-            "size": "flexible",
+            theme: this.host.activeTheme,
+            language: this.host.activeLanguageTag.toLowerCase(),
+            size: "flexible",
         });
 
         this.host.onWidgetLoad();
@@ -64,11 +64,11 @@ export class TurnstileController extends CaptchaController {
 
     public execute = async (container: HTMLElement): Promise<void> => {
         this.#widgetID = window.turnstile.render(container, {
-            "sitekey": this.host.challenge?.siteKey ?? "",
-            "callback": this.host.onTokenChange,
+            sitekey: this.host.challenge?.siteKey ?? "",
+            callback: this.host.onTokenChange,
             "error-callback": this.#delegateError,
-            "theme": this.host.activeTheme,
-            "language": this.host.activeLanguageTag.toLowerCase(),
+            theme: this.host.activeTheme,
+            language: this.host.activeLanguageTag.toLowerCase(),
         });
     };
 

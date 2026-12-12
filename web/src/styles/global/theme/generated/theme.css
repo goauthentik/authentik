@@ -106,8 +106,10 @@
     --ak-global--color--surface--pin-light--raised: oklch(0.985104 0 0 / 1) /* #fafafa */;
     --ak-global--color--surface--pin-light--muted: oklch(0.95514 0 0 / 1) /* #f0f0f0 */;
     --ak-global--color--surface--pin-dark: oklch(0.195735 0 0 / 1) /* #151515 */;
-    --ak-global--color--surface--pin-dark--raised: oklch(0.365933 0.006555 248.006953 / 1) /* #3c3f42 */;
-    --ak-global--color--surface--pin-dark--muted: oklch(0.258477 0.007148 248.104722 / 1) /* #212427 */;
+    --ak-global--color--surface--pin-dark--raised: oklch(0.365933 0.006555 248.006953 / 1)
+        /* #3c3f42 */;
+    --ak-global--color--surface--pin-dark--muted: oklch(0.258477 0.007148 248.104722 / 1)
+        /* #212427 */;
     --ak-global--color--scrim: oklch(0.096926 0 0 / 0.62) /* #030303 */;
     --ak-global--color--scrim--light: oklch(0.096926 0 0 / 0.32) /* #030303 */;
     --ak-global--color--border: oklch(0.86378 0 0 / 1) /* #d2d2d2 */;
@@ -145,7 +147,8 @@
     --ak-global--color--primary--fallback: oklch(0.521966 0.17709 255.829728 / 1) /* #0066cc */;
     --ak-global--color--surface--above: oklch(0.279533 0.008535 255.574026 / 1) /* #26292d */;
     --ak-global--color--surface--input-fill: oklch(0.336943 0.005404 271.254691 / 1) /* #36373a */;
-    --ak-global--color--border--field-underline: oklch(0.740713 0.001832 247.847248 / 1) /* #aaabac */;
+    --ak-global--color--border--field-underline: oklch(0.740713 0.001832 247.847248 / 1)
+        /* #aaabac */;
     --ak-global--color--link: var(--ak-global--color--primary);
     --ak-global--color--link--hover: var(--ak-global--color--primary--active);
     --ak-global--spacer--xs: 0.25rem;
@@ -167,9 +170,12 @@
     --ak-global--border-width--md: 2px;
     --ak-global--border-width--lg: 3px;
     --ak-global--border-width--xl: 4px;
-    --ak-global--box-shadow--sm: 0 0.0625rem 0.125rem 0 rgba(3, 3, 3, 0.12), 0 0 0.125rem 0 rgba(3, 3, 3, 0.06);
-    --ak-global--box-shadow--md: 0 0.25rem 0.5rem 0 rgba(3, 3, 3, 0.12), 0 0 0.25rem 0 rgba(3, 3, 3, 0.06);
-    --ak-global--box-shadow--lg: 0 0.5rem 1rem 0 rgba(3, 3, 3, 0.16), 0 0 0.375rem 0 rgba(3, 3, 3, 0.08);
+    --ak-global--box-shadow--sm:
+        0 0.0625rem 0.125rem 0 rgba(3, 3, 3, 0.12), 0 0 0.125rem 0 rgba(3, 3, 3, 0.06);
+    --ak-global--box-shadow--md:
+        0 0.25rem 0.5rem 0 rgba(3, 3, 3, 0.12), 0 0 0.25rem 0 rgba(3, 3, 3, 0.06);
+    --ak-global--box-shadow--lg:
+        0 0.5rem 1rem 0 rgba(3, 3, 3, 0.16), 0 0 0.375rem 0 rgba(3, 3, 3, 0.08);
     --ak-global--box-shadow--xl: 0 1rem 2rem 0 rgba(3, 3, 3, 0.16), 0 0 0.5rem 0 rgba(3, 3, 3, 0.1);
     --ak-global--box-shadow--sm-top: 0 -0.125rem 0.25rem -0.0625rem rgba(3, 3, 3, 0.16);
     --ak-global--box-shadow--sm-right: 0.125rem 0 0.25rem -0.0625rem rgba(3, 3, 3, 0.16);
@@ -190,7 +196,9 @@
     --ak-global--box-shadow--inset: inset 0 0 0.625rem 0 rgba(3, 3, 3, 0.25);
     --ak-global--font-family--sans-serif: "RedHatText", helvetica, arial, sans-serif;
     --ak-global--font-family--display: "RedHatDisplay", helvetica, arial, sans-serif;
-    --ak-global--font-family--monospace: "RedHatMono", "Liberation Mono", consolas, "SFMono-Regular", menlo, monaco, "Courier New", monospace;
+    --ak-global--font-family--monospace:
+        "RedHatMono", "Liberation Mono", consolas, "SFMono-Regular", menlo, monaco, "Courier New",
+        monospace;
     --ak-global--icon--font-size--sm: 0.625rem;
     --ak-global--icon--font-size--md: 1.125rem;
     --ak-global--icon--font-size--lg: 1.5rem;

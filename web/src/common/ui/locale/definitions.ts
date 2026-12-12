@@ -35,7 +35,7 @@ export const LocaleLoaderRecord: Record<TargetLanguageTag, () => Promise<LocaleM
     [SourceLanguageTag]: () => Promise.resolve(sourceTargetModule),
     [PseudoLanguageTag]: () => import("#locales/en-XA"),
     // #region Generated locale loaders
-    "ar": () => import("#locales/ar"),
+    ar: () => import("#locales/ar"),
     "bg-BG": () => import("#locales/bg-BG"),
     "bn-BD": () => import("#locales/bn-BD"),
     "cs-CZ": () => import("#locales/cs-CZ"),
