@@ -9684,7 +9684,6 @@
                         "authentik.stages.user_logout",
                         "authentik.stages.user_write",
                         "authentik.tasks.schedules",
-                        "authentik.tenants",
                         "authentik.brands",
                         "authentik.blueprints",
                         "authentik.enterprise.agents",

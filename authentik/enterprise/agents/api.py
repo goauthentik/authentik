@@ -117,7 +117,7 @@ class AgentViewSet(
 
         if self_service:
             # Self-service agents are least-privilege by construction: they always expire with the
-            # tenant default and inherit NO access from their owner. They earn access the same way
+            # system default and inherit NO access from their owner. They earn access the same way
             # a human does -- by filing a grant request their owner approves (see
             # authentik.enterprise.requests).
             expiring = True

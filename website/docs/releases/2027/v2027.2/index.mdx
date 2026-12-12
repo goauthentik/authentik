@@ -20,6 +20,10 @@ Google Workspace and Entra ID providers now choose users and groups the same way
 - When a provider had a group selected, that group is copied to **Synced groups**, dry-run mode is turned on, and a configuration warning is logged. Review the provider, then turn dry-run mode off. Until you do, the provider does not change Google Workspace or Entra ID.
 - On a full sync, authentik applies the provider's deletion action to a linked user or group that is no longer in scope.
 
+### Tenant tables are deleted
+
+authentik 2027.2 deletes the tenant tables that 2026.11 kept after removing [multi-tenancy](https://version-2026-8.goauthentik.io/sys-mgmt/tenancy/). To avoid accidental data loss, upgrading to 2027.2 stops while `AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL` is set. [Extract the remaining tenants](../../../sys-mgmt/tenant-extraction.mdx), then remove the setting to continue.
+
 ## New features and improvements
 
 ## Upgrading
