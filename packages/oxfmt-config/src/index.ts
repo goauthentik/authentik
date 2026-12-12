@@ -6,6 +6,7 @@ import { authentikSortImportsConfig } from "./imports.js";
 
 import { OxfmtConfig } from "oxfmt";
 
+export type { OxfmtConfig };
 export * from "./imports.js";
 
 /**
