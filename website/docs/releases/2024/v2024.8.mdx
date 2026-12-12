@@ -279,8 +279,8 @@ helm upgrade authentik authentik/authentik -f values.yaml --version ^2024.8
 
 - events: always use expiry from current tenant for events, not only when creating from HTTP request (cherry-pick #11415) (#11416)
 - providers/proxy: fix traefik label generation (cherry-pick #11460) (#11480)
-- security: [CVE-2024-47070](../../security/cves/CVE-2024-47070.mdx), reported by [@efpi-bot](https://github.com/efpi-bot) from [LogicalTrust](https://logicaltrust.net/en/) (cherry-pick #11536) (#11539)
-- security: [CVE-2024-47077](../../security/cves/CVE-2024-47077.mdx), reported by [@quentinmit](https://github.com/quentinmit) (cherry-pick #11535) (#11537)
+- security: [CVE-2024-47070](../../security/advisories/GHSA-7jxf-mmg9-9hg7.mdx), reported by [@efpi-bot](https://github.com/efpi-bot) from [LogicalTrust](https://logicaltrust.net/en/) (cherry-pick #11536) (#11539)
+- security: [CVE-2024-47077](../../security/advisories/GHSA-8gfm-pr6x-pfh9.mdx), reported by [@quentinmit](https://github.com/quentinmit) (cherry-pick #11535) (#11537)
 - sources/ldap: fix mapping check, fix debug endpoint (cherry-pick #11442) (#11498)
 - sources/ldap: fix ms_ad userAccountControl not checking for lockout (cherry-pick #11532) (#11534)
 - web: Fix missing integrity fields in package-lock.json (#11509)
@@ -302,9 +302,9 @@ helm upgrade authentik authentik/authentik -f values.yaml --version ^2024.8
 
 ## Fixed in 2024.8.5
 
-- security: fix [CVE-2024-52287](../../security/cves/CVE-2024-52287.mdx), reported by [@matt1097](https://github.com/matt1097) (#12114)
-- security: fix [CVE-2024-52289](../../security/cves/CVE-2024-52289.mdx), reported by [@PontusHanssen](https://github.com/PontusHanssen) (#12113)
-- security: fix [CVE-2024-52307](../../security/cves/CVE-2024-52307.mdx), reported by [@mgerstner](https://github.com/mgerstner) (#12115)
+- security: fix [CVE-2024-52287](../../security/advisories/GHSA-v6m7-8j37-8f4v.mdx), reported by [@matt1097](https://github.com/matt1097) (#12114)
+- security: fix [CVE-2024-52289](../../security/advisories/GHSA-3q5w-6m3x-64gj.mdx), reported by [@PontusHanssen](https://github.com/PontusHanssen) (#12113)
+- security: fix [CVE-2024-52307](../../security/advisories/GHSA-2xrw-5f2x-m56j.mdx), reported by [@mgerstner](https://github.com/mgerstner) (#12115)
 - web/admin: better footer links (#12004)
 - web: bump API Client version (#12118)
 

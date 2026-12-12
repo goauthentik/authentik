@@ -1,0 +1,31 @@
+---
+published: "2026-05-12"
+---
+
+# GHSA-3wf5-rj6w-7527
+
+_Reported by [@TristanInSec](https://github.com/TristanInSec) and [@dominic-r](https://github.com/dominic-r)_
+
+## OAuth2 Redirect URI Poisoning via Auto-Save on Unconfigured Provider
+
+### Summary
+
+When an OAuth2/OpenID Connect provider has no redirect URIs configured, the first authorization request permanently saves the attacker-supplied `redirect_uri` into the provider's configuration. This check runs in `pre_permission_check()` which executes BEFORE authentication, meaning an unauthenticated attacker can poison the provider's redirect URI. All subsequent legitimate OAuth2 flows for that provider will validate against the attacker's URI, enabling authorization code interception.
+
+### Patches
+
+authentik 2025.12.5 and 2026.2.3 fix this issue, for other versions the workaround below can be used.
+
+### Impact
+
+- **Authorization code theft**: All OAuth2 authorization codes for the poisoned provider are redirected to the attacker
+- **Account takeover**: Captured authorization codes can be exchanged for access tokens, granting full access to user accounts on relying applications
+- **Silent persistence**: The poisoned redirect URI persists in the database until an admin manually checks and corrects the provider configuration
+- **Scope**: Changed scope (S:C) because the vulnerability in the identity provider compromises security of all relying party applications
+- **Race condition window**: Exists from provider creation until first redirect URI configuration — automation/API-provisioned providers may have a longer window
+
+### For more information
+
+If you have any questions or comments about this advisory:
+
+- Email us at [security@goauthentik.io](mailto:security@goauthentik.io)
