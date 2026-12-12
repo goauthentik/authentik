@@ -71,8 +71,8 @@ test.describe("Admin interface routing", () => {
     }) => {
         await session.login({ to: OVERVIEW });
 
-        // "System Tasks" lives in the default-expanded "Dashboards" section, so
-        // its sidebar link is visible without expanding a collapsed group.
+        // "System Tasks" lives in the "System" section, which starts collapsed.
+        await page.getByRole("button", { name: "System", exact: true }).click();
         await page.getByRole("link", { name: "System Tasks", exact: true }).click();
         await navigator.waitForPathname(SYSTEM_TASKS);
 
