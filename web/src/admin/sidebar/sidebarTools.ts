@@ -74,14 +74,16 @@ function makeSidebarEntry(entry: SidebarEntry, licensed: boolean, canEnterprise:
 
 /**
  * Removes enterprise entries entirely if enterprise capability is not present, or marks them "as
- * enterprise" if they are but the product is unlicensed.
+ * enterprise" if they are but the product is unlicensed. A section whose children are all removed
+ * is removed as well.
  */
 export function resolveSidebarEntries(
     entries: readonly SidebarEntry[],
     { licensed, canEnterprise }: SidebarLicenseFlags,
 ): ExtendedSidebarItem[] {
-    const isVisible = ([, , attributes]: SidebarEntry) =>
-        canEnterprise || !isEnterpriseEntry(attributes);
+    const isVisible = ([, , attributes, children]: SidebarEntry): boolean =>
+        (canEnterprise || !isEnterpriseEntry(attributes)) &&
+        (!children || children.some(isVisible));
 
     const visibleEntries = entries.filter(isVisible);
 
