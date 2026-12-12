@@ -110,7 +110,7 @@ main {
     }
 }
 
-/* The events card scrolls its own table, keeping its heading and pagination in view. */
+/* The events card fits its table to the space left, keeping its heading and pagination in view. */
 .events-column {
     display: flex;
     flex-direction: column;
@@ -119,9 +119,6 @@ main {
     ak-recent-events {
         flex: 1 1 auto;
         min-height: 0;
-    }
-    ::part(pagination-bottom) {
-        display: none;
     }
 }
 
