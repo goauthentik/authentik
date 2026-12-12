@@ -178,7 +178,7 @@ class FlowDiagram:
         stages = (
             get_objects_for_user(self.user, "authentik_flows.view_flowstagebinding")
             .filter(target=self.flow)
-            .order_by("order")
+            .order_by("order", "pk")
         )
 
         # This loop really gives away the linear nature of our DSL.

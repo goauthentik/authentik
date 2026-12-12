@@ -82,6 +82,41 @@ class TestFlowsAPI(APITestCase):
                 [str(flow.pk) for flow in flows],
             )
 
+    def test_binding_list_same_order_deterministic(self):
+        """Bindings with the same order are listed in planner order"""
+        self.client.force_login(create_test_admin_user())
+        flow = create_test_flow()
+        bindings = [
+            FlowStageBinding.objects.create(
+                target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
+            )
+            for _ in range(5)
+        ]
+        response = self.client.get(
+            reverse("authentik_api:flowstagebinding-list"),
+            data={"target": str(flow.pk), "ordering": "order"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [binding["pk"] for binding in loads(response.content)["results"]],
+            [str(pk) for pk in sorted(binding.pk for binding in bindings)],
+        )
+
+    def test_api_diagram_same_order_deterministic(self):
+        """Diagram lists bindings with the same order in planner order"""
+        flow = self.diagram_flow()
+        bindings = [
+            FlowStageBinding.objects.create(
+                target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
+            )
+            for _ in range(5)
+        ]
+        nodes = nodes_by_identifier(self.diagram(flow))
+        self.assertEqual(
+            [nodes[f"stage_{idx}"]["binding_pk"] for idx in range(5)],
+            [str(pk) for pk in sorted(binding.pk for binding in bindings)],
+        )
+
     def diagram_flow(self, **kwargs) -> Flow:
         self.client.force_login(create_test_admin_user())
         return Flow.objects.create(
