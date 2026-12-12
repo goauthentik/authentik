@@ -31,6 +31,11 @@ import (
 
 const ConfigLogLevel = "log_level"
 
+// The generated client returns a nil result and no error for a 2xx response
+// with an empty body, which is what a service other than authentik on
+// AUTHENTIK_HOST can send.
+var errEmptyResponse = errors.New("empty response, ensure AUTHENTIK_HOST points to the authentik server")
+
 // APIController main controller which connects to the authentik api via http and ws
 type APIController struct {
 	akURL        url.URL
@@ -113,6 +118,9 @@ func NewAPIController(akURL url.URL, token string) *APIController {
 	outposts, _ := retry.DoWithData[*api.PaginatedOutpostList](
 		func() (*api.PaginatedOutpostList, error) {
 			outposts, _, err := apiClient.OutpostsAPI.OutpostsInstancesList(context.Background()).Execute()
+			if err == nil && outposts == nil {
+				err = errEmptyResponse
+			}
 			return outposts, err
 		},
 		retry.Attempts(0),
@@ -129,6 +137,9 @@ func NewAPIController(akURL url.URL, token string) *APIController {
 	log.WithField("name", outpost.Name).Debug("Fetched outpost configuration")
 
 	akConfig, _, err := apiClient.RootAPI.RootConfigRetrieve(context.Background()).Execute()
+	if err == nil && akConfig == nil {
+		err = errEmptyResponse
+	}
 	if err != nil {
 		log.WithError(err).Error("Failed to fetch global configuration")
 		return nil
