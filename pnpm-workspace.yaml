@@ -23,7 +23,7 @@ catalog:
   oxfmt: "0.81.0"
   oxlint: "^1.96.0"
   playwright: "^1.65.1"
-  typescript: "^6.0.3"
+  typescript: "7.1.1-rc"
   vite: "^8.3.5"
   vitest: "^5.1.2"
 
