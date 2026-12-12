@@ -13,8 +13,9 @@ class AppleAppSiteAssociation(View):
         ]
         if settings.DEBUG:
             apps += [
+                "232G855Y8N.dev.authentik.platform",
                 "232G855Y8N.dev.authentik.platform.agent",
-                "232G855Y8N.dev.authentik.platform.agent.psso",
-                "232G855Y8N.dev.authentik.platform.agent.ssoe",
+                "232G855Y8N.dev.authentik.platform.psso",
+                "232G855Y8N.dev.authentik.platform.ssoe",
             ]
         return JsonResponse({"authsrv": {"apps": apps}})
