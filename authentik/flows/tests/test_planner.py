@@ -28,6 +28,7 @@ from authentik.flows.models import (
 from authentik.flows.planner import (
     PLAN_CONTEXT_IS_REDIRECTED,
     PLAN_CONTEXT_IS_RESTORED,
+    PLAN_CONTEXT_OUTPOST,
     PLAN_CONTEXT_PENDING_USER,
     FlowPlan,
     FlowPlanner,
@@ -132,6 +133,55 @@ class TestFlowPlanner(TestCase):
         planner = FlowPlanner(flow)
         planner.allow_empty_flows = True
         planner.plan(request)
+
+    @reconcile_app("authentik_outposts")
+    def test_authentication_outpost_params(self):
+        """Test outpost query parameters are added to the outpost context"""
+        flow = create_test_flow()
+        outpost = Outpost.objects.filter(managed=MANAGED_OUTPOST).first()
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            {
+                "goauthentik.io/outpost/radius": "true",
+                "goauthentik.io/outpost/radius/rfc2865/calling_station_id": "192.0.2.7",
+                # Kept under its full key, must not override the outpost instance
+                "goauthentik.io/outpost/instance": "foo",
+                # Parameters without the outpost prefix are ignored
+                "foo": "bar",
+                "radius/rfc2865/nas_identifier": "baz",
+            },
+            HTTP_X_AUTHENTIK_OUTPOST_TOKEN=outpost.token.key,
+            HTTP_X_AUTHENTIK_REMOTE_IP="1.2.3.4",
+        )
+        ClientIPMiddleware(dummy_get_response)(request)
+
+        planner = FlowPlanner(flow)
+        planner.allow_empty_flows = True
+        plan = planner.plan(request)
+        self.assertEqual(
+            plan.context[PLAN_CONTEXT_OUTPOST],
+            {
+                "instance": outpost,
+                "goauthentik.io/outpost/instance": "foo",
+                "goauthentik.io/outpost/radius": "true",
+                "goauthentik.io/outpost/radius/rfc2865/calling_station_id": "192.0.2.7",
+            },
+        )
+
+    def test_authentication_outpost_params_no_outpost(self):
+        """Test outpost query parameters are ignored without outpost authentication"""
+        flow = create_test_flow()
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            {"goauthentik.io/outpost/radius/rfc2865/calling_station_id": "192.0.2.7"},
+            HTTP_X_AUTHENTIK_REMOTE_IP="1.2.3.4",
+        )
+        ClientIPMiddleware(dummy_get_response)(request)
+
+        planner = FlowPlanner(flow)
+        planner.allow_empty_flows = True
+        plan = planner.plan(request)
+        self.assertNotIn(PLAN_CONTEXT_OUTPOST, plan.context)
 
     def test_authentication_require_token(self):
         """Test flow authentication (require_token)"""

@@ -54,6 +54,7 @@ PLAN_CONTEXT_IS_REDIRECTED = "is_redirected"
 PLAN_CONTEXT_REDIRECT_STAGE_TARGET = "redirect_stage_target"
 CACHE_TIMEOUT = CONFIG.get_int("cache.timeout_flows")
 CACHE_PREFIX = "goauthentik.io/flows/planner/"
+QS_OUTPOST_PREFIX = "goauthentik.io/outpost/"
 
 
 def cache_key(flow: Flow, user: User | None = None) -> str:
@@ -254,11 +255,13 @@ class FlowPlanner:
                 pk=outpost_user.username.replace("ak-outpost-", "")
             ).first()
             if outpost:
-                return {
-                    PLAN_CONTEXT_OUTPOST: {
-                        "instance": outpost,
-                    }
-                }
+                outpost_context = {}
+                for key, value in request.GET.items():
+                    if not key.startswith(QS_OUTPOST_PREFIX):
+                        continue
+                    outpost_context[key] = value
+                outpost_context["instance"] = outpost
+                return {PLAN_CONTEXT_OUTPOST: outpost_context}
         return {}
 
     def plan(self, request: HttpRequest, default_context: dict[str, Any] | None = None) -> FlowPlan:

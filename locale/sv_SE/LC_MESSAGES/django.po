@@ -5,18 +5,18 @@
 # 
 # Translators:
 # Marc Schmitt, 2025
-# Daniel Nylander <po@danielnylander.se>, 2026
-# Johan Davidsson, 2026
 # Teffen Ellis, 2026
+# Johan Davidsson, 2026
+# Daniel Nylander <po@danielnylander.se>, 2026
 # 
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 00:12+0000\n"
+"POT-Creation-Date: 2026-12-08 00:12+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
-"Last-Translator: Teffen Ellis, 2026\n"
+"Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/authentik/teams/119923/sv_SE/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -27,7 +27,7 @@ msgstr ""
 #: authentik/admin/api/settings.py
 #, python-brace-format
 msgid "Value for flag {flag_key} needs to be of type {type}."
-msgstr "Värdet för flaggan {flag_key} måste ha typen {type}."
+msgstr "Värdet för flaggan {flag_key} måste vara av typen {type}."
 
 #: authentik/admin/files/api.py
 #, python-brace-format
@@ -53,7 +53,7 @@ msgstr ""
 
 #: authentik/admin/files/validation.py
 msgid "File name cannot contain duplicate /"
-msgstr "Filnamnet får inte innehålla dubbla /"
+msgstr "Filnamnet får inte innehålla dubbla snedstreck (/)."
 
 #: authentik/admin/files/validation.py
 msgid "Absolute paths are not allowed"
@@ -91,7 +91,7 @@ msgid ""
 "Configure the base URL under which this authentik instance is reachable, "
 "e.g. https://authentik.company"
 msgstr ""
-"Ställ in bas-URL:en där denna authentik-instans är åtkomlig, till exempel "
+"Ställ in basadressen där den här authentik-instansen kan nås, till exempel "
 "https://authentik.company"
 
 #: authentik/admin/models.py
@@ -109,10 +109,10 @@ msgstr "Tillåt användare att ändra sitt användarnamn."
 #: authentik/admin/models.py
 msgid ""
 "Events will be deleted after this duration.(Format: "
-"weeks=3;days=2;hours=3,seconds=2)."
+"weeks=3;days=2;hours=3;seconds=2)."
 msgstr ""
-"Händelser tas bort efter denna varaktighet (format: "
-"weeks=3;days=2;hours=3,seconds=2)."
+"Händelser tas bort när den här tiden har gått (format: "
+"weeks=3;days=2;hours=3;seconds=2)."
 
 #: authentik/admin/models.py
 msgid "Reputation cannot decrease lower than this value. Zero or negative."
@@ -124,7 +124,7 @@ msgstr "Anseendet kan inte stiga över detta värde. Noll eller positivt."
 
 #: authentik/admin/models.py
 msgid "The option configures the footer links on the flow executor pages."
-msgstr "Alternativet ställer in sidfotslänkarna på flödeskörarens sidor."
+msgstr "Alternativet ställer in sidfotslänkarna på sidorna där flöden körs."
 
 #: authentik/admin/models.py
 msgid ""
@@ -136,12 +136,15 @@ msgstr ""
 
 #: authentik/admin/models.py
 msgid "Globally enable/disable impersonation."
-msgstr "Aktivera eller inaktivera personifiering globalt."
+msgstr ""
+"Aktivera eller inaktivera globalt möjligheten att agera som en annan "
+"användare."
 
 #: authentik/admin/models.py
 msgid "Require administrators to provide a reason for impersonating a user."
 msgstr ""
-"Kräv att administratörer anger en orsak till att personifiera en användare."
+"Kräv att administratörer anger ett skäl till att agera som en annan "
+"användare."
 
 #: authentik/admin/models.py
 msgid "Default token duration"
@@ -153,11 +156,12 @@ msgstr "Standardlängd för token"
 
 #: authentik/admin/models.py
 msgid "Default page size for API responses, if no size was requested."
-msgstr "Standardstorlek på sidor i API-svar, om ingen storlek har begärts."
+msgstr ""
+"Standardantal resultat per sida i API-svar, om inget antal har begärts."
 
 #: authentik/admin/models.py
 msgid "Maximum page size"
-msgstr "Största sidstorlek"
+msgstr "Högsta antal resultat per sida"
 
 #: authentik/admin/models.py
 msgid "System settings"
@@ -165,7 +169,7 @@ msgstr "Systeminställningar"
 
 #: authentik/admin/models.py
 msgid "Version history"
-msgstr "Verisionshistorik"
+msgstr "Versionshistorik"
 
 #: authentik/admin/tasks.py
 msgid "Update latest version info."
@@ -182,7 +186,7 @@ msgstr "Vilket fält som ska användas för att sortera resultaten."
 
 #: authentik/api/v3/schema/query.py
 msgid "A page number within the paginated result set."
-msgstr "Ett sidnummer i den sidindelade resultatuppsättningen."
+msgstr "Ett sidnummer i den sidindelade resultatlistan."
 
 #: authentik/api/v3/schema/query.py
 msgid "Number of results to return per page."
@@ -202,7 +206,7 @@ msgstr "Valideringsfel"
 
 #: authentik/blueprints/api.py
 msgid "Blueprint file does not exist"
-msgstr "Blueprintfilen finns inte"
+msgstr "Filen för konfigurationsmallen finns inte"
 
 #: authentik/blueprints/api.py
 msgid "Context must be valid JSON"
@@ -214,11 +218,11 @@ msgstr "Kontexten måste vara ett JSON-objekt"
 
 #: authentik/blueprints/api.py
 msgid "Failed to validate blueprint"
-msgstr "Det gick inte att validera blueprint"
+msgstr "Det gick inte att validera konfigurationsmallen"
 
 #: authentik/blueprints/api.py
 msgid "Either path or content must be set."
-msgstr "Antingen sökväg eller innehåll måste anges."
+msgstr "Ange antingen en sökväg eller ett innehåll."
 
 #: authentik/blueprints/api.py
 #, python-brace-format
@@ -228,11 +232,11 @@ msgstr "Användaren saknar behörighet att skapa {model}"
 #: authentik/blueprints/api.py
 #, python-brace-format
 msgid "Invalid blueprint file: {exc}"
-msgstr "Ogiltig blueprintfil: {exc}"
+msgstr "Ogiltig konfigurationsmallfil: {exc}"
 
 #: authentik/blueprints/models.py
 msgid "Managed by authentik"
-msgstr "Hanterad av Authentik"
+msgstr "Hanteras av authentik"
 
 #: authentik/blueprints/models.py
 msgid ""
@@ -248,11 +252,11 @@ msgstr ""
 
 #: authentik/blueprints/models.py
 msgid "Blueprint Instance"
-msgstr "Blueprint-instans"
+msgstr "Instans av konfigurationsmall"
 
 #: authentik/blueprints/models.py
 msgid "Blueprint Instances"
-msgstr "Blueprint-instanser"
+msgstr "Instanser av konfigurationsmallar"
 
 #: authentik/blueprints/v1/exporter.py
 #, python-brace-format
@@ -262,27 +266,29 @@ msgstr "authentik-export – {date}"
 #: authentik/blueprints/v1/tasks.py
 msgid "Find blueprints as `blueprints_find` does, but return a safe dict."
 msgstr ""
-"Hitta blueprints som `blueprints_find` gör, men returnera en säker ordbok."
+"Hitta konfigurationsmallar på samma sätt som `blueprints_find` gör, men "
+"returnera en säker ordbok."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Find blueprints and check if they need to be created in the database."
-msgstr "Hitta blueprints och kontrollera om de behöver skapas i databasen."
+msgstr ""
+"Hitta konfigurationsmallar och kontrollera om de behöver skapas i databasen."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Apply single blueprint."
-msgstr "Tillämpa en enskild blueprint."
+msgstr "Tillämpa en enskild konfigurationsmall."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Remove blueprints which couldn't be fetched."
-msgstr "Ta bort blueprints som inte kunde hämtas."
+msgstr "Ta bort konfigurationsmallar som inte kunde hämtas."
 
 #: authentik/brands/models.py
 msgid ""
 "Domain that activates this brand. Can be a superset, i.e. `a.b` for `aa.b` "
 "and `ba.b`"
 msgstr ""
-"Domän som aktiverar detta varumärke. Kan vara en övermängd, till exempel "
-"`a.b` för `aa.b` och `ba.b`."
+"Domän som aktiverar detta varumärke. Kan matcha flera domäner, till exempel "
+"`a.b` som matchar `aa.b` och `ba.b`."
 
 #: authentik/brands/models.py
 #, python-brace-format
@@ -293,12 +299,12 @@ msgid ""
 "part of the brand information served to unauthenticated clients; do not "
 "embed API keys or other credentials in it."
 msgstr ""
-"URL-mall för vektelkälla som används av händelsekartan. Stöder XYZ-mallar "
-"med platshållarna {z}, {x} och {y}, eller arkiv-URL:er med pmtiles://. När "
-"fältet är tomt använder gränssnittet den medföljande bakgrundskartan "
-"hexworld. Detta värde är en del av varumärkesinformationen som visas för "
-"oautentiserade klienter; bädda inte in API-nycklar eller andra "
-"inloggningsuppgifter här."
+"URL-mall för vektorkartkällan som används på händelsekartan. Stöder XYZ-"
+"mallar med platshållarna {z}, {x} och {y}, eller arkiv-URL:er av typen "
+"pmtiles://. Om fältet är tomt används den medföljande hexworld-"
+"bakgrundskartan. Värdet ingår i varumärkesinformationen som visas för "
+"klienter som inte är autentiserade; bädda inte in API-nycklar eller andra "
+"inloggningsuppgifter."
 
 #: authentik/brands/models.py
 msgid ""
@@ -310,7 +316,7 @@ msgstr ""
 
 #: authentik/brands/models.py
 msgid "Web Certificate used by the authentik Core webserver."
-msgstr "Webbcertifikat som används av authentiks kärnwebbserver."
+msgstr "Webbcertifikat som används av webbservern i authentik Core."
 
 #: authentik/brands/models.py
 msgid "Certificates used for client authentication."
@@ -939,9 +945,9 @@ msgid ""
 "                disabled in your browser settings or blocked by a browser\n"
 "                extension."
 msgstr ""
-"Den här applikationen kräver JavaScript för att fungera. JavaScript kan vara"
-" avstängt i dina webbläsarinställningar eller blockerat av ett "
-"webbläsartillägg."
+"Den här applikationen kräver JavaScript för att fungera.\n"
+"JavaScript kan vara avstängt i webbläsarens inställningar\n"
+"eller blockerat av ett webbläsartillägg."
 
 #: authentik/core/templates/base/noscript.html
 msgid "Learn more &rsaquo;"
@@ -1394,78 +1400,89 @@ msgstr "Certifikatutfärdare för Microsoft Intune-anslutning"
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Select at least one user type."
-msgstr ""
+msgstr "Välj minst en användartyp."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Internal service accounts cannot be expired."
-msgstr ""
+msgstr "Interna tjänstekonton kan inte förfalla."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Inactivity duration must be positive."
-msgstr ""
+msgstr "Varaktigheten för inaktivitet måste vara positiv."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be positive."
-msgstr ""
+msgstr "Varningsperioden måste vara positiv."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "A warning period is required for notifications."
-msgstr ""
+msgstr "En förvarningstid krävs för meddelanden."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be shorter than the inactivity duration."
-msgstr ""
+msgstr "Varningsperioden måste vara kortare än inaktivitetslängden."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last login"
-msgstr ""
+msgstr "Senaste inloggning"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last activity"
-msgstr ""
+msgstr "Senaste aktivitet"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Measure inactivity from the last login or successful user activity."
 msgstr ""
+"Mät inaktivitet utifrån den senaste inloggningen eller lyckade "
+"användaraktiviteten."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Only expire members of this group (including descendant groups). Leave empty"
 " to apply to every user."
 msgstr ""
+"Låt endast medlemskap för medlemmar i denna grupp (inklusive undergrupper) "
+"löpa ut. Lämna tomt för att tillämpa på alla användare."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Only expire users of these types. Service accounts are excluded by default."
 msgstr ""
+"Låt endast användare av dessa typer löpa ut. Tjänstekonton undantas som "
+"standard."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "How long a user may be inactive before they are expired."
 msgstr ""
+"Hur länge en användare kan vara inaktiv innan användaren anses utgången."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Schedule the offboarding and notify the user this long before they expire. "
 "Leave empty to expire users without warning."
 msgstr ""
+"Schemalägg avvecklingen och meddela användaren så här lång tid innan kontot "
+"upphör. Lämna tomt om användarkonton ska upphöra utan förvarning."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Select which transports should be used to warn the user. If none are "
 "selected, the notification will only be shown in the authentik UI."
 msgstr ""
+"Välj vilka kanaler som ska användas för att varna användaren. Om inget väljs"
+" kommer aviseringen endast att visas i authentiks användargränssnitt."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Never expire members of a superuser group."
-msgstr ""
+msgstr "Låt aldrig medlemmar i en superanvändargrupp löpa ut."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule"
-msgstr ""
+msgstr "Regel för användarens utgångsdatum"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rules"
-msgstr ""
+msgstr "Regler för användarens utgångsdatum"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 #, python-format
@@ -1473,22 +1490,24 @@ msgid ""
 "User %(username)s will be offboarded (%(action)s) on %(scheduled_at)s due to"
 " inactivity"
 msgstr ""
+"Användaren %(username)s kommer att avregistreras (%(action)s) den "
+"%(scheduled_at)s på grund av inaktivitet"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transport"
-msgstr ""
+msgstr "Transport för meddelanden om användarutgångsregel"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transports"
-msgstr ""
+msgstr "Transporter för meddelanden om användarutgångsregel"
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply all enabled user expiration rules."
-msgstr ""
+msgstr "Tillämpa alla aktiverade regler för användarutgång."
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply user expiration rule."
-msgstr ""
+msgstr "Tillämpa regel för användarutgång."
 
 #: authentik/enterprise/lifecycle/offboarding/actions.py
 #, python-format
@@ -1779,11 +1798,11 @@ msgstr "Google Workspace-leverantörer"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filter"
-msgstr ""
+msgstr "Filter för Google Workspace-leverantörsgrupp"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filters"
-msgstr ""
+msgstr "Filter för Google Workspace-leverantörsgrupper"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Property Mappings Group"
@@ -1872,11 +1891,11 @@ msgstr "Microsoft Entra-leverantörer"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filter"
-msgstr ""
+msgstr "Gruppfilter för Microsoft Entra-leverantör"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filters"
-msgstr ""
+msgstr "Gruppfilter för Microsoft Entra-leverantörer"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Property Mappings Group"
@@ -2460,11 +2479,13 @@ msgstr "Notifikationer"
 
 #: authentik/events/models.py
 msgid ""
-"Select which transports should be used to notify the user. If none are "
-"selected, the notification will only be shown in the authentik UI."
+"Select which transports should be used to notify the user. Select a "
+"transport in Local mode to show the notification in the authentik UI. If "
+"none are selected, no notification is created."
 msgstr ""
-"Välj vilka transporter som ska användas för att meddela användaren. Om ingen"
-" är vald visas bara notifikationen i authentiks gränssnitt."
+"Välj vilka transportmetoder som ska användas för att meddela användaren. "
+"Välj en transportmetod i lokalt läge om aviseringen ska visas i authentiks "
+"gränssnitt. Om ingen väljs skapas ingen avisering."
 
 #: authentik/events/models.py
 msgid "Controls which severity level the created notifications will have."
@@ -3394,6 +3415,29 @@ msgstr ""
 
 #: authentik/providers/oauth2/models.py
 msgid ""
+"When a refresh token which has already been rotated is used again, revoke "
+"all refresh and access tokens issued from the same authorization. Reuse "
+"indicates that the token may have been stolen."
+msgstr ""
+"Om en uppdateringstoken som redan har bytts ut används på nytt, ska alla "
+"uppdaterings- och åtkomsttoken som utfärdats utifrån samma auktorisering "
+"återkallas. Att en token används igen tyder på att den kan ha blivit stulen."
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"Allow the most recently rotated refresh token to be used again for this "
+"duration without revoking its family, for clients which retry or send "
+"concurrent refresh requests. Only applies when revoking the family on reuse "
+"is enabled. (Format: hours=1;minutes=2;seconds=3)."
+msgstr ""
+"Tillåt att den senast roterade uppdateringstoken (refresh token) används "
+"igen under denna tidsperiod utan att hela dess familj återkallas; detta är "
+"avsett för klienter som gör nya försök eller skickar samtidiga förfrågningar"
+" om uppdatering. Gäller endast när återkallelse av hela familjen vid "
+"återanvändning är aktiverad. (Format: hours=1;minutes=2;seconds=3)."
+
+#: authentik/providers/oauth2/models.py
+msgid ""
 "Configure what data should be used as unique User Identifier. For most "
 "cases, the default should be fine."
 msgstr ""
@@ -3603,16 +3647,19 @@ msgid "Handle backchannel logout notifications dispatched via signal"
 msgstr "Hantera backchannel-utloggningsmeddelanden som skickas via signal"
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
 msgid "Redirecting..."
 msgstr "Omdirigerar …"
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
 msgid ""
 "Your browser does not support JavaScript, please click below to continue."
 msgstr ""
 "Din webbläsare saknar stöd för JavaScript. Klicka nedan för att fortsätta."
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
 #: authentik/stages/identification/stage.py
 msgid "Continue"
 msgstr "Fortsätt"
@@ -4162,14 +4209,19 @@ msgstr ""
 "{provider_acs_url}."
 
 #: authentik/providers/saml/views/flows.py
-msgid "Invalid sp_binding specified"
-msgstr "Ogiltig sp_binding angiven"
-
 #: authentik/providers/saml/views/sp_slo.py
 #: authentik/providers/saml/views/sso.py
 #: authentik/providers/saml/views/unified.py
 msgid "The SAML request payload is missing."
 msgstr "SAML-förfrågans nyttolast saknas."
+
+#: authentik/providers/saml/views/flows.py
+msgid "Failed to process SAML assertion."
+msgstr "Kunde inte bearbeta SAML-påståendet."
+
+#: authentik/providers/saml/views/flows.py
+msgid "Invalid sp_binding specified"
+msgstr "Ogiltig sp_binding angiven"
 
 #: authentik/providers/saml/views/unified.py
 #, python-brace-format
@@ -5372,10 +5424,10 @@ msgstr ""
 
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/email/models.py
-msgid "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+msgid "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
 msgstr ""
-"Tiden som den skickade token är giltig (format: "
-"hours=3,minutes=17,seconds=300)."
+"Giltighetstiden för den skickade tokenen (format: "
+"hours=3;minutes=17;seconds=300)."
 
 #: authentik/stages/authenticator_email/models.py
 msgid "authentik Sign-in code"
@@ -6350,6 +6402,8 @@ msgid ""
 "Password with show button: Masked input w/show button, multiple inputs of "
 "this type on the same prompt need to be identical."
 msgstr ""
+"Lösenord med visningsknapp: Maskerad inmatning med visningsknapp, om flera "
+"sådana fält förekommer i samma formulär måste de vara identiska."
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a group of radio buttons."
