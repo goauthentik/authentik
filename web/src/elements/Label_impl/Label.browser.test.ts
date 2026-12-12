@@ -59,22 +59,22 @@ describe("ak-label content", () => {
 
 describe("ak-label status", () => {
     it.each([
-        ["danger", "status-red", "fa-times"],
-        ["error", "status-red", "fa-times"],
-        ["warning", "status-orange", "fa-exclamation-triangle"],
-        ["bad", "status-orange", "fa-exclamation-triangle"],
-        ["success", "status-green", "fa-check"],
-        ["good", "status-green", "fa-check"],
-        ["ok", "status-green", "fa-check"],
-        ["running", "status-blue", "fa-clock"],
-        ["info", "status-gray", "fa-info-circle"],
-        ["neutral", "status-gray", "fa-times"],
-        ["unknown", "status-gray", "fa-question"],
+        ["danger", "status-red", "status.failed"],
+        ["error", "status-red", "status.failed"],
+        ["warning", "status-orange", "status.error"],
+        ["bad", "status-orange", "status.warning"],
+        ["success", "status-green", "status.success"],
+        ["good", "status-green", "status.success"],
+        ["ok", "status-green", "status.success"],
+        ["running", "status-blue", "status.waiting"],
+        ["info", "status-gray", "status.inf]o"],
+        ["neutral", "status-gray", "status.failed"],
+        ["unknown", "status-gray", "status.unknown"],
     ])("maps %s to %s with %s", async (status, color, icon) => {
         const label = await mount(html`<ak-label status=${status}>x</ak-label>`);
 
         expect(part(label, "label").classList.contains(color)).toBe(true);
-        expect(iconClasses(label)).toEqual(["fa-fw", "fas", icon].sort());
+        expect(iconClasses(label)).toEqual([icon].sort());
         expect(part(label, "icon").classList.contains("has-content")).toBe(true);
     });
 

@@ -213,7 +213,7 @@ export abstract class AKChart<T> extends AKElement {
                 ${
                     this.error
                         ? html`
-                              <ak-empty-state icon="fa-times"
+                              <ak-empty-state icon="status.failed"
                                   ><span>${msg("Failed to fetch data.")}</span>
                                   <p slot="body">${pluckErrorDetail(this.error)}</p>
                               </ak-empty-state>

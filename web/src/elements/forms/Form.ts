@@ -605,7 +605,7 @@ export class Form<T = Record<string, unknown>, D = T>
 
         showMessage({
             level: MessageLevel.info,
-            icon: "fa-spin",
+            icon: "status.running",
             message: this.formatSubmittingLabel(),
             key: messageKey,
         });

@@ -36,8 +36,8 @@ type StatusDetail = [LabelColor, string];
 
 // prettier-ignore
 const chromeList: Map<Status, StatusDetail> = new Map([
-    ["danger",  ["red", "fa-times"]],
-    ["error",   ["red", "fa-times"]],
+    ["danger",  ["red", "status.failed"]],
+    ["error",   ["red", "status.failed"]],
     ["warning", ["orange", "status.warning"]],
     ["bad",     ["orange", "status.warning"]],
     ["success", ["green", "status.ok"]],
@@ -45,7 +45,7 @@ const chromeList: Map<Status, StatusDetail> = new Map([
     ["ok",      ["green", "status.ok"]],
     ["running", ["blue", "status.waiting"]],
     ["info",    ["gray", "status.info"]],
-    ["neutral", ["gray", "fa-times"]],
+    ["neutral", ["gray", "status.failed"]],
     ["unknown", ["gray", "status.unknown"]],
 ]);
 

@@ -134,10 +134,10 @@ export class TreeViewNode extends AKElement {
                                 : null
                         }
                         <span class="pf-c-tree-view__node-icon">
-                            <i
-                                class="fas ${this.open ? "control.collapsed" : "fa-folder"}"
+                            <ak-i
+                                icon=${this.open ? "control.folder-open" : "control.folder-closed"}
                                 aria-hidden="true"
-                            ></i>
+                            ></ak-i>
                         </span>
                         <button
                             type="button"

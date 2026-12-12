@@ -15,10 +15,10 @@ type NavAction = "first" | "prev" | "next" | "last";
 
 // prettier-ignore
 const NAV_CONTROLS = {
-    first: { modifier: "first", icon: "fa-angle-double-left" },
-    prev: {  modifier: "prev",  icon: "fa-angle-left" },
-    next: {  modifier: "next",  icon: "action.next-page" },
-    last: {  modifier: "last",  icon: "fa-angle-double-right" },
+    first: { modifier: "first", icon: "action.goto-first" },
+    prev: {  modifier: "prev",  icon: "action.goto-prev" },
+    next: {  modifier: "next",  icon: "action.goto-next" },
+    last: {  modifier: "last",  icon: "action.goto-last" },
 };
 
 // prettier-ignore

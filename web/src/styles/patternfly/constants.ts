@@ -20,9 +20,9 @@ export const P4BannerDispositionIconClassName = {
     [P4Disposition.Info]: "status.info",
     [P4Disposition.Warning]: "status.warning",
     [P4Disposition.Danger]: "status.warning",
-    [P4Disposition.Neutral]: "fas fa-times",
+    [P4Disposition.Neutral]: "status.failed",
     [P4Disposition.Error]: "status.error",
-    [P4Disposition.Success]: "fas fa-check",
+    [P4Disposition.Success]: "status.success",
 } as const satisfies Record<P4Disposition, string>;
 
 export const P4BannerDispositionClassName = {

@@ -41,7 +41,7 @@ export class FlowErrorStage extends BaseStage<FlowErrorChallenge, FlowChallengeR
 
         return html`<ak-flow-card .challenge=${this.challenge}>
             <form class="pf-c-form">
-                <ak-empty-state icon="fa-times"
+                <ak-empty-state icon="status.failed"
                     ><span>
                         ${this.challenge.error ? this.challenge.error : msg("Something went wrong! Please try again later.")}</span
                     >

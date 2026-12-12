@@ -33,7 +33,7 @@ export class TaskStatusSummary extends AKElement {
         return [
             [
                 msg("Running tasks"),
-                "fa-spinner",
+                "status.running",
                 this.status
                     ? this.status.running + this.status.preprocess + this.status.postprocess
                     : null,
@@ -45,12 +45,12 @@ export class TaskStatusSummary extends AKElement {
             ],
             [
                 msg("Successful tasks"),
-                "fa fa-check-circle",
+                "status.successful",
                 this.status ? this.status.done + this.status.info + this.status.warning : null,
             ],
             [
                 msg("Error tasks"),
-                "fa fa-exclamation-circle",
+                "status.error",
                 this.status ? this.status.error + this.status.rejected : null,
             ],
         ];

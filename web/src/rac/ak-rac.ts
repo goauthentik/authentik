@@ -414,7 +414,7 @@ export class RacInterface extends WithBrandConfig(Interface) {
         ].includes(this.clientState);
 
         return html`
-            <ak-loading-overlay ?no-spinner=${!isLoading} icon="fa fa-times">
+            <ak-loading-overlay ?no-spinner=${!isLoading} icon="status.failed">
                 <span>${message}</span>
             </ak-loading-overlay>
         `;

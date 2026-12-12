@@ -16,11 +16,11 @@ import { customElement, property } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 
 const statusToDetails = new Map<P4Disposition, [string, string]>([
-    [P4Disposition.Error, ["pf-m-red", "fa-times"]],
+    [P4Disposition.Error, ["pf-m-red", "status.failed"]],
     [P4Disposition.Warning, ["pf-m-orange", "status.warning"]],
     [P4Disposition.Danger, ["pf-m-red", "status.warning"]],
     [P4Disposition.Info, ["pf-m-gray", "status.info"]],
-    [P4Disposition.Neutral, ["pf-m-gray", "fa-times"]],
+    [P4Disposition.Neutral, ["pf-m-gray", "status.failed"]],
 ]);
 
 /**

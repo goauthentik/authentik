@@ -123,9 +123,9 @@ export class AkDualSelectControls extends AKElement {
         return html`
             <div class="ak-dual-list-selector__controls">
                 ${this.renderButton(msg("Add"), DualSelectEventType.AddSelected, this.addActive, "action.add-selected")}
-                ${this.selectAll ? html` ${this.renderButton(msg("Add All Available"), DualSelectEventType.AddAll, this.addAllActive, "fa-angle-double-right")} ${this.renderButton(msg("Remove All Available"), DualSelectEventType.RemoveAll, this.removeAllActive, "fa-angle-double-left")} ` : nothing}
+                ${this.selectAll ? html` ${this.renderButton(msg("Add All Available"), DualSelectEventType.AddAll, this.addAllActive, "action.add-all")} ${this.renderButton(msg("Remove All Available"), DualSelectEventType.RemoveAll, this.removeAllActive, "action.remove-all")} ` : nothing}
                 ${this.renderButton(msg("Remove"), DualSelectEventType.RemoveSelected, this.removeActive, "action.remove-selected")}
-                ${this.deleteAll ? html`${this.renderButton(msg("Remove All"), DualSelectEventType.DeleteAll, this.enableDeleteAll, "fa-times")}` : nothing}
+                ${this.deleteAll ? html`${this.renderButton(msg("Remove All"), DualSelectEventType.DeleteAll, this.enableDeleteAll, "action.delete-all")}` : nothing}
             </div>
         `;
     }

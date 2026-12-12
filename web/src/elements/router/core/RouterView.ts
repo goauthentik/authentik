@@ -225,7 +225,7 @@ export class RouterView extends AKElement {
     #renderError(error: unknown): SlottedTemplateResult {
         const message = error instanceof Error ? error.message : String(error);
 
-        return html`<ak-empty-state icon="fa-times-circle">
+        return html`<ak-empty-state icon="status.failure">
             <span>${msg("This page failed to load.", { id: "router.view.error.heading" })}</span>
             <span slot="body">${message}</span>
         </ak-empty-state>`;

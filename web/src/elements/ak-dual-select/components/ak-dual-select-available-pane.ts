@@ -171,7 +171,7 @@ export class AkDualSelectAvailablePane extends AKElement {
                                     <span class="pf-c-dual-list-selector__item-main">
                                         <span class="pf-c-dual-list-selector__item-text"
                                             ><span>${label}</span
-                                            >${this.selected.has(key) ? html`<span class="pf-c-dual-list-selector__item-text-selected-indicator"><i class="fa fa-check" aria-hidden="true"></i></span>` : nothing}</span
+                                            >${this.selected.has(key) ? html`<span class="pf-c-dual-list-selector__item-text-selected-indicator"><ak-i class="status.success" aria-hidden="true"></ak-i></span>` : nothing}</span
                                         ></span
                                     ></span
                                 >
