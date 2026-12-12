@@ -81,7 +81,7 @@ export class ApplicationWizardBindingsStep extends ApplicationWizardStep {
                         ? html`<ak-label color="pf-m-blue" icon="action.test">
                               ${msg("Dry-run", { id: "policies.bindings.dry-run.label" })}
                           </ak-label>`
-                        : html`<ak-label icon="satus.enforced">
+                        : html`<ak-label icon="status.enforced">
                               ${msg("Enforced", { id: "policies.bindings.enforced.label" })}
                           </ak-label>`,
                     timeout,

@@ -168,7 +168,7 @@ export class NotificationDrawer extends WithNotifications(WithSession(AKElement)
             }
 
             if (this.notifications.error) {
-                return html`<ak-empty-state icon="satus.denied"
+                return html`<ak-empty-state icon="status.denied"
                     ><span>${msg("Failed to fetch notifications.")}</span>
                     <div slot="body">${pluckErrorDetail(this.notifications.error)}</div>
                 </ak-empty-state>`;
