@@ -1,5 +1,6 @@
 from hashlib import sha256
 from json import loads
+from time import time
 from unittest.mock import PropertyMock, patch
 
 from django.urls import reverse
@@ -14,6 +15,7 @@ from authentik.endpoints.connectors.agent.models import (
     EnrollmentToken,
 )
 from authentik.endpoints.connectors.agent.stage import (
+    COOKIE_ENDPOINT_TOKEN,
     PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE,
     PLAN_CONTEXT_DEVICE_AUTH_TOKEN,
 )
@@ -233,6 +235,217 @@ class TestEndpointStage(APIFlowTestCase):
         plan = plan()
         self.assertNotIn(PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE, plan.context)
         self.assertEqual(plan.context[PLAN_CONTEXT_DEVICE], self.device)
+
+    def test_endpoint_token_cookie(self):
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+        self.client.cookies[COOKIE_ENDPOINT_TOKEN] = token
+
+        with self.assertFlowFinishes() as plan:
+            res = self.client.get(
+                reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            )
+            self.assertStageRedirects(res, reverse("authentik_core:root-redirect"))
+        self.assertEqual(plan().context[PLAN_CONTEXT_DEVICE], self.device)
+
+    def test_endpoint_token_header(self):
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+
+        with self.assertFlowFinishes() as plan:
+            res = self.client.get(
+                reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+                HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
+            )
+            self.assertStageRedirects(res, reverse("authentik_core:root-redirect"))
+        self.assertEqual(plan().context[PLAN_CONTEXT_DEVICE], self.device)
+
+    def test_endpoint_token_wrong_key(self):
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=generate_id(),
+            algorithm="HS512",
+        )
+
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
+
+    def test_endpoint_token_other_connector(self):
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        other_device = Device.objects.create(identifier=generate_id(), name=generate_id())
+        other_token = DeviceToken.objects.create(
+            device=AgentDeviceConnection.objects.create(
+                device=other_device,
+                connector=AgentConnector.objects.create(name=generate_id()),
+            ),
+            key=generate_id(),
+        )
+        iat = int(time())
+        token = encode(
+            {
+                "iss": other_device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=other_token.key,
+            algorithm="HS512",
+        )
+
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
+
+    def test_endpoint_token_lifetime_too_long(self):
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 301,
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
+
+    def test_endpoint_token_expired(self):
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        iat = int(time())
+        iat -= 400
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
+
+    def test_endpoint_token_no_jti(self):
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
+
+    def test_endpoint_token_replay(self):
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+
+        with self.assertFlowFinishes() as plan:
+            res = self.client.get(
+                reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+                HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
+            )
+            self.assertStageRedirects(res, reverse("authentik_core:root-redirect"))
+        self.assertEqual(plan().context[PLAN_CONTEXT_DEVICE], self.device)
+
+        self.client.logout()
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
 
     def test_endpoint_stage_connector_no_stage_optional(self):
         flow = create_test_flow()
