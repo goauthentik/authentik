@@ -15,7 +15,8 @@ from authentik.core.tests.utils import (
 from authentik.endpoints.connectors.agent.api.connectors import AgentDeviceConnection
 from authentik.endpoints.connectors.agent.models import AgentConnector, DeviceToken, EnrollmentToken
 from authentik.endpoints.facts import OSFamily
-from authentik.endpoints.models import Device, DeviceAccessGroup
+from authentik.endpoints.models import Device, DeviceAccessGroup, EndpointStage
+from authentik.flows.models import FlowStageBinding
 from authentik.lib.generators import generate_id
 from authentik.policies.models import PolicyBinding
 from authentik.providers.oauth2.models import AccessToken, OAuth2Provider
@@ -121,6 +122,24 @@ class TestAgentAPI(APITestCase):
             HTTP_AUTHORIZATION=f"Bearer+agent {self.device_token.key}",
         )
         self.assertEqual(response.status_code, 200)
+
+    @reconcile_app("authentik_crypto")
+    def test_config_endpoint_flows(self):
+        flow = create_test_flow()
+        other_flow = create_test_flow()
+        stage = EndpointStage.objects.create(name=generate_id(), connector=self.connector)
+        other_stage = EndpointStage.objects.create(
+            name=generate_id(), connector=AgentConnector.objects.create(name=generate_id())
+        )
+        FlowStageBinding.objects.create(target=flow, stage=stage, order=0)
+        FlowStageBinding.objects.create(target=flow, stage=stage, order=1)
+        FlowStageBinding.objects.create(target=other_flow, stage=other_stage, order=0)
+        response = self.client.get(
+            reverse("authentik_api:agentconnector-agent-config"),
+            HTTP_AUTHORIZATION=f"Bearer+agent {self.device_token.key}",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["endpoint_flows"], [flow.slug])
 
     @reconcile_app("authentik_crypto")
     def test_config_disabled(self):
