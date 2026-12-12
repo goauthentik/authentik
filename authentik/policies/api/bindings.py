@@ -3,6 +3,9 @@
 from collections import OrderedDict
 
 from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import Subquery
+from django.db.models.constants import LOOKUP_SEP
+from django.db.models.functions import Coalesce
 from django_filters.filters import BooleanFilter, ModelMultipleChoiceFilter
 from django_filters.filterset import FilterSet
 from rest_framework.exceptions import ValidationError
@@ -27,10 +30,23 @@ class PolicyBindingModelForeignKey(PrimaryKeyRelatedField):
     def to_internal_value(self, data):
         if self.pk_field is not None:
             data = self.pk_field.to_internal_value(data)
+        queryset = self.get_queryset()
         try:
-            # pbm_uuid is shared across the inheritance chain, so filtering the base
-            # table by pk resolves straight to the concrete subclass row.
-            return self.get_queryset().get_subclass(pk=data)
+            # Some `PolicyBindingModel`s declare their own pk, others don't. This `Coalesce` makes
+            # sure we can deal with either, essentially by trying them all. Don't worry, it's fast.
+            pbm_uuid_lookups = [queryset.model._base_manager.filter(pk=data).values("pk")]
+            for path in queryset.select_subclasses().subclasses:
+                subclass = queryset.model
+                for accessor in path.split(LOOKUP_SEP):
+                    subclass = subclass._meta.get_field(accessor).related_model
+                remote_field = subclass._meta.pk.remote_field
+                if not (remote_field and remote_field.parent_link):
+                    pbm_uuid_lookups.append(
+                        subclass._base_manager.filter(pk=data).values("pbm_uuid")
+                    )
+            return queryset.get_subclass(
+                pk=Coalesce(*(Subquery(lookup.order_by()) for lookup in pbm_uuid_lookups))
+            )
         except ObjectDoesNotExist:
             self.fail("does_not_exist", pk_value=data)
         except TypeError, ValueError:

@@ -297,7 +297,7 @@ async function scheduleOffboarding(
  * on screen.
  */
 function rawEventJSON(page: Page) {
-    return page.locator("ak-event-view").locator("pre");
+    return page.getByRole("region", { name: "Raw event info" }).locator("pre");
 }
 
 async function openOffboardingList(context: BrowserContext) {

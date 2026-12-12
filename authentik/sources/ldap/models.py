@@ -205,8 +205,6 @@ class LDAPSource(IncomingSyncSource):
 
     @property
     def property_mapping_type(self) -> type[PropertyMapping]:
-        from authentik.sources.ldap.models import LDAPSourcePropertyMapping
-
         return LDAPSourcePropertyMapping
 
     def update_properties_with_uniqueness_field(self, properties, dn, ldap, **kwargs):

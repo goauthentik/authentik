@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 00:14+0000\n"
+"POT-Creation-Date: 2026-12-08 00:12+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -94,7 +94,7 @@ msgstr ""
 #: authentik/admin/models.py
 msgid ""
 "Events will be deleted after this duration.(Format: "
-"weeks=3;days=2;hours=3,seconds=2)."
+"weeks=3;days=2;hours=3;seconds=2)."
 msgstr ""
 
 #: authentik/admin/models.py
@@ -2296,8 +2296,9 @@ msgstr ""
 
 #: authentik/events/models.py
 msgid ""
-"Select which transports should be used to notify the user. If none are "
-"selected, the notification will only be shown in the authentik UI."
+"Select which transports should be used to notify the user. Select a "
+"transport in Local mode to show the notification in the authentik UI. If "
+"none are selected, no notification is created."
 msgstr ""
 
 #: authentik/events/models.py
@@ -4994,7 +4995,7 @@ msgstr ""
 
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/email/models.py
-msgid "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+msgid "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
 msgstr ""
 
 #: authentik/stages/authenticator_email/models.py
