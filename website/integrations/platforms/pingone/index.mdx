@@ -51,7 +51,7 @@ To support the integration of PingOne with authentik, you need to create an [app
         - **ACS URL**: `https://auth.pingone.com/<environment_id>/saml20/sp/acs`
         - **Audience**: `pingone`
         - Under **Advanced protocol settings**, select an available **Signing Certificate**.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 
@@ -125,7 +125,7 @@ To support the integration of PingOne with authentik, you need to create an [app
         - Note the **Client ID** and **Client Secret** values because you will use them when configuring PingOne.
         - Add a **Redirect URI** of type `Strict` `Authorization` with a value of `https://auth.pingone.com/<environment_id>/rp/callback/openid_connect`.
         - Select an RSA **Signing Key**.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 

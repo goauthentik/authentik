@@ -39,7 +39,7 @@ To support the integration of AISIX with authentik, create an [application/provi
         - Note the **Client ID** and **Client Secret** values. Store the client secret in the workload's secret store.
         - Under **Grant Types**, select only **Client credentials**.
         - Under **Protocol settings**, select an RSA **Signing Key**. AISIX uses the provider's JSON Web Key Set (JWKS) to verify token signatures.
-    - **Configure Bindings** _(optional)_: after the first token request creates the generated service account, you can add a [binding](/docs/add-secure-apps/bindings-overview/) to restrict access to the application.
+    - **Configure Bindings** _(optional)_: after the first token request creates the generated service account, you can add a [binding](/docs/add-secure-apps/bindings/) to restrict access to the application.
 
 3. Click **Submit** to save the application and provider.
 

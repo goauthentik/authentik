@@ -44,7 +44,7 @@ Fluxer rejects SSO logins with an unverified email address when the instance use
         - Add a **Redirect URI** of type `Strict` `Authorization` with a value of `https://fluxer.company/auth/sso/callback`.
         - Select any available signing key.
         - If you created a custom email scope mapping, open **Advanced protocol settings**, add it to **Selected Scopes**, and remove `authentik default OAuth Mapping: OpenID 'email'`.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 
