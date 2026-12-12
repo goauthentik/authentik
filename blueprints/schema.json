@@ -11962,6 +11962,24 @@
                     "title": "Auth oauth params",
                     "description": "Additional OAuth parameters, such as grant_type"
                 },
+                "user_delete_action": {
+                    "type": "string",
+                    "enum": [
+                        "do_nothing",
+                        "delete",
+                        "suspend"
+                    ],
+                    "title": "User delete action"
+                },
+                "group_delete_action": {
+                    "type": "string",
+                    "enum": [
+                        "do_nothing",
+                        "delete",
+                        "suspend"
+                    ],
+                    "title": "Group delete action"
+                },
                 "compatibility_mode": {
                     "type": "string",
                     "enum": [

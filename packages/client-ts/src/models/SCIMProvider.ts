@@ -16,6 +16,11 @@ import {
     CompatibilityModeEnumFromJSON,
     CompatibilityModeEnumToJSON,
 } from "./CompatibilityModeEnum.js";
+import type { OutgoingSyncDeleteAction } from "./OutgoingSyncDeleteAction.js";
+import {
+    OutgoingSyncDeleteActionFromJSON,
+    OutgoingSyncDeleteActionToJSON,
+} from "./OutgoingSyncDeleteAction.js";
 import type { SCIMAuthenticationModeEnum } from "./SCIMAuthenticationModeEnum.js";
 import {
     SCIMAuthenticationModeEnumFromJSON,
@@ -82,6 +87,8 @@ export interface SCIMProvider {
     readonly authOauthTokenExpires: Date | null;
     readonly authOauthUrlCallback: string | null;
     readonly authOauthUrlStart: string | null;
+    userDeleteAction?: OutgoingSyncDeleteAction;
+    groupDeleteAction?: OutgoingSyncDeleteAction;
     /**
      * Alter authentik behavior for vendor-specific SCIM implementations.
      */
@@ -232,6 +239,14 @@ export function SCIMProviderFromJSONTyped(json: any, ignoreDiscriminator: boolea
                 : parseDateTime(json["auth_oauth_token_expires"]),
         authOauthUrlCallback: json["auth_oauth_url_callback"],
         authOauthUrlStart: json["auth_oauth_url_start"],
+        userDeleteAction:
+            json["user_delete_action"] == null
+                ? undefined
+                : OutgoingSyncDeleteActionFromJSON(json["user_delete_action"]),
+        groupDeleteAction:
+            json["group_delete_action"] == null
+                ? undefined
+                : OutgoingSyncDeleteActionFromJSON(json["group_delete_action"]),
         compatibilityMode:
             json["compatibility_mode"] == null
                 ? undefined
@@ -287,6 +302,8 @@ export function SCIMProviderToJSONTyped(
         auth_basic_user: value["authBasicUser"],
         auth_oauth: value["authOauth"],
         auth_oauth_params: value["authOauthParams"],
+        user_delete_action: OutgoingSyncDeleteActionToJSON(value["userDeleteAction"]),
+        group_delete_action: OutgoingSyncDeleteActionToJSON(value["groupDeleteAction"]),
         compatibility_mode: CompatibilityModeEnumToJSON(value["compatibilityMode"]),
         service_provider_config_cache_timeout: value["serviceProviderConfigCacheTimeout"],
         exclude_users_service_account: value["excludeUsersServiceAccount"],
