@@ -152,8 +152,8 @@ export class AuthenticatorTOTPStage extends BaseStage<
                 <div class="pf-c-form__group">
                     ${AKLabel(
                         {
-                            required: true,
-                            htmlFor: "totp-code-input",
+                            "required": true,
+                            "htmlFor": "totp-code-input",
                             "aria-label": msg("Time-based one-time password"),
                         },
                         msg("TOTP Code"),

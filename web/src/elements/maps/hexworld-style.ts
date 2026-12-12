@@ -153,19 +153,19 @@ export function buildHexworldStyle(options: HexworldStyleOptions): StyleSpecific
     };
 
     const hexFill: FillLayerSpecification = {
-        id: "hexworld-hex",
-        type: "fill",
-        source: "hexworld",
+        "id": "hexworld-hex",
+        "type": "fill",
+        "source": "hexworld",
         "source-layer": "hex",
-        paint: { "fill-color": eventPaint, "fill-opacity": bandFadeOpacity(0.95) },
+        "paint": { "fill-color": eventPaint, "fill-opacity": bandFadeOpacity(0.95) },
     };
 
     const hexOutline: LineLayerSpecification = {
-        id: "hexworld-hex-outline",
-        type: "line",
-        source: "hexworld",
+        "id": "hexworld-hex-outline",
+        "type": "line",
+        "source": "hexworld",
         "source-layer": "hex",
-        paint: {
+        "paint": {
             "line-color": palette.hexOutline,
             "line-width": 0.5,
             "line-opacity": bandFadeOpacity(1),
@@ -173,16 +173,16 @@ export function buildHexworldStyle(options: HexworldStyleOptions): StyleSpecific
     };
 
     const regionBorders: LineLayerSpecification = {
-        id: "hexworld-region-borders",
-        type: "line",
-        source: "hexworld",
+        "id": "hexworld-region-borders",
+        "type": "line",
+        "source": "hexworld",
         "source-layer": "borders",
         // Res 4 (~52 km cells) starts at z3 with the current bands, so admin-1
         // borders start there too — anything lower turns the continents into
         // a mesh at res 3's ~138 km cells.
-        minzoom: 3,
-        filter: ["==", ["get", "level"], 1],
-        paint: {
+        "minzoom": 3,
+        "filter": ["==", ["get", "level"], 1],
+        "paint": {
             "line-color": palette.regionBorder,
             "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.6, 8, 1.0],
             "line-opacity": bandFadeOpacity(0.7),
@@ -190,15 +190,15 @@ export function buildHexworldStyle(options: HexworldStyleOptions): StyleSpecific
     };
 
     const borders: LineLayerSpecification = {
-        id: "hexworld-borders",
-        type: "line",
-        source: "hexworld",
+        "id": "hexworld-borders",
+        "type": "line",
+        "source": "hexworld",
         "source-layer": "borders",
-        filter: ["==", ["get", "level"], 0],
+        "filter": ["==", ["get", "level"], 0],
         // Scaled so borders remain visible at world zoom without turning into
         // slabs when zoomed in — heavier than the hex outline and the region
         // border layer at every stop.
-        paint: {
+        "paint": {
             "line-color": palette.border,
             "line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.9, 4, 1.4, 8, 2.2],
             "line-opacity": bandFadeOpacity(0.9),
@@ -206,13 +206,13 @@ export function buildHexworldStyle(options: HexworldStyleOptions): StyleSpecific
     };
 
     const labelLayers: SymbolLayerSpecification[] = Array.from(LabelKinds, (kind) => ({
-        id: `hexworld-label-${kind}`,
-        type: "symbol",
-        source: "hexworld",
+        "id": `hexworld-label-${kind}`,
+        "type": "symbol",
+        "source": "hexworld",
         "source-layer": "places",
-        minzoom: LABEL_MIN_ZOOM[kind],
-        filter: ["==", ["get", "kind"], kind],
-        layout: {
+        "minzoom": LABEL_MIN_ZOOM[kind],
+        "filter": ["==", ["get", "kind"], kind],
+        "layout": {
             "text-field": TEXT_FIELD,
             "text-font": FONT,
             "text-size": LABEL_TEXT_SIZE[kind],
@@ -221,7 +221,7 @@ export function buildHexworldStyle(options: HexworldStyleOptions): StyleSpecific
             // collision lottery to whichever label rendered first.
             "symbol-sort-key": ["*", -1, ["coalesce", ["get", "population"], 0]],
         },
-        paint: {
+        "paint": {
             "text-color": palette.text,
             "text-halo-color": palette.textHalo,
             "text-halo-width": 1.2,

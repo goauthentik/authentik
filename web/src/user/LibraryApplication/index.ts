@@ -68,10 +68,10 @@ export const AKLibraryApp: LitFC<AKLibraryAppProps> = ({
             id: "library.application.card.aria-label",
             desc: "Screen reader label for the application card",
         }),
-        tabindex: "0",
-        class: "card-header-aspect-wrapper",
-        title: ifPresent(application.name),
-        id: cardID,
+        "tabindex": "0",
+        "class": "card-header-aspect-wrapper",
+        "title": ifPresent(application.name),
+        "id": cardID,
         ...props,
     };
 

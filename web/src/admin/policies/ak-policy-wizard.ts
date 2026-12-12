@@ -70,7 +70,7 @@ export class PolicyWizard extends CreateWizard {
     }
 
     protected createBindingActivate = async (
-        page: FormWizardPage<{ initial: PolicyBindingCheckTarget; "create-binding": Policy }>,
+        page: FormWizardPage<{ "initial": PolicyBindingCheckTarget; "create-binding": Policy }>,
     ) => {
         const createSlot = page.host.steps[1] as "create-binding";
         const bindingForm = page.querySelector("ak-policy-binding-form");

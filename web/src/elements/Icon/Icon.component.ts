@@ -223,8 +223,8 @@ export class Icon extends LitElement {
 
         const style = styleMap({
             "--svg": svgToURL(image),
-            width: toCSSSize(attrs.width),
-            height: toCSSSize(attrs.height),
+            "width": toCSSSize(attrs.width),
+            "height": toCSSSize(attrs.height),
         });
 
         return html`<span part="icon" class=${mode} style=${style}></span>`;

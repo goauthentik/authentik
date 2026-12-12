@@ -176,7 +176,7 @@ describe("ak-structured-view: expansion", () => {
     });
 
     it("keeps a dotted key separate from a nested path of the same spelling", async () => {
-        const element = await mount({ "a.b": { x: "1" }, a: { b: { y: "2" } } });
+        const element = await mount({ "a.b": { x: "1" }, "a": { b: { y: "2" } } });
 
         await toggle(element, "a");
         await toggle(element, "a.b"); // The top-level "a.b" key is rendered first.

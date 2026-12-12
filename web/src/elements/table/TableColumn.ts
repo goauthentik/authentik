@@ -49,7 +49,7 @@ export function renderTableColumn({
     id,
 }: TableColumnProps): TemplateResult {
     const classes = {
-        presentational: !label,
+        "presentational": !label,
         "pf-c-table__sort": !!orderBy,
         "pf-m-selected": table.order === orderBy || table.order === `-${orderBy}`,
     };

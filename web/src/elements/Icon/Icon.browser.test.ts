@@ -14,7 +14,7 @@ const catalog: IconifyJSON = {
         wide: { body: '<path fill="currentColor" d="M0 0h48v24H0z"/>', width: 48 },
     },
     aliases: {
-        box: { parent: "square" },
+        "box": { parent: "square" },
         "box.rotated": { parent: "box", rotate: 1 },
     },
 };

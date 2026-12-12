@@ -55,12 +55,12 @@ const { values: options, positionals } = parseArgs({
     args: ownArgs,
     allowPositionals: true,
     options: {
-        base: { type: "string", default: process.env.AK_VISUAL_BASE || "origin/main" },
-        record: { type: "boolean", default: false },
+        "base": { type: "string", default: process.env.AK_VISUAL_BASE || "origin/main" },
+        "record": { type: "boolean", default: false },
         "rebuild-baseline": { type: "boolean", default: false },
         "skip-build": { type: "boolean", default: false },
         "keep-worktree": { type: "boolean", default: false },
-        help: { type: "boolean", short: "h", default: false },
+        "help": { type: "boolean", short: "h", default: false },
     },
 });
 

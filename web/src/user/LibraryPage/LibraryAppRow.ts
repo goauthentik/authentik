@@ -65,10 +65,10 @@ export const LibraryAppRow: LitFC<LibraryAppRowProps> = ({
             desc: "Screen reader label for the application list row",
         }),
         "aria-labelledby": `${titleID}${metaParts.length ? ` ${metaID}` : ""}`,
-        tabindex: "0",
-        class: "app-row-link",
-        part: "row-link",
-        id: rowID,
+        "tabindex": "0",
+        "class": "app-row-link",
+        "part": "row-link",
+        "id": rowID,
         ...props,
     };
 
