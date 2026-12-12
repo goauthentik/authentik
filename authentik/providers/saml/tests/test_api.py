@@ -15,6 +15,7 @@ from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_admin_user, create_test_cert, create_test_flow
 from authentik.crypto.builder import PrivateKeyAlg
+from authentik.crypto.models import CertificateKeyPair
 from authentik.flows.models import FlowDesignation
 from authentik.lib.generators import generate_id
 from authentik.lib.tests.utils import load_fixture
@@ -421,6 +422,26 @@ class TestSAMLProviderAPI(APITestCase):
             response.json(),
             ["Failed to import Metadata: XML document contains a DOCTYPE declaration"],
         )
+
+    def test_import_rollback(self):
+        """Test a failed metadata import doesn't leave a provider behind"""
+        name = generate_id()
+        CertificateKeyPair.objects.create(name=f"Provider {name} - SAML Signing Certificate")
+        with TemporaryFile() as metadata:
+            metadata.write(load_fixture("fixtures/cert.xml").encode())
+            metadata.seek(0)
+            response = self.client.post(
+                reverse("authentik_api:samlprovider-import-metadata"),
+                {
+                    "file": metadata,
+                    "name": name,
+                    "authorization_flow": create_test_flow(FlowDesignation.AUTHORIZATION).pk,
+                    "invalidation_flow": create_test_flow(FlowDesignation.INVALIDATION).pk,
+                },
+                format="multipart",
+            )
+        self.assertEqual(400, response.status_code)
+        self.assertFalse(SAMLProvider.objects.filter(name=name).exists())
 
     def test_import_invalid(self):
         """Test metadata import (invalid input)"""
