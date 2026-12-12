@@ -39,7 +39,7 @@ def fulfill_url(request: HttpRequest, req: GrantRequest) -> str:
     it acts for, since it has no browser of its own to run an approval in."""
     return (
         request.build_absolute_uri(reverse("authentik_core:if-user"))
-        + f"#/requests/access-request/{req.uuid}/fulfill"
+        + f"requests/access-request/{req.uuid}/fulfill"
     )
 
 

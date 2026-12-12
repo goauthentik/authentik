@@ -124,7 +124,7 @@ class AgentGrantRequestTests(APITestCase):
         # Absolute, so it is usable verbatim by whatever the agent hands it to.
         self.assertTrue(body["fulfill_url"].startswith("http"))
         self.assertTrue(
-            body["fulfill_url"].endswith(f"#/requests/access-request/{req.uuid}/fulfill"),
+            body["fulfill_url"].endswith(f"/if/user/requests/access-request/{req.uuid}/fulfill"),
             body["fulfill_url"],
         )
 
