@@ -25,6 +25,12 @@ export interface WebAuthnRPConfig {
      * credentials registered for it.
      */
     rpId: string;
+    /**
+     * Origins outside the RP ID's domain that may use it, such as https://login.example.net. Listed
+     * at https://<RP ID>/.well-known/webauthn, which browsers check before allowing them to use the
+     * RP ID.
+     */
+    origins?: Array<string>;
 }
 
 /**
@@ -64,6 +70,7 @@ export function WebAuthnRPConfigFromJSONTyped(
         rpConfigUuid: json["rp_config_uuid"],
         name: json["name"],
         rpId: json["rp_id"],
+        origins: json["origins"] == null ? undefined : json["origins"],
     };
 }
 
@@ -82,5 +89,6 @@ export function WebAuthnRPConfigToJSONTyped(
     return {
         name: value["name"],
         rp_id: value["rpId"],
+        origins: value["origins"],
     };
 }

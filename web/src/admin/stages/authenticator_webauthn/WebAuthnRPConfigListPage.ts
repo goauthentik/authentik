@@ -70,6 +70,7 @@ export class WebAuthnRPConfigListPage extends TablePage<WebAuthnRPConfig> {
     protected columns: TableColumn[] = [
         [msg("Name", { id: "webauthn-rp-config.name.label" }), "name"],
         [msg("RP ID", { id: "webauthn-rp-config.rp-id.label" }), "rp_id"],
+        [msg("Related origins", { id: "webauthn-rp-config.related-origins.label" }), null],
         [
             msg("Actions", { id: "common.table.actions" }),
             null,
@@ -111,6 +112,9 @@ export class WebAuthnRPConfigListPage extends TablePage<WebAuthnRPConfig> {
         return [
             item.name,
             html`<code>${item.rpId}</code>`,
+            item.origins?.length
+                ? html`${item.origins.join(", ")}`
+                : msg("-", { id: "webauthn-rp-config.list.related-origins.none" }),
             html`<div class="ak-c-table__actions">
                 ${IconEditButton(WebAuthnRPConfigForm, item.rpConfigUuid, item.name)}
 

@@ -1,13 +1,17 @@
 """webauthn utils"""
 
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_domain_name
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 
 if TYPE_CHECKING:
     from authentik.stages.authenticator_webauthn.models import WebAuthnRPConfig
+
+HTTPS_DEFAULT_PORT = 443
 
 
 def validate_webauthn_origin(value: str) -> None:
@@ -19,6 +23,47 @@ def validate_webauthn_origin(value: str) -> None:
                 "The value 'null' is not allowed."
             )
         )
+
+
+def validate_related_origin(value: str) -> None:
+    """Related origins are compared exactly against the origin the browser serializes:
+    `https://`, a lowercase ASCII domain name and a port only when it isn't 443."""
+    if not value.isascii():
+        raise ValidationError(
+            _(
+                "Enter internationalized domain names in their punycode (xn--) form, which is "
+                "how browsers send them."
+            )
+        )
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+        validate_domain_name(parsed.hostname or "")
+    except ValueError, ValidationError:
+        valid = False
+    else:
+        canonical = f"https://{parsed.hostname}"
+        if port and port != HTTPS_DEFAULT_PORT:
+            canonical += f":{port}"
+        valid = parsed.scheme == "https" and value == canonical
+    if not valid:
+        raise ValidationError(
+            _(
+                "Enter an origin such as https://login.example.net: https, a lowercase domain "
+                "name, and no path, wildcard or default port."
+            )
+        )
+
+
+def related_origin_for_domain(domain: str) -> str | None:
+    """The origin a browser sends on a brand's `domain`, a host with an optional port, or None
+    when that origin can't be a related origin"""
+    origin = f"https://{domain.lower()}"
+    try:
+        validate_related_origin(origin)
+    except ValidationError:
+        return None
+    return origin
 
 
 REQUEST_KEY_RP_CONFIG = "_authentik_webauthn_rp_config"
@@ -63,9 +108,11 @@ def get_rp_id(request: HttpRequest) -> str:
     brand's own domain (see `get_rp_config`), otherwise the request's hostname."""
     host = get_request_host(request)
     config = get_rp_config(request)
-    # Brand validation keeps the brand's domain under the RP ID. Check again in case the data
-    # bypassed it, as the browser would reject the RP ID.
-    if config and config.is_valid_rp_id_for(host):
+    # Brand validation keeps the brand's domain under the RP ID or among its related origins.
+    # Check again in case the data bypassed it, as the browser would reject the RP ID.
+    if config and (
+        config.is_valid_rp_id_for(host) or config.is_related_origin(get_origin(request))
+    ):
         return config.rp_id
     return host
 

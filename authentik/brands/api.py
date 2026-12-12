@@ -2,8 +2,7 @@
 
 from typing import Any, get_args
 
-from django.db import models
-from django.http.request import split_domain_port
+from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.extensions import OpenApiSerializerFieldExtension
 from drf_spectacular.plumbing import build_basic_type, build_object_type
@@ -32,6 +31,8 @@ from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import ModelSerializer, PassiveSerializer, ThemedUrlsSerializer
 from authentik.crypto.validators import TLS_KEY_TYPES, KeyTypeValidator
 from authentik.rbac.filters import SecretKeyFilter
+from authentik.stages.authenticator_webauthn.models import WebAuthnRPConfig
+from authentik.stages.authenticator_webauthn.utils import related_origin_for_domain
 
 
 class FooterLinkSerializer(PassiveSerializer):
@@ -56,22 +57,30 @@ class BrandSerializer(ModelSerializer):
 
     def _validate_webauthn_rp_config(self, attrs: dict[str, Any]):
         """authentik uses a brand's WebAuthn RP config only on the brand's own domain, the
-        default brand included (see `get_rp_config`), and browsers only accept an RP ID that is
-        the page's hostname or one of its parent domains."""
+        default brand included (see `get_rp_config`). Browsers only accept an RP ID that is the
+        page's hostname or one of its parent domains, or that lists the page's origin as a
+        related origin."""
         rp_config = attrs.get(
             "webauthn_rp_config", getattr(self.instance, "webauthn_rp_config", None)
         )
         domain = attrs.get("domain", getattr(self.instance, "domain", ""))
-        hostname, _port = split_domain_port(domain)
-        if not rp_config or rp_config.is_valid_rp_id_for(hostname):
+        if not rp_config:
             return
-        raise ValidationError(
-            {
-                "webauthn_rp_config": _(
-                    "The RP ID {rp_id} must be this brand's domain or one of its parent domains."
-                ).format(rp_id=rp_config.rp_id)
-            }
-        )
+        # Keep the config's origins from changing until this brand is saved
+        rp_config = WebAuthnRPConfig.get_locked(rp_config.pk)
+        if not rp_config or rp_config.is_valid_for_domain(domain):
+            return
+        origin = related_origin_for_domain(domain)
+        if origin:
+            message = _(
+                "The RP ID {rp_id} must be this brand's domain or one of its parent domains, "
+                "or the config must list {origin} as a related origin."
+            ).format(rp_id=rp_config.rp_id, origin=origin)
+        else:
+            message = _(
+                "The RP ID {rp_id} must be this brand's domain or one of its parent domains."
+            ).format(rp_id=rp_config.rp_id)
+        raise ValidationError({"webauthn_rp_config": message})
 
     class Meta:
         model = Brand
@@ -242,6 +251,15 @@ class BrandViewSet(UsedByMixin, ModelViewSet):
     ordering = ["domain"]
 
     filter_backends = [SecretKeyFilter, OrderingFilter, SearchFilter]
+
+    # Validation locks the brand's WebAuthn RP config until the brand is saved
+    @transaction.atomic
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return super().create(request, *args, **kwargs)
+
+    @transaction.atomic
+    def update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return super().update(request, *args, **kwargs)
 
     @extend_schema(
         responses=CurrentBrandSerializer(many=False),

@@ -22,7 +22,7 @@ Google Workspace and Entra ID providers now choose users and groups the same way
 
 ## New features and improvements
 
-- **Share passkeys across brands**: A WebAuthn RP config gives brands a fixed WebAuthn Relying Party ID, so a passkey registered on one brand works on every brand under the same parent domain. authentik uses the shared RP ID only on each brand's own domain. The Authenticator Validation stage no longer offers WebAuthn devices registered under a different RP ID, and denies users whose only devices are such devices with an explanation instead of a failing prompt. See [Share passkeys across brands](../../../add-secure-apps/flows-stages/stages/authenticator_webauthn/share-passkeys-across-brands.mdx).
+- **Share passkeys across brands**: A WebAuthn RP config gives brands a fixed WebAuthn Relying Party ID, so a passkey registered on one brand works on every brand under the same parent domain, and, with related origins (WebAuthn Related Origin Requests), on brands on other domains. authentik uses the shared RP ID only on each brand's own domain, and serves the `/.well-known/webauthn` document that lists a config's related origins on the RP ID's domain. The Authenticator Validation stage no longer offers WebAuthn devices registered under a different RP ID, and denies users whose only devices are such devices with an explanation instead of a failing prompt. See [Share passkeys across brands](../../../add-secure-apps/flows-stages/stages/authenticator_webauthn/share-passkeys-across-brands.mdx).
 
 ## Upgrading
 
