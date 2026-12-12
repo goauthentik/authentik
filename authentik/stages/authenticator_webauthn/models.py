@@ -1,8 +1,11 @@
 """WebAuthn stage"""
 
+from uuid import uuid4
+
 from cryptography.x509 import Certificate, load_pem_x509_certificate
 from django.contrib.auth import get_user_model
 from django.contrib.postgres.fields.array import ArrayField
+from django.core.validators import validate_domain_name
 from django.db import models
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
@@ -18,6 +21,48 @@ from authentik.stages.authenticator.models import Device
 from authentik.stages.authenticator_webauthn.utils import validate_webauthn_origin
 
 UNKNOWN_DEVICE_TYPE_AAGUID = "00000000-0000-0000-0000-000000000000"
+
+
+class WebAuthnRPConfig(SerializerModel):
+    """A fixed WebAuthn Relying Party ID for one or more brands.
+
+    Without a config, the RP ID is the request's host, so a passkey only works on the domain it
+    was registered on. Brands that share a config send its RP ID instead, so a passkey works on
+    every brand served under that domain."""
+
+    rp_config_uuid = models.UUIDField(primary_key=True, editable=False, default=uuid4)
+
+    name = models.TextField(unique=True)
+    rp_id = models.TextField(
+        unique=True,
+        validators=[validate_domain_name],
+        help_text=_(
+            "WebAuthn Relying Party ID that credentials are bound to. Must be a domain, not a "
+            "public suffix such as co.uk. Cannot be changed after creation, as doing so "
+            "invalidates all credentials registered for it."
+        ),
+    )
+
+    def is_valid_rp_id_for(self, host: str) -> bool:
+        """Whether a browser on `host` accepts this RP ID, which must be the host itself or
+        one of its parent domains."""
+        host = host.lower()
+        return host == self.rp_id or host.endswith(f".{self.rp_id}")
+
+    @property
+    def serializer(self) -> type[BaseSerializer]:
+        from authentik.stages.authenticator_webauthn.api.rp_configs import (
+            WebAuthnRPConfigSerializer,
+        )
+
+        return WebAuthnRPConfigSerializer
+
+    def __str__(self) -> str:
+        return f"WebAuthn RP Config {self.name} ({self.rp_id})"
+
+    class Meta:
+        verbose_name = _("WebAuthn RP Config")
+        verbose_name_plural = _("WebAuthn RP Configs")
 
 
 class UserVerification(models.TextChoices):

@@ -1,8 +1,13 @@
 """webauthn utils"""
 
+from typing import TYPE_CHECKING
+
 from django.core.exceptions import ValidationError
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
+
+if TYPE_CHECKING:
+    from authentik.stages.authenticator_webauthn.models import WebAuthnRPConfig
 
 
 def validate_webauthn_origin(value: str) -> None:
@@ -16,11 +21,52 @@ def validate_webauthn_origin(value: str) -> None:
         )
 
 
-def get_rp_id(request: HttpRequest) -> str:
+REQUEST_KEY_RP_CONFIG = "_authentik_webauthn_rp_config"
+
+
+def get_rp_config(request: HttpRequest) -> WebAuthnRPConfig | None:
+    """Get the WebAuthn RP config of the request's brand, but only when the request's host is
+    exactly the brand's domain.
+
+    The origin a ceremony is verified against is built from the request's host, which the client
+    chooses. A brand also matches subdomains of its domain, and the default brand matches every
+    host, so using the config on those hosts would let a page on any of them, such as a subdomain
+    serving user content, request an assertion for the shared RP ID and relay it to authentik.
+    On a brand's own domain, the origin is one an administrator configured.
+
+    The brand's domain and config are read from the database rather than from the cached brand,
+    so changes apply immediately. The result is memoized on the request."""
+    from authentik.stages.authenticator_webauthn.models import WebAuthnRPConfig
+
+    if hasattr(request, REQUEST_KEY_RP_CONFIG):
+        return getattr(request, REQUEST_KEY_RP_CONFIG)
+    config = None
+    brand_pk = getattr(getattr(request, "brand", None), "pk", None)
+    if brand_pk:
+        config = WebAuthnRPConfig.objects.filter(
+            brands__pk=brand_pk, brands__domain__iexact=request.get_host()
+        ).first()
+    setattr(request, REQUEST_KEY_RP_CONFIG, config)
+    return config
+
+
+def get_request_host(request: HttpRequest) -> str:
     """Get hostname from http request, without port"""
     host = request.get_host()
     if ":" in host:
         return host.split(":")[0]
+    return host
+
+
+def get_rp_id(request: HttpRequest) -> str:
+    """Get the WebAuthn RP ID for the request: the RP ID of the brand's WebAuthn RP config on the
+    brand's own domain (see `get_rp_config`), otherwise the request's hostname."""
+    host = get_request_host(request)
+    config = get_rp_config(request)
+    # Brand validation keeps the brand's domain under the RP ID. Check again in case the data
+    # bypassed it, as the browser would reject the RP ID.
+    if config and config.is_valid_rp_id_for(host):
+        return config.rp_id
     return host
 
 

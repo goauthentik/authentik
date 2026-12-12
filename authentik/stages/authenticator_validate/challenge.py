@@ -99,15 +99,19 @@ def get_webauthn_challenge(
 ) -> dict:
     """Send the client a challenge that we'll check later"""
     allowed_credentials = []
+    rp_id = get_rp_id(stage_view.request)
 
     if device:
-        # We want all the user's WebAuthn devices and merge their challenges
-        for user_device in WebAuthnDevice.objects.filter(user=device.user).order_by("name"):
+        # We want all the user's confirmed WebAuthn devices for this RP ID and merge their
+        # challenges
+        for user_device in WebAuthnDevice.objects.filter(
+            user=device.user, rp_id__iexact=rp_id, confirmed=True
+        ).order_by("name"):
             user_device: WebAuthnDevice
             allowed_credentials.append(user_device.descriptor)
 
     authentication_options = generate_authentication_options(
-        rp_id=get_rp_id(stage_view.request),
+        rp_id=rp_id,
         challenge=stage_view.executor.plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
         allow_credentials=allowed_credentials,
         user_verification=UserVerificationRequirement(stage.webauthn_user_verification),
@@ -235,7 +239,10 @@ def validate_challenge_webauthn(
         LOGGER.warning("Invalid WebAuthn challenge response", exc=exc)
         raise ValidationError("Invalid device", "invalid") from None
 
-    device = WebAuthnDevice.objects.filter(credential_id=credential.id).first()
+    rp_id = get_rp_id(request)
+    device = WebAuthnDevice.objects.filter(
+        credential_id=credential.id, rp_id__iexact=rp_id, confirmed=True
+    ).first()
     if not device:
         raise ValidationError("Invalid device", "invalid")
     # We can only check the device's user if the user we're given isn't anonymous
@@ -261,7 +268,7 @@ def validate_challenge_webauthn(
         authentication_verification = verify_authentication_response(
             credential=credential,
             expected_challenge=challenge,
-            expected_rp_id=get_rp_id(request),
+            expected_rp_id=rp_id,
             expected_origin=get_expected_origins(
                 request, stage.webauthn_additional_accepted_origins
             ),

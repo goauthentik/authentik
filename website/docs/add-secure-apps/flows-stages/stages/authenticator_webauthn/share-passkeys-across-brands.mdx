@@ -1,0 +1,46 @@
+---
+title: Share passkeys across brands
+description: Give several brands one WebAuthn Relying Party ID so a passkey registered on one brand works on all of them.
+authentik_version: "2027.2"
+---
+
+By default, authentik uses the hostname of the request as the WebAuthn Relying Party ID (RP ID). A passkey or security key is bound to the RP ID it was registered under, so each [brand](../../../../customize/branding/index.mdx) on its own domain keeps its own passkeys. A passkey registered on `auth.example.com` doesn't work on `login.example.com`.
+
+A **WebAuthn RP config** gives brands a fixed RP ID. Every brand that uses the same config sends the same RP ID, so a passkey registered on one of them works on all of them.
+
+## How it works
+
+Browsers accept an RP ID that is the page's hostname or one of its parent domains. A brand served on `auth.example.com` can use the RP ID `auth.example.com` or `example.com`, but not `login.example.com` or `example.net`.
+
+When a brand has a WebAuthn RP config, authentik sends the config's RP ID for registration and authentication on the brand's domain, exactly as it's set on the brand. On any other host the brand serves, authentik uses the request's hostname, as it does without a config. This includes subdomains of the brand's domain and, for the default brand, every host that no other brand matches.
+
+:::info Why only the brand's domain
+authentik builds the origin it expects in a WebAuthn ceremony from the request's hostname. If authentik used the shared RP ID on any host under it, a page on such a host, for example a subdomain that serves user content, could ask the user's passkey to sign in and relay the response to authentik. Using the shared RP ID only on brand domains means authentik accepts ceremonies only from domains you configured.
+:::
+
+## Configure a shared RP ID
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **System** > **WebAuthn RP Configs** and click **Create**.
+3. Enter a **Name** and an **RP ID**, for example `example.com` for brands on `auth.example.com` and `login.example.com`. The RP ID must be the domain of every brand that uses it, or a parent domain of each, and it can't be a public suffix such as `co.uk`, which browsers reject. Choose the most specific domain that covers all brands. You can't change the RP ID later, because that would invalidate every credential registered for it.
+4. Click **Create**.
+5. Navigate to **System** > **Brands**, edit each brand that should share passkeys, and select the config under **Other global settings** > **WebAuthn RP Config**. To use the config on the default brand, first set the default brand's **Domain** to the domain it's served on.
+
+Passkey prompts show the RP ID, not the brand's domain.
+
+## Credentials registered before the change
+
+Changing a brand's RP ID, whether by assigning, switching, or removing a config, or by deleting a config the brand uses, makes the WebAuthn devices registered under the old RP ID unusable on that brand. authentik doesn't offer those devices there anymore.
+
+- Users who also have another device type allowed by the [Authenticator Validation stage](../authenticator_validate/index.mdx), such as TOTP, can sign in with it and register a new passkey.
+- Users whose only devices are WebAuthn devices registered under another RP ID are denied with a message that their passkeys were registered for a different domain. This happens regardless of the stage's **Not configured action**, because skipping the stage or enrolling a new device would let a password alone pass it. A recovery flow that validates authenticators denies them the same way, so an administrator must delete their stale devices. Only do this when no brand uses the old RP ID anymore; for brands that keep their own RP IDs, see [Brands with separate RP IDs](#brands-with-separate-rp-ids). In the Admin interface, navigate to **Directory** > **Users**, open the user, and on the **Credentials / Tokens** tab, under **MFA Authenticators**, delete the WebAuthn devices whose RP ID differs from the brand's. The user then continues as a user without devices, as set by the stage's **Not configured action**, for example by enrolling a new passkey.
+
+Before you change the RP ID of a brand that is already in use, make sure users have another authenticator.
+
+## Brands with separate RP IDs
+
+Brands that don't share an RP ID, for example because they're on different domains, each need their own passkey. A passkey registered on one of them doesn't work on the others, so a user whose only devices are passkeys from another brand is denied as described above, and can't reach a point where they could register a passkey for this brand.
+
+To let users register a passkey on each brand, allow a device type that works on every domain, such as [TOTP](../authenticator_totp/index.mdx) or [static tokens](../authenticator_static/index.mdx), in the Authenticator Validation stage, and have users set it up. On a brand where they don't have a passkey yet, they sign in with that device and then register a passkey. Don't delete passkeys that still work on another brand to unblock a user, because that breaks their sign-in on that brand.
+
+You can instead let users without a passkey for the brand skip the Authenticator Validation stage, for example with an expression policy on its [stage binding](../../../../customize/policies/bindings.mdx), and register a passkey afterwards. Only do this if the flow already validates another factor before that point: otherwise, anyone who knows a user's password can register their own passkey.
