@@ -75,6 +75,17 @@ const ldapListFetch = async (page: number, search = "") =>
 const radiusListFetch = async (page: number, search = "") =>
     provisionMaker(await api().providersRadiusList(providerListArgs(page, search)));
 
+// Kerberos providers serve a realm, not an application, so they aren't filtered by application.
+const kerberosListFetch = async (page: number, search = "") =>
+    provisionMaker(
+        await api().providersKerberosList({
+            ordering: "name",
+            pageSize: 20,
+            search: search.trim(),
+            page,
+        }),
+    );
+
 const racListProvider = async (page: number, search = "") =>
     provisionMaker(await api().providersRacList(providerListArgs(page, search)));
 
@@ -88,6 +99,8 @@ function providerProvider(type: OutpostTypeEnum): DataProvider {
             return radiusListFetch;
         case OutpostTypeEnum.Rac:
             return racListProvider;
+        case OutpostTypeEnum.Kerberos:
+            return kerberosListFetch;
         default:
             throw new Error(`Unrecognized OutputType: ${type}`);
     }
@@ -169,6 +182,7 @@ export class OutpostForm extends ModelForm<Outpost, string> {
             [OutpostTypeEnum.Ldap, msg("LDAP")],
             [OutpostTypeEnum.Radius, msg("Radius")],
             [OutpostTypeEnum.Rac, msg("RAC")],
+            [OutpostTypeEnum.Kerberos, msg("Kerberos", { id: "outposts.type.kerberos.label" })],
         ];
 
         return html`<ak-text-input

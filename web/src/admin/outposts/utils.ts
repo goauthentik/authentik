@@ -16,6 +16,8 @@ export function outpostTypeToLabel(type?: OutpostTypeEnum): string {
             return msg("Radius");
         case OutpostTypeEnum.Rac:
             return msg("RAC");
+        case OutpostTypeEnum.Kerberos:
+            return msg("Kerberos", { id: "outposts.type.kerberos.label" });
         case OutpostTypeEnum.UnknownDefaultOpenApi:
             return msg("Unknown type");
     }
