@@ -1,84 +1,32 @@
 ---
 title: Log in to authentik with WeChat
 sidebar_label: WeChat
-description: "Let users log in to authentik with their WeChat account."
+description: "Let users log in to authentik with their WeChat account, either by scanning a QR code or from inside the WeChat app."
 tags:
     - source
     - wechat
+    - oauth
 ---
 
-This source lets users log in to authentik with their WeChat account by configuring WeChat as a federated identity provider with OAuth 2.0.
+There are two ways to let users log in to authentik with their WeChat account. Which one you need depends on where your users log in from, because WeChat uses a different type of application and a different OAuth 2.0 flow for each.
 
-## Preparation
+|                             | Website Application                    | Service Account                           |
+| :-------------------------- | :------------------------------------- | :---------------------------------------- |
+| Where users log in          | Desktop browser, by scanning a QR code | Inside the WeChat app's built-in browser  |
+| WeChat application type     | Website Application (网站应用)         | Verified Service Account (已认证的服务号) |
+| Registered on               | WeChat Open Platform                   | WeChat Official Accounts Platform         |
+| authentik OAuth source type | **WeChat OAuth Source**                | **WeChat Service Account OAuth Source**   |
 
-The following placeholders are used in this guide:
+You can configure both sources on the same authentik instance. To have a person who uses both sources end up with a single authentik user, see [Use both WeChat sources](./service-account/index.mdx#use-both-wechat-sources).
 
-- `authentik.company` is the FQDN of the authentik installation.
+## Website Application (QR code)
 
-## WeChat configuration
+A WeChat Website Application shows users a QR code that they scan with the WeChat app. Use this for users who log in from a desktop browser.
 
-To integrate WeChat with authentik, register a "Website Application" (网站应用) on the [WeChat Open Platform](https://open.weixin.qq.com/).
+[Configure a WeChat Website Application with authentik](./website-application/index.mdx)
 
-1. Register for a developer account on the [WeChat Open Platform](https://open.weixin.qq.com/).
-2. Navigate to the **Management Center** (管理中心) > **Website Application** (网站应用) and click **Create Website Application** (创建网站应用).
-3. Submit the application for review.
-4. After approval, WeChat provides an **AppID** and **AppSecret**.
-5. In the WeChat application settings, configure the **Authorized Callback Domain** (授权回调域) to match your authentik domain (e.g. `authentik.company`).
+## Service Account (in-app browser)
 
-:::info
-This integration uses the WeChat "Website Application" login flow (QR Code login). When users access the login page on a desktop device (Windows/Mac) with the WeChat client installed, they may see a "Fast Login" prompt.
-:::
+A WeChat Service Account uses WeChat's web authorization flow, which only works in the WeChat app's built-in browser. Use this for users who open authentik, or an application protected by authentik, from a link inside WeChat.
 
-## authentik configuration
-
-To support the integration of WeChat with authentik, you need to create a WeChat OAuth source in authentik.
-
-1. Log in to authentik as an administrator and open the authentik Admin interface.
-2. Navigate to **Directory** > **Federation and Social login**, click **New Source**, and then configure the following settings:
-    - **Select type**: select **WeChat OAuth Source** as the source type.
-    - **Create OAuth Source**: provide a name, a slug (e.g. `wechat`), and set the following required configurations:
-        - **Protocol settings**
-            - **Consumer key**: Enter the **AppID** from the WeChat Open Platform.
-            - **Consumer secret**: Enter the **AppSecret** from the WeChat Open Platform.
-            - **Scopes**: define any further access scopes.
-3. Click **Finish**.
-
-:::info Display new source on login screen
-For instructions on how to display the new source on the authentik login page, refer to the [Add sources to default login page documentation](../../index.mdx#add-sources-to-default-login-page).
-:::
-
-:::info Embed new source in flow :ak-enterprise
-For instructions on embedding the new source within a flow, such as an authorization flow, refer to the [Source Stage documentation](../../../../../add-secure-apps/flows-stages/stages/source/).
-:::
-
-## Source property mappings
-
-Source property mappings allow you to modify or gather extra information from sources. See the [overview](../../property-mappings/index.mdx) for more information.
-
-The following data is retrieved from WeChat and mapped to the user's attributes in authentik:
-
-| WeChat Field            | authentik Attribute     | Description                     |
-| :---------------------- | :---------------------- | :------------------------------ |
-| `unionid` (or `openid`) | `username`              | Used as the primary identifier. |
-| `nickname`              | `name`                  | The user's display name.        |
-| `headimgurl`            | `attributes.headimgurl` | URL to the user's avatar.       |
-| `sex`                   | `attributes.sex`        | Gender (1=Male, 2=Female).      |
-| `city`                  | `attributes.city`       | User's city.                    |
-| `province`              | `attributes.province`   | User's province.                |
-| `country`               | `attributes.country`    | User's country.                 |
-
-### User matching
-
-WeChat users are identified by their `unionid` (if available) or `openid`.
-
-- **UnionID**: Unique across multiple applications under the same developer account. authentik prioritizes this as the username.
-- **OpenID**: Unique to the specific application. Used as a fallback if `unionid` is not returned.
-
-:::info
-WeChat does not provide the user's email address via the API.
-:::
-
-## Resources
-
-- [WeChat Open Platform](https://open.weixin.qq.com/)
-- [WeChat Login document](https://developers.weixin.qq.com/doc/oplatform/Website_App/WeChat_Login/Wechat_Login.html)
+[Configure a WeChat Service Account with authentik](./service-account/index.mdx)
