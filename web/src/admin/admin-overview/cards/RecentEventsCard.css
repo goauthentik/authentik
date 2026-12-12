@@ -12,19 +12,6 @@
     min-height: 0;
 }
 
-[part="table-container"] {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-thead {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background-color: var(--pf-global--BackgroundColor--100);
-}
-
 /* Drop the Client IP column when the card is too narrow to show it without scrolling. */
 @container recent-events (max-width: 32rem) {
     th#client-ip,
