@@ -56,6 +56,10 @@ function createAdvisoryYearCategories(docs) {
                 throw new TypeError(`${doc.id}: "published" must be a YYYY-MM-DD date`);
             }
 
+            if (cve !== undefined && (typeof cve !== "string" || !/^CVE-\d{4}-\d+$/.test(cve))) {
+                throw new TypeError(`${doc.id}: "cve" must be a CVE ID, such as CVE-2026-12345`);
+            }
+
             return {
                 published: date,
                 item: {
