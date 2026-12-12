@@ -30,14 +30,14 @@ nodeLinker: hoisted
 # `scripts/node/lint-catalogs.ts` keeps them in sync with the other workspace roots.
 catalog:
   "@playwright/test": "^1.65.1"
-  oxfmt: "0.80.0"
-  oxlint: "^1.95.0"
+  oxfmt: "0.81.0"
+  oxlint: "^1.96.0"
   "@types/node": "^26.6.11"
   "@vitest/browser": "^5.1.2"
   "@vitest/browser-playwright": "^5.1.2"
   esbuild: "^0.28.2"
   playwright: "^1.65.1"
-  typescript: "^6.0.3"
+  typescript: "7.1.1-rc"
   vite: "^8.3.5"
   vitest: "^5.1.2"
 
@@ -48,6 +48,15 @@ overrides:
   "@mrmarble/djangoql-completion>lodash": "^4.18.1"
   "node-fetch-commonjs>node-domexception": "workspace:*"
   "rapidoc>@apitools/openapi-parser": "0.0.37"
+
+# lit-analyzer 2.0.3 crashes on TypeScript 7. Remove with the in-repo lit-analyzer.
+packageExtensions:
+  lit-analyzer@2.0.3:
+    dependencies:
+      typescript: "6.0.3"
+  web-component-analyzer@2.0.0:
+    dependencies:
+      typescript: "6.0.3"
 
 # Allow-list of dependencies whose install/postinstall scripts may run.
 # Everything else is blocked, replacing the prior `ignore-scripts=true` +

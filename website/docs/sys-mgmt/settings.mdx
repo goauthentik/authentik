@@ -57,6 +57,8 @@ Configure how long [Events](./events/index.mdx) are retained for within authenti
 
 Configure a lower limit for [Reputation Policy](../customize/policies/types/reputation.mdx). Defaults to `-5`.
 
+The limit applies to each combination of client IP and submitted identifier, which is normally the username. A Reputation policy with a threshold below this limit only triggers when the scores of several such combinations add up; see [How reputation works](../customize/policies/types/reputation.mdx#how-reputation-works). A changed limit applies to an existing score only when that score is next updated, so older scores can stay outside the new limit until then or until they expire.
+
 ### Reputation: upper limit
 
 Configure an upper limit for [Reputation Policy](../customize/policies/types/reputation.mdx). Defaults to `5`.

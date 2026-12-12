@@ -1,3 +1,4 @@
+from importlib.util import find_spec
 from os import environ
 from socket import gethostname
 
@@ -14,14 +15,13 @@ def start_debug_server(port_offset: int = 0, **kwargs) -> bool:
     Returns true if the server was started successfully, otherwise false"""
     if not CONFIG.get_bool("debug") and not CONFIG.get_bool("debugger"):
         return
-    try:
-        import debugpy
-    except ImportError:
+    if not find_spec("debugpy"):
         LOGGER.warning(
             "Failed to import debugpy. debugpy is not included "
             "in the default release dependencies and must be installed manually"
         )
         return False
+    import debugpy
 
     listen: str = CONFIG.get("listen.debug_py", "127.0.0.1:9901")
     host, _, port = listen.rpartition(":")
@@ -43,10 +43,7 @@ def start_pyroscope(component: str, **tags: str) -> bool:
     if not server:
         return False
 
-    try:
-        import pyroscope
-    except ModuleNotFoundError:
-        return
+    import pyroscope
 
     LOGGER.debug("Starting pyroscope profiler", server=server, component=component)
     pyroscope.configure(
