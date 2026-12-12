@@ -45,7 +45,7 @@ export class TaskStatusSummary extends AKElement {
             ],
             [
                 msg("Successful tasks"),
-                "status.successful",
+                "status.success",
                 this.status ? this.status.done + this.status.info + this.status.warning : null,
             ],
             [

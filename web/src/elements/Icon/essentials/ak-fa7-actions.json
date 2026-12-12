@@ -218,6 +218,20 @@
         },
         "user-check": {
             "body": "<path fill=\"currentColor\" d=\"M286 368c98.5 0 178.3 79.8 178.3 178.3c0 16.4-13.3 29.7-29.7 29.7H78c-16.4 0-29.7-13.3-29.7-29.7c0-98.5 79.8-178.3 178.3-178.3zm299.7-198.1c7.8-10.7 22.8-13.1 33.5-5.3s13.1 22.8 5.3 33.5L522.1 338.9c-4.2 5.7-10.7 9.4-17.7 9.8s-14-2.2-18.9-7.3l-46.4-48c-9.2-9.5-9-24.7.6-33.9c9.5-9.2 24.7-8.9 33.9.6l26.5 27.4l85.6-117.7zM256.3 312c-66.3 0-120-53.7-120-120S190 72 256.3 72s120 53.7 120 120s-53.7 120-120 120\"/>"
+        },
+        "identity": {
+            "body": "<path fill=\"currentColor\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path fill=\"currentColor\" d=\"M10 17h9v-6h-9zm-6 3q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20zm0-2h16V6H4zm0 0V6z\" />",
+            "top": 0,
+            "left": 0,
+            "width": 24,
+            "height": 24
+        },
+        "guest": {
+            "body": "<path d=\"M0 0h24v24H0z\" fill=\"none\" /> <path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.0\" d=\"M7.327 9.435a4 4 0 0 1 0-4.87m2.651-1.531a4 4 0 0 1 4.218 2.435m0 3.062a4 4 0 0 1-4.218 2.435M3 19.5c0-1.5.75-2.75 2-3.75m3.25-1.25c.75-.25 1.5-.5 2.25-.5s1.5.25 2.25.5M16 15.75c1.25 1 2 2.25 2 3.75m-11.75 1h8.5\" />",
+            "top": 2,
+            "left": 0,
+            "width": 18,
+            "height": 18
         }
     },
     "aliases": {
@@ -298,6 +312,7 @@
         "object.device-unknown": { "parent": "question" },
         "object.authenticator": { "parent": "mobile-alt" },
         "object.email-device": { "parent": "envelope" },
+        "object.impersonation": { "parent": "guest" },
         "object.permission": { "parent": "unlock-alt" },
         "object.permission-check": { "parent": "code" },
         "object.reputation": { "parent": "ban" },
@@ -307,6 +322,7 @@
         "object.static-device": { "parent": "key" },
         "object.sync": { "parent": "sync-alt" },
         "object.totp-config": { "parent": "code" },
+        "object.identity": { "parent": "identity" },
         "object.totp-device": { "parent": "clock" },
         "object.unknown": { "parent": "question" },
         "outcome.denied": { "parent": "times" },

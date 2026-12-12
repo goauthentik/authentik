@@ -1,6 +1,7 @@
 import "#admin/enterprise/EnterpriseLicenseForm";
 import "#admin/enterprise/EnterpriseStatusCard";
 import "#admin/rbac/ObjectPermissionModal";
+import "#elements/ak-i";
 import "#elements/Spinner";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/cards/AggregateCard";
@@ -371,7 +372,9 @@ export class EnterpriseLicenseListPage extends TablePage<License> {
             ].join("");
 
         const renderCard = (installID: string) => html`
-            <div class="pf-c-card__title">${msg("Your Install ID")}</div>
+            <div class="pf-c-card__title">
+                <ak-i icon="object.identity"></ak-i> ${msg("Your Install ID")}
+            </div>
             <div class="pf-c-card__body install-id pf-m-monospace">
                 <span class="install-id-value">${installID}</span>
                 ${IconCopyButton({

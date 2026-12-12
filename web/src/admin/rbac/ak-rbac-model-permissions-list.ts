@@ -95,7 +95,11 @@ export class RbacModelPermissionsList extends AKElement {
                     ${
                         kind
                             ? html`
-                                  <ak-i icon="success" variant="success" aria-hidden="true"></ak-i
+                                  <ak-i
+                                      icon="status.success"
+                                      variant="success"
+                                      aria-hidden="true"
+                                  ></ak-i
                                   ><pf-tooltip position="top" content=${kind}>${name}</pf-tooltip
                                   ><ak-label compact status="info">${tag}</ak-label>
                               `

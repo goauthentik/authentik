@@ -128,7 +128,7 @@ export class UserSwitcher extends WithSession(AKElement) {
                         <div part="name">${label}</div>
                         ${description ? html`<div part="description">${description}</div>` : null}
                     </div>
-                    ${current ? html`<ak-i icon="status-granted" class="pf-u-display-none pf-u-display-block-on-sm" part="current-indicator" aria-hidden="true"></ak-i>` : null}
+                    ${current ? html`<ak-i icon="status.granted" class="pf-u-display-none pf-u-display-block-on-sm" part="current-indicator" aria-hidden="true"></ak-i>` : null}
                 </div>
             </button>
         </li>`;

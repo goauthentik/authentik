@@ -331,15 +331,15 @@ export class UserListPage extends WithLicenseSummary(
                 ${
                     showImpersonation
                         ? html`<button
-                              class="pf-c-button pf-m-tertiary"
+                              class="pf-c-button pf-m-plain"
                               ${UserImpersonateForm.asInstanceInvoker(item.pk)}
                               aria-label=${msg(str`Impersonate ${displayName}`)}
                           >
                               <pf-tooltip
                                   position="top"
-                                  content=${msg("Temporarily assume the identity of this user")}
+                                  content=${msg("Impersonate: Temporarily assume the identity of this user")}
                               >
-                                  <span>${msg("Impersonate")}</span>
+                                  <ak-i icon="object.impersonation" aria-hidden="true"></ak-i>
                               </pf-tooltip>
                           </button>`
                         : null

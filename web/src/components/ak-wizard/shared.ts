@@ -45,7 +45,7 @@ export const ButtonKindLabelRecord = {
     next: () => {
         return html`${msg("Next")}
             <span class="pf-c-button__icon pf-m-end">
-                <ak-i icon="navigation.next" aria-hidden="true"></ak-i>
+                <ak-i icon="action.next" aria-hidden="true"></ak-i>
             </span>`;
     },
     create: (verboseName?: string) => {

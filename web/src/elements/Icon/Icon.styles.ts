@@ -77,7 +77,7 @@ export const styles = css`
     }
 
     svg {
-        filter: blur(0.4px);
+        filter: blur(0.3px);
     }
 
     svg:not([width]) {

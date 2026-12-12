@@ -70,7 +70,7 @@ export class AkStatusLabel extends AKElement {
         }
 
         const [label, color, icon] = match(this.good)
-            .with(true, () => [this.goodLabel, "pf-m-green", "statu.ok"] as const)
+            .with(true, () => [this.goodLabel, "pf-m-green", "status.success"] as const)
             .with(false, () => [this.badLabel, ...details] as const)
             .exhaustive();
 

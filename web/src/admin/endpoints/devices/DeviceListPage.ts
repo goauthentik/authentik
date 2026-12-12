@@ -43,7 +43,7 @@ export class DeviceListPage extends TablePage<EndpointDevice> {
     ];
     public override pageTitle = msg("Devices");
     public override pageDescription = "";
-    public override pageIcon = "object.laptop";
+    public override pageIcon = "object.device";
 
     public override checkbox = true;
 
@@ -103,7 +103,7 @@ export class DeviceListPage extends TablePage<EndpointDevice> {
                     <ak-aggregate-card
                         role="status"
                         class="pf-l-grid__item"
-                        icon="object.laptop"
+                        icon="object.device"
                         label=${msg("Total devices")}
                         subtext=${msg("Total count of devices across all groups")}
                     >
@@ -112,7 +112,7 @@ export class DeviceListPage extends TablePage<EndpointDevice> {
                     <ak-aggregate-card
                         role="status"
                         class="pf-l-grid__item"
-                        icon="object.laptop"
+                        icon="object.device"
                         label=${msg("Unreachable devices")}
                         subtext=${msg("Devices that authentik hasn't received information about in 24h.")}
                     >
@@ -121,7 +121,7 @@ export class DeviceListPage extends TablePage<EndpointDevice> {
                     <ak-aggregate-card
                         role="status"
                         class="pf-l-grid__item"
-                        icon="object.laptop"
+                        icon="object.device"
                         label=${msg("Outdated agents")}
                         subtext=${msg("Devices running an outdated version of an agent")}
                     >
