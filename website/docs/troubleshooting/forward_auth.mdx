@@ -21,4 +21,27 @@ When using a standalone outpost, the logs output to that specific container. Ref
 
 Everything under `/outpost.goauthentik.io` should be publicly accessible, as URLs under this path are used for authentication.
 
-To check this, run `curl -v https://app.company/outpost.goauthentik.io/ping`. A correct setup should return a `HTTP/2 204` status code.
+To check this, run `curl -v https://app.company/outpost.goauthentik.io/ping`. If the request reaches the outpost, it returns a `204` status code.
+
+The ping endpoint answers for any host, so a `204` only shows that the outpost is reachable. It does not show that the outpost has a provider for your application.
+
+## Ensure that the outpost has a provider for the host
+
+The outpost picks the provider for each request by the request's host. The host is taken from the `Host` header, or from the `X-Forwarded-Host` header when the request comes from a [trusted proxy](../install-config/reverse-proxy.mdx#trusted-proxy-networks). It must match the host and any non-standard port of the provider's **External host**. For a provider in **Forward auth (domain level)** mode, a host that ends with its **Cookie domain** also matches. For example, a provider with the **External host** `https://app.company:8443` matches only `app.company:8443`, and a domain-level provider with the **Cookie domain** `company` also matches `wiki.company`.
+
+To check this, run `curl -v https://app.company/outpost.goauthentik.io/start`. If a provider matches the host, the outpost returns a `302` status code that redirects to authentik. If no provider matches, the outpost returns a `400` status code with a body that names the host it received, and it logs a `no app for hostname` warning:
+
+```json
+{
+    "message": "no app for hostname",
+    "host": "app.company",
+    "detail": "check the outpost settings and make sure 'app.company' is included."
+}
+```
+
+If you get this response, check that:
+
+- the host in the response matches the provider's **External host**. If it shows the outpost's or authentik's own hostname, either your reverse proxy does not pass the original host, or authentik does not trust the reverse proxy's address and ignores its `X-Forwarded-Host` header.
+- the application that uses the provider is assigned to the outpost, under **Applications** > **Outposts**.
+
+A standalone outpost with exactly one provider uses that provider for every host, so it only returns this response when it has no providers or more than one.

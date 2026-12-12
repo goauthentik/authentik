@@ -1,6 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
 
-use ak_axum::router::wrap_router;
+use ak_axum::{extract::host::Host, router::wrap_router};
 use ak_client::{apis::outposts_api::outposts_proxy_list, models::ProxyMode};
 use ak_common::{
     Tasks,
@@ -280,10 +280,14 @@ impl ProxyOutpost {
 }
 
 async fn embedded_handle(
-    Extension(app): Extension<Arc<Application>>,
+    Host(host): Host,
+    app: Option<Extension<Arc<Application>>>,
     request: Request,
 ) -> ak_axum::error::Result<Response> {
-    application::handlers::handle(app, request).await
+    match app {
+        Some(Extension(app)) => application::handlers::handle(app, request).await,
+        None => Ok(handlers::no_app_for_host(&host, request.headers())),
+    }
 }
 
 pub(crate) fn embedded_router() -> Router {

@@ -301,6 +301,11 @@ async fn watch_server(arbiter: Arbiter, server: Arc<Server>) -> Result<()> {
     }
 }
 
+fn is_outpost_path(path: &str) -> bool {
+    path.strip_prefix("/outpost.goauthentik.io")
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
 async fn route_core_and_outpost(
     State((core_router, proxy_router, proxy_outpost)): State<(
         Router,
@@ -314,8 +319,9 @@ async fn route_core_and_outpost(
 
     // The embedded outpost is only populated once gunicorn is ready, so this is
     // `None` during startup and every request naturally falls through to core.
-    let app = proxy_outpost
-        .load_full()
+    let embedded = proxy_outpost.load_full();
+    let app = embedded
+        .as_ref()
         .and_then(|outpost| outpost.app_for_request(&host, request.uri()));
 
     let (router, dest) = match app {
@@ -323,6 +329,12 @@ async fn route_core_and_outpost(
             // The proxy router reads the resolved application from the request
             // extensions, so we don't look it up a second time.
             request.extensions_mut().insert(app);
+            (proxy_router, "embedded_outpost")
+        }
+        // Core has no routes under the outpost path and would answer with a
+        // generic 404. The proxy router instead reports that no provider
+        // matches this host.
+        None if embedded.is_some() && is_outpost_path(request.uri().path()) => {
             (proxy_router, "embedded_outpost")
         }
         None => (core_router, "core"),
@@ -576,5 +588,48 @@ mod tests {
             .await
             .expect("infallible");
         assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    }
+
+    /// A forward auth request for a host no provider serves gets an answer
+    /// naming that host instead of core's 404.
+    #[tokio::test]
+    async fn outpost_path_with_unknown_host_names_the_host() {
+        std::env::set_current_dir(env!("CARGO_MANIFEST_DIR")).expect("chdir to crate root");
+        config::init().expect("init config");
+        let get = |uri| {
+            Request::builder()
+                .uri(uri)
+                .header(HOST, "other.example.com")
+                .body(Body::empty())
+                .expect("failed to build request")
+        };
+        let proxy_outpost = ProxyOutpost::with_app("app.example.com").await;
+        let router = main_router(
+            Router::new().fallback(any(StatusCode::NOT_FOUND)),
+            outpost::proxy::embedded_router(),
+            Arc::new(ArcSwapOption::from_pointee(proxy_outpost)),
+        );
+
+        let response = router
+            .clone()
+            .oneshot(get("/outpost.goauthentik.io/auth/nginx"))
+            .await
+            .expect("infallible");
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let body = response
+            .into_body()
+            .collect()
+            .await
+            .expect("failed to read body")
+            .to_bytes();
+        let body: serde_json::Value = serde_json::from_slice(&body).expect("JSON body");
+        assert_eq!(body["host"], "other.example.com");
+
+        // Paths that only share the prefix still belong to core.
+        let response = router
+            .oneshot(get("/outpost.goauthentik.io-spa/"))
+            .await
+            .expect("infallible");
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
     }
 }
