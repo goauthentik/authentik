@@ -1,4 +1,5 @@
 import { getEmailInfo } from "../EventInfo.shared";
+import "#elements/Expand";
 
 import { EventWithContext } from "#common/events";
 import { staticURL } from "#common/urls";

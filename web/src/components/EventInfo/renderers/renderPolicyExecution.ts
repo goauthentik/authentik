@@ -1,5 +1,7 @@
 import { renderDefault } from "../EventInfo.shared";
 import { renderPolicyRequest } from "./renderPolicyException";
+import "#elements/Expand";
+import "#elements/Label";
 
 import { EventContext, EventWithContext } from "#common/events";
 
