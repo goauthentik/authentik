@@ -48,24 +48,44 @@ def controller_for_outpost(outpost: Outpost) -> type[BaseController] | None:
         from authentik.providers.rac.controllers.docker import RACDockerController
         from authentik.providers.radius.controllers.docker import RadiusDockerController
 
-        return {
+        docker_controllers: dict[str, type[BaseController]] = {
             OutpostType.PROXY: ProxyDockerController,
             OutpostType.LDAP: LDAPDockerController,
             OutpostType.RADIUS: RadiusDockerController,
             OutpostType.RAC: RACDockerController,
-        }.get(outpost.type)
+        }
+        # Only available with the enterprise package
+        try:
+            from authentik.enterprise.providers.kerberos.controllers.docker import (
+                KerberosDockerController,
+            )
+
+            docker_controllers[OutpostType.KERBEROS] = KerberosDockerController
+        except ImportError:
+            pass
+        return docker_controllers.get(outpost.type)
     if isinstance(service_connection, KubernetesServiceConnection):
         from authentik.providers.ldap.controllers.kubernetes import LDAPKubernetesController
         from authentik.providers.proxy.controllers.kubernetes import ProxyKubernetesController
         from authentik.providers.rac.controllers.kubernetes import RACKubernetesController
         from authentik.providers.radius.controllers.kubernetes import RadiusKubernetesController
 
-        return {
+        k8s_controllers: dict[str, type[BaseController]] = {
             OutpostType.PROXY: ProxyKubernetesController,
             OutpostType.LDAP: LDAPKubernetesController,
             OutpostType.RADIUS: RadiusKubernetesController,
             OutpostType.RAC: RACKubernetesController,
-        }.get(outpost.type)
+        }
+        # Only available with the enterprise package
+        try:
+            from authentik.enterprise.providers.kerberos.controllers.kubernetes import (
+                KerberosKubernetesController,
+            )
+
+            k8s_controllers[OutpostType.KERBEROS] = KerberosKubernetesController
+        except ImportError:
+            pass
+        return k8s_controllers.get(outpost.type)
     return None
 
 

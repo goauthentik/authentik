@@ -21,6 +21,8 @@ pub enum OutpostTypeEnum {
     Radius,
     #[serde(rename = "rac")]
     Rac,
+    #[serde(rename = "kerberos")]
+    Kerberos,
 }
 
 impl std::fmt::Display for OutpostTypeEnum {
@@ -30,6 +32,7 @@ impl std::fmt::Display for OutpostTypeEnum {
             Self::Ldap => write!(f, "ldap"),
             Self::Radius => write!(f, "radius"),
             Self::Rac => write!(f, "rac"),
+            Self::Kerberos => write!(f, "kerberos"),
         }
     }
 }

@@ -11721,6 +11721,31 @@ paths:
           $ref: '#/components/responses/ValidationErrorResponse'
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
+  /outposts/kerberos/:
+    get:
+      operationId: outposts_kerberos_list
+      description: KerberosProvider configuration for outposts
+      parameters:
+      - $ref: '#/components/parameters/QueryName'
+      - $ref: '#/components/parameters/QueryPaginationOrdering'
+      - $ref: '#/components/parameters/QueryPaginationPage'
+      - $ref: '#/components/parameters/QueryPaginationPageSize'
+      - $ref: '#/components/parameters/QuerySearch'
+      tags:
+      - outposts
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKerberosOutpostConfigList'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
   /outposts/ldap/:
     get:
       operationId: outposts_ldap_list
@@ -18608,6 +18633,198 @@ paths:
           type: string
           format: uuid
         description: A UUID string identifying this Google Workspace Provider User.
+        required: true
+      tags:
+      - providers
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsedBy'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /providers/kerberos/:
+    get:
+      operationId: providers_kerberos_list
+      description: KerberosProvider Viewset
+      parameters:
+      - in: query
+        name: name__iexact
+        schema:
+          type: string
+      - $ref: '#/components/parameters/QueryPaginationOrdering'
+      - $ref: '#/components/parameters/QueryPaginationPage'
+      - $ref: '#/components/parameters/QueryPaginationPageSize'
+      - in: query
+        name: realm__iexact
+        schema:
+          type: string
+      - $ref: '#/components/parameters/QuerySearch'
+      tags:
+      - providers
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKerberosProviderList'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    post:
+      operationId: providers_kerberos_create
+      description: KerberosProvider Viewset
+      tags:
+      - providers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KerberosProviderRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KerberosProvider'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /providers/kerberos/{id}/:
+    get:
+      operationId: providers_kerberos_retrieve
+      description: KerberosProvider Viewset
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Kerberos Provider.
+        required: true
+      tags:
+      - providers
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KerberosProvider'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    put:
+      operationId: providers_kerberos_update
+      description: KerberosProvider Viewset
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Kerberos Provider.
+        required: true
+      tags:
+      - providers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KerberosProviderRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KerberosProvider'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    patch:
+      operationId: providers_kerberos_partial_update
+      description: KerberosProvider Viewset
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Kerberos Provider.
+        required: true
+      tags:
+      - providers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedKerberosProviderRequest'
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KerberosProvider'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    delete:
+      operationId: providers_kerberos_destroy
+      description: KerberosProvider Viewset
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Kerberos Provider.
+        required: true
+      tags:
+      - providers
+      security:
+      - authentik: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /providers/kerberos/{id}/used_by/:
+    get:
+      operationId: providers_kerberos_used_by_list
+      description: Get a list of all objects that use this object
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Kerberos Provider.
         required: true
       tags:
       - providers
@@ -36904,6 +37121,7 @@ components:
       - authentik.enterprise.lifecycle
       - authentik.enterprise.policies.unique_password
       - authentik.enterprise.providers.google_workspace
+      - authentik.enterprise.providers.kerberos
       - authentik.enterprise.providers.microsoft_entra
       - authentik.enterprise.providers.radius
       - authentik.enterprise.providers.scim
@@ -44338,6 +44556,138 @@ components:
       - MIT
       - Heimdal
       type: string
+    KerberosOutpostConfig:
+      type: object
+      description: Realm configuration the Kerberos outpost renders into kdc.conf
+        and krb5.conf
+      properties:
+        pk:
+          type: integer
+          readOnly: true
+          title: ID
+        name:
+          type: string
+        realm:
+          type: string
+          description: Kerberos realm name, for example EXAMPLE.COM. Cannot be changed
+            later.
+        max_ticket_lifetime:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+        max_renewable_lifetime:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+        enctypes:
+          type: array
+          items:
+            type: string
+        master_key_type:
+          type: string
+      required:
+      - enctypes
+      - master_key_type
+      - max_renewable_lifetime
+      - max_ticket_lifetime
+      - name
+      - pk
+      - realm
+    KerberosProvider:
+      type: object
+      description: KerberosProvider Serializer
+      properties:
+        pk:
+          type: integer
+          readOnly: true
+          title: ID
+        name:
+          type: string
+        component:
+          type: string
+          description: Get object component so that we know how to edit the object
+          readOnly: true
+        verbose_name:
+          type: string
+          description: Return object's verbose_name
+          readOnly: true
+        verbose_name_plural:
+          type: string
+          description: Return object's plural verbose_name
+          readOnly: true
+        meta_model_name:
+          type: string
+          description: Return internal model name
+          readOnly: true
+        assigned_application_slug:
+          type: string
+          description: Internal application name, used in URLs.
+          readOnly: true
+          nullable: true
+        assigned_application_name:
+          type: string
+          description: Application's display Name.
+          readOnly: true
+          nullable: true
+        realm:
+          type: string
+          description: Kerberos realm name, for example EXAMPLE.COM. Cannot be changed
+            later.
+        max_ticket_lifetime:
+          type: string
+          description: 'Maximum lifetime of a ticket (Format: hours=1;minutes=2;seconds=3).'
+        max_renewable_lifetime:
+          type: string
+          description: 'Maximum renewable lifetime of a ticket (Format: hours=1;minutes=2;seconds=3).'
+        enctypes:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        master_key_type:
+          type: string
+          readOnly: true
+        outpost_set:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - assigned_application_name
+      - assigned_application_slug
+      - component
+      - enctypes
+      - master_key_type
+      - meta_model_name
+      - name
+      - outpost_set
+      - pk
+      - realm
+      - verbose_name
+      - verbose_name_plural
+    KerberosProviderRequest:
+      type: object
+      description: KerberosProvider Serializer
+      properties:
+        name:
+          type: string
+          minLength: 1
+        realm:
+          type: string
+          minLength: 1
+          description: Kerberos realm name, for example EXAMPLE.COM. Cannot be changed
+            later.
+        max_ticket_lifetime:
+          type: string
+          minLength: 1
+          description: 'Maximum lifetime of a ticket (Format: hours=1;minutes=2;seconds=3).'
+        max_renewable_lifetime:
+          type: string
+          minLength: 1
+          description: 'Maximum renewable lifetime of a ticket (Format: hours=1;minutes=2;seconds=3).'
+      required:
+      - name
+      - realm
     KerberosSource:
       type: object
       description: Kerberos Source Serializer
@@ -46528,6 +46878,7 @@ components:
       - authentik_policies_unique_password.uniquepasswordpolicy
       - authentik_providers_google_workspace.googleworkspaceprovider
       - authentik_providers_google_workspace.googleworkspaceprovidermapping
+      - authentik_providers_kerberos.kerberosprovider
       - authentik_providers_microsoft_entra.microsoftentraprovider
       - authentik_providers_microsoft_entra.microsoftentraprovidermapping
       - authentik_providers_ssf.ssfprovider
@@ -48200,6 +48551,7 @@ components:
       - ldap
       - radius
       - rac
+      - kerberos
       type: string
     PKCEMethodEnum:
       enum:
@@ -49161,6 +49513,36 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InvitationStage'
+        autocomplete:
+          $ref: '#/components/schemas/Autocomplete'
+      required:
+      - autocomplete
+      - pagination
+      - results
+    PaginatedKerberosOutpostConfigList:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/KerberosOutpostConfig'
+        autocomplete:
+          $ref: '#/components/schemas/Autocomplete'
+      required:
+      - autocomplete
+      - pagination
+      - results
+    PaginatedKerberosProviderList:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/KerberosProvider'
         autocomplete:
           $ref: '#/components/schemas/Autocomplete'
       required:
@@ -52701,6 +53083,26 @@ components:
           description: If this flag is set, this Stage will jump to the next Stage
             when no Invitation is given. By default this Stage will cancel the Flow
             when no invitation is given.
+    PatchedKerberosProviderRequest:
+      type: object
+      description: KerberosProvider Serializer
+      properties:
+        name:
+          type: string
+          minLength: 1
+        realm:
+          type: string
+          minLength: 1
+          description: Kerberos realm name, for example EXAMPLE.COM. Cannot be changed
+            later.
+        max_ticket_lifetime:
+          type: string
+          minLength: 1
+          description: 'Maximum lifetime of a ticket (Format: hours=1;minutes=2;seconds=3).'
+        max_renewable_lifetime:
+          type: string
+          minLength: 1
+          description: 'Maximum renewable lifetime of a ticket (Format: hours=1;minutes=2;seconds=3).'
     PatchedKerberosSourcePropertyMappingRequest:
       type: object
       description: Kerberos PropertyMapping Serializer
@@ -56625,6 +57027,7 @@ components:
     ProviderModelEnum:
       enum:
       - authentik_providers_google_workspace.googleworkspaceprovider
+      - authentik_providers_kerberos.kerberosprovider
       - authentik_providers_ldap.ldapprovider
       - authentik_providers_microsoft_entra.microsoftentraprovider
       - authentik_providers_oauth2.oauth2provider
@@ -63872,6 +64275,7 @@ components:
     modelRequest:
       oneOf:
       - $ref: '#/components/schemas/GoogleWorkspaceProviderRequest'
+      - $ref: '#/components/schemas/KerberosProviderRequest'
       - $ref: '#/components/schemas/LDAPProviderRequest'
       - $ref: '#/components/schemas/MicrosoftEntraProviderRequest'
       - $ref: '#/components/schemas/OAuth2ProviderRequest'
@@ -63886,6 +64290,7 @@ components:
         propertyName: provider_model
         mapping:
           authentik_providers_google_workspace.googleworkspaceprovider: '#/components/schemas/GoogleWorkspaceProviderRequest'
+          authentik_providers_kerberos.kerberosprovider: '#/components/schemas/KerberosProviderRequest'
           authentik_providers_ldap.ldapprovider: '#/components/schemas/LDAPProviderRequest'
           authentik_providers_microsoft_entra.microsoftentraprovider: '#/components/schemas/MicrosoftEntraProviderRequest'
           authentik_providers_oauth2.oauth2provider: '#/components/schemas/OAuth2ProviderRequest'

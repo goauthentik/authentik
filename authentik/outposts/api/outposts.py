@@ -38,6 +38,25 @@ from authentik.providers.rac.models import RACProvider
 from authentik.providers.radius.models import RadiusProvider
 from authentik.rbac.decorators import permission_required
 
+try:
+    from authentik.enterprise.providers.kerberos.models import KerberosProvider
+except ImportError:
+    KerberosProvider = None
+
+
+def outpost_provider_types() -> dict[str, type[Provider]]:
+    """Which provider type each outpost type serves"""
+    type_map: dict[str, type[Provider]] = {
+        OutpostType.LDAP: LDAPProvider,
+        OutpostType.PROXY: ProxyProvider,
+        OutpostType.RADIUS: RadiusProvider,
+        OutpostType.RAC: RACProvider,
+    }
+    # Only available with the enterprise package
+    if KerberosProvider is not None:
+        type_map[OutpostType.KERBEROS] = KerberosProvider
+    return type_map
+
 
 class OutpostSerializer(ModelSerializer):
     """Outpost Serializer"""
@@ -71,26 +90,53 @@ class OutpostSerializer(ModelSerializer):
             self.instance.managed = MANAGED_OUTPOST
         return name
 
-    def validate_providers(self, providers: list[Provider]) -> list[Provider]:
+    def _outpost_type(self) -> str | None:
+        """The outpost's type after this request: from the request, or the existing outpost's"""
+        if "type" in self.initial_data:
+            return self.initial_data["type"]
+        return self.instance.type if self.instance else None
+
+    def _check_providers(self, providers: list[Provider], outpost_type: str | None):
         """Check that all providers match the type of the outpost"""
-        type_map = {
-            OutpostType.LDAP: LDAPProvider,
-            OutpostType.PROXY: ProxyProvider,
-            OutpostType.RADIUS: RadiusProvider,
-            OutpostType.RAC: RACProvider,
-            None: Provider,
-        }
+        provider_type = outpost_provider_types().get(outpost_type) if outpost_type else Provider
         for provider in providers:
-            if not isinstance(provider, type_map[self.initial_data.get("type")]):
+            if provider_type is None or not isinstance(provider, provider_type):
                 raise ValidationError(
-                    f"Outpost type {self.initial_data['type']} can't be used with "
+                    f"Outpost type {outpost_type} can't be used with "
                     f"{provider.__class__.__name__} providers."
                 )
+        if outpost_type == OutpostType.KERBEROS:
+            # A Kerberos outpost runs a single KDC with its own principal database and master
+            # key, so a realm must be served by exactly one outpost.
+            if len(providers) > 1:
+                raise ValidationError("A Kerberos outpost can only serve one realm.")
+            for provider in providers:
+                others = provider.outpost_set.all()
+                if self.instance:
+                    others = others.exclude(pk=self.instance.pk)
+                if others.exists():
+                    raise ValidationError(
+                        f"Provider {provider.name} is already served by another Kerberos outpost."
+                    )
         if self.instance and self.instance.managed == MANAGED_OUTPOST:
-            return providers
+            return
         if len(providers) < 1:
             raise ValidationError("This list may not be empty.")
+
+    def validate_providers(self, providers: list[Provider]) -> list[Provider]:
+        self._check_providers(providers, self._outpost_type())
         return providers
+
+    def validate(self, attrs: dict) -> dict:
+        # Changing only the type must still match the providers the outpost already has
+        if self.instance and "type" in attrs and "providers" not in attrs:
+            try:
+                self._check_providers(
+                    list(self.instance.providers.select_subclasses()), attrs["type"]
+                )
+            except ValidationError as exc:
+                raise ValidationError({"providers": exc.detail}) from exc
+        return super().validate(attrs)
 
     def validate_config(self, config) -> dict:
         """Check that the config has all required fields"""
