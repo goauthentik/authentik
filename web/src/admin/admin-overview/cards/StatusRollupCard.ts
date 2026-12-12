@@ -3,11 +3,12 @@ import PFLabel from "@patternfly/patternfly/components/Label/label.css";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { AdminStatus, AdminStatusCard } from "#admin/admin-overview/cards/AdminStatusCard";
+import Styles from "#admin/admin-overview/cards/StatusRollupCard.css";
 
 import { P4Disposition } from "#styles/patternfly/constants";
 
 import { msg, str } from "@lit/localize";
-import { css, CSSResult, html } from "lit";
+import { CSSResult, html } from "lit";
 
 export interface StatusKind {
     label: string;
@@ -27,84 +28,27 @@ const sumCounts = (counts: Partial<Record<string, number>>) =>
  * Status card showing how many items are OK, a stacked bar of all states, and one row per type.
  */
 export abstract class StatusRollupCard<K extends string> extends AdminStatusCard<StatusGroup<K>[]> {
-    static styles: CSSResult[] = [
-        ...AdminStatusCard.styles,
+    public static override styles: CSSResult[] = [
+        // ---
+        ...super.styles,
         PFLabel,
-        css`
-            .rollup {
-                display: flex;
-                flex-direction: column;
-                gap: var(--pf-global--spacer--sm);
-                text-align: start;
-                font-size: var(--pf-global--FontSize--sm);
-            }
-            .summary {
-                display: flex;
-                align-items: baseline;
-                gap: var(--pf-global--spacer--sm);
-                color: var(--pf-global--Color--200);
-            }
-            .summary strong {
-                font-family: var(--pf-global--FontFamily--heading--sans-serif);
-                font-size: var(--pf-global--FontSize--3xl);
-                font-weight: var(--pf-global--FontWeight--normal);
-                color: var(--pf-global--Color--100);
-            }
-            .bar {
-                display: flex;
-                gap: 2px;
-                height: 10px;
-            }
-            .groups .bar {
-                height: 8px;
-            }
-            .legend {
-                display: flex;
-                flex-wrap: wrap;
-                gap: var(--pf-global--spacer--md);
-                font-size: var(--pf-global--FontSize--xs);
-                color: var(--pf-global--Color--200);
-            }
-            .legend li {
-                display: flex;
-                align-items: center;
-                gap: var(--pf-global--spacer--xs);
-            }
-            .swatch {
-                width: 10px;
-                height: 10px;
-            }
-            .groups li {
-                display: flex;
-                flex-direction: column;
-                gap: var(--pf-global--spacer--sm);
-                padding-block: var(--pf-global--spacer--sm);
-                border-top: var(--pf-global--BorderWidth--sm) solid
-                    var(--pf-global--BorderColor--100);
-            }
-            .group-header {
-                display: flex;
-                align-items: baseline;
-                gap: var(--pf-global--spacer--sm);
-            }
-            .group-header .detail {
-                flex: 1;
-                min-width: 0;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-                font-size: var(--pf-global--FontSize--xs);
-                color: var(--pf-global--Color--200);
-            }
-        `,
+        Styles,
     ];
 
-    /** All states in severity order, mapped to label and color. */
+    /**
+     * All states in severity order, mapped to label and color.
+     */
     protected abstract kinds: Record<K, StatusKind>;
-    /** States that count as OK in the summary and type badges. */
+    /**
+     * States that count as OK in the summary and type badges.
+     */
     protected abstract okKinds: K[];
+
     protected abstract emptyMessage: string;
-    /** Text after the big number, e.g. "of 12 instances healthy". */
+
+    /**
+     * Text after the big number, e.g. "of 12 instances healthy".
+     */
     protected abstract summary(total: number): string;
 
     protected countOk(counts: Partial<Record<K, number>>) {
@@ -123,7 +67,7 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
         return totals;
     }
 
-    getStatus(value: StatusGroup<K>[]): Promise<AdminStatus> {
+    protected override getStatus(value: StatusGroup<K>[]): Promise<AdminStatus> {
         const totals = this.totals(value);
         const total = sumCounts(totals);
         const bad = total - this.countOk(totals);
@@ -145,7 +89,7 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
         });
     }
 
-    protected renderBar(counts: Partial<Record<K, number>>) {
+    protected renderBar(counts: Partial<Record<K, number>>): SlottedTemplateResult {
         return html`<div class="bar" aria-hidden="true">
             ${(Object.keys(this.kinds) as K[])
                 .filter((k) => counts[k])
@@ -158,25 +102,27 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
         </div>`;
     }
 
-    protected renderBadge(counts: Partial<Record<K, number>>) {
+    protected renderBadge(counts: Partial<Record<K, number>>): SlottedTemplateResult {
         const bad = sumCounts(counts) - this.countOk(counts);
 
-        return bad
-            ? html`<span class="pf-c-label pf-m-red pf-m-compact"
-                  ><span class="pf-c-label__content"
-                      >${msg(str`${bad} need attention`, {
-                          id: "admin-overview.status-rollup.badge.attention",
-                      })}</span
-                  ></span
-              >`
-            : html`<span class="pf-c-label pf-m-green pf-m-compact"
-                  ><span class="pf-c-label__content"
-                      >${msg("All OK", { id: "admin-overview.status-rollup.badge.ok" })}</span
-                  ></span
-              >`;
+        if (bad) {
+            return html`<span class="pf-c-label pf-m-red pf-m-compact"
+                ><span class="pf-c-label__content"
+                    >${msg(str`${bad} need attention`, {
+                        id: "admin-overview.status-rollup.badge.attention",
+                    })}</span
+                ></span
+            >`;
+        }
+
+        return html`<span class="pf-c-label pf-m-green pf-m-compact"
+            ><span class="pf-c-label__content"
+                >${msg("All OK", { id: "admin-overview.status-rollup.badge.ok" })}</span
+            ></span
+        >`;
     }
 
-    renderInner(): SlottedTemplateResult {
+    protected override renderInner(): SlottedTemplateResult {
         if (!this.status || !this.value) {
             return super.renderInner();
         }
@@ -184,7 +130,7 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
         const totals = this.totals(this.value);
         const total = sumCounts(totals);
 
-        if (total < 1) {
+        if (!total) {
             return html`<p class="subtext">${this.emptyMessage}</p>`;
         }
 
@@ -205,7 +151,7 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
             </ul>
             <ul class="groups">
                 ${this.value
-                    .filter((group) => sumCounts(group.counts) > 0)
+                    .filter((group) => sumCounts(group.counts))
                     .map(
                         (group) =>
                             html`<li>

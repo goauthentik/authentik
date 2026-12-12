@@ -3,3 +3,32 @@
     --pf-c-card__title--FontSize: var(--pf-global--FontSize--md);
     --pf-c-card__title--FontWeight: var(--pf-global--FontWeight--bold);
 }
+
+:host {
+    display: flex;
+    container: recent-events / inline-size;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+[part="table-container"] {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--pf-global--BackgroundColor--100);
+}
+
+/* Drop the Client IP column when the card is too narrow to show it without scrolling. */
+@container recent-events (max-width: 32rem) {
+    th#client-ip,
+    td:nth-child(4) {
+        display: none;
+    }
+}

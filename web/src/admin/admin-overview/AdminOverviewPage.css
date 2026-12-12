@@ -1,0 +1,139 @@
+/* Column counts follow the dashboard's own width, not the viewport's,
+   so the sidebar's share of the window doesn't squeeze the cards. */
+main {
+    container: overview / inline-size;
+}
+
+.page-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-global--gutter);
+    /* ak-page-navbar's height isn't inheritable here (it's a sibling of
+        .pf-c-page__main, not an ancestor), so it's hardcoded to match
+        its --ak-c-page-navbar--Height default. Falls short only below
+        the ~768px breakpoint, where the navbar grows to fit wrapped
+        content; the rows then just grow past it to fit theirs. */
+    min-height: calc(
+        100dvh - 7.5rem - var(--pf-c-page__main-section--PaddingTop) -
+            var(--pf-c-page__main-section--PaddingBottom)
+    );
+}
+
+.primary-row,
+.secondary-row,
+.status-cards {
+    display: grid;
+    gap: var(--pf-global--gutter);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* Split the height 65/35 between the rows; a row whose content needs more still grows to fit it. */
+.primary-row {
+    flex: 65 1 0;
+}
+
+.secondary-row {
+    flex: 35 1 0;
+}
+
+.chart-column {
+    display: flex;
+    flex-direction: column;
+    container: chart-column / inline-size;
+    gap: var(--pf-global--gutter);
+    min-width: 0;
+}
+
+.chart-column ak-charts-admin-login-authorization {
+    flex: 1;
+}
+
+.status-cards {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+
+    ::part(card-body) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/* Status takes its own row when the cards are one column short of a single row.
+   Thresholds are n × 11rem tracks + (n − 1) × 1rem gutters. Keep in sync with .status-cards. */
+@container chart-column (23rem <= width < 35rem) {
+    .status-cards:has(> :nth-child(3):last-child) > [name="system-status"] {
+        grid-column: 1 / -1;
+    }
+}
+
+@container chart-column (35rem <= width < 47rem) {
+    .status-cards:has(> :nth-child(4):last-child) > [name="system-status"] {
+        grid-column: 1 / -1;
+    }
+}
+
+@container overview (min-width: 40rem) {
+    .secondary-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container overview (min-width: 80rem) {
+    /* Both rows share one 12-column track so their column edges line up. */
+    .primary-row,
+    .secondary-row {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .chart-column {
+        grid-column: span 8;
+    }
+
+    [name="quick-actions"] {
+        grid-column: span 2;
+    }
+
+    [name="outposts"],
+    [name="sync-status"] {
+        grid-column: span 3;
+    }
+
+    /* Size the row from the chart column only, so the events list
+       loading in can't make the row taller and push the page down. */
+    .events-column {
+        grid-column: span 4;
+        contain: size;
+    }
+
+    [name="top-applications"] {
+        grid-column: span 4;
+    }
+}
+
+/* The events card scrolls its own table, keeping its heading and pagination in view. */
+.events-column {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    ak-recent-events {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+    ::part(pagination-bottom) {
+        display: none;
+    }
+}
+
+.chart-container {
+    background-color: var(--pf-global--BackgroundColor--100);
+    box-shadow: var(--pf-global--BoxShadow--sm);
+}
+
+.ak-external-link {
+    display: inline-block;
+    margin-left: 0.175rem;
+    vertical-align: super;
+    line-height: normal;
+    font-size: var(--pf-global--icon--FontSize--sm);
+}

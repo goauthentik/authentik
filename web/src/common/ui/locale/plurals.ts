@@ -38,6 +38,12 @@ export interface PluralOptions extends Intl.PluralRulesOptions {
      * The locale to select and format with. Defaults to the active translation's locale.
      */
     locale?: Intl.LocalesArgument;
+
+    /**
+     * When to show the formatted count's sign, as in {@linkcode Intl.NumberFormat}. Does not
+     * affect the selected category.
+     */
+    signDisplay?: Intl.NumberFormatOptions["signDisplay"];
 }
 
 /**

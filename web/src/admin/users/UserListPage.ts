@@ -10,9 +10,9 @@ import "#admin/users/UserRecoveryLinkForm";
 import "#components/ak-status-label";
 import "#elements/TreeView";
 import "#elements/buttons/ActionButton/index";
+import "#elements/ak-tooltip";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
-import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import "#elements/table/ak-table-filter-select";
 import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
 import PFAvatar from "@patternfly/patternfly/components/Avatar/avatar.css";
@@ -331,18 +331,18 @@ export class UserListPage extends WithLicenseSummary(
                 ${IconEditButton(UserForm, item.pk, displayName)}
                 ${
                     showImpersonation
-                        ? html`<button
-                              class="pf-c-button pf-m-tertiary"
-                              ${UserImpersonateForm.asInstanceInvoker(item.pk)}
-                              aria-label=${msg(str`Impersonate ${displayName}`)}
-                          >
-                              <pf-tooltip
-                                  position="top"
-                                  content=${msg("Temporarily assume the identity of this user")}
+                        ? html`<ak-tooltip placement="top">
+                              <button
+                                  class="pf-c-button pf-m-tertiary"
+                                  ${UserImpersonateForm.asInstanceInvoker(item.pk)}
+                                  aria-label=${msg(str`Impersonate ${displayName}`)}
                               >
-                                  <span>${msg("Impersonate")}</span>
-                              </pf-tooltip>
-                          </button>`
+                                  ${msg("Impersonate")}
+                              </button>
+                              <span slot="tooltip"
+                                  >${msg("Temporarily assume the identity of this user")}</span
+                              >
+                          </ak-tooltip>`
                         : null
                 }
             </div>`,
