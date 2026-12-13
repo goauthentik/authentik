@@ -8,8 +8,10 @@ https://docs.djangoproject.com/en/3.0/howto/deployment/asgi/
 """
 
 import django
+from asgiref.sync import sync_to_async
 from channels.routing import ProtocolTypeRouter, URLRouter
-from django.core.asgi import get_asgi_application
+from django.core.handlers.asgi import ASGIHandler
+from django.http import HttpRequest, HttpResponse
 
 from authentik.lib.tracing import sentry_enabled
 from authentik.root.setup import setup
@@ -61,6 +63,20 @@ class RouteNotFoundMiddleware:
                 raise exc
 
 
+class SyncMiddlewareASGIHandler(ASGIHandler):
+    """ASGI handler which runs the middleware chain and view in one thread hop.
+
+    Our middleware and views are sync. Django's async chain adapts each sync middleware
+    and every process_view/process_template_response hook separately, which costs about
+    a dozen hops between the event loop and the request thread per request."""
+
+    def load_middleware(self, is_async=False):
+        super().load_middleware(is_async=False)
+
+    async def get_response_async(self, request: HttpRequest) -> HttpResponse:
+        return await sync_to_async(self.get_response, thread_sensitive=True)(request)
+
+
 class AuthentikAsgi:
     """Root ASGI App wrapper"""
 
@@ -86,7 +102,7 @@ class AuthentikAsgi:
 application = AuthentikAsgi(
     ProtocolTypeRouter(
         {
-            "http": get_asgi_application(),
+            "http": SyncMiddlewareASGIHandler(),
             "websocket": RouteNotFoundMiddleware(URLRouter(websocket.websocket_urlpatterns)),
             "lifespan": LifespanApp,
         }
