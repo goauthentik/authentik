@@ -355,4 +355,7 @@ ignore_name = [
   "0022_scimprovider_auth_basic_password_and_more",
   "0023_samlprovider_encryption_algorithm",
   "0026_remove_samlsource_audience_override",
+  # 2026.11 (0067_password_devices) stopped reading and writing these columns,
+  # so dropping them is safe for upgrades from 2026.11.
+  "0070_remove_legacy_password_fields",
 ]
