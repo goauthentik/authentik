@@ -1,8 +1,8 @@
 /**
  * @file Collects per-guide metadata for the integrations landing page.
  *   The sidebar already gives each guide's label and URL. This plugin adds what only the
- *   guide source knows, the support level and the provider types it configures, and
- *   exposes them as global data keyed by `<category>/<slug>`.
+ *   guide source knows, the provider types it configures, and exposes them as global
+ *   data keyed by `<category>/<slug>`.
  */
 
 import { glob, readFile } from "node:fs/promises";
@@ -47,18 +47,17 @@ function toProtocols(names) {
 
 /**
  * @param {string} source Guide MDX source.
+ *
+ * @returns {string[]} Protocol IDs the guide configures.
  */
 function parseGuide(source) {
-    const supportLevel = /^support_level:\s*(\S+)/m.exec(source)?.[1] ?? "community";
     const declared = Array.from(source.matchAll(PROVIDER_TYPE), (match) => match[1] ?? match[2]);
     const mentioned = Array.from(source.matchAll(PROVIDER_MENTION), (match) => match[1]);
 
     // SCIM is usually a second provider set up alongside the sign-in one, and is
     // rarely introduced with the "provider type" phrase.
     const scim = mentioned.filter((name) => /scim/i.test(name));
-    const protocols = toProtocols(declared.length ? [...declared, ...scim] : mentioned);
-
-    return { supportLevel, protocols };
+    return toProtocols(declared.length ? [...declared, ...scim] : mentioned);
 }
 
 /**

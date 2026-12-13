@@ -1,4 +1,4 @@
-import { Integration, PROTOCOL_LABELS } from "./data.ts";
+import { Integration, POPULAR, PROTOCOL_LABELS } from "./data.ts";
 import { IntegrationIcon } from "./IntegrationTile.tsx";
 import styles from "./styles.module.css";
 
@@ -6,101 +6,58 @@ import Link from "@docusaurus/Link";
 import clsx from "clsx";
 import React, { useState } from "react";
 
-const COLUMNS = 7;
-const ROWS = 5;
-const CENTER = { row: 2, column: 3 };
-const CELL = 48;
-const GAP = 16;
-const PITCH = CELL + GAP;
-const WIDTH = COLUMNS * CELL + (COLUMNS - 1) * GAP;
-const HEIGHT = ROWS * CELL + (ROWS - 1) * GAP;
+/** Well-known guides that fill the outer ring once the popular list runs out. */
+const FILLER = ["aws", "google", "slack", "argocd", "n8n", "1password", "jenkins", "notion"];
+
+/** Rings from the center out. Popular guides take the inner rings. */
+const RINGS = [
+    { radius: 84, count: 6, seconds: 120 },
+    { radius: 144, count: 12, seconds: 180 },
+    { radius: 204, count: 18, seconds: 260 },
+] as const;
+
+const NODE = 44;
+const SIZE = 2 * (RINGS[RINGS.length - 1]!.radius + NODE / 2) + 8;
+const CENTER = SIZE / 2;
 
 /** Space kept clear around the icons at either end of a spoke. */
-const INSET = { center: 34, icon: 22 };
+const INSET = { center: 34, node: 22 };
 
-/** Recognizable guides arranged around authentik, left to right, top to bottom. */
-const SLUGS = [
-    "grafana",
-    "gitlab",
-    "slack",
-    "proxmox-ve",
-    "argocd",
-    "notion",
-    "jenkins",
-    "nextcloud",
-    "1password",
-    "aws",
-    "home-assistant",
-    "immich",
-    "sentry",
-    "minio",
-    "vaultwarden",
-    "mattermost",
-    "google",
-    "hashicorp-vault",
-    "wazuh",
-    "ghec",
-    "rancher",
-    "jellyfin",
-    "apple",
-    "stripe",
-    "n8n",
-    "netbox",
-    "tailscale",
-    "paperless-ngx",
-    "harbor",
-    "gitea",
-    "open-webui",
-    "bookstack",
-    "zammad",
-    "discourse",
-];
-
-interface Spoke {
+interface Node {
     integration: Integration;
-    row: number;
-    column: number;
-    distance: number;
-    /** Spoke endpoints in SVG user units, trimmed clear of both icons. */
+    x: number;
+    y: number;
     line: { x1: number; y1: number; x2: number; y2: number };
 }
 
-function layout(bySlug: ReadonlyMap<string, Integration>): Spoke[] {
-    const cx = CENTER.column * PITCH + CELL / 2;
-    const cy = CENTER.row * PITCH + CELL / 2;
-    const spokes: Spoke[] = [];
-    let next = 0;
+function layout(integrations: readonly Integration[]): Node[][] {
+    const bySlug = new Map(integrations.map((integration) => [integration.slug, integration]));
+    const queue = [...POPULAR, ...FILLER]
+        .map((slug) => bySlug.get(slug))
+        .filter((integration): integration is Integration => Boolean(integration));
 
-    for (let row = 0; row < ROWS; row++) {
-        for (let column = 0; column < COLUMNS; column++) {
-            if (row === CENTER.row && column === CENTER.column) continue;
+    return RINGS.map(({ radius, count }, ring) => {
+        // Offset alternate rings by half a step so spokes don't line up.
+        const offset = -Math.PI / 2 + (ring % 2 ? Math.PI / count : 0);
 
-            const integration = bySlug.get(SLUGS[next++] ?? "");
+        return queue.splice(0, count).map((integration, index) => {
+            const angle = offset + (index / count) * 2 * Math.PI;
+            const ux = Math.cos(angle);
+            const uy = Math.sin(angle);
 
-            if (!integration) continue;
-
-            const x = column * PITCH + CELL / 2;
-            const y = row * PITCH + CELL / 2;
-            const length = Math.hypot(x - cx, y - cy);
-            const ux = (x - cx) / length;
-            const uy = (y - cy) / length;
-
-            spokes.push({
+            return {
                 integration,
-                row,
-                column,
-                distance: Math.hypot(row - CENTER.row, column - CENTER.column),
+                x: CENTER + ux * radius,
+                y: CENTER + uy * radius,
                 line: {
-                    x1: cx + ux * INSET.center,
-                    y1: cy + uy * INSET.center,
-                    x2: x - ux * INSET.icon,
-                    y2: y - uy * INSET.icon,
+                    x1: CENTER + ux * INSET.center,
+                    y1: CENTER + uy * INSET.center,
+                    x2: CENTER + ux * (radius - INSET.node),
+                    y2: CENTER + uy * (radius - INSET.node),
                 },
-            });
-        }
-    }
-
-    return spokes;
+            };
+        });
+    });
 }
 
 export interface HubProps {
@@ -112,83 +69,95 @@ export interface HubProps {
 }
 
 /**
- * authentik at the center of a grid of guide icons, joined by spokes.
+ * authentik at the center of slowly turning rings of guide icons, joined by spokes.
  *
  * Spokes to guides that match the current filters light up, so picking a protocol
- * shows at a glance which of these services support it. Decorative: every icon also
- * appears, labeled and reachable by keyboard, in the directory below.
+ * shows which of these services support it. The rings pause while hovered and stay
+ * still under reduced motion. Decorative: every icon also appears, labeled and
+ * reachable by keyboard, in the directory below.
  */
 export const Hub: React.FC<HubProps> = ({ integrations, matching, filterKey }) => {
     // Pointer events, not mouse events: Docusaurus' Link replaces onMouseEnter with its prefetch handler.
     const [hovered, setHovered] = useState<Integration | null>(null);
-    const bySlug = new Map(integrations.map((integration) => [integration.slug, integration]));
-    const spokes = layout(bySlug);
-    const isLit = (integration: Integration) => matching?.has(integration.href) ?? false;
+    const rings = layout(integrations);
+    const isLit = (integration: Integration) =>
+        matching?.has(integration.href) || hovered?.slug === integration.slug;
 
     return (
         <div className={styles.hub} aria-hidden="true">
-            <div className={styles.hubStage} style={{ width: WIDTH, height: HEIGHT }}>
-                <svg
-                    className={styles.spokes}
-                    viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-                    width={WIDTH}
-                    height={HEIGHT}
-                >
-                    {spokes.map(({ integration, line }) => (
-                        <line key={integration.slug} className={styles.spoke} {...line} />
+            <div className={styles.hubStage} style={{ width: SIZE, height: SIZE }}>
+                <svg className={styles.orbits} viewBox={`0 0 ${SIZE} ${SIZE}`}>
+                    {RINGS.map(({ radius }) => (
+                        <circle key={radius} cx={CENTER} cy={CENTER} r={radius} />
                     ))}
-                    <g key={filterKey}>
-                        {spokes
-                            .filter(
-                                ({ integration }) =>
-                                    isLit(integration) || hovered?.slug === integration.slug,
-                            )
-                            .map(({ integration, line, distance }) => (
-                                <line
-                                    key={integration.slug}
-                                    className={styles.spokeLit}
-                                    pathLength={1}
-                                    style={{ "--distance": distance } as React.CSSProperties}
-                                    {...line}
-                                />
-                            ))}
-                    </g>
                 </svg>
+
+                {rings.map((nodes, ring) => (
+                    <div
+                        key={ring}
+                        className={styles.ring}
+                        style={
+                            {
+                                "--spin": `${RINGS[ring]!.seconds}s`,
+                                "--direction": ring % 2 ? "reverse" : "normal",
+                                "--counter": ring % 2 ? "normal" : "reverse",
+                            } as React.CSSProperties
+                        }
+                    >
+                        <svg className={styles.spokes} viewBox={`0 0 ${SIZE} ${SIZE}`}>
+                            {nodes.map(({ integration, line }) => (
+                                <line key={integration.slug} className={styles.spoke} {...line} />
+                            ))}
+                            <g key={filterKey}>
+                                {nodes
+                                    .filter(({ integration }) => isLit(integration))
+                                    .map(({ integration, line }) => (
+                                        <line
+                                            key={integration.slug}
+                                            className={styles.spokeLit}
+                                            pathLength={1}
+                                            style={{ "--ring": ring } as React.CSSProperties}
+                                            {...line}
+                                        />
+                                    ))}
+                            </g>
+                        </svg>
+
+                        {nodes.map(({ integration, x, y }) => (
+                            <Link
+                                key={integration.slug}
+                                to={integration.href}
+                                tabIndex={-1}
+                                className={clsx(
+                                    styles.hubNode,
+                                    matching &&
+                                        !matching.has(integration.href) &&
+                                        styles.hubNodeDim,
+                                )}
+                                style={
+                                    { "left": x, "top": y, "--ring": ring } as React.CSSProperties
+                                }
+                                onPointerEnter={() => setHovered(integration)}
+                                onPointerLeave={() => setHovered(null)}
+                            >
+                                <span className={styles.hubNodeUpright}>
+                                    <IntegrationIcon
+                                        slug={integration.slug}
+                                        label={integration.label}
+                                    />
+                                </span>
+                            </Link>
+                        ))}
+                    </div>
+                ))}
 
                 <img
                     className={styles.hubCenter}
                     src="https://goauthentik.io/img/icon.svg"
                     alt=""
-                    width={56}
-                    height={56}
-                    style={{
-                        left: CENTER.column * PITCH + CELL / 2,
-                        top: CENTER.row * PITCH + CELL / 2,
-                    }}
+                    width={60}
+                    height={60}
                 />
-
-                {spokes.map(({ integration, row, column, distance }) => (
-                    <Link
-                        key={integration.slug}
-                        to={integration.href}
-                        tabIndex={-1}
-                        className={clsx(
-                            styles.hubNode,
-                            matching && !isLit(integration) && styles.hubNodeDim,
-                        )}
-                        style={
-                            {
-                                "left": column * PITCH,
-                                "top": row * PITCH,
-                                "--distance": distance.toFixed(2),
-                            } as React.CSSProperties
-                        }
-                        onPointerEnter={() => setHovered(integration)}
-                        onPointerLeave={() => setHovered(null)}
-                    >
-                        <IntegrationIcon slug={integration.slug} label={integration.label} />
-                    </Link>
-                ))}
             </div>
 
             <p className={styles.hubCaption}>

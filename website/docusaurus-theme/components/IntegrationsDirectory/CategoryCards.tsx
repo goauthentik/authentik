@@ -1,4 +1,4 @@
-import { Integration } from "./data.ts";
+import { byPopularity, Integration } from "./data.ts";
 import { IntegrationIcon } from "./IntegrationTile.tsx";
 import styles from "./styles.module.css";
 
@@ -25,10 +25,7 @@ export const CategoryCards: React.FC<CategoryCardsProps> = ({
 
             if (!guides.length) return null;
 
-            // Tested guides first: they tend to be the best-known names in a category.
-            const preview = [...guides]
-                .sort((a, b) => Number(b.tested) - Number(a.tested))
-                .slice(0, PREVIEW);
+            const preview = [...guides].sort(byPopularity).slice(0, PREVIEW);
 
             return (
                 <li key={id}>

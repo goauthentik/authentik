@@ -80,12 +80,59 @@ export interface Integration {
     label: string;
     href: string;
     protocols: readonly string[];
-    /** Regularly tested by the authentik team. */
-    tested: boolean;
 }
 
-/** Shape of the global data set by `website/integrations/directory-plugin.mjs`. */
-type GuideMetadata = Record<string, { supportLevel: string; protocols: string[] } | undefined>;
+/**
+ * Shape of the global data set by `website/integrations/directory-plugin.mjs`: protocol IDs per
+ * guide.
+ */
+type GuideProtocols = Record<string, string[] | undefined>;
+
+/**
+ * Most visited guides, most visited first, from the integrations site analytics
+ * (December 2026). Only orders decorative previews (the hub and icon rows), so a
+ * stale list costs nothing; refresh it now and then.
+ */
+export const POPULAR: readonly string[] = [
+    "jellyfin",
+    "immich",
+    "home-assistant",
+    "nextcloud",
+    "proxmox-ve",
+    "vaultwarden",
+    "radarr",
+    "sonarr",
+    "grafana",
+    "paperless-ngx",
+    "forgejo",
+    "seerr",
+    "tailscale",
+    "postgresql",
+    "dashy",
+    "homarr",
+    "open-webui",
+    "affine",
+    "gitea",
+    "wg-easy",
+    "claude-code",
+    "opencloud",
+    "opnsense",
+    "pangolin",
+    "chatgpt",
+    "mealie",
+    "bitwarden",
+    "sssd",
+    "netbird",
+    "gitlab",
+    "apple",
+];
+
+const POPULARITY = new Map(POPULAR.map((slug, index) => [slug, index]));
+
+/** Sorts popular guides first, in analytics order, and leaves the rest in place. */
+export function byPopularity(a: Integration, b: Integration): number {
+    return (POPULARITY.get(a.slug) ?? Infinity) - (POPULARITY.get(b.slug) ?? Infinity) || 0;
+}
 
 /** Matches `<category>/<slug>/index`, the doc ID of every integration guide. */
 const GUIDE_DOC_ID = /^([^/]+)\/([^/]+)\/index$/;
@@ -98,7 +145,7 @@ const GUIDE_DOC_ID = /^([^/]+)\/([^/]+)\/index$/;
  */
 export function useIntegrations(): readonly Integration[] {
     const sidebar = useDocsSidebar();
-    const metadata = usePluginData("ak-integrations-directory") as GuideMetadata | undefined;
+    const protocols = usePluginData("ak-integrations-directory") as GuideProtocols | undefined;
 
     return useMemo(() => {
         const guides: Integration[] = [];
@@ -115,22 +162,19 @@ export function useIntegrations(): readonly Integration[] {
 
             if (!category || !slug) return;
 
-            const meta = metadata?.[`${category}/${slug}`];
-
             guides.push({
                 category,
                 slug,
                 label: item.label,
                 href: item.href,
-                protocols: meta?.protocols ?? [],
-                tested: meta?.supportLevel === "authentik",
+                protocols: protocols?.[`${category}/${slug}`] ?? [],
             });
         };
 
         sidebar?.items.forEach(visit);
 
         return guides.sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
-    }, [sidebar, metadata]);
+    }, [sidebar, protocols]);
 }
 
 //#endregion

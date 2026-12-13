@@ -66,16 +66,6 @@ export const IntegrationIcon: React.FC<IntegrationIconProps> = ({ slug, label, c
     );
 };
 
-const TestedMark: React.FC = () => (
-    <svg className={styles.tested} viewBox="0 0 16 16" role="img" aria-label="Tested by authentik">
-        <title>Tested by the authentik team</title>
-        <path
-            d="M8 1 2.5 3v4.2c0 3.3 2.3 6.3 5.5 7.3 3.2-1 5.5-4 5.5-7.3V3L8 1Zm-1 9.6L4.6 8.2l1-1L7 8.6l3.4-3.4 1 1L7 10.6Z"
-            fill="currentColor"
-        />
-    </svg>
-);
-
 /** `view-transition-name` values must be unique, valid identifiers. */
 function transitionName(scope: string, slug: string): string {
     return `ak-${scope}-${slug}`.replace(/[^a-z0-9-]/gi, "-");
@@ -92,10 +82,7 @@ export const IntegrationTile: React.FC<IntegrationTileProps> = ({ integration, s
         <Link className={styles.tile} to={integration.href}>
             <IntegrationIcon slug={integration.slug} label={integration.label} />
             <span className={styles.tileBody}>
-                <span className={styles.tileName}>
-                    <span className={styles.label}>{integration.label}</span>
-                    {integration.tested ? <TestedMark /> : null}
-                </span>
+                <span className={styles.label}>{integration.label}</span>
                 {integration.protocols.length ? (
                     <span className={styles.tags}>
                         {integration.protocols.map((id) => (

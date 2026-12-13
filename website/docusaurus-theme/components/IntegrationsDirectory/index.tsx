@@ -7,12 +7,12 @@ import {
     PROTOCOLS,
     useIntegrations,
 } from "./data.ts";
+import { EmptyState } from "./EmptyState.tsx";
 import { FilterBar } from "./FilterBar.tsx";
 import { Hub } from "./Hub.tsx";
 import { IntegrationTile } from "./IntegrationTile.tsx";
 import styles from "./styles.module.css";
 
-import Link from "@docusaurus/Link";
 import { useHistory, useLocation } from "@docusaurus/router";
 import Heading from "@theme/Heading";
 import React, { useCallback, useDeferredValue, useMemo } from "react";
@@ -111,41 +111,19 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
         [integrations, active.protocol],
     );
 
-    // Everything matching the search and category, before the protocol filter,
-    // so each protocol segment can show how many results it would leave.
-    const unscoped = useMemo(
+    const shown = useMemo(
         () =>
             integrations.filter((integration) =>
-                matches(
-                    integration,
-                    { ...active, protocol: "" },
-                    labels.get(integration.category) ?? "",
-                ),
+                matches(integration, active, labels.get(integration.category) ?? ""),
             ),
         [integrations, active, labels],
     );
-
-    const protocolCounts = useMemo(() => {
-        const counts = new Map<string, number>();
-
-        for (const integration of unscoped) {
-            for (const id of integration.protocols) counts.set(id, (counts.get(id) ?? 0) + 1);
-        }
-
-        return counts;
-    }, [unscoped]);
-
-    const shown = active.protocol
-        ? unscoped.filter((integration) => integration.protocols.includes(active.protocol))
-        : unscoped;
 
     const filtered = Boolean(active.query || active.protocol || active.category);
     const matching = useMemo(
         () => (filtered ? new Set(shown.map((integration) => integration.href)) : null),
         [filtered, shown],
     );
-    const tested = filtered ? [] : integrations.filter((integration) => integration.tested);
-    const protocol = PROTOCOLS.find(({ id }) => id === active.protocol);
 
     const selectCategory = (category: string) => {
         setFilters({ category });
@@ -160,10 +138,17 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                         Integrations
                     </Heading>
                     <p className={styles.lead}>
-                        Step-by-step guides for signing in to {integrations.length} applications and
-                        services with authentik. Each guide covers the provider to create in
-                        authentik and the settings to change in the service.
+                        Connect {integrations.length} apps to authentik, from Jellyfin and Home
+                        Assistant to GitLab and AWS.
                     </p>
+                    <FilterBar
+                        filters={filters}
+                        onChange={setFilters}
+                        categories={categories}
+                        protocols={filterProtocols}
+                        guideCount={integrations.length}
+                        shownCount={filtered ? shown.length : null}
+                    />
                 </div>
                 <Hub
                     integrations={integrations}
@@ -171,17 +156,6 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                     filterKey={`${active.protocol}|${active.category}|${active.query}`}
                 />
             </header>
-
-            <FilterBar
-                filters={filters}
-                onChange={setFilters}
-                categories={categories}
-                protocols={filterProtocols}
-                protocolCounts={protocolCounts}
-                total={unscoped.length}
-                guideCount={integrations.length}
-                shownCount={filtered ? shown.length : null}
-            />
 
             <div id="integrations-results" className={styles.resultsAnchor} />
 
@@ -197,20 +171,6 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                     />
                 </section>
             )}
-
-            {tested.length ? (
-                <section className={styles.section}>
-                    <Heading as="h2" id="tested-by-authentik" className={styles.heading}>
-                        Tested by authentik
-                        <span className={styles.count}>{tested.length}</span>
-                    </Heading>
-                    <p className={styles.sectionNote}>
-                        The authentik team tests these guides against each release. All other guides
-                        are maintained by the community.
-                    </p>
-                    <Grid integrations={tested} scope="tested" />
-                </section>
-            ) : null}
 
             {categories.map(([category, label]) => {
                 const inCategory = shown.filter((integration) => integration.category === category);
@@ -234,30 +194,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
             })}
 
             {filtered && !shown.length ? (
-                <div className={styles.empty}>
-                    <p className={styles.emptyTitle}>No guide matches these filters.</p>
-                    <p>
-                        A missing guide rarely means a missing integration.{" "}
-                        {protocol ? (
-                            <>
-                                Any service that supports {protocol.label} can use the{" "}
-                                <Link to={protocol.docs}>{protocol.label} provider</Link>.
-                            </>
-                        ) : (
-                            <>
-                                See <a href="#not-listed">Not listed?</a> to connect it with a
-                                standard provider.
-                            </>
-                        )}
-                    </p>
-                    <button
-                        type="button"
-                        className={styles.clear}
-                        onClick={() => setFilters(EMPTY_FILTERS)}
-                    >
-                        Clear filters
-                    </button>
-                </div>
+                <EmptyState query={active.query} onClear={() => setFilters(EMPTY_FILTERS)} />
             ) : null}
         </div>
     );

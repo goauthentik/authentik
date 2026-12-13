@@ -9,7 +9,8 @@ description: Step-by-step guides for signing in to third-party applications and 
 ---
 
 import IntegrationsDirectory from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/index.tsx";
-import ProviderCards from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/ProviderCards.tsx";
+import Contribute from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/Contribute.tsx";
+import ProviderList from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/ProviderList.tsx";
 
 import categories from "./categories.mjs";
 
@@ -19,9 +20,9 @@ import categories from "./categories.mjs";
 
 authentik works with any service that supports a standard protocol, so a missing guide rarely means a missing integration. [Create an application](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) with the provider that matches what the service supports.
 
-<ProviderCards />
+<ProviderList />
 
-Want a guide for another service? [Open a pull request](https://github.com/goauthentik/authentik/pulls) with one, starting from the [integration template](https://github.com/goauthentik/authentik/blob/main/website/integrations/template/service.mdx). The [contributing guide](/docs/developer-docs/contributing) covers the process, and [Applications](./applications.mdx) explains how guides are labeled by support level.
+<Contribute />
 
 ## Sources and directories
 
