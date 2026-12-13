@@ -114,6 +114,11 @@ class EmailStageView(ChallengeStageView):
         email = self.executor.plan.context.get(PLAN_CONTEXT_EMAIL_OVERRIDE, None)
         if not email:
             email = pending_user.email
+        if not email:
+            # Show the same sent-email challenge as for an unknown user, so the response
+            # does not disclose that this account exists without an email address.
+            self.logger.warning("Pending user has no email address", user=pending_user)
+            return
         current_stage: EmailStage = self.executor.current_stage
         token = self.get_token()
         # Send mail to user

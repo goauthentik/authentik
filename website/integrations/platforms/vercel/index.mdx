@@ -1,0 +1,186 @@
+---
+title: Integrate with Vercel
+sidebar_label: Vercel
+support_level: community
+---
+
+import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
+
+## What is Vercel?
+
+> Vercel is a cloud platform for building, deploying, and hosting frontend and full-stack web applications.
+>
+> -- https://vercel.com
+
+## Preparation
+
+The following placeholders are used in this guide:
+
+- `authentik.company` is the FQDN of the authentik installation.
+
+:::info
+This documentation lists only the settings that you need to change from their default values. Be aware that any changes other than those explicitly mentioned in this guide could cause issues accessing your application.
+:::
+
+:::info Vercel requirements
+SAML SSO requires a Vercel Enterprise plan, or a Pro plan with the SAML SSO add-on purchased from your team's **Billing** settings, and the **Owner** role on your team (or the **Organization Admin** role for organization-level SAML). Directory Sync (SCIM) requires a Vercel Enterprise plan. If you plan to enable [Enterprise Managed Users](https://vercel.com/docs/security/enterprise-managed-users), email domain verification is a Vercel-side prerequisite and is outside the scope of this guide.
+:::
+
+## authentik configuration
+
+To support the integration of Vercel with authentik, you need to create SAML [property mappings](/docs/add-secure-apps/providers/property-mappings/), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and optionally a [SCIM provider](/docs/add-secure-apps/providers/scim/) for Directory Sync.
+
+### Create property mappings
+
+Create SAML property mappings for the user attributes that Vercel expects from a SAML 2.0 identity provider.
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Customization** > **Property Mappings** and click **New Property Mapping**.
+3. Select **SAML Provider Property Mapping** as the type, click **Next**, and create each of the following mappings:
+    - **ID mapping**:
+        - **Mapping Name**: choose a descriptive name.
+        - **SAML Attribute Name**: `id`
+        - **Expression**:
+            ```python
+            return str(request.user.uuid)
+            ```
+    - **Email mapping**:
+        - **Mapping Name**: choose a descriptive name.
+        - **SAML Attribute Name**: `email`
+        - **Expression**:
+            ```python
+            return request.user.email
+            ```
+    - **First name mapping**:
+        - **Mapping Name**: choose a descriptive name.
+        - **SAML Attribute Name**: `firstName`
+        - **Expression**:
+            ```python
+            return request.user.name.split(" ", 1)[0] if request.user.name else request.user.username
+            ```
+    - **Last name mapping**:
+        - **Mapping Name**: choose a descriptive name.
+        - **SAML Attribute Name**: `lastName`
+        - **Expression**:
+            ```python
+            return request.user.name.rsplit(" ", 1)[-1] if " " in request.user.name else " "
+            ```
+    - **Session lifetime mapping** _(optional)_:
+        - **Mapping Name**: choose a descriptive name.
+        - **SAML Attribute Name**: `session_lifetime`
+        - **Expression** (integer number of seconds between `3600` and `2592000`; omit this mapping to use Vercel's 24-hour default):
+            ```python
+            return "86400"
+            ```
+4. Click **Create** to save each mapping.
+
+### Create an application and provider
+
+<SAMLProvider20265Warning />
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
+    - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings.
+    - **Choose a Provider type**: select **SAML Provider** as the provider type.
+    - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations:
+        - Under **Protocol settings**:
+            - Set **ACS URL** to `https://temp.temp`. You will replace this value after Vercel provides the real ACS URL.
+            - Set **Audience** to `https://temp.temp`. You will replace this value after Vercel provides the real Entity ID.
+        - Under **Advanced protocol settings**:
+            - Select an available **Signing Certificate**.
+            - Under **Property mappings**, add the SAML property mappings that you created earlier.
+            - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page. If you add a SCIM provider as a backchannel provider later, only users with access to this application are synchronized.
+3. Click **Submit** to save the new application and provider.
+
+### Copy the metadata URL
+
+1. Navigate to **Applications** > **Providers** and click the name of the SAML provider that you created.
+2. Under **Related objects** > **Metadata**, click **Copy download URL**. You need this URL during the Vercel setup walkthrough.
+
+## Vercel configuration
+
+### Configure SAML SSO
+
+1. Log in to Vercel as an administrator (a team **Owner** or **Organization Admin**).
+2. Select your team in the team switcher.
+3. Open **Settings** in the sidebar and select **Security & Privacy**. For a Vercel organization, open the organization's **Settings** and select **Identity & Access**.
+4. Under **Authentication and User Provisioning**, locate the **SAML** row and click **Configure** to start the setup walkthrough.
+5. Choose the custom SAML setup option and copy the Service Provider values that Vercel displays:
+    - **ACS URL**
+    - **Entity ID** (also shown as **SP Entity ID** or **Audience URI**)
+6. When the walkthrough asks for identity provider metadata, paste the authentik metadata URL that you copied earlier.
+7. If the walkthrough prompts for SAML attribute mappings, map `id`, `email`, `firstName`, and `lastName` to the matching fields.
+8. Keep the Vercel setup tab open while you update the authentik provider.
+
+### Update the authentik provider
+
+1. Return to the authentik Admin interface.
+2. Navigate to **Applications** > **Providers** and open the SAML provider that you created earlier.
+3. Click **Edit**.
+4. Under **Protocol settings**, update the following values:
+    - **ACS URL**: paste the **ACS URL** from Vercel.
+    - **Audience**: paste the **Entity ID** from Vercel.
+5. Click **Save Changes**.
+
+### Test and enforce SAML SSO
+
+1. Return to the Vercel setup walkthrough and run the SSO test. Vercel redirects you to authentik to authenticate and then returns you to Vercel.
+2. After the test succeeds, complete the walkthrough to save the SAML configuration.
+3. _(Optional)_ To require all team members to authenticate through authentik, return to **Settings** > **Security & Privacy** > **Authentication and User Provisioning** while logged in with SAML SSO, and toggle **Require Team Members to login with SAML** to **Enabled**.
+
+:::warning SAML enforcement requirements
+You must have the **Owner** role and be authenticated with SAML SSO before you can enforce SAML. If you later edit your SAML configuration, Vercel automatically disables enforcement; re-authenticate with SAML SSO before re-enabling it.
+:::
+
+### Configure Directory Sync (SCIM) _(optional)_
+
+Directory Sync uses SCIM 2.0 to automatically invite, update, assign roles to, and remove Vercel team members from authentik. Directory Sync is available only on Vercel Enterprise plans.
+
+:::warning Account lockout
+Enabling Directory Sync overwrites existing team member roles and permissions, including those of the **Owner** completing the setup. Make sure that at least one administrator group in authentik is mapped to the Vercel **Owner** role before confirming the synchronization. If all owners lose access, you can recover roles by synchronizing a group with one of Vercel's reserved fallback names:
+
+| Group name                | Vercel role       |
+| ------------------------- | ----------------- |
+| `vercel-role-owner`       | Owner             |
+| `vercel-role-member`      | Member            |
+| `vercel-role-developer`   | Developer         |
+| `vercel-role-billing`     | Billing           |
+| `vercel-role-viewer`      | Viewer Enterprise |
+| `vercel-role-contributor` | Contributor       |
+| `vercel-role-security`    | Security          |
+
+:::
+
+1. In the Vercel dashboard, select your team and navigate to **Settings** > **Security & Privacy**.
+2. Under **Authentication and User Provisioning**, locate the **Directory Sync** row and click **Configure**.
+3. Follow the walkthrough for a custom SCIM v2.0 directory with bearer token authentication until Vercel displays the SCIM **Endpoint** URL and **Bearer Token**. Copy both values.
+4. In the authentik Admin interface, navigate to **Applications** > **Providers** and click **New Provider**.
+5. Select **SCIM Provider** and click **Next**.
+6. Configure the SCIM provider:
+    - **Provider Name**: enter a descriptive name.
+    - Under **Protocol settings**:
+        - **URL**: paste the SCIM **Endpoint** URL from Vercel.
+        - **Token**: paste the **Bearer Token** from Vercel.
+    - Under **Filtering** _(optional)_:
+        - **Synced groups**: select only the authentik groups that you want to synchronize with Vercel. If left empty, authentik synchronizes all groups.
+7. Click **Create**.
+8. Navigate to **Applications** > **Applications**, open your Vercel application, and click **Edit**.
+9. Under **Backchannel Providers**, add the SCIM provider that you created and click **Save Changes**.
+10. Navigate to **Applications** > **Providers**, open the SCIM provider, and under **Schedules**, click the play button (**Run scheduled task now**) to trigger an initial synchronization.
+11. Return to Vercel, map your synchronized directory groups to Vercel team roles (or to [Access Groups](https://vercel.com/docs/rbac/access-groups) for project-level RBAC), review the summary of synchronized members, and click **Confirm and Sync**.
+
+## Configuration verification
+
+To confirm that authentik is properly configured with Vercel, log out of Vercel and go to https://vercel.com/login. Click **Continue with SAML SSO**, enter your Vercel team slug (the identifier in your team URL, such as `acme`), and click **Continue with SAML SSO** again. You are redirected to authentik, and after you authenticate, Vercel opens your team dashboard.
+
+You can also share a direct SAML-only login URL in the format `https://vercel.com/login?saml=<team_slug>`, where `<team_slug>` is your Vercel team slug.
+
+## Resources
+
+- [Vercel Docs - SAML Single Sign-On](https://vercel.com/docs/saml)
+- [Vercel Docs - Directory Sync (SCIM)](https://vercel.com/docs/directory-sync)
+- [Vercel Docs - Access Groups](https://vercel.com/docs/rbac/access-groups)
+- [Vercel Docs - Access Roles](https://vercel.com/docs/rbac/access-roles)
+- [Vercel Docs - Identity and access for organizations](https://vercel.com/docs/organizations/identity-and-access)
+- [Vercel Docs - Enterprise Managed Users (EMU)](https://vercel.com/docs/security/enterprise-managed-users)
