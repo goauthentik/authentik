@@ -129,9 +129,11 @@ class FlowExecutorView(APIView):
             FlowDeniedAction.CONTINUE,
             FlowDeniedAction.MESSAGE_CONTINUE,
         ]:
-            # The web UI sends `next` inside `query`, which dispatch() stores in the session
+            # The web UI sends `next` inside `query`, which dispatch() stores in the session.
+            # For a logged-out user, `next` usually leads back to this login flow, so following
+            # it would loop.
             next_url = self.request.session.get(SESSION_KEY_GET, {}).get(NEXT_ARG_NAME)
-            if next_url and not is_url_absolute(next_url):
+            if next_url and not is_url_absolute(next_url) and self.request.user.is_authenticated:
                 self._logger.debug("f(exec): Redirecting to next on fail")
                 return to_stage_response(self.request, redirect(next_url))
         if self.flow.denied_action == FlowDeniedAction.CONTINUE:
