@@ -22,12 +22,13 @@ from authentik.core.models import (
     Token,
     TokenIntents,
     User,
+    UserSwitchingSession,
 )
 from authentik.core.tasks import (
     clean_expired_models,
     clean_temporary_users,
 )
-from authentik.core.tests.utils import create_test_admin_user
+from authentik.core.tests.utils import create_test_admin_user, create_test_session
 from authentik.events.models import Event, EventAction
 from authentik.lib.generators import generate_id
 from authentik.lib.models import ExpiringModel
@@ -92,6 +93,16 @@ class TestTasks(APITestCase):
                 clean_expired_models.send()
                 self.assertFalse(model.objects.filter(pk=expired.pk).exists())
                 self.assertTrue(model.objects.filter(pk=live.pk).exists())
+
+    def test_clean_user_switching_sessions(self):
+        """Test switching sessions without logins are removed"""
+        orphan = UserSwitchingSession.objects.create(token=generate_id())
+        live = create_test_session(create_test_admin_user(), user_switching_token=generate_id())
+        clean_expired_models.send()
+        self.assertFalse(UserSwitchingSession.objects.filter(pk=orphan.pk).exists())
+        self.assertTrue(
+            UserSwitchingSession.objects.filter(pk=live.user_switching_session_id).exists()
+        )
 
     def test_expire_bulk(self):
         """Test that many expired objects are deleted in batches, not one query per object"""
