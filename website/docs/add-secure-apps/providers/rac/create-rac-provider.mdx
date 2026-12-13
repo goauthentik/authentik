@@ -4,25 +4,13 @@ title: Create a Remote Access Control (RAC) provider
 
 For an overview of Remote Access Control (RAC), see the [RAC provider](./index.mdx) documentation.
 
-You can also watch our video on YouTube for setting up RAC:
-
-<iframe
-    width="560"
-    height="315"
-    src="https://www.youtube.com/embed/9wahIBRV6Ts?start=22"
-    title="YouTube video player"
-    frameBorder="0"
-    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-    allowFullScreen
-></iframe>
-
 ## Workflow to create an RAC provider
 
 Follow this workflow to create and configure an RAC provider:
 
 1. Create a RAC provider and application pair.
-2. Create RAC property mappings (that define the access credentials to each remote machine).
-3. Add the devices you want to connect to, either by enrolling them or by adding them manually.
+2. Create RAC property mappings (that define the access credentials and connection settings) and assign them to the provider.
+3. Add the devices that you want to connect to, either by enrolling them or by adding them manually on the **Devices** page.
 4. Create an RAC outpost to service the provider.
 
 Depending on whether you are connecting using RDP, SSH, or VNC, the exact configuration choices will differ, but the overall workflow applies to all RAC connections.
@@ -33,26 +21,33 @@ To create a provider along with the corresponding application that uses it for a
 
 1. Log in to authentik as an administrator, and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
-3. On the **New application** page, define the application details, and then click **Next**.
-4. Select the **RAC** provider type, and then click **Next**.
+3. On the **Configure the Application** page, define the application details, and then click **Next**.
+4. Select **RAC Provider** as the provider type, and then click **Next**.
 5. On the **Configure Remote Access Provider** page, provide the configuration settings:
+    - **Name**: provide a name for the provider.
+    - **Authorization Flow**: select the flow that is run when a user launches a connection.
     - **Connection expiry**: set how long a connection authorization remains valid. The default is `hours=8`. Reconnecting does not reset this limit, and the connection also ends if the user's authentik session expires or the user logs out.
-    - **Delete authorization on disconnect**: leave disabled, the default, to allow the browser to reuse a valid authorization when reconnecting after a disconnect. Enable it to require a new authorization after every disconnect, including temporary network failures. authentik deletes the stored authorization during connection setup, so it is already unavailable for reconnecting when the connection ends. This setting does not control the remote operating system's login session. See [Connection management](./index.mdx#connection-management) for details about authorization reuse and expiry.
-    - **Device access group _(optional)_**: limit this provider to the devices in a single [device access group](../../../endpoint-devices/manage-devices.mdx). When left empty, every device that a user has access to can be reached through this provider.
-    - **Maximum concurrent connections**: select a value or use `-1` to disable the limitation.
+    - **Property mappings _(optional)_**: select existing RAC property mappings. You can also assign them later, as described in [Create RAC property mappings](#create-rac-property-mappings).
 
-6. Click **Submit** to create both the application and the provider.
+6. Click **Next**, continue through the remaining steps of the wizard, and then click **Create Application** to create both the application and the provider.
+
+The following settings are not part of the application wizard. To change them, navigate to **Applications** > **Providers**, click the **Edit** icon on the RAC provider, and then click **Save Changes**:
+
+- **Delete authorization on disconnect**: leave disabled, the default, to allow the browser to reuse a valid authorization when reconnecting after a disconnect. Enable it to require a new authorization after every disconnect, including temporary network failures. authentik deletes the stored authorization during connection setup, so it is already unavailable for reconnecting when the connection ends. This setting does not control the remote operating system's login session. See [Connection management](./index.mdx#connection-management) for details about authorization reuse and expiry.
+- **Device access group**: limit this provider to the devices in a single [device access group](../../../endpoint-devices/authentik-agent/device-authentication/device-access-groups.mdx). When left empty, every device that a user has access to can be reached through this provider.
+- **Maximum concurrent connections**: set the maximum number of concurrent connections to a single device. The default is `1`. Use `-1` to disable the limit.
+- **Settings**: define [connection settings](./index.mdx#connection-settings) that apply to every connection of this provider.
 
 ### Create RAC property mappings
 
-Next, you need to add property mappings for each remote machine you want to access. RAC property mappings can be used to pass the access credentials and connection settings of the remote machine.
+Next, create the property mappings that pass the access credentials and connection settings of your remote machines. RAC property mappings are assigned to the provider and apply to every device that is accessed through it. To use different settings for individual devices, refer to [Use different settings for each device](#use-different-settings-for-each-device).
 
 Refer to the [RAC Credentials Prompt](./rac_credentials_prompt.mdx) and [RAC SSH Public Key Authentication](./rac-public-key.mdx) documentation for alternative methods of handling RAC authentication.
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Customization** > **Property Mappings**, and click **New Property Mapping**.
 3. Select **RAC Provider Property Mapping** as the property mapping type, and then click **Next**.
-4. On the **New RAC Provider Property Mapping** page, provide the following configuration settings:
+4. On the **RAC Provider Property Mapping Details** page, provide the following configuration settings:
     - **Name**: provide a name for the property mapping
     - Under **General settings**:
         - **Username**: the username for the remote machine
@@ -60,27 +55,53 @@ Refer to the [RAC Credentials Prompt](./rac_credentials_prompt.mdx) and [RAC SSH
     - Under **Advanced settings**:
         - **Expression _(optional)_**: define other connection settings to be used, such as an SSH key. For more information, refer to the [Connection settings](./index.mdx#connection-settings) documentation.
 
-5. Click **Finish**.
+5. Click **Create**.
+
+Then assign the property mapping to the provider:
+
+1. Navigate to **Applications** > **Providers**.
+2. Click the **Edit** icon on the RAC provider that you previously created.
+3. Under **Protocol settings**, add the newly created property mapping to **Selected Property Mappings**.
+4. Click **Save Changes**.
+
+#### Use different settings for each device
+
+The expression of a RAC property mapping receives the `device` that is being connected to, so a single mapping can return different settings depending on the device. For example, to set credentials based on the name of the device:
+
+```python
+if device.name == "my-server":
+    return {
+        "username": "admin",
+        "password": "<password>",
+    }
+return {}
+```
+
+Leave **Username** and **Password** under **General settings** empty when the expression sets them. To apply settings to several devices at once, set a custom attribute on each device and check it in the expression, for example with `device.attributes.get("rac_username")`.
 
 ### Add the devices to connect to
 
-RAC connects to the [devices](../../../endpoint-devices/index.mdx) in your authentik instance. A device that is already enrolled through a connector, such as the authentik agent, can be used as-is: authentik connects to it on the address it reports.
+RAC connects to the [devices](../../../endpoint-devices/index.mdx) in your authentik instance. A device that is already enrolled through a connector, such as the authentik Agent, can be used as-is: authentik connects to it on the address it reports.
 
-For a remote machine that is not enrolled, such as a server, add it with a connection override:
+For a remote machine that is not enrolled, such as a server, [add it manually](../../../endpoint-devices/manage-devices.mdx#add-a-device-manually) with a connection override:
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
-2. Navigate to **Applications** > **Providers**.
-3. Click the name of the RAC provider that you previously created.
-4. On the Provider page, under **Devices**, click **New Device**, and provide the following settings:
-    - **Device Name**: define a name for the device.
+2. Navigate to **Endpoint Devices** > **Devices**.
+3. Click **New Device**, and provide the following settings:
+    - **Device name**: define a name for the device.
     - **Host**: enter the host name or IP address of the remote machine, optionally including the port.
     - **Protocol**: select the protocol to connect to this device with.
+    - **Device Group _(optional)_**: select a device access group. This is required if the RAC provider is limited to a **Device access group**.
 
-    Devices that are enrolled through the authentik agent need no override: the protocols they accept are taken from the facts they report.
+    Devices that are enrolled through the authentik Agent need no override: the protocols they accept are taken from the facts they report.
 
-5. Click **Create**.
+4. Click **Create Device**.
 
-The same form is used to give a device that _is_ enrolled a connection override, for example when it must be reached on a jump host address rather than the one it reports.
+To give a device that _is_ enrolled a connection override, for example when it must be reached on a jump host address rather than the one it reports, click the **Edit** icon next to the device on the **Devices** page and set its **Host** and **Protocol**. For more information, refer to [Set a connection override for an enrolled device](../../../endpoint-devices/manage-devices.mdx#set-a-connection-override-for-an-enrolled-device).
+
+:::info
+Devices are no longer added on the page of the RAC provider. A RAC provider can connect to every device that the user has access to, unless it is limited to a device access group.
+:::
 
 :::info
 Connection credentials belong in a [RAC property mapping](#create-rac-property-mappings) or the [credentials prompt](./rac_credentials_prompt.mdx), not in a connection override.
@@ -92,17 +113,17 @@ The RAC provider requires the deployment of an [RAC Outpost](../../outposts/inde
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Outposts**.
-3. Click **Create** and set the following values:
-    - **Name**: define a name for the outpost.
+3. Click **New Outpost** and set the following values:
+    - **Outpost Name**: define a name for the outpost.
     - **Type**: `RAC`
     - **Integration**: select either Docker or Kubernetes, or optionally [manually deploy the outpost](../../outposts/index.mdx#outpost-integrations).
     - **Applications**: select the RAC application that you previously created.
     - **Advanced settings _(optional)_**: for further optional configuration settings, refer to [RAC Configuration](../../outposts/index.mdx#configuration).
 
-4. Click **Create** to save your new outpost.
+4. Click **Create Outpost** to save your new outpost.
 
 ## Access the remote machine
 
-To verify your configuration and access the remote machine, go to the **User interface** of your authentik instance. On the **Application Dashboard** page, click the **Remote Access** application to start a secure session on the remote machine in your web browser.
+To verify your configuration and access the remote machine, go to the **User interface** of your authentik instance. On the **Application Dashboard** page, click the RAC application to start a secure session on the remote machine in your web browser.
 
-If multiple devices are available, click the device that you want to access.
+If multiple devices are available, select the device that you want to access. If a device can be reached with more than one protocol, select the protocol under **Connect with**.
