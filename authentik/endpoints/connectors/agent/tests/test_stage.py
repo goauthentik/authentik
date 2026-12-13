@@ -261,31 +261,6 @@ class TestEndpointStage(APIFlowTestCase):
             self.assertStageRedirects(res, reverse("authentik_core:root-redirect"))
         self.assertEqual(plan().context[PLAN_CONTEXT_DEVICE], self.device)
 
-    def test_endpoint_token_header(self):
-        flow = create_test_flow()
-        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
-        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
-        iat = int(time())
-        token = encode(
-            {
-                "iss": self.device.identifier,
-                "aud": "goauthentik.io/platform/endpoint",
-                "iat": iat,
-                "exp": iat + 300,
-                "jti": generate_id(),
-            },
-            key=self.device_token.key,
-            algorithm="HS512",
-        )
-
-        with self.assertFlowFinishes() as plan:
-            res = self.client.get(
-                reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
-                HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
-            )
-            self.assertStageRedirects(res, reverse("authentik_core:root-redirect"))
-        self.assertEqual(plan().context[PLAN_CONTEXT_DEVICE], self.device)
-
     def test_endpoint_token_wrong_key(self):
         flow = create_test_flow()
         stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
@@ -302,10 +277,10 @@ class TestEndpointStage(APIFlowTestCase):
             key=generate_id(),
             algorithm="HS512",
         )
+        self.client.cookies[COOKIE_ENDPOINT_TOKEN] = token
 
         res = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
-            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
         )
         self.assertEqual(res.status_code, 200)
         self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
@@ -334,10 +309,10 @@ class TestEndpointStage(APIFlowTestCase):
             key=other_token.key,
             algorithm="HS512",
         )
+        self.client.cookies[COOKIE_ENDPOINT_TOKEN] = token
 
         res = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
-            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
         )
         self.assertEqual(res.status_code, 200)
         self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
@@ -358,10 +333,10 @@ class TestEndpointStage(APIFlowTestCase):
             key=self.device_token.key,
             algorithm="HS512",
         )
+        self.client.cookies[COOKIE_ENDPOINT_TOKEN] = token
 
         res = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
-            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
         )
         self.assertEqual(res.status_code, 200)
         self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
@@ -383,10 +358,10 @@ class TestEndpointStage(APIFlowTestCase):
             key=self.device_token.key,
             algorithm="HS512",
         )
+        self.client.cookies[COOKIE_ENDPOINT_TOKEN] = token
 
         res = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
-            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
         )
         self.assertEqual(res.status_code, 200)
         self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
@@ -406,10 +381,10 @@ class TestEndpointStage(APIFlowTestCase):
             key=self.device_token.key,
             algorithm="HS512",
         )
+        self.client.cookies[COOKIE_ENDPOINT_TOKEN] = token
 
         res = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
-            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
         )
         self.assertEqual(res.status_code, 200)
         self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
@@ -430,19 +405,19 @@ class TestEndpointStage(APIFlowTestCase):
             key=self.device_token.key,
             algorithm="HS512",
         )
+        self.client.cookies[COOKIE_ENDPOINT_TOKEN] = token
 
         with self.assertFlowFinishes() as plan:
             res = self.client.get(
                 reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
-                HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
             )
             self.assertStageRedirects(res, reverse("authentik_core:root-redirect"))
         self.assertEqual(plan().context[PLAN_CONTEXT_DEVICE], self.device)
 
         self.client.logout()
+        self.client.cookies[COOKIE_ENDPOINT_TOKEN] = token
         res = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
-            HTTP_X_AUTHENTIK_PLATFORM_ENDPOINT=token,
         )
         self.assertEqual(res.status_code, 200)
         self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")

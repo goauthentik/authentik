@@ -28,7 +28,6 @@ COOKIE_ENDPOINT_TOKEN = "authentik_platform_endpoint"
 
 ENDPOINT_TOKEN_MAX_LIFETIME = 300
 
-HEADER_ENDPOINT_TOKEN = "X-Authentik-Platform-Endpoint"
 
 PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE = "goauthentik.io/endpoints/connectors/agent/challenge"
 PLAN_CONTEXT_DEVICE_AUTH_TOKEN = "goauthentik.io/endpoints/device_auth_token"  # nosec
@@ -132,11 +131,9 @@ class AuthenticatorEndpointStageView(ChallengeStageView):
         return self.executor.stage_ok()
 
     def check_endpoint_token(self) -> Device | None:
-        """Check for a short-lived, single-use device-signed JWT in a cookie or header,
+        """Check for a short-lived, single-use device-signed JWT in a cookie,
         for clients that can't respond to the challenge (e.g. SSO extension webviews)"""
-        raw_token = self.request.COOKIES.get(COOKIE_ENDPOINT_TOKEN) or self.request.headers.get(
-            HEADER_ENDPOINT_TOKEN
-        )
+        raw_token = self.request.COOKIES.get(COOKIE_ENDPOINT_TOKEN)
         if not raw_token:
             return None
         try:
