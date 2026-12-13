@@ -28,7 +28,7 @@ impl OAuthState {
         jsonwebtoken::encode(
             &Header::new(Algorithm::HS256),
             self,
-            &EncodingKey::from_secret(cookie_secret.as_bytes()),
+            &EncodingKey::from_secret(cookie_secret.as_bytes())?,
         )
     }
 
@@ -49,7 +49,7 @@ impl OAuthState {
 
         let data = jsonwebtoken::decode::<Self>(
             token,
-            &DecodingKey::from_secret(cookie_secret.as_bytes()),
+            &DecodingKey::from_secret(cookie_secret.as_bytes())?,
             &validation,
         )?;
         Ok(data.claims)
