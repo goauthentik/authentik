@@ -191,7 +191,6 @@ select = [
 ]
 ignore = [
   "DJ001",   # Avoid using `null=True` on string-based fields,
-  "PLC0415", # `import` should be at the top-level of a file
 ]
 
 [tool.ruff.lint.flake8-gettext]
