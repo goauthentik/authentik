@@ -1,6 +1,7 @@
 """Sync LDAP Users and groups into authentik"""
 
 from collections.abc import Generator
+from functools import cached_property
 
 from django.conf import settings
 from ldap3 import DEREF_ALWAYS, SUBTREE, Connection
@@ -25,18 +26,22 @@ class BaseLDAPSynchronizer:
     _source: LDAPSource
     _task: Task
     _logger: BoundLogger
-    _connection: Connection
     mapper: SourceMapper
     manager: PropertyMappingManager
 
     def __init__(self, source: LDAPSource, task: Task):
         self._source = source
         self._task = task
-        self._connection = source.connection()
         self._logger = get_logger().bind(source=source, syncer=self.__class__.__name__)
         self.matcher = SourceMatcher(
             self._source, UserLDAPSourceConnection, GroupLDAPSourceConnection
         )
+
+    @cached_property
+    def _connection(self) -> Connection:
+        """Connect on first use. Most synchronizers work on pages fetched earlier and never
+        search, so connecting in __init__ cost a bind (and schema fetch) per page for nothing"""
+        return self._source.connection()
 
     @staticmethod
     def name() -> str:
