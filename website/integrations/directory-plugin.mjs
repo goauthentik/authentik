@@ -1,0 +1,98 @@
+/**
+ * @file Collects per-guide metadata for the integrations landing page.
+ *   The sidebar already gives each guide's label and URL. This plugin adds what only the
+ *   guide source knows, the support level and the provider types it configures, and
+ *   exposes them as global data keyed by `<category>/<slug>`.
+ */
+
+import { glob, readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+/**
+ * Provider types a guide can configure, matched against its prose.
+ *
+ * @type {ReadonlyArray<readonly [id: string, pattern: RegExp]>}
+ */
+const PROTOCOLS = [
+    ["oidc", /oauth2|openid|oidc/i],
+    ["saml", /saml/i],
+    ["ldap", /ldap/i],
+    ["proxy", /proxy/i],
+    ["scim", /scim/i],
+    ["radius", /radius/i],
+    ["wsfed", /ws-fed/i],
+];
+
+/**
+ * Guides name the provider they create as "select **<type>** as the provider type",
+ * or as a bare "select **<type>**" when the type is a provider name.
+ */
+const PROVIDER_TYPE =
+    /select \*\*([^*]+)\*\* as the provider type|select \*\*(OAuth2\/OpenID Connect|(?:SAML|LDAP|Proxy|SCIM|RADIUS) Provider)\*\*/gi;
+
+/** Fallback for guides that describe the provider without that phrase. */
+const PROVIDER_MENTION =
+    /\b(oauth2\/openid connect|oauth2|saml|ldap|proxy|scim|radius|ws-federation) provider\b/gi;
+
+/**
+ * @param {Iterable<string>} names Provider names found in a guide.
+ *
+ * @returns {string[]} Protocol IDs, in `PROTOCOLS` order.
+ */
+function toProtocols(names) {
+    const joined = Array.from(names).join("\n");
+
+    return PROTOCOLS.filter(([, pattern]) => pattern.test(joined)).map(([id]) => id);
+}
+
+/**
+ * @param {string} source Guide MDX source.
+ */
+function parseGuide(source) {
+    const supportLevel = /^support_level:\s*(\S+)/m.exec(source)?.[1] ?? "community";
+    const declared = Array.from(source.matchAll(PROVIDER_TYPE), (match) => match[1] ?? match[2]);
+    const mentioned = Array.from(source.matchAll(PROVIDER_MENTION), (match) => match[1]);
+
+    // SCIM is usually a second provider set up alongside the sign-in one, and is
+    // rarely introduced with the "provider type" phrase.
+    const scim = mentioned.filter((name) => /scim/i.test(name));
+    const protocols = toProtocols(declared.length ? [...declared, ...scim] : mentioned);
+
+    return { supportLevel, protocols };
+}
+
+/**
+ * @returns {import("@docusaurus/types").Plugin<Record<string, ReturnType<typeof parseGuide>>>}
+ */
+export default function integrationsDirectoryPlugin(
+    /** @type {import("@docusaurus/types").LoadContext} */ context,
+) {
+    const pattern = "*/*/index.mdx";
+
+    return {
+        name: "ak-integrations-directory",
+
+        getPathsToWatch() {
+            return [join(context.siteDir, pattern)];
+        },
+
+        async loadContent() {
+            /** @type {Record<string, ReturnType<typeof parseGuide>>} */
+            const guides = {};
+
+            for await (const file of glob(pattern, {
+                cwd: context.siteDir,
+                exclude: (name) => name === "node_modules" || name === "template",
+            })) {
+                const source = await readFile(join(context.siteDir, file), "utf8");
+                guides[file.replace(/\/index\.mdx$/, "")] = parseGuide(source);
+            }
+
+            return guides;
+        },
+
+        async contentLoaded({ content, actions }) {
+            actions.setGlobalData(content);
+        },
+    };
+}

@@ -122,21 +122,25 @@ const DocItemContent: React.FC<Props> = ({ children }) => {
         );
     }
 
+    const showPageActions = !frontMatter.hide_page_actions;
+
     return (
         <div className={clsx(ThemeClassNames.docs.docMarkdown, "markdown")}>
-            <header>
-                <div className="authentik-doc-title-row">
-                    {syntheticTitle ? (
-                        <Heading as="h1">{syntheticTitle}</Heading>
-                    ) : (
-                        <span className="authentik-doc-title-spacer" />
-                    )}
+            {syntheticTitle || showPageActions ? (
+                <header>
+                    <div className="authentik-doc-title-row">
+                        {syntheticTitle ? (
+                            <Heading as="h1">{syntheticTitle}</Heading>
+                        ) : (
+                            <span className="authentik-doc-title-spacer" />
+                        )}
 
-                    <MarkdownPageActions />
-                </div>
+                        {showPageActions ? <MarkdownPageActions /> : null}
+                    </div>
 
-                {syntheticTitle ? <BadgeGroup badges={badges} /> : null}
-            </header>
+                    {syntheticTitle ? <BadgeGroup badges={badges} /> : null}
+                </header>
+            ) : null}
 
             {preReleaseDoc ? <PreReleaseAdmonition /> : null}
 
