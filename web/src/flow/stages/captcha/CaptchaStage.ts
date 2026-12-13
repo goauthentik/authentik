@@ -8,6 +8,7 @@ import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 import { pluckErrorDetail } from "#common/errors/network";
 
 import { akEmptyState } from "#elements/EmptyState";
+import { documentTreeHost } from "#elements/utils/render-roots";
 
 import { AKFormErrors, ErrorProp } from "#components/ak-field-errors";
 
@@ -35,26 +36,6 @@ import { CSSResult, html, nothing, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 export type TokenListener = (token: string) => void;
-
-/**
- * The nearest ancestor that sits in the document tree rather than in a shadow root.
- *
- * Returns `null` while the node is detached, when there is no document-tree host to speak
- * of yet.
- */
-function documentTreeHost(node: Node): Element | null {
-    let current: Node = node;
-
-    for (;;) {
-        const root = current.getRootNode();
-
-        if (!(root instanceof ShadowRoot)) {
-            return current.isConnected && current instanceof Element ? current : null;
-        }
-
-        current = root.host;
-    }
-}
 
 /**
  * Pin a vendor frame to the size it declared.
@@ -226,11 +207,12 @@ export class CaptchaStage
     /**
      * The element a provider renders its widget into.
      *
-     * This container is attached to the flow executor (in the document tree), then shown
-     * inside the card through {@linkcode CAPTCHA_SLOT}. reCAPTCHA and hCaptcha look up
-     * elements through `document`; if the container lives inside a `ShadowRoot`, the
-     * widget may render but never complete verification. Slotting keeps the container in
-     * the document tree while displaying it in the card.
+     * This container is attached to the nearest element in the document tree (the flow
+     * executor, or this element when it is embedded in a form that already lives there),
+     * then shown inside the card through {@linkcode CAPTCHA_SLOT}. reCAPTCHA and hCaptcha
+     * look up elements through `document`; if the container lives inside a `ShadowRoot`,
+     * the widget may render but never complete verification. Slotting keeps the container
+     * in the document tree while displaying it in the card.
      */
     protected get container(): HTMLDivElement {
         if (this.#container) return this.#container;

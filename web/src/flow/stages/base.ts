@@ -113,12 +113,19 @@ export abstract class BaseStage<Tin extends StageChallengeLike | FlowErrorChalle
         }
     }
 
+    /**
+     * The form whose fields {@linkcode submitForm} sends.
+     */
+    protected get formElement(): HTMLFormElement | null {
+        return this.shadowRoot?.querySelector("form") ?? this.querySelector("form");
+    }
+
     public submitForm = async (event?: SubmitEvent, defaults?: Tout): Promise<boolean> => {
         event?.preventDefault();
 
         const payload: Record<string, unknown> = defaults || {};
 
-        const form = this.shadowRoot?.querySelector("form") ?? this.querySelector("form");
+        const form = this.formElement;
 
         if (form) {
             const data = new FormData(form);

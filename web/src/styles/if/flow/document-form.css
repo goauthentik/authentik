@@ -1,0 +1,35 @@
+/*
+ * Styles for the login forms that flow stages keep in the document tree (`DocumentFormController`).
+ * The form is slotted into the stage's card, so the stage's shadow-root styles never reach it.
+ */
+
+form[slot="document-form"] {
+    .remember-me-switch {
+        display: flex;
+        padding-top: var(--pf-global--spacer--sm);
+        gap: var(--pf-global--spacer--sm);
+    }
+
+    .captcha-container {
+        position: relative;
+
+        .faux-input {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+}
+
+/*
+ * PatternFly's `.pf-theme-dark` rule fills resting control buttons, such as the password
+ * visibility toggle. Shadow roots never matched it, so keep their resting look here and leave
+ * the hover, focus and active states to PatternFly.
+ */
+[data-theme="dark"]
+    form[slot="document-form"]
+    .pf-c-button.pf-m-control:not(:hover, :focus, :active, .pf-m-active, .pf-m-expanded) {
+    --pf-c-button--m-control--BackgroundColor: var(--pf-global--BackgroundColor--100);
+}

@@ -3,11 +3,8 @@ import "#elements/EmptyState";
 import "#flow/components/ak-flow-card";
 import "#flow/components/ak-flow-password-input";
 import "#flow/stages/captcha/CaptchaStage";
-import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
 import PFLogin from "@patternfly/patternfly/components/Login/login.css";
 import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
@@ -16,6 +13,10 @@ import { renderSourceIcon } from "#elements/sources/utils";
 import { AKFormErrors } from "#components/ak-field-errors";
 import { AKLabel } from "#components/ak-label";
 
+import {
+    DocumentFormController,
+    DOCUMENT_FORM_SLOT,
+} from "#flow/controllers/DocumentFormController";
 import { BaseStage } from "#flow/stages/base";
 import AutoRedirect from "#flow/stages/identification/controllers/AutoRedirectController";
 import CaptchaDisplayController from "#flow/stages/identification/controllers/CaptchaDisplayController";
@@ -51,28 +52,12 @@ type IdentificationFooter = Partial<Pick<IdentificationChallenge, "enrollUrl" | 
 
 export type IdentificationHost = IdentificationStage & ReactiveControllerHost;
 
-export const PasswordManagerPrefill: {
-    password?: string;
-    totp?: string;
-} = {};
-
 @customElement("ak-stage-identification")
 export class IdentificationStage extends BaseStage<
     IdentificationChallenge,
     IdentificationChallengeResponseRequest
 > {
-    static styles = [
-        PFAlert,
-        PFInputGroup,
-        PFLogin,
-        PFForm,
-        PFFormControl,
-        PFTitle,
-        PFButton,
-        AKFieldset,
-        ...RememberMeController.styles,
-        Styles,
-    ];
+    static styles = [PFLogin, PFForm, PFTitle, PFButton, AKFieldset, Styles];
 
     /**
      * The ID of the identifier input field, used for accessibility and focus management.
@@ -82,12 +67,11 @@ export class IdentificationStage extends BaseStage<
     @property({ type: String, attribute: "input-id" })
     public inputID = "ak-identifier-input";
 
-    #form?: HTMLFormElement;
-
     public defaultUserIdentification: string | null = null;
 
     protected rememberMeController: RememberMeController | null = null;
 
+    #documentForm = new DocumentFormController(this, () => this.renderForm(), this.submitForm);
     #autoRedirect = new AutoRedirect(this);
     #captcha = new CaptchaDisplayController(this);
     #webauthn = new WebauthnController(this);
@@ -116,8 +100,6 @@ export class IdentificationStage extends BaseStage<
             this.#prepareRememberMeFrame = requestAnimationFrame(() => {
                 this.prepareRememberMeController();
             });
-
-            this.#createHelperForm();
 
             this.focus();
         }
@@ -169,108 +151,8 @@ export class IdentificationStage extends BaseStage<
 
     //#endregion
 
-    //#region Helper Form
-
-    #createHelperForm(): void {
-        const compatMode = "ShadyDOM" in window;
-        this.#form = document.createElement("form");
-        document.documentElement.appendChild(this.#form);
-
-        // Only add the additional username input if we're in a shadow dom
-        // otherwise it just confuses browsers
-        if (!compatMode) {
-            // This is a workaround for the fact that we're in a shadow dom
-            // adapted from https://github.com/home-assistant/frontend/issues/3133
-            const username = document.createElement("input");
-            username.setAttribute("type", "text");
-            username.setAttribute("name", "username"); // username as name for high compatibility
-            username.setAttribute("autocomplete", "username");
-
-            username.onkeyup = (ev: Event) => {
-                const el = ev.target as HTMLInputElement;
-
-                (this.shadowRoot || this)
-                    .querySelectorAll<HTMLInputElement>("input[name=uidField]")
-                    .forEach((input) => {
-                        input.value = el.value;
-                        // Because we assume only one input field exists that matches this
-                        // call focus so the user can press enter
-                        input.focus();
-                    });
-            };
-
-            this.#form.appendChild(username);
-        }
-
-        // Only add the password field when we don't already show a password field
-        if (!compatMode && !this.challenge?.passwordFields) {
-            const password = document.createElement("input");
-            password.setAttribute("type", "password");
-            password.setAttribute("name", "password");
-            password.setAttribute("autocomplete", "current-password");
-
-            password.onkeyup = (event: KeyboardEvent) => {
-                if (event.key === "Enter") {
-                    event.preventDefault();
-                    this.submitForm();
-                }
-
-                const el = event.target as HTMLInputElement;
-                // Because the password field is not actually on this page,
-                // and we want to 'prefill' the password for the user,
-                // save it globally
-                PasswordManagerPrefill.password = el.value;
-
-                // Because password managers fill username, then password,
-                // we need to re-focus the uid_field here too
-                (this.shadowRoot || this)
-                    .querySelectorAll<HTMLInputElement>("input[name=uidField]")
-                    .forEach((input) => {
-                        // Because we assume only one input field exists that matches this
-                        // call focus so the user can press enter
-                        input.focus();
-                    });
-            };
-
-            this.#form.appendChild(password);
-        }
-
-        const totp = document.createElement("input");
-
-        totp.setAttribute("type", "text");
-        totp.setAttribute("name", "code");
-        totp.setAttribute("autocomplete", "one-time-code");
-
-        totp.onkeyup = (event: KeyboardEvent) => {
-            if (event.key === "Enter") {
-                event.preventDefault();
-                this.submitForm();
-            }
-
-            const el = event.target as HTMLInputElement;
-            // Because the totp field is not actually on this page,
-            // and we want to 'prefill' the totp for the user,
-            // save it globally
-            PasswordManagerPrefill.totp = el.value;
-
-            // Because totp managers fill username, then password, then optionally,
-            // we need to re-focus the uid_field here too
-            (this.shadowRoot || this)
-                .querySelectorAll<HTMLInputElement>("input[name=uidField]")
-                .forEach((input) => {
-                    // Because we assume only one input field exists that matches this
-                    // call focus so the user can press enter
-                    input.focus();
-                });
-        };
-
-        this.#form.appendChild(totp);
-    }
-
-    //#endregion
-
-    protected override onSubmitSuccess(): void {
-        this.#form?.remove();
+    protected override get formElement(): HTMLFormElement {
+        return this.#documentForm.form;
     }
 
     protected override onSubmitFailure(): void {
@@ -337,7 +219,6 @@ export class IdentificationStage extends BaseStage<
             class="pf-c-form__group"
             .errors=${challenge.responseErrors?.password}
             ?allow-show-password=${allowShowPassword}
-            prefill=${PasswordManagerPrefill.password ?? ""}
             required
         ></ak-flow-input-password> `;
     }
@@ -458,15 +339,26 @@ export class IdentificationStage extends BaseStage<
         </fieldset> `;
     }
 
+    /**
+     * The contents of the form {@linkcode DocumentFormController} keeps in the document tree.
+     */
+    protected renderForm() {
+        const { challenge } = this;
+
+        if (!challenge) return null;
+
+        const { applicationPre, passwordlessUrl } = challenge;
+
+        return html`${applicationPre ? this.renderPrelude(applicationPre) : nothing}
+        ${this.renderInput(challenge)}
+        ${passwordlessUrl ? this.renderPasswordlessUrl(passwordlessUrl) : nothing}`;
+    }
+
     protected renderIdentificationStage(challenge: IdentificationChallenge) {
-        const { applicationPre, passwordlessUrl, showSourceLabels, sources = [] } = challenge;
+        const { showSourceLabels, sources = [] } = challenge;
 
         return html`
-            <form class="pf-c-form" @submit=${this.submitForm}>
-                ${applicationPre ? this.renderPrelude(applicationPre) : nothing}
-                ${this.renderInput(challenge)}
-                ${passwordlessUrl ? this.renderPasswordlessUrl(passwordlessUrl) : nothing}
-            </form>
+            <slot name=${DOCUMENT_FORM_SLOT}></slot>
             ${sources.length ? this.renderLoginSources(sources, showSourceLabels) : nothing}
         `;
     }

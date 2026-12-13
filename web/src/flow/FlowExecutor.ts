@@ -28,6 +28,7 @@ import { exportParts } from "#elements/utils/attributes";
 import { ThemedImage } from "#elements/utils/images";
 import { createSlot } from "#elements/utils/slots";
 
+import { DOCUMENT_FORM_SLOT } from "#flow/controllers/DocumentFormController";
 import {
     AKFlowAdvanceEvent,
     AKFlowSubmitRequest,
@@ -391,6 +392,10 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
         // root. A stage whose shadow root has no matching slot simply renders nothing here.
         return staticHTML`<${unsafeStatic(tag)} ${props}>
             <slot name="${unsafeStatic(CAPTCHA_SLOT)}" slot="${unsafeStatic(CAPTCHA_SLOT)}"></slot>
+            <slot
+                name="${unsafeStatic(DOCUMENT_FORM_SLOT)}"
+                slot="${unsafeStatic(DOCUMENT_FORM_SLOT)}"
+            ></slot>
         </${unsafeStatic(tag)}>`;
     }
 

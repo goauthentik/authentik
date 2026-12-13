@@ -5,7 +5,6 @@ import { AKFormErrors } from "#components/ak-field-errors";
 import { AKLabel } from "#components/ak-label";
 
 import { BaseDeviceStage } from "#flow/stages/authenticator_validate/base";
-import { PasswordManagerPrefill } from "#flow/stages/identification/IdentificationStage";
 
 import {
     AuthenticatorValidationChallenge,
@@ -51,7 +50,6 @@ export class AuthenticatorValidateStageWebCode extends BaseDeviceStage<
                     spellcheck="false"
                     autocomplete="one-time-code"
                     class="pf-c-form-control pf-m-monospace"
-                    value="${PasswordManagerPrefill.totp || ""}"
                     required
                 />
                 <div class="pf-c-form__helper-text" id="validation-code-help">

@@ -99,3 +99,23 @@ export function findNearestDialog(node: Node): HTMLDialogElement | null {
         return element instanceof HTMLDialogElement;
     });
 }
+
+/**
+ * The nearest ancestor that sits in the document tree rather than in a shadow root.
+ *
+ * Returns `null` while the node is detached, when there is no document-tree host to speak
+ * of yet.
+ */
+export function documentTreeHost(node: Node): Element | null {
+    let current: Node = node;
+
+    for (;;) {
+        const root = current.getRootNode();
+
+        if (!(root instanceof ShadowRoot)) {
+            return current.isConnected && current instanceof Element ? current : null;
+        }
+
+        current = root.host;
+    }
+}

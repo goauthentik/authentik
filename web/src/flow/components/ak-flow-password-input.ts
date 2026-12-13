@@ -4,7 +4,7 @@ import PFFormControl from "@patternfly/patternfly/components/FormControl/form-co
 import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
 
 import { AKElement } from "#elements/Base";
-import { isActiveElement, isFocusable } from "#elements/utils/focus";
+import { isFocusable } from "#elements/utils/focus";
 
 import { AKFormErrors, ErrorProp } from "#components/ak-field-errors";
 import { AKLabel } from "#components/ak-label";
@@ -77,14 +77,6 @@ export class InputPassword extends AKElement {
      */
     @property({ type: String })
     placeholder = msg("Please enter your password");
-
-    /**
-     * The initial value of the input field.
-     *
-     * @attr
-     */
-    @property({ type: String, attribute: "prefill" })
-    initialValue = "";
 
     /**
      * The errors for the input field.
@@ -195,10 +187,12 @@ export class InputPassword extends AKElement {
 
             if (!input) return;
 
-            if (isActiveElement(input, document.activeElement)) {
+            if (input.matches(":focus")) {
                 console.debug("authentik/stages/password: cleared focus observer");
 
                 clearInterval(this.inputFocusIntervalID);
+
+                return;
             }
 
             input.focus();
@@ -339,7 +333,6 @@ export class InputPassword extends AKElement {
                             })}"
                             ?required=${this.required}
                             aria-invalid=${this.errors?.length ? "true" : "false"}
-                            value=${this.initialValue}
                             ${ref(this.inputRef)}
                         />
 

@@ -45,15 +45,3 @@ fieldset[name="login-sources"] {
         --ak-c-login-sources-padding-inline: var(--pf-global--spacer--2xl);
     }
 }
-
-.captcha-container {
-    position: relative;
-
-    .faux-input {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        opacity: 0;
-        pointer-events: none;
-    }
-}

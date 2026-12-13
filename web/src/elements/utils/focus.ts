@@ -47,31 +47,6 @@ export function assertFocusable(target: Element | null | undefined): asserts tar
 }
 
 /**
- * Recursively check if the target element or any of its children are active (i.e. "focused").
- *
- * @param targetElement The element to check if it is active.
- * @param containerElement The container element to check if the target element is active within.
- */
-export function isActiveElement(
-    targetElement: Element | null,
-    containerElement: Element | null,
-): boolean {
-    // Does the container element even exist?
-    if (!containerElement) return false;
-
-    // Does the container element have a shadow root?
-    if (!("shadowRoot" in containerElement)) return false;
-
-    if (containerElement.shadowRoot === null) return false;
-
-    // Is the target element the active element?
-    if (containerElement.shadowRoot.activeElement === targetElement) return true;
-
-    // Let's check the children of the container element...
-    return isActiveElement(containerElement.shadowRoot.activeElement, containerElement);
-}
-
-/**
  * Type predicate to check if an element is focusable.
  *
  * @category DOM
@@ -138,7 +113,8 @@ export function findEmptyFocusCandidate<T extends HTMLInputElement | null | unde
     const candidates = inputs.filter(isFocusable);
 
     if (activeElement !== document.body && isInteractiveElement(activeElement)) {
-        const activeElementIndex = candidates.findIndex((element) => element === activeElement);
+        // `candidates` never holds the active element, since `isFocusable` rejects it.
+        const activeElementIndex = inputs.findIndex((element) => element === activeElement);
 
         if (activeElementIndex !== -1 && isInteractiveTextElement(activeElement)) {
             return null;
