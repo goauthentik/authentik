@@ -97,8 +97,13 @@ def discard_interrupted_transactions() -> None:
         logger.warning("Discarding database connection left in a transaction", alias=conn.alias)
         try:
             conn.close()
-        except DATABASE_ERRORS:
-            pass
+        except DATABASE_ERRORS as exc:
+            # Best-effort cleanup: ignore close failures because this connection is being discarded.
+            logger.debug(
+                "Ignoring database error while closing discarded connection",
+                alias=conn.alias,
+                exc=exc,
+            )
         del connections[conn.alias]
 
 
