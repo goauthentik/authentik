@@ -20,7 +20,11 @@ class AuthorizationCodeTokenRequest(TokenRequest):
 
         self.check_redirect_uri(request)
 
-        self.authorization_code = AuthorizationCode.objects.filter(code=raw_code).first()
+        self.authorization_code = (
+            AuthorizationCode.objects.select_related("user", "session")
+            .filter(code=raw_code)
+            .first()
+        )
         if not self.authorization_code:
             self.logger.warning("Code does not exist", code=raw_code)
             raise TokenError("invalid_grant")
@@ -32,7 +36,10 @@ class AuthorizationCodeTokenRequest(TokenRequest):
             )
             raise TokenError("invalid_grant")
 
-        if self.authorization_code.provider != self.provider or self.authorization_code.is_expired:
+        if (
+            self.authorization_code.provider_id != self.provider.pk
+            or self.authorization_code.is_expired
+        ):
             self.logger.warning("Invalid code: invalid client or code has expired")
             raise TokenError("invalid_grant")
 
