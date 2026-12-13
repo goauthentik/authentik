@@ -80,6 +80,28 @@ def raise_broker_connection_error(func: Callable[P, R]) -> Callable[P, R]:  # no
     return wrapper
 
 
+def discard_interrupted_transactions() -> None:
+    # A TimeLimitExceeded raised while Django enters or leaves transaction.atomic() can leave the
+    # connection marked as inside an atomic block, which Django never reconnects once closed ("the
+    # connection is closed" on every later query), or with autocommit off, so later writes are
+    # never committed.
+    if Conf().test:
+        # Tests process messages inline, inside the test's transaction
+        return
+    for conn in connections.all(initialized_only=True):
+        autocommit_changed = (
+            conn.connection is not None and conn.autocommit != conn.settings_dict["AUTOCOMMIT"]
+        )
+        if not conn.in_atomic_block and not autocommit_changed:
+            continue
+        logger.warning("Discarding database connection left in a transaction", alias=conn.alias)
+        try:
+            conn.close()
+        except DATABASE_ERRORS:
+            pass
+        del connections[conn.alias]
+
+
 class PostgresBroker(Broker):
     queues: set[str]
 
@@ -113,6 +135,12 @@ class PostgresBroker(Broker):
     @property
     def connection(self) -> DatabaseWrapper:
         return cast(DatabaseWrapper, connections[self.db_alias])
+
+    def emit_after(self, signal: str, *args: Any, **kwargs: Any) -> None:
+        if signal == "process_message":
+            # Before after_process_message hooks such as Retries write to the database
+            discard_interrupted_transactions()
+        super().emit_after(signal, *args, **kwargs)
 
     @property
     def consumer_class(self) -> type[_PostgresConsumer]:
@@ -579,6 +607,8 @@ class _PostgresConsumer(Consumer):
 
     def _post_process_message(self, message: MessageProxy, state: TaskState) -> None:
         self.logger.debug("Post-processing message", message=message.message_id, state=state)
+        # The time limit can also interrupt an after_process_message hook
+        discard_interrupted_transactions()
         task = message.options.pop("task", None)
         try:
             m = b"" if state == TaskState.DONE else message.encode()
