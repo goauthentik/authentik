@@ -3,11 +3,9 @@ from typing import Any, cast
 
 from django.conf import settings
 from django.db import OperationalError
+from django_dramatiq_postgres.metrics import MetricsMiddleware as BaseMetricsMiddleware
 from django_dramatiq_postgres.middleware import (
     CurrentTask as BaseCurrentTask,
-)
-from django_dramatiq_postgres.middleware import (
-    MetricsMiddleware as BaseMetricsMiddleware,
 )
 from dramatiq.broker import Broker
 from dramatiq.message import Message

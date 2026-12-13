@@ -2,6 +2,8 @@
 Implementation of per object permissions for Django.
 """
 
+from importlib import metadata
+
 
 def get_version():
     """Return the version string (see pyproject.toml) of the package.
@@ -20,6 +22,4 @@ def get_version():
     the package version at runtime. This function retains that ability using the
     recommended importlib approach.
     """
-    from importlib.metadata import version
-
-    return version("ak-guardian")
+    return metadata.version("ak-guardian")

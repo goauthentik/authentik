@@ -13,6 +13,8 @@ from django.db.models import (
     UUIDField,
 )
 from django.db.models.expressions import RawSQL
+from django.db.models.signals import post_migrate
+from django.dispatch import receiver
 
 from guardian.core import ObjectPermissionChecker
 from guardian.exceptions import (
@@ -36,6 +38,7 @@ def _get_ct_cached(app_label: str, codename: str) -> ContentType:
 
 
 # kwargs are required to be connected to a django signal
+@receiver(post_migrate)
 def clear_ct_cache(**kwargs) -> None:
     """Helper to clear cache of `_get_ct_cached`"""
     if hasattr(_get_ct_cached, "cache_clear"):
