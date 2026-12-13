@@ -8,8 +8,8 @@ import "#admin/admin-overview/cards/WorkerStatusCard";
 import "#admin/admin-overview/charts/AdminLoginAuthorizeChart";
 import "#admin/admin-overview/cards/OutpostStatusCard";
 import "#admin/admin-overview/cards/SyncStatusCard";
+import "#admin/admin-overview/cards/AdminQuickActionsCard";
 import "#elements/cards/AggregateCard";
-import "#elements/cards/QuickActionsCard";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
 import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
@@ -17,10 +17,8 @@ import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 import { formatUserDisplayName } from "#common/users";
 
 import { AKElement } from "#elements/Base";
-import type { QuickAction } from "#elements/cards/QuickActionsCard";
 import { WithLicenseSummary } from "#elements/mixins/license";
 import { WithSession } from "#elements/mixins/session";
-import { toAdminInterface } from "#elements/router/core/interfaces";
 import { setPageDetails } from "#elements/router/meta";
 
 import { msg, str } from "@lit/localize";
@@ -97,17 +95,6 @@ export class AdminOverviewPage extends AdminOverviewBase {
         `,
     ];
 
-    quickActions: QuickAction[] = [
-        [
-            msg("Create a new application"),
-            toAdminInterface("core/applications", { "create-wizard": "application" }),
-        ],
-        [msg("Check the logs"), toAdminInterface("events/log")],
-        [msg("Explore integrations"), "https://integrations.goauthentik.io/", true],
-        [msg("Manage users"), toAdminInterface("identity/users")],
-        [msg("Check the release notes"), import.meta.env.AK_DOCS_RELEASE_NOTES_URL, true],
-    ];
-
     render(): TemplateResult {
         return html` <main class="pf-c-page__main-section" aria-label=${msg("Overview")}>
             <div class="page-rows">
@@ -126,8 +113,7 @@ export class AdminOverviewPage extends AdminOverviewBase {
                 <!-- row 2: outposts / sync status / top apps / quick actions -->
                 <div class="pf-l-grid pf-m-gutter bottom-row">
                     <div class="pf-l-grid__item pf-m-12-col pf-m-2-col-on-xl">
-                        <ak-quick-actions-card .actions=${this.quickActions}>
-                        </ak-quick-actions-card>
+                        <ak-admin-quick-actions-card> </ak-admin-quick-actions-card>
                     </div>
                     <div class="pf-l-grid__item pf-m-6-col pf-m-3-col-on-xl">
                         <ak-admin-status-card-outpost></ak-admin-status-card-outpost>

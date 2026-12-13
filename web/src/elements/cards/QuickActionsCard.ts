@@ -1,5 +1,6 @@
 import "#elements/cards/AggregateCard";
 import PFList from "@patternfly/patternfly/components/List/list.css";
+import PFText from "@patternfly/patternfly/utilities/Text/text.css";
 
 import { AKElement } from "#elements/Base";
 
@@ -39,7 +40,7 @@ function renderItem([label, url, external]: QuickAction) {
  */
 @customElement("ak-quick-actions-card")
 export class QuickActionsCard extends AKElement implements IQuickActionsCard {
-    static styles = [PFList];
+    static styles = [PFList, PFText];
 
     /**
      * Card title
@@ -60,7 +61,7 @@ export class QuickActionsCard extends AKElement implements IQuickActionsCard {
 
     render() {
         return html` <ak-aggregate-card icon="fa fa-share" label=${this.title}>
-            <ul aria-label="${msg("Quick actions")}" class="pf-c-list">
+            <ul aria-label="${msg("Quick actions")}" class="pf-c-list pf-u-font-size-sm">
                 ${map(this.actions, renderItem)}
             </ul>
         </ak-aggregate-card>`;
