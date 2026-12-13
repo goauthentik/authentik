@@ -44,6 +44,16 @@ class TestAPIAuth(TestCase):
         self.assertEqual(user, token.user)
         self.assertEqual(token, token)
 
+    def test_bearer_valid_non_ascii(self):
+        """Test valid token with a non-ASCII key"""
+        token = Token.objects.create(
+            intent=TokenIntents.INTENT_API,
+            user=create_test_admin_user(),
+            key="tökén-" + generate_id(),
+        )
+        user, _ = TokenAuthentication().bearer_auth(f"Bearer {token.key}".encode())
+        self.assertEqual(user, token.user)
+
     def test_bearer_valid_deactivated(self):
         """Test valid token"""
         user = create_test_admin_user()

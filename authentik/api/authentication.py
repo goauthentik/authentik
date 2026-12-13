@@ -117,17 +117,26 @@ class TokenAuthentication(BaseAuthentication):
         auth_credentials = validate_auth(raw_header)
         if not auth_credentials:
             return None
-        # first, check traditional tokens
-        key_token = Token.objects.filter(
-            key=auth_credentials, intent=TokenIntents.INTENT_API
-        ).first()
+        # first, check the secret key (for embedded outpost/etc), as it needs no query
+        user_outpost = self.token_secret_key(auth_credentials)
+        if user_outpost:
+            CTX_AUTH_VIA.set("secret_key")
+            return user_outpost
+        # then check traditional tokens
+        key_token = (
+            Token.objects.select_related("user")
+            .filter(key=auth_credentials, intent=TokenIntents.INTENT_API)
+            .first()
+        )
         if key_token:
             CTX_AUTH_VIA.set("api_token")
             return key_token.user, key_token
         # then try to auth via JWT
-        jwt_token = AccessToken.objects.filter(
-            token=auth_credentials, _scope__icontains=SCOPE_AUTHENTIK_API
-        ).first()
+        jwt_token = (
+            AccessToken.objects.select_related("user")
+            .filter(token=auth_credentials, _scope__icontains=SCOPE_AUTHENTIK_API)
+            .first()
+        )
         if jwt_token:
             # Double-check scopes, since they are saved in a single string
             # we want to check the parsed version too
@@ -135,11 +144,6 @@ class TokenAuthentication(BaseAuthentication):
                 raise AuthenticationFailed("Token invalid/expired")
             CTX_AUTH_VIA.set("jwt")
             return jwt_token.user, jwt_token
-        # then try to auth via secret key (for embedded outpost/etc)
-        user_outpost = self.token_secret_key(auth_credentials)
-        if user_outpost:
-            CTX_AUTH_VIA.set("secret_key")
-            return user_outpost
         # then try to auth via secret key (for embedded outpost/etc)
         user = self.token_ipc(auth_credentials)
         if user:
@@ -159,12 +163,12 @@ class TokenAuthentication(BaseAuthentication):
         and return the service account for the managed outpost"""
         from authentik.outposts.apps import MANAGED_OUTPOST
 
-        if not compare_digest(value, settings.SECRET_KEY):
+        # Compare bytes, comparing str raises TypeError for non-ASCII values
+        if not compare_digest(value.encode(), settings.SECRET_KEY.encode()):
             return None
-        outposts = Outpost.objects.filter(managed=MANAGED_OUTPOST)
-        if not outposts:
+        outpost = Outpost.objects.filter(managed=MANAGED_OUTPOST).first()
+        if not outpost:
             return None
-        outpost = outposts.first()
         return outpost.user, outpost
 
 
