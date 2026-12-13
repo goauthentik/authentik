@@ -30,6 +30,7 @@ locales:
   - { tag: fi-FI, django: fi_FI, transifex: fi_FI, ship: true }
   - { tag: fr-FR, django: fr_FR, transifex: fr_FR, ship: true }
   - { tag: gl-ES, django: gl_ES, transifex: gl_ES, ship: false }
+  - { tag: gsw-CH, django: gsw_CH, transifex: null, ship: true }
   - { tag: hr-HR, django: hr_HR, transifex: hr_HR, ship: false }
   - { tag: hu-HU, django: hu_HU, transifex: hu_HU, ship: false }
   - { tag: it-IT, django: it_IT, transifex: it_IT, ship: true }
@@ -44,6 +45,7 @@ locales:
   - { tag: pl-PL, django: pl_PL, transifex: pl_PL, ship: true }
   - { tag: pt-BR, django: pt_BR, transifex: pt_BR, ship: true }
   - { tag: pt-PT, django: pt_PT, transifex: pt_PT, ship: false }
+  - { tag: rm-CH, django: rm_CH, transifex: null, ship: true }
   - { tag: ro-RO, django: ro_RO, transifex: ro_RO, ship: false }
   - { tag: ru-RU, django: ru_RU, transifex: ru_RU, ship: true }
   - { tag: sl-SI, django: sl_SI, transifex: sl_SI, ship: false }

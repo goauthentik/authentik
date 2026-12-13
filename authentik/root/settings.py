@@ -4,6 +4,7 @@ import importlib
 from collections import OrderedDict
 from pathlib import Path
 
+from django.conf.global_settings import LANGUAGES as _DJANGO_LANGUAGES
 from django.utils import http as utils_http
 
 from authentik import authentik_version
@@ -409,6 +410,13 @@ AUTH_PASSWORD_VALIDATORS = [
 # https://docs.djangoproject.com/en/2.1/topics/i18n/
 
 LANGUAGE_CODE = "en-us"
+# Django does not know these tags. LocaleMiddleware ignores the
+# authentik_language cookie unless the tag is listed here.
+LANGUAGES = [
+    *_DJANGO_LANGUAGES,
+    ("rm-CH", "Rumantsch Grischun"),
+    ("gsw-CH", "Schwiizertüütsch"),
+]
 
 TIME_ZONE = "UTC"
 
