@@ -62,20 +62,22 @@ class EndpointAgentChallengeResponse(ChallengeResponse):
         except PyJWTError as exc:
             self.stage.logger.warning("Could not parse response", exc=exc)
             raise ValidationError("Invalid challenge response") from None
-        device = Device.objects.filter(identifier=raw["iss"]).first()
+        challenge = self.stage.executor.plan.context.get(PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE)
+        if not challenge:
+            self.stage.logger.warning("No challenge issued for response")
+            raise ValidationError("Invalid challenge response")
+        device = Device.objects.filter(identifier=raw.get("iss")).first()
         if not device:
             self.stage.logger.warning("Could not find device for challenge")
             raise ValidationError("Invalid challenge response")
-        decoded = DeviceToken.decode_device_jwt(
-            response, device, self.stage.executor.current_stage.connector, required=["atc"]
-        )
-        if not decoded:
-            self.stage.logger.warning("failed to validate device challenge response")
-            raise ValidationError("Invalid challenge response")
-        if not compare_digest(
-            decoded["atc"],
-            self.stage.executor.plan.context[PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE],
-        ):
+        try:
+            decoded = DeviceToken.decode_device_jwt(
+                response, device, self.stage.executor.current_stage.connector, required=["atc"]
+            )
+        except PyJWTError as exc:
+            self.stage.logger.warning("failed to validate device challenge response", exc=exc)
+            raise ValidationError("Invalid challenge response") from None
+        if not isinstance(decoded["atc"], str) or not compare_digest(decoded["atc"], challenge):
             self.stage.logger.warning("mismatched challenge")
             raise ValidationError("Invalid challenge response")
         return device
@@ -136,14 +138,20 @@ class AuthenticatorEndpointStageView(ChallengeStageView):
         if not device:
             self.logger.debug("Could not find device for endpoint token")
             return None
-        decoded = DeviceToken.decode_device_jwt(
-            raw_token, device, self.executor.current_stage.connector, required=["exp", "iat", "jti"]
-        )
-        if not decoded:
-            self.logger.debug("Failed to validate endpoint token")
+        try:
+            decoded = DeviceToken.decode_device_jwt(
+                raw_token,
+                device,
+                self.executor.current_stage.connector,
+                required=["exp", "iat", "jti"],
+            )
+        except PyJWTError as exc:
+            self.logger.warning("Failed to validate endpoint token", exc=exc)
             return None
-        if decoded["exp"] - decoded["iat"] > ENDPOINT_TOKEN_MAX_LIFETIME:
-            self.logger.debug("Endpoint token lifetime too long")
+        # PyJWT has already checked both against server time (exp > now, iat <= now)
+        # and that they convert to int; bounding the lifetime keeps exp <= now + max lifetime
+        if int(decoded["exp"]) - int(decoded["iat"]) > ENDPOINT_TOKEN_MAX_LIFETIME:
+            self.logger.warning("Endpoint token lifetime too long")
             return None
         jti_hash = sha256(f"{device.pk}:{decoded['jti']}".encode()).hexdigest()
         # Atomic set-if-not-exists; the token is unusable after exp anyway
@@ -152,7 +160,7 @@ class AuthenticatorEndpointStageView(ChallengeStageView):
             True,
             timeout=ENDPOINT_TOKEN_MAX_LIFETIME,
         ):
-            self.logger.debug("Endpoint token replayed")
+            self.logger.warning("Endpoint token replayed")
             return None
         return device
 

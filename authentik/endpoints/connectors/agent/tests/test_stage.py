@@ -208,6 +208,71 @@ class TestEndpointStage(APIFlowTestCase):
             },
         )
 
+    def test_endpoint_stage_required_no_iss(self):
+        """Challenge response without iss is rejected, not a server error"""
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        challenge = loads(res.content.decode())["challenge"]
+        response = encode(
+            {"atc": challenge, "aud": "goauthentik.io/platform/endpoint"},
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+
+        res = self.client.post(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            data={"component": "ak-stage-endpoint-agent", "response": response},
+        )
+        self.assertStageResponse(
+            res,
+            flow=flow,
+            component="ak-stage-endpoint-agent",
+            response_errors={
+                "response": [{"string": "Invalid challenge response", "code": "invalid"}]
+            },
+        )
+
+    def test_endpoint_stage_required_no_challenge(self):
+        """Challenge response without an issued challenge is rejected, not a server error"""
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        challenge = loads(res.content.decode())["challenge"]
+        plan = self.get_flow_plan()
+        plan.context.pop(PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE)
+        self.set_flow_plan(plan)
+        response = encode(
+            {
+                "iss": self.device.identifier,
+                "atc": challenge,
+                "aud": "goauthentik.io/platform/endpoint",
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+
+        res = self.client.post(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            data={"component": "ak-stage-endpoint-agent", "response": response},
+        )
+        self.assertStageResponse(
+            res,
+            flow=flow,
+            component="ak-stage-endpoint-agent",
+            response_errors={
+                "response": [{"string": "Invalid challenge response", "code": "invalid"}]
+            },
+        )
+
     def test_endpoint_stage_ia_dth(self):
         """Test with DTH"""
         flow = create_test_flow()
@@ -328,6 +393,56 @@ class TestEndpointStage(APIFlowTestCase):
                 "aud": "goauthentik.io/platform/endpoint",
                 "iat": iat,
                 "exp": iat + 301,
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+        self.client.cookies[COOKIE_ENDPOINT_TOKEN] = token
+
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
+
+    def test_endpoint_token_string_claims(self):
+        """String exp/iat are handled, not a server error"""
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": str(iat),
+                "exp": str(iat + 301),
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+        self.client.cookies[COOKIE_ENDPOINT_TOKEN] = token
+
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertStageResponse(res, flow=flow, component="ak-stage-endpoint-agent")
+
+    def test_endpoint_token_future_iat(self):
+        """iat after server time is rejected, so exp can't be pushed into the future"""
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        iat = int(time()) + 3600
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
                 "jti": generate_id(),
             },
             key=self.device_token.key,

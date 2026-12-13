@@ -4,7 +4,7 @@ from uuid import uuid4
 from django.db import models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
-from jwt import PyJWTError, decode
+from jwt import InvalidTokenError, PyJWTError, decode
 from rest_framework.serializers import Serializer
 
 from authentik.core.models import User, default_token_key
@@ -156,9 +156,10 @@ class DeviceToken(InternallyManagedMixin, ExpiringModel):
     @classmethod
     def decode_device_jwt(
         cls, raw: str, device: Device, connector: Connector, required: list[str]
-    ) -> dict | None:
+    ) -> dict:
         """Decode a JWT signed by `device` with any of its tokens for `connector`,
-        returns the claims or None if no token validates it"""
+        raises the last validation error if no token validates it"""
+        last_exc: PyJWTError = InvalidTokenError("No device token for connector")
         for key in cls.objects.filter(
             device__device=device,
             device__connector=connector,
@@ -172,9 +173,9 @@ class DeviceToken(InternallyManagedMixin, ExpiringModel):
                     audience="goauthentik.io/platform/endpoint",
                     options={"require": required},
                 )
-            except PyJWTError:
-                continue
-        return None
+            except PyJWTError as exc:
+                last_exc = exc
+        raise last_exc
 
 
 class EnrollmentToken(ExpiringModel, SerializerModel):
