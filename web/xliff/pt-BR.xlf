@@ -13692,37 +13692,10 @@ definido, por exemplo, como <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id=
   <source>No outposts configured.</source>
 </trans-unit>
 <group id="admin-overview.outposts.summary" restype="x-gettext-plurals">
-  <trans-unit id="admin-overview.outposts.summary[0]" xml:space="preserve">
-    <source>of <x id="0" equiv-text="${total}"/> instance healthy</source>
-  </trans-unit>
-  <trans-unit id="admin-overview.outposts.summary[1]" xml:space="preserve">
-    <source>of <x id="0" equiv-text="${total}"/> instances healthy</source>
-  </trans-unit>
-  <trans-unit id="admin-overview.outposts.summary[2]" xml:space="preserve">
-    <source>of <x id="0" equiv-text="${total}"/> instances healthy</source>
-  </trans-unit>
 </group>
 <group id="admin-overview.outposts.count" restype="x-gettext-plurals">
-  <trans-unit id="admin-overview.outposts.count[0]" xml:space="preserve">
-    <source>1 outpost</source>
-  </trans-unit>
-  <trans-unit id="admin-overview.outposts.count[1]" xml:space="preserve">
-    <source><x id="0" equiv-text="${outposts}"/> outposts</source>
-  </trans-unit>
-  <trans-unit id="admin-overview.outposts.count[2]" xml:space="preserve">
-    <source><x id="0" equiv-text="${outposts}"/> outposts</source>
-  </trans-unit>
 </group>
 <group id="admin-overview.outposts.instances" restype="x-gettext-plurals">
-  <trans-unit id="admin-overview.outposts.instances[0]" xml:space="preserve">
-    <source>1 instance</source>
-  </trans-unit>
-  <trans-unit id="admin-overview.outposts.instances[1]" xml:space="preserve">
-    <source><x id="0" equiv-text="${instances}"/> instances</source>
-  </trans-unit>
-  <trans-unit id="admin-overview.outposts.instances[2]" xml:space="preserve">
-    <source><x id="0" equiv-text="${instances}"/> instances</source>
-  </trans-unit>
 </group>
 <trans-unit id="admin-overview.status-rollup.badge.attention">
   <source><x id="0" equiv-text="${bad}"/> need attention</source>
@@ -13749,15 +13722,6 @@ definido, por exemplo, como <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id=
   <source>of <x id="0" equiv-text="${total}"/> synced on schedule</source>
 </trans-unit>
 <group id="admin-overview.sync.count" restype="x-gettext-plurals">
-  <trans-unit id="admin-overview.sync.count[0]" xml:space="preserve">
-    <source>1 integration</source>
-  </trans-unit>
-  <trans-unit id="admin-overview.sync.count[1]" xml:space="preserve">
-    <source><x id="0" equiv-text="${total}"/> integrations</source>
-  </trans-unit>
-  <trans-unit id="admin-overview.sync.count[2]" xml:space="preserve">
-    <source><x id="0" equiv-text="${total}"/> integrations</source>
-  </trans-unit>
 </group>
 <trans-unit id="sb73df1324dcf22da">
   <source>No data yet.</source>
@@ -13769,48 +13733,12 @@ definido, por exemplo, como <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id=
   <source>Select which transports should be used to notify the user. Select a transport in Local mode to show the notification in the authentik UI. If none are selected, no notification is created.</source>
 </trans-unit>
 <group id="groups.add-user.success" restype="x-gettext-plurals">
-  <trans-unit id="groups.add-user.success[0]" xml:space="preserve">
-    <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> group.</source>
-  </trans-unit>
-  <trans-unit id="groups.add-user.success[1]" xml:space="preserve">
-    <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> groups.</source>
-  </trans-unit>
-  <trans-unit id="groups.add-user.success[2]" xml:space="preserve">
-    <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> groups.</source>
-  </trans-unit>
 </group>
 <group id="users.add-related.success" restype="x-gettext-plurals">
-  <trans-unit id="users.add-related.success[0]" xml:space="preserve">
-    <source>Successfully added <x id="0" equiv-text="${formattedCount}"/> user.</source>
-  </trans-unit>
-  <trans-unit id="users.add-related.success[1]" xml:space="preserve">
-    <source>Successfully added <x id="0" equiv-text="${formattedCount}"/> users.</source>
-  </trans-unit>
-  <trans-unit id="users.add-related.success[2]" xml:space="preserve">
-    <source>Successfully added <x id="0" equiv-text="${formattedCount}"/> users.</source>
-  </trans-unit>
 </group>
 <group id="lifecycle.review.min-reviewers.single-group" restype="x-gettext-plurals">
-  <trans-unit id="lifecycle.review.min-reviewers.single-group[0]" xml:space="preserve">
-    <source>At least <x id="0" equiv-text="${formattedCount}"/> user from this group: <x id="1" equiv-text="${groupList}"/>.</source>
-  </trans-unit>
-  <trans-unit id="lifecycle.review.min-reviewers.single-group[1]" xml:space="preserve">
-    <source>At least <x id="0" equiv-text="${formattedCount}"/> users from this group: <x id="1" equiv-text="${groupList}"/>.</source>
-  </trans-unit>
-  <trans-unit id="lifecycle.review.min-reviewers.single-group[2]" xml:space="preserve">
-    <source>At least <x id="0" equiv-text="${formattedCount}"/> users from this group: <x id="1" equiv-text="${groupList}"/>.</source>
-  </trans-unit>
 </group>
 <group id="lifecycle.review.min-reviewers.multiple-groups" restype="x-gettext-plurals">
-  <trans-unit id="lifecycle.review.min-reviewers.multiple-groups[0]" xml:space="preserve">
-    <source>At least <x id="0" equiv-text="${formattedCount}"/> user from these groups: <x id="1" equiv-text="${groupList}"/>.</source>
-  </trans-unit>
-  <trans-unit id="lifecycle.review.min-reviewers.multiple-groups[1]" xml:space="preserve">
-    <source>At least <x id="0" equiv-text="${formattedCount}"/> users from these groups: <x id="1" equiv-text="${groupList}"/>.</source>
-  </trans-unit>
-  <trans-unit id="lifecycle.review.min-reviewers.multiple-groups[2]" xml:space="preserve">
-    <source>At least <x id="0" equiv-text="${formattedCount}"/> users from these groups: <x id="1" equiv-text="${groupList}"/>.</source>
-  </trans-unit>
 </group>
 <trans-unit id="offboarding.source.all">
   <source>All</source>
@@ -14047,6 +13975,186 @@ definido, por exemplo, como <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id=
   <source>Close</source>
 </trans-unit>
 <group id="outposts.health.summary" restype="x-gettext-plurals">
+</group>
+<trans-unit id="policies.event-matcher.description">
+  <source>Matches an event against a set of criteria. If all of the configured values match, the policy passes.</source>
+</trans-unit>
+<group id="policies.bound-to.label" restype="x-gettext-plurals">
+</group>
+<group id="request-rules.target-count.label" restype="x-gettext-plurals">
+</group>
+<group id="roles.add-user.success" restype="x-gettext-plurals">
+</group>
+<trans-unit id="s946a93c38d62252f">
+  <source>Expiration Rules</source>
+</trans-unit>
+<group id="stages.duo.import.success" restype="x-gettext-plurals">
+</group>
+<group id="invitations.send-email.success" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.user-count" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.confirmation" restype="x-gettext-plurals">
+</group>
+<trans-unit id="user-expiration.cancel.trigger.label">
+  <source>Cancel Expiration</source>
+</trans-unit>
+<trans-unit id="user-expiration.cancel.tooltip">
+  <source>Expires on <x id="0" equiv-text="${offboarding.scheduledAt.toLocaleString()}"/> due to inactivity (rule <x id="1" equiv-text="${ruleName}"/>)</source>
+</trans-unit>
+<trans-unit id="user-expiration.cancel.header">
+  <source>Cancel scheduled expiration</source>
+</trans-unit>
+<trans-unit id="offboarding.column.scheduled-by">
+  <source>Scheduled by</source>
+</trans-unit>
+<trans-unit id="user-expiration.cancel.scheduled-by">
+  <source>expiration rule <x id="0" equiv-text="${ruleName}"/></source>
+</trans-unit>
+<trans-unit id="user-expiration.cancel.exemption.description">
+  <source>Canceling exempts this user from automatic expiration until their recorded last login advances. Application access and token refreshes do not end this exemption, even for Last activity rules. If they never log in again, they remain exempt.</source>
+</trans-unit>
+<group id="user-required-actions.object.label" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.marked-to-add" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.selected" restype="x-gettext-plurals">
+</group>
+<group id="dual-select.status.marked-to-remove" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.delete.error" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.remove.error" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.heading" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.confirmation" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.success" restype="x-gettext-plurals">
+</group>
+<group id="bulk-action.cancel.error" restype="x-gettext-plurals">
+</group>
+<group id="data-view.summary.item-count" restype="x-gettext-plurals">
+</group>
+<group id="data-view.summary.key-count" restype="x-gettext-plurals">
+</group>
+<group id="table.select-all.aria-label" restype="x-gettext-plurals">
+</group>
+<group id="rac.connection.failed" restype="x-gettext-plurals">
+</group>
+<group id="rac.connection.reconnecting" restype="x-gettext-plurals">
+</group>
+<group id="user.library.application-count.search-result" restype="x-gettext-plurals">
+</group>
+<group id="user.library.application-count.available" restype="x-gettext-plurals">
+</group>
+<group id="notifications.unread-count.label" restype="x-gettext-plurals">
+</group>
+<group id="used-by.count" restype="x-gettext-plurals">
+</group>
+<group id="users.revoke-sessions.success" restype="x-gettext-plurals">
+</group>
+<group id="admin-overview.outposts.summary" restype="x-gettext-plurals">
+  <trans-unit id="admin-overview.outposts.summary[0]" xml:space="preserve">
+    <source>of <x id="0" equiv-text="${total}"/> instance healthy</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.outposts.summary[1]" xml:space="preserve">
+    <source>of <x id="0" equiv-text="${total}"/> instances healthy</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.outposts.summary[2]" xml:space="preserve">
+    <source>of <x id="0" equiv-text="${total}"/> instances healthy</source>
+  </trans-unit>
+</group>
+<group id="admin-overview.outposts.count" restype="x-gettext-plurals">
+  <trans-unit id="admin-overview.outposts.count[0]" xml:space="preserve">
+    <source>1 outpost</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.outposts.count[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${outposts}"/> outposts</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.outposts.count[2]" xml:space="preserve">
+    <source><x id="0" equiv-text="${outposts}"/> outposts</source>
+  </trans-unit>
+</group>
+<group id="admin-overview.outposts.instances" restype="x-gettext-plurals">
+  <trans-unit id="admin-overview.outposts.instances[0]" xml:space="preserve">
+    <source>1 instance</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.outposts.instances[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${instances}"/> instances</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.outposts.instances[2]" xml:space="preserve">
+    <source><x id="0" equiv-text="${instances}"/> instances</source>
+  </trans-unit>
+</group>
+<group id="admin-overview.sync.count" restype="x-gettext-plurals">
+  <trans-unit id="admin-overview.sync.count[0]" xml:space="preserve">
+    <source>1 integration</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.sync.count[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${total}"/> integrations</source>
+  </trans-unit>
+  <trans-unit id="admin-overview.sync.count[2]" xml:space="preserve">
+    <source><x id="0" equiv-text="${total}"/> integrations</source>
+  </trans-unit>
+</group>
+<group id="groups.add-user.success" restype="x-gettext-plurals">
+  <trans-unit id="groups.add-user.success[0]" xml:space="preserve">
+    <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> group.</source>
+  </trans-unit>
+  <trans-unit id="groups.add-user.success[1]" xml:space="preserve">
+    <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> groups.</source>
+  </trans-unit>
+  <trans-unit id="groups.add-user.success[2]" xml:space="preserve">
+    <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> groups.</source>
+  </trans-unit>
+</group>
+<group id="users.add-related.success" restype="x-gettext-plurals">
+  <trans-unit id="users.add-related.success[0]" xml:space="preserve">
+    <source>Successfully added <x id="0" equiv-text="${formattedCount}"/> user.</source>
+  </trans-unit>
+  <trans-unit id="users.add-related.success[1]" xml:space="preserve">
+    <source>Successfully added <x id="0" equiv-text="${formattedCount}"/> users.</source>
+  </trans-unit>
+  <trans-unit id="users.add-related.success[2]" xml:space="preserve">
+    <source>Successfully added <x id="0" equiv-text="${formattedCount}"/> users.</source>
+  </trans-unit>
+</group>
+<group id="lifecycle.review.min-reviewers.single-group" restype="x-gettext-plurals">
+  <trans-unit id="lifecycle.review.min-reviewers.single-group[0]" xml:space="preserve">
+    <source>At least <x id="0" equiv-text="${formattedCount}"/> user from this group: <x id="1" equiv-text="${groupList}"/>.</source>
+  </trans-unit>
+  <trans-unit id="lifecycle.review.min-reviewers.single-group[1]" xml:space="preserve">
+    <source>At least <x id="0" equiv-text="${formattedCount}"/> users from this group: <x id="1" equiv-text="${groupList}"/>.</source>
+  </trans-unit>
+  <trans-unit id="lifecycle.review.min-reviewers.single-group[2]" xml:space="preserve">
+    <source>At least <x id="0" equiv-text="${formattedCount}"/> users from this group: <x id="1" equiv-text="${groupList}"/>.</source>
+  </trans-unit>
+</group>
+<group id="lifecycle.review.min-reviewers.multiple-groups" restype="x-gettext-plurals">
+  <trans-unit id="lifecycle.review.min-reviewers.multiple-groups[0]" xml:space="preserve">
+    <source>At least <x id="0" equiv-text="${formattedCount}"/> user from these groups: <x id="1" equiv-text="${groupList}"/>.</source>
+  </trans-unit>
+  <trans-unit id="lifecycle.review.min-reviewers.multiple-groups[1]" xml:space="preserve">
+    <source>At least <x id="0" equiv-text="${formattedCount}"/> users from these groups: <x id="1" equiv-text="${groupList}"/>.</source>
+  </trans-unit>
+  <trans-unit id="lifecycle.review.min-reviewers.multiple-groups[2]" xml:space="preserve">
+    <source>At least <x id="0" equiv-text="${formattedCount}"/> users from these groups: <x id="1" equiv-text="${groupList}"/>.</source>
+  </trans-unit>
+</group>
+<group id="outposts.health.summary" restype="x-gettext-plurals">
   <trans-unit id="outposts.health.summary[0]" xml:space="preserve">
     <source><x id="0" equiv-text="${healthyCount}"/>/<x id="1" equiv-text="${formattedCount}"/> instance is healthy.</source>
   </trans-unit>
@@ -14057,9 +14165,6 @@ definido, por exemplo, como <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id=
     <source><x id="0" equiv-text="${healthyCount}"/>/<x id="1" equiv-text="${formattedCount}"/> instances are healthy.</source>
   </trans-unit>
 </group>
-<trans-unit id="policies.event-matcher.description">
-  <source>Matches an event against a set of criteria. If all of the configured values match, the policy passes.</source>
-</trans-unit>
 <group id="policies.bound-to.label" restype="x-gettext-plurals">
   <trans-unit id="policies.bound-to.label[0]" xml:space="preserve">
     <source>Assigned to <x id="0" equiv-text="${formattedCount}"/> object.</source>
@@ -14093,9 +14198,6 @@ definido, por exemplo, como <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id=
     <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> roles.</source>
   </trans-unit>
 </group>
-<trans-unit id="s946a93c38d62252f">
-  <source>Expiration Rules</source>
-</trans-unit>
 <group id="stages.duo.import.success" restype="x-gettext-plurals">
   <trans-unit id="stages.duo.import.success[0]" xml:space="preserve">
     <source>Successfully imported <x id="0" equiv-text="${formattedCount}"/> device.</source>
@@ -14140,24 +14242,6 @@ definido, por exemplo, como <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id=
     <source>Are you sure you want to revoke all sessions for <x id="0" equiv-text="${formattedCount}"/> users?</source>
   </trans-unit>
 </group>
-<trans-unit id="user-expiration.cancel.trigger.label">
-  <source>Cancel Expiration</source>
-</trans-unit>
-<trans-unit id="user-expiration.cancel.tooltip">
-  <source>Expires on <x id="0" equiv-text="${offboarding.scheduledAt.toLocaleString()}"/> due to inactivity (rule <x id="1" equiv-text="${ruleName}"/>)</source>
-</trans-unit>
-<trans-unit id="user-expiration.cancel.header">
-  <source>Cancel scheduled expiration</source>
-</trans-unit>
-<trans-unit id="offboarding.column.scheduled-by">
-  <source>Scheduled by</source>
-</trans-unit>
-<trans-unit id="user-expiration.cancel.scheduled-by">
-  <source>expiration rule <x id="0" equiv-text="${ruleName}"/></source>
-</trans-unit>
-<trans-unit id="user-expiration.cancel.exemption.description">
-  <source>Canceling exempts this user from automatic expiration until their recorded last login advances. Application access and token refreshes do not end this exemption, even for Last activity rules. If they never log in again, they remain exempt.</source>
-</trans-unit>
 <group id="user-required-actions.object.label" restype="x-gettext-plurals">
   <trans-unit id="user-required-actions.object.label[0]" xml:space="preserve">
     <source>Required action</source>

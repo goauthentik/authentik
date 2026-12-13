@@ -129,18 +129,20 @@ class DeviceAuthFedAuthentication(BaseAuthentication):
         connectors_for_device = AgentConnector.objects.filter(device__in=[device])
         connector = connectors_for_device.first()
         providers = OAuth2Provider.objects.filter(agentconnector__in=connectors_for_device)
-        federated_token = AccessToken.objects.filter(
-            token=raw_token, provider__in=providers
-        ).first()
+        federated_token = (
+            AccessToken.objects.select_related("provider__signing_key", "user")
+            .filter(token=raw_token, provider__in=providers)
+            .first()
+        )
         if not federated_token:
             LOGGER.warning("Couldn't lookup provider")
             return None
-        _key, _alg = federated_token.provider.jwt_key
         try:
+            verification_key, alg = federated_token.provider.jwt_verification_key
             decode(
                 raw_token,
-                _key.public_key(),
-                algorithms=[_alg],
+                verification_key,
+                algorithms=[alg],
                 options={
                     "verify_aud": False,
                 },
