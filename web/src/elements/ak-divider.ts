@@ -8,7 +8,7 @@ import { Divider, type DividerOrientation, type DividerVariant } from "./Divider
 export { akDivider, Divider };
 export type { DividerProps, DividerOrientation, DividerVariant };
 
-customElements.define("ak-divider", Divider);
+window.customElements.define("ak-divider", Divider);
 
 declare global {
     interface HTMLElementTagNameMap {

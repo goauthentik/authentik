@@ -1,11 +1,12 @@
-import { BreadcrumbItem } from "#elements/ak-breadcrumbs";
+import type { BreadcrumbItem } from "./Breadcrumbs.component";
+
 import { type ElementRest } from "#elements/types";
 
 import { spread } from "@open-wc/lit-helpers";
 
 import { html } from "lit";
 
-export type BreadcrumbProps = ElementRest & {
+export type BreadcrumbsProps = ElementRest & {
     entries?: BreadcrumbItem[];
 };
 
@@ -15,7 +16,7 @@ export type BreadcrumbProps = ElementRest & {
  *
  * @see {@link Breadcrumbs} - The underlying web component
  */
-export function akBreadcrumbs(options: BreadcrumbProps = {}) {
+export function akBreadcrumbs(options: BreadcrumbsProps = {}) {
     const { entries, ...rest } = options;
 
     return html` <ak-breadcrumbs .entries=${entries ?? []} ${spread(rest)}></ak-breadcrumbs> `;

@@ -1,5 +1,5 @@
-import "#elements/ak-label";
-import { Status } from "#elements/ak-label";
+import type { Status } from "./Label.component";
+
 import type { SlottedTemplateResult, Spread } from "#elements/types";
 
 import { spread } from "@open-wc/lit-helpers";

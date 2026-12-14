@@ -8,7 +8,7 @@ import { Crontab } from "./Crontab/Crontab.component";
 export { akCrontab, Crontab };
 export type { CrontabProps };
 
-customElements.define("ak-crontab", Crontab);
+window.customElements.define("ak-crontab", Crontab);
 
 declare global {
     interface HTMLElementTagNameMap {

@@ -1,6 +1,6 @@
 import { css } from "lit";
 
-export const style = css`
+export const styles = css`
     :host([expanded]) {
         --ak-c-expansion-toggle--Color: var(--ak-c-expansion-toggle--m-expanded--Color);
         --ak-c-expansion-toggle__icon--Rotate: var(
@@ -69,4 +69,4 @@ export const style = css`
     }
 `;
 
-export default style;
+export default styles;

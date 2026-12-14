@@ -6,7 +6,7 @@ import { ToggleGroup, ToggleGroupEvent } from "./ToggleGroup/ToggleGroup.compone
 
 export { ToggleGroup, ToggleGroupEvent };
 
-customElements.define("ak-toggle-group", ToggleGroup);
+window.customElements.define("ak-toggle-group", ToggleGroup);
 
 declare global {
     interface HTMLElementTagNameMap {

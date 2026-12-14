@@ -3,7 +3,7 @@
  */
 
 import { akLabel, type LabelProps } from "./Label/Label.builder";
-import { Label, Status } from "./Label/Label.component";
+import { Label, type Status } from "./Label/Label.component";
 
 export { akLabel, Label };
 export type { LabelProps, Status };

@@ -1,5 +1,5 @@
 /**
- * @file Document-level CSS Custom Properties for Label components.
+ * @file Implementation code for the Label component
  */
 
 import Styles from "./Label.styles";

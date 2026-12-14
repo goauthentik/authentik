@@ -1,4 +1,5 @@
-import type { DividerVariant, DividerOrientation } from "#elements/ak-divider";
+import type { DividerVariant, DividerOrientation } from "./Divider.component";
+
 import { type ElementRest } from "#elements/types";
 
 import { spread } from "@open-wc/lit-helpers";

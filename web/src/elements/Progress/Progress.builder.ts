@@ -1,4 +1,5 @@
-import type { Progress, ProgressSize } from "#elements/ak-progress";
+import type { Progress, ProgressSize } from "./Progress.component";
+
 import type { ElementRest } from "#elements/types";
 
 import { spread } from "@open-wc/lit-helpers";

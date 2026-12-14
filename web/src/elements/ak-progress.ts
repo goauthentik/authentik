@@ -6,16 +6,10 @@ import {
     type ProgressVariant,
 } from "./Progress/Progress.component";
 
-export {
-    akProgress,
-    Progress,
-    type ProgressProps,
-    type ProgressSeverity,
-    type ProgressSize,
-    type ProgressVariant,
-};
+export { akProgress, Progress };
+export type { ProgressProps, ProgressSeverity, ProgressSize, ProgressVariant };
 
-customElements.define("ak-progress", Progress);
+window.customElements.define("ak-progress", Progress);
 
 declare global {
     interface HTMLElementTagNameMap {
