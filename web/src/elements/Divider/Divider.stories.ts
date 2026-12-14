@@ -2,8 +2,8 @@
  * @file Storybook stories for the default Divider component implementation
  */
 
-import "../Divider";
-import { akDivider, type DividerProps } from "../Divider";
+import "../ak-divider";
+import { akDivider, type DividerProps } from "../ak-divider";
 
 import { Meta, StoryObj } from "@storybook/web-components";
 

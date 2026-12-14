@@ -5,13 +5,9 @@
 import styles from "./Divider.styles";
 
 import { classList } from "#elements/directives/class-list";
-import { type ElementRest } from "#elements/types";
 
-import { spread } from "@open-wc/lit-helpers";
-
-import { html, LitElement, type TemplateResult } from "lit";
+import { html, LitElement } from "lit";
 import { state } from "lit/decorators/state.js";
-import { ifDefined } from "lit/directives/if-defined.js";
 
 // These are documented here because they are used by the builder as type constraints. They have
 // only visual consequences so there are no properties matching them in the component's Typescript
@@ -79,32 +75,4 @@ export class Divider extends LitElement {
             this.setAttribute("role", "separator");
         }
     }
-}
-
-export type DividerProps = ElementRest & {
-    variant?: DividerVariant;
-    orientation?: DividerOrientation;
-    content?: string | TemplateResult;
-};
-
-/**
- * @returns {TemplateResult} A Lit template result containing the configured ak-divider element
- * @summary Helper function to create a Divider component programmatically
- *
- * @see {@link Divider} - The underlying web component
- */
-export function akDivider(options: DividerProps = {}) {
-    const { variant, orientation, content, ...rest } = options;
-
-    // Handle string content by wrapping in a span
-    const message = typeof content === "string" ? html`<span>${content.trim()}</span>` : content;
-
-    return html`
-        <ak-divider
-            ${spread(rest)}
-            variant=${ifDefined(variant)}
-            orientation=${ifDefined(orientation)}
-            >${message}</ak-divider
-        >
-    `;
 }
