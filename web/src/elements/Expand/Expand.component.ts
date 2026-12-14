@@ -3,12 +3,9 @@ import Styles from "./Expand.styles";
 
 import { AKElement } from "#elements/Base";
 import { ExpansionToggle } from "#elements/ExpansionToggle";
-import { type SlottedTemplateResult, type Spread } from "#elements/types";
-
-import { spread } from "@open-wc/lit-helpers";
 
 import { msg } from "@lit/localize";
-import { html, nothing } from "lit";
+import { html } from "lit";
 import { property, query } from "lit/decorators.js";
 
 export class Expand extends AKElement {
@@ -52,16 +49,4 @@ export class Expand extends AKElement {
             this.toggle.controls = this.content;
         }
     }
-}
-
-export interface ExpandProps {
-    expanded?: boolean;
-    textOpen?: string;
-    textClosed?: string;
-}
-
-export function akExpand(properties: ExpandProps, content: SlottedTemplateResult = nothing) {
-    const message = typeof content === "string" ? html`<span>${content}</span>` : content;
-
-    return html`<ak-expand ${spread(properties as Spread)}>${message}</ak-expand>`;
 }

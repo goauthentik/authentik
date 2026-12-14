@@ -1,4 +1,4 @@
-import "#elements/Expand";
+import "#elements/ak-expand";
 import "#elements/Label";
 import "#elements/Spinner";
 import "#elements/ak-attribute-view";

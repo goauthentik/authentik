@@ -2,8 +2,8 @@
  * @file Storybook stories for the default Expand component implementation
  */
 
-import "../Expand";
-import { type ExpandProps } from "../Expand";
+import "#elements/ak-expand";
+import { type ExpandProps } from "#elements/ak-expand";
 
 import type { Meta, StoryObj } from "@storybook/web-components";
 
@@ -28,7 +28,7 @@ It has an unnamed slot for the content to be displayed.
 ## Usage
 
 \`\`\`Typescript
-import "#elements/Expand";
+import "#elements/ak-expand";
 \`\`\`
 
 \`\`\`html
