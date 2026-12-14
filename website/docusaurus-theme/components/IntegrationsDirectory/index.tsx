@@ -4,7 +4,6 @@ import {
     Filters,
     Integration,
     matches,
-    POPULAR,
     useIntegrations,
     useProtocols,
 } from "./data.ts";
@@ -23,11 +22,6 @@ const PARAMS = { query: "q", protocol: "protocol", category: "category" } as con
 
 /** Protocols with fewer guides than this are tagged on tiles but not offered as filters. */
 const MIN_FILTER_GUIDES = 3;
-
-/** Guides named in the lead, taken from the top of the popularity list. */
-const LEAD_EXAMPLES = 4;
-
-const listFormat = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
 
 /**
  * Runs a DOM update inside a view transition, so tiles glide to their new places.
@@ -130,12 +124,6 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
         [filtered, shown],
     );
 
-    const examples = useMemo(() => {
-        const bySlug = new Map(integrations.map((integration) => [integration.slug, integration]));
-
-        return POPULAR.flatMap((slug) => bySlug.get(slug)?.label ?? []).slice(0, LEAD_EXAMPLES);
-    }, [integrations]);
-
     const empty = filtered && !shown.length;
 
     return (
@@ -146,8 +134,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                         Integrations
                     </Heading>
                     <p className={styles.lead}>
-                        Connect {integrations.length} apps to authentik
-                        {examples.length ? `, including ${listFormat.format(examples)}` : ""}.
+                        Step-by-step guides for connecting {integrations.length} apps to authentik.
                     </p>
                     <FilterBar
                         filters={filters}

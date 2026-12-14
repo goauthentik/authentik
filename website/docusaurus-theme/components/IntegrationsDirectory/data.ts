@@ -54,45 +54,6 @@ export interface Integration {
     protocolLabels: readonly string[];
 }
 
-/**
- * Most visited guides, most visited first, from the integrations site analytics
- * (December 2026). Only picks the names in the lead and some hub icons, so a stale
- * list costs nothing; refresh it now and then.
- */
-export const POPULAR: readonly string[] = [
-    "jellyfin",
-    "immich",
-    "home-assistant",
-    "nextcloud",
-    "proxmox-ve",
-    "vaultwarden",
-    "radarr",
-    "sonarr",
-    "grafana",
-    "paperless-ngx",
-    "forgejo",
-    "seerr",
-    "tailscale",
-    "postgresql",
-    "dashy",
-    "homarr",
-    "open-webui",
-    "affine",
-    "gitea",
-    "wg-easy",
-    "claude-code",
-    "opencloud",
-    "opnsense",
-    "pangolin",
-    "chatgpt",
-    "mealie",
-    "bitwarden",
-    "sssd",
-    "netbird",
-    "gitlab",
-    "apple",
-];
-
 /** The sidebar in `integrations/sidebar.mjs` that lists every guide. */
 const SIDEBAR = "integrations";
 
