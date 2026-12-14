@@ -1,4 +1,5 @@
 import { EventContext, EventContextProperty, EventModel, EventWithContext } from "#common/events";
+import "#elements/ak-attribute-view";
 
 import { SlottedTemplateResult } from "#elements/types";
 

@@ -2,7 +2,8 @@
  * @file Barrel file and default registry ('ak-expand') for the Expand component
  */
 
-import { akExpand, Expand, type ExpandProps } from "./Expand_impl/Expand";
+import { Expand } from "./Expand_impl/Expand";
+import { akExpand, type ExpandProps } from "./Expand_impl/Expand.builder";
 
 export { akExpand, Expand };
 export type { ExpandProps };

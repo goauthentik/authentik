@@ -5,13 +5,10 @@
 import Styles from "./ExpansionToggle.styles";
 
 import { AKElement } from "#elements/Base";
-import { type ElementRest } from "#elements/types";
 import { ifPresent } from "#elements/utils/attributes";
 
-import { spread } from "@open-wc/lit-helpers";
-
 import { msg } from "@lit/localize";
-import { html, nothing, TemplateResult } from "lit";
+import { html } from "lit";
 import { property, query, state } from "lit/decorators.js";
 
 const toggleState = (o: boolean) => (o ? "open" : "closed");
@@ -111,27 +108,4 @@ export class ExpansionToggle extends AKElement {
             </div>
         </div>`;
     }
-}
-
-export type ExpansionToggleProps = ElementRest & {
-    reversed?: boolean;
-    expanded?: boolean;
-    content?: string | TemplateResult | null;
-};
-
-/**
- * @returns {TemplateResult} A Lit template result containing the configured ak-expansion-toggle
- *   element
- * @summary Helper function to create an ExpansionToggle component programmatically
- *
- * @see {@link ExpansionToggle} - The underlying web component
- */
-export function akExpansionToggle(options: ExpansionToggleProps = {}) {
-    const { reversed, expanded, content, ...rest } = options;
-
-    return html`
-        <ak-expansion-toggle ${spread(rest)} ?reversed=${reversed} ?expanded=${expanded}
-            >${content ? html`<span slot="label">${content}</span>` : nothing}
-        </ak-expansion-toggle>
-    `;
 }

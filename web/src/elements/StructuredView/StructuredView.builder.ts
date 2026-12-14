@@ -1,4 +1,5 @@
 import type { JsonValue } from "./StructuredView.component";
+import "#elements/ak-structured-view";
 
 import { type ElementRest } from "#elements/types";
 
