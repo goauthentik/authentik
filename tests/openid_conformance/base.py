@@ -17,6 +17,12 @@ class TestOpenIDConformance(SSLLiveMixin, SeleniumTestCase):
 
     conformance: Conformance
 
+    # Modules that only report a WARNING on failure, but must pass for us
+    STRICT_MODULES = {
+        # OIDC Core 3.1.2.1: the authorization endpoint must accept POST
+        "oidcc-ensure-post-request-succeeds",
+    }
+
     @apply_blueprint(
         "default/flow-default-authentication-flow.yaml",
         "default/flow-default-invalidation-flow.yaml",
@@ -88,9 +94,12 @@ class TestOpenIDConformance(SSLLiveMixin, SeleniumTestCase):
             module = self.conformance.wait_for_state(
                 module_id, ["FINISHED"], timeout=self.wait_timeout
             )
+            expected = ["PASSED", "SKIPPED", "WARNING", "REVIEW"]
+            if module_name in self.STRICT_MODULES:
+                expected = ["PASSED"]
             self.assertIn(
                 module["result"],
-                ["PASSED", "SKIPPED", "WARNING", "REVIEW"],
+                expected,
                 f"Module {module['testName']} did not finish with expected status.",
             )
             sleep(2)

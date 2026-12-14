@@ -17,7 +17,7 @@ pub(super) type UpstreamClient = Client<HttpsConnector<HttpConnector>, Body>;
 pub(super) fn build_client(insecure: bool) -> Result<UpstreamClient> {
     let builder = HttpsConnectorBuilder::new();
     let connector = if insecure {
-        builder.with_tls_config(tls::client::insecure_config())
+        builder.with_tls_config(tls::client::insecure_config()?)
     } else {
         builder.with_native_roots()?
     }
