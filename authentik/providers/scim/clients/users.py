@@ -1,14 +1,10 @@
 """User client"""
 
-from copy import deepcopy
-from typing import Any
-
 from django.db import transaction
 from django.db.models import Q, QuerySet
 from pydantic import ValidationError
 
 from authentik.core.models import User
-from authentik.lib.merge import MERGE_LIST_UNIQUE
 from authentik.lib.sync.mapper import PropertyMappingManager
 from authentik.lib.sync.outgoing.exceptions import ObjectExistsSyncException, StopSync
 from authentik.policies.utils import delete_none_values
@@ -57,16 +53,13 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
     def create(self, user: User):
         """Create user from scratch and create a connection object"""
         scim_user = self.to_schema(user, None)
+        payload = scim_user.model_dump(
+            mode="json",
+            exclude_unset=True,
+        )
         with transaction.atomic():
             try:
-                response = self._request(
-                    "POST",
-                    "/Users",
-                    json=scim_user.model_dump(
-                        mode="json",
-                        exclude_unset=True,
-                    ),
-                )
+                response = self._request("POST", "/Users", json=payload)
             except ObjectExistsSyncException as exc:
                 remote_user = self.find_conflicting("/Users", "userName", scim_user.userName)
                 if not remote_user:
@@ -82,16 +75,12 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
                 if not scim_id or scim_id == "":
                     raise StopSync("SCIM Response with missing or invalid `id`")
                 return SCIMProviderUser.objects.create(
-                    provider=self.provider, user=user, scim_id=scim_id, attributes=response
+                    provider=self.provider,
+                    user=user,
+                    scim_id=scim_id,
+                    attributes=response,
+                    written_hash=self.hash_payload(payload),
                 )
-
-    def diff(self, local_created: dict[str, Any], connection: SCIMProviderUser):
-        """Check if a user is different than what we last wrote to the remote system.
-        Returns true if there is a difference in data."""
-        local_known = connection.attributes
-        local_updated = deepcopy(local_known)
-        MERGE_LIST_UNIQUE.merge(local_updated, local_created)
-        return self._json_encoder.encode(local_updated) != self._json_encoder.encode(local_known)
 
     def update(self, user: User, connection: SCIMProviderUser):
         """Update existing user"""
@@ -110,6 +99,7 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
             json=payload,
         )
         connection.attributes = response
+        connection.written_hash = self.hash_payload(payload)
         connection.save()
 
     def discover(self):
