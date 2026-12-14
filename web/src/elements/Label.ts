@@ -1,10 +1,10 @@
 /**
  * @file Barrel file and default registry ('ak-label') for the Label component
  */
-import { akLabel, Label, type LabelProps } from "./Label_impl/Label";
+import { akLabel, Label, type LabelColor, type LabelProps } from "./Label_impl/Label";
 
 export { akLabel, Label };
-export type { LabelProps };
+export type { LabelColor, LabelProps };
 
 window.customElements.define("ak-label", Label);
 

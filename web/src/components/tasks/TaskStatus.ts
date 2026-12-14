@@ -2,7 +2,7 @@ import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 
 import { AKElement } from "#elements/Base";
-import { akLabel } from "#elements/Label";
+import { akLabel, type LabelColor } from "#elements/Label";
 
 import { LastTaskStatusEnum, TaskAggregatedStatusEnum } from "@goauthentik/api";
 
@@ -12,7 +12,7 @@ import { customElement, property } from "lit/decorators.js";
 
 type Status = TaskAggregatedStatusEnum | LastTaskStatusEnum;
 
-type StatusRepresentation = [string, string, ...Status[]];
+type StatusRepresentation = [string, LabelColor, ...Status[]];
 
 const TA = TaskAggregatedStatusEnum;
 const LT = LastTaskStatusEnum;

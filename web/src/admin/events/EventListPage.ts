@@ -109,7 +109,7 @@ export class EventListPage extends WithLicenseSummary(TablePage<Event>) {
                     ${actionToLabel(item.action)}
                     ${
                         item.context.dry_run === true
-                            ? html`<ak-label color="pf-m-blue" icon="fa-vial">
+                            ? html`<ak-label color="blue" icon="fa-vial">
                                   ${msg("Dry-run", {
                                       id: "policies.bindings.dry-run.label",
                                   })}
