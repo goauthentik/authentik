@@ -55,6 +55,22 @@ export class Label extends LitElement {
     @property()
     icon?: string;
 
+    // CSS-only: the fill color. A recognized `status` overrides it.
+    @property({ reflect: true })
+    public color?: LabelColor;
+
+    // CSS-only: reduced padding and font size.
+    @property({ type: Boolean, reflect: true })
+    public compact = false;
+
+    // CSS-only: outlined rather than filled.
+    @property({ type: Boolean, reflect: true })
+    public outline = false;
+
+    // CSS-only: strips padding, fill and border, for labels used as inline controls.
+    @property({ type: Boolean, reflect: true })
+    public utility = false;
+
     // This is *deliberately* not included in the slot lifecycle.  It is here
     // for child classes to provide their own labeling scheme.
     @state()

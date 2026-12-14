@@ -240,7 +240,7 @@ export class BoundPoliciesList<T extends PolicyBinding = PolicyBinding> extends 
             html`${getPolicyUserGroupRow(item)}`,
             html`<ak-status-label type="warning" ?good=${item.enabled}></ak-status-label>`,
             item.dryRun
-                ? html`<ak-label color="pf-m-blue" icon="fa-vial">
+                ? html`<ak-label color="blue" icon="fa-vial">
                       ${msg("Dry-run", { id: "policies.bindings.dry-run.label" })}
                   </ak-label>`
                 : html`<ak-label icon="fa-shield-alt">
