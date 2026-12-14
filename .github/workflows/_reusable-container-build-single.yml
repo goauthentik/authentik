@@ -5,13 +5,13 @@ on:
   workflow_call:
     inputs:
       runs-on:
-        description: "Runner to use to build the image"
+        description: "Runner to use to build the image (defaults by image-arch)"
         type: string
-        required: true
+        default: ""
       ref:
         description: "Git ref to build the image from"
         type: string
-        required: true
+        default: ""
       image-name:
         description: "Name of the image to build"
         type: string
@@ -56,20 +56,25 @@ jobs:
       # Needed for checkout
       contents: read
     name: "Build ${{ inputs.image-name }}${{ inputs.image-tag-suffix }} on ${{ inputs.image-arch }}"
-    runs-on: "${{ inputs.runs-on }}"
+    runs-on: "${{ inputs.runs-on || (inputs.image-arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04') }}"
     outputs:
       image-digest: "${{ steps.build.outputs.digest }}"
       artifact-id: "${{ steps.upload.outputs.artifact-id }}"
     steps:
+      # Inlined from .github/actions/free-disk-space: release-tag.yml checks out an
+      # older release branch below, which may not have that action
       - name: Make space on disk
         run: |
-          sudo mkdir -p /tmp/empty/
-          sudo rsync -a --delete /tmp/empty/ /usr/local/lib/android/
+          if [ -d /usr/local/lib/android ]; then
+            sudo mv /usr/local/lib/android /tmp/android-rm
+            RUNNER_TRACKING_ID="" nohup sudo ionice -c 3 rm -rf /tmp/android-rm </dev/null >/dev/null 2>&1 &
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
         with:
-          ref: "${{ inputs.ref }}"
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+          ref: "${{ inputs.ref || github.ref }}"
       - uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003 # v4.4.0
+        with:
+          cleanup: false
       - if: "${{ inputs.should-cache }}"
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
@@ -83,7 +88,7 @@ jobs:
           context: .
           file: "${{ inputs.image-dockerfile }}"
           target: "${{ inputs.image-target }}"
-          build-args: ${{ inputs.image-build-args }}
+          build-args: "${{ inputs.image-build-args || format('GIT_BUILD_HASH={0}', github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha) }}"
           # outputs
           push: false
           cache-from: |

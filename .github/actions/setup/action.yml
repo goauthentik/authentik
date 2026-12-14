@@ -45,10 +45,7 @@ runs:
         install-recommends: false
     - name: Make space on disk
       if: ${{ inputs.skip-system != 'true' && (contains(format(',{0},', inputs.dependencies), ',system,') || contains(format(',{0},', inputs.dependencies), ',python,')) }}
-      shell: bash
-      run: |
-        sudo mkdir -p /tmp/empty/
-        sudo rsync -a --delete /tmp/empty/ /usr/local/lib/android/
+      uses: ./.github/actions/free-disk-space
     - name: Setup python
       id: setup-python
       if: ${{ contains(format(',{0},', inputs.dependencies), ',python,') }}
