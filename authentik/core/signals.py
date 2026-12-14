@@ -78,14 +78,10 @@ def deactivation_token_cleanup_inhibited() -> bool:
 
 
 @receiver(post_save, sender=Application)
-def post_save_application(sender: type[Model], instance, created: bool, **_):
-    """Clear user's application cache upon application creation"""
+def post_save_application(sender: type[Model], instance: Application, **_):
+    """Clear users' application cache when an application is created or updated"""
     from authentik.core.api.applications import user_app_cache_key
 
-    if not created:  # pragma: no cover
-        return
-
-    # Also delete user application cache
     keys = cache.keys(user_app_cache_key("*"))
     cache.delete_many(keys)
 
