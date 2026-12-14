@@ -1,9 +1,11 @@
+from typing import TYPE_CHECKING, Any
+
 from django.db.models import Model
 from django.http import HttpResponseBadRequest, HttpResponseNotFound
 from google.auth.exceptions import GoogleAuthError, TransportError
 from googleapiclient.discovery import build
 from googleapiclient.errors import Error, HttpError
-from googleapiclient.http import HttpRequest
+from googleapiclient.http import BatchHttpRequest, HttpRequest
 from httplib2 import HttpLib2Error, HttpLib2ErrorWithResponse
 
 from authentik.enterprise.providers.google_workspace.models import GoogleWorkspaceProvider
@@ -11,12 +13,20 @@ from authentik.lib.sync.outgoing import HTTP_CONFLICT
 from authentik.lib.sync.outgoing.base import SAFE_METHODS, BaseOutgoingSyncClient
 from authentik.lib.sync.outgoing.exceptions import (
     BadRequestSyncException,
+    BaseSyncException,
     DryRunRejected,
     NotFoundSyncException,
     ObjectExistsSyncException,
     StopSync,
     TransientSyncException,
 )
+
+if TYPE_CHECKING:
+    from googleapiclient._apis.admin.directory_v1 import DirectoryResource
+
+
+# https://developers.google.com/workspace/admin/directory/v1/guides/batch
+MAX_BATCH_SIZE = 1000
 
 
 class GoogleWorkspaceSyncClient[TModel: Model, TConnection: Model, TSchema: dict](
@@ -30,7 +40,7 @@ class GoogleWorkspaceSyncClient[TModel: Model, TConnection: Model, TSchema: dict
     def __init__(self, provider: GoogleWorkspaceProvider) -> None:
         super().__init__(provider)
         try:
-            self.directory_service = build(
+            self.directory_service: DirectoryResource = build(
                 "admin",
                 "directory_v1",
                 cache_discovery=False,
@@ -47,9 +57,14 @@ class GoogleWorkspaceSyncClient[TModel: Model, TConnection: Model, TSchema: dict
             domain_name = domain.get("domainName")
             self.domains.append(domain_name)
 
-    def _request(self, request: HttpRequest):
-        if self.provider.dry_run and request.method.upper() not in SAFE_METHODS:
-            raise DryRunRejected(request.uri, request.method, request.body)
+    def _request(self, request: HttpRequest | BatchHttpRequest) -> Any:
+        if self.provider.dry_run:
+            requests = (
+                request._requests.values() if isinstance(request, BatchHttpRequest) else [request]
+            )
+            for req in requests:
+                if req.method.upper() not in SAFE_METHODS:
+                    raise DryRunRejected(req.uri, req.method, req.body)
         try:
             response = request.execute()
         except GoogleAuthError as exc:
@@ -66,6 +81,28 @@ class GoogleWorkspaceSyncClient[TModel: Model, TConnection: Model, TSchema: dict
         except Error as exc:
             raise TransientSyncException(f"Failed to send request: {str(exc)}") from exc
         return response
+
+    def _batch(self, requests: list[HttpRequest]) -> list[BaseSyncException]:
+        """Execute requests in batches; batch-level errors are raised, per-request errors
+        are returned so the caller can decide which ones to ignore"""
+        errors: list[BaseSyncException] = []
+
+        def callback(_request_id: str, _response: Any, exc: HttpError | None):
+            if exc is None:
+                return
+            try:
+                self._response_handle_status_code(exc.status_code, exc)
+            except BaseSyncException as sync_exc:
+                errors.append(sync_exc)
+            else:
+                errors.append(TransientSyncException(f"Failed to send request: {str(exc)}"))
+
+        for page in range(0, len(requests), MAX_BATCH_SIZE):
+            batch = self.directory_service.new_batch_http_request(callback=callback)
+            for request in requests[page : page + MAX_BATCH_SIZE]:
+                batch.add(request)
+            self._request(batch)
+        return errors
 
     def _response_handle_status_code(self, status_code: int, root_exc: Exception):
         if status_code == HttpResponseNotFound.status_code:
