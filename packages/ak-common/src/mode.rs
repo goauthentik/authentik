@@ -33,6 +33,9 @@ pub enum Mode {
     /// Running the proxy outpost.
     #[cfg(feature = "proxy")]
     Proxy = 128,
+    /// Running the Kerberos outpost.
+    #[cfg(feature = "kerberos")]
+    Kerberos = 129,
 }
 
 impl std::fmt::Display for Mode {
@@ -46,6 +49,8 @@ impl std::fmt::Display for Mode {
             Self::Worker => write!(f, "worker"),
             #[cfg(feature = "proxy")]
             Self::Proxy => write!(f, "proxy"),
+            #[cfg(feature = "kerberos")]
+            Self::Kerberos => write!(f, "kerberos"),
         }
     }
 }
@@ -70,6 +75,8 @@ impl FromStr for Mode {
             "worker" => Ok(Self::Worker),
             #[cfg(feature = "proxy")]
             "proxy" => Ok(Self::Proxy),
+            #[cfg(feature = "kerberos")]
+            "kerberos" => Ok(Self::Kerberos),
             _ => Err(eyre!("Unknown mode")),
         }
     }
@@ -87,6 +94,8 @@ impl Mode {
             2 => Self::Worker,
             #[cfg(feature = "proxy")]
             128 => Self::Proxy,
+            #[cfg(feature = "kerberos")]
+            129 => Self::Kerberos,
             _ => unreachable!(),
         }
     }
@@ -110,6 +119,8 @@ impl Mode {
             "worker" => Self::Worker,
             #[cfg(feature = "proxy")]
             "proxy" => Self::Proxy,
+            #[cfg(feature = "kerberos")]
+            "kerberos" => Self::Kerberos,
             _ => return Err(eyre!("Mode {mode} not supported")),
         };
         MODE.store(mode.into(), Ordering::SeqCst);
@@ -161,6 +172,7 @@ mod tests {
             (Mode::Server, "server"),
             (Mode::Worker, "worker"),
             (Mode::Proxy, "proxy"),
+            (Mode::Kerberos, "kerberos"),
         ] {
             Mode::set(mode.0).expect("failed to set mode");
             assert_eq!(Mode::get(), mode.0);
@@ -180,6 +192,7 @@ mod tests {
             ("server", Mode::Server),
             ("worker", Mode::Worker),
             ("proxy", Mode::Proxy),
+            ("kerberos", Mode::Kerberos),
         ] {
             std::fs::write(&mode_path, mode.0).expect("failed to write mode");
             Mode::load().expect("failed to load mode");
@@ -204,6 +217,7 @@ mod tests {
             (Mode::Server, true),
             (Mode::Worker, true),
             (Mode::Proxy, false),
+            (Mode::Kerberos, false),
         ] {
             Mode::set(mode.0).expect("failed to set mode");
             assert_eq!(Mode::is_core(), mode.1);
