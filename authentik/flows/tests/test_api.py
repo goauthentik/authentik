@@ -79,6 +79,26 @@ class TestFlowsAPI(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertJSONEqual(response.content, {"diagram": DIAGRAM_EXPECTED})
 
+    def test_binding_list_same_order_deterministic(self):
+        """Bindings with the same order are listed in planner order"""
+        self.client.force_login(create_test_admin_user())
+        flow = create_test_flow()
+        bindings = [
+            FlowStageBinding.objects.create(
+                target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
+            )
+            for _ in range(5)
+        ]
+        response = self.client.get(
+            reverse("authentik_api:flowstagebinding-list"),
+            data={"target": str(flow.pk), "ordering": "order"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [binding["pk"] for binding in loads(response.content)["results"]],
+            [str(pk) for pk in sorted(binding.pk for binding in bindings)],
+        )
+
     def test_api_background(self):
         """Test custom background"""
         user = create_test_admin_user()
