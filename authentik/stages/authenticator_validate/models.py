@@ -25,10 +25,14 @@ class DeviceClasses(models.TextChoices):
     EMAIL = "email", _("Email")
 
     @staticmethod
-    def from_model_label(model_label: str) -> DeviceClasses:
-        return getattr(
-            DeviceClasses, model_label.rsplit(".", maxsplit=1)[-1][: -len("device")].upper()
-        )
+    def from_model_label(model_label: str) -> DeviceClasses | None:
+        """Device class of a device model, or None for devices this stage can't validate,
+        such as Google Device Trust endpoint devices."""
+        name = model_label.rsplit(".", maxsplit=1)[-1].removesuffix("device")
+        try:
+            return DeviceClasses(name)
+        except ValueError:
+            return None
 
 
 def default_device_classes() -> list:
