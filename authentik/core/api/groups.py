@@ -1,5 +1,7 @@
 """Groups API Viewset"""
 
+from functools import cached_property
+
 from django.db.models import Prefetch
 from django.http import Http404
 from django.utils.translation import gettext as _
@@ -205,6 +207,11 @@ class GroupSerializer(AttributesMixinSerializer, ModelSerializer):
             return True
         return str(request.query_params.get("include_inherited_roles", "false")).lower() == "true"
 
+    # Built once per serializer instead of once per serialized group
+    @cached_property
+    def _related_groups_serializer(self) -> ListSerializer:
+        return RelatedGroupSerializer(many=True)
+
     @extend_schema_field(PartialUserSerializer(many=True))
     def get_users_obj(self, instance: Group) -> list[PartialUserSerializer] | None:
         if not self._should_include_users:
@@ -217,13 +224,13 @@ class GroupSerializer(AttributesMixinSerializer, ModelSerializer):
     def get_children_obj(self, instance: Group) -> list[RelatedGroupSerializer] | None:
         if not self._should_include_children:
             return None
-        return RelatedGroupSerializer(instance.children, many=True).data
+        return self._related_groups_serializer.to_representation(instance.children)
 
     @extend_schema_field(RelatedGroupSerializer(many=True))
     def get_parents_obj(self, instance: Group) -> list[RelatedGroupSerializer] | None:
         if not self._should_include_parents:
             return None
-        return RelatedGroupSerializer(instance.parents, many=True).data
+        return self._related_groups_serializer.to_representation(instance.parents)
 
     @extend_schema_field(RoleSerializer(many=True))
     def get_inherited_roles_obj(self, instance: Group) -> list | None:
