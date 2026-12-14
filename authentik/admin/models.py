@@ -65,7 +65,7 @@ class SystemSettings(InternallyManagedMixin, SerializerModel):
         default="days=365",
         validators=[timedelta_string_validator],
         help_text=_(
-            "Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2)."
+            "Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2)."
         ),
     )
     reputation_lower_limit = models.IntegerField(

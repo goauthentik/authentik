@@ -8,7 +8,9 @@ import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { BaseStage } from "#flow/stages/base";
+import { continuousLoginExit } from "#flow/tabs/continuous-login";
 import {
+    allowNextExitForSameOriginNavigation,
     multiTabOrchestrateLeave,
     multiTabOrchestrateResume,
     suppressNextExitForSameOriginNavigation,
@@ -102,6 +104,7 @@ export class RedirectStage extends BaseStage<RedirectChallenge, FlowChallengeRes
         // resume other continuous-login tabs; intermediate hops (source stages, the same-origin
         // SAML resume re-entry) skip orchestration entirely.
         const finalRedirect = challenge.finalRedirect ?? false;
+        const continuousLoginHold = challenge.continuousLoginHold ?? true;
 
         // Coordinating other tabs is best-effort. Nothing it does may keep this tab from
         // redirecting; otherwise the flow is done server-side but the page spins forever.
@@ -115,13 +118,20 @@ export class RedirectStage extends BaseStage<RedirectChallenge, FlowChallengeRes
 
         try {
             // A foreign final redirect means we're leaving authentik for good, so signal our exit.
-            // Same-origin navigation suppress it, otherwise we'd look like we left mid-flow.
+            // Same-origin navigation suppresses it while the flow still needs this tab. Direct
+            // responses report their exit on pagehide, after the server has saved the session.
             const url = new URL(challenge.to, window.location.origin);
 
-            if (finalRedirect && url.origin !== window.location.origin) {
+            const exit = finalRedirect
+                ? continuousLoginExit(url, window.location.origin, continuousLoginHold)
+                : "suppress";
+
+            if (exit === "now") {
                 multiTabOrchestrateLeave();
-            } else {
+            } else if (exit === "suppress") {
                 suppressNextExitForSameOriginNavigation();
+            } else {
+                allowNextExitForSameOriginNavigation();
             }
         } catch (error: unknown) {
             this.logger.error("Failed to update multi-tab state, redirecting anyway", error);

@@ -40,10 +40,11 @@ from authentik.flows.challenge import (
     WithUserInfoChallenge,
 )
 from authentik.flows.stage import ChallengeStageView
-from authentik.stages.authenticator_webauthn.algorithms import supported_pub_key_algs
+from authentik.stages.authenticator_webauthn.algorithms import PREFERRED_PUB_KEY_ALGS
 from authentik.stages.authenticator_webauthn.models import (
     UNKNOWN_DEVICE_TYPE_AAGUID,
     AuthenticatorWebAuthnStage,
+    UserVerification,
     WebAuthnDevice,
     WebAuthnDeviceType,
 )
@@ -89,7 +90,8 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
                 expected_origin=get_expected_origins(
                     self.request, stage.additional_accepted_origins
                 ),
-                supported_pub_key_algs=supported_pub_key_algs(),
+                supported_pub_key_algs=PREFERRED_PUB_KEY_ALGS,
+                require_user_verification=stage.user_verification == UserVerification.REQUIRED,
             )
         # py_webauthn does not wrap cryptography's ValueError when an attestation certificate
         # fails to parse, which happens with authenticators that ship non-DER certificates
@@ -209,7 +211,7 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
             attestation=AttestationConveyancePreference.DIRECT,
             exclude_credentials=exclude_credentials,
             hints=hints,
-            supported_pub_key_algs=supported_pub_key_algs(),
+            supported_pub_key_algs=PREFERRED_PUB_KEY_ALGS,
         )
 
         self.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = registration_options.challenge

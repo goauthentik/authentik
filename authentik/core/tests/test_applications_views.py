@@ -74,6 +74,20 @@ class TestApplicationsViews(APIFlowTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, f"/app/{self.user.username}")
 
+    def test_check_redirect_auth_ssh(self):
+        """Test redirect to a launch URL with a non-HTTP scheme"""
+        self.client.force_login(self.user)
+        self.app.meta_launch_url = "ssh://%(username)s@goauthentik.io"
+        self.app.save()
+        response = self.client.get(
+            reverse(
+                "authentik_core:application-launch",
+                kwargs={"application_slug": self.app.slug},
+            ),
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, f"ssh://{self.user.username}@goauthentik.io")
+
     def test_check_redirect_auth_invalid_rendered_relative_url(self):
         """A formatted launch URL must still be root-relative."""
         self.user.name = "/"

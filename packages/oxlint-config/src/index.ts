@@ -4,6 +4,7 @@ import { WebComponentJsPlugins, WebComponentRules } from "./web-components.js";
 
 import type { DummyRuleMap, ExternalPluginEntry, OxlintConfig } from "oxlint";
 
+export type { OxlintConfig };
 export * from "./padding-rules.js";
 export * from "./restrictions.js";
 export * from "./web-components.js";
