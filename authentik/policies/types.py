@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from copy import copy, deepcopy
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any  # noqa: TID251
 
 from django.db.models import Model
 from django.http import HttpRequest
@@ -12,6 +12,8 @@ from structlog.stdlib import get_logger
 
 from authentik.events.context_processors.base import get_context_processors
 
+# `@dataclass` resolves these field types when the class is created, which happens while
+# `authentik.policies.models` is still being imported. Restructure when possible.
 if TYPE_CHECKING:
     from authentik.core.models import User
     from authentik.events.logs import LogEvent
