@@ -22,10 +22,22 @@ lazy from authentik.enterprise.license import LicenseKey
 IS_CI = "CI" in environ
 
 
+# This is a fork of freezegun's `_get_module_attributes`
 def module_attributes_without_lazy_imports(module: ModuleType) -> list[tuple[str, Any]]:
-    return [
-        (name, value) for name, value in vars(module).items() if type(value) is not LazyImportType
-    ]
+    attributes: list[tuple[str, Any]] = []
+    try:
+        names = dir(module)
+        namespace = getattr(module, "__dict__", {})
+    except ImportError, TypeError:
+        return attributes
+    for name in names:
+        if type(namespace.get(name)) is LazyImportType:
+            continue
+        try:
+            attributes.append((name, getattr(module, name)))
+        except ImportError, AttributeError, TypeError:
+            continue
+    return attributes
 
 
 @pytest.hookimpl(hookwrapper=True)
