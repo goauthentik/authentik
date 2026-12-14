@@ -1,10 +1,10 @@
 """used_by mixin"""
 
 from enum import Enum
-from inspect import getmembers
 
 from django.db.models.base import Model
 from django.db.models.deletion import SET_DEFAULT, SET_NULL
+from django.db.models.fields.reverse_related import ForeignObjectRel
 from django.db.models.manager import Manager
 from drf_spectacular.utils import extend_schema
 from guardian.shortcuts import get_objects_for_user
@@ -59,21 +59,29 @@ class UsedByMixin:
     def used_by(self, request: Request, *args, **kwargs) -> Response:
         """Get a list of all objects that use this object"""
         model: Model = self.get_object()
-        used_by = []
-        shadows = []
-        for attr_name, manager in getmembers(model, lambda x: isinstance(x, Manager)):
-            if attr_name == "objects":  # pragma: no cover
+        # Include forward managers such as Group.roles as well as reverse managers.
+        manager_names = set()
+        for relation in model._meta.get_fields():
+            if not (relation.one_to_many or relation.many_to_many):
                 continue
-            manager: Manager
-            if manager.model._meta.abstract:
+            accessor = (
+                relation.get_accessor_name()
+                if isinstance(relation, ForeignObjectRel)
+                else relation.name
+            )
+            if accessor is not None:
+                manager_names.add(accessor)
+
+        used_by = []
+        shadows: set[tuple[str, str]] = set()
+        for name in sorted(manager_names):
+            manager = getattr(model, name, None)
+            if not isinstance(manager, Manager) or manager.model._meta.abstract:
                 continue
             app = manager.model._meta.app_label
             model_name = manager.model._meta.model_name
             delete_action = get_delete_action(manager)
-
-            # To make sure we only apply shadows when there are any objects,
-            # but so we only apply them once, have a simple flag for the first object
-            first_object = True
+            shadowed_models = getattr(manager.model._meta, "authentik_used_by_shadows", ())
 
             # TODO: This will only return the used-by references that the user can see
             # Either we have to leak model information here to not make the list
@@ -83,24 +91,24 @@ class UsedByMixin:
             for obj in get_objects_for_user(
                 request.user, f"{app}.view_{model_name}", manager.all()
             ).all():
-                # Only merge shadows on first object
-                if first_object:
-                    shadows += getattr(manager.model._meta, "authentik_used_by_shadows", [])
-                first_object = False
+                pk = str(obj.pk)
+                # A visible subclass shadows its own parent row, which shares its primary key.
+                shadows.update((label, pk) for label in shadowed_models)
                 serializer = UsedBySerializer(
                     data={
                         "app": app,
                         "model_name": model_name,
-                        "pk": str(obj.pk),
+                        "pk": pk,
                         "name": str(obj),
                         "action": delete_action,
                     }
                 )
                 serializer.is_valid()
                 used_by.append(serializer.data)
-        # Check the shadows map and remove anything that should be shadowed
-        for idx, user in enumerate(used_by):
-            full_model_name = f"{user['app']}.{user['model_name']}"
-            if full_model_name in shadows:
-                del used_by[idx]
-        return Response(used_by)
+        return Response(
+            [
+                entry
+                for entry in used_by
+                if (f"{entry['app']}.{entry['model_name']}", entry["pk"]) not in shadows
+            ]
+        )
