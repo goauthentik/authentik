@@ -1,5 +1,4 @@
 import "#flow/stages/authenticator_validate/AuthenticatorValidateStageWebAuthn";
-
 import { StageHost } from "#flow/types";
 
 import {
@@ -21,6 +20,7 @@ function challengeOf(
     overrides: Partial<AuthenticatorValidationChallenge> = {},
 ): AuthenticatorValidationChallenge {
     return {
+        component: "ak-stage-authenticator-validate",
         pendingUser: "akadmin",
         pendingUserAvatar: "",
         deviceChallenges: [deviceChallenge],
@@ -59,10 +59,12 @@ function assertionOf(): PublicKeyCredential {
 const mounted: HTMLElement[] = [];
 
 let submit: ReturnType<typeof vi.fn>;
+let refresh: ReturnType<typeof vi.fn>;
 let credentialsGet: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
     submit = vi.fn().mockResolvedValue(true);
+    refresh = vi.fn().mockResolvedValue(true);
     credentialsGet = vi.fn().mockResolvedValue(assertionOf());
 
     vi.stubGlobal("navigator", {
@@ -72,6 +74,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
 
     for (const element of mounted.splice(0)) {
@@ -82,7 +85,7 @@ afterEach(() => {
 function createStage() {
     const stage = document.createElement("ak-stage-authenticator-validate-webauthn");
 
-    stage.host = { submit } as unknown as StageHost;
+    stage.host = { submit, refresh } as unknown as StageHost;
     stage.deviceChallenge = deviceChallenge;
 
     document.body.append(stage);
@@ -94,6 +97,11 @@ function createStage() {
 const retryButton = (stage: HTMLElement) =>
     Array.from(stage.shadowRoot?.querySelectorAll("button") ?? []).find((button) =>
         button.textContent?.includes("Retry authentication"),
+    );
+
+const authenticateButton = (stage: HTMLElement) =>
+    Array.from(stage.shadowRoot?.querySelectorAll("button") ?? []).find(
+        (button) => button.textContent?.trim() === "Authenticate",
     );
 
 const spinning = (stage: HTMLElement) =>
@@ -141,7 +149,7 @@ describe("AuthenticatorValidateStageWebAuthn", () => {
         expect(submit).not.toHaveBeenCalled();
     });
 
-    it("starts a single new ceremony per retry click", async () => {
+    it("waits for a fresh server challenge before starting a single retry ceremony", async () => {
         credentialsGet.mockRejectedValue(new DOMException("denied", "NotAllowedError"));
 
         const stage = createStage();
@@ -152,11 +160,25 @@ describe("AuthenticatorValidateStageWebAuthn", () => {
 
         credentialsGet.mockReturnValue(new Promise(() => {}));
 
-        retryButton(stage)!.click();
+        const retry = retryButton(stage)!;
+        retry.click();
+        retry.click();
         await stage.updateComplete;
-        retryButton(stage)?.click();
+
+        expect(refresh).toHaveBeenCalledOnce();
+        expect(credentialsGet).toHaveBeenCalledOnce();
+
+        stage.deviceChallenge = {
+            ...deviceChallenge,
+            challenge: { challenge: "AQ==" },
+        };
+
+        stage.challenge = challengeOf({ deviceChallenges: [stage.deviceChallenge] });
+        await stage.updateComplete;
 
         expect(credentialsGet).toHaveBeenCalledTimes(2);
+
+        expect(credentialsGet.mock.calls[1][0].publicKey.challenge).toEqual(Uint8Array.from([1]));
     });
 
     it("renders a response error instead of re-running the ceremony", async () => {
@@ -183,5 +205,47 @@ describe("AuthenticatorValidateStageWebAuthn", () => {
         await stage.updateComplete;
 
         expect(stage.shadowRoot?.textContent).toContain("Failed to authenticate");
+    });
+
+    it("waits for a user click when userActivation is inactive", async () => {
+        vi.stubGlobal("navigator", {
+            ...navigator,
+            credentials: { get: credentialsGet },
+            userActivation: { isActive: false, hasBeenActive: false },
+        });
+
+        const stage = createStage();
+
+        stage.challenge = challengeOf();
+        await stage.updateComplete;
+
+        expect(credentialsGet).not.toHaveBeenCalled();
+        expect(spinning(stage)).toBe(false);
+        expect(retryButton(stage)).toBeUndefined();
+
+        const button = authenticateButton(stage);
+        expect(button).toBeDefined();
+
+        button!.click();
+
+        await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+        expect(credentialsGet).toHaveBeenCalledOnce();
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it("auto-starts when userActivation is active", async () => {
+        vi.stubGlobal("navigator", {
+            ...navigator,
+            credentials: { get: credentialsGet },
+            userActivation: { isActive: true, hasBeenActive: true },
+        });
+
+        const stage = createStage();
+
+        stage.challenge = challengeOf();
+
+        await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+        expect(credentialsGet).toHaveBeenCalledOnce();
+        expect(authenticateButton(stage)).toBeUndefined();
     });
 });

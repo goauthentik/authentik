@@ -1,7 +1,9 @@
 """Test AuthN Request generator and parser"""
 
+import tracemalloc
 from base64 import b64encode
 from json import loads
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 from defusedxml.lxml import fromstring
@@ -11,12 +13,22 @@ from django.urls import reverse
 from guardian.utils import get_anonymous_user
 from lxml import etree  # nosec
 
+from authentik.admin.flags import patch_flag
 from authentik.blueprints.tests import apply_blueprint
 from authentik.common.saml.constants import (
+    AES128_CBC,
+    AES128_GCM,
+    AES256_CBC,
+    AES256_GCM,
     NS_MAP,
     SAML_BINDING_POST,
     SAML_NAME_ID_FORMAT_EMAIL,
     SAML_NAME_ID_FORMAT_UNSPECIFIED,
+)
+from authentik.common.saml.exceptions import (
+    ERROR_ACS_URL_MISMATCH,
+    ERROR_CANNOT_DECODE_REQUEST,
+    CannotHandleAssertion,
 )
 from authentik.core.models import Application
 from authentik.core.tests.utils import (
@@ -29,18 +41,28 @@ from authentik.crypto.models import CertificateKeyPair
 from authentik.events.models import Event, EventAction
 from authentik.flows.apps import ContinuousLogin
 from authentik.flows.models import FlowStageBinding
+from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
+from authentik.flows.views.executor import SESSION_KEY_GET, SESSION_KEY_PLAN
 from authentik.lib.generators import generate_id
 from authentik.lib.xml import lxml_from_string
-from authentik.providers.saml.exceptions import CannotHandleAssertion
-from authentik.providers.saml.models import SAMLBindings, SAMLPropertyMapping, SAMLProvider
+from authentik.policies.dummy.models import DummyPolicy
+from authentik.policies.models import PolicyBinding
+from authentik.providers.saml.models import (
+    SAMLBindings,
+    SAMLPropertyMapping,
+    SAMLProvider,
+    SAMLSession,
+)
 from authentik.providers.saml.processors.assertion import AssertionProcessor
 from authentik.providers.saml.processors.authn_request_parser import AuthNRequestParser
-from authentik.sources.saml.exceptions import MismatchedRequestID
+from authentik.providers.saml.utils.encoding import deflate_and_base64_encode
+from authentik.providers.saml.views.sso import SESSION_KEY_LAST_LOGIN_UID
+from authentik.sources.saml.exceptions import MismatchedRequestID, SAMLException
 from authentik.sources.saml.models import SAMLBindingTypes, SAMLSource
 from authentik.sources.saml.processors.request import SESSION_KEY_REQUEST_ID, RequestProcessor
 from authentik.sources.saml.processors.response import ResponseProcessor
+from authentik.stages.consent.models import ConsentStage
 from authentik.stages.dummy.models import DummyStage
-from authentik.tenants.flags import patch_flag
 
 POST_REQUEST = (
     "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48c2FtbDJwOkF1dGhuUmVxdWVzdCB4bWxuczpzYW1sMn"
@@ -121,6 +143,268 @@ class TestAuthNRequest(TestCase):
             binding_type=SAMLBindingTypes.POST,
         )
 
+    def post_authn_request(self, application_slug: str = "test-app", relay_state="test_state"):
+        """Send an SP-initiated AuthnRequest using the HTTP-POST binding."""
+        request = RequestProcessor(
+            self.source, self.request_factory.get("/"), relay_state
+        ).build_auth_n()
+        return self.client.post(
+            reverse(
+                "authentik_providers_saml:sso-post",
+                kwargs={"application_slug": application_slug},
+            ),
+            {
+                "SAMLRequest": b64encode(request.encode()).decode(),
+                "RelayState": relay_state,
+            },
+        )
+
+    def bind_excluded_consent_stage(self):
+        """Bind a consent stage to the authorization flow whose policy excludes every user
+        while the flow is planned."""
+        binding = FlowStageBinding.objects.create(
+            target=self.provider.authorization_flow,
+            stage=ConsentStage.objects.create(name=generate_id()),
+            order=0,
+            evaluate_on_plan=True,
+            re_evaluate_policies=False,
+        )
+        PolicyBinding.objects.create(
+            target=binding,
+            policy=DummyPolicy.objects.create(
+                name=generate_id(), result=False, wait_min=0, wait_max=1
+            ),
+            order=0,
+        )
+
+    def executor_url(self, provider: SAMLProvider) -> str:
+        """Flow executor API URL for a provider's authorization flow."""
+        return reverse(
+            "authentik_api:flow-executor",
+            kwargs={"flow_slug": provider.authorization_flow.slug},
+        )
+
+    def assert_direct_post_response(self, response):
+        """Assert a direct SAML HTTP-POST response and its side effects."""
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "if/saml_form_post.html")
+        self.assertEqual(response.context_data["redirect_uri"], self.provider.acs_url)
+        self.assertEqual(response.context_data["attrs"]["RelayState"], "test_state")
+        self.assertIn("SAMLResponse", response.context_data["attrs"])
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(response["Pragma"], "no-cache")
+        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertTrue(SAMLSession.objects.filter(provider=self.provider).exists())
+        self.assertTrue(Event.objects.filter(action=EventAction.AUTHORIZE_APPLICATION).exists())
+
+    def test_post_response_empty_flow_is_direct(self):
+        """An empty authorization flow returns the SAML POST form directly."""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.save()
+        self.client.force_login(create_test_admin_user())
+
+        self.assert_direct_post_response(self.post_authn_request())
+
+    def test_post_response_empty_flow_error_is_error_page(self):
+        """A direct SAML error renders an HTML error without exposing internal details."""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.save()
+        self.client.force_login(create_test_admin_user())
+
+        with patch.object(
+            AssertionProcessor, "build_response", side_effect=SAMLException("internal test error")
+        ):
+            response = self.post_authn_request()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertTemplateUsed(response, "if/error.html")
+        self.assertContains(response, "Failed to process SAML assertion.", status_code=400)
+        self.assertNotContains(response, "internal test error", status_code=400)
+        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertFalse(SAMLSession.objects.filter(provider=self.provider).exists())
+        self.assertTrue(Event.objects.filter(action=EventAction.CONFIGURATION_ERROR).exists())
+
+    @patch_flag(ContinuousLogin, True)
+    def test_post_response_empty_flow_is_direct_with_continuous_login(self):
+        """Continuous login does not force an empty authorization flow into the executor."""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.save()
+        self.client.force_login(create_test_admin_user())
+
+        self.assert_direct_post_response(self.post_authn_request())
+
+    @patch_flag(ContinuousLogin, True)
+    def test_redirect_response_empty_flow_is_direct_with_continuous_login(self):
+        """An empty authorization flow returns the SAML Redirect response directly."""
+        self.provider.sp_binding = SAMLBindings.REDIRECT
+        self.provider.save()
+        app = Application.objects.get(slug="test-app")
+        params = RequestProcessor(
+            self.source, self.request_factory.get("/"), "test_state"
+        ).build_auth_n_detached()
+        self.client.force_login(create_test_admin_user())
+
+        response = self.client.get(
+            reverse(
+                "authentik_providers_saml:sso-redirect",
+                kwargs={"application_slug": app.slug},
+            ),
+            params,
+        )
+
+        self.assertEqual(response.status_code, 302)
+        redirect = urlparse(response["Location"])
+        self.assertEqual(
+            f"{redirect.scheme}://{redirect.netloc}{redirect.path}", self.provider.acs_url
+        )
+        redirect_query = parse_qs(redirect.query)
+        self.assertEqual(redirect_query["RelayState"], ["test_state"])
+        self.assertIn("SAMLResponse", redirect_query)
+        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertTrue(SAMLSession.objects.filter(provider=self.provider).exists())
+        self.assertTrue(Event.objects.filter(action=EventAction.AUTHORIZE_APPLICATION).exists())
+
+    def test_post_response_nonempty_flow_uses_executor(self):
+        """A configured authorization stage keeps using the flow executor."""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.save()
+        FlowStageBinding.objects.create(
+            target=self.provider.authorization_flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        self.client.force_login(create_test_admin_user())
+
+        response = self.post_authn_request()
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            urlparse(response["Location"]).path,
+            reverse(
+                "authentik_core:if-flow",
+                kwargs={"flow_slug": self.provider.authorization_flow.slug},
+            ),
+        )
+        self.assertIn(SESSION_KEY_PLAN, self.client.session)
+
+    def test_post_response_excluded_stage_is_direct(self):
+        """A configured stage that policies exclude for this user doesn't need the executor."""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.save()
+        self.bind_excluded_consent_stage()
+        self.client.force_login(create_test_admin_user())
+
+        self.assert_direct_post_response(self.post_authn_request())
+
+    @patch_flag(ContinuousLogin, True)
+    def test_post_response_excluded_stage_uses_executor_with_continuous_login(self):
+        """With continuous login, a configured stage keeps the response in the flow executor
+        even when policies exclude it, since other tabs were told to wait for this flow."""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.save()
+        self.bind_excluded_consent_stage()
+        self.client.force_login(create_test_admin_user())
+
+        response = self.post_authn_request()
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            urlparse(response["Location"]).path,
+            reverse(
+                "authentik_core:if-flow",
+                kwargs={"flow_slug": self.provider.authorization_flow.slug},
+            ),
+        )
+        self.assertFalse(Event.objects.filter(action=EventAction.AUTHORIZE_APPLICATION).exists())
+        challenge = self.client.get(self.executor_url(self.provider)).json()
+        self.assertEqual(challenge["component"], "ak-stage-autosubmit")
+        self.assertEqual(challenge["url"], self.provider.acs_url)
+
+    def test_post_to_executor_final_stage_does_not_reissue_assertion(self):
+        """A POST to the flow executor at the final stage keeps the challenge-response handling
+        instead of issuing another assertion."""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.save()
+        FlowStageBinding.objects.create(
+            target=self.provider.authorization_flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        self.client.force_login(create_test_admin_user())
+        self.post_authn_request()
+        executor_url = self.executor_url(self.provider)
+        self.client.get(executor_url)
+        self.client.post(
+            executor_url, {"component": "ak-stage-dummy"}, content_type="application/json"
+        )
+        challenge = self.client.get(executor_url).json()
+        self.assertEqual(challenge["component"], "ak-stage-autosubmit")
+        authorize_events = Event.objects.filter(action=EventAction.AUTHORIZE_APPLICATION)
+        self.assertEqual(authorize_events.count(), 1)
+
+        response = self.client.post(
+            executor_url, {"component": "ak-stage-autosubmit"}, content_type="application/json"
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(authorize_events.count(), 1)
+        self.assertEqual(SAMLSession.objects.filter(provider=self.provider).count(), 1)
+
+    def test_direct_post_response_keeps_other_tab_plan(self):
+        """A direct SAML response in one tab leaves the flow another tab is running intact."""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.save()
+        FlowStageBinding.objects.create(
+            target=self.provider.authorization_flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        direct_provider = SAMLProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            acs_url=self.provider.acs_url,
+            sp_binding=SAMLBindings.POST,
+            signing_kp=self.cert,
+            verification_kp=self.cert,
+        )
+        direct_provider.property_mappings.set(SAMLPropertyMapping.objects.all())
+        Application.objects.create(name="direct-app", slug="direct-app", provider=direct_provider)
+        self.client.force_login(create_test_admin_user())
+
+        # Tab A starts an authorization flow and stops at its first stage.
+        self.post_authn_request(relay_state="tab_a")
+        executor_url = self.executor_url(self.provider)
+        executor_query = {"query": "next=%2Ftab-a%2F"}
+        self.assertEqual(
+            self.client.get(executor_url, executor_query).json()["component"], "ak-stage-dummy"
+        )
+        tab_a_plan = self.client.session[SESSION_KEY_PLAN]
+        tab_a_get = self.client.session[SESSION_KEY_GET]
+
+        # Tab B signs into an application with an empty authorization flow.
+        response = self.post_authn_request("direct-app", relay_state="tab_b")
+        self.assertTemplateUsed(response, "if/saml_form_post.html")
+        self.assertEqual(response.context_data["attrs"]["RelayState"], "tab_b")
+        self.assertTrue(SAMLSession.objects.filter(provider=direct_provider).exists())
+        self.assertEqual(self.client.session[SESSION_KEY_PLAN].flow_pk, tab_a_plan.flow_pk)
+        self.assertEqual(
+            self.client.session[SESSION_KEY_PLAN].context[PLAN_CONTEXT_APPLICATION].slug,
+            "test-app",
+        )
+        self.assertEqual(self.client.session[SESSION_KEY_GET], tab_a_get)
+
+        # Tab A finishes with its own request.
+        self.client.post(
+            executor_url,
+            {"component": "ak-stage-dummy"},
+            content_type="application/json",
+            query_params=executor_query,
+        )
+        challenge = self.client.get(executor_url, executor_query).json()
+        self.assertEqual(challenge["component"], "ak-stage-autosubmit")
+        self.assertEqual(challenge["url"], self.provider.acs_url)
+        self.assertEqual(challenge["attrs"]["RelayState"], "tab_a")
+
     def test_signed_valid(self):
         """Test generated AuthNRequest with valid signature"""
         http_request = self.request_factory.get("/")
@@ -172,6 +456,11 @@ class TestAuthNRequest(TestCase):
         continuous login, instead of an un-validated-serializer error."""
         self.provider.sp_binding = SAMLBindings.REDIRECT
         self.provider.save()
+        FlowStageBinding.objects.create(
+            target=self.provider.authorization_flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
         app = Application.objects.get(slug="test-app")
         http_request = self.request_factory.get("/")
         params = RequestProcessor(self.source, http_request, "test_state").build_auth_n_detached()
@@ -188,45 +477,66 @@ class TestAuthNRequest(TestCase):
         self.assertEqual(initiate.status_code, 302)
 
         # Drive the flow executor to completion, reaching SAMLFlowFinalView.
-        response = self.client.get(
-            reverse(
-                "authentik_api:flow-executor",
-                kwargs={"flow_slug": self.provider.authorization_flow.slug},
-            )
+        executor_url = reverse(
+            "authentik_api:flow-executor",
+            kwargs={"flow_slug": self.provider.authorization_flow.slug},
         )
+        challenge = self.client.get(executor_url)
+        self.assertEqual(challenge.json()["component"], "ak-stage-dummy")
+        advance = self.client.post(
+            executor_url,
+            {"component": "ak-stage-dummy"},
+            content_type="application/json",
+        )
+        self.assertEqual(advance.status_code, 302)
+        response = self.client.get(executor_url)
 
         self.assertEqual(response.status_code, 200)
         body = loads(response.content.decode())
         self.assertEqual(body["component"], "xak-flow-redirect")
         self.assertTrue(body["final_redirect"])
+        self.assertNotIn("continuous_login_hold", body)
         self.assertTrue(body["to"].startswith(self.provider.acs_url))
 
     def test_request_encrypt(self):
-        """Test full SAML Request/Response flow, fully encrypted"""
-        self.provider.encryption_kp = self.cert
-        self.provider.save()
+        """Test full SAML Request/Response flow, fully encrypted, for each supported algorithm"""
         self.source.encryption_kp = self.cert
         self.source.save()
-        http_request = self.request_factory.get("/", user=get_anonymous_user())
+        for algorithm in (AES128_CBC, AES256_CBC, AES128_GCM, AES256_GCM):
+            with self.subTest(algorithm=algorithm):
+                self.provider.encryption_kp = self.cert
+                self.provider.encryption_algorithm = algorithm
+                self.provider.save()
+                http_request = self.request_factory.get("/", user=get_anonymous_user())
 
-        # First create an AuthNRequest
-        request_proc = RequestProcessor(self.source, http_request, "test_state")
-        request = request_proc.build_auth_n()
+                # First create an AuthNRequest
+                request_proc = RequestProcessor(self.source, http_request, "test_state")
+                request = request_proc.build_auth_n()
 
-        # To get an assertion we need a parsed request (parsed by provider)
-        parsed_request = AuthNRequestParser(self.provider).parse(
-            b64encode(request.encode()).decode(), "test_state"
-        )
-        # Now create a response and convert it to string (provider)
-        response_proc = AssertionProcessor(self.provider, http_request, parsed_request)
-        response = response_proc.build_response()
+                # To get an assertion we need a parsed request (parsed by provider)
+                parsed_request = AuthNRequestParser(self.provider).parse(
+                    b64encode(request.encode()).decode(), "test_state"
+                )
+                # Now create a response and convert it to string (provider)
+                response_proc = AssertionProcessor(self.provider, http_request, parsed_request)
+                response = response_proc.build_response()
 
-        # Now parse the response (source)
-        http_request.POST = QueryDict(mutable=True)
-        http_request.POST["SAMLResponse"] = b64encode(response.encode()).decode()
+                # The chosen algorithm must be the one advertised on the wire
+                response_xml = lxml_from_string(response.encode())
+                self.assertEqual(
+                    response_xml.xpath(
+                        "//xenc:EncryptedData/xenc:EncryptionMethod/@Algorithm",
+                        namespaces=NS_MAP,
+                    ),
+                    [algorithm],
+                )
 
-        response_parser = ResponseProcessor(self.source, http_request)
-        response_parser.parse()
+                # Now parse the response (source), which decrypts the assertion
+                http_request.POST = QueryDict(mutable=True)
+                http_request.POST["SAMLResponse"] = b64encode(response.encode()).decode()
+
+                response_parser = ResponseProcessor(self.source, http_request)
+                response_parser.parse()
 
     def test_request_encrypt_cert_only(self):
         """Test SAML encryption with certificate-only keypair (no private key).
@@ -756,6 +1066,49 @@ class TestAuthNRequest(TestCase):
         )
         self.assertTrue(parsed_request.force_authn)
 
+    def _sso_redirect_with_force_authn(self):
+        """Send an SP-initiated Redirect binding AuthnRequest with ForceAuthn="true" from a
+        logged-in session and return the response."""
+        self.source.force_authn = True
+        self.source.save()
+        self.provider.authentication_flow = create_test_flow()
+        self.provider.save()
+        for flow in (self.provider.authorization_flow, self.provider.authentication_flow):
+            FlowStageBinding.objects.create(
+                target=flow,
+                stage=DummyStage.objects.create(name=generate_id()),
+                order=0,
+            )
+        http_request = self.request_factory.get("/")
+        params = RequestProcessor(self.source, http_request, "test_state").build_auth_n_detached()
+        self.client.force_login(create_test_admin_user())
+        return self.client.get(
+            reverse(
+                "authentik_providers_saml:sso-redirect",
+                kwargs={"application_slug": "test-app"},
+            ),
+            params,
+        )
+
+    def test_force_authn_honored(self):
+        """Test that ForceAuthn triggers re-authentication by default"""
+        response = self._sso_redirect_with_force_authn()
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(self.provider.authentication_flow.slug, response["Location"])
+        self.assertIn(SESSION_KEY_LAST_LOGIN_UID, self.client.session)
+
+    def test_force_authn_ignored(self):
+        """Test that ForceAuthn is ignored when the provider is configured to do so"""
+        self.provider.ignore_force_authn = True
+        self.provider.save()
+        response = self._sso_redirect_with_force_authn()
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(self.provider.authorization_flow.slug, response["Location"])
+        self.assertNotIn(self.provider.authentication_flow.slug, response["Location"])
+        self.assertNotIn(SESSION_KEY_LAST_LOGIN_UID, self.client.session)
+
     def test_doctype(self):
         """Test that a request with a document type declaration is refused"""
         request = (
@@ -766,7 +1119,84 @@ class TestAuthNRequest(TestCase):
             'AssertionConsumerServiceURL="http://testserver/source/saml/provider/acs/"/>'
         )
 
-        with self.assertRaisesMessage(
-            CannotHandleAssertion, "XML document contains a DOCTYPE declaration"
-        ):
+        with self.assertRaises(CannotHandleAssertion) as ctx:
             AuthNRequestParser(self.provider).parse(b64encode(request.encode()).decode())
+        # The user-facing message is generic; the parser's reason only goes to the detail
+        self.assertEqual(str(ctx.exception), str(ERROR_CANNOT_DECODE_REQUEST))
+        self.assertIn("XML document contains a DOCTYPE declaration", str(ctx.exception.detail))
+
+    def test_invalid_base64(self):
+        """Test that a SAMLRequest that is not valid base64 is rejected, not a server error"""
+        for parse in (
+            lambda: AuthNRequestParser(self.provider).parse("%%%not-base64%%%"),
+            lambda: AuthNRequestParser(self.provider).parse_detached("%%%not-base64%%%", None),
+        ):
+            with self.assertRaises(CannotHandleAssertion) as ctx:
+                parse()
+            self.assertEqual(str(ctx.exception), str(ERROR_CANNOT_DECODE_REQUEST))
+            self.assertIn("base64", str(ctx.exception.detail))
+
+    def test_acs_url_mismatch(self):
+        """Test that a mismatched ACS URL is rejected without echoing either URL to the user"""
+        # Unsigned request, so the ACS check is reached instead of the signature check
+        self.provider.verification_kp = None
+        self.provider.save()
+        request = (
+            '<samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" '
+            'ID="_1" Version="2.0" IssueInstant="2026-05-19T01:01:53.461Z" '
+            'AssertionConsumerServiceURL="https://evil.example.com/acs"/>'
+        )
+
+        with self.assertRaises(CannotHandleAssertion) as ctx:
+            AuthNRequestParser(self.provider).parse(b64encode(request.encode()).decode())
+        self.assertEqual(str(ctx.exception), str(ERROR_ACS_URL_MISMATCH))
+        self.assertNotIn("evil.example.com", str(ctx.exception))
+        self.assertIn("https://evil.example.com/acs", ctx.exception.detail)
+        self.assertIn(self.provider.acs_url, ctx.exception.detail)
+
+    def test_malformed_unsigned(self):
+        """Test that malformed requests to a provider without a verification certificate are
+        rejected with a handled error instead of a server error"""
+        self.provider.verification_kp = None
+        self.provider.save()
+        missing_id = (
+            '<samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" '
+            'Version="2.0" IssueInstant="2026-05-19T01:01:53.461Z" '
+            'AssertionConsumerServiceURL="http://testserver/source/saml/provider/acs/"/>'
+        )
+        parser = AuthNRequestParser(self.provider)
+        for payload in ("this is not xml", missing_id):
+            with self.subTest(payload=payload, binding="post"):
+                with self.assertRaisesMessage(
+                    CannotHandleAssertion, str(ERROR_CANNOT_DECODE_REQUEST)
+                ):
+                    parser.parse(b64encode(payload.encode()).decode())
+            with self.subTest(payload=payload, binding="redirect"):
+                with self.assertRaisesMessage(
+                    CannotHandleAssertion, str(ERROR_CANNOT_DECODE_REQUEST)
+                ):
+                    parser.parse_detached(deflate_and_base64_encode(payload), None)
+
+        for binding, method in (("post", parser.parse), ("redirect", parser.parse_detached)):
+            with self.subTest(payload="not base64", binding=binding):
+                with self.assertRaisesMessage(
+                    CannotHandleAssertion, str(ERROR_CANNOT_DECODE_REQUEST)
+                ):
+                    method("%%%not-base64%%%", None)
+
+    def test_redirect_over_size_limit(self):
+        """Test that a redirect-binding request that inflates beyond the size limit is refused"""
+        request = deflate_and_base64_encode(
+            '<samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" '
+            'ID="_1" Version="2.0" IssueInstant="2026-05-19T01:01:53.461Z" '
+            'AssertionConsumerServiceURL="http://testserver/source/saml/provider/acs/"/>'
+            + " " * (32 * 1024 * 1024)
+        )
+
+        tracemalloc.start()
+        self.addCleanup(tracemalloc.stop)
+        with self.assertRaises(CannotHandleAssertion):
+            AuthNRequestParser(self.provider).parse_detached(request, None)
+        _, peak = tracemalloc.get_traced_memory()
+
+        self.assertLess(peak, 32 * 1024 * 1024)

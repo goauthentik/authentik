@@ -1,7 +1,7 @@
 /**
  * @typedef {object} AKReleasesPluginEnvironment
  * @property {string} [branch] The current branch name, if available.
- * e.g. "main" `version-${year}.${month}`, "feature-branch"
+ *   e.g. "main" `version-${year}.${month}`, "feature-branch"
  * @property {string} currentReleaseOrigin The URL to the current release documentation.
  * @property {string} preReleaseOrigin The URL to the pre-release documentation.
  * @property {string} apiReferenceOrigin The URL to the API reference documentation.
@@ -16,14 +16,15 @@
 
 /**
  * @typedef {object} AKReleaseFileMetadata
- * @property {string} name The name of the release file.
- * @property {string} path The relative path to the release file.
+ * @property {string} name The release version, e.g. "2026.11".
+ * @property {string} path The release doc ID: the file path without its extension.
+ * @property {string} [filePath] The release file path, relative to the docs directory.
  */
 
 /**
  * @typedef {AKReleaseFileMetadata & { frontMatter?: AKReleaseFrontMatter }} AKReleaseFile
  *
- * Represents a release file with additional frontmatter properties.
+ *   Represents a release file with additional frontmatter properties.
  */
 
 /**

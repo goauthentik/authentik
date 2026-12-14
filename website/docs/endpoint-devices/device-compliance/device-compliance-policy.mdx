@@ -40,7 +40,7 @@ If your goal is to only allow authentication via endpoint devices, this is achie
 #### Create an Endpoint stage
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
-2. Navigate to **Flows and Stages > Flows**.
+2. Navigate to **Flows and Stages** > **Flows**.
 3. Select the authentication flow that you want to modify.
 4. Open the **Stage Bindings** tab and click **New Stage**.
 5. Select Endpoint stage as the stage type, click **Next**, and configure the following settings:
@@ -60,7 +60,7 @@ The following example allows authentication only through Apple devices.
 #### Create an Endpoint stage
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
-2. Navigate to **Flows and Stages > Flows**.
+2. Navigate to **Flows and Stages** > **Flows**.
 3. Select the authentication flow that you want to modify.
 4. Open the **Stage Bindings** tab and click **New Stage**.
 5. Select Endpoint stage as the stage type, click **Next**, and configure the following settings:
@@ -87,7 +87,8 @@ The following example allows authentication only through Apple devices.
         ```python
         flow_plan = request.context.get("flow_plan")
         device = flow_plan.context.get("device")
-        if device.manufacturer.lower() != "apple":
+        manufacturer = device.facts.data.get("hardware", {}).get("manufacturer", "")
+        if manufacturer.lower() != "apple":
             return True
         return False
         ```
@@ -96,3 +97,20 @@ The following example allows authentication only through Apple devices.
         :::
 
 16. Click **Next** and then click **Finish**.
+
+### Deny devices with outdated facts
+
+A device keeps its last reported facts after it stops checking in, so a policy that checks facts can pass for a device that hasn't reported in weeks. To deny such devices, add an Endpoint stage and a Deny stage as in [the previous example](#only-allow-authentication-via-a-specific-type-of-endpoint-device), and bind an expression policy with the following expression to the Deny stage:
+
+```python
+from datetime import timedelta
+from django.utils.timezone import now
+
+flow_plan = request.context.get("flow_plan")
+device = flow_plan.context.get("device") if flow_plan else None
+if device is None:
+    return True
+return device.facts.created < now() - timedelta(hours=24)
+```
+
+The policy denies devices whose newest facts, from any connector, are more than 24 hours old, and flows in which no device was identified. `device.facts` reads the facts from the database. `device.cached_facts` can be up to one hour old, so use `device.facts` for this check.

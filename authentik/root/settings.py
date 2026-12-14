@@ -5,7 +5,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 from django.utils import http as utils_http
-from xmlsec import enable_debug_trace
+from django.utils.module_loading import import_string
 
 from authentik import authentik_version
 from authentik.lib.config import (
@@ -55,10 +55,11 @@ AUTHENTICATION_BACKENDS = [
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 # Application definition
-SHARED_APPS = [
-    "authentik.commands",
-    "django_tenants",
-    "authentik.tenants",
+INSTALLED_APPS = [
+    "authentik.commands.apps.AuthentikCommandsConfig",
+    "django_dramatiq_postgres",
+    "authentik.tasks.apps.AuthentikTasksConfig",
+    "authentik.admin.apps.AuthentikAdminConfig",
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
@@ -73,86 +74,77 @@ SHARED_APPS = [
     "pglock",
     "channels",
     "django_channels_postgres",
-    "django_dramatiq_postgres",
-    "authentik.tasks",
-]
-TENANT_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "pgtrigger",
     "django_postgres_cache",
-    "authentik.admin",
-    "authentik.api",
-    "authentik.core",
-    "authentik.crypto",
-    "authentik.endpoints",
-    "authentik.endpoints.connectors.agent",
-    "authentik.events",
-    "authentik.admin.files",
-    "authentik.flows",
-    "authentik.outposts",
-    "authentik.policies.dummy",
-    "authentik.policies.event_matcher",
-    "authentik.policies.expiry",
-    "authentik.policies.expression",
-    "authentik.policies.geoip",
-    "authentik.policies.password",
-    "authentik.policies.reputation",
-    "authentik.policies",
-    "authentik.providers.ldap",
-    "authentik.providers.oauth2",
-    "authentik.providers.proxy",
-    "authentik.providers.rac",
-    "authentik.providers.radius",
-    "authentik.providers.saml",
-    "authentik.providers.scim",
-    "authentik.rbac",
-    "authentik.recovery",
-    "authentik.sources.kerberos",
-    "authentik.sources.ldap",
-    "authentik.sources.oauth",
-    "authentik.sources.plex",
-    "authentik.sources.saml",
-    "authentik.sources.scim",
-    "authentik.sources.telegram",
-    "authentik.stages.authenticator",
-    "authentik.stages.authenticator_duo",
-    "authentik.stages.authenticator_email",
-    "authentik.stages.authenticator_sms",
-    "authentik.stages.authenticator_static",
-    "authentik.stages.authenticator_totp",
-    "authentik.stages.authenticator_validate",
-    "authentik.stages.authenticator_webauthn",
-    "authentik.stages.captcha",
-    "authentik.stages.consent",
-    "authentik.stages.deny",
-    "authentik.stages.dummy",
-    "authentik.stages.email",
-    "authentik.stages.identification",
-    "authentik.stages.invitation",
-    "authentik.stages.password",
-    "authentik.stages.prompt",
-    "authentik.stages.redirect",
-    "authentik.stages.user_delete",
-    "authentik.stages.user_login",
-    "authentik.stages.user_logout",
-    "authentik.stages.user_write",
-    "authentik.tasks.schedules",
-    "authentik.brands",
-    "authentik.blueprints",
+    "authentik.api.apps.AuthentikAPIConfig",
+    "authentik.core.apps.AuthentikCoreConfig",
+    "authentik.crypto.apps.AuthentikCryptoConfig",
+    "authentik.endpoints.apps.AuthentikEndpointsConfig",
+    "authentik.endpoints.connectors.agent.apps.AuthentikEndpointsConnectorAgentAppConfig",
+    "authentik.events.apps.AuthentikEventsConfig",
+    "authentik.admin.files.apps.AuthentikFilesConfig",
+    "authentik.flows.apps.AuthentikFlowsConfig",
+    "authentik.outposts.apps.AuthentikOutpostConfig",
+    "authentik.policies.dummy.apps.AuthentikPolicyDummyConfig",
+    "authentik.policies.event_matcher.apps.AuthentikPoliciesEventMatcherConfig",
+    "authentik.policies.expiry.apps.AuthentikPolicyExpiryConfig",
+    "authentik.policies.expression.apps.AuthentikPolicyExpressionConfig",
+    "authentik.policies.geoip.apps.AuthentikPolicyGeoIPConfig",
+    "authentik.policies.password.apps.AuthentikPoliciesPasswordConfig",
+    "authentik.policies.reputation.apps.AuthentikPolicyReputationConfig",
+    "authentik.policies.apps.AuthentikPoliciesConfig",
+    "authentik.providers.ldap.apps.AuthentikProviderLDAPConfig",
+    "authentik.providers.oauth2.apps.AuthentikProviderOAuth2Config",
+    "authentik.providers.proxy.apps.AuthentikProviderProxyConfig",
+    "authentik.providers.rac.apps.AuthentikProviderRAC",
+    "authentik.providers.radius.apps.AuthentikProviderRadiusConfig",
+    "authentik.providers.saml.apps.AuthentikProviderSAMLConfig",
+    "authentik.providers.scim.apps.AuthentikProviderSCIMConfig",
+    "authentik.rbac.apps.AuthentikRBACConfig",
+    "authentik.recovery.apps.AuthentikRecoveryConfig",
+    "authentik.sources.kerberos.apps.AuthentikSourceKerberosConfig",
+    "authentik.sources.ldap.apps.AuthentikSourceLDAPConfig",
+    "authentik.sources.oauth.apps.AuthentikSourceOAuthConfig",
+    "authentik.sources.plex.apps.AuthentikSourcePlexConfig",
+    "authentik.sources.saml.apps.AuthentikSourceSAMLConfig",
+    "authentik.sources.scim.apps.AuthentikSourceSCIMConfig",
+    "authentik.sources.telegram.apps.TelegramConfig",
+    "authentik.stages.authenticator.apps.AuthentikStageAuthenticatorConfig",
+    "authentik.stages.authenticator_duo.apps.AuthentikStageAuthenticatorDuoConfig",
+    "authentik.stages.authenticator_email.apps.AuthentikStageAuthenticatorEmailConfig",
+    "authentik.stages.authenticator_sms.apps.AuthentikStageAuthenticatorSMSConfig",
+    "authentik.stages.authenticator_static.apps.AuthentikStageAuthenticatorStaticConfig",
+    "authentik.stages.authenticator_totp.apps.AuthentikStageAuthenticatorTOTPConfig",
+    "authentik.stages.authenticator_validate.apps.AuthentikStageAuthenticatorValidateConfig",
+    "authentik.stages.authenticator_webauthn.apps.AuthentikStageAuthenticatorWebAuthnConfig",
+    "authentik.stages.captcha.apps.AuthentikStageCaptchaConfig",
+    "authentik.stages.consent.apps.AuthentikStageConsentConfig",
+    "authentik.stages.deny.apps.AuthentikStageDenyConfig",
+    "authentik.stages.dummy.apps.AuthentikStageDummyConfig",
+    "authentik.stages.email.apps.AuthentikStageEmailConfig",
+    "authentik.stages.identification.apps.AuthentikStageIdentificationConfig",
+    "authentik.stages.invitation.apps.AuthentikStageInvitationConfig",
+    "authentik.stages.password.apps.AuthentikStagePasswordConfig",
+    "authentik.stages.prompt.apps.AuthentikStagePromptConfig",
+    "authentik.stages.redirect.apps.AuthentikStageRedirectConfig",
+    "authentik.stages.user_delete.apps.AuthentikStageUserDeleteConfig",
+    "authentik.stages.user_login.apps.AuthentikStageUserLoginConfig",
+    "authentik.stages.user_logout.apps.AuthentikStageUserLogoutConfig",
+    "authentik.stages.user_write.apps.AuthentikStageUserWriteConfig",
+    "authentik.tasks.schedules.apps.AuthentikTasksSchedulesConfig",
+    # TODO: remove in 2027
+    "authentik.tenants.apps.AuthentikTenantsConfig",
+    "authentik.brands.apps.AuthentikBrandsConfig",
+    "authentik.blueprints.apps.AuthentikBlueprintsConfig",
     "guardian",
 ]
 
-TENANT_MODEL = "authentik_tenants.Tenant"
-TENANT_DOMAIN_MODEL = "authentik_tenants.Domain"
-
-TENANT_CREATION_FAKES_MIGRATIONS = True
-TENANT_BASE_SCHEMA = "template"
-PUBLIC_SCHEMA_NAME = CONFIG.get("postgresql.default_schema")
-
 GUARDIAN_GROUP_MODEL = "authentik_core.Group"
 GUARDIAN_ROLE_MODEL = "authentik_rbac.Role"
+GUARDIAN_GET_INIT_ANONYMOUS_USER = "authentik.core.models.get_init_anonymous_user"
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "authentik",
@@ -180,6 +172,7 @@ SPECTACULAR_SETTINGS = {
         "url": "https://github.com/goauthentik/authentik/blob/main/LICENSE",
     },
     "ENUM_NAME_OVERRIDES": {
+        "ActivityBasisEnum": "authentik.enterprise.lifecycle.expiration.models.ActivityBasis",
         "AppEnum": "authentik.lib.api.Apps",
         "AuthenticationEnum": "authentik.flows.models.FlowAuthenticationRequirement",
         "ClientTypeEnum": "authentik.providers.oauth2.models.ClientType",
@@ -268,8 +261,8 @@ REST_FRAMEWORK = {
 CACHES = {
     "default": {
         "BACKEND": "django_postgres_cache.backend.DatabaseCache",
-        "KEY_FUNCTION": "django_tenants.cache.make_key",
-        "REVERSE_KEY_FUNCTION": "django_tenants.cache.reverse_key",
+        "KEY_FUNCTION": "authentik.root.cache.make_key",
+        "REVERSE_KEY_FUNCTION": "authentik.root.cache.reverse_key",
     },
     # In-process cache for DRF throttle counters. Per-worker rather than
     # cluster-wide, so the per-IP ceiling is ``throttle.default`` × (pods × workers)
@@ -297,7 +290,6 @@ MIDDLEWARE_FIRST = [
     "django_prometheus.middleware.PrometheusBeforeMiddleware",
 ]
 MIDDLEWARE = [
-    "authentik.tenants.middleware.DefaultTenantMiddleware",
     "authentik.root.middleware.LoggingMiddleware",
     "authentik.root.middleware.ClientIPMiddleware",
     "authentik.stages.user_login.middleware.BoundSessionMiddleware",
@@ -312,7 +304,9 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "authentik.core.middleware.ImpersonateMiddleware",
+    "authentik.core.middleware.LocaleOverrideMiddleware",
     "authentik.rbac.middleware.InitialPermissionsMiddleware",
+    "authentik.rbac.middleware.AlterResponseMiddleware",
 ]
 MIDDLEWARE_LAST = [
     "django_prometheus.middleware.PrometheusAfterMiddleware",
@@ -347,17 +341,12 @@ ASGI_APPLICATION = "authentik.root.asgi.application"
 # The tree looks like this:
 # psqlextra backend
 #   -> authentik custom backend
-#     -> django_tenants backend
-#       -> django_prometheus backend
-#         -> django built-in backend
-ORIGINAL_BACKEND = "django_prometheus.db.backends.postgresql"
+#     -> django_prometheus backend
+#       -> django built-in backend
 POSTGRES_EXTRA_DB_BACKEND_BASE = "authentik.root.db"
 DATABASES = django_db_config()
 
-DATABASE_ROUTERS = (
-    "authentik.tenants.db.FailoverRouter",
-    "django_tenants.routers.TenantSyncRouter",
-)
+DATABASE_ROUTERS = ("authentik.root.db.router.FailoverRouter",)
 
 # We don't use HStore
 POSTGRES_EXTRA_AUTO_EXTENSION_SET_UP = False
@@ -386,6 +375,23 @@ EMAIL_TIMEOUT = CONFIG.get_int("email.timeout")
 DEFAULT_FROM_EMAIL = CONFIG.get("email.from")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 EMAIL_SUBJECT_PREFIX = "[authentik] "
+
+# The first hasher is used for new passwords. The rest remain available so existing
+# hashes still verify.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.BCryptSHA256PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
+# Keep in sync with `authentik.lib.validators.PasswordHashValidator.current_parameters`
+PASSWORD_HASHERS_IMPORT_ALLOWED = [
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.BCryptSHA256PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
 
 # Password validation
 # https://docs.djangoproject.com/en/2.1/ref/settings/#auth-password-validators
@@ -423,7 +429,6 @@ TEST_RUNNER = "authentik.root.test_runner.PytestTestRunner"
 # Dramatiq
 
 DRAMATIQ = {
-    "broker_class": "authentik.tasks.broker.Broker",
     "channel_prefix": "authentik",
     "task_model": "authentik.tasks.models.Task",
     # Route the broker's LISTEN connection and advisory-lock connection through
@@ -480,7 +485,6 @@ DRAMATIQ = {
         ("dramatiq.results.middleware.Results", {"store_results": True}),
         ("authentik.tasks.middleware.StartupSignalsMiddleware", {}),
         ("authentik.tasks.middleware.CurrentTask", {}),
-        ("authentik.tasks.middleware.TenantMiddleware", {}),
         ("authentik.tasks.middleware.ModelDataMiddleware", {}),
         ("authentik.tasks.middleware.TaskLogMiddleware", {}),
         ("authentik.tasks.middleware.LoggingMiddleware", {}),
@@ -520,8 +524,6 @@ LOGGING = get_logger_config()
 
 
 _DISALLOWED_ITEMS = [
-    "SHARED_APPS",
-    "TENANT_APPS",
     "INSTALLED_APPS",
     "MIDDLEWARE_FIRST",
     "MIDDLEWARE",
@@ -551,19 +553,17 @@ def _filter_and_update(apps: list[str]) -> None:
     for _app in set(apps):
         if not _app.startswith("authentik"):
             continue
-        _update_settings(f"{_app}.settings")
+        _update_settings(f"{import_string(_app).name}.settings")
 
 
-def _update_settings(app_path: str) -> None:
+def _update_settings(module_path: str) -> None:
     try:
-        settings_module = importlib.import_module(app_path)
-        CONFIG.log("debug", "Loaded app settings", path=app_path)
+        settings_module = importlib.import_module(module_path)
+        CONFIG.log("debug", "Loaded app settings", path=module_path)
 
-        new_shared_apps = subtract_list(getattr(settings_module, "SHARED_APPS", []), SHARED_APPS)
-        new_tenant_apps = subtract_list(getattr(settings_module, "TENANT_APPS", []), TENANT_APPS)
-        SHARED_APPS.extend(new_shared_apps)
-        TENANT_APPS.extend(new_tenant_apps)
-        _filter_and_update(new_shared_apps + new_tenant_apps)
+        new_apps = subtract_list(getattr(settings_module, "INSTALLED_APPS", []), INSTALLED_APPS)
+        INSTALLED_APPS.extend(new_apps)
+        _filter_and_update(new_apps)
 
         MIDDLEWARE_FIRST.extend(getattr(settings_module, "MIDDLEWARE_FIRST", []))
         MIDDLEWARE.extend(getattr(settings_module, "MIDDLEWARE", []))
@@ -583,25 +583,28 @@ def _update_settings(app_path: str) -> None:
 try:
     importlib.import_module("authentik.enterprise.apps")
     CONFIG.log("info", "Enabled authentik enterprise")
-    TENANT_APPS.insert(TENANT_APPS.index("authentik.events"), "authentik.enterprise")
+    INSTALLED_APPS.insert(
+        INSTALLED_APPS.index("authentik.events.apps.AuthentikEventsConfig"),
+        "authentik.enterprise.apps.AuthentikEnterpriseConfig",
+    )
 except ImportError:
     pass
 
-
 if DEBUG:
-    SHARED_APPS.insert(SHARED_APPS.index("django.contrib.staticfiles"), "daphne")
+    INSTALLED_APPS.insert(INSTALLED_APPS.index("django.contrib.staticfiles"), "daphne")
+    INSTALLED_APPS.append("django_migration_linter")
+    from xmlsec import enable_debug_trace
+
     enable_debug_trace(True)
 
 
 CONFIG.log("info", "Booting authentik", version=authentik_version())
 
 # Load subapps's settings
-_filter_and_update(SHARED_APPS + TENANT_APPS)
+_filter_and_update(INSTALLED_APPS)
 _update_settings("data.user_settings")
 
 MIDDLEWARE = list(OrderedDict.fromkeys(MIDDLEWARE_FIRST + MIDDLEWARE + MIDDLEWARE_LAST))
-SHARED_APPS = list(OrderedDict.fromkeys(SHARED_APPS + TENANT_APPS))
-INSTALLED_APPS = list(OrderedDict.fromkeys(SHARED_APPS + TENANT_APPS))
 
 # Error-reporting tracers (OpenTelemetry, Sentry) are initialized from
 # AuthentikCoreConfig.ready(), since it needs to run after Django settings have fully

@@ -50,10 +50,10 @@ make docs-api-clean    # Remove generated API reference
 
 ```bash
 make lint-spellcheck   # cspell over the repo (also part of docs-lint-fix)
-make docs-lint-fix     # spellcheck + prettier --write
+make docs-lint-fix     # spellcheck + oxfmt --write
 ```
 
-Inside `website/` the underlying scripts are `pnpm run prettier`, `pnpm run lint` / `pnpm run lint-check` (ESLint), and `pnpm run check-types` (`tsc -b`). Prefer the `make` targets — they wire up the correct working directory and ordering.
+Inside `website/` the underlying scripts are `pnpm run format` / `pnpm run format:check` (oxfmt), `pnpm run lint` / `pnpm run lint:check` (oxlint), and `pnpm run build:types` (`tsc -b`). `pnpm run fix` and `pnpm run check` run the whole set. Prefer the `make` targets — they wire up the correct working directory and ordering.
 
 ## Architecture
 
@@ -63,7 +63,7 @@ Inside `website/` the underlying scripts are `pnpm run prettier`, `pnpm run lint
 website/
   docs/                 # Topics site (@goauthentik/docs-topics)
     add-secure-apps/    # Applications, providers, flows, stages, etc.
-    core/               # Core concepts + glossary (core/glossary/terms/)
+    core/               # Core concepts
     customize/          # Branding, blueprints, policies, theming
     developer-docs/     # CONTRIBUTOR GUIDES — read these before authoring (see below)
     enterprise/ install-config/ releases/ security/ sys-mgmt/
@@ -85,7 +85,7 @@ website/
 
 ### Author-facing guides (source of truth — keep content consistent with these)
 
-- `docs/developer-docs/docs/writing-documentation.mdx` — setup, build commands, glossary, page routing & redirects.
+- `docs/developer-docs/docs/writing-documentation.mdx` — setup, build commands, page routing & redirects.
 - `docs/developer-docs/docs/style-guide.mdx` — the canonical style guide (terminology, voice, formatting, accessibility, metadata).
 - `docs/developer-docs/docs/templates/` — `combo` / `procedural` / `conceptual` / `reference` templates (`*.tmpl.mdx`). Start from a template; default to **combo** unless the steps get buried, then split into procedural + conceptual.
 - `docs/developer-docs/contributing.mdx` — general contribution guidelines.
@@ -113,9 +113,9 @@ The one rule the linters and spell checker cannot enforce, and the one most ofte
 3. **Do not edit the integrations sidebar** — it is auto-generated from `categories.mjs`.
 4. Run `make integrations` before pushing.
 
-### Adding a glossary term
+### Release notes
 
-Create `docs/core/glossary/terms/<term>.mdx` with `sidebar_custom_props` frontmatter (`termName`, `tags`, optional `authentikSpecific`, `shortDescription`, optional `longDescription`). See `writing-documentation.mdx` for the field reference.
+Each release has its own directory, `docs/releases/<year>/v<version>/`. Its `index.mdx` holds only hand-written content (start from `docs/releases/_template.mdx`). Its "Minor changes/fixes" and "API Changes" sections import the generated partials `_changelog.mdx` and `_api-changes.mdx` from the same directory, which `make gen-changelog version=<x.y.z>` and `make gen-diff version=<x.y.z>` write. Run them on the release branch (`version-<year>.<minor>`); add `review=1` to print the output instead of writing it. Don't edit the partials by hand; the spell checker skips them. Patch releases add their `## Fixed in <x.y.z>` section to the same changelog partial.
 
 ## URLs and redirects
 
@@ -154,14 +154,14 @@ Every PR gets a Netlify Deploy Preview — use it to verify rendering, links, an
 
 ## Tech Stack
 
-| Concern        | Tooling                                                                             |
-| -------------- | ----------------------------------------------------------------------------------- |
-| Site generator | Docusaurus 3.x (classic preset + Mermaid)                                           |
-| Content        | MDX + React                                                                         |
-| API reference  | `docusaurus-plugin-openapi-docs` (from schema)                                      |
-| Build runtime  | Node ≥ 24, pnpm ≥ 12.4 (pinned via `packageManager`)                                |
-| Package layout | pnpm workspace (`docs`, `integrations`, `api`, `docusaurus-theme`)                  |
-| Lint / format  | ESLint 9 (`@goauthentik/eslint-config`) + Prettier (`@goauthentik/prettier-config`) |
-| Spell check    | cspell (typo-only mode)                                                             |
-| Types          | TypeScript (`tsc -b`)                                                               |
-| Hosting        | Netlify + GitHub Actions                                                            |
+| Concern        | Tooling                                                                     |
+| -------------- | --------------------------------------------------------------------------- |
+| Site generator | Docusaurus 3.x (classic preset + Mermaid)                                   |
+| Content        | MDX + React                                                                 |
+| API reference  | `docusaurus-plugin-openapi-docs` (from schema)                              |
+| Build runtime  | Node ≥ 24, pnpm ≥ 12.4 (pinned via `packageManager`)                        |
+| Package layout | pnpm workspace (`docs`, `integrations`, `api`, `docusaurus-theme`)          |
+| Lint / format  | oxlint (`@goauthentik/oxlint-config`) + oxfmt (`@goauthentik/oxfmt-config`) |
+| Spell check    | cspell (typo-only mode)                                                     |
+| Types          | TypeScript (`tsc -b`)                                                       |
+| Hosting        | Netlify + GitHub Actions                                                    |
