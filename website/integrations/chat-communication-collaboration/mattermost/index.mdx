@@ -79,7 +79,7 @@ Mattermost requires the `id` and `email` values from the user profile response. 
         - Add the following **Redirect URIs**:
             - `Strict` `Authorization`: `https://mattermost.company/login/gitlab/complete`
             - `Strict` `Authorization`: `https://mattermost.company/signup/gitlab/complete`
-        - Under **Advanced protocol settings**, ensure the `openid` scope and the `mattermost-read-user` scope mapping are selected.
+        - Under **Protocol settings**, ensure the `openid` scope and the `mattermost-read-user` scope mapping are selected.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
@@ -145,9 +145,10 @@ These files will be required in the Mattermost configuration. Keep them safe. Ma
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to `https://mattermost.company/login/sso/saml`.
         - Set the **Audience** to `https://mattermost.company/login/sso/saml`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Enable **Sign responses**.
+        - Under **Additional protocol settings**:
             - Set the **Verification Certificate** to the Mattermost certificate-key pair.
             - Set the **Encryption Certificate** to the Mattermost certificate-key pair.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.

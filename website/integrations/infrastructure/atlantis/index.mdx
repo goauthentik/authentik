@@ -38,7 +38,7 @@ To support the integration of Atlantis with authentik, you need to create an [ap
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set **Mode** to **Forward auth (single application)**.
         - Set **External host** to `https://atlantis.company`.
-        - Under **Advanced protocol settings**, set **Unauthenticated Paths** to the following value to allow Git host webhooks to reach Atlantis:
+        - Under **Additional protocol settings**, set **Unauthenticated Paths** to the following value to allow Git host webhooks to reach Atlantis:
 
             ```text
             ^/events$

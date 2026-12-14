@@ -71,9 +71,10 @@ To support the integration of Box with authentik, you need to create [property m
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set **ACS URL** to `https://sso.services.box.net/sp/ACS.saml2`.
         - Set **Audience** to `box.net`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Attribute mapping settings**:
             - Add the three property mappings that you created in the previous section.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.

@@ -50,7 +50,7 @@ To support the integration of PingOne with authentik, you need to create an [app
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - **ACS URL**: `https://auth.pingone.com/<environment_id>/saml20/sp/acs`
         - **Audience**: `pingone`
-        - Under **Advanced protocol settings**, select an available **Signing Certificate**.
+        - Under **Protocol settings**, select an available **Signing Certificate**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
@@ -95,7 +95,7 @@ Import the PingOne signing certificate so that authentik can verify requests fro
 4. Click **Import Certificate-Key Pair**.
 5. Repeat the import with the name `pingencrypt` and the contents of the PingOne encryption certificate.
 6. Navigate to **Applications** > **Providers** and click the **Edit** icon of the PingOne provider.
-7. Under **Advanced protocol settings**, set **Verification Certificate** to `pingverify` and **Encryption Certificate** to `pingencrypt`.
+7. Under **Additional protocol settings**, set **Verification Certificate** to `pingverify` and **Encryption Certificate** to `pingencrypt`.
 8. Click **Update**.
 
 ### Add the identity provider to an authentication policy

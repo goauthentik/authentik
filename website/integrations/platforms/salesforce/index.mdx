@@ -97,12 +97,14 @@ Salesforce JIT provisioning requires specific SAML attributes to create users on
         - Set **ACS URL** to `https://company.my.salesforce.com?so=00DXXXXXXXXXXXXXXX`, replacing `00DXXXXXXXXXXXXXXX` with your Salesforce Organization ID.
         - Set **Audience** to `https://company.my.salesforce.com`.
         - Set **SLS URL** to `https://company.my.salesforce.com/services/auth/sp/saml2/logout`.
-        - Set **SLS Binding** to `Redirect`.
-        - Set **Logout Method** to `Front-channel (Iframe)`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Attribute mapping settings**:
             - Add all five property mappings that you created in the previous section.
+        - Under **Additional protocol settings**:
+            - Set **SLS Binding** to `Redirect`.
+            - Set **Logout Method** to `Front-channel (Iframe)`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.

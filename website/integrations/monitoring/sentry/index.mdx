@@ -41,7 +41,7 @@ In Sentry, find your organization slug under **Organization Settings** > **Gener
         - Set the **ACS URL** to `https://sentry.company/saml/acs/<sentry_organization_slug>/`.
         - Set the **Audience** to `https://sentry.company/saml/metadata/<sentry_organization_slug>/`.
         - Set the **SLS URL** to `https://sentry.company/saml/sls/<sentry_organization_slug>/`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: User ID`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
@@ -118,7 +118,7 @@ Sentry expects the SCIM `userName` value to be an email address, so each user wh
         - Set **URL** to the **SCIM Base URL** from Sentry.
         - Set **Token** to the **Auth Token** from Sentry.
         - To only sync specific Sentry teams, select the matching authentik groups in **Group Filter**. If this field is empty, authentik syncs all groups.
-        - Under **Attribute mapping**, remove `authentik default SCIM Mapping: User` from **Selected User Property Mappings** and add `Sentry SCIM user`.
+        - Under **Attribute mapping settings**, remove `authentik default SCIM Mapping: User` from **Selected User Property Mappings** and add `Sentry SCIM user`.
 3. Click **Finish** to save the provider.
 
 Sentry creates teams from SCIM groups using the group's `displayName` value. Team slugs are normalized by Sentry, including lowercasing and replacing spaces with dashes.

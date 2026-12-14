@@ -60,11 +60,13 @@ Wasabi reads the user's roles from a SAML attribute named `groups` and matches e
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations:
         - Set **ACS URL** to `https://sso.wasabisys.com/login/callback`.
         - Set **Audience** to `https://sso.wasabisys.com/saml`.
-        - Set **Service Provider Binding** to `Post`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set an available **Signing Keypair**, and enable **Sign assertions** and **Sign responses**.
-            - Under **Property mappings**, add the Wasabi roles mapping.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Attribute mapping settings**:
+            - Under **Property mappings**, add the Wasabi roles mapping.
+        - Under **Additional protocol settings**:
+            - Set **Service Provider Binding** to `Post`.
 
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 

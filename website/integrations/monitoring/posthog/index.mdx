@@ -76,9 +76,10 @@ PostHog requires a permanent ID attribute named `name_id`. PostHog can use the m
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to `https://posthog.company/complete/saml/`.
         - Set the **Audience** to `https://posthog.company`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `PostHog name_id`.
+        - Under **Attribute mapping settings**:
             - Add `authentik default SAML Mapping: Email`, `PostHog name_id`, `PostHog first_name`, and `PostHog last_name` to **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
@@ -103,7 +104,7 @@ PostHog normally starts SAML login after the user enters their email address on 
 1. In PostHog, copy the **RelayState** value from the SAML configuration for the authentication domain.
 2. In authentik, navigate to **Applications** > **Providers** and open the SAML provider that you created earlier.
 3. Click **Edit**.
-4. Under **Advanced protocol settings**, set **Default relay state** to the **RelayState** value from PostHog.
+4. Under **Additional protocol settings**, set **Default relay state** to the **RelayState** value from PostHog.
 5. Click **Update**.
 
 ## Configuration verification

@@ -71,10 +71,11 @@ Ironclad requires SAML attributes named `email`, `firstName`, and `lastName`. Be
     - **Choose a Provider type**: select **SAML Provider** as the provider type.
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Temporarily set the **ACS URL** to `https://temp.temp`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Toggle off **Sign assertions**.
             - Toggle on **Sign responses**.
+        - Under **Attribute mapping settings**:
             - **Property mappings**:
                 - Click the **x** button to remove all selected property mappings.
                 - Under **Selected User Property Mappings**, add the `Ironclad firstName`, `Ironclad lastName`, and `Ironclad email` property mappings that were created in the previous section.

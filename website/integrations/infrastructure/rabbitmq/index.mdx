@@ -71,7 +71,7 @@ After creating the groups, select a group, navigate to the **Users** tab, and ma
         - Under **Grant Types**, select **Authorization Code** and **Client credentials**.
         - Add a **Redirect URI** of type `Strict` `Authorization` as `https://rabbitmq.company:15672/js/oidc-oauth/login-callback.html`.
         - Select any available signing key.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Add the `RabbitMQ claims` scope that you created in the previous section to **Selected Scopes**.
     - **Configure Bindings**: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
         - It's recommended to create the following bindings:

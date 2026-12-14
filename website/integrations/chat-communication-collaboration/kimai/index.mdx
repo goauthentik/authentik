@@ -41,14 +41,15 @@ Kimai imports SAML users during their first login. To assign Kimai roles from au
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to `https://kimai.company/auth/saml/acs`.
         - Set the **SLS URL** to `https://kimai.company/auth/saml/logout`.
-        - Set the **SLS Binding** to `Redirect`.
-        - Set the **Logout Method** to `Front-channel (Iframe)`.
         - Set the **Audience** to `https://kimai.company/`.
-        - Set the **Service Provider Binding** to `Post`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
             - Set **Default NameID Policy** to **Email address**.
+        - Under **Additional protocol settings**:
+            - Set the **SLS Binding** to `Redirect`.
+            - Set the **Logout Method** to `Front-channel (Iframe)`.
+            - Set the **Service Provider Binding** to `Post`.
     - **Configure Bindings** _(optional)_: create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to control which users can access the Kimai application from the **Application Dashboard** page.
 
 3. Click **Submit**.

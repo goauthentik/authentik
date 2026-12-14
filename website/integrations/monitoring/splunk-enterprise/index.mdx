@@ -120,10 +120,11 @@ Splunk expects the SAML assertion to include user role, email, and display name 
         - Set the **ACS URL** to `https://splunk.company/saml/acs`.
         - Set the **Audience** to `https://splunk.company`.
         - Set the **SLS URL** to `https://splunk.company/saml/logout`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set **Signing Certificate** to the self-signed certificate that you imported earlier.
             - Enable **Sign assertions** and **Sign responses**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Attribute mapping settings**:
             - Add the Splunk property mappings that you created earlier.
             - Remove `authentik default SAML Mapping: Groups`, because Splunk roles are sent from application entitlements instead of authentik groups.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.

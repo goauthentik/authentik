@@ -36,7 +36,7 @@ To support the integration of KnowBe4 with authentik, you need to create an [app
     - **Choose a Provider type**: select **SAML Provider** as the provider type.
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Temporarily set the **ACS URL** to `https://temp.temp`
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set the **Signing Certificate** to any available certificate.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
             - Set **Default NameID Policy** to `Email address`.

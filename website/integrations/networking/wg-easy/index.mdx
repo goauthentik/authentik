@@ -62,7 +62,7 @@ wg-easy only accepts logins where the email scope returns `email_verified: True`
         - Note the **Client ID** and **Client Secret** values because they are required later.
         - Add two **Redirect URI** entries of type `Strict` `Authorization`: `https://wg-easy.company/api/auth/oidc/callback` and `https://wg-easy.company/api/auth/oidc/link`. The second URI is used when linking an existing wg-easy account to authentik.
         - Select any available signing key.
-        - Under **Advanced protocol settings**, remove the `authentik default OAuth Mapping: OpenID 'email'` scope from **Selected Scopes** and add the custom scope mapping that you created in the previous section.
+        - Under **Protocol settings**, remove the `authentik default OAuth Mapping: OpenID 'email'` scope from **Selected Scopes** and add the custom scope mapping that you created in the previous section.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 2. Click **Submit** to save the new application and provider.

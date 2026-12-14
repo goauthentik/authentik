@@ -44,7 +44,7 @@ To support the integration of OpenSearch with authentik, you need to create an [
         - Add a **Redirect URI** of type `Strict` `Authorization` as `https://opensearch-dashboards.company/auth/openid/login`.
         - Add a **Redirect URI** of type `Strict` `Post Logout` as `https://opensearch-dashboards.company`.
         - Select any available **Signing Key**.
-        - Under **Advanced protocol settings** > **Selected Scopes**, add `authentik default OAuth Mapping: Application Entitlements`.
+        - Under **Protocol settings** > **Selected Scopes**, add `authentik default OAuth Mapping: Application Entitlements`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 3. Click **Submit** to save the new application and provider.
 

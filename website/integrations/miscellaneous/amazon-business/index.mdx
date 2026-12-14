@@ -49,11 +49,12 @@ To support the integration of Amazon Business with authentik, you need to create
 
 3. Click **Submit** to save the new application and provider.
 4. Navigate to **Applications** > **Providers** and click the **Edit** icon of the newly created Amazon Business provider.
-5. Under **Advanced protocol settings**, configure the following settings:
-    - Set an available **Signing Certificate**.
-    - Toggle on **Sign responses**.
-    - Under **Property mappings**, remove every entry from **Selected User Property Mappings** except `authentik default SAML Mapping: Name` and `authentik default SAML Mapping: Email`.
-    - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+5. Configure the following settings:
+    - Under **Protocol settings**:
+        - Set an available **Signing Certificate**.
+        - Toggle on **Sign responses**.
+        - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+    - Under **Attribute mapping settings** > **Property mappings**, remove every entry from **Selected User Property Mappings** except `authentik default SAML Mapping: Name` and `authentik default SAML Mapping: Email`.
 6. Click **Update**.
 
 ### Download the authentik metadata file

@@ -59,11 +59,12 @@ When a new user logs in through SAML for the first time, Linear creates their ac
     - **Choose a Provider**: select **SAML Provider** as the provider type.
     - **Configure SAML Provider**: provide a name (or accept the auto-provided name), select an **Authorization Flow**, and configure the following settings:
         - **ACS URL**: set temporarily to `https://temp.temp`. You will replace this value after Linear provides the workspace ACS URL.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - **Signing Certificate**: select an available certificate.
-            - **Property mappings**: add `Linear SAML name` to **Selected User Property Mappings**.
             - **NameID Property Mapping**: select `authentik default SAML Mapping: Email`.
             - **Default NameID Policy**: select **Email address**.
+        - Under **Attribute mapping settings**:
+            - **Property mappings**: add `Linear SAML name` to **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to control who can access Linear from the **Application Dashboard** page. If you attach a SCIM provider as a backchannel provider later, only users who can access this application are synchronized.
 3. Click **Create Application** to save the new application and provider.
 
@@ -166,7 +167,7 @@ Linear requires the SCIM `userName` attribute to contain a valid email address o
         - **Token**: enter the **Bearer Auth token** copied from Linear.
     - Under **Filtering** _(optional)_:
         - **Synced groups**: select only the authentik groups that should synchronize to Linear as teams or role groups. If this field is empty, authentik synchronizes all groups.
-    - Under **Attribute mapping**:
+    - Under **Attribute mapping settings**:
         - **User Property Mappings**: remove `authentik default SCIM Mapping: User` from **Selected User Property Mappings** and add `Linear SCIM user`.
 4. Click **Create**.
 

@@ -90,10 +90,12 @@ SeaTable Cloud requires SAML attributes named `contact_email`, `name`, and `uid`
         - Set the **ACS URL** to the **Assertion Consumer Service (ACS) URL** value from SeaTable.
         - Set the **Audience** to the **Entity ID** value from SeaTable.
         - Set the **SLS URL** to the **Logout** value from SeaTable.
-        - Set the **Service Provider Binding** to `Post`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set an available **Signing certificate**.
+        - Under **Attribute mapping settings**:
             - Add the `SeaTable contact_email`, `SeaTable name`, and `SeaTable uid` property mappings that you created earlier to **Property mappings**.
+        - Under **Additional protocol settings**:
+            - Set the **Service Provider Binding** to `Post`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
@@ -148,8 +150,9 @@ To support the integration of self-hosted SeaTable with authentik, you need to c
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to `https://seatable.company/saml/acs/`.
         - Set the **Audience** to `https://seatable.company/saml/metadata/`.
-        - Set the **Service Provider Binding** to `Post`.
-        - Under **Advanced protocol settings**, set an available **Signing certificate**.
+        - Under **Protocol settings**, set an available **Signing certificate**.
+        - Under **Additional protocol settings**:
+            - Set the **Service Provider Binding** to `Post`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.

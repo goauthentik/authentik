@@ -95,7 +95,7 @@ To select a database role in authentik instead of mapping email addresses, creat
     return {"pg_role": "analyst" if is_analyst else "readonly"}
     ```
 
-3. Click **Finish**. Edit the PostgreSQL provider and add this mapping to **Advanced protocol settings** > **Selected Scopes**, then click **Update**.
+3. Click **Finish**. Edit the PostgreSQL provider and add this mapping to **Protocol settings** > **Selected Scopes**, then click **Update**.
 
 Complete the custom role configuration in PostgreSQL below. The validator reads a single role name; this replaces email-based identity mapping.
 

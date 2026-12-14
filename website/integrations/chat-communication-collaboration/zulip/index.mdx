@@ -66,9 +66,10 @@ Zulip expects SAML attributes for the user's email address and name. Create SAML
         - Set the **ACS URL** to `https://zulip.company/complete/saml/`.
         - Set the **Audience** to `https://zulip.company`.
         - Set the **SLS URL** to `https://zulip.company/complete/saml/`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `Zulip email`.
+        - Under **Attribute mapping settings**:
             - Add the `Zulip email` and `Zulip full name` property mappings to **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 

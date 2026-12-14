@@ -79,10 +79,11 @@ GitGuardian expects SAML attributes named `first_name` and `last_name`.
     - **Choose a Provider type**: select **SAML Provider** as the provider type.
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Temporarily set the **ACS URL** and **Audience** to `https://temp.temp`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select any available **Signing Certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
             - Set **Default NameID Policy** to `Email address`.
+        - Under **Attribute mapping settings**:
             - Add the `GitGuardian first name` and `GitGuardian last name` property mappings that you created in the previous section.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 

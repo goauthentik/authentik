@@ -62,9 +62,10 @@ HCP requires a SAML attribute that contains the user's email address. The attrib
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to the **SSO Sign-On URL** copied from HCP.
         - Set the **Audience** to the **Entity ID** copied from HCP.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Attribute mapping settings**:
             - Under **Selected User Property Mappings**, add the `HCP email` property mapping that you created in the previous section.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 2. Click **Submit** to save the new application and provider.

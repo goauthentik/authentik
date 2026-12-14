@@ -37,7 +37,7 @@ To support the integration of YouTrack with authentik, you need to create an [ap
     - **Choose a Provider type**: select **SAML Provider** as the provider type.
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Temporarily set the **ACS URL** and **Audience** to `https://temp.temp`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Enable **Sign assertions**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Username`. Make sure that the [Allow users to change username](/docs/sys-mgmt/settings#allow-users-to-change-username) setting is disabled to prevent authentication issues.

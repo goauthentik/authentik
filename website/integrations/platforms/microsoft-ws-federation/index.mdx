@@ -139,12 +139,13 @@ The mapping in this section unconditionally tells Microsoft Entra ID that authen
     - **Configure the Provider**: provide a name, select an authorization flow, and configure the following settings:
         - **Reply URL**: `https://login.microsoftonline.com/login.srf`
         - **Realm**: `urn:federation:MicrosoftOnline`
-        - Under **Advanced protocol settings**:
-            - **Signing Certificate**: select an available certificate.
-            - **Property mappings**: remove the default selected mappings, then add the `Microsoft Entra Immutable ID` and `Microsoft Entra IDPEmail` mappings.
-            - **NameID Property Mapping**: select `Microsoft Entra Immutable ID`.
-            - **AuthnContextClassRef Property Mapping**: if you created the optional MFA mapping, select `Microsoft Entra MFA authentication method`.
+        - Under **Protocol settings**:
             - **SAML assertion version**: select **SAML 1.1** instead of the default **SAML 2.0**.
+            - **Signing Certificate**: select an available certificate.
+            - **NameID Property Mapping**: select `Microsoft Entra Immutable ID`.
+        - Under **Attribute mapping settings**:
+            - **Property mappings**: remove the default selected mappings, then add the `Microsoft Entra Immutable ID` and `Microsoft Entra IDPEmail` mappings.
+            - **AuthnContextClassRef Property Mapping**: if you created the optional MFA mapping, select `Microsoft Entra MFA authentication method`.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Create Application** to save the application and provider.

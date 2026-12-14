@@ -85,9 +85,10 @@ Atlassian Cloud expects an email NameID and a stable user ID attribute. Create A
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Set the **ACS URL** to `https://temp.temp`. You will replace this after Atlassian provides the real assertion consumer service URL.
         - Set the **Audience** to `https://temp.temp`. You will replace this after Atlassian provides the real service provider entity URL.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Email`.
+        - Under **Attribute mapping settings**:
             - Add the three property mappings that you created earlier to **Selected User Property Mappings**.
             - Remove `authentik default SAML Mapping: Name` from **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.

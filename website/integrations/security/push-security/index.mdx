@@ -83,9 +83,10 @@ Push Security expects the SAML assertion to include `email`, `given_name`, `fami
     - **Choose a Provider type**: select **SAML Provider** as the provider type.
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
         - Temporarily set the **ACS URL** and **Audience** to `https://temp.temp`.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Set **Signing Certificate** to any available certificate.
             - Set **NameID Property Mapping** to `Push Security email`.
+        - Under **Attribute mapping settings**:
             - Remove the managed mappings from **Selected User Property Mappings**, then add the `Push Security email`, `Push Security given_name`, `Push Security family_name`, and `Push Security name` property mappings.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
@@ -124,7 +125,7 @@ Push Security expects the SAML assertion to include `email`, `given_name`, `fami
 3. Under **Protocol settings**, set the following required configurations:
     - **ACS URL**: set to the **Single Sign-On URL** copied from the previous section (e.g., `https://login.pushsecurity.com/login/callback?connection=saml-aaa...`).
     - **Audience**: set to the **Service Provider Entity URL** copied from the previous section (e.g., `urn:auth0:production-pushsecurity:saml-aaa...`).
-    - _(Optional but recommended)_ Under **Advanced protocol settings**, set **Verification Certificate** to the verification certificate downloaded from Push Security.
+    - _(Optional but recommended)_ Under **Additional protocol settings**, set **Verification Certificate** to the verification certificate downloaded from Push Security.
 4. Click **Update**.
 
 ## Verify Push Security configuration

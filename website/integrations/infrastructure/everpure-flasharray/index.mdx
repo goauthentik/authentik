@@ -61,10 +61,11 @@ FlashArray assigns a role to each user from the `purity_roles` SAML attribute. T
     - **Choose a Provider type**: select **SAML Provider** as the provider type.
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations:
         - Set the **ACS URL** to `https://temp.temp`. You will replace it after you configure FlashArray.
-        - Under **Advanced protocol settings**:
+        - Under **Protocol settings**:
             - Select an available **Signing Certificate**.
-            - Add `FlashArray roles` to the selected **Property mappings**.
             - Set **NameID Property Mapping** to `authentik default SAML Mapping: Username`.
+        - Under **Attribute mapping settings**:
+            - Add `FlashArray roles` to the selected **Property mappings**.
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Create Application**.
