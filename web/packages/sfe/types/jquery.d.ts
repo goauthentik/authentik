@@ -29,6 +29,7 @@ declare module "jquery" {
     export interface JQueryAjaxSettings {
         url: string;
         type?: string;
+        headers?: { [key: string]: string };
         data?: string;
         contentType?: string;
         dataType?: string;
