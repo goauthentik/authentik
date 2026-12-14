@@ -2,10 +2,8 @@
 
 from json import loads
 from tempfile import TemporaryFile
-from unittest import skipIf
 from unittest.mock import patch
 
-from cryptography.hazmat.backends.openssl.backend import backend
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -83,7 +81,6 @@ class TestSAMLProviderAPI(APITestCase):
         )
         self.assertEqual(response.status_code, 201)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
     def test_create_validate_unsupported_key_type(self):
         """Test validation rejects unsupported key types (Ed25519)"""
 
@@ -113,7 +110,6 @@ class TestSAMLProviderAPI(APITestCase):
             },
         )
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
     def test_create_validate_unsupported_key_type_verification_encryption(self):
         """Test validation rejects unsupported key types on the verification and encryption
         keypairs"""
