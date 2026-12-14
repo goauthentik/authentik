@@ -7,7 +7,7 @@ from django.http import HttpRequest
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
-from lxml.etree import _Element  # nosec
+from lxml.etree import XMLSyntaxError, _Element  # nosec
 from rest_framework.serializers import Serializer
 
 from authentik.common.saml.constants import (
@@ -17,6 +17,7 @@ from authentik.common.saml.constants import (
     ECDSA_SHA384,
     ECDSA_SHA512,
     NS_SAML_ASSERTION,
+    NS_SAML_PROTOCOL,
     RSA_SHA1,
     RSA_SHA256,
     RSA_SHA384,
@@ -37,9 +38,12 @@ from authentik.common.saml.constants import (
 )
 from authentik.common.saml.utils import get_element_text
 from authentik.core.models import (
+    Group,
     GroupSourceConnection,
     PropertyMapping,
+    PropertyMappingTestExample,
     Source,
+    User,
     UserSourceConnection,
 )
 from authentik.core.types import UILoginButton, UserSettingSerializer
@@ -49,6 +53,59 @@ from authentik.flows.models import Flow
 from authentik.lib.expression.evaluator import BaseEvaluator
 from authentik.lib.models import DomainlessURLValidator
 from authentik.lib.utils.time import timedelta_string_validator
+from authentik.lib.xml import UnsafeXML, lxml_from_string
+
+# Unsigned SAML Response used as the example `root` when testing SAML source property mappings
+TEST_EXAMPLE_RESPONSE = (
+    f'<samlp:Response xmlns:samlp="{NS_SAML_PROTOCOL}" xmlns:saml="{NS_SAML_ASSERTION}"'
+    ' ID="_8e8dc5f69a98cc4c1ff3427e5ce34606fd672f91e6" Version="2.0"'
+    ' IssueInstant="2026-01-01T12:00:00Z"'
+    ' Destination="https://authentik.example.com/source/saml/example-idp/acs/">'
+    "<saml:Issuer>https://idp.example.com/metadata</saml:Issuer>"
+    "<samlp:Status>"
+    '<samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/>'
+    "</samlp:Status>"
+    '<saml:Assertion ID="_d71a3a8e9fcc45c9e9d248ef7049393fc8f04e5f75" Version="2.0"'
+    ' IssueInstant="2026-01-01T12:00:00Z">'
+    "<saml:Issuer>https://idp.example.com/metadata</saml:Issuer>"
+    "<saml:Subject>"
+    f'<saml:NameID Format="{SAML_NAME_ID_FORMAT_EMAIL}">jdoe@example.com</saml:NameID>'
+    '<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">'
+    '<saml:SubjectConfirmationData NotOnOrAfter="2026-01-01T12:05:00Z"'
+    ' Recipient="https://authentik.example.com/source/saml/example-idp/acs/"/>'
+    "</saml:SubjectConfirmation>"
+    "</saml:Subject>"
+    '<saml:Conditions NotBefore="2026-01-01T11:55:00Z" NotOnOrAfter="2026-01-01T12:05:00Z">'
+    "<saml:AudienceRestriction>"
+    "<saml:Audience>https://authentik.example.com/source/saml/example-idp/metadata/</saml:Audience>"
+    "</saml:AudienceRestriction>"
+    "</saml:Conditions>"
+    "<saml:AttributeStatement>"
+    '<saml:Attribute Name="email">'
+    "<saml:AttributeValue>jdoe@example.com</saml:AttributeValue>"
+    "</saml:Attribute>"
+    '<saml:Attribute Name="firstname">'
+    "<saml:AttributeValue>Jane</saml:AttributeValue>"
+    "</saml:Attribute>"
+    '<saml:Attribute Name="lastname">'
+    "<saml:AttributeValue>Doe</saml:AttributeValue>"
+    "</saml:Attribute>"
+    f'<saml:Attribute Name="{SAML_ATTRIBUTES_GROUP}">'
+    "<saml:AttributeValue>engineering</saml:AttributeValue>"
+    "<saml:AttributeValue>admins</saml:AttributeValue>"
+    "</saml:Attribute>"
+    "</saml:AttributeStatement>"
+    '<saml:AuthnStatement AuthnInstant="2026-01-01T12:00:00Z"'
+    ' SessionIndex="_d71a3a8e9fcc45c9e9d248ef7049393fc8f04e5f75">'
+    "<saml:AuthnContext>"
+    "<saml:AuthnContextClassRef>"
+    "urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport"
+    "</saml:AuthnContextClassRef>"
+    "</saml:AuthnContext>"
+    "</saml:AuthnStatement>"
+    "</saml:Assertion>"
+    "</samlp:Response>"
+)
 
 
 class SAMLBindingTypes(models.TextChoices):
@@ -316,6 +373,69 @@ class SAMLSourcePropertyMapping(PropertyMapping):
     @property
     def component(self) -> str:
         return "ak-property-mapping-source-saml-form"
+
+    def get_test_examples(self, source: Source | None = None) -> list[PropertyMappingTestExample]:
+        # `root` is the SAML Response as XML, `assertion` and `name_id` are derived from it
+        # when they are null, see `get_test_context`
+        return [
+            PropertyMappingTestExample(
+                name=_("SAML User"),
+                context={
+                    "root": TEST_EXAMPLE_RESPONSE,
+                    "assertion": None,
+                    "name_id": None,
+                    "properties": {
+                        "email": "jdoe@example.com",
+                        "firstname": "Jane",
+                        "lastname": "Doe",
+                        "groups": ["engineering", "admins"],
+                        "username": "jdoe@example.com",
+                        "path": "goauthentik.io/sources/example-idp",
+                        "attributes": {},
+                    },
+                },
+                object_type=User,
+            ),
+            PropertyMappingTestExample(
+                name=_("SAML Group"),
+                context={
+                    "group_id": "engineering",
+                    "root": TEST_EXAMPLE_RESPONSE,
+                    "assertion": None,
+                    "name_id": None,
+                    "properties": {
+                        "name": "engineering",
+                        "attributes": {},
+                    },
+                },
+                object_type=Group,
+            ),
+        ]
+
+    def get_test_context(self, context: dict[str, Any]) -> dict[str, Any]:
+        """Parse `root`, `assertion` and `name_id` from XML, like the SAML Response
+        processor does. Null `assertion` and `name_id` are derived from `root`."""
+        context = super().get_test_context(context)
+        for key in ("root", "assertion", "name_id"):
+            value = context.get(key)
+            if not isinstance(value, str | bytes):
+                continue
+            try:
+                context[key] = lxml_from_string(value)
+            except (XMLSyntaxError, UnsafeXML) as exc:
+                raise ValueError(f"'{key}' is not a valid XML document: {exc}") from exc
+        root = context.get("root")
+        if not isinstance(root, _Element):
+            return context
+        # Mirrors `ResponseProcessor.get_assertion` and `ResponseProcessor._get_name_id`
+        if context.get("assertion") is None:
+            context["assertion"] = root.find(f"{{{NS_SAML_ASSERTION}}}Assertion")
+        assertion = context["assertion"]
+        if context.get("name_id") is None and isinstance(assertion, _Element):
+            subject = assertion.find(f"{{{NS_SAML_ASSERTION}}}Subject")
+            if subject is not None:
+                context["name_id"] = subject.find(f"{{{NS_SAML_ASSERTION}}}NameID")
+        return context
 
     @property
     def serializer(self) -> type[Serializer]:

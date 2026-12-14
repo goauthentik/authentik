@@ -1,6 +1,6 @@
 """Plex source"""
 
-from typing import Any
+from typing import Any, ClassVar
 
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
@@ -11,9 +11,12 @@ from rest_framework.fields import CharField
 from rest_framework.serializers import BaseSerializer, Serializer
 
 from authentik.core.models import (
+    Group,
     GroupSourceConnection,
     PropertyMapping,
+    PropertyMappingTestExample,
     Source,
+    User,
     UserSourceConnection,
 )
 from authentik.core.types import UILoginButton, UserSettingSerializer
@@ -142,6 +145,55 @@ class PlexSourcePropertyMapping(PropertyMapping):
     """Map Plex properties to User of Group object attributes"""
 
     expression_allowed_types = [dict]
+
+    # `auth_api` is a live plex.tv API client authenticated as the user
+    test_context_unavailable: ClassVar[frozenset[str]] = frozenset(["auth_api"])
+
+    def get_test_examples(self, source: Source | None = None) -> list[PropertyMappingTestExample]:
+        # A real login uses the user path of the source the mapping is attached to
+        path = source.get_user_path() if source and source.slug else "goauthentik.io/sources/plex"
+        # Response of plex.tv/api/v2/user, without the user's `authToken`
+        info = {
+            "id": 1234123419,
+            "uuid": "8f3c2a1b9d7e6f50",
+            "username": "jdoe",
+            "title": "Jane Doe",
+            "friendlyName": "Jane",
+            "email": "jane.doe@example.com",
+            "thumb": "https://plex.tv/users/8f3c2a1b9d7e6f50/avatar?c=1733700000",
+            "locale": None,
+            "confirmed": True,
+            "joinedAt": 1609459200,
+            "twoFactorEnabled": False,
+        }
+        return [
+            PropertyMappingTestExample(
+                name=_("Plex User"),
+                context={
+                    "info": info,
+                    "properties": {
+                        "username": "jdoe",
+                        "email": "jane.doe@example.com",
+                        "name": "Jane Doe",
+                        "path": path,
+                        "attributes": {},
+                    },
+                },
+                object_type=User,
+            ),
+            PropertyMappingTestExample(
+                name=_("Plex Group"),
+                context={
+                    "group_id": "plex-users",
+                    "info": info,
+                    "properties": {
+                        "name": "plex-users",
+                        "attributes": {},
+                    },
+                },
+                object_type=Group,
+            ),
+        ]
 
     @property
     def component(self) -> str:

@@ -1,6 +1,6 @@
 """OAuth Client models"""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django.db import models
 from django.http.request import HttpRequest
@@ -11,9 +11,12 @@ from rest_framework.serializers import Serializer
 
 from authentik.core.api.object_types import CreatableType, NonCreatableType
 from authentik.core.models import (
+    Group,
     GroupSourceConnection,
     PropertyMapping,
+    PropertyMappingTestExample,
     Source,
+    User,
     UserSourceConnection,
 )
 from authentik.core.types import UILoginButton, UserSettingSerializer
@@ -307,6 +310,62 @@ class OAuthSourcePropertyMapping(PropertyMapping):
     """Map OAuth properties to User or Group object attributes"""
 
     expression_allowed_types = [dict]
+    # The live OAuth client bound to the source and the login request
+    test_context_unavailable = frozenset(["client"])
+
+    def get_test_examples(self, source: Source | None = None) -> list[PropertyMappingTestExample]:
+        info = {
+            "iss": "https://idp.example.com",
+            "sub": "f153e7da687eec8c8789c72b6cc6bb5197df7b48",
+            "aud": "example-client-id",
+            "email": "jane.doe@example.com",
+            "email_verified": True,
+            "name": "Jane Doe",
+            "given_name": "Jane",
+            "family_name": "Doe",
+            "preferred_username": "jane.doe",
+            "nickname": "jane.doe",
+            "groups": ["engineering", "admins"],
+        }
+        token: dict[str, Any] = {
+            "access_token": "example-access-token",
+            "token_type": "Bearer",
+            "expires_in": 3600,
+            "refresh_token": "example-refresh-token",
+            "id_token": "example-id-token",
+            "scope": "openid email profile",
+        }
+        return [
+            PropertyMappingTestExample(
+                name=_("OpenID Connect User"),
+                context={
+                    "info": info,
+                    "token": token,
+                    "properties": {
+                        "username": "jane.doe",
+                        "email": "jane.doe@example.com",
+                        "name": "Jane Doe",
+                        "groups": ["engineering", "admins"],
+                        "path": "goauthentik.io/sources/example",
+                        "attributes": {},
+                    },
+                },
+                object_type=User,
+            ),
+            PropertyMappingTestExample(
+                name=_("OpenID Connect Group"),
+                context={
+                    "group_id": "engineering",
+                    "info": info,
+                    "token": token,
+                    "properties": {
+                        "name": "engineering",
+                        "attributes": {},
+                    },
+                },
+                object_type=Group,
+            ),
+        ]
 
     @property
     def component(self) -> str:

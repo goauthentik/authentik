@@ -8,8 +8,16 @@ from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer, Serializer
 
-from authentik.core.models import Group, PropertyMapping, Source, Token, User
+from authentik.core.models import (
+    Group,
+    PropertyMapping,
+    PropertyMappingTestExample,
+    Source,
+    Token,
+    User,
+)
 from authentik.lib.models import InternallyManagedMixin, SerializerModel
+from authentik.sources.scim.constants import SCIM_URN_GROUP, SCIM_URN_USER, SCIM_URN_USER_ENTERPRISE
 
 
 class SCIMSource(Source):
@@ -97,6 +105,73 @@ class SCIMSourcePropertyMapping(PropertyMapping):
         )
 
         return SCIMSourcePropertyMappingSerializer
+
+    def get_test_examples(self, source: Source | None = None) -> list[PropertyMappingTestExample]:
+        # Mirrors `SCIMObjectView.build_object_properties`: `data` is the SCIM resource as sent
+        # by the client, `properties` is what `SCIMSource.get_base_*_properties` derives from it,
+        # plus the `path` and `attributes` the `SourceMapper` adds
+        user_path = "goauthentik.io/sources/scim"
+        if source and source.slug:
+            user_path = source.get_user_path()
+        return [
+            PropertyMappingTestExample(
+                name=_("SCIM User"),
+                object_type=User,
+                context={
+                    "data": {
+                        "schemas": [SCIM_URN_USER, SCIM_URN_USER_ENTERPRISE],
+                        "externalId": "00u1a2b3c4d5e6f7g8h9",
+                        "userName": "jane.doe@example.com",
+                        "name": {
+                            "formatted": "Jane Doe",
+                            "givenName": "Jane",
+                            "familyName": "Doe",
+                        },
+                        "displayName": "Jane Doe",
+                        "active": True,
+                        "emails": [
+                            {"value": "jane.doe@example.com", "type": "work", "primary": True}
+                        ],
+                        "phoneNumbers": [{"value": "+1 555 0100", "type": "work", "primary": True}],
+                        "title": "Software Engineer",
+                        SCIM_URN_USER_ENTERPRISE: {
+                            "employeeNumber": "1042",
+                            "department": "Engineering",
+                            "manager": {"value": "b3f1c6a2-1c2d-4e5f-8a9b-0c1d2e3f4a5b"},
+                        },
+                    },
+                    "properties": {
+                        "username": "jane.doe@example.com",
+                        "name": "Jane Doe",
+                        "email": "jane.doe@example.com",
+                        "is_active": True,
+                        "path": user_path,
+                        "attributes": {},
+                    },
+                },
+            ),
+            PropertyMappingTestExample(
+                name=_("SCIM Group"),
+                object_type=Group,
+                context={
+                    "data": {
+                        "schemas": [SCIM_URN_GROUP],
+                        "externalId": "00g9z8y7x6w5v4u3t2s1",
+                        "displayName": "Engineering",
+                        "members": [
+                            {
+                                "value": "b3f1c6a2-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+                                "display": "jane.doe@example.com",
+                            }
+                        ],
+                    },
+                    "properties": {
+                        "name": "Engineering",
+                        "attributes": {},
+                    },
+                },
+            ),
+        ]
 
     class Meta:
         verbose_name = _("SCIM Source Property Mapping")
