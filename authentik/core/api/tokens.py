@@ -82,8 +82,12 @@ class TokenSerializer(ManagedSerializer, ModelSerializer):
                 except ValueError:
                     pass
 
-            # if expires is provided, ensure it does not exceed the maximum resolved token lifetime
-            if expires is not None and expires > max_token_lifetime_dt:
+            # if expires is provided, ensure it does not exceed the maximum resolved token lifetime.
+            # An update that sends back the token's current expiry (as the forms do) is not a
+            # change, so a token a superuser created beyond the limit, or one created before the
+            # limit was lowered, can still be edited.
+            expires_changed = self.instance is None or expires != self.instance.expires
+            if expires is not None and expires_changed and expires > max_token_lifetime_dt:
                 raise ValidationError(
                     {
                         "expires": (

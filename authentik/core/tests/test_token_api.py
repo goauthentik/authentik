@@ -330,6 +330,37 @@ class TestTokenAPI(APITestCase):
         token.refresh_from_db()
         self.assertEqual(token.expires, expires)
 
+    def test_token_update_unchanged_expires_beyond_max_lifetime(self):
+        """Resending a token's current expiry beyond the maximum lifetime (e.g. set by a
+        superuser) is accepted, changing it to another value beyond the limit is not"""
+        self.user.attributes[USER_ATTRIBUTE_TOKEN_MAXIMUM_LIFETIME] = "hours=1"
+        self.user.save()
+        expires = now() + timedelta(days=7)
+        token = Token.objects.create(
+            identifier=generate_id(),
+            user=self.user,
+            intent=TokenIntents.INTENT_APP_PASSWORD,
+            expires=expires,
+        )
+        url = reverse("authentik_api:token-detail", kwargs={"identifier": token.identifier})
+        data = {
+            "identifier": token.identifier,
+            "intent": TokenIntents.INTENT_APP_PASSWORD,
+            "description": generate_id(),
+            "expires": expires.isoformat(),
+        }
+        response = self.client.put(url, data)
+        self.assertEqual(response.status_code, 200)
+        token.refresh_from_db()
+        self.assertEqual(token.description, data["description"])
+        self.assertEqual(token.expires, expires)
+
+        data["expires"] = (expires + timedelta(days=1)).isoformat()
+        response = self.client.put(url, data)
+        self.assertEqual(response.status_code, 400)
+        token.refresh_from_db()
+        self.assertEqual(token.expires, expires)
+
     def test_token_change_user(self):
         """Test creating a token and then changing the user"""
         ident = generate_id()
