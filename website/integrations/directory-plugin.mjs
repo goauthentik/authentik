@@ -51,8 +51,12 @@ function toProtocols(names) {
  * @returns {string[]} Protocol IDs the guide configures.
  */
 function parseGuide(source) {
-    const declared = Array.from(source.matchAll(PROVIDER_TYPE), (match) => match[1] ?? match[2]);
-    const mentioned = Array.from(source.matchAll(PROVIDER_MENTION), (match) => match[1]);
+    // Each pattern has one capture group that always matches, so the fallbacks never apply.
+    const declared = Array.from(
+        source.matchAll(PROVIDER_TYPE),
+        (match) => match[1] ?? match[2] ?? "",
+    );
+    const mentioned = Array.from(source.matchAll(PROVIDER_MENTION), (match) => match[1] ?? "");
 
     // SCIM is usually a second provider set up alongside the sign-in one, and is
     // rarely introduced with the "provider type" phrase.
@@ -61,7 +65,9 @@ function parseGuide(source) {
 }
 
 /**
- * @returns {import("@docusaurus/types").Plugin<Record<string, ReturnType<typeof parseGuide>>>}
+ * Docusaurus types plugin modules as `Plugin<unknown>`, so the content type stays open here.
+ *
+ * @returns {import("@docusaurus/types").Plugin}
  */
 export default function integrationsDirectoryPlugin(
     /** @type {import("@docusaurus/types").LoadContext} */ context,
