@@ -150,7 +150,7 @@ export abstract class ObjectAttributeModelForm<
             }),
             options?.disableRawAttributes
                 ? null
-                : html`<ak-form-group label=${msg("Advanced settings")}>
+                : html`<ak-form-group label=${msg("Additional settings")}>
                       <div class="pf-c-form">
                           <ak-form-element-horizontal label=${msg("Attributes")} name="attributes">
                               <ak-code-editor mode="yaml" value="${YAML.stringify(values)}">

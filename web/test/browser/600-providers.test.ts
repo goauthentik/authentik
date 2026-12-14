@@ -237,7 +237,7 @@ test.describe("Provider Wizard", () => {
                 "authentik Self-signed Certificate",
             );
 
-            await setFormGroup(/Advanced flow settings/, true, editDialog);
+            await setFormGroup(/Flow settings/, true, editDialog);
 
             const invalidation = await findSearchSelect("Invalidation Flow", editDialog);
 
@@ -280,13 +280,14 @@ test.describe("Provider Wizard", () => {
                 ).toBeVisible,
             ],
             [selectSearchValue, "Signing Key", /authentik Self-signed Certificate/],
-            [setFormGroup, "Advanced flow settings", true],
+            [setFormGroup, "Flow settings", true],
             [selectSearchValue, "Authentication Flow", /default-source-authentication/],
             [selectSearchValue, "Invalidation Flow", /default-invalidation-flow/],
-            [setFormGroup, "Advanced protocol settings", true],
+            [setFormGroup, "Validity settings", true],
             [fill, "Access Code Validity", "minutes=2"],
             [fill, "Access Token Validity", "minutes=10"],
             [fill, "Refresh Token Validity", "days=40"],
+            [setFormGroup, "Additional protocol settings", true],
             [selectSearchValue, "Encryption Key", /authentik Self-signed Certificate/],
             [setInputCheck, "Include claims in id_token", false],
             [setRadio, "Subject Mode", "Based on the User's username"],
@@ -322,6 +323,70 @@ test.describe("Provider Wizard", () => {
             [setInputCheck, "MFA Support", false],
             [click, "Create", "button", dialog],
         );
+    });
+
+    //#endregion
+
+    //#region SAML
+
+    test("Complete SAML Provider", async ({ page, pointer, form }, testInfo) => {
+        const providerName = providerNames.get(testInfo.testId)!;
+        const { fill, selectSearchValue, setFormGroup } = form;
+        const { click } = pointer;
+        const dialog = page.getByRole("dialog", { name: "New Provider Wizard" });
+        // First match is "Protocol settings"; "Additional protocol settings" renders later.
+        const protocolSettings = dialog
+            .locator("ak-form-group", { hasText: "Protocol settings" })
+            .first();
+
+        await test.step("Fill basic and protocol settings", () =>
+            series(
+                [click, /^SAML Provider(?! from)/, "option"],
+                [fill, "Provider Name", providerName],
+                [
+                    selectSearchValue,
+                    "Authorization Flow",
+                    /default-provider-authorization-explicit-consent/,
+                ],
+                [setFormGroup, "Protocol settings", true],
+                [fill, "ACS URL", "https://sp.example.com/acs"],
+                [selectSearchValue, "Signing Certificate", /authentik Self-signed Certificate/],
+            ));
+
+        await test.step("Signing and NameID fields are part of the protocol settings", async () => {
+            await expect(
+                protocolSettings.getByText("Sign assertions").first(),
+                "Signing options follow the signing certificate",
+            ).toBeVisible();
+            await expect(
+                protocolSettings.getByText("Default NameID Policy").first(),
+                "Default NameID policy is a protocol setting",
+            ).toBeVisible();
+            await expect(
+                protocolSettings.getByText("NameID Property Mapping").first(),
+                "NameID mapping is a protocol setting",
+            ).toBeVisible();
+        });
+
+        await test.step("Attribute mapping settings start collapsed", () =>
+            expect(
+                dialog.locator("ak-form-group", { hasText: "Attribute mapping settings" }).first(),
+                "Attribute mapping settings start collapsed",
+            ).not.toHaveAttribute("open"));
+
+        await test.step("Fill remaining groups", () =>
+            series(
+                [setFormGroup, "Attribute mapping settings", true],
+                [setFormGroup, "Flow settings", true],
+                [selectSearchValue, "Invalidation Flow", /default-invalidation-flow/],
+                [setFormGroup, "Additional protocol settings", true],
+                [
+                    selectSearchValue,
+                    "Verification Certificate",
+                    /authentik Self-signed Certificate/,
+                ],
+                [click, "Create", "button", dialog],
+            ));
     });
 
     //#endregion

@@ -36,7 +36,7 @@ export type SAMLPropertyMappingFieldProps = Omit<
 export const AKNameIDMappingField: LitFC<SAMLPropertyMappingFieldProps> = ({
     label = msg("NameID Property Mapping"),
     help = msg(
-        "Configure how the NameID value will be created. When left empty, the NameIDPolicy of the incoming request will be respected.",
+        "Override the generation of the NameID value. When left empty, the incoming NameID policy will be honored and the Default NameID Policy will be used as a default.",
     ),
     ...props
 }) =>

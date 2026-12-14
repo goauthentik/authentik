@@ -127,7 +127,7 @@ export class PropertyMappingProviderRACForm extends BasePropertyMappingForm<RACP
                     </ak-form-element-horizontal>
                 </div>
             </ak-form-group>
-            <ak-form-group label="${msg("Advanced settings")}">
+            <ak-form-group label="${msg("Additional settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal label=${msg("Expression")} name="expression">
                         <ak-code-editor

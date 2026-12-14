@@ -319,7 +319,7 @@ export class KerberosSourceForm extends BaseSourceForm<KerberosSource> {
                     ></ak-secret-text-input>
                 </div>
             </ak-form-group>
-            <ak-form-group label="${msg("Kerberos Attribute mapping")}">
+            <ak-form-group label="${msg("Attribute mapping settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal
                         label=${msg("User Property Mappings")}

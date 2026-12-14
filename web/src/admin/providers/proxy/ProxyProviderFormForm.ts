@@ -244,7 +244,7 @@ export function renderForm({ provider = {}, errors = {}, args }: ProxyProviderFo
             input-hint="code"
         ></ak-text-input>
 
-        <ak-form-group label="${msg("Advanced protocol settings")}">
+        <ak-form-group label="${msg("Additional protocol settings")}">
             <div class="pf-c-form">
                 <ak-form-element-horizontal label=${msg("Certificate")} name="certificate">
                     ${AKCertificateSearch({ name: "certificate", value: provider.certificate, allowedKeyTypes: TLSKeyTypes })}
@@ -346,7 +346,7 @@ ${provider.skipPathRegex}</textarea>
             </div>
         </ak-form-group>
 
-        <ak-form-group label="${msg("Advanced flow settings")}">
+        <ak-form-group label="${msg("Flow settings")}">
             <div class="pf-c-form">
                 ${AKAuthenticationFlowField({ value: provider.authenticationFlow })}
                 ${AKInvalidationFlowField({ value: provider.invalidationFlow })}
