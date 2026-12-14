@@ -4,11 +4,8 @@ from enum import Enum
 
 from django.db.models.base import Model
 from django.db.models.deletion import SET_DEFAULT, SET_NULL
-from django.db.models.fields.reverse_related import (
-    ForeignObjectRel,
-    ManyToManyRel,
-    ManyToOneRel,
-)
+from django.db.models.fields.reverse_related import ForeignObjectRel
+from django.db.models.manager import Manager
 from drf_spectacular.utils import extend_schema
 from guardian.shortcuts import get_objects_for_user
 from rest_framework.decorators import action
@@ -40,14 +37,15 @@ class UsedBySerializer(PassiveSerializer):
     action = ChoiceField(choices=[(x.value, x.name) for x in DeleteAction])
 
 
-def get_delete_action(rel: ForeignObjectRel) -> str:
+def get_delete_action(manager: Manager) -> str:
     """Get the delete action from the Foreign key, falls back to cascade"""
-    if isinstance(rel, ManyToManyRel):
+    if hasattr(manager, "field"):
+        if manager.field.remote_field.on_delete.__name__ == SET_NULL.__name__:
+            return DeleteAction.SET_NULL.value
+        if manager.field.remote_field.on_delete.__name__ == SET_DEFAULT.__name__:
+            return DeleteAction.SET_DEFAULT.value
+    if hasattr(manager, "source_field"):
         return DeleteAction.CASCADE_MANY.value
-    if rel.field.remote_field.on_delete.__name__ == SET_NULL.__name__:
-        return DeleteAction.SET_NULL.value
-    if rel.field.remote_field.on_delete.__name__ == SET_DEFAULT.__name__:
-        return DeleteAction.SET_DEFAULT.value
     return DeleteAction.CASCADE.value
 
 
@@ -61,26 +59,29 @@ class UsedByMixin:
     def used_by(self, request: Request, *args, **kwargs) -> Response:
         """Get a list of all objects that use this object"""
         model: Model = self.get_object()
-        used_by = []
-        shadows = []
-        for rel in model._meta.related_objects:
-            if not isinstance(rel, (ManyToOneRel, ManyToManyRel)):
+        # Include forward managers such as Group.roles as well as reverse managers.
+        manager_names = set()
+        for relation in model._meta.get_fields():
+            if not (relation.one_to_many or relation.many_to_many):
                 continue
-            if rel.hidden:
-                continue
-            if getattr(rel, "parent_link", False) or getattr(rel.field, "parent_link", False):
-                continue
-            related_model = rel.related_model
-            if related_model._meta.abstract:
-                continue
-            app = related_model._meta.app_label
-            model_name = related_model._meta.model_name
-            delete_action = get_delete_action(rel)
-            queryset = related_model._default_manager.filter(**{rel.field.name: model})
+            accessor = (
+                relation.get_accessor_name()
+                if isinstance(relation, ForeignObjectRel)
+                else relation.name
+            )
+            if accessor is not None:
+                manager_names.add(accessor)
 
-            # To make sure we only apply shadows when there are any objects,
-            # but so we only apply them once, have a simple flag for the first object
-            first_object = True
+        used_by = []
+        shadows: set[tuple[str, str]] = set()
+        for name in sorted(manager_names):
+            manager = getattr(model, name, None)
+            if not isinstance(manager, Manager) or manager.model._meta.abstract:
+                continue
+            app = manager.model._meta.app_label
+            model_name = manager.model._meta.model_name
+            delete_action = get_delete_action(manager)
+            shadowed_models = getattr(manager.model._meta, "authentik_used_by_shadows", ())
 
             # TODO: This will only return the used-by references that the user can see
             # Either we have to leak model information here to not make the list
@@ -88,25 +89,26 @@ class UsedByMixin:
             # query and check if there is a difference between modes the user can see
             # and can't see and add a warning
             for obj in get_objects_for_user(
-                request.user, f"{app}.view_{model_name}", queryset
+                request.user, f"{app}.view_{model_name}", manager.all()
             ).all():
-                # Only merge shadows on first object
-                if first_object:
-                    shadows += getattr(related_model._meta, "authentik_used_by_shadows", [])
-                first_object = False
+                pk = str(obj.pk)
+                # A visible subclass shadows its own parent row, which shares its primary key.
+                shadows.update((label, pk) for label in shadowed_models)
                 serializer = UsedBySerializer(
                     data={
                         "app": app,
                         "model_name": model_name,
-                        "pk": str(obj.pk),
+                        "pk": pk,
                         "name": str(obj),
                         "action": delete_action,
                     }
                 )
                 serializer.is_valid()
                 used_by.append(serializer.data)
-        # Check the shadows map and remove anything that should be shadowed
-        used_by = [
-            user for user in used_by if f"{user['app']}.{user['model_name']}" not in shadows
-        ]
-        return Response(used_by)
+        return Response(
+            [
+                entry
+                for entry in used_by
+                if (f"{entry['app']}.{entry['model_name']}", entry["pk"]) not in shadows
+            ]
+        )

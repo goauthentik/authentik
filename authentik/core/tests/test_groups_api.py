@@ -5,9 +5,11 @@ from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory, APITestCase
 
 from authentik.core.api.groups import GroupSerializer, GroupViewSet, PartialUserSerializer
+from authentik.core.api.used_by import DeleteAction
 from authentik.core.models import Group
 from authentik.core.tests.utils import create_test_admin_user, create_test_user
 from authentik.lib.generators import generate_id
+from authentik.rbac.models import Role
 
 
 class TestGroupsAPI(APITestCase):
@@ -16,6 +18,27 @@ class TestGroupsAPI(APITestCase):
     def setUp(self) -> None:
         self.login_user = create_test_user()
         self.user = create_test_user()
+
+    def test_used_by_includes_assigned_role(self):
+        """The preview includes the named role reached by the forward many-to-many field."""
+        self.client.force_login(create_test_admin_user())
+        group = Group.objects.create(name=generate_id())
+        role = Role.objects.create(name=generate_id())
+        group.roles.add(role)
+
+        response = self.client.get(reverse("authentik_api:group-used-by", kwargs={"pk": group.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            {
+                "app": "authentik_rbac",
+                "model_name": "role",
+                "pk": str(role.pk),
+                "name": str(role),
+                "action": DeleteAction.CASCADE_MANY.value,
+            },
+            response.json(),
+        )
 
     def test_list_with_users(self):
         """Test listing with users"""
