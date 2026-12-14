@@ -1,68 +1,31 @@
 import type { PropSidebarItem } from "@docusaurus/plugin-content-docs";
-import { useDocsSidebar } from "@docusaurus/plugin-content-docs/client";
+import { useDocsVersion } from "@docusaurus/plugin-content-docs/client";
 import { usePluginData } from "@docusaurus/useGlobalData";
 import { useMemo } from "react";
 
 //#region Protocols
 
-/** Where `/docs` links point. Matches the `remarkLinkRewrite` rule in the integrations config. */
-const DOCS_URL = "https://docs.goauthentik.io";
+/**
+ * Where links to the Topics site point. Matches the `remarkLinkRewrite` rule in the integrations
+ * config.
+ */
+export const DOCS_URL = "https://docs.goauthentik.io";
 
 export interface Protocol {
     id: string;
     /** Short name for tags and filters. */
     label: string;
-    /** Provider documentation on the Topics site. */
-    docs: string;
-    /** One sentence on when a service needs this provider. */
-    summary: string;
 }
 
-/** Provider types, in the order filters and cards show them. IDs match `directory-plugin.mjs`. */
+/** Provider types, in the order filters show them. IDs match `directory-plugin.mjs`. */
 export const PROTOCOLS: readonly Protocol[] = [
-    {
-        id: "oidc",
-        label: "OAuth2/OIDC",
-        docs: `${DOCS_URL}/add-secure-apps/providers/oauth2/`,
-        summary: "Web and mobile apps with an OpenID Connect or OAuth2 sign-in option.",
-    },
-    {
-        id: "saml",
-        label: "SAML",
-        docs: `${DOCS_URL}/add-secure-apps/providers/saml/`,
-        summary: "Enterprise and SaaS apps that accept an external SAML identity provider.",
-    },
-    {
-        id: "ldap",
-        label: "LDAP",
-        docs: `${DOCS_URL}/add-secure-apps/providers/ldap/`,
-        summary: "Storage, network gear, and other software that checks users against a directory.",
-    },
-    {
-        id: "proxy",
-        label: "Proxy",
-        docs: `${DOCS_URL}/add-secure-apps/providers/proxy/`,
-        summary: "Apps with no single sign-on support. authentik sits in front and signs users in.",
-    },
-    {
-        id: "scim",
-        label: "SCIM",
-        docs: `${DOCS_URL}/add-secure-apps/providers/scim/`,
-        summary:
-            "Creates, updates, and removes users and groups in the app as they change in authentik.",
-    },
-    {
-        id: "radius",
-        label: "RADIUS",
-        docs: `${DOCS_URL}/add-secure-apps/providers/radius/`,
-        summary: "VPNs, Wi-Fi, and network devices that authenticate users over RADIUS.",
-    },
-    {
-        id: "wsfed",
-        label: "WS-Fed",
-        docs: `${DOCS_URL}/add-secure-apps/providers/wsfed/`,
-        summary: "Microsoft services that sign users in with WS-Federation.",
-    },
+    { id: "oidc", label: "OAuth2/OIDC" },
+    { id: "saml", label: "SAML" },
+    { id: "ldap", label: "LDAP" },
+    { id: "proxy", label: "Proxy" },
+    { id: "scim", label: "SCIM" },
+    { id: "radius", label: "RADIUS" },
+    { id: "wsfed", label: "WS-Fed" },
 ];
 
 export const PROTOCOL_LABELS: ReadonlyMap<string, string> = new Map(
@@ -134,17 +97,21 @@ export function byPopularity(a: Integration, b: Integration): number {
     return (POPULARITY.get(a.slug) ?? Infinity) - (POPULARITY.get(b.slug) ?? Infinity) || 0;
 }
 
+/** The sidebar in `integrations/sidebar.mjs` that lists every guide. */
+const SIDEBAR = "integrations";
+
 /** Matches `<category>/<slug>/index`, the doc ID of every integration guide. */
 const GUIDE_DOC_ID = /^([^/]+)\/([^/]+)\/index$/;
 
 /**
- * Lists every integration guide in the current sidebar, with metadata from the guide source.
+ * Lists every integration guide in the integrations sidebar, with metadata from the guide source.
  *
+ * Reads the sidebar from the version, not the page, because the landing page hides its sidebar.
  * Docusaurus flattens single-page categories into links, so guides are `link` items
  * with a `docId`, nested in the category entries from `categories.mjs`.
  */
 export function useIntegrations(): readonly Integration[] {
-    const sidebar = useDocsSidebar();
+    const sidebar = useDocsVersion().docsSidebars[SIDEBAR];
     const protocols = usePluginData("ak-integrations-directory") as GuideProtocols | undefined;
 
     return useMemo(() => {
@@ -171,7 +138,7 @@ export function useIntegrations(): readonly Integration[] {
             });
         };
 
-        sidebar?.items.forEach(visit);
+        sidebar?.forEach(visit);
 
         return guides.sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
     }, [sidebar, protocols]);

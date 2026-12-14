@@ -1,5 +1,5 @@
 .directory,
-.providers,
+.sources,
 .contribute {
     --ak-surface: var(--ifm-background-surface-color);
     --ak-radius: 0.625rem;
@@ -10,7 +10,7 @@
 }
 
 [data-theme="dark"] .directory,
-[data-theme="dark"] .providers,
+[data-theme="dark"] .sources,
 [data-theme="dark"] .contribute {
     --ak-accent-text: var(--ifm-color-primary-lighter);
 }
@@ -18,6 +18,14 @@
 /* The landing page has its own header; the one-level breadcrumb only adds a gap. */
 :global(article):has(.directory) :global(.theme-doc-breadcrumbs) {
     display: none;
+}
+
+/*
+ * The page hides its sidebar. Docusaurus still keeps 30px free for the sidebar's
+ * collapse button, which pushes the page off center.
+ */
+:global(main):has(.directory) {
+    max-width: none;
 }
 
 .directory {
@@ -74,11 +82,13 @@
 
 /* #region Hero */
 
+/* The theme zeroes the top margin of whatever follows a header, so the gap lives here. */
 .hero {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 2.5rem;
     align-items: start;
+    margin-block-end: 2.5rem;
 }
 
 /* The hub is taller than the text; top-align the text with a little air instead of centering it. */
@@ -103,40 +113,39 @@
 
 /* #endregion */
 
-/* #region Command bar */
+/* #region Filters */
 
-.command {
+.filters {
     display: grid;
-    grid-template-areas:
-        "search category"
-        "chips chips";
-    grid-template-columns: minmax(0, 1fr) auto;
-    margin-block-start: 1.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+    margin-block-start: 2rem;
+}
+
+.filtersAnchor {
+    scroll-margin-top: calc(var(--ifm-navbar-height) + 1.25rem);
+}
+
+.searchBox {
+    display: flex;
+    gap: 0.625rem;
+    align-items: center;
+    height: 3.5rem;
+    padding-inline: 1.125rem 0.5rem;
     background: var(--ak-surface);
     border: 1px solid var(--ifm-color-emphasis-300);
-    border-radius: var(--ak-radius-lg);
-    box-shadow:
-        0 1px 2px rgb(0 0 0 / 4%),
-        0 16px 40px -24px rgb(0 0 0 / 35%);
+    border-radius: 999px;
+    box-shadow: 0 12px 32px -20px rgb(0 0 0 / 35%);
     transition:
         border-color var(--ifm-transition-fast),
         box-shadow var(--ifm-transition-fast);
 }
 
-.command:focus-within {
+.searchBox:focus-within {
     border-color: var(--ak-accent-line);
     box-shadow:
         0 0 0 4px var(--ak-accent-soft),
-        0 16px 40px -24px rgb(0 0 0 / 35%);
-}
-
-.commandSearch {
-    display: flex;
-    grid-area: search;
-    gap: 0.625rem;
-    align-items: center;
-    height: 3.5rem;
-    padding-inline: 1rem 0.625rem;
+        0 12px 32px -20px rgb(0 0 0 / 35%);
 }
 
 .searchIcon {
@@ -202,85 +211,35 @@
     background: var(--ifm-color-emphasis-200);
 }
 
-.commandCategory {
-    display: flex;
-    grid-area: category;
-    align-items: center;
-    padding-inline-end: 0.625rem;
-}
-
-.chips {
-    display: flex;
-    grid-area: chips;
-    gap: 0.25rem;
-    min-width: 0;
-    padding: 0.5rem;
-    overflow-x: auto;
-    border-block-start: 1px solid var(--ifm-color-emphasis-200);
-    scrollbar-width: none;
-}
-
-.chip {
-    flex: none;
-    padding: 0.3125rem 0.75rem;
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: var(--ifm-font-weight-semibold);
-    line-height: 1.4;
-    color: var(--ifm-color-emphasis-700);
-    white-space: nowrap;
-    cursor: pointer;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    transition:
-        color var(--ifm-transition-fast),
-        background-color var(--ifm-transition-fast),
-        border-color var(--ifm-transition-fast);
-}
-
-.chip:hover {
-    color: var(--ifm-color-emphasis-900);
-    text-decoration: none;
-    background: var(--ifm-color-emphasis-100);
-}
-
-.chip:focus-visible,
-.select:focus-visible,
-.clearButton:focus-visible {
-    outline: 2px solid var(--ifm-color-primary);
-    outline-offset: 1px;
-}
-
-.chipActive,
-.chipActive:hover,
-.selectActive {
-    color: var(--ak-accent-text);
-    background-color: var(--ak-accent-soft);
-    border-color: var(--ak-accent-line);
-}
-
+/* The category picker sits inside the search field, after a divider. */
 .select {
     flex: none;
-    max-width: 11rem;
-    height: 2rem;
-    padding: 0 2rem 0 0.875rem;
+    max-width: 12rem;
+    height: 2.5rem;
+    padding: 0 2.25rem 0 1rem;
     font: inherit;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: var(--ifm-font-weight-semibold);
     color: var(--ifm-color-emphasis-800);
     text-overflow: ellipsis;
     cursor: pointer;
     background: transparent
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%238a8a8e' stroke-width='1.5'/%3E%3C/svg%3E")
-        no-repeat right 0.75rem center / 0.75rem;
-    border: 1px solid var(--ifm-color-emphasis-300);
-    border-radius: 999px;
+        no-repeat right 0.875rem center / 0.75rem;
+    border: 0;
+    border-inline-start: 1px solid var(--ifm-color-emphasis-300);
+    border-radius: 0 999px 999px 0;
     appearance: none;
+    transition: color var(--ifm-transition-fast);
 }
 
 .select:hover {
-    border-color: var(--ifm-color-emphasis-500);
+    color: var(--ifm-color-emphasis-900);
+}
+
+.selectActive,
+.selectActive:hover {
+    color: var(--ak-accent-text);
 }
 
 .select option {
@@ -288,27 +247,75 @@
     background: var(--ak-surface);
 }
 
-@media (max-width: 600px) {
-    .command {
-        grid-template-areas:
-            "search"
-            "chips"
-            "category";
-        grid-template-columns: minmax(0, 1fr);
-    }
+/* Segmented switch: one track, the chosen protocol raised out of it. */
+.segments {
+    display: flex;
+    gap: 0.125rem;
+    justify-self: start;
+    max-width: 100%;
+    padding: 0.25rem;
+    overflow-x: auto;
+    background: var(--ifm-color-emphasis-100);
+    border-radius: 999px;
+    scrollbar-width: none;
+}
 
-    .chips {
+.segment {
+    flex: none;
+    padding: 0.375rem 0.875rem;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: var(--ifm-font-weight-semibold);
+    line-height: 1.3;
+    color: var(--ifm-color-emphasis-700);
+    white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    transition:
+        color var(--ifm-transition-fast),
+        background-color var(--ifm-transition-fast),
+        box-shadow var(--ifm-transition-fast);
+}
+
+.segment:hover {
+    color: var(--ifm-color-emphasis-900);
+}
+
+.segmentActive,
+.segmentActive:hover {
+    color: var(--ifm-color-emphasis-900);
+    background: var(--ak-surface);
+    box-shadow:
+        0 1px 2px rgb(0 0 0 / 12%),
+        0 0 0 1px var(--ifm-color-emphasis-200);
+}
+
+[data-theme="dark"] .segmentActive {
+    background: var(--ifm-color-emphasis-300);
+}
+
+.segment:focus-visible,
+.select:focus-visible,
+.clearButton:focus-visible {
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: 1px;
+}
+
+@media (max-width: 600px) {
+    .segments {
+        justify-self: stretch;
         mask-image: linear-gradient(to right, #000 85%, transparent);
     }
 
-    .commandCategory {
-        padding: 0.5rem;
-        border-block-start: 1px solid var(--ifm-color-emphasis-200);
+    .select {
+        max-width: 8.5rem;
+        padding-inline-start: 0.75rem;
     }
 
-    .select {
-        flex: 1;
-        max-width: none;
+    .resultCount {
+        display: none;
     }
 }
 
@@ -328,17 +335,6 @@
     mask-image: radial-gradient(circle closest-side, #000 80%, transparent 100%);
 }
 
-/* Dot field behind the rings. */
-.hubStage::before {
-    position: absolute;
-    inset: 0;
-    content: "";
-    background-image: radial-gradient(var(--ifm-color-emphasis-300) 1px, transparent 1.5px);
-    background-size: 16px 16px;
-    mask-image: radial-gradient(circle closest-side, #000 30%, transparent 95%);
-    opacity: 0.8;
-}
-
 .orbits,
 .spokes {
     position: absolute;
@@ -355,14 +351,17 @@
     stroke-width: 1;
 }
 
+/* Every ring covers the whole stage; only the icons should catch the pointer. */
 .ring {
     position: absolute;
     inset: 0;
+    pointer-events: none;
     animation: ak-spin var(--spin) linear infinite var(--direction);
 }
 
 .spoke {
     stroke: var(--ifm-color-emphasis-200);
+    stroke-opacity: 0.7;
     stroke-width: 1;
 }
 
@@ -377,6 +376,7 @@
 
 .hubNode {
     position: absolute;
+    pointer-events: auto;
     display: grid;
     place-items: center;
     width: 44px;
@@ -416,13 +416,27 @@
     filter: grayscale(1);
 }
 
+/* A disc gives the off-balance mark a center that reads as the middle of the rings. */
 .hubCenter {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 3.75rem;
-    height: 3.75rem;
+    display: grid;
+    place-items: center;
+    width: 4.75rem;
+    height: 4.75rem;
+    background: var(--ak-surface);
+    border: 1px solid var(--ifm-color-emphasis-200);
+    border-radius: 50%;
+    box-shadow: 0 8px 24px -12px rgb(0 0 0 / 30%);
     transform: translate(-50%, -50%);
+}
+
+/* The mark's head sits right of its bounding box; nudge it back. */
+.hubCenter img {
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translateX(-6%);
 }
 
 .hubCaption {
@@ -461,13 +475,13 @@
     }
 }
 
-@media (max-width: 1279px) {
+@media (max-width: 1199px) {
     .hub {
-        zoom: 0.72;
+        zoom: 0.82;
     }
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 959px) {
     .hero {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -485,7 +499,6 @@
 
 /* #region Sections */
 
-.resultsAnchor,
 .heading {
     scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
 }
@@ -514,7 +527,7 @@
 
 .grid,
 .categories,
-.providers {
+.sources {
     display: grid;
     padding: 0;
     margin: 0;
@@ -533,7 +546,7 @@
 /* Doubled classes beat Infima's `.markdown li + li` spacing. */
 .grid.grid > li,
 .categories.categories > li,
-.providers.providers > li {
+.sources.sources > li {
     margin: 0;
 }
 
@@ -722,19 +735,6 @@
     color: var(--ifm-color-emphasis-700);
 }
 
-.emptyProviders {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    justify-content: center;
-    margin-block-end: 1.25rem;
-}
-
-.emptyProviders .chip {
-    color: var(--ifm-color-emphasis-800);
-    border-color: var(--ifm-color-emphasis-300);
-}
-
 .clear {
     padding: 0;
     font: inherit;
@@ -757,90 +757,75 @@
 
 /* #endregion */
 
-/* #region Provider list */
+/* #region Sources */
 
-.providers {
-    margin-block: 1.25rem 1.5rem;
-    overflow: hidden;
+.sources {
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.75rem;
+    margin-block: 1.25rem 0;
+}
+
+.source {
+    display: grid;
+    align-content: start;
+    gap: 0.375rem;
+    padding: 1.125rem 1.25rem 1.25rem;
     background: var(--ak-surface);
     border: 1px solid var(--ifm-color-emphasis-200);
     border-radius: var(--ak-radius-lg);
 }
 
-.providers.providers > li + li {
-    border-block-start: 1px solid var(--ifm-color-emphasis-200);
-}
-
-.provider {
-    display: grid;
-    grid-template-columns: 8.5rem minmax(0, 1fr) auto;
-    gap: 1.5rem;
-    align-items: center;
-    padding: 0.875rem 1.25rem;
-    color: var(--ifm-font-color-base);
-    transition: background-color var(--ifm-transition-fast);
-}
-
-.provider:hover {
-    color: var(--ifm-font-color-base);
-    text-decoration: none;
-    background: var(--ifm-color-emphasis-100);
-}
-
-.provider:focus-visible {
-    outline: 2px solid var(--ifm-color-primary);
-    outline-offset: -2px;
-}
-
-.providerName {
-    font-family: var(--ifm-heading-font-family);
-    font-weight: var(--ifm-font-weight-bold);
-}
-
-.providerSummary {
-    font-size: 0.9375rem;
-    line-height: 1.45;
-    color: var(--ifm-color-emphasis-700);
-}
-
-.providerUsage {
-    display: flex;
-    gap: 0.875rem;
-    align-items: center;
-    justify-self: end;
-}
-
-.providerIcons {
+.sourceTitle {
     display: flex;
     gap: 0.375rem;
+    align-items: baseline;
+    font-family: var(--ifm-heading-font-family);
+    font-size: 1.125rem;
+    font-weight: var(--ifm-font-weight-bold);
+    color: var(--ifm-font-color-base);
 }
 
-.providerIcon {
-    width: 1.25rem;
-    height: 1.25rem;
+.sourceTitle:hover {
+    color: var(--ifm-link-color);
+    text-decoration: none;
 }
 
-.providerCount {
-    min-width: 5.5rem;
-    font-size: 0.875rem;
-    font-variant-numeric: tabular-nums;
+.arrow {
+    transition: transform var(--ifm-transition-fast);
+}
+
+.sourceTitle:hover .arrow {
+    transform: translateX(3px);
+}
+
+/* Doubled class beats Infima's paragraph spacing inside list items. */
+.sourceSummary.sourceSummary {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
     color: var(--ifm-color-emphasis-700);
-    text-align: end;
 }
 
-@media (max-width: 760px) {
-    .provider {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.375rem;
-    }
+.sourceLinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-block-start: 0.5rem;
+}
 
-    .providerUsage {
-        justify-self: start;
-    }
+.sourceLinks .tag {
+    font-size: 0.8125rem;
+    line-height: 1.5rem;
+    padding-inline: 0.5rem;
+    transition:
+        color var(--ifm-transition-fast),
+        background-color var(--ifm-transition-fast);
+}
 
-    .providerCount {
-        min-width: 0;
-    }
+.sourceLinks .tag:hover {
+    color: var(--ifm-color-emphasis-900);
+    text-decoration: none;
+    background: var(--ifm-color-emphasis-200);
 }
 
 /* #endregion */
@@ -848,44 +833,9 @@
 /* #region Contribute */
 
 .contribute {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 1.25rem;
-    align-items: center;
-    padding: 1.25rem 1.5rem;
-    margin-block: 1.5rem 2.5rem;
-    background: color-mix(in srgb, var(--ifm-color-primary) 5%, var(--ak-surface));
-    border: 1px solid color-mix(in srgb, var(--ifm-color-primary) 22%, transparent);
-    border-radius: var(--ak-radius-lg);
-}
-
-.contributeIcon {
-    width: 2rem;
-    height: 2rem;
-    color: var(--ifm-color-emphasis-800);
-}
-
-.contributeTitle {
-    margin-block-end: 0.25rem;
-    font-family: var(--ifm-heading-font-family);
-    font-weight: var(--ifm-font-weight-bold);
-}
-
-.contributeText p:last-child {
-    margin: 0;
-    color: var(--ifm-color-emphasis-700);
-}
-
-.contributeActions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-@media (max-width: 760px) {
-    .contribute {
-        grid-template-columns: minmax(0, 1fr);
-    }
+    justify-content: center;
+    padding-block: 0 1.5rem;
 }
 
 /* #endregion */
@@ -899,13 +849,13 @@
         animation: none;
     }
 
-    .command,
-    .chip,
+    .searchBox,
+    .segment,
     .hubNode,
     .hubNode .icon,
     .category,
     .tile,
-    .provider {
+    .arrow {
         transition: none;
     }
 }

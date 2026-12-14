@@ -12,6 +12,7 @@ declare module "@docusaurus/plugin-content-docs/client" {
     export * from "@docusaurus/plugin-content-docs/lib/client/doc.js";
     export * from "@docusaurus/plugin-content-docs/lib/client/docSidebarItemsExpandedState.js";
     export * from "@docusaurus/plugin-content-docs/lib/client/docsSidebar.js";
+    export * from "@docusaurus/plugin-content-docs/lib/client/docsVersion.js";
     export * from "@docusaurus/plugin-content-docs/lib/client/docsUtils.js";
 
     import { DocFrontMatter as BaseDocFrontMatter } from "@docusaurus/plugin-content-docs";

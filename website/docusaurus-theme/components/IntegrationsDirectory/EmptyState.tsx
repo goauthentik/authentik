@@ -1,12 +1,7 @@
-import { PROTOCOLS } from "./data.ts";
 import styles from "./styles.module.css";
 
-import Link from "@docusaurus/Link";
 import Heading from "@theme/Heading";
 import React from "react";
-
-/** Providers suggested when nothing matches, most widely supported first. */
-const SUGGESTED = ["oidc", "saml", "ldap", "proxy"];
 
 export interface EmptyStateProps {
     query: string;
@@ -28,18 +23,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ query, onClear }) => (
         <Heading as="h2" className={styles.emptyTitle}>
             {query.trim() ? `No guide for “${query.trim()}” yet` : "No guide matches these filters"}
         </Heading>
-        <p className={styles.emptyText}>
-            A missing guide rarely means a missing integration. If the service supports one of these
-            protocols, set it up with the matching provider.
-        </p>
-
-        <div className={styles.emptyProviders}>
-            {PROTOCOLS.filter(({ id }) => SUGGESTED.includes(id)).map(({ id, label, docs }) => (
-                <Link key={id} className={styles.chip} to={docs}>
-                    {label}
-                </Link>
-            ))}
-        </div>
+        <p className={styles.emptyText}>Check the spelling, or try a shorter name.</p>
 
         <button type="button" className={styles.clear} onClick={onClear}>
             Clear filters

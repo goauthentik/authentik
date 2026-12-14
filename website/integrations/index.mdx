@@ -5,25 +5,22 @@ sidebar_position: 1
 hide_title: true
 hide_table_of_contents: true
 hide_page_actions: true
+displayed_sidebar: null
 description: Step-by-step guides for signing in to third-party applications and services with authentik.
 ---
 
 import IntegrationsDirectory from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/index.tsx";
 import Contribute from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/Contribute.tsx";
-import ProviderList from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/ProviderList.tsx";
+import Sources from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/Sources.tsx";
 
 import categories from "./categories.mjs";
 
 <IntegrationsDirectory categories={categories} />
 
-## Not listed?
-
-authentik works with any service that supports a standard protocol, so a missing guide rarely means a missing integration. [Create an application](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) with the provider that matches what the service supports.
-
-<ProviderList />
-
 <Contribute />
 
 ## Sources and directories
 
-The guides on this page connect services to authentik. To go the other way and let users sign in to authentik with an existing account, such as Active Directory, Entra ID, Google, or GitHub, refer to [Sources](/docs/users-sources/sources) in the main documentation.
+To let users sign in to authentik with an account they already have, set up a source instead.
+
+<Sources />

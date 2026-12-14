@@ -6,22 +6,18 @@ import Link from "@docusaurus/Link";
 import clsx from "clsx";
 import React, { useState } from "react";
 
-/** Well-known guides that fill the outer ring once the popular list runs out. */
-const FILLER = ["aws", "google", "slack", "argocd", "n8n", "1password", "jenkins", "notion"];
-
-/** Rings from the center out. Popular guides take the inner rings. */
+/** Rings from the center out. The most visited guides take the inner ring. */
 const RINGS = [
-    { radius: 84, count: 6, seconds: 120 },
-    { radius: 144, count: 12, seconds: 180 },
-    { radius: 204, count: 18, seconds: 260 },
+    { radius: 96, count: 6, seconds: 140 },
+    { radius: 172, count: 12, seconds: 220 },
 ] as const;
 
 const NODE = 44;
 const SIZE = 2 * (RINGS[RINGS.length - 1]!.radius + NODE / 2) + 8;
 const CENTER = SIZE / 2;
 
-/** Space kept clear around the icons at either end of a spoke. */
-const INSET = { center: 34, node: 22 };
+/** Space kept clear around the center disc and the icons at either end of a spoke. */
+const INSET = { center: 46, node: 22 };
 
 interface Node {
     integration: Integration;
@@ -32,9 +28,9 @@ interface Node {
 
 function layout(integrations: readonly Integration[]): Node[][] {
     const bySlug = new Map(integrations.map((integration) => [integration.slug, integration]));
-    const queue = [...POPULAR, ...FILLER]
-        .map((slug) => bySlug.get(slug))
-        .filter((integration): integration is Integration => Boolean(integration));
+    const queue = POPULAR.map((slug) => bySlug.get(slug)).filter(
+        (integration): integration is Integration => Boolean(integration),
+    );
 
     return RINGS.map(({ radius, count }, ring) => {
         // Offset alternate rings by half a step so spokes don't line up.
@@ -105,9 +101,16 @@ export const Hub: React.FC<HubProps> = ({ integrations, matching, filterKey }) =
                         }
                     >
                         <svg className={styles.spokes} viewBox={`0 0 ${SIZE} ${SIZE}`}>
-                            {nodes.map(({ integration, line }) => (
-                                <line key={integration.slug} className={styles.spoke} {...line} />
-                            ))}
+                            {/* Resting spokes reach the inner ring only; the rest appear when lit. */}
+                            {ring === 0
+                                ? nodes.map(({ integration, line }) => (
+                                      <line
+                                          key={integration.slug}
+                                          className={styles.spoke}
+                                          {...line}
+                                      />
+                                  ))
+                                : null}
                             <g key={filterKey}>
                                 {nodes
                                     .filter(({ integration }) => isLit(integration))
@@ -151,13 +154,9 @@ export const Hub: React.FC<HubProps> = ({ integrations, matching, filterKey }) =
                     </div>
                 ))}
 
-                <img
-                    className={styles.hubCenter}
-                    src="https://goauthentik.io/img/icon.svg"
-                    alt=""
-                    width={60}
-                    height={60}
-                />
+                <span className={styles.hubCenter}>
+                    <img src="https://goauthentik.io/img/icon.svg" alt="" width={44} height={44} />
+                </span>
             </div>
 
             <p className={styles.hubCaption}>

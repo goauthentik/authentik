@@ -18,6 +18,8 @@ import Heading from "@theme/Heading";
 import React, { useCallback, useDeferredValue, useMemo } from "react";
 import { flushSync } from "react-dom";
 
+const FILTERS_ID = "integrations-filters";
+
 const PARAMS = { query: "q", protocol: "protocol", category: "category" } as const;
 
 /** Protocols with fewer guides than this are tagged on tiles but not offered as filters. */
@@ -125,9 +127,10 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
         [filtered, shown],
     );
 
+    // Scroll to the filters, not the results, so the search field stays in view.
     const selectCategory = (category: string) => {
         setFilters({ category });
-        document.getElementById("integrations-results")?.scrollIntoView({ block: "start" });
+        document.getElementById(FILTERS_ID)?.scrollIntoView({ block: "start" });
     };
 
     return (
@@ -141,14 +144,16 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                         Connect {integrations.length} apps to authentik, from Jellyfin and Home
                         Assistant to GitLab and AWS.
                     </p>
-                    <FilterBar
-                        filters={filters}
-                        onChange={setFilters}
-                        categories={categories}
-                        protocols={filterProtocols}
-                        guideCount={integrations.length}
-                        shownCount={filtered ? shown.length : null}
-                    />
+                    <div id={FILTERS_ID} className={styles.filtersAnchor}>
+                        <FilterBar
+                            filters={filters}
+                            onChange={setFilters}
+                            categories={categories}
+                            protocols={filterProtocols}
+                            guideCount={integrations.length}
+                            shownCount={filtered ? shown.length : null}
+                        />
+                    </div>
                 </div>
                 <Hub
                     integrations={integrations}
@@ -156,8 +161,6 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                     filterKey={`${active.protocol}|${active.category}|${active.query}`}
                 />
             </header>
-
-            <div id="integrations-results" className={styles.resultsAnchor} />
 
             {filtered ? null : (
                 <section className={styles.section}>

@@ -16,7 +16,7 @@ export interface FilterBarProps {
     shownCount: number | null;
 }
 
-/** Search, protocol and category filters in one card. */
+/** A search field with the category picker built in, and a protocol switch below it. */
 export const FilterBar: React.FC<FilterBarProps> = ({
     filters,
     onChange,
@@ -28,11 +28,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     const searchId = useId();
     const categoryId = useId();
 
-    const chip = (id: string, label: string) => (
+    const segment = (id: string, label: string) => (
         <button
             key={id || "any"}
             type="button"
-            className={clsx(styles.chip, filters.protocol === id && styles.chipActive)}
+            className={clsx(styles.segment, filters.protocol === id && styles.segmentActive)}
             aria-pressed={filters.protocol === id}
             onClick={() => onChange({ protocol: filters.protocol === id ? "" : id })}
         >
@@ -41,8 +41,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     );
 
     return (
-        <div className={styles.command}>
-            <div role="search" className={styles.commandSearch}>
+        <div className={styles.filters}>
+            <div role="search" className={styles.searchBox}>
                 <label htmlFor={searchId} className={styles.visuallyHidden}>
                     Search integrations
                 </label>
@@ -83,9 +83,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                         </>
                     )}
                 </span>
-            </div>
 
-            <div className={styles.commandCategory}>
                 <label htmlFor={categoryId} className={styles.visuallyHidden}>
                     Category
                 </label>
@@ -104,9 +102,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 </select>
             </div>
 
-            <div className={styles.chips} role="group" aria-label="Filter by protocol">
-                {chip("", "Any protocol")}
-                {protocols.map(({ id, label }) => chip(id, label))}
+            <div className={styles.segments} role="group" aria-label="Filter by protocol">
+                {segment("", "All protocols")}
+                {protocols.map(({ id, label }) => segment(id, label))}
             </div>
         </div>
     );
