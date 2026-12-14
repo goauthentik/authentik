@@ -390,12 +390,9 @@ class TestPKCESettings(OAuthTestCase):
         self.assertEqual(provider.pkce_mode, PKCEMode.OPTIONAL)
         self.assertTrue(provider.pkce_allow_plain)
 
-    def test_dcr_inherits(self):
-        """Dynamically registered clients copy the registration provider's settings"""
-        self.provider.pkce_mode = PKCEMode.REQUIRED
-        self.provider.pkce_allow_plain = True
-        self.provider.save()
-        OAuth2DynamicClientRegistration.objects.create(provider=self.provider)
+    def register(self, auth_method: str) -> OAuth2Provider:
+        """Register a client through dynamic client registration"""
+        OAuth2DynamicClientRegistration.objects.get_or_create(provider=self.provider)
         token = AccessToken.objects.create(
             user=self.user,
             provider=self.provider,
@@ -409,11 +406,37 @@ class TestPKCESettings(OAuthTestCase):
                 "authentik_providers_oauth2:dynamic-client-registration",
                 kwargs={"application_slug": self.app.slug},
             ),
-            json.dumps({"redirect_uris": [REDIRECT_URI], "token_endpoint_auth_method": "none"}),
+            json.dumps(
+                {"redirect_uris": [REDIRECT_URI], "token_endpoint_auth_method": auth_method}
+            ),
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {token.token}",
         )
         self.assertEqual(response.status_code, 201, response.content)
-        registered = OAuth2Provider.objects.get(client_id=response.json()["client_id"])
+        return OAuth2Provider.objects.get(client_id=response.json()["client_id"])
+
+    def test_dcr_inherits(self):
+        """Dynamically registered clients copy the registration provider's settings"""
+        self.provider.pkce_mode = PKCEMode.REQUIRED
+        self.provider.pkce_allow_plain = True
+        self.provider.save()
+        registered = self.register("none")
         self.assertEqual(registered.pkce_mode, PKCEMode.REQUIRED)
         self.assertTrue(registered.pkce_allow_plain)
+
+    def test_dcr_public_requires_pkce(self):
+        """Public clients registered with a provider that doesn't require PKCE still must use it,
+        while the methods follow the provider, as advertised by its discovery document"""
+        self.provider.pkce_mode = PKCEMode.OPTIONAL
+        self.provider.pkce_allow_plain = True
+        self.provider.save()
+
+        public = self.register("none")
+        self.assertEqual(public.client_type, ClientType.PUBLIC)
+        self.assertEqual(public.pkce_mode, PKCEMode.REQUIRED_PUBLIC)
+        self.assertTrue(public.pkce_required)
+        self.assertTrue(public.pkce_allow_plain)
+
+        confidential = self.register("client_secret_basic")
+        self.assertEqual(confidential.client_type, ClientType.CONFIDENTIAL)
+        self.assertFalse(confidential.pkce_required)

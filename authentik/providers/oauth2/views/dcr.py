@@ -26,6 +26,7 @@ from authentik.providers.oauth2.models import (
     GrantType,
     OAuth2DynamicClientRegistration,
     OAuth2Provider,
+    PKCEMode,
     RedirectURI,
     RedirectURIMatchingMode,
     generate_client_secret,
@@ -137,6 +138,14 @@ class DynamicClientRegistrationView(View):
 
         client_name = metadata.get("client_name", "")
 
+        # Registered clients are held to the PKCE policy of the provider they register with.
+        # Public clients must always use PKCE though, even when that provider doesn't require
+        # it, for example because it existed before the setting was introduced. This doesn't
+        # contradict the provider's discovery document, which can't say that PKCE is required.
+        pkce_mode = self.provider.pkce_mode
+        if pkce_mode == PKCEMode.OPTIONAL:
+            pkce_mode = PKCEMode.REQUIRED_PUBLIC
+
         # --- Create OAuth2Provider ---------------------------------------
         provider = OAuth2Provider(
             name=client_name or generate_id(),
@@ -144,8 +153,7 @@ class DynamicClientRegistrationView(View):
             client_secret=generate_client_secret(),
             client_type=client_type,
             grant_types=grant_types,
-            # Registered clients are held to the PKCE policy of the provider they register with
-            pkce_mode=self.provider.pkce_mode,
+            pkce_mode=pkce_mode,
             pkce_allow_plain=self.provider.pkce_allow_plain,
             authorization_flow=self.dcr.override_authorization_flow
             or self.provider.authorization_flow,
