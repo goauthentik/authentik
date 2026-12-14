@@ -12,6 +12,7 @@ from authentik.crypto.apps import MANAGED_KEY
 from authentik.crypto.models import CertificateKeyPair
 from authentik.endpoints.connectors.agent.models import AgentConnector
 from authentik.endpoints.models import Device
+from authentik.flows.models import Flow
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.providers.oauth2.views.jwks import JWKSView
 
@@ -34,6 +35,8 @@ class AgentConfigSerializer(PassiveSerializer):
     nss_uid_offset = IntegerField()
     nss_gid_offset = IntegerField()
     auth_terminate_session_on_expiry = BooleanField()
+
+    endpoint_flows = SerializerMethodField()
 
     system_config = SerializerMethodField()
     license_status = SerializerMethodField(required=False, allow_null=True)
@@ -58,6 +61,14 @@ class AgentConfigSerializer(PassiveSerializer):
         if not instance.challenge_key:
             return None
         return {"keys": [JWKSView.get_jwk_for_key(instance.challenge_key, "sig")]}
+
+    def get_endpoint_flows(self, instance: AgentConnector) -> list[str]:
+        """Slugs of flows with an endpoint stage bound to this connector"""
+        return list(
+            Flow.objects.filter(stages__endpointstage__connector=instance)
+            .distinct()
+            .values_list("slug", flat=True)
+        )
 
     def get_system_config(self, instance: AgentConnector) -> ConfigSerializer:
         return ConfigView.get_config(self.context["request"]).data
