@@ -91,12 +91,9 @@ export class TreeView extends AKElement {
             level: -1,
         };
 
-        for (let i = 0; i < data.length; i++) {
-            const path: string = data[i];
-            const split: string[] = path.split(this.separator);
-
-            this.createNode(split, rootItem, 0);
-        }
+        data.forEach((path: string) => {
+            this.createNode(path.split(this.separator), rootItem, 0);
+        });
 
         return rootItem;
     }
