@@ -180,6 +180,52 @@ class TestFlowPlanner(TestCase):
         self.assertEqual(CACHE_MOCK.set.call_count, 1)  # Ensure nothing is written to cache
         self.assertEqual(CACHE_MOCK.get.call_count, 2)  # Get is called twice
 
+<<<<<<< HEAD
+=======
+    def test_planner_stage_configuration_not_cached(self):
+        """Test that stage configuration plans, which are never read from the cache,
+        aren't written to it"""
+        flow = create_test_flow(FlowDesignation.STAGE_CONFIGURATION)
+        FlowStageBinding.objects.create(
+            target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
+        )
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        FlowPlanner(flow).plan(request)
+        self.assertEqual(cache.keys(f"{cache_key(flow)}*"), [])
+
+    def test_planner_stage_cached_on_binding(self):
+        """Test that the plan carries subclassed stages, so the executor doesn't re-query them"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        stage = DummyStage.objects.create(name=generate_id())
+        FlowStageBinding.objects.create(target=flow, stage=stage, order=0)
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        plan = loads(dumps(FlowPlanner(flow).plan(request)))  # nosec
+        with self.assertNumQueries(0):
+            self.assertIsInstance(plan.bindings[0].stage, DummyStage)
+
+    def test_planner_same_order_deterministic(self):
+        """Test that bindings with the same order are planned in a stable order"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        bindings = [
+            FlowStageBinding.objects.create(
+                target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
+            )
+            for _ in range(5)
+        ]
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        plan = FlowPlanner(flow).plan(request)
+        self.assertEqual(
+            [binding.pk for binding in plan.bindings],
+            sorted(binding.pk for binding in bindings),
+        )
+
+>>>>>>> c857ee1db (flows: fix planner potentially inconsistently ordering stages with same order (#28605))
     def test_planner_default_context(self):
         """Test planner with default_context"""
         flow = create_test_flow()
