@@ -138,7 +138,7 @@
         "npm-run-all": "^4.1.5",
         "oxfmt": "catalog:",
         "oxlint": "catalog:",
-        "stylelint": "^18.1.0",
+        "stylelint": "^18.2.0",
         "stylelint-config-recommended": "^19.1.0",
         "typescript": "catalog:",
         "wireit": "^0.15.0"

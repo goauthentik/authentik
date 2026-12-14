@@ -208,9 +208,7 @@ class TestJWKThumbprint(TestCase):
 
     def test_rsa_thumbprint(self):
         """Test RSA thumbprint computation."""
-        from cryptography.hazmat.primitives.asymmetric.rsa import generate_private_key
-
-        private_key = generate_private_key(public_exponent=65537, key_size=2048)
+        private_key = generate_rsa_key(public_exponent=65537, key_size=2048)
         public_key = private_key.public_key()
         n = (
             base64.urlsafe_b64encode(public_key.public_numbers().n.to_bytes(256, "big"))
