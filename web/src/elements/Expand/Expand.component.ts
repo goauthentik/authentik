@@ -1,8 +1,8 @@
-import "#elements/ExpansionToggle";
+import "#elements/ak-expansion-toggle";
 import Styles from "./Expand.styles";
 
+import { ExpansionToggle } from "#elements/ak-expansion-toggle";
 import { AKElement } from "#elements/Base";
-import { ExpansionToggle } from "#elements/ExpansionToggle";
 
 import { msg } from "@lit/localize";
 import { html } from "lit";

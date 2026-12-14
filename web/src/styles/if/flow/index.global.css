@@ -30,7 +30,7 @@
 @import "#styles/authentik/components/Placeholder/placeholder.css" layer(components);
 @import "#elements/ak-drawer/ak-drawer.root.css" layer(components);
 @import "#elements/Divider/Divider.root.css" layer(components);
-@import "#elements/ExpansionToggle_impl/ExpansionToggle.root.css" layer(components);
+@import "#elements/ExpansionToggle/ExpansionToggle.root.css" layer(components);
 @import "#elements/Expand/Expand.root.css" layer(components);
 @import "#styles/global/locales/ja/globals.css" layer(components);
 @import "#styles/global/locales/ko/globals.css" layer(components);

@@ -2,8 +2,8 @@
  * @file Storybook stories for the default ExpansionToggle component implementation
  */
 
-import "../ExpansionToggle";
-import { akExpansionToggle, type ExpansionToggleProps } from "../ExpansionToggle";
+import "#elements/ak-expansion-toggle";
+import { akExpansionToggle, type ExpansionToggleProps } from "#elements/ak-expansion-toggle";
 
 import { Meta, StoryObj } from "@storybook/web-components";
 

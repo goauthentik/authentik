@@ -4,9 +4,9 @@
 
 import {
     akExpansionToggle,
-    ExpansionToggle,
     type ExpansionToggleProps,
-} from "./ExpansionToggle_impl/ExpansionToggle";
+} from "./ExpansionToggle/ExpansionToggle.builder";
+import { ExpansionToggle } from "./ExpansionToggle/ExpansionToggle.component";
 
 export { akExpansionToggle, ExpansionToggle };
 export type { ExpansionToggleProps };
