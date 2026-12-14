@@ -1,7 +1,7 @@
 import "#components/ak-text-input";
 import "#elements/forms/Radio";
 import "#components/ak-switch-input";
-import "#elements/Alert";
+import "#elements/ak-alert";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/utils/TimeDeltaHelp";

@@ -31,7 +31,9 @@
 @import "#styles/global/mode/contrast.css" layer(mode);
 
 @import "#styles/authentik/components/Placeholder/placeholder.css" layer(components);
+@import "#elements/Alert/Alert.root.css" layer(components);
 @import "#elements/AttributeView/AttributeView.root.css" layer(components);
+@import "#elements/Bookmark/Bookmark.root.css" layer(components);
 @import "#elements/Breadcrumbs/Breadcrumbs.root.css" layer(components);
 @import "#elements/Crontab/Crontab.root.css" layer(components);
 @import "#elements/Divider/Divider.root.css" layer(components);
@@ -42,6 +44,7 @@
 @import "#elements/Progress/Progress.root.css" layer(components);
 @import "#elements/StructuredView/StructuredView.root.css" layer(components);
 @import "#elements/ToggleGroup/ToggleGroup.root.css" layer(components);
+@import "#elements/TreeView/TreeView.root.css" layer(components);
 @import "#elements/Tooltip/Tooltip.root.css" layer(components);
 @import "#elements/sidebar/Sidebar.root.css" layer(components);
 @import "#elements/timestamp/Timestamp.root.css" layer(components);

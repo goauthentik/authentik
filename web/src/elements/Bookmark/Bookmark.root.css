@@ -1,0 +1,15 @@
+/**
+ * @file Document-level CSS Custom Properties for Bookmark components.
+ */
+
+:root {
+    /* These colors change globally when dark mode is active; no dark block required. */
+    --ak-c-bookmark--Color: var(--pf-global--Color--100);
+    --ak-c-bookmark--m-marked--Color: var(--ak-accent);
+    --ak-c-bookmark--hover--Color: var(--pf-global--link--Color);
+    --ak-c-bookmark--Height: 1.25ex;
+    --ak-c-bookmark--PaddingLeft: 0.25em;
+    --ak-c-bookmark--TranslateY: -20%;
+    --ak-c-bookmark--TransitionDuration: var(--pf-global--TransitionDuration);
+    --ak-c-bookmark--hover--Scale: 1.1;
+}

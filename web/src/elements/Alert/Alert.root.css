@@ -1,0 +1,66 @@
+/**
+ * @file Document-level CSS Custom Properties for Alert components.
+ */
+
+:root {
+    --ak-c-alert--Color: var(--pf-global--Color--dark-100);
+    --ak-c-alert--BackgroundColor: var(--pf-global--BackgroundColor--light-100);
+    --ak-c-alert--BoxShadow: var(--pf-global--BoxShadow--lg);
+    --ak-c-alert--BorderTopWidth: var(--pf-global--BorderWidth--md);
+    --ak-c-alert--BorderTopColor: var(--pf-global--default-color--200);
+    --ak-c-alert--PaddingTop: var(--pf-global--spacer--md);
+    --ak-c-alert--PaddingRight: var(--pf-global--spacer--md);
+    --ak-c-alert--PaddingBottom: var(--pf-global--spacer--md);
+    --ak-c-alert--PaddingLeft: var(--pf-global--spacer--md);
+    --ak-c-alert--FontSize: var(--pf-global--FontSize--sm);
+    --ak-c-alert__icon--Color: var(--pf-global--default-color--200);
+    --ak-c-alert__icon--MarginTop: 0.0625rem;
+    --ak-c-alert__icon--MarginRight: var(--pf-global--spacer--sm);
+    --ak-c-alert__icon--FontSize: var(--pf-global--icon--FontSize--md);
+    --ak-c-alert__title--FontWeight: var(--pf-global--FontWeight--bold);
+    --ak-c-alert__title--Color: var(--pf-global--default-color--300);
+
+    --ak-c-alert--m-success--BorderTopColor: var(--pf-global--success-color--100);
+    --ak-c-alert--m-success__icon--Color: var(--pf-global--success-color--100);
+    --ak-c-alert--m-success__title--Color: var(--pf-global--success-color--200);
+    --ak-c-alert--m-danger--BorderTopColor: var(--pf-global--danger-color--100);
+    --ak-c-alert--m-danger__icon--Color: var(--pf-global--danger-color--100);
+    --ak-c-alert--m-danger__title--Color: var(--pf-global--danger-color--200);
+    --ak-c-alert--m-warning--BorderTopColor: var(--pf-global--warning-color--100);
+    --ak-c-alert--m-warning__icon--Color: var(--pf-global--warning-color--100);
+    --ak-c-alert--m-warning__title--Color: var(--pf-global--warning-color--200);
+    --ak-c-alert--m-info--BorderTopColor: var(--pf-global--info-color--100);
+    --ak-c-alert--m-info__icon--Color: var(--pf-global--info-color--100);
+    --ak-c-alert--m-info__title--Color: var(--pf-global--info-color--200);
+
+    --ak-c-alert--m-inline--BoxShadow: none;
+    --ak-c-alert--m-inline--BackgroundColor: var(--pf-global--palette--cyan-50);
+    --ak-c-alert--m-inline--m-success--BackgroundColor: var(--pf-global--palette--green-50);
+    --ak-c-alert--m-inline--m-danger--BackgroundColor: var(--pf-global--palette--red-50);
+    --ak-c-alert--m-inline--m-warning--BackgroundColor: var(--pf-global--palette--gold-50);
+    --ak-c-alert--m-inline--m-info--BackgroundColor: var(--pf-global--palette--blue-50);
+
+    --ak-c-alert--m-plain--BorderTopWidth: 0;
+    --ak-c-alert--m-plain--BackgroundColor: transparent;
+    --ak-c-alert--m-plain--PaddingTop: 0;
+    --ak-c-alert--m-plain--PaddingRight: 0;
+    --ak-c-alert--m-plain--PaddingBottom: 0;
+    --ak-c-alert--m-plain--PaddingLeft: 0;
+}
+
+html[data-theme="dark"],
+html[theme="dark"],
+.ak-t-dark {
+    --ak-c-alert--Color: var(--pf-global--Color--light-100);
+    --ak-c-alert--BackgroundColor: var(--pf-global--BackgroundColor--300);
+    --ak-c-alert__title--Color: var(--pf-global--default-color--200);
+    --ak-c-alert--m-success__title--Color: var(--pf-global--success-color--100);
+    --ak-c-alert--m-danger__title--Color: var(--pf-global--danger-color--100);
+    --ak-c-alert--m-warning__title--Color: var(--pf-global--warning-color--100);
+    --ak-c-alert--m-info__title--Color: var(--pf-global--info-color--100);
+    --ak-c-alert--m-inline--BackgroundColor: var(--pf-global--BackgroundColor--300);
+    --ak-c-alert--m-inline--m-success--BackgroundColor: var(--pf-global--BackgroundColor--300);
+    --ak-c-alert--m-inline--m-danger--BackgroundColor: var(--pf-global--BackgroundColor--300);
+    --ak-c-alert--m-inline--m-warning--BackgroundColor: var(--pf-global--BackgroundColor--300);
+    --ak-c-alert--m-inline--m-info--BackgroundColor: var(--pf-global--BackgroundColor--300);
+}

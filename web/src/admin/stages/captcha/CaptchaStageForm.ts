@@ -4,10 +4,10 @@ import "#components/ak-secret-text-input";
 import "#components/ak-switch-input";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/Alert";
+import "#elements/ak-alert";
 import { aki } from "#common/api/client";
 
-import { Level } from "#elements/Alert";
+import { Level } from "#elements/ak-alert";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { AKLabel } from "#components/ak-label";

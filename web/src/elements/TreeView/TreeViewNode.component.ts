@@ -1,4 +1,5 @@
-import PFTreeView from "@patternfly/patternfly/components/TreeView/tree-view.css";
+import { type TreeView } from "./TreeView.component";
+import { type TreeViewItem } from "./types";
 
 import { EVENT_REFRESH } from "#common/constants";
 
@@ -8,20 +9,17 @@ import { SlottedTemplateResult } from "#elements/types";
 import { ifPresent } from "#elements/utils/attributes";
 
 import { msg, str } from "@lit/localize";
-import { CSSResult, html } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { html } from "lit";
+import { property } from "lit/decorators.js";
+import { styleMap } from "lit/directives/style-map.js";
 
-//#region Tree View Node
-
-export interface TreeViewItem {
-    id: string | null;
-    label: string;
-    childItems: TreeViewItem[];
-    parent?: TreeViewItem;
-    level: number;
-}
-
-@customElement("ak-treeview-node")
+/**
+ * @element ak-treeview-node
+ * @summary One node of an `ak-treeview`. Internal: rendered only by `ak-treeview`.
+ *
+ * Renders into its own light DOM so that, nested inside the tree's shadow root, it is styled by
+ * the tree's stylesheet and its parts are exposed as the tree's parts.
+ */
 export class TreeViewNode extends AKElement {
     @property({ attribute: false })
     public item: TreeViewItem | null = null;
@@ -100,30 +98,28 @@ export class TreeViewNode extends AKElement {
         const current = this.host?.activeNode === this;
 
         return html`<li
-            class="pf-c-tree-view__list-item ${this.open ? "pf-m-expanded" : ""}"
+            part="list-item"
+            style=${styleMap({ "--ak-c-tree-view__node--depth": String((this.item?.level ?? -1) + 1) })}
             role="treeitem"
             aria-expanded=${ifPresent(this.openable, this.open ? "true" : "false")}
             aria-label=${itemLabel}
             aria-selected=${current ? "true" : "false"}
             tabindex="0"
         >
-            <div class="pf-c-tree-view__content">
-                <div
-                    class="pf-c-tree-view__node ${current ? "pf-m-current" : ""}"
-                    @click=${this.#selectionListener}
-                >
-                    <div class="pf-c-tree-view__node-container">
+            <div part="content">
+                <div part="node" @click=${this.#selectionListener}>
+                    <div part="node-container">
                         ${
                             this.openable
                                 ? html` <button
                                       type="button"
+                                      part="node-toggle"
                                       aria-label=${ifPresent(
                                           this.openable,
                                           this.open
                                               ? msg(str`Collapse "${itemLabel}"`)
                                               : msg(str`Expand "${itemLabel}"`),
                                       )}
-                                      class="pf-c-tree-view__node-toggle"
                                       @click=${(e: Event) => {
                                           if (this.openable) {
                                               this.open = !this.open;
@@ -131,13 +127,13 @@ export class TreeViewNode extends AKElement {
                                           }
                                       }}
                                   >
-                                      <span class="pf-c-tree-view__node-toggle-icon">
+                                      <span part="node-toggle-icon">
                                           <i class="fas fa-angle-right" aria-hidden="true"></i>
                                       </span>
                                   </button>`
                                 : null
                         }
-                        <span class="pf-c-tree-view__node-icon">
+                        <span part="node-icon">
                             <i
                                 class="fas ${this.open ? "fa-folder-open" : "fa-folder"}"
                                 aria-hidden="true"
@@ -145,9 +141,9 @@ export class TreeViewNode extends AKElement {
                         </span>
                         <button
                             type="button"
+                            part="node-text"
                             aria-label=${msg(str`Select "${itemLabel}"`)}
                             @click=${this.#selectionListener}
-                            class="pf-c-tree-view__node-text"
                         >
                             ${itemLabel}
                         </button>
@@ -155,7 +151,7 @@ export class TreeViewNode extends AKElement {
                 </div>
             </div>
             <ul
-                class="pf-c-tree-view__list"
+                part="list"
                 ?hidden=${!shouldRenderChildren}
                 role="group"
                 aria-label=${msg(str`Items of "${itemLabel}"`)}
@@ -176,91 +172,3 @@ export class TreeViewNode extends AKElement {
 //#endregion
 
 //#region Tree View
-
-@customElement("ak-treeview")
-export class TreeView extends AKElement {
-    static styles: CSSResult[] = [PFTreeView];
-
-    @property({ type: String })
-    public label: string | null = null;
-
-    @property({ type: Array })
-    public items: string[] = [];
-
-    @property({ type: String, attribute: "default-active-path", useDefault: true })
-    public defaultActivePath = "";
-
-    @property({ attribute: false })
-    public activeNode: TreeViewNode | null = null;
-
-    protected separator = "/";
-
-    public createNode(path: string[], parentItem: TreeViewItem, level: number): TreeViewItem {
-        const id = path.shift() || null;
-        const idx = parentItem.childItems.findIndex((item) => item.id === id);
-
-        if (idx < 0) {
-            const item: TreeViewItem = {
-                id,
-                label: id || "",
-                childItems: [],
-                level,
-                parent: parentItem,
-            };
-
-            parentItem.childItems.push(item);
-
-            if (path.length) {
-                const child = this.createNode(path, item, level + 1);
-                child.parent = item;
-            }
-
-            return item;
-        }
-
-        return this.createNode(path, parentItem.childItems[idx], level + 1);
-    }
-
-    protected parse(data: string[]): TreeViewItem {
-        const rootItem: TreeViewItem = {
-            id: null,
-            label: msg("Root"),
-            childItems: [],
-            level: -1,
-        };
-
-        for (let i = 0; i < data.length; i++) {
-            const path: string = data[i];
-            const split: string[] = path.split(this.separator);
-
-            this.createNode(split, rootItem, 0);
-        }
-
-        return rootItem;
-    }
-
-    protected override render(): SlottedTemplateResult {
-        const rootItem = this.parse(this.items);
-
-        return html`<div class="pf-c-tree-view pf-m-guides">
-            <ul class="pf-c-tree-view__list" role="tree" aria-label=${ifPresent(this.label)}>
-                <ak-treeview-node
-                    .item=${rootItem}
-                    active-path=${this.defaultActivePath}
-                    open
-                    separator=${this.separator}
-                    .host=${this}
-                ></ak-treeview-node>
-            </ul>
-        </div>`;
-    }
-}
-
-//#endregion
-
-declare global {
-    interface HTMLElementTagNameMap {
-        "ak-treeview": TreeView;
-        "ak-treeview-node": TreeViewNode;
-    }
-}

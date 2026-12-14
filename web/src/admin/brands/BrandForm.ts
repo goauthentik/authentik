@@ -1,5 +1,5 @@
 import "#elements/CodeEditor";
-import "#elements/Alert";
+import "#elements/ak-alert";
 import "#elements/ak-dual-select/ak-dual-select-dynamic-selected-provider";
 import "#elements/ak-dual-select/ak-dual-select-provider";
 import "#elements/forms/FormGroup";

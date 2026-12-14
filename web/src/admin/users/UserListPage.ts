@@ -8,7 +8,7 @@ import "#admin/users/UserPasswordForm";
 import "#admin/users/UserResetEmailForm";
 import "#admin/users/UserRecoveryLinkForm";
 import "#components/ak-status-label";
-import "#elements/TreeView";
+import "#elements/ak-treeview";
 import "#elements/buttons/ActionButton/index";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
