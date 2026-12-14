@@ -2,7 +2,7 @@
  * @file Barrel file and default registry ('ak-toggle-group') for the ToggleGroup component
  */
 
-import { ToggleGroup, ToggleGroupEvent } from "./ToggleGroup_impl/ToggleGroup";
+import { ToggleGroup, ToggleGroupEvent } from "./ToggleGroup/ToggleGroup.component";
 
 export { ToggleGroup, ToggleGroupEvent };
 

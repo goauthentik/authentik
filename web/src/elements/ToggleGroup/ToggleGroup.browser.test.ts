@@ -1,7 +1,7 @@
-import "#elements/ToggleGroup";
+import "#elements/ak-toggle-group";
 import "#elements/forms/HorizontalFormElement";
+import type { ToggleGroup } from "#elements/ak-toggle-group";
 import { serializeForm } from "#elements/forms/serialization";
-import type { ToggleGroup } from "#elements/ToggleGroup";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 

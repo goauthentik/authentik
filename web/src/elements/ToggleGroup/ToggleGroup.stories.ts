@@ -3,8 +3,8 @@
  */
 
 import "#elements/messages/MessageContainer";
-import "../ToggleGroup";
-import { ToggleGroup, ToggleGroupEvent } from "../ToggleGroup";
+import "#elements/ak-toggle-group";
+import { ToggleGroup, ToggleGroupEvent } from "#elements/ak-toggle-group";
 
 import { Meta } from "@storybook/web-components";
 

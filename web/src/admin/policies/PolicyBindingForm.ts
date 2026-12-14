@@ -1,5 +1,5 @@
 import "#components/ak-switch-input";
-import "#elements/ToggleGroup";
+import "#elements/ak-toggle-group";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/Radio";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
@@ -11,8 +11,8 @@ import {
     PolicyBindingCheckTargetToLabel,
 } from "#common/policies/utils";
 
+import { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import { ModelForm } from "#elements/forms/ModelForm";
-import { ToggleGroupEvent } from "#elements/ToggleGroup";
 
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
