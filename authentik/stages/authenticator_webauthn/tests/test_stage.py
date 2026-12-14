@@ -2,10 +2,8 @@
 
 from base64 import b64decode
 from json import loads
-from unittest import skipIf
 from unittest.mock import MagicMock, patch
 
-from cryptography.hazmat.backends.openssl.backend import backend
 from django.urls import reverse
 from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
 from webauthn.helpers.bytes_to_base64url import bytes_to_base64url
@@ -57,7 +55,6 @@ class TestAuthenticatorWebAuthnStage(APIFlowTestCase):
         )
         self.assertEqual(response.status_code, 204)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519 or ML-DSA")
     def test_registration_options(self):
         """Test registration options"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
@@ -725,7 +722,6 @@ class TestAuthenticatorWebAuthnStage(APIFlowTestCase):
         )
         self.assertFalse(WebAuthnDevice.objects.filter(user=self.user).exists())
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519 or ML-DSA")
     def test_registration_options_algorithms(self):
         """Registration offers the classical algorithms first and the ML-DSA sets last"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
@@ -741,6 +737,7 @@ class TestAuthenticatorWebAuthnStage(APIFlowTestCase):
         self.assertEqual([p["alg"] for p in params], [int(alg) for alg in PREFERRED_PUB_KEY_ALGS])
         self.assertEqual([p["alg"] for p in params][-3:], [-48, -49, -50])
 
+<<<<<<< HEAD
     def _enable_fips(self):
         """Pretend the OpenSSL FIPS provider is active, which has neither Ed25519 nor ML-DSA"""
         patcher = patch(
@@ -765,6 +762,11 @@ class TestAuthenticatorWebAuthnStage(APIFlowTestCase):
         self.assertEqual([p["alg"] for p in params], [-7, -257])
 
     def _register_software_credential(self, credential: SoftwareCredential):
+=======
+    def _register_software_credential(
+        self, credential: SoftwareCredential, user_verified: bool = True
+    ):
+>>>>>>> 2b0d75d75 (root: remove FIPS restrictions for Ed25519 and ML-DSA (#28518))
         challenge = b"\x01" * 64
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
@@ -782,27 +784,17 @@ class TestAuthenticatorWebAuthnStage(APIFlowTestCase):
             SERVER_PORT="9000",
         )
 
+<<<<<<< HEAD
     @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
-    def test_register_eddsa(self):
-        """Test registration of an Ed25519 credential"""
+=======
+    def test_register_user_verification_required(self):
+        """Test registration without user verification is rejected when it is required"""
+        self.stage.user_verification = UserVerification.REQUIRED
+        self.stage.save()
         credential = SoftwareCredential(
             rp_id="localhost", origin="http://localhost:9000", alg=COSEAlgorithmIdentifier.EDDSA
         )
-        response = self._register_software_credential(credential)
-        self.assertEqual(response.status_code, 200)
-        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
-        device = WebAuthnDevice.objects.get(user=self.user)
-        self.assertEqual(device.public_key, bytes_to_base64url(credential.cose_public_key))
-
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
-    def test_register_unavailable_algorithm_fips(self):
-        """An authenticator that ignores the offered algorithms and creates a credential the
-        FIPS provider cannot verify is rejected at registration, not at first login"""
-        self._enable_fips()
-        credential = SoftwareCredential(
-            rp_id="localhost", origin="http://localhost:9000", alg=COSEAlgorithmIdentifier.EDDSA
-        )
-        response = self._register_software_credential(credential)
+        response = self._register_software_credential(credential, user_verified=False)
         self.assertStageResponse(
             response,
             flow=self.flow,
@@ -818,7 +810,29 @@ class TestAuthenticatorWebAuthnStage(APIFlowTestCase):
         )
         self.assertFalse(WebAuthnDevice.objects.filter(user=self.user).exists())
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
+    def test_register_user_verification_required_verified(self):
+        """Test registration with user verification is accepted when it is required"""
+        self.stage.user_verification = UserVerification.REQUIRED
+        self.stage.save()
+        credential = SoftwareCredential(
+            rp_id="localhost", origin="http://localhost:9000", alg=COSEAlgorithmIdentifier.EDDSA
+        )
+        response = self._register_software_credential(credential)
+        self.assertEqual(response.status_code, 200)
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+
+>>>>>>> 2b0d75d75 (root: remove FIPS restrictions for Ed25519 and ML-DSA (#28518))
+    def test_register_eddsa(self):
+        """Test registration of an Ed25519 credential"""
+        credential = SoftwareCredential(
+            rp_id="localhost", origin="http://localhost:9000", alg=COSEAlgorithmIdentifier.EDDSA
+        )
+        response = self._register_software_credential(credential)
+        self.assertEqual(response.status_code, 200)
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+        device = WebAuthnDevice.objects.get(user=self.user)
+        self.assertEqual(device.public_key, bytes_to_base64url(credential.cose_public_key))
+
     def test_register_mldsa(self):
         """Test registration of an ML-DSA-44 (FIPS 204) credential"""
         credential = SoftwareCredential(rp_id="localhost", origin="http://localhost:9000")

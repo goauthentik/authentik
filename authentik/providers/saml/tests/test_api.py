@@ -2,9 +2,16 @@
 
 from json import loads
 from tempfile import TemporaryFile
+<<<<<<< HEAD
 from unittest import skipIf
 
 from cryptography.hazmat.backends.openssl.backend import backend
+=======
+from unittest.mock import patch
+
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+>>>>>>> 2b0d75d75 (root: remove FIPS restrictions for Ed25519 and ML-DSA (#28518))
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -80,7 +87,6 @@ class TestSAMLProviderAPI(APITestCase):
         )
         self.assertEqual(response.status_code, 201)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
     def test_create_validate_unsupported_key_type(self):
         """Test validation rejects unsupported key types (Ed25519)"""
 
@@ -110,7 +116,6 @@ class TestSAMLProviderAPI(APITestCase):
             },
         )
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
     def test_create_validate_unsupported_key_type_verification_encryption(self):
         """Test validation rejects unsupported key types on the verification and encryption
         keypairs"""
