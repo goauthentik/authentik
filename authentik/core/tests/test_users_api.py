@@ -7,7 +7,6 @@ from django.conf import settings
 from django.contrib.auth.hashers import (
     PBKDF2PasswordHasher,
     check_password,
-    make_password,
 )
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -323,7 +322,8 @@ class TestUsersAPI(APITestCase):
         """Test setting a user's password from a current hash."""
         self.client.force_login(self.admin)
         password = generate_key()
-        password_hash = make_password(password)
+        hasher = PBKDF2PasswordHasher()
+        password_hash = hasher.encode(password, hasher.salt())
         response = self._set_password_hash(self.user, password_hash)
 
         self._assert_password_hash_set(self.user, password, password_hash, response)
@@ -547,7 +547,8 @@ class TestUsersAPI(APITestCase):
         self.assertFalse(user.has_usable_password())
 
         password = generate_key()
-        password_hash = make_password(password)
+        hasher = PBKDF2PasswordHasher()
+        password_hash = hasher.encode(password, hasher.salt())
         response = self._set_password_hash(user, password_hash)
 
         self._assert_password_hash_set(user, password, password_hash, response)

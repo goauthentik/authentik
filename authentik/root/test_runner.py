@@ -8,7 +8,9 @@ from unittest.mock import patch
 
 import freezegun
 import pytest
+from cryptography.hazmat.backends.openssl.backend import backend
 from django.conf import settings
+from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from django.contrib.contenttypes.models import ContentType
 from django.test.runner import DiscoverRunner
 from structlog.stdlib import get_logger
@@ -22,6 +24,60 @@ from authentik.tasks.test import use_test_broker
 
 # globally set maxDiff to none to show full assert error
 TestCase.maxDiff = None
+
+_TEST_ENV_STATE = {"configured": False}
+
+
+class FastPBKDF2PasswordHasher(PBKDF2PasswordHasher):
+    """Test-only PBKDF2 hasher with 1 iteration to avoid production CPU cost in tests."""
+
+    iterations = 1
+
+
+def setup_test_environment(sender: object):
+    """Configure authentik test environment once per process (main runner or xdist worker)."""
+    if _TEST_ENV_STATE["configured"]:
+        return None
+    _TEST_ENV_STATE["configured"] = True
+
+    settings.TEST = True
+    settings.DRAMATIQ["test"] = True
+    fast_hasher = "authentik.root.test_runner.FastPBKDF2PasswordHasher"
+    if fast_hasher not in settings.PASSWORD_HASHERS:
+        settings.PASSWORD_HASHERS = [fast_hasher, *settings.PASSWORD_HASHERS]
+
+    # Test-specific configuration
+    test_config = {
+        "events.context_processors.geoip": "tests/geoip/GeoLite2-City-Test.mmdb",
+        "events.context_processors.asn": "tests/geoip/GeoLite2-ASN-Test.mmdb",
+        "blueprints_dir": "./blueprints",
+        "outposts.container_image_base": f"ghcr.io/goauthentik/dev-%(type)s:{get_docker_tag()}",
+        "outposts.disable_embedded_outpost": False,
+        "error_reporting.sample_rate": 0,
+        "error_reporting.environment": "testing",
+        "error_reporting.send_pii": True,
+    }
+
+    for key, value in test_config.items():
+        CONFIG.set(key, value)
+
+    ASN_CONTEXT_PROCESSOR.load()
+    GEOIP_CONTEXT_PROCESSOR.load()
+
+    tracing_init()
+    get_logger().bind(runner="pytest").debug("Test environment configured")
+
+    task_broker = use_test_broker()
+
+    # kubernetes>=37 lazily imports pydantic models via module __getattr__, which fails
+    # when freezegun scans module attributes while datetime is patched
+    freezegun.configure(extend_ignore_list=["cryptography", "kubernetes"])
+
+    # Send startup signals
+    pre_startup.send(sender=sender, mode="test")
+    startup.send(sender=sender, mode="test")
+    post_startup.send(sender=sender, mode="test")
+    return task_broker
 
 
 def get_docker_tag() -> str:
@@ -62,44 +118,23 @@ class PytestTestRunner(DiscoverRunner):  # pragma: no cover
             self.args.append("--flake-finder")
             self.args.append(f"--flake-runs={kwargs['count']}")
 
-        self._setup_test_environment()
+        raw_workers = os.getenv("CI_PYTEST_WORKERS")
+        workers = (
+            int(raw_workers)
+            if raw_workers
+            else (self.parallel if isinstance(self.parallel, int) else 1)
+        )
+        # Keep single-process when testing an explicit pre-migrated DB (pytest-xdist appends _gwN)
+        # or under FIPS mode (xdist workers import pytest/_hashlib before authentik.root.setup runs,
+        # leaving CPython's cached MD5 EVP context initialized without FIPS restrictions).
+        if (
+            workers > 1
+            and not os.getenv("AUTHENTIK_POSTGRESQL__TEST__NAME")
+            and not backend._fips_enabled
+        ):
+            self.args.extend([f"-n={workers}", "--dist=loadscope"])
 
-    def _setup_test_environment(self):
-        """Configure test environment settings"""
-        settings.TEST = True
-        settings.DRAMATIQ["test"] = True
-
-        # Test-specific configuration
-        test_config = {
-            "events.context_processors.geoip": "tests/geoip/GeoLite2-City-Test.mmdb",
-            "events.context_processors.asn": "tests/geoip/GeoLite2-ASN-Test.mmdb",
-            "blueprints_dir": "./blueprints",
-            "outposts.container_image_base": f"ghcr.io/goauthentik/dev-%(type)s:{get_docker_tag()}",
-            "outposts.disable_embedded_outpost": False,
-            "error_reporting.sample_rate": 0,
-            "error_reporting.environment": "testing",
-            "error_reporting.send_pii": True,
-        }
-
-        for key, value in test_config.items():
-            CONFIG.set(key, value)
-
-        ASN_CONTEXT_PROCESSOR.load()
-        GEOIP_CONTEXT_PROCESSOR.load()
-
-        tracing_init()
-        self.logger.debug("Test environment configured")
-
-        self.task_broker = use_test_broker()
-
-        # kubernetes>=37 lazily imports pydantic models via module __getattr__, which fails
-        # when freezegun scans module attributes while datetime is patched
-        freezegun.configure(extend_ignore_list=["cryptography", "kubernetes"])
-
-        # Send startup signals
-        pre_startup.send(sender=self, mode="test")
-        startup.send(sender=self, mode="test")
-        post_startup.send(sender=self, mode="test")
+        self.task_broker = setup_test_environment(self)
 
     @classmethod
     def add_arguments(cls, parser: ArgumentParser):
@@ -191,7 +226,8 @@ class PytestTestRunner(DiscoverRunner):  # pragma: no cover
         with patch("guardian.shortcuts._get_ct_cached", patched__get_ct_cached):
             try:
                 ret = pytest.main(self.args)
-                self.task_broker.close()
+                if self.task_broker is not None:
+                    self.task_broker.close()
                 return ret
             except Exception as exc:  # noqa
                 self.logger.error("Error running tests", exc=exc, test_files=self.args)

@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import mkstemp
 from uuid import UUID
 
+from django.apps import apps
 from django.db.models.signals import post_save
 from django.test import TransactionTestCase
 from django.utils.text import slugify
@@ -14,7 +15,7 @@ from authentik.blueprints.models import BlueprintInstance
 from authentik.blueprints.tests import apply_blueprint
 from authentik.blueprints.v1.common import BlueprintLoader, KeyOf
 from authentik.blueprints.v1.exporter import Exporter, FlowExporter
-from authentik.blueprints.v1.importer import Importer, transaction_rollback
+from authentik.blueprints.v1.importer import Importer, is_model_allowed, transaction_rollback
 from authentik.core.models import Group
 from authentik.flows.models import Flow, FlowDesignation, FlowStageBinding
 from authentik.lib.generators import generate_id
@@ -423,6 +424,15 @@ class TestBlueprintsV1(TransactionTestCase):
         """Test that exporting a full instance after applying all default blueprints
         never falls back to an opaque, non-portable `pk` identifier, e.g. for models
         such as FlowStageBinding that have no unique text field of their own"""
+        # TransactionTestCase only empties the database after a test, so when this runs first
+        # against a pre-migrated database (test-migrations-from-stable) it also sees rows the
+        # default blueprints didn't create, such as schedules from the startup reconcile.
+        existing = {
+            (model._meta.label_lower, str(pk))
+            for model in apps.get_models()
+            if is_model_allowed(model)
+            for pk in model.objects.values_list("pk", flat=True)
+        }
         for blueprint_file in sorted(Path("blueprints/default").glob("*.yaml")):
             rel_path = str(blueprint_file.relative_to("blueprints"))
             importer = Importer.from_string(BlueprintInstance(path=rel_path).retrieve())
@@ -431,6 +441,8 @@ class TestBlueprintsV1(TransactionTestCase):
 
         export = Exporter().export()
         for entry in export.entries:
+            if (entry.model, str(entry.identifiers.get("pk"))) in existing:
+                continue
             self.assertNotIn(
                 "pk", entry.identifiers, f"{entry.model} entry has a static pk identifier"
             )
