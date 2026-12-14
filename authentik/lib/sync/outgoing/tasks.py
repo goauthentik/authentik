@@ -158,6 +158,10 @@ class SyncTasks:
                     raise Retry() from exc
                 except DryRunRejected as exc:
                     self.logger.info("Rejected dry-run cleanup event", exc=exc)
+                except StopSync:
+                    raise
+                except BaseSyncException as exc:
+                    task.error(exc, scim_id=connection.scim_id)
 
     def sync_objects(
         self,

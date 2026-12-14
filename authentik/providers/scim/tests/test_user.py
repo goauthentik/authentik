@@ -866,22 +866,25 @@ class SCIMUserTests(TestCase):
 
     @Mocker()
     def test_sync_cleanup_stale_user_error(self, mock: Mocker):
-        """An error deleting a stale user during cleanup is logged in the sync task"""
-        scim_id = generate_id()
+        """An error deleting a stale user is logged and cleanup continues with the next one"""
         mock.get("https://localhost/ServiceProviderConfig", json={})
-        mock.delete(
-            f"https://localhost/Users/{scim_id}",
-            status_code=409,
-            json={"detail": "User is locked"},
-        )
-        self._create_stale_provider_user(scim_id, generate_id())
+        for scim_id in (generate_id(), generate_id()):
+            mock.delete(
+                f"https://localhost/Users/{scim_id}",
+                status_code=409,
+                json={"detail": "User is locked"},
+            )
+            self._create_stale_provider_user(scim_id, generate_id())
 
         scim_sync.send(self.provider.pk).get_result()
 
+        self.assertEqual(len([r for r in mock.request_history if r.method == "DELETE"]), 2)
         self.assertFalse(Event.objects.filter(action=EventAction.SYSTEM_TASK_EXCEPTION).exists())
         task = Task.objects.filter(actor_name=scim_sync.actor_name).order_by("-mtime").first()
-        log = task.tasklogs.get(log_level=TaskStatus.ERROR)
-        self.assertIn("User is locked", log.event)
+        logs = task.tasklogs.filter(log_level=TaskStatus.ERROR)
+        self.assertEqual(logs.count(), 2)
+        for log in logs:
+            self.assertIn("User is locked", log.event)
 
     @Mocker()
     def test_sync_cleanup_stale_user_not_found(self, mock: Mocker):
