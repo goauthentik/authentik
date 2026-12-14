@@ -36,7 +36,7 @@
 @import "#elements/Divider/Divider.root.css" layer(components);
 @import "#elements/Expand/Expand.root.css" layer(components);
 @import "#elements/ExpansionToggle/ExpansionToggle.root.css" layer(components);
-@import "#elements/Progress_impl/Progress.root.css" layer(components);
+@import "#elements/Progress/Progress.root.css" layer(components);
 @import "#elements/Tooltip/Tooltip.root.css" layer(components);
 @import "#elements/ak-drawer/ak-drawer.root.css" layer(components);
 @import "#elements/locale/ak-locale-select.css" layer(components);
