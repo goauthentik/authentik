@@ -65,7 +65,7 @@ dependencies = [
   "pyjwt==2.15.1",
   "pyrad==2.6.0",
   "pyroscope-io==2.0.1",
-  "pyroscope-otel==1.1.0",
+  "pyroscope-otel==1.1.1",
   "python-kadmin-rs==0.7.5",
   "pyyaml==6.0.4",
   "requests-oauthlib==2.0.0",
