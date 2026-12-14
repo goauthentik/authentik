@@ -1,3 +1,5 @@
+import "#elements/Expand";
+import "#elements/Label";
 import { renderDefault } from "../EventInfo.shared";
 import { renderPolicyRequest } from "./renderPolicyException";
 
@@ -12,7 +14,7 @@ export function renderPolicyExecution(event: EventWithContext) {
     const result = event.context.result as EventContext;
 
     const dryRun = event.context.dry_run
-        ? html`<ak-label color="pf-m-blue" icon="fa-vial">
+        ? html`<ak-label color="blue" icon="fa-vial">
               ${msg("Dry-run", {
                   id: "policies.bindings.dry-run.label",
               })}

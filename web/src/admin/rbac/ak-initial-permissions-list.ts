@@ -41,7 +41,7 @@ export class InitialPermissionsListPage extends TablePage<InitialPermissions> {
 
     public override order = "name";
 
-    protected override async apiEndpoint(): Promise<PaginatedResponse<InitialPermissions>> {
+    public override async apiEndpoint(): Promise<PaginatedResponse<InitialPermissions>> {
         return aki(RbacApi).rbacInitialPermissionsList(await this.defaultEndpointConfig());
     }
 

@@ -48,6 +48,11 @@ const chromeList: Map<Status, StatusDetail> = new Map([
     ["unknown", ["gray", "fa-question"]],
 ]);
 
+/**
+ * @attr {LabelColor} color - Palette color, used when no `status` is set.
+ * @attr {boolean} compact - Tighter padding for dense layouts.
+ * @attr {boolean} outline - Bordered rather than filled.
+ */
 export class Label extends LitElement {
     static readonly styles = [Styles, FAIcons];
 
