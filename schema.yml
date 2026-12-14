@@ -63427,12 +63427,18 @@ components:
           format: uuid
           nullable: true
           description: Optionally add newly created users to this group.
+        create_users_group_obj:
+          allOf:
+          - $ref: '#/components/schemas/PartialGroup'
+          readOnly: true
+          nullable: true
         user_type:
           $ref: '#/components/schemas/UserTypeEnum'
         user_path_template:
           type: string
       required:
       - component
+      - create_users_group_obj
       - flow_set
       - meta_model_name
       - name

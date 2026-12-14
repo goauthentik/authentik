@@ -12,6 +12,8 @@
 
 import type { FlowSet } from "./FlowSet.js";
 import { FlowSetFromJSON } from "./FlowSet.js";
+import type { PartialGroup } from "./PartialGroup.js";
+import { PartialGroupFromJSON } from "./PartialGroup.js";
 import type { UserCreationModeEnum } from "./UserCreationModeEnum.js";
 import {
     UserCreationModeEnumFromJSON,
@@ -55,6 +57,7 @@ export interface UserWriteStage {
      * Optionally add newly created users to this group.
      */
     createUsersGroup?: string | null;
+    readonly createUsersGroupObj: PartialGroup | null;
     userType?: UserTypeEnum;
     userPathTemplate?: string;
 }
@@ -94,6 +97,13 @@ export function instanceOfUserWriteStage(value: object): value is UserWriteStage
             (value as Record<string, any>)["flow_set"] === undefined)
     )
         return false;
+    if (
+        (!("createUsersGroupObj" in (value as Record<string, any>)) &&
+            !("create_users_group_obj" in (value as Record<string, any>))) ||
+        ((value as Record<string, any>)["createUsersGroupObj"] === undefined &&
+            (value as Record<string, any>)["create_users_group_obj"] === undefined)
+    )
+        return false;
     return true;
 }
 
@@ -128,6 +138,7 @@ export function UserWriteStageFromJSONTyped(
                 : json["create_users_group"] === null
                   ? null
                   : json["create_users_group"],
+        createUsersGroupObj: PartialGroupFromJSON(json["create_users_group_obj"]),
         userType: json["user_type"] == null ? undefined : UserTypeEnumFromJSON(json["user_type"]),
         userPathTemplate:
             json["user_path_template"] == null ? undefined : json["user_path_template"],
@@ -141,7 +152,13 @@ export function UserWriteStageToJSON(json: any): UserWriteStage {
 export function UserWriteStageToJSONTyped(
     value?: Omit<
         UserWriteStage,
-        "pk" | "component" | "verboseName" | "verboseNamePlural" | "metaModelName" | "flowSet"
+        | "pk"
+        | "component"
+        | "verboseName"
+        | "verboseNamePlural"
+        | "metaModelName"
+        | "flowSet"
+        | "createUsersGroupObj"
     > | null,
     ignoreDiscriminator: boolean = false,
 ): any {

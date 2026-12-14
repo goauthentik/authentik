@@ -485,3 +485,12 @@ class TestUserWriteStage(APIFlowTestCase):
                 },
             },
         )
+
+    def test_api_create_users_group_obj(self):
+        """Test the API returns the group alongside its pk"""
+        self.client.force_login(self.user)
+        response = self.client.get(
+            reverse("authentik_api:userwritestage-detail", kwargs={"pk": self.stage.pk})
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["create_users_group_obj"]["name"], self.group.name)
