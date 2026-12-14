@@ -55,10 +55,15 @@ class AuthenticatorEmailChallengeResponse(ChallengeResponse):
     def validate(self, attrs: dict) -> dict:
         """Check"""
         if "code" not in attrs:
-            if "email" not in attrs:
-                raise ValidationError("email required")
-            self.device.email = attrs["email"]
-            self.stage.validate_and_send(attrs["email"])
+            # If the flow already established a destination address,
+            # use that address rather than one provided in the request
+            email = self.stage._has_email()
+            if email is None:
+                if "email" not in attrs:
+                    raise ValidationError("email required")
+                email = attrs["email"]
+            self.device.email = email
+            self.stage.validate_and_send(email)
             return super().validate(attrs)
         if not self.device.verify_token(str(attrs["code"])):
             raise ValidationError(_("Code does not match"))
@@ -157,17 +162,22 @@ class AuthenticatorEmailStageView(ChallengeStageView):
                 try:
                     self.validate_and_send(email)
                 except ValidationError as exc:
-                    # We had an email given already (at this point only possible from flow
-                    # context), but an error occurred while sending (most likely)
-                    # due to a duplicate device, so delete the email we got given, reset the state
-                    # (ish) and retry
+                    # Most likely another device on this stage already has this address
+                    self.logger.warning("failed to send email to pre-set address", exc=exc)
                     device.email = ""
                     self.executor.plan.context.get(PLAN_CONTEXT_PROMPT, {}).pop(
                         PLAN_CONTEXT_EMAIL, None
                     )
-                    self.executor.plan.context.pop(PLAN_CONTEXT_EMAIL_DEVICE, None)
-                    self.logger.warning("failed to send email to pre-set address", exc=exc)
-                    return self.get(request, *args, **kwargs)
+                    # A profile address can't be dropped or replaced (GHSA-qgqp-xh8r-v73r)
+                    if self._has_email() is not None:
+                        # Don't carry the unsent device into a flow restarted with context
+                        self.executor.plan.context.pop(PLAN_CONTEXT_EMAIL_DEVICE, None)
+                        return self.executor.stage_invalid(
+                            _(
+                                "This email address can't be used for MFA. "
+                                "Contact your administrator."
+                            )
+                        )
         return super().get(request, *args, **kwargs)
 
     def challenge_valid(self, response: ChallengeResponse) -> HttpResponse:

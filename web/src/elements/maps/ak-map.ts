@@ -2,17 +2,19 @@ import Styles from "./ak-map.css";
 import { type BasemapTheme, buildBasemapStyle, type FlavorName } from "./basemap-style.js";
 import { buildHexworldStyle, wedgeColors } from "./hexworld-style.js";
 import { binAtLocation, buildEventFeatures, type EventFeatureCollection } from "./wedges.js";
+import MaplibreStyles from "maplibre-gl/dist/maplibre-gl.css";
+
+import { staticURL } from "#common/urls";
 
 import { EventActions } from "@goauthentik/api";
 
 import { cellToLatLng } from "h3-js";
-import maplibregl, { type LngLatBoundsLike, type Map as MapLibreMap } from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
+import type { LngLatBoundsLike, Map as MapLibreMap } from "maplibre-gl";
 import { Protocol } from "pmtiles";
 
 import { LitElement, type PropertyValues, unsafeCSS } from "lit";
 import { customElement, property } from "lit/decorators.js";
-
-import MaplibreStyles from "maplibre-gl/dist/maplibre-gl.css";
 
 export interface MapMarker {
     id: string;
@@ -48,6 +50,8 @@ let pmtilesProtocolRegistered = false;
 function ensurePMtilesProtocol(): void {
     if (pmtilesProtocolRegistered) return;
 
+    // maplibre resolves its worker next to its own module, which esbuild doesn't copy.
+    maplibregl.setWorkerUrl(staticURL("/static/dist/assets/maps/maplibre-gl-worker.mjs"));
     maplibregl.addProtocol("pmtiles", new Protocol().tile);
     pmtilesProtocolRegistered = true;
 }
@@ -73,7 +77,7 @@ export class AKMap extends LitElement {
      * URL of the bundled hexworld PMTiles archive (used when `pmtilesURL` is empty).
      */
     @property({ type: String, attribute: "hexworld-url" })
-    public hexworldURL = "/static/dist/assets/maps/hexworld.pmtiles";
+    public hexworldURL = staticURL("/static/dist/assets/maps/hexworld.pmtiles");
 
     @property({ type: String })
     public theme: BasemapTheme = "light";
@@ -253,6 +257,7 @@ export class AKMap extends LitElement {
 
             if (!bin) {
                 this.hidePopup();
+
                 return;
             }
 
@@ -373,7 +378,11 @@ export class AKMap extends LitElement {
 
     protected createStyleSpec() {
         if (this.#hexworldMode) {
-            return buildHexworldStyle({ archiveURL: this.hexworldURL, theme: this.theme });
+            return buildHexworldStyle({
+                archiveURL: this.hexworldURL,
+                glyphsURL: staticURL("/static/dist/assets/maps/fonts/{fontstack}/{range}.pbf"),
+                theme: this.theme,
+            });
         }
 
         return buildBasemapStyle({
@@ -520,6 +529,7 @@ export class AKMap extends LitElement {
                 source?.setData(data);
                 this.growColumns();
             });
+
             return;
         }
 
@@ -571,8 +581,10 @@ export class AKMap extends LitElement {
         const signature = this.markers
             .map((m) => `${m.id}:${m.lon}:${m.lat}:${m.action ?? ""}`)
             .join("|");
+
         if (signature === this.#markerSignature) return false;
         this.#markerSignature = signature;
+
         return true;
     }
 
@@ -599,6 +611,7 @@ declare global {
     interface HTMLElementTagNameMap {
         "ak-map": AKMap;
     }
+
     interface HTMLElementEventMap {
         "bin-select": CustomEvent<BinSelectDetail>;
     }

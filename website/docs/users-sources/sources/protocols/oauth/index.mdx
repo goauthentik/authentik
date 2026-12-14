@@ -2,16 +2,20 @@
 title: OAuth source
 ---
 
-This source allows users to enroll themselves with an external OAuth-based identity provider. The generic provider expects the endpoint to return OpenID Connect-compatible information. Vendor-specific implementations have their own OAuth source.
+The OAuth source lets users log in to authentik, and enroll themselves, with an external OAuth-based identity provider. In this setup, authentik is the OAuth client. The generic OAuth source expects the identity provider to return OpenID Connect-compatible information. Vendor-specific implementations have their own OAuth source, and guides for specific identity providers are under [External identity providers](../../social-logins/index.mdx).
 
-- Policies: Allow/Forbid users from linking their accounts with this provider.
+:::info OAuth source or OAuth2 provider?
+This page covers the **OAuth source**, where an external identity provider logs users in to authentik. To let an application log users in with authentik as the OAuth 2.0 or OpenID Connect identity provider, use the [OAuth2 provider](../../../../add-secure-apps/providers/oauth2/index.mdx) instead.
+:::
+
+- Policies: Allow/Forbid users from linking their accounts with this identity provider.
 - Icon: Optional icon or image shown for the source. See [File picker values](../../../../customize/file-picker.mdx).
-- Request Token URL: This field is used for OAuth v1 implementations and will be provided by the provider.
-- Authorization URL: This value will be provided by the provider.
-- Access Token URL: This value will be provided by the provider.
+- Request Token URL: This field is used for OAuth v1 implementations and will be provided by the identity provider.
+- Authorization URL: This value will be provided by the identity provider.
+- Access Token URL: This value will be provided by the identity provider.
 - Profile URL: This URL is called by authentik to retrieve user information upon successful authentication.
-- Consumer key/Consumer secret: These values will be provided by the provider.
-- Scopes: Configure additional scopes to send to the provider.
+- Consumer key/Consumer secret: These values will be provided by the identity provider.
+- Scopes: Configure additional scopes to send to the identity provider.
 
     Starting with authentik 2022.10, the default scopes can be replaced by prefixing the value for scopes with `*`.
 
@@ -56,5 +60,15 @@ The following variables are available to OAuth source property mappings:
         "nickname": "user",
     }
     ```
-- `client`: An OAuth client object to make requests to the Source with authentication built-in.
-- `token`: A Python dictionary containing OAuth tokens.
+- `client`: The OAuth client for this login. Call `client.do_request(method, url, token=token, **kwargs)` to make an authenticated request to the identity provider. It accepts request options such as `params` and `headers` and returns a `requests.Response`. Call `raise_for_status()` before reading the response if an API error should stop the mapping.
+- `token`: A Python dictionary containing the OAuth tokens for this login. Pass it to `client.do_request` when making an authenticated request.
+
+For example, a user property mapping can retrieve a field that the profile response does not include:
+
+```python
+response = client.do_request("GET", "https://source.company/api/user", token=token)
+response.raise_for_status()
+return {"attributes": {"department": response.json().get("department")}}
+```
+
+Replace the URL and response field with values from your identity provider's API. For a working provider-specific example, see [GitHub organization membership](../../social-logins/github/index.mdx#check-for-membership-of-a-github-organization).

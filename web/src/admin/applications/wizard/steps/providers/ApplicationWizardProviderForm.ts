@@ -4,7 +4,6 @@ import "#components/ak-switch-input";
 import "#components/ak-text-input";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
-
 import { AKElement } from "#elements/Base";
 import { serializeForm } from "#elements/forms/serialization";
 
@@ -43,9 +42,17 @@ export abstract class ApplicationWizardProviderForm<
             throw new TypeError("Form reference is not set");
         }
 
+        // A horizontal form element already serializes its first named control. Serializing that
+        // control again would merge its value twice, and merging concatenates arrays, so each pass
+        // through this step doubled every list, such as an OAuth2 provider's property mappings.
+        const isSerializedByHorizontalElement = (element: Element) =>
+            element.closest("ak-form-element-horizontal")?.querySelector("[name]") === element;
+
         return serializeForm([
             ...this.form.querySelectorAll("ak-form-element-horizontal"),
-            ...this.form.querySelectorAll("[data-ak-control]"),
+            ...Array.from(this.form.querySelectorAll("[data-ak-control]")).filter(
+                (element) => !isSerializedByHorizontalElement(element),
+            ),
         ]);
     }
 

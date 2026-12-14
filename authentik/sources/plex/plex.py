@@ -1,7 +1,7 @@
 """Plex Views"""
 
-from urllib.parse import urlencode
-
+from defusedxml import DefusedXmlException
+from defusedxml.ElementTree import ParseError, fromstring
 from django.http.response import Http404
 from requests.exceptions import RequestException
 from structlog.stdlib import get_logger
@@ -40,41 +40,29 @@ class PlexAuth:
             "X-Plex-Product": "authentik",
             "X-Plex-Version": authentik_version(),
             "X-Plex-Device-Vendor": "goauthentik.io",
+            "X-Plex-Client-Identifier": self._source.client_id,
+            "X-Plex-Token": self._token,
         }
 
     def get_resources(self) -> list[dict]:
         """Get all resources the plex-token has access to"""
-        qs = {
-            "X-Plex-Token": self._token,
-            "X-Plex-Client-Identifier": self._source.client_id,
-        }
-        response = self._session.get(
-            f"https://plex.tv/api/v2/resources?{urlencode(qs)}",
-        )
+        response = self._session.get("https://plex.tv/api/v2/resources")
         response.raise_for_status()
         return response.json()
 
-    def get_friends(self) -> list[dict]:
-        """Get plex friends"""
-        qs = {
-            "X-Plex-Token": self._token,
-            "X-Plex-Client-Identifier": self._source.client_id,
-        }
+    def get_friends(self) -> list[int]:
+        """Get the account IDs of the plex friends"""
+        # /api/v2/friends was retired (410 Gone), /api/users/ only returns XML
         response = self._session.get(
-            f"https://plex.tv/api/v2/friends?{urlencode(qs)}",
+            "https://plex.tv/api/users/", headers={"Accept": "application/xml"}
         )
         response.raise_for_status()
-        return response.json()
+        users = fromstring(response.content).iter("User")
+        return [int(user.get("id")) for user in users if user.get("id", "").isdigit()]
 
     def get_user_info(self) -> tuple[dict, int]:
         """Get user info of the plex token"""
-        qs = {
-            "X-Plex-Token": self._token,
-            "X-Plex-Client-Identifier": self._source.client_id,
-        }
-        response = self._session.get(
-            f"https://plex.tv/api/v2/user?{urlencode(qs)}",
-        )
+        response = self._session.get("https://plex.tv/api/v2/user")
         response.raise_for_status()
         raw_user_info = response.json()
         return raw_user_info, raw_user_info.get("id")
@@ -96,18 +84,18 @@ class PlexAuth:
 
     def check_friends_overlap(self, user_ident: int) -> bool:
         """Check if the user is a friend of the owner, or the owner themselves"""
-        friends_allowed = False
-        _, owner_id = self.get_user_info()
-        owner_friends = self.get_friends()
-        for friend in owner_friends:
-            if int(friend.get("id", "0")) == user_ident:
-                friends_allowed = True
-                LOGGER.info(
-                    "allowing user for plex because of friend",
-                    user=user_ident,
-                )
-        owner_allowed = owner_id == user_ident
-        return any([friends_allowed, owner_allowed])
+        try:
+            _, owner_id = self.get_user_info()
+            if owner_id == user_ident:
+                return True
+            friends = self.get_friends()
+        except (RequestException, ParseError, DefusedXmlException) as exc:
+            LOGGER.warning("Unable to fetch plex friends", exc=exc)
+            return False
+        if user_ident in friends:
+            LOGGER.info("allowing user for plex because of friend", user=user_ident)
+            return True
+        return False
 
 
 class PlexSourceFlowManager(SourceFlowManager):

@@ -6,8 +6,6 @@ from typing import TYPE_CHECKING, Any
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse
 from django.utils.translation import gettext as _
-from sentry_sdk import start_span
-from sentry_sdk.tracing import Span
 from structlog.stdlib import BoundLogger, get_logger
 
 from authentik.core.models import User
@@ -24,6 +22,7 @@ from authentik.flows.models import (
     in_memory_stage,
 )
 from authentik.lib.config import CONFIG
+from authentik.lib.tracing import Span, active_tracer
 from authentik.lib.utils.urls import redirect_with_qs
 from authentik.outposts.models import Outpost
 from authentik.policies.engine import PolicyEngine
@@ -46,6 +45,8 @@ PLAN_CONTEXT_USER_SWITCH_FROM_USER = "user_switch_from_user"
 PLAN_CONTEXT_USER_SWITCH_ADD_USER = "user_switch_add_user"
 PLAN_CONTEXT_USER_SWITCH_TARGET_SESSION = "user_switch_target_session"
 PLAN_CONTEXT_POST = "goauthentik.io/http/post"
+# Keep continuous-login tabs serialized through the provider authorization flow.
+PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD = "goauthentik.io/flows/continuous_login_hold"
 # Is set by the Flow Planner when a FlowToken was used, and the currently active flow plan
 # was restored.
 PLAN_CONTEXT_IS_RESTORED = "is_restored"
@@ -53,6 +54,7 @@ PLAN_CONTEXT_IS_REDIRECTED = "is_redirected"
 PLAN_CONTEXT_REDIRECT_STAGE_TARGET = "redirect_stage_target"
 CACHE_TIMEOUT = CONFIG.get_int("cache.timeout_flows")
 CACHE_PREFIX = "goauthentik.io/flows/planner/"
+QS_OUTPOST_PREFIX = "goauthentik.io/outpost/"
 
 
 def cache_key(flow: Flow, user: User | None = None) -> str:
@@ -159,22 +161,22 @@ class FlowPlan:
             FlowExecutorView,
         )
 
-        request.session[SESSION_KEY_PLAN] = self
         requires_flow_executor = self.requires_flow_executor(allowed_silent_types)
 
         if not requires_flow_executor:
-            # No unskippable stages found, so we can directly return the response of the last stage
+            # No unskippable stages found, so we can directly return the response of the last stage.
+            # The plan stays local to this request, so a flow running in another tab of the same
+            # session keeps its plan.
             final_stage: type[StageView] = self.bindings[-1].stage.view
             temp_exec = FlowExecutorView(flow=flow, request=request, plan=self)
+            temp_exec.direct_execution = True
             temp_exec.current_stage = self.bindings[-1].stage
             temp_exec.current_stage_view = final_stage
             temp_exec.setup(request, flow.slug)
             stage = final_stage(request=request, executor=temp_exec)
-            response = stage.dispatch(request)
-            # Ensure we clean the flow state we have in the session before we redirect away
-            temp_exec.stage_ok()
-            return response
+            return stage.dispatch(request)
 
+        request.session[SESSION_KEY_PLAN] = self
         get_qs = request.GET.copy()
         if request.user.is_authenticated and (
             # Object-scoped permission or global permission
@@ -219,6 +221,8 @@ class FlowPlanner:
         if (
             self.flow.authentication == FlowAuthenticationRequirement.REQUIRE_UNAUTHENTICATED
             and request.user.is_authenticated
+            # Allow re-authenticating the current user (e.g. via a source for prompt=login)
+            and context.get(PLAN_CONTEXT_PENDING_USER) != request.user
         ):
             raise FlowNonApplicableException()
         if (
@@ -251,17 +255,21 @@ class FlowPlanner:
                 pk=outpost_user.username.replace("ak-outpost-", "")
             ).first()
             if outpost:
-                return {
-                    PLAN_CONTEXT_OUTPOST: {
-                        "instance": outpost,
-                    }
-                }
+                outpost_context = {}
+                for key, value in request.GET.items():
+                    if not key.startswith(QS_OUTPOST_PREFIX):
+                        continue
+                    outpost_context[key] = value
+                outpost_context["instance"] = outpost
+                return {PLAN_CONTEXT_OUTPOST: outpost_context}
         return {}
 
     def plan(self, request: HttpRequest, default_context: dict[str, Any] | None = None) -> FlowPlan:
         """Check each of the flows' policies, check policies for each stage with PolicyBinding
         and return ordered list"""
-        with start_span(op="authentik.flow.planner.plan", name=self.flow.slug) as span:
+        with active_tracer().start_span(
+            op="authentik.flow.planner.plan", name=self.flow.slug
+        ) as span:
             span: Span
             span.set_data("flow", self.flow)
             span.set_data("request", request)
@@ -289,22 +297,25 @@ class FlowPlanner:
             if not result.passing:
                 raise FlowNonApplicableException(result)
             # User is passing so far, check if we have a cached plan
+            # Stage configuration plans are never cached
+            use_cache = (
+                self.use_cache and self.flow.designation != FlowDesignation.STAGE_CONFIGURATION
+            )
             cached_plan_key = cache_key(self.flow, user)
-            cached_plan = cache.get(cached_plan_key, None)
-            if self.flow.designation not in [FlowDesignation.STAGE_CONFIGURATION]:
-                if cached_plan and self.use_cache:
-                    self._logger.debug(
-                        "f(plan): taking plan from cache",
-                        key=cached_plan_key,
-                    )
-                    # Reset the context as this isn't factored into caching
-                    cached_plan.context = context
-                    return cached_plan
+            cached_plan = cache.get(cached_plan_key, None) if use_cache else None
+            if cached_plan:
+                self._logger.debug(
+                    "f(plan): taking plan from cache",
+                    key=cached_plan_key,
+                )
+                # Reset the context as this isn't factored into caching
+                cached_plan.context = context
+                return cached_plan
             self._logger.debug(
                 "f(plan): building plan",
             )
             plan = self._build_plan(user, request, context)
-            if self.use_cache:
+            if use_cache:
                 cache.set(cache_key(self.flow, user), plan, CACHE_TIMEOUT)
             if not plan.bindings and not self.allow_empty_flows:
                 raise EmptyFlowException()
@@ -319,7 +330,7 @@ class FlowPlanner:
         """Build flow plan by checking each stage in their respective
         order and checking the applied policies"""
         with (
-            start_span(
+            active_tracer().start_span(
                 op="authentik.flow.planner.build_plan",
                 name=self.flow.slug,
             ) as span,
@@ -337,10 +348,18 @@ class FlowPlanner:
             bindings = list(
                 FlowStageBinding.objects.filter(target__pk=self.flow.pk).order_by("order")
             )
-            stages = Stage.objects.filter(flowstagebinding__in=[binding.pk for binding in bindings])
+            stages = {
+                stage.pk: stage
+                for stage in Stage.objects.filter(
+                    pk__in=[binding.stage_id for binding in bindings]
+                ).select_subclasses()
+            }
             for binding in bindings:
                 binding: FlowStageBinding
-                stage = [stage for stage in stages if stage.pk == binding.stage_id][0]
+                stage = stages[binding.stage_id]
+                # Cache the subclassed stage on the binding so it is pickled with the plan,
+                # otherwise every executor request re-queries it with all subclass joins
+                binding.stage = stage
                 marker = StageMarker()
                 if binding.evaluate_on_plan:
                     self._logger.debug(
