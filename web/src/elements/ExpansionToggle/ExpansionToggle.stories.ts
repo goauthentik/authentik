@@ -10,7 +10,7 @@ import { Meta, StoryObj } from "@storybook/web-components";
 import { html, nothing, TemplateResult } from "lit";
 
 const meta: Meta<ExpansionToggleProps> = {
-    title: "Elements/ExpansionToggle",
+    title: "Elements / <ak-expansion-toggle>",
     component: "ak-expansion-toggle",
     tags: ["autodocs"],
     parameters: {

@@ -17,7 +17,7 @@ interface PaginatorProps {
 }
 
 const meta: Meta<PaginatorProps> = {
-    title: "Elements / Paginator",
+    title: "Elements / <ak-paginator>",
     component: "ak-paginator",
     tags: ["autodocs"],
     parameters: {

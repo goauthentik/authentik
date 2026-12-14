@@ -11,7 +11,7 @@ import { html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 const meta: Meta<DividerProps> = {
-    title: "Elements/Divider",
+    title: "Elements / <ak-divider>",
     component: "ak-divider",
     tags: ["autodocs"],
     parameters: {

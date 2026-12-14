@@ -29,7 +29,7 @@ const STATUSES = [
 type LabelStoryProps = LabelProps & { message: string | TemplateResult };
 
 const meta: Meta<LabelStoryProps> = {
-    title: "Elements / Label",
+    title: "Elements / <ak-label>",
     component: "ak-label",
     tags: ["autodocs"],
     parameters: {

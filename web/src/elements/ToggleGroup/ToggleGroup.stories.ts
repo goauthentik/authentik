@@ -11,7 +11,7 @@ import { Meta } from "@storybook/web-components";
 import { html, TemplateResult } from "lit";
 
 const metadata: Meta<ToggleGroup> = {
-    title: "Elements / Toggle Group",
+    title: "Elements / <ak-toggle-group>",
     component: "ak-toggle-group",
     parameters: {
         docs: {

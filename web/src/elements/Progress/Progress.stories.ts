@@ -12,7 +12,7 @@ import type { Meta, StoryObj } from "@storybook/web-components";
 import { html } from "lit";
 
 const meta: Meta<ProgressProps> = {
-    title: "Components/Progress",
+    title: "Elements / <ak-progress>",
     component: "ak-progress",
     tags: ["autodocs"],
     parameters: {
