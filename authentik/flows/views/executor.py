@@ -17,6 +17,7 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.generic import View
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, PolymorphicProxySerializer, extend_schema
+from rest_framework.exceptions import APIException
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 from structlog.stdlib import BoundLogger, get_logger
@@ -168,9 +169,23 @@ class FlowExecutorView(APIView):
         # in `dispatch`, and super().dispatch would call it again
         return self.request or request
 
+    def _initial(self) -> HttpResponse | None:
+        """Run DRF's checks, such as authentication and throttling, and return the error
+        response if one fails. This runs before APIView.dispatch(), which would otherwise
+        turn these errors into their responses."""
+        try:
+            self.initial(self.request)
+        except APIException as exc:
+            self.headers = self.default_response_headers
+            response = APIView.handle_exception(self, exc)
+            self.response = self.finalize_response(self.request, response)
+            return self.response
+        return None
+
     def dispatch(self, request: HttpRequest, flow_slug: str) -> HttpResponse:
         self.request = super().initialize_request(request)
-        self.initial(self.request)
+        if response := self._initial():
+            return response
 
         with active_tracer().start_span(
             op="authentik.flow.executor.dispatch", name=self.flow.slug
