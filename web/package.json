@@ -216,7 +216,7 @@
         "deepmerge-ts": "^8.0.2",
         "dompurify": "^3.5.1",
         "esbuild": "catalog:",
-        "eslint-plugin-lit": "^2.3.1",
+        "eslint-plugin-lit": "^2.4.0",
         "eslint-plugin-wc": "^3.1.1",
         "fuse.js": "^7.5.0",
         "github-slugger": "^2.0.0",
@@ -273,9 +273,9 @@
         "@esbuild/linux-x64": "^0.28.1",
         "@goauthentik/oxfmt-config-dev": "link:../packages/oxfmt-config",
         "@goauthentik/oxlint-config-dev": "link:../packages/oxlint-config",
-        "@rollup/rollup-darwin-arm64": "^4.69.3",
-        "@rollup/rollup-linux-arm64-gnu": "^4.69.3",
-        "@rollup/rollup-linux-x64-gnu": "^4.69.3"
+        "@rollup/rollup-darwin-arm64": "^4.70.0",
+        "@rollup/rollup-linux-arm64-gnu": "^4.70.0",
+        "@rollup/rollup-linux-x64-gnu": "^4.70.0"
     },
     "devEngines": {
         "runtime": {
