@@ -40983,9 +40983,8 @@ components:
               $ref: '#/components/schemas/ErrorDetail'
     EmailChallengeResponseRequest:
       type: object
-      description: |-
-        Email challenge resposen. No fields. This challenge is
-        always declared invalid to give the user a chance to retry
+      description: Email challenge response. No fields; submitting resends the verification
+        email.
       properties:
         component:
           type: string
