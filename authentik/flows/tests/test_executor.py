@@ -149,6 +149,51 @@ class TestFlowExecutor(APIFlowTestCase):
         "authentik.flows.views.executor.to_stage_response",
         TO_STAGE_RESPONSE_MOCK,
     )
+    @patch(
+        "authentik.policies.engine.PolicyEngine.result",
+        POLICY_RETURN_FALSE,
+    )
+    def test_invalid_non_applicable_flow_next(self):
+        """Test that a non-applicable flow continues to the `next` the web UI sends in `query`"""
+        flow = create_test_flow(FlowDesignation.ENROLLMENT)
+        self.client.force_login(create_test_user())
+
+        dest = "/unique-string"
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        response = self.client.get(
+            url + f"?{urlencode({QS_QUERY: urlencode({NEXT_ARG_NAME: dest})})}"
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, dest)
+
+    @patch(
+        "authentik.flows.views.executor.to_stage_response",
+        TO_STAGE_RESPONSE_MOCK,
+    )
+    @patch(
+        "authentik.policies.engine.PolicyEngine.result",
+        POLICY_RETURN_FALSE,
+    )
+    def test_invalid_non_applicable_flow_next_anonymous(self):
+        """Test that a non-applicable flow ignores `next` for a logged-out user, since `next`
+        usually leads back to the login flow"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        response = self.client.get(
+            url + f"?{urlencode({QS_QUERY: urlencode({NEXT_ARG_NAME: '/'})})}"
+        )
+        self.assertStageResponse(
+            response,
+            flow=flow,
+            error_message="foo",
+            component="ak-stage-access-denied",
+        )
+
+    @patch(
+        "authentik.flows.views.executor.to_stage_response",
+        TO_STAGE_RESPONSE_MOCK,
+    )
     def test_invalid_flow_redirect(self):
         """Test invalid flow with valid redirect destination"""
         flow = create_test_flow(
@@ -528,7 +573,7 @@ class TestFlowExecutor(APIFlowTestCase):
         binding4 = FlowStageBinding.objects.create(
             target=flow,
             stage=DummyStage.objects.create(name=generate_id()),
-            order=2,
+            order=3,
             evaluate_on_plan=True,
             re_evaluate_policies=False,
         )

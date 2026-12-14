@@ -45,7 +45,7 @@ export interface Settings {
      */
     defaultUserChangeUsername?: boolean;
     /**
-     * Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).
+     * Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).
      */
     eventRetention?: string;
     /**

@@ -132,7 +132,7 @@ class Migration(migrations.Migration):
                     "event_retention",
                     models.TextField(
                         default="days=365",
-                        help_text="Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).",
+                        help_text="Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).",
                         validators=[authentik.lib.utils.time.timedelta_string_validator],
                     ),
                 ),
