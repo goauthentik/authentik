@@ -1,12 +1,12 @@
 """OAuth Provider Models"""
 
 import base64
-import binascii
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from functools import cached_property
-from hashlib import sha256
+from hashlib import sha256, sha384, sha512, shake_256
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse, urlunparse
 from uuid import UUID, uuid4
@@ -59,7 +59,7 @@ from authentik.core.models import (
 )
 from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.generators import generate_code_fixed_length, generate_id, generate_key
-from authentik.lib.jwt_mldsa import MLDSAAlgorithm, MLDSAKey
+from authentik.lib.jwt_mldsa import MLDSA_ALGORITHMS, MLDSAAlgorithm, MLDSAKey
 from authentik.lib.models import (
     DomainlessURLValidator,
     ExpiringModel,
@@ -199,6 +199,48 @@ class JWTAlgorithms(models.TextChoices):
         if isinstance(public_key, Ed25519PublicKey | Ed448PublicKey):
             return cls.EDDSA
         raise ValueError(f"Invalid key type: {type(public_key)}")
+
+
+# JWS alg -> hash used for at_hash and c_hash. EdDSA is missing on purpose: its hash depends on
+# the curve of the signing key, see token_hash_claim.
+TOKEN_HASH_DIGESTS: dict[str, Callable[[bytes], bytes]] = {
+    JWTAlgorithms.HS256: lambda data: sha256(data).digest(),
+    JWTAlgorithms.RS256: lambda data: sha256(data).digest(),
+    JWTAlgorithms.ES256: lambda data: sha256(data).digest(),
+    JWTAlgorithms.ES384: lambda data: sha384(data).digest(),
+    JWTAlgorithms.ES512: lambda data: sha512(data).digest(),
+    **dict.fromkeys(MLDSA_ALGORITHMS, lambda data: shake_256(data).digest(64)),
+}
+
+
+def token_hash_claim(value: str, algorithm: str, public_key: PublicKeyTypes | None = None) -> str:
+    """Compute the at_hash or c_hash claim for `value` (an access token or authorization code)
+    in an ID token signed with `algorithm`.
+
+    The claim is the base64url encoded left-most half of the hash of `value`. OpenID Connect
+    Core 1.0 defines the hash as the one used by the alg of the ID token's JOSE header, which
+    covers the SHA-2 based algorithms:
+    https://openid.net/specs/openid-connect-core-1_0.html#CodeIDToken
+
+    The OpenID Connect Token Hash Algorithm Implementer's Guide 1.0 (draft 00) adds EdDSA and
+    ML-DSA. ML-DSA uses 64 bytes of SHAKE256 output. EdDSA uses SHA-512 for Ed25519 keys and
+    114 bytes of SHAKE256 for Ed448 keys, so `public_key` is required for EdDSA: the draft
+    forbids picking the hash from alg alone.
+
+    Raises ValueError for algorithms without a defined hash, rather than guessing one."""
+    data = value.encode("ascii")
+    if algorithm == JWTAlgorithms.EDDSA:
+        if isinstance(public_key, Ed25519PublicKey):
+            digest = sha512(data).digest()
+        elif isinstance(public_key, Ed448PublicKey):
+            digest = shake_256(data).digest(114)
+        else:
+            raise ValueError(f"EdDSA token hash needs an Ed25519 or Ed448 key, got {public_key}")
+    elif algorithm in TOKEN_HASH_DIGESTS:
+        digest = TOKEN_HASH_DIGESTS[algorithm](data)
+    else:
+        raise ValueError(f"No token hash defined for algorithm {algorithm}")
+    return base64.urlsafe_b64encode(digest[: len(digest) // 2]).rstrip(b"=").decode("ascii")
 
 
 class ScopeMapping(PropertyMapping):
@@ -405,6 +447,12 @@ class OAuth2Provider(WebfingerProvider, Provider):
         if not self.signing_key:
             return JWTAlgorithms.HS256
         return JWTAlgorithms.from_public_key(self.signing_key.public_key)
+
+    def token_hash(self, value: str) -> str:
+        """at_hash or c_hash claim for `value` in an ID token signed by this provider"""
+        if not self.signing_key:
+            return token_hash_claim(value, JWTAlgorithms.HS256)
+        return token_hash_claim(value, self.jwt_alg, self.signing_key.public_key)
 
     @cached_property
     def jwt_verification_key(self) -> tuple[str | PublicKeyTypes, str]:
@@ -673,14 +721,9 @@ class AuthorizationCode(InternallyManagedMixin, SerializerModel, ExpiringModel, 
         return ExpiringBaseGrantModelSerializer
 
     @property
-    def c_hash(self):
-        """https://openid.net/specs/openid-connect-core-1_0.html#IDToken"""
-        hashed_code = sha256(self.code.encode("ascii")).hexdigest().encode("ascii")
-        return (
-            base64.urlsafe_b64encode(binascii.unhexlify(hashed_code[: len(hashed_code) // 2]))
-            .rstrip(b"=")
-            .decode("ascii")
-        )
+    def c_hash(self) -> str:
+        """https://openid.net/specs/openid-connect-core-1_0.html#HybridIDToken"""
+        return self.provider.token_hash(self.code)
 
 
 class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGrantModel):
@@ -723,16 +766,9 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
         self._id_token = json.dumps(asdict(value))
 
     @property
-    def at_hash(self):
-        """Get hashed access_token"""
-        hashed_access_token = sha256(self.token.encode("ascii")).hexdigest().encode("ascii")
-        return (
-            base64.urlsafe_b64encode(
-                binascii.unhexlify(hashed_access_token[: len(hashed_access_token) // 2])
-            )
-            .rstrip(b"=")
-            .decode("ascii")
-        )
+    def at_hash(self) -> str:
+        """https://openid.net/specs/openid-connect-core-1_0.html#CodeIDToken"""
+        return self.provider.token_hash(self.token)
 
     @property
     def serializer(self) -> Serializer:
