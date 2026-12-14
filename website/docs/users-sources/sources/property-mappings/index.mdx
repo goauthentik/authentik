@@ -24,6 +24,33 @@ Here are the steps:
 4. In the **Expression** field, enter Python expressions to retrieve the value from the source. See [Expression semantics](#expression-semantics) below for details.
 5. In the source configuration, select the newly created property mapping as a **User property mapping** if it applies to users, or **Group property mapping** if it applies to groups.
 
+## Test a source property mapping
+
+You can run a source property mapping against example data without synchronizing or logging in:
+
+1. In authentik, open the Admin interface, and then navigate to **Customization** > **Property Mappings**.
+2. In the row of the property mapping, click the **Test** icon.
+3. Under **Example Context Data**, click an example, such as **OpenLDAP User**, to fill in the **Context** field with variables in the shape the source provides. Use a user example for user property mappings and a group example for group property mappings. Edit the context as needed.
+4. Click **Run Test**.
+
+Each top-level key of the context becomes a variable in the expression. For example, the context `{"ldap": {"cn": "jdoe"}, "dn": "cn=jdoe,dc=example,dc=com"}` provides the `ldap` and `dn` variables. If the context doesn't set `properties`, it defaults to `{"attributes": {}}`.
+
+authentik converts the context the same way as during a real synchronization or login:
+
+- Variable names are lowercased, hyphens and spaces are replaced by underscores, and other characters that are not letters, digits, or underscores, such as `:` and `.`, are removed. For example, the context key `userName` provides the `username` variable.
+- For SAML sources, enter `root`, `assertion`, and `name_id` as XML strings. authentik parses them into XML elements. If `assertion` or `name_id` is `null`, authentik derives it from `root`, as it does when processing a SAML response.
+- For LDAP sources, the keys of the `ldap` dictionary are case-insensitive.
+
+authentik also provides the `source` variable. It is the first source, by name, that uses the property mapping and that you are allowed to view. If there is no such source, `source` is an unconfigured placeholder of the matching source type, so an expression such as `source.get_user_path()` still runs but returns default values. Some example contexts use this source's settings. For example, the Kerberos examples use the realm of the source.
+
+Some variables are live objects that are only available during a real synchronization or login, such as `client` for OAuth sources, `principal_obj` for Kerberos sources, and `auth_api` for Plex sources. They can't be provided in the context. If an expression fails because one of these variables, or another variable that the source type provides, is not defined, the test result includes a hint on whether to add it to the context.
+
+If the expression raises `SkipObject`, the test is reported as successful, and the result states that the object would be skipped during a real synchronization or login.
+
+:::note
+Selecting a **User** or **Group** makes the `user` or `group` variable available, and the test always provides `http_request`. Source property mappings don't receive these variables during a real synchronization or login, so don't rely on them in your expression. If an expression fails because `user` or `group` is not defined, the test result includes a hint that the variable is not available to source property mappings.
+:::
+
 ## How it works
 
 ### Expression semantics

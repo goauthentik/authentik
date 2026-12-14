@@ -140,8 +140,10 @@ These are configured for most common LDAP setups.
 
 The following variables are available to LDAP source property mappings:
 
-- `ldap`: A Python dictionary containing data from LDAP.
+- `ldap`: A Python dictionary containing the object's attributes from LDAP. Keys are case-insensitive. Depending on the LDAP server's schema, an attribute's value is either a single value or a list. For example, Active Directory returns `sAMAccountName` as a string, while OpenLDAP returns `uid` as a list of strings. If authentik cannot read the server's schema, every value is a list. Use [`list_flatten`](../../property-mappings/expressions.mdx#list_flattenvalue-listany--any---optionalany) to handle both.
 - `dn`: The object DN.
+- `source`: The LDAP source being synchronized. For example, the built-in `authentik default LDAP Mapping: DN to User Path` mapping calls `source.get_user_path()`.
+- `properties`: A Python dictionary containing the properties authentik derived from the LDAP object and the results of any previously run mappings.
 
 ### Additional expression semantics
 

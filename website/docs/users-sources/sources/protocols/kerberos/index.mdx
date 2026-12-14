@@ -123,9 +123,15 @@ These property mappings are configured with the most common Kerberos setups.
 
 ### Expression data
 
-The following variable is available to Kerberos source property mappings:
+The following variables are available to Kerberos source property mappings:
 
 - `principal`: a Python string containing the Kerberos principal. For example `alice@REALM.COMPANY` or `HTTP/authentik.company@REALM.COMPANY`.
+- `source`: the Kerberos source. For example, the built-in `authentik default Kerberos User Mapping: Ignore other realms` mapping compares the principal's realm to `source.realm`.
+- `properties`: a Python dictionary containing the properties authentik derived from the principal and the results of any previously run mappings.
+
+Group property mappings also receive the following variable:
+
+- `group_id`: the identifier of the group being created or updated, taken from the `groups` property of the user. See [Group synchronization](../../property-mappings/index.mdx#group-synchronization).
 
 When the property mapping is invoked from a SPNEGO context, the following variable is also available:
 
@@ -135,9 +141,13 @@ When the property mapping is invoked from a SPNEGO context, the following variab
     - `mech`: the GSSAPI mechanism used. Should always be Kerberos
     - `actual_flags`: the flags set on the GSSAPI security context
 
+When testing a property mapping, the **Kerberos SPNEGO User** example provides `spnego_info`, with `actual_flags` as a list of integers.
+
 When the property mapping is invoked from a synchronization context, the following variable is also available:
 
-- `principal_obj`: a [`Principal`](https://kadmin-rs.readthedocs.io/latest/kadmin.html#kadmin.Principal) object retrieved from the KAdmin API
+- `principal_obj`: a [`Principal`](https://kadmin-rs.readthedocs.io/latest/kadmin.html#kadmin.Principal) object retrieved from the KAdmin API. It is only available during a synchronization, not when testing a property mapping.
+
+When [testing a property mapping](../../property-mappings/index.mdx#test-a-source-property-mapping), the example contexts use the realm of the Kerberos source that the test runs with, for example `alice@REALM.COMPANY`. If that source has no realm, they use `EXAMPLE.COM`.
 
 ### Additional expression semantics
 

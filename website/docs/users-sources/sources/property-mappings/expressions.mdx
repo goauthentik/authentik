@@ -7,8 +7,11 @@ The property mapping should return a value that is expected by the source. Retur
 ## Variables
 
 - Arbitrary arguments given by the source (this is documented by the source).
+- `source`: The source the property mapping is running for. For example, `source.get_user_path()` returns the source's default user path.
 - `properties`: A Python dictionary containing the result of the previously run property mappings, plus the initial data computed by the source.
-- `request`: The current request. This can be `None` if there is no contextual request. See the [Django documentation](https://docs.djangoproject.com/en/3.0/ref/request-response/#httprequest-objects).
+- `request`: A policy request object. `request.http_request` is the current HTTP request, or `None` if there is no contextual request, for example during a background synchronization. See the [Django documentation](https://docs.djangoproject.com/en/stable/ref/request-response/#httprequest-objects).
+
+Source property mappings don't receive the `user` and `http_request` variables. Use `request.http_request` to access the HTTP request.
 
 import Objects from "../../../expressions/reference/\_objects.mdx";
 

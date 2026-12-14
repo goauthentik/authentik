@@ -165,12 +165,17 @@ Property mappings do not change the internal SAML source connection identifier, 
 
 The following variables are available to SAML source property mappings:
 
-The parsed XML objects use Python's standard [`xml.etree.ElementTree`](https://docs.python.org/3/library/xml.etree.elementtree.html) API.
+The parsed XML objects are [`lxml`](https://lxml.de/tutorial.html) elements, which support the [`xml.etree.ElementTree`](https://docs.python.org/3/library/xml.etree.elementtree.html) API as well as lxml extensions such as `xpath()`.
 
 - `root`: The parsed XML root containing data from the source.
 - `assertion`: The parsed XML element containing the SAML assertion.
 - `name_id`: The parsed XML element identifying the user.
+- `source`: The SAML source that received the response.
 - `properties`: A Python dictionary containing the source's parsed SAML attributes and the results of any previously run mappings.
+
+Group property mappings also receive the following variable:
+
+- `group_id`: The identifier of the group being created or updated, taken from the `groups` property of the user. See [Group synchronization](../../property-mappings/index.mdx#group-synchronization).
 
 ### Example
 

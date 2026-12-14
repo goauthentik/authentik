@@ -39,3 +39,16 @@ For instructions on embedding the new source within a flow, such as an authoriza
 ## Source property mappings
 
 Source property mappings allow you to modify or gather extra information from sources. See the [overview](../../property-mappings/index.mdx) for more information.
+
+### Expression data
+
+The following variables are available to Plex source property mappings:
+
+- `info`: A Python dictionary containing the user's Plex account details returned by the Plex API, such as `id`, `username`, `email`, and `title` (the display name).
+- `auth_api`: The Plex API client authenticated with the user's Plex token. It is only available during a login, not when testing a property mapping.
+- `source`: The Plex source used for this login.
+- `properties`: A Python dictionary containing the properties authentik derived from `info` and the results of any previously run mappings.
+
+Group property mappings also receive the following variable:
+
+- `group_id`: The identifier of the group being created or updated, taken from the `groups` property of the user. See [Group synchronization](../../property-mappings/index.mdx#group-synchronization).
