@@ -1,0 +1,16 @@
+/*
+ * Site footer: on the page background behind a hairline, in the same muted tone as
+ * secondary text, instead of Infima's separate gray band.
+ */
+.theme-layout-footer.footer {
+    --ifm-footer-background-color: var(--ifm-background-color);
+    --ifm-footer-padding-vertical: 1.5rem;
+
+    background-color: var(--ifm-background-color);
+    border-block-start: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.theme-layout-footer .footer__copyright {
+    font-size: 0.875rem;
+    color: var(--ifm-color-emphasis-600);
+}

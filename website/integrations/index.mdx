@@ -6,21 +6,15 @@ hide_title: true
 hide_table_of_contents: true
 hide_page_actions: true
 displayed_sidebar: null
+custom_edit_url: null
 description: Step-by-step guides for signing in to third-party applications and services with authentik.
 ---
 
 import IntegrationsDirectory from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/index.tsx";
-import Contribute from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/Contribute.tsx";
 import Sources from "@goauthentik/docusaurus-theme/components/IntegrationsDirectory/Sources.tsx";
 
 import categories from "./categories.mjs";
 
 <IntegrationsDirectory categories={categories} />
-
-<Contribute />
-
-## Sources and directories
-
-To let users sign in to authentik with an account they already have, set up a source instead.
 
 <Sources />

@@ -1,11 +1,12 @@
-import { CategoryCards } from "./CategoryCards.tsx";
+import { Contribute } from "./Contribute.tsx";
 import {
     EMPTY_FILTERS,
     Filters,
     Integration,
     matches,
-    PROTOCOLS,
+    POPULAR,
     useIntegrations,
+    useProtocols,
 } from "./data.ts";
 import { EmptyState } from "./EmptyState.tsx";
 import { FilterBar } from "./FilterBar.tsx";
@@ -18,12 +19,15 @@ import Heading from "@theme/Heading";
 import React, { useCallback, useDeferredValue, useMemo } from "react";
 import { flushSync } from "react-dom";
 
-const FILTERS_ID = "integrations-filters";
-
 const PARAMS = { query: "q", protocol: "protocol", category: "category" } as const;
 
 /** Protocols with fewer guides than this are tagged on tiles but not offered as filters. */
 const MIN_FILTER_GUIDES = 3;
+
+/** Guides named in the lead, taken from the top of the popularity list. */
+const LEAD_EXAMPLES = 4;
+
+const listFormat = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
 
 /**
  * Runs a DOM update inside a view transition, so tiles glide to their new places.
@@ -103,14 +107,13 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
     const active = useMemo(() => ({ ...filters, query }), [filters, query]);
     const labels = useMemo(() => new Map(categories), [categories]);
 
+    const protocols = useProtocols();
     const filterProtocols = useMemo(
         () =>
-            PROTOCOLS.filter(
-                ({ id }) =>
-                    integrations.filter((integration) => integration.protocols.includes(id))
-                        .length >= MIN_FILTER_GUIDES || active.protocol === id,
+            protocols.filter(
+                ({ id, count }) => count >= MIN_FILTER_GUIDES || active.protocol === id,
             ),
-        [integrations, active.protocol],
+        [protocols, active.protocol],
     );
 
     const shown = useMemo(
@@ -127,11 +130,13 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
         [filtered, shown],
     );
 
-    // Scroll to the filters, not the results, so the search field stays in view.
-    const selectCategory = (category: string) => {
-        setFilters({ category });
-        document.getElementById(FILTERS_ID)?.scrollIntoView({ block: "start" });
-    };
+    const examples = useMemo(() => {
+        const bySlug = new Map(integrations.map((integration) => [integration.slug, integration]));
+
+        return POPULAR.flatMap((slug) => bySlug.get(slug)?.label ?? []).slice(0, LEAD_EXAMPLES);
+    }, [integrations]);
+
+    const empty = filtered && !shown.length;
 
     return (
         <div className={styles.directory}>
@@ -141,19 +146,17 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                         Integrations
                     </Heading>
                     <p className={styles.lead}>
-                        Connect {integrations.length} apps to authentik, from Jellyfin and Home
-                        Assistant to GitLab and AWS.
+                        Connect {integrations.length} apps to authentik
+                        {examples.length ? `, including ${listFormat.format(examples)}` : ""}.
                     </p>
-                    <div id={FILTERS_ID} className={styles.filtersAnchor}>
-                        <FilterBar
-                            filters={filters}
-                            onChange={setFilters}
-                            categories={categories}
-                            protocols={filterProtocols}
-                            guideCount={integrations.length}
-                            shownCount={filtered ? shown.length : null}
-                        />
-                    </div>
+                    <FilterBar
+                        filters={filters}
+                        onChange={setFilters}
+                        categories={categories}
+                        protocols={filterProtocols}
+                        guideCount={integrations.length}
+                        shownCount={filtered ? shown.length : null}
+                    />
                 </div>
                 <Hub
                     integrations={integrations}
@@ -161,19 +164,6 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                     filterKey={`${active.protocol}|${active.category}|${active.query}`}
                 />
             </header>
-
-            {filtered ? null : (
-                <section className={styles.section}>
-                    <Heading as="h2" id="browse-by-category" className={styles.heading}>
-                        Browse by category
-                    </Heading>
-                    <CategoryCards
-                        categories={categories}
-                        integrations={integrations}
-                        onSelect={selectCategory}
-                    />
-                </section>
-            )}
 
             {categories.map(([category, label]) => {
                 const inCategory = shown.filter((integration) => integration.category === category);
@@ -196,9 +186,11 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                 );
             })}
 
-            {filtered && !shown.length ? (
+            {empty ? (
                 <EmptyState query={active.query} onClear={() => setFilters(EMPTY_FILTERS)} />
-            ) : null}
+            ) : (
+                <Contribute />
+            )}
         </div>
     );
 };

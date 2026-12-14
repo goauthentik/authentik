@@ -1,4 +1,4 @@
-import { Integration, POPULAR, PROTOCOL_LABELS } from "./data.ts";
+import { Integration } from "./data.ts";
 import { IntegrationIcon } from "./IntegrationTile.tsx";
 import styles from "./styles.module.css";
 
@@ -6,10 +6,43 @@ import Link from "@docusaurus/Link";
 import clsx from "clsx";
 import React, { useState } from "react";
 
-/** Rings from the center out. The most visited guides take the inner ring. */
+/**
+ * Icons on the hub, inner ring first: names most readers recognize, mixed with the most
+ * visited self-hosted guides. Slugs without a guide are skipped.
+ */
+const HUB = [
+    // Inner ring
+    "nextcloud",
+    "aws",
+    "google",
+    "microsoft-saml",
+    "ghec",
+    "cloudflare",
+    "jellyfin",
+    "home-assistant",
+    // Outer ring
+    "anthropic",
+    "linear",
+    "fleet",
+    "slack",
+    "gitlab",
+    "grafana",
+    "1password",
+    "proxmox-ve",
+    "immich",
+    "tailscale",
+    "atlassian",
+    "salesforce",
+    "notion",
+    "vaultwarden",
+    "argocd",
+    "zoom",
+];
+
+/** Rings from the center out. */
 const RINGS = [
-    { radius: 96, count: 6, seconds: 140 },
-    { radius: 172, count: 12, seconds: 220 },
+    { radius: 100, count: 8, seconds: 150 },
+    { radius: 180, count: 16, seconds: 240 },
 ] as const;
 
 const NODE = 44;
@@ -28,7 +61,7 @@ interface Node {
 
 function layout(integrations: readonly Integration[]): Node[][] {
     const bySlug = new Map(integrations.map((integration) => [integration.slug, integration]));
-    const queue = POPULAR.map((slug) => bySlug.get(slug)).filter(
+    const queue = HUB.map((slug) => bySlug.get(slug)).filter(
         (integration): integration is Integration => Boolean(integration),
     );
 
@@ -159,18 +192,7 @@ export const Hub: React.FC<HubProps> = ({ integrations, matching, filterKey }) =
                 </span>
             </div>
 
-            <p className={styles.hubCaption}>
-                {hovered ? (
-                    <>
-                        <span className={styles.hubCaptionName}>{hovered.label}</span>
-                        {hovered.protocols.map((id) => (
-                            <span key={id} className={styles.tag}>
-                                {PROTOCOL_LABELS.get(id) ?? id}
-                            </span>
-                        ))}
-                    </>
-                ) : null}
-            </p>
+            <p className={styles.hubCaption}>{hovered?.label}</p>
         </div>
     );
 };

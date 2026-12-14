@@ -1,4 +1,4 @@
-import { Integration, PROTOCOL_LABELS } from "./data.ts";
+import { Integration } from "./data.ts";
 import { IconFiles, iconFiles } from "./icons.ts";
 import styles from "./styles.module.css";
 
@@ -83,13 +83,9 @@ export const IntegrationTile: React.FC<IntegrationTileProps> = ({ integration, s
             <IntegrationIcon slug={integration.slug} label={integration.label} />
             <span className={styles.tileBody}>
                 <span className={styles.label}>{integration.label}</span>
-                {integration.protocols.length ? (
-                    <span className={styles.tags}>
-                        {integration.protocols.map((id) => (
-                            <span key={id} className={styles.tag}>
-                                {PROTOCOL_LABELS.get(id) ?? id}
-                            </span>
-                        ))}
+                {integration.protocolLabels.length ? (
+                    <span className={styles.protocols}>
+                        {integration.protocolLabels.join(" · ")}
                     </span>
                 ) : null}
             </span>

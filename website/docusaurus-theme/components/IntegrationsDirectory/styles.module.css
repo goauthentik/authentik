@@ -122,10 +122,6 @@
     margin-block-start: 2rem;
 }
 
-.filtersAnchor {
-    scroll-margin-top: calc(var(--ifm-navbar-height) + 1.25rem);
-}
-
 .searchBox {
     display: flex;
     gap: 0.625rem;
@@ -297,19 +293,52 @@
     outline-offset: 1px;
 }
 
+/* Phones: the category picker drops to its own row and the protocols wrap, so nothing hides. */
 @media (max-width: 600px) {
-    .segments {
-        justify-self: stretch;
-        mask-image: linear-gradient(to right, #000 85%, transparent);
+    .searchBox {
+        flex-wrap: wrap;
+        row-gap: 0;
+        height: auto;
+        padding: 0;
+        border-radius: var(--ak-radius-lg);
     }
 
-    .select {
-        max-width: 8.5rem;
-        padding-inline-start: 0.75rem;
+    .searchIcon {
+        margin-inline-start: 1rem;
+    }
+
+    .searchInput {
+        height: 3.25rem;
     }
 
     .resultCount {
-        display: none;
+        margin-inline-end: 0.5rem;
+    }
+
+    .select {
+        flex: 1 0 100%;
+        max-width: none;
+        padding-inline-start: 1rem;
+        border-block-start: 1px solid var(--ifm-color-emphasis-200);
+        border-inline-start: 0;
+        border-radius: 0 0 var(--ak-radius-lg) var(--ak-radius-lg);
+        background-position: right 1rem center;
+    }
+
+    .segments {
+        flex-wrap: wrap;
+        padding: 0;
+        overflow: visible;
+        background: none;
+        border: 0;
+    }
+
+    .segment {
+        border: 1px solid var(--ifm-color-emphasis-300);
+    }
+
+    .segmentActive {
+        border-color: var(--ifm-color-emphasis-900);
     }
 }
 
@@ -443,12 +472,8 @@
     justify-content: center;
     margin: 0;
     font-size: 0.875rem;
-    pointer-events: none;
-}
-
-.hubCaptionName {
-    margin-inline-end: 0.25rem;
     font-weight: var(--ifm-font-weight-semibold);
+    pointer-events: none;
 }
 
 @keyframes ak-spin {
@@ -475,8 +500,11 @@
     }
 }
 
+/* Narrow screens: the hub turns into a faded backdrop at the hero's top-right edge. */
 @media (max-width: 959px) {
     .hero {
+        position: relative;
+        isolation: isolate;
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -485,6 +513,25 @@
     }
 
     .hub {
+        position: absolute;
+        top: -1.5rem;
+        right: calc(-1 * var(--ifm-spacing-horizontal));
+        z-index: -1;
+        width: 9.5rem;
+        height: 9rem;
+        overflow: clip;
+        pointer-events: none;
+        opacity: 0.35;
+        zoom: 1;
+        mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    }
+
+    .hubStage {
+        transform: scale(0.5);
+        transform-origin: top left;
+    }
+
+    .hubCaption {
         display: none;
     }
 }
@@ -501,15 +548,23 @@
     margin-block-start: 2.5rem;
 }
 
+/* Set explicitly: Markdown headings and component headings otherwise get different sizes. */
 .heading {
-    display: flex;
-    gap: 0.625rem;
-    align-items: center;
     margin-block-end: 1rem;
+    font-size: 1.5rem;
+    line-height: 1.25;
+}
+
+.sectionLead.sectionLead {
+    margin: -0.25rem 0 0;
+    color: var(--ifm-color-emphasis-700);
 }
 
 .count {
+    display: inline-block;
+    margin-inline-start: 0.625rem;
     padding: 0.0625rem 0.5rem;
+    vertical-align: 0.2em;
     font-family: var(--ifm-font-family-base);
     font-size: 0.8125rem;
     font-weight: var(--ifm-font-weight-semibold);
@@ -520,7 +575,6 @@
 }
 
 .grid,
-.categories,
 .sources {
     display: grid;
     padding: 0;
@@ -528,8 +582,7 @@
     list-style: none;
 }
 
-.grid,
-.categories {
+.grid {
     gap: 0.625rem;
 }
 
@@ -539,69 +592,8 @@
 
 /* Doubled classes beat Infima's `.markdown li + li` spacing. */
 .grid.grid > li,
-.categories.categories > li,
 .sources.sources > li {
     margin: 0;
-}
-
-/* #endregion */
-
-/* #region Category cards */
-
-.categories {
-    grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, calc(50% - 0.3125rem)), 1fr));
-}
-
-.category {
-    display: grid;
-    align-content: start;
-    gap: 0.125rem;
-    justify-items: start;
-    width: 100%;
-    height: 100%;
-    padding: 1rem;
-    font: inherit;
-    color: var(--ifm-font-color-base);
-    text-align: start;
-    cursor: pointer;
-    background: transparent;
-    border: 1px solid var(--ifm-color-emphasis-200);
-    border-radius: var(--ak-radius);
-    transition:
-        border-color var(--ifm-transition-fast),
-        background-color var(--ifm-transition-fast);
-}
-
-.category:hover {
-    background: var(--ifm-color-emphasis-100);
-    border-color: var(--ifm-color-emphasis-400);
-}
-
-.category:focus-visible {
-    outline: 2px solid var(--ifm-color-primary);
-    outline-offset: 2px;
-}
-
-.categoryIcons {
-    display: flex;
-    gap: 0.625rem;
-    margin-block-end: 0.625rem;
-}
-
-.categoryIcon {
-    width: 1.5rem;
-    height: 1.5rem;
-}
-
-.categoryName {
-    font-family: var(--ifm-heading-font-family);
-    font-weight: var(--ifm-font-weight-bold);
-    line-height: 1.3;
-}
-
-.categoryCount {
-    font-size: 0.875rem;
-    color: var(--ifm-color-emphasis-700);
 }
 
 /* #endregion */
@@ -650,23 +642,14 @@
     line-clamp: 2;
 }
 
-.tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-}
-
-.tag {
-    padding: 0 0.375rem;
-    font-size: 0.75rem;
-    line-height: 1.25rem;
-    color: var(--ifm-color-emphasis-700);
-    background: var(--ifm-color-emphasis-100);
-    border-radius: 0.25rem;
-}
-
-.tile:hover .tag {
-    background: var(--ifm-color-emphasis-200);
+/* Protocols as one quiet line of text, not a row of chips. */
+.protocols {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--ifm-color-emphasis-600);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* #endregion */
@@ -763,63 +746,57 @@
     display: grid;
     align-content: start;
     gap: 0.375rem;
+    height: 100%;
     padding: 1.125rem 1.25rem 1.25rem;
+    color: var(--ifm-font-color-base);
     background: var(--ak-surface);
     border: 1px solid var(--ifm-color-emphasis-200);
     border-radius: var(--ak-radius-lg);
+    transition:
+        border-color var(--ifm-transition-fast),
+        background-color var(--ifm-transition-fast);
+}
+
+.source:hover {
+    color: var(--ifm-font-color-base);
+    text-decoration: none;
+    background: var(--ifm-color-emphasis-100);
+    border-color: var(--ifm-color-emphasis-400);
+}
+
+.source:focus-visible {
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: 2px;
 }
 
 .sourceTitle {
     display: flex;
     gap: 0.375rem;
-    align-items: baseline;
+    align-items: center;
     font-family: var(--ifm-heading-font-family);
     font-size: 1.125rem;
     font-weight: var(--ifm-font-weight-bold);
-    color: var(--ifm-font-color-base);
-}
-
-.sourceTitle:hover {
-    color: var(--ifm-link-color);
-    text-decoration: none;
 }
 
 .arrow {
-    transition: transform var(--ifm-transition-fast);
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--ifm-color-emphasis-600);
+    transition:
+        color var(--ifm-transition-fast),
+        transform var(--ifm-transition-fast);
 }
 
-.sourceTitle:hover .arrow {
+.source:hover .arrow {
+    color: var(--ifm-link-color);
     transform: translateX(3px);
 }
 
-/* Doubled class beats Infima's paragraph spacing inside list items. */
-.sourceSummary.sourceSummary {
-    margin: 0;
+.sourceSummary {
     font-size: 0.9375rem;
     line-height: 1.5;
     color: var(--ifm-color-emphasis-700);
-}
-
-.sourceLinks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    margin-block-start: 0.5rem;
-}
-
-.sourceLinks .tag {
-    font-size: 0.8125rem;
-    line-height: 1.5rem;
-    padding-inline: 0.5rem;
-    transition:
-        color var(--ifm-transition-fast),
-        background-color var(--ifm-transition-fast);
-}
-
-.sourceLinks .tag:hover {
-    color: var(--ifm-color-emphasis-900);
-    text-decoration: none;
-    background: var(--ifm-color-emphasis-200);
 }
 
 /* #endregion */
@@ -832,7 +809,7 @@
     gap: 1.25rem;
     align-items: center;
     padding: 1.25rem 1.5rem;
-    margin-block: 0 2.5rem;
+    margin-block: 2.5rem;
     background: color-mix(in srgb, var(--ifm-color-primary) 5%, var(--ak-surface));
     border: 1px solid color-mix(in srgb, var(--ifm-color-primary) 22%, transparent);
     border-radius: var(--ak-radius-lg);
@@ -853,6 +830,15 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+}
+
+/* In the empty state the box stacks, so its text gets the full width. */
+.empty .contribute {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 36rem;
+    margin-block: 2.5rem 0;
+    text-align: start;
 }
 
 @media (max-width: 760px) {
@@ -876,8 +862,8 @@
     .segment,
     .hubNode,
     .hubNode .icon,
-    .category,
     .tile,
+    .source,
     .arrow {
         transition: none;
     }

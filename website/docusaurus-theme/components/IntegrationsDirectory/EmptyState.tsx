@@ -1,3 +1,4 @@
+import { Contribute } from "./Contribute.tsx";
 import styles from "./styles.module.css";
 
 import Heading from "@theme/Heading";
@@ -8,7 +9,10 @@ export interface EmptyStateProps {
     onClear: () => void;
 }
 
-/** Shown when no guide matches: the hub's spoke, leading nowhere yet. */
+/**
+ * Shown when no guide matches: the hub's spoke, leading nowhere yet, and an invitation to write the
+ * guide.
+ */
 export const EmptyState: React.FC<EmptyStateProps> = ({ query, onClear }) => (
     <div className={styles.empty}>
         <svg className={styles.emptyArt} viewBox="0 0 200 64" aria-hidden="true">
@@ -28,5 +32,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ query, onClear }) => (
         <button type="button" className={styles.clear} onClick={onClear}>
             Clear filters
         </button>
+
+        <Contribute />
     </div>
 );

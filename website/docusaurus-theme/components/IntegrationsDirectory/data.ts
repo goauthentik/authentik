@@ -13,24 +13,30 @@ export const DOCS_URL = "https://docs.goauthentik.io";
 
 export interface Protocol {
     id: string;
-    /** Short name for tags and filters. */
+    /** Short name for filters and tiles. */
     label: string;
+    /** Guides that configure this protocol. */
+    count: number;
 }
 
-/** Provider types, in the order filters show them. IDs match `directory-plugin.mjs`. */
-export const PROTOCOLS: readonly Protocol[] = [
-    { id: "oidc", label: "OAuth2/OIDC" },
-    { id: "saml", label: "SAML" },
-    { id: "ldap", label: "LDAP" },
-    { id: "proxy", label: "Proxy" },
-    { id: "scim", label: "SCIM" },
-    { id: "radius", label: "RADIUS" },
-    { id: "wsfed", label: "WS-Fed" },
-];
+/** Shape of the global data set by `website/integrations/directory-plugin.mjs`. */
+interface DirectoryData {
+    /** Protocols used by at least one guide, most used first. */
+    protocols: Protocol[];
+    /** Protocol IDs per `<category>/<slug>`. */
+    guides: Record<string, string[] | undefined>;
+}
 
-export const PROTOCOL_LABELS: ReadonlyMap<string, string> = new Map(
-    PROTOCOLS.map(({ id, label }) => [id, label]),
-);
+const NO_DATA: DirectoryData = { protocols: [], guides: {} };
+
+function useDirectoryData(): DirectoryData {
+    return (usePluginData("ak-integrations-directory") as DirectoryData | undefined) ?? NO_DATA;
+}
+
+/** Protocols the guides configure, most used first, as found by the directory plugin. */
+export function useProtocols(): readonly Protocol[] {
+    return useDirectoryData().protocols;
+}
 
 //#endregion
 
@@ -42,19 +48,16 @@ export interface Integration {
     slug: string;
     label: string;
     href: string;
+    /** Protocol IDs, for filtering. */
     protocols: readonly string[];
+    /** Protocol labels, for display. */
+    protocolLabels: readonly string[];
 }
 
 /**
- * Shape of the global data set by `website/integrations/directory-plugin.mjs`: protocol IDs per
- * guide.
- */
-type GuideProtocols = Record<string, string[] | undefined>;
-
-/**
  * Most visited guides, most visited first, from the integrations site analytics
- * (December 2026). Only orders decorative previews (the hub and icon rows), so a
- * stale list costs nothing; refresh it now and then.
+ * (December 2026). Only picks the names in the lead and some hub icons, so a stale
+ * list costs nothing; refresh it now and then.
  */
 export const POPULAR: readonly string[] = [
     "jellyfin",
@@ -90,13 +93,6 @@ export const POPULAR: readonly string[] = [
     "apple",
 ];
 
-const POPULARITY = new Map(POPULAR.map((slug, index) => [slug, index]));
-
-/** Sorts popular guides first, in analytics order, and leaves the rest in place. */
-export function byPopularity(a: Integration, b: Integration): number {
-    return (POPULARITY.get(a.slug) ?? Infinity) - (POPULARITY.get(b.slug) ?? Infinity) || 0;
-}
-
 /** The sidebar in `integrations/sidebar.mjs` that lists every guide. */
 const SIDEBAR = "integrations";
 
@@ -112,9 +108,10 @@ const GUIDE_DOC_ID = /^([^/]+)\/([^/]+)\/index$/;
  */
 export function useIntegrations(): readonly Integration[] {
     const sidebar = useDocsVersion().docsSidebars[SIDEBAR];
-    const protocols = usePluginData("ak-integrations-directory") as GuideProtocols | undefined;
+    const data = useDirectoryData();
 
     return useMemo(() => {
+        const labels = new Map(data.protocols.map(({ id, label }) => [id, label]));
         const guides: Integration[] = [];
 
         const visit = (item: PropSidebarItem) => {
@@ -129,19 +126,22 @@ export function useIntegrations(): readonly Integration[] {
 
             if (!category || !slug) return;
 
+            const protocols = data.guides[`${category}/${slug}`] ?? [];
+
             guides.push({
                 category,
                 slug,
                 label: item.label,
                 href: item.href,
-                protocols: protocols?.[`${category}/${slug}`] ?? [],
+                protocols,
+                protocolLabels: protocols.map((id) => labels.get(id) ?? id),
             });
         };
 
         sidebar?.forEach(visit);
 
         return guides.sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
-    }, [sidebar, protocols]);
+    }, [sidebar, data]);
 }
 
 //#endregion

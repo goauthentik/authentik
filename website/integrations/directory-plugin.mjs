@@ -2,25 +2,39 @@
  * @file Collects per-guide metadata for the integrations landing page.
  *   The sidebar already gives each guide's label and URL. This plugin adds what only the
  *   guide source knows, the provider types it configures, and exposes them as global
- *   data keyed by `<category>/<slug>`.
+ *   data: the protocols in use, most used first, and each guide's protocols keyed by
+ *   `<category>/<slug>`.
  */
 
 import { glob, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /**
+ * @typedef {object} ProtocolSummary
+ * @property {string} id
+ * @property {string} label Short name for filters and tiles.
+ * @property {number} count Guides that configure this protocol.
+ */
+
+/**
+ * @typedef {object} DirectoryData
+ * @property {ProtocolSummary[]} protocols Protocols used by at least one guide, most used first.
+ * @property {Record<string, string[]>} guides Protocol IDs per `<category>/<slug>`.
+ */
+
+/**
  * Provider types a guide can configure, matched against its prose.
  *
- * @type {ReadonlyArray<readonly [id: string, pattern: RegExp]>}
+ * @type {ReadonlyArray<readonly [id: string, label: string, pattern: RegExp]>}
  */
 const PROTOCOLS = [
-    ["oidc", /oauth2|openid|oidc/i],
-    ["saml", /saml/i],
-    ["ldap", /ldap/i],
-    ["proxy", /proxy/i],
-    ["scim", /scim/i],
-    ["radius", /radius/i],
-    ["wsfed", /ws-fed/i],
+    ["oidc", "OAuth2/OIDC", /oauth2|openid|oidc/i],
+    ["saml", "SAML", /saml/i],
+    ["ldap", "LDAP", /ldap/i],
+    ["proxy", "Proxy", /proxy/i],
+    ["scim", "SCIM", /scim/i],
+    ["radius", "RADIUS", /radius/i],
+    ["wsfed", "WS-Fed", /ws-fed/i],
 ];
 
 /**
@@ -42,7 +56,7 @@ const PROVIDER_MENTION =
 function toProtocols(names) {
     const joined = Array.from(names).join("\n");
 
-    return PROTOCOLS.filter(([, pattern]) => pattern.test(joined)).map(([id]) => id);
+    return PROTOCOLS.filter(([, , pattern]) => pattern.test(joined)).map(([id]) => id);
 }
 
 /**
@@ -81,8 +95,9 @@ export default function integrationsDirectoryPlugin(
             return [join(context.siteDir, pattern)];
         },
 
+        /** @returns {Promise<DirectoryData>} */
         async loadContent() {
-            /** @type {Record<string, ReturnType<typeof parseGuide>>} */
+            /** @type {Record<string, string[]>} */
             const guides = {};
 
             for await (const file of glob(pattern, {
@@ -93,7 +108,16 @@ export default function integrationsDirectoryPlugin(
                 guides[file.replace(/\/index\.mdx$/, "")] = parseGuide(source);
             }
 
-            return guides;
+            const used = Object.values(guides).flat();
+            const protocols = PROTOCOLS.map(([id, label]) => ({
+                id,
+                label,
+                count: used.filter((protocol) => protocol === id).length,
+            }))
+                .filter(({ count }) => count > 0)
+                .sort((a, b) => b.count - a.count);
+
+            return { protocols, guides };
         },
 
         async contentLoaded({ content, actions }) {
