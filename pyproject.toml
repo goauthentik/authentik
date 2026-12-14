@@ -59,7 +59,7 @@ dependencies = [
   "opentelemetry-sdk==1.45.2",
   "packaging==26.4",
   "paramiko==5.0.1",
-  "psycopg[c,pool]==3.3.9",
+  "psycopg[c,pool]==3.3.10",
   "pydantic-scim==0.0.8",
   "pydantic==2.14.4",
   "pyjwt==2.15.1",
