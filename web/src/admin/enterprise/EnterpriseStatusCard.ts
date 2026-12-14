@@ -3,7 +3,7 @@
  */
 
 import "#elements/Progress";
-import "#elements/Label";
+import "#elements/ak-label";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 import PFSplit from "@patternfly/patternfly/layouts/Split/split.css";

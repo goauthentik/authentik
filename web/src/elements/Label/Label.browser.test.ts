@@ -1,5 +1,5 @@
-import "#elements/Label";
-import { akLabel, type Label } from "#elements/Label";
+import "#elements/ak-label";
+import { akLabel, type Label } from "#elements/ak-label";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 

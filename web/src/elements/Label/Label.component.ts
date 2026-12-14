@@ -6,9 +6,6 @@ import Styles from "./Label.styles";
 
 import { classList } from "#elements/directives/class-list";
 import FAIcons from "#elements/Icons_impl/Icons.styles";
-import type { SlottedTemplateResult, Spread } from "#elements/types";
-
-import { spread } from "@open-wc/lit-helpers";
 
 import { html, LitElement, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -118,23 +115,4 @@ export class Label extends LitElement {
             <span part="text">${this.label ? this.label : html`<slot></slot>`}</span>
         </span>`;
     }
-}
-
-export interface LabelProps {
-    icon?: string;
-    color?: string;
-    compact?: boolean;
-    outline?: boolean;
-    status?: Status;
-}
-
-export function akLabel(
-    { compact, outline, ...properties }: LabelProps,
-    content: SlottedTemplateResult = nothing,
-) {
-    const message = typeof content === "string" ? html`<span>${content}</span>` : content;
-    // `?` prefix: spread() would otherwise stringify `false` to an attribute that still matches.
-    const attributes: Spread = { ...properties, "?compact": compact, "?outline": outline };
-
-    return html`<ak-label ${spread(attributes)}>${message}</ak-label>`;
 }

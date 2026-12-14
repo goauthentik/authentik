@@ -2,8 +2,8 @@
  * @file Storybook stories for the default Label component implementation
  */
 
-import "../Label";
-import { akLabel, type LabelProps } from "../Label";
+import "#elements/ak-label";
+import { akLabel, type LabelProps } from "#elements/ak-label";
 
 import type { Meta, StoryObj } from "@storybook/web-components";
 
@@ -43,7 +43,7 @@ These little pill-shaped status indicators are usually called "chips" or "badges
 ## Usage
 
 \`\`\`ts
-import "#elements/Label";
+import "#elements/ak-label";
 \`\`\`
 
 You can mix and match icons as slots or names, and the code is written so that you don't need a wrapper, plain text works fine:
@@ -58,9 +58,9 @@ There are three ways to add decorations to the label:
 color and a matching icon in one step. Prefer this for conveying state.  Setting \`status\` will
 override the \`color\` setting.
 - **\`color\`**: one of the palette tokens (\`blue\`, \`green\`, …) when you want the color without
-  the semantics of a status. 
+  the semantics of a status.
 - **\`icon\`**: a Font Awesome class (e.g. \`fa-coffee\`) for an arbitrary leading glyph, or slot
-  your own markup with \`slot="icon"\`.  
+  your own markup with \`slot="icon"\`.
 
 \`compact\` tightens the padding; \`outline\` swaps the solid fill for a bordered treatment.
 `,

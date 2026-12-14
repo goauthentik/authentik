@@ -1,5 +1,5 @@
 import "#elements/ak-expand";
-import "#elements/Label";
+import "#elements/ak-label";
 import "#elements/Spinner";
 import "#elements/ak-attribute-view";
 import { renderDefault } from "./EventInfo.shared";
