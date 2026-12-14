@@ -28,7 +28,6 @@ from authentik.providers.iframe_logout import IframeLogoutStageView
 from authentik.providers.oauth2.errors import TokenError
 from authentik.providers.oauth2.models import (
     AccessToken,
-    JWTAlgorithms,
     OAuth2LogoutMethod,
     OAuth2Provider,
     OAuth2SessionLogin,
@@ -76,10 +75,8 @@ class EndSessionView(PolicyAccessView):
         if id_token_hint:
             # Load a fresh provider instance that's not part of the flow
             # since it'll have the cryptography Certificate that can't be pickled
-            provider = OAuth2Provider.objects.get(pk=self.provider.pk)
-            key, alg = provider.jwt_key
-            if alg != JWTAlgorithms.HS256:
-                key = provider.signing_key.public_key
+            provider = OAuth2Provider.objects.select_related("signing_key").get(pk=self.provider.pk)
+            key, alg = provider.jwt_verification_key
             try:
                 jwt_decode(
                     id_token_hint,

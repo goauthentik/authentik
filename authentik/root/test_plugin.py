@@ -46,8 +46,10 @@ def pytest_report_header(*_, **__):
 
 @pytest.hookimpl(trylast=True)
 def pytest_runtest_setup(item: Item):
-    """In-memory caches outlive each test's transaction rollback, so start every test empty.
-    This runs after fixture setup."""
+    """In-memory caches and active translations outlive each test's transaction rollback, so start
+    every test clean. This runs after fixture setup."""
+    from django.utils import translation
+
     from authentik.admin.utils import get_system_settings
     from authentik.brands.utils import get_brand_for_request
     from authentik.enterprise.license import LicenseKey
@@ -55,6 +57,7 @@ def pytest_runtest_setup(item: Item):
     get_brand_for_request.cache_clear()
     get_system_settings.cache_clear()
     LicenseKey.cached_summary.cache_clear()
+    translation.deactivate()
 
 
 def pytest_collection_modifyitems(config: Config, items: list[Item]) -> None:
