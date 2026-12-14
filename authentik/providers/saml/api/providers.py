@@ -154,7 +154,25 @@ class SAMLProviderSerializer(ProviderSerializer):
     url_slo_post = SerializerMethodField()
     url_slo_redirect = SerializerMethodField()
 
+    metadata = CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        help_text=_(
+            "Service Provider metadata XML. When given, the provider's settings are filled "
+            "in from it once."
+        ),
+    )
+
     _metadata: ServiceProviderMetadata | None = None
+    # Metadata uploaded as a file, which is applied once when the provider is saved
+    _metadata_file: ServiceProviderMetadata | None = None
+
+    def validate_metadata(self, metadata: str) -> str:
+        """Ensure uploaded metadata is parseable Service Provider metadata"""
+        if metadata:
+            self._metadata_file = parse_metadata(metadata)
+        return metadata
 
     def validate_metadata_url(self, metadata_url: str) -> str:
         """Ensure a newly set metadata URL points at parseable Service Provider metadata"""
@@ -165,18 +183,23 @@ class SAMLProviderSerializer(ProviderSerializer):
         self._metadata = parse_metadata(fetch_metadata_or_raise(metadata_url))
         return metadata_url
 
+    def _apply_metadata_file(self, instance: SAMLProvider) -> SAMLProvider:
+        if self._metadata_file and self._metadata_file.apply_to_provider(instance):
+            instance.save()
+        return instance
+
     def create(self, validated_data: dict) -> SAMLProvider:
         instance: SAMLProvider = super().create(validated_data)
         if instance.metadata_url:
             update_saml_provider_metadata.send(instance.pk)
-        return instance
+        return self._apply_metadata_file(instance)
 
     def update(self, instance: SAMLProvider, validated_data: dict) -> SAMLProvider:
         previous_url = instance.metadata_url
         instance = super().update(instance, validated_data)
         if instance.metadata_url and instance.metadata_url != previous_url:
             update_saml_provider_metadata.send(instance.pk)
-        return instance
+        return self._apply_metadata_file(instance)
 
     def get_url_download_metadata(self, instance: SAMLProvider) -> str:
         """Get metadata download URL"""
@@ -342,14 +365,28 @@ class SAMLProviderSerializer(ProviderSerializer):
             # Auto-correct to frontchannel_iframe
             attrs["logout_method"] = SAMLLogoutMethods.FRONTCHANNEL_IFRAME
 
+        previous_url = self.instance.metadata_url if self.instance else ""
+        if attrs.pop("metadata", "") and attrs.get("metadata_url", previous_url):
+            # An uploaded file is applied once, while a metadata URL keeps overwriting the
+            # same settings, so the two can't be combined.
+            raise ValidationError(
+                {"metadata": _("A metadata file can't be combined with a metadata URL.")}
+            )
+
         has_acs_url = bool(attrs.get("acs_url") or (self.instance and self.instance.acs_url))
         if not has_acs_url:
-            if self._metadata:
-                # The remaining settings are applied by `update_saml_provider_metadata`
-                attrs["acs_url"] = self._metadata.acs_location
+            metadata = self._metadata_file or self._metadata
+            if metadata:
+                # The remaining settings are applied when the provider is saved, for a
+                # metadata URL by `update_saml_provider_metadata`
+                attrs["acs_url"] = metadata.acs_location
             elif not (self.instance and self.instance.metadata_url):
                 raise ValidationError(
-                    {"acs_url": _("Either an ACS URL or a metadata URL is required.")}
+                    {
+                        "acs_url": _(
+                            "Either an ACS URL, a metadata URL or a metadata file is required."
+                        )
+                    }
                 )
 
         return super().validate(attrs)
@@ -386,6 +423,7 @@ class SAMLProviderSerializer(ProviderSerializer):
             "jwt_federation_providers",
             "url_download_metadata",
             "metadata_url",
+            "metadata",
             "url_issuer",
             "url_unified",
             "url_unified_init",
@@ -398,7 +436,7 @@ class SAMLProviderSerializer(ProviderSerializer):
         extra_kwargs = {
             **ProviderSerializer.Meta.extra_write_kwargs,
             "signing_kp": {"validators": [KeyTypeValidator(*XML_SIGNING_KEY_TYPES)]},
-            # Filled in from the metadata when a metadata URL is given
+            # Filled in from the metadata when a metadata URL or file is given
             "acs_url": {"required": False, "allow_blank": True},
             "verification_kp": {"validators": [KeyTypeValidator(*XML_SIGNING_KEY_TYPES)]},
             "encryption_kp": {"validators": [KeyTypeValidator(*XML_SIGNING_KEY_TYPES)]},

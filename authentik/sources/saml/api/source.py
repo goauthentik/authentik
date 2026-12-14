@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
-from rest_framework.fields import SerializerMethodField
+from rest_framework.fields import CharField, SerializerMethodField
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import ValidationError
@@ -33,6 +33,15 @@ class SAMLSourceSerializer(SourceSerializer):
     """SAMLSource Serializer."""
 
     url_issuer = SerializerMethodField()
+    metadata = CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        help_text=_(
+            "Identity Provider metadata XML. When given, the source's settings are filled "
+            "in from it once."
+        ),
+    )
 
     _metadata: IdentityProviderMetadata | None = None
 
@@ -42,22 +51,25 @@ class SAMLSourceSerializer(SourceSerializer):
             return instance.issuer_override or ""
         return instance.get_issuer(self._context["request"]._request)
 
-    def _fetch_and_parse_metadata(self, url: str) -> IdentityProviderMetadata:
-        """Download and parse IdP metadata from `url`, converting errors to validation errors"""
+    def _fetch_metadata(self, url: str) -> str:
+        """Download IdP metadata from `url`, converting errors to validation errors"""
         try:
-            raw_metadata = fetch_metadata(url)
+            return fetch_metadata(url)
         except MetadataFetchError as exc:
             LOGGER.warning("Failed to download SAML metadata", url=url, exc=exc)
             raise ValidationError({"metadata_url": _("Failed to download metadata.")}) from None
+
+    def _parse_metadata(self, raw_metadata: str, field: str) -> IdentityProviderMetadata:
+        """Parse IdP metadata, reporting syntax and content errors on `field`"""
         try:
             fromstring(raw_metadata)
         except ParseError:
-            raise ValidationError({"metadata_url": _("Invalid XML Syntax")}) from None
+            raise ValidationError({field: _("Invalid XML Syntax")}) from None
         try:
             return IdentityProviderMetadataParser().parse(raw_metadata)
         except (ValueError, KeyError) as exc:
-            LOGGER.warning("Failed to parse SAML metadata", url=url, exc=exc)
-            raise ValidationError({"metadata_url": _("Failed to parse metadata.")}) from None
+            LOGGER.warning("Failed to parse SAML metadata", exc=exc)
+            raise ValidationError({field: _("Failed to parse metadata.")}) from None
 
     def validate(self, attrs: dict):
         if attrs.get("verification_kp"):
@@ -71,12 +83,23 @@ class SAMLSourceSerializer(SourceSerializer):
                 )
         metadata_url = attrs.get("metadata_url", "")
         previous_url = self.instance.metadata_url if self.instance else ""
-        if metadata_url and metadata_url != previous_url:
-            self._metadata = self._fetch_and_parse_metadata(metadata_url)
+        raw_metadata = attrs.pop("metadata", "")
+        if raw_metadata:
+            # An uploaded file is applied once, while a metadata URL keeps overwriting the
+            # same settings, so the two can't be combined.
+            if attrs.get("metadata_url", previous_url):
+                raise ValidationError(
+                    {"metadata": _("A metadata file can't be combined with a metadata URL.")}
+                )
+            self._metadata = self._parse_metadata(raw_metadata, "metadata")
+        elif metadata_url and metadata_url != previous_url:
+            self._metadata = self._parse_metadata(
+                self._fetch_metadata(metadata_url), "metadata_url"
+            )
         has_sso_url = bool(attrs.get("sso_url") or (self.instance and self.instance.sso_url))
-        if not has_sso_url and not metadata_url:
+        if not has_sso_url and not metadata_url and not raw_metadata:
             raise ValidationError(
-                {"sso_url": _("Either an SSO URL or a metadata URL is required.")}
+                {"sso_url": _("Either an SSO URL, a metadata URL or a metadata file is required.")}
             )
         return super().validate(attrs)
 
@@ -99,6 +122,7 @@ class SAMLSourceSerializer(SourceSerializer):
             "issuer_override",
             "url_issuer",
             "metadata_url",
+            "metadata",
             "sso_url",
             "slo_url",
             "allow_idp_initiated",
@@ -115,7 +139,7 @@ class SAMLSourceSerializer(SourceSerializer):
             "signed_response",
         ]
         extra_kwargs = {
-            # Filled in from the metadata when a metadata URL is given
+            # Filled in from the metadata when a metadata URL or file is given
             "sso_url": {"required": False, "allow_blank": True},
             "signing_kp": {"validators": [KeyTypeValidator(*XML_SIGNING_KEY_TYPES)]},
             "verification_kp": {"validators": [KeyTypeValidator(*XML_SIGNING_KEY_TYPES)]},

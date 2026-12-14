@@ -540,6 +540,95 @@ class TestSAMLProviderAPI(APITestCase):
         self.assertEqual(provider.metadata_url, url)
         self.assertEqual(provider.acs_url, "http://localhost:8080/saml/acs")
 
+    def test_create_metadata_file(self):
+        """Test creating a provider from uploaded metadata fills in its settings once"""
+        response = self.client.post(
+            reverse("authentik_api:samlprovider-list"),
+            {
+                "name": generate_id(),
+                "authorization_flow": create_test_flow(FlowDesignation.AUTHORIZATION).pk,
+                "invalidation_flow": create_test_flow(FlowDesignation.INVALIDATION).pk,
+                "metadata": load_fixture("fixtures/simple.xml"),
+            },
+            format="json",
+        )
+        self.assertEqual(201, response.status_code)
+        self.assertNotIn("metadata", response.json())
+        provider = SAMLProvider.objects.get(pk=response.json()["pk"])
+        self.assertEqual(provider.metadata_url, "")
+        self.assertEqual(provider.acs_url, "http://localhost:8080/saml/acs")
+        self.assertEqual(provider.audience, "http://localhost:8080/saml/metadata")
+
+    def test_create_metadata_file_transactional(self):
+        """Test creating an application and provider from uploaded metadata, as the
+        application wizard does"""
+        uid = generate_id()
+        response = self.client.put(
+            reverse("authentik_api:core-transactional-application"),
+            data={
+                "app": {"name": uid, "slug": uid},
+                "provider_model": "authentik_providers_saml.samlprovider",
+                "provider": {
+                    "name": uid,
+                    "authorization_flow": str(create_test_flow(FlowDesignation.AUTHORIZATION).pk),
+                    "invalidation_flow": str(create_test_flow(FlowDesignation.INVALIDATION).pk),
+                    "acs_url": "",
+                    "metadata_url": "",
+                    "metadata": load_fixture("fixtures/simple.xml"),
+                },
+            },
+            format="json",
+        )
+        self.assertJSONEqual(response.content.decode(), {"applied": True, "logs": []})
+        provider = SAMLProvider.objects.get(name=uid)
+        self.assertEqual(provider.acs_url, "http://localhost:8080/saml/acs")
+        self.assertEqual(provider.audience, "http://localhost:8080/saml/metadata")
+        self.assertEqual(Application.objects.get(slug=uid).provider.pk, provider.pk)
+
+    def test_update_metadata_file(self):
+        """Test uploading metadata for an existing provider overwrites its settings"""
+        provider = SAMLProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            acs_url="http://old.example.com/saml/acs",
+        )
+        response = self.client.patch(
+            reverse("authentik_api:samlprovider-detail", kwargs={"pk": provider.pk}),
+            {"metadata": "<foo></foo>"},
+        )
+        self.assertEqual(400, response.status_code)
+        self.assertIn("metadata", response.json())
+        response = self.client.patch(
+            reverse("authentik_api:samlprovider-detail", kwargs={"pk": provider.pk}),
+            {"metadata": load_fixture("fixtures/simple.xml")},
+        )
+        self.assertEqual(200, response.status_code)
+        provider.refresh_from_db()
+        self.assertEqual(provider.acs_url, "http://localhost:8080/saml/acs")
+
+    def test_metadata_file_and_url(self):
+        """Test that uploaded metadata can't be combined with a metadata URL"""
+        provider = SAMLProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            acs_url="http://old.example.com/saml/acs",
+            metadata_url="http://sp.example.com/saml/metadata",
+        )
+        response = self.client.patch(
+            reverse("authentik_api:samlprovider-detail", kwargs={"pk": provider.pk}),
+            {"metadata": load_fixture("fixtures/simple.xml")},
+        )
+        self.assertEqual(400, response.status_code)
+        self.assertIn("metadata", response.json())
+        response = self.client.patch(
+            reverse("authentik_api:samlprovider-detail", kwargs={"pk": provider.pk}),
+            {"metadata": load_fixture("fixtures/simple.xml"), "metadata_url": ""},
+        )
+        self.assertEqual(200, response.status_code)
+        provider.refresh_from_db()
+        self.assertEqual(provider.metadata_url, "")
+        self.assertEqual(provider.acs_url, "http://localhost:8080/saml/acs")
+
     def test_create_without_acs_url_or_metadata_url(self):
         """Test either an ACS URL or a metadata URL is required"""
         response = self.client.post(

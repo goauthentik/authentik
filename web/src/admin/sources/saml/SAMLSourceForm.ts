@@ -11,6 +11,7 @@ import "#elements/utils/TimeDeltaHelp";
 import { propertyMappingsProvider, propertyMappingsSelector } from "./SAMLSourceFormHelpers.js";
 
 import { aki } from "#common/api/client";
+import { SentryIgnoredError } from "#common/sentry/error";
 
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 import { ToggleGroupEvent } from "#elements/ToggleGroup";
@@ -33,6 +34,7 @@ import {
     GroupMatchingModeEnum,
     SAMLNameIDPolicyEnum,
     SAMLSource,
+    SAMLSourceRequest,
     SignatureAlgorithmEnum,
     SourcesApi,
     UsageEnum,
@@ -48,6 +50,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 enum ConfigurationMode {
     Manual = "manual",
     Metadata = "metadata",
+    MetadataFile = "metadata-file",
 }
 
 @customElement("ak-source-saml-form")
@@ -81,11 +84,21 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
             : ConfigurationMode.Manual;
     }
 
-    protected override send(data: SAMLSource) {
+    protected override async send(data: SAMLSource & Pick<SAMLSourceRequest, "metadata">) {
         // Only the fields of the active mode are rendered, so the metadata URL has to be
         // cleared explicitly, otherwise the manual settings would keep being overwritten.
-        if (this.configurationMode === ConfigurationMode.Manual) {
+        if (this.configurationMode !== ConfigurationMode.Metadata) {
             data.metadataUrl = "";
+        }
+
+        if (this.configurationMode === ConfigurationMode.MetadataFile) {
+            const file = this.files().get("metadata");
+
+            if (!file) {
+                throw new SentryIgnoredError("No form data");
+            }
+
+            data.metadata = await file.text();
         }
 
         return super.send(data);
@@ -188,6 +201,29 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                 )}
             ></ak-text-input>
             ${this.renderHasSigningCert()}`;
+    }
+
+    protected renderMetadataFileSettings(): TemplateResult {
+        return html`<ak-form-element-horizontal label=${msg("Metadata")} required name="metadata">
+                <input type="file" value="" class="pf-c-form-control" accept=".xml" required />
+                <p class="pf-c-form__helper-text">
+                    ${msg(
+                        "Metadata XML file of the Identity Provider. The SSO URL, SLO URL, binding, NameID policy and verification certificate are filled in from it once, and can be changed afterwards.",
+                    )}
+                </p>
+            </ak-form-element-horizontal>
+            ${this.renderHasSigningCert()}`;
+    }
+
+    protected renderProtocolSettings(): TemplateResult {
+        switch (this.configurationMode) {
+            case ConfigurationMode.Metadata:
+                return this.renderMetadataSettings();
+            case ConfigurationMode.MetadataFile:
+                return this.renderMetadataFileSettings();
+            default:
+                return this.renderManualSettings();
+        }
     }
 
     protected override renderForm(): TemplateResult {
@@ -324,16 +360,13 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                                 <option value=${ConfigurationMode.Metadata}>
                                     ${msg("Metadata URL")}
                                 </option>
+                                <option value=${ConfigurationMode.MetadataFile}>
+                                    ${msg("Metadata file")}
+                                </option>
                             </ak-toggle-group>
                         </div>
                         <div class="pf-c-card__footer">
-                            <div class="pf-c-form">
-                                ${
-                                    this.configurationMode === ConfigurationMode.Metadata
-                                        ? this.renderMetadataSettings()
-                                        : this.renderManualSettings()
-                                }
-                            </div>
+                            <div class="pf-c-form">${this.renderProtocolSettings()}</div>
                         </div>
                     </div>
                     <ak-form-element-horizontal label=${msg("Signing keypair")} name="signingKp">

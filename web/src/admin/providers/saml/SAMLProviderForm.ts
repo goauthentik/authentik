@@ -1,6 +1,7 @@
 import { renderForm, SAMLProviderConfigurationMode } from "./SAMLProviderFormForm.js";
 
 import { aki } from "#common/api/client";
+import { SentryIgnoredError } from "#common/sentry/error";
 
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 
@@ -12,6 +13,7 @@ import {
     SAMLBindingsEnum,
     SAMLLogoutMethods,
     SAMLProvider,
+    SAMLProviderRequest,
     CertificateKeyPair,
 } from "@goauthentik/api";
 
@@ -69,7 +71,7 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
         return provider;
     }
 
-    async send(data: SAMLProvider): Promise<SAMLProvider> {
+    async send(data: SAMLProvider & Pick<SAMLProviderRequest, "metadata">): Promise<SAMLProvider> {
         // If SLS binding is redirect, ensure logout method is not backchannel
         if (
             data.slsBinding === SAMLBindingsEnum.Redirect &&
@@ -80,8 +82,19 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
 
         // Only the fields of the active mode are rendered, so the metadata URL has to be
         // cleared explicitly, otherwise the manual settings would keep being overwritten.
-        if (this.configurationMode === SAMLProviderConfigurationMode.Manual) {
+        if (this.configurationMode !== SAMLProviderConfigurationMode.Metadata) {
             data.metadataUrl = "";
+        }
+
+        if (this.configurationMode === SAMLProviderConfigurationMode.MetadataFile) {
+            const file = this.files().get("metadata");
+
+            if (!file) {
+                throw new SentryIgnoredError("No form data");
+            }
+
+            // The ACS URL isn't rendered in this mode, and is filled in from the metadata.
+            data.metadata = await file.text();
         }
 
         if (this.instance) {

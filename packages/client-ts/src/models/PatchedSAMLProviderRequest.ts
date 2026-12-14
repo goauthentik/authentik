@@ -155,6 +155,11 @@ export interface PatchedSAMLProviderRequest {
      * updated from this metadata.
      */
     metadataUrl?: string;
+    /**
+     * Service Provider metadata XML. When given, the provider's settings are filled in from it
+     * once.
+     */
+    metadata?: string;
 }
 
 /**
@@ -272,6 +277,7 @@ export function PatchedSAMLProviderRequestFromJSONTyped(
         jwtFederationProviders:
             json["jwt_federation_providers"] == null ? undefined : json["jwt_federation_providers"],
         metadataUrl: json["metadata_url"] == null ? undefined : json["metadata_url"],
+        metadata: json["metadata"] == null ? undefined : json["metadata"],
     };
 }
 
@@ -320,5 +326,6 @@ export function PatchedSAMLProviderRequestToJSONTyped(
         default_name_id_policy: SAMLNameIDPolicyEnumToJSON(value["defaultNameIdPolicy"]),
         jwt_federation_providers: value["jwtFederationProviders"],
         metadata_url: value["metadataUrl"],
+        metadata: value["metadata"],
     };
 }
