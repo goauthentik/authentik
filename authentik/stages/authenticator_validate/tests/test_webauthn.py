@@ -1,10 +1,8 @@
 """Test validator stage"""
 
 from time import sleep
-from unittest import skipIf
 from unittest.mock import patch
 
-from cryptography.hazmat.backends.openssl.backend import backend
 from django.urls.base import reverse
 from rest_framework.serializers import ValidationError
 from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
@@ -786,10 +784,10 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             )
 
     def _validate_unavailable_algorithm(
-        self, alg: COSEAlgorithmIdentifier, public_key_class: str, fips_enabled: bool
+        self, alg: COSEAlgorithmIdentifier, public_key_class: str
     ) -> str:
         """Authenticate with a credential whose public key cryptography refuses to load, as it
-        does for Ed25519 and ML-DSA under the validated OpenSSL FIPS provider"""
+        does when OpenSSL has no implementation for the key's algorithm"""
         credential = SoftwareCredential(rp_id="localhost", origin="http://localhost:9000", alg=alg)
         device = WebAuthnDevice.objects.create(
             user=self.user,
@@ -819,10 +817,6 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
                 "from_public_bytes",
                 side_effect=ValueError(f"An {public_key_class} is 32 bytes long"),
             ),
-            patch(
-                "authentik.stages.authenticator_validate.challenge.backend._fips_enabled",
-                fips_enabled,
-            ),
             self.assertRaises(ValidationError) as cm,
         ):
             validate_challenge_webauthn(
@@ -837,29 +831,28 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             action=EventAction.LOGIN_FAILED, context__stage__pk=stage.pk.hex
         ).first()
         self.assertIsNotNone(event)
-        self.assertEqual(event.context["fips_enabled"], fips_enabled)
         self.assertIn(event.context["algorithm"], ("EdDSA (Ed25519)", "ML-DSA-44"))
         device.refresh_from_db()
         self.assertEqual(device.sign_count, 0)
         return event.context["message"]
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
     def test_validate_challenge_unavailable_algorithm_eddsa(self):
         """cryptography raises its misleading key-length ValueError directly for Ed25519;
-        with FIPS enabled the event names the key type and FIPS"""
+        the event names the key type"""
         detail = self._validate_unavailable_algorithm(
-            COSEAlgorithmIdentifier.EDDSA, "Ed25519PublicKey", fips_enabled=True
+            COSEAlgorithmIdentifier.EDDSA, "Ed25519PublicKey"
         )
         self.assertEqual(
-            detail, "Cannot log in with EdDSA (Ed25519) security key while FIPS mode is enabled"
+            detail,
+            "Cannot log in with EdDSA (Ed25519) security key: the key type is not available in "
+            "the current OpenSSL configuration",
         )
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_validate_challenge_unavailable_algorithm_mldsa(self):
-        """py_webauthn wraps the ML-DSA failure in its own UnsupportedPublicKey; without FIPS
-        the event still names the key type"""
+        """py_webauthn wraps the ML-DSA failure in its own UnsupportedPublicKey; the event
+        still names the key type"""
         detail = self._validate_unavailable_algorithm(
-            COSEAlgorithmIdentifier.ML_DSA_44, "MLDSA44PublicKey", fips_enabled=False
+            COSEAlgorithmIdentifier.ML_DSA_44, "MLDSA44PublicKey"
         )
         self.assertEqual(
             detail,
@@ -867,7 +860,6 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             "current OpenSSL configuration",
         )
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_validate_challenge_mldsa(self):
         """Test webauthn authentication with an ML-DSA-44 (FIPS 204) credential"""
         credential = SoftwareCredential(rp_id="localhost", origin="http://localhost:9000")
