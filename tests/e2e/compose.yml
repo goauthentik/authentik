@@ -83,3 +83,7 @@ services:
   caddy:
     image: docker.io/library/caddy:2.11
     profiles: [pin-only]
+  # Stock Debian Kerberos client (krb5-user is installed at test time), for the Kerberos KDC tests
+  krb5-client:
+    image: docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    profiles: [pin-only]

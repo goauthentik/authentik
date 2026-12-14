@@ -65,6 +65,8 @@ jobs:
             dockerfile: radius.Dockerfile
           - name: rac
             dockerfile: rac.Dockerfile
+          - name: kerberos
+            dockerfile: kerberos.Dockerfile
     uses: ./.github/workflows/_reusable-container-build.yml
     secrets: inherit
     with:
@@ -336,6 +338,8 @@ jobs:
             profiles: selenium
           - name: radius
             glob: tests/e2e/test_provider_radius*
+          - name: kerberos
+            glob: tests/e2e/test_provider_kerberos*
           - name: scim
             glob: tests/e2e/test_source_scim*
           - name: flows
@@ -351,7 +355,7 @@ jobs:
           merge-multiple: true
       - name: Load Docker images
         run: |
-          for image in proxy ldap radius rac; do
+          for image in proxy ldap radius rac kerberos; do
             skopeo copy "oci-archive:container/${image}-amd64.oci.tar" "docker-daemon:ghcr.io/goauthentik/dev-${image}:${{ needs.build-compute-tags.outputs.tag-full }}"
             skopeo copy "oci-archive:container/${image}-amd64.oci.tar" "docker-daemon:ghcr.io/goauthentik/dev-${image}:${{ needs.build-compute-tags.outputs.tag-branch }}"
           done
@@ -706,6 +710,7 @@ jobs:
           - name: ldap
           - name: radius
           - name: rac
+          - name: kerberos
     steps:
       - uses: regclient/actions/regctl-installer@dd58ad94f76adb73d8ac1bf75ed25f01545d5b32
       # logs in to ghcr.io by default
