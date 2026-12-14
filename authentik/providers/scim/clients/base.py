@@ -1,5 +1,6 @@
 """SCIM Client"""
 
+from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
 from django.core.cache import cache
@@ -30,6 +31,7 @@ from authentik.providers.scim.models import SCIMCompatibilityMode, SCIMProvider
 if TYPE_CHECKING:
     from django.db.models import Model
     from pydantic import BaseModel
+    from requests.auth import AuthBase
 
 
 class SCIMClient[TModel: "Model", TConnection: "Model", TSchema: "BaseModel"](
@@ -51,7 +53,8 @@ class SCIMClient[TModel: "Model", TConnection: "Model", TSchema: "BaseModel"](
         self._session = get_http_session()
         self._session.verify = provider.verify_certificates
         self.provider = provider
-        self.auth = provider.scim_auth() if initialize else None
+        if initialize:
+            _ = self.auth
         # Remove trailing slashes as we assume the URL doesn't have any
         base_url = provider.url
         if base_url.endswith("/"):
@@ -62,6 +65,10 @@ class SCIMClient[TModel: "Model", TConnection: "Model", TSchema: "BaseModel"](
             if initialize
             else ServiceProviderConfiguration.default()
         )
+
+    @cached_property
+    def auth(self) -> AuthBase:
+        return self.provider.scim_auth()
 
     def _request(self, method: str, path: str, **kwargs) -> dict:
         """Wrapper to send a request to the full URL"""

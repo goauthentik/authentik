@@ -42,14 +42,14 @@ class SCIMResourceTypesClient(SCIMClient):
         ResourceTypes uses the ServiceProviderConfig cache duration, with a separate cache key.
         Failed requests are not cached; a failed refresh also discards the previous result.
         """
-        key = f"goauthentik.io/providers/scim/{self.provider.pk}/resource_types"
+        key = self.provider.resource_types_cache_key
         timeout = self.provider.service_provider_config_cache_timeout_seconds
         if not force_refresh and timeout > 0:
             if cached := cache.get(key):
                 return replace(cached, cached=True)
         cache.delete(key)
         try:
-            self.auth = self.provider.scim_auth()
+            _ = self.auth
         except BaseSyncException:
             # A token endpoint failure is not evidence that ResourceTypes is unavailable.
             return ResourceTypeDiscovery(
