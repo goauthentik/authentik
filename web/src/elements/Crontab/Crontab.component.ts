@@ -2,17 +2,14 @@
  * @file Implementation code for the Crontab component
  */
 
-import Styles from "#elements/Crontab_impl/Crontab.styles";
-import { decodeCrontab } from "#elements/Crontab_impl/decode";
-import { loadCronstrueLocale } from "#elements/Crontab_impl/locale/definitions";
+import Styles from "#elements/Crontab/Crontab.styles";
+import { decodeCrontab } from "#elements/Crontab/decode";
+import { loadCronstrueLocale } from "#elements/Crontab/locale/definitions";
 import { WithLocale } from "#elements/mixins/locale";
-import { SlottedTemplateResult, type ElementRest } from "#elements/types";
-
-import { spread } from "@open-wc/lit-helpers";
+import { SlottedTemplateResult } from "#elements/types";
 
 import { html, LitElement } from "lit";
 import { property } from "lit/decorators.js";
-import { ifDefined } from "lit/directives/if-defined.js";
 
 /**
  * @element ak-crontab
@@ -73,25 +70,4 @@ export class Crontab extends WithLocale(LitElement) {
 
         return html`<code part="value">${this.value}</code>${description}`;
     }
-}
-
-export type CrontabProps = ElementRest & {
-    value?: string;
-    compact?: boolean;
-};
-
-/**
- * @returns {TemplateResult} A Lit template result containing the configured ak-crontab element
- * @summary Helper function to create a Crontab component programmatically
- *
- * @see {@link Crontab} - The underlying web component
- */
-export function akCrontab(options: CrontabProps = {}) {
-    const { value, compact, ...rest } = options;
-
-    return html`<ak-crontab
-        ${spread(rest)}
-        ?compact=${compact}
-        value=${ifDefined(value)}
-    ></ak-crontab>`;
 }

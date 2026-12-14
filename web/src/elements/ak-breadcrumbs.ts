@@ -2,7 +2,8 @@
  * @file Barrel file and default registry ('ak-breadcrumbs') for the Breadcrumbs component
  */
 
-import { akBreadcrumbs, Breadcrumbs, type BreadcrumbItem } from "./Breadcrumbs_impl/Breadcrumbs";
+import { akBreadcrumbs } from "./Breadcrumbs/Breadcrumbs.builder";
+import { Breadcrumbs, type BreadcrumbItem } from "./Breadcrumbs/Breadcrumbs.component";
 
 export { akBreadcrumbs, Breadcrumbs };
 export type { BreadcrumbItem };

@@ -1,6 +1,6 @@
 import { type TargetLanguageTag } from "#common/ui/locale/definitions";
 
-import { resolveCronstrueLanguage } from "#elements/Crontab_impl/locale/definitions";
+import { resolveCronstrueLanguage } from "#elements/Crontab/locale/definitions";
 
 import cronstrue from "cronstrue";
 

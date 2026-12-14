@@ -2,7 +2,7 @@
  * @file Storybook stories for the default Crontab component implementation
  */
 
-import "../Crontab";
+import "../ak-crontab";
 import { Meta, StoryObj } from "@storybook/web-components";
 
 import { html, TemplateResult } from "lit";

@@ -2,7 +2,8 @@
  * @file Barrel file and default registry ('ak-crontab') for the Crontab component
  */
 
-import { akCrontab, Crontab, type CrontabProps } from "./Crontab_impl/Crontab";
+import { akCrontab, type CrontabProps } from "./Crontab/Crontab.builder";
+import { Crontab } from "./Crontab/Crontab.component";
 
 export { akCrontab, Crontab };
 export type { CrontabProps };

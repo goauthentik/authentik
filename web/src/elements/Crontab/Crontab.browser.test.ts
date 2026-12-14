@@ -1,5 +1,5 @@
-import "../Crontab";
-import { akCrontab, Crontab } from "../Crontab";
+import "../ak-crontab";
+import { akCrontab, Crontab } from "../ak-crontab";
 
 import { afterEach, describe, expect, it } from "vitest";
 
