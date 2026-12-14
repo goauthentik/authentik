@@ -1,6 +1,6 @@
 """Microsoft Entra User tests"""
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 from azure.identity.aio import ClientSecretCredential
 from django.urls import reverse
@@ -12,6 +12,7 @@ from msgraph.generated.models.organization_collection_response import Organizati
 from msgraph.generated.models.user import User as MSUser
 from msgraph.generated.models.user_collection_response import UserCollectionResponse
 from msgraph.generated.models.verified_domain import VerifiedDomain
+from msgraph.generated.users.users_request_builder import UsersRequestBuilder
 from rest_framework.test import APITestCase
 
 from authentik.admin.models import SystemSettings
@@ -660,8 +661,9 @@ class MicrosoftEntraUserTests(APITestCase):
             email=f"{uid}@goauthentik.io",
             type=UserTypes.SERVICE_ACCOUNT,
         )
+        microsoft_id = generate_id()
         MicrosoftEntraProviderUser.objects.create(
-            provider=self.provider, user=user, microsoft_id=generate_id()
+            provider=self.provider, user=user, microsoft_id=microsoft_id
         )
         with (
             patch(
@@ -678,12 +680,19 @@ class MicrosoftEntraUserTests(APITestCase):
                     )
                 ),
             ),
+            patch.object(
+                UsersRequestBuilder,
+                "by_user_id",
+                autospec=True,
+                side_effect=UsersRequestBuilder.by_user_id,
+            ) as by_user_id,
             patch(
                 "msgraph.generated.users.item.user_item_request_builder.UserItemRequestBuilder.delete",
                 AsyncMock(),
             ) as user_delete,
         ):
             microsoft_entra_sync.send(self.provider.pk).get_result()
+        by_user_id.assert_any_call(ANY, microsoft_id)
         user_delete.assert_called_once()
         self.assertFalse(
             MicrosoftEntraProviderUser.objects.filter(provider=self.provider, user=user).exists()
