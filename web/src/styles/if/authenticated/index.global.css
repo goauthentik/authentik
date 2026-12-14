@@ -38,7 +38,7 @@
 @import "#elements/Expand/Expand.root.css" layer(components);
 @import "#elements/ExpansionToggle/ExpansionToggle.root.css" layer(components);
 @import "#elements/Label/Label.root.css" layer(components);
-@import "#elements/Paginator_impl/Paginator.root.css" layer(components);
+@import "#elements/Paginator/Paginator.root.css" layer(components);
 @import "#elements/Progress_impl/Progress.root.css" layer(components);
 @import "#elements/StructuredView/StructuredView.root.css" layer(components);
 @import "#elements/ToggleGroup_impl/ToggleGroup.root.css" layer(components);

@@ -1,5 +1,5 @@
-import "../Paginator";
-import { Paginator, PageChangeEvent } from "../Paginator";
+import "../ak-paginator";
+import { Paginator, PageChangeEvent } from "../ak-paginator";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 

@@ -2,8 +2,8 @@
  * @file Storybook stories for the default Paginator component implementation
  */
 
-import "../Paginator";
-import { Paginator, PageChangeEvent } from "../Paginator";
+import "#elements/ak-paginator";
+import { Paginator, PageChangeEvent } from "#elements/ak-paginator";
 
 import { Meta, StoryObj } from "@storybook/web-components";
 

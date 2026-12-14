@@ -2,14 +2,9 @@
  * @file Barrel file and default registry ('ak-paginator') for the Paginator component
  */
 
-import {
-    toPaginator,
-    pageBounds,
-    PaginatorPageBounds,
-    PaginatorState,
-} from "./Paginator_impl/bounds";
-import { PageChangeEvent } from "./Paginator_impl/events";
-import { Paginator } from "./Paginator_impl/Paginator";
+import { toPaginator, pageBounds, PaginatorPageBounds, PaginatorState } from "./Paginator/bounds";
+import { PageChangeEvent } from "./Paginator/events";
+import { Paginator } from "./Paginator/Paginator.component";
 
 export {
     Paginator,
