@@ -14,6 +14,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"gopkg.in/validator.v2"
 )
 
 // LoginChallengeTypes - struct for LoginChallengeTypes
@@ -67,6 +68,9 @@ func (dst *LoginChallengeTypes) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into AppleLoginChallenge
 		err = json.Unmarshal(data, &dst.AppleLoginChallenge)
 		if err == nil {
+			err = validator.Validate(dst.AppleLoginChallenge)
+		}
+		if err == nil {
 			return nil // data stored in dst.AppleLoginChallenge, return on the first match
 		} else {
 			dst.AppleLoginChallenge = nil
@@ -78,6 +82,9 @@ func (dst *LoginChallengeTypes) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-source-plex" {
 		// try to unmarshal JSON data into PlexAuthenticationChallenge
 		err = json.Unmarshal(data, &dst.PlexAuthenticationChallenge)
+		if err == nil {
+			err = validator.Validate(dst.PlexAuthenticationChallenge)
+		}
 		if err == nil {
 			return nil // data stored in dst.PlexAuthenticationChallenge, return on the first match
 		} else {
@@ -91,6 +98,9 @@ func (dst *LoginChallengeTypes) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into TelegramLoginChallenge
 		err = json.Unmarshal(data, &dst.TelegramLoginChallenge)
 		if err == nil {
+			err = validator.Validate(dst.TelegramLoginChallenge)
+		}
+		if err == nil {
 			return nil // data stored in dst.TelegramLoginChallenge, return on the first match
 		} else {
 			dst.TelegramLoginChallenge = nil
@@ -102,6 +112,9 @@ func (dst *LoginChallengeTypes) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "xak-flow-redirect" {
 		// try to unmarshal JSON data into RedirectChallenge
 		err = json.Unmarshal(data, &dst.RedirectChallenge)
+		if err == nil {
+			err = validator.Validate(dst.RedirectChallenge)
+		}
 		if err == nil {
 			return nil // data stored in dst.RedirectChallenge, return on the first match
 		} else {

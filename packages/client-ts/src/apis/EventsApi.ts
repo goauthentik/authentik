@@ -197,7 +197,7 @@ export interface EventsEventsRetrieveRequest {
 
 export interface EventsEventsStatsRetrieveRequest {
     /**
-     * Timedelta, format of 'weeks=3;days=2;hours=3,seconds=2'
+     * Timedelta, format of 'weeks=3;days=2;hours=3;seconds=2'
      */
     countSteps: Array<string>;
     action?: string;

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-26 00:09+0000\n"
+"POT-Creation-Date: 2026-12-08 00:12+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -94,7 +94,7 @@ msgstr ""
 #: authentik/admin/models.py
 msgid ""
 "Events will be deleted after this duration.(Format: "
-"weeks=3;days=2;hours=3,seconds=2)."
+"weeks=3;days=2;hours=3;seconds=2)."
 msgstr ""
 
 #: authentik/admin/models.py
@@ -1649,6 +1649,12 @@ msgstr ""
 #: authentik/enterprise/providers/google_workspace/models.py
 #: authentik/enterprise/providers/microsoft_entra/models.py
 #: authentik/providers/scim/models.py
+msgid "Group filters used to define sync-scope for groups."
+msgstr ""
+
+#: authentik/enterprise/providers/google_workspace/models.py
+#: authentik/enterprise/providers/microsoft_entra/models.py
+#: authentik/providers/scim/models.py
 msgid "Property mappings used for group creation/updating."
 msgstr ""
 
@@ -1658,6 +1664,14 @@ msgstr ""
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Providers"
+msgstr ""
+
+#: authentik/enterprise/providers/google_workspace/models.py
+msgid "Google Workspace Provider Group Filter"
+msgstr ""
+
+#: authentik/enterprise/providers/google_workspace/models.py
+msgid "Google Workspace Provider Group Filters"
 msgstr ""
 
 #: authentik/enterprise/providers/google_workspace/models.py
@@ -1732,6 +1746,14 @@ msgstr ""
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Providers"
+msgstr ""
+
+#: authentik/enterprise/providers/microsoft_entra/models.py
+msgid "Microsoft Entra Provider Group Filter"
+msgstr ""
+
+#: authentik/enterprise/providers/microsoft_entra/models.py
+msgid "Microsoft Entra Provider Group Filters"
 msgstr ""
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
@@ -2274,8 +2296,9 @@ msgstr ""
 
 #: authentik/events/models.py
 msgid ""
-"Select which transports should be used to notify the user. If none are "
-"selected, the notification will only be shown in the authentik UI."
+"Select which transports should be used to notify the user. Select a "
+"transport in Local mode to show the notification in the authentik UI. If "
+"none are selected, no notification is created."
 msgstr ""
 
 #: authentik/events/models.py
@@ -3125,6 +3148,21 @@ msgstr ""
 
 #: authentik/providers/oauth2/models.py
 msgid ""
+"When a refresh token which has already been rotated is used again, revoke "
+"all refresh and access tokens issued from the same authorization. Reuse "
+"indicates that the token may have been stolen."
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"Allow the most recently rotated refresh token to be used again for this "
+"duration without revoking its family, for clients which retry or send "
+"concurrent refresh requests. Only applies when revoking the family on reuse "
+"is enabled. (Format: hours=1;minutes=2;seconds=3)."
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid ""
 "Configure what data should be used as unique User Identifier. For most "
 "cases, the default should be fine."
 msgstr ""
@@ -3321,15 +3359,18 @@ msgid "Handle backchannel logout notifications dispatched via signal"
 msgstr ""
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
 msgid "Redirecting..."
 msgstr ""
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
 msgid ""
 "Your browser does not support JavaScript, please click below to continue."
 msgstr ""
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
 #: authentik/stages/identification/stage.py
 msgid "Continue"
 msgstr ""
@@ -3814,13 +3855,18 @@ msgid ""
 msgstr ""
 
 #: authentik/providers/saml/views/flows.py
-msgid "Invalid sp_binding specified"
-msgstr ""
-
 #: authentik/providers/saml/views/sp_slo.py
 #: authentik/providers/saml/views/sso.py
 #: authentik/providers/saml/views/unified.py
 msgid "The SAML request payload is missing."
+msgstr ""
+
+#: authentik/providers/saml/views/flows.py
+msgid "Failed to process SAML assertion."
+msgstr ""
+
+#: authentik/providers/saml/views/flows.py
+msgid "Invalid sp_binding specified"
 msgstr ""
 
 #: authentik/providers/saml/views/unified.py
@@ -3866,10 +3912,6 @@ msgstr ""
 
 #: authentik/providers/scim/models.py
 msgid "vCenter"
-msgstr ""
-
-#: authentik/providers/scim/models.py
-msgid "Group filters used to define sync-scope for groups."
 msgstr ""
 
 #: authentik/providers/scim/models.py
@@ -4953,7 +4995,7 @@ msgstr ""
 
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/email/models.py
-msgid "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+msgid "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
 msgstr ""
 
 #: authentik/stages/authenticator_email/models.py

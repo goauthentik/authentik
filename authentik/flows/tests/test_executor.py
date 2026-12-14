@@ -47,7 +47,12 @@ POLICY_RETURN_FALSE = PropertyMock(return_value=PolicyResult(False, "foo"))
 POLICY_RETURN_TRUE = MagicMock(return_value=PolicyResult(True))
 
 
-def to_stage_response(request: HttpRequest, source: HttpResponse, final_redirect: bool = False):
+def to_stage_response(
+    request: HttpRequest,
+    source: HttpResponse,
+    final_redirect: bool = False,
+    continuous_login_hold: bool | None = None,
+):
     """Mock for to_stage_response that returns the original response, so we can check
     inheritance and member attributes"""
     return source
@@ -139,6 +144,51 @@ class TestFlowExecutor(APIFlowTestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, reverse("authentik_core:root-redirect"))
+
+    @patch(
+        "authentik.flows.views.executor.to_stage_response",
+        TO_STAGE_RESPONSE_MOCK,
+    )
+    @patch(
+        "authentik.policies.engine.PolicyEngine.result",
+        POLICY_RETURN_FALSE,
+    )
+    def test_invalid_non_applicable_flow_next(self):
+        """Test that a non-applicable flow continues to the `next` the web UI sends in `query`"""
+        flow = create_test_flow(FlowDesignation.ENROLLMENT)
+        self.client.force_login(create_test_user())
+
+        dest = "/unique-string"
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        response = self.client.get(
+            url + f"?{urlencode({QS_QUERY: urlencode({NEXT_ARG_NAME: dest})})}"
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, dest)
+
+    @patch(
+        "authentik.flows.views.executor.to_stage_response",
+        TO_STAGE_RESPONSE_MOCK,
+    )
+    @patch(
+        "authentik.policies.engine.PolicyEngine.result",
+        POLICY_RETURN_FALSE,
+    )
+    def test_invalid_non_applicable_flow_next_anonymous(self):
+        """Test that a non-applicable flow ignores `next` for a logged-out user, since `next`
+        usually leads back to the login flow"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        response = self.client.get(
+            url + f"?{urlencode({QS_QUERY: urlencode({NEXT_ARG_NAME: '/'})})}"
+        )
+        self.assertStageResponse(
+            response,
+            flow=flow,
+            error_message="foo",
+            component="ak-stage-access-denied",
+        )
 
     @patch(
         "authentik.flows.views.executor.to_stage_response",
