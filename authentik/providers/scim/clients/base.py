@@ -29,7 +29,7 @@ from authentik.providers.scim.clients.schema import ServiceProviderConfiguration
 from authentik.providers.scim.models import SCIMCompatibilityMode, SCIMProvider
 
 
-class SCIMClient[TModel: "Model", TConnection: "Model", TSchema: "BaseModel"](
+class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
     BaseOutgoingSyncClient[TModel, TConnection, TSchema, SCIMProvider]
 ):
     """SCIM Client"""

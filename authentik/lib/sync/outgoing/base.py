@@ -42,10 +42,10 @@ OBJECT_LOCK_TIMEOUT = timedelta(seconds=30)
 
 
 class BaseOutgoingSyncClient[
-    TModel: "Model",
-    TConnection: "Model",
+    TModel: Model,
+    TConnection: Model,
     TSchema: dict,
-    TProvider: "OutgoingSyncProvider",
+    TProvider: OutgoingSyncProvider,
 ]:
     """Basic Outgoing sync client Client"""
 
