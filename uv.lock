@@ -445,7 +445,7 @@ requires-dist = [
     { name = "opentelemetry-instrumentation-requests", specifier = "==0.66b2" },
     { name = "opentelemetry-instrumentation-structlog", specifier = "==0.66b2" },
     { name = "opentelemetry-instrumentation-threading", specifier = "==0.66b2" },
-    { name = "opentelemetry-propagator-b3", specifier = "==1.45.3" },
+    { name = "opentelemetry-propagator-b3", specifier = "==1.46.1" },
     { name = "opentelemetry-sdk", specifier = "==1.45.2" },
     { name = "packaging", specifier = "==26.4" },
     { name = "paramiko", specifier = "==5.0.1" },
@@ -2813,15 +2813,15 @@ wheels = [
 
 [[package]]
 name = "opentelemetry-propagator-b3"
-version = "1.45.3"
+version = "1.46.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dd/05/f3d436faacb2ef2b8ae087daefde0a73587fee88a11edb42bdc9dccd97c3/opentelemetry_propagator_b3-1.45.3.tar.gz", hash = "sha256:516aca1b663c5a082b5b69deaabad6de74f32b442d6a969c14b276ee0b78f942", size = 9478, upload-time = "2026-12-01T09:38:39.347Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0b/a3/c8d51cf0bba0237f1c11dd80684a367b9e4f098addb335ffc65f4565fd5e/opentelemetry_propagator_b3-1.46.1.tar.gz", hash = "sha256:d5ed95ee00f8df289c0ae715df306f8cc2ffb1595ed0b7e00d526e85391ab8e6", size = 9653, upload-time = "2026-12-04T21:26:14.099Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c7/51/6d7244ede44404a29e74d6e4bec95d5ef95650d5cfc2445a4c69ff3a718c/opentelemetry_propagator_b3-1.45.3-py3-none-any.whl", hash = "sha256:05051b8d0e1e9bf024704f135be385e9bf5234f279206dadb06f7115f94bf50a", size = 8333, upload-time = "2026-12-01T09:38:21.766Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/c8/3ebfcd403d560796692ec3a8a89a8e25b659bedcc5dd1ceb86b6fc63b8ee/opentelemetry_propagator_b3-1.46.1-py3-none-any.whl", hash = "sha256:80486c84dab09f6917a6ac16e3051ea5172852d9c6688fc2c2f740e85b6788c4", size = 8334, upload-time = "2026-12-04T21:25:57.255Z" },
 ]
 
 [[package]]
