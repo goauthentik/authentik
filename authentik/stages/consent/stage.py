@@ -15,7 +15,7 @@ from authentik.flows.challenge import (
     ChallengeResponse,
     WithUserInfoChallenge,
 )
-from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_PENDING_USER
+from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
 from authentik.flows.stage import ChallengeStageView
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.stages.consent.models import ConsentMode, ConsentStage, UserConsent
@@ -102,12 +102,8 @@ class ConsentStageView(ChallengeStageView):
             return super().get(request, *args, **kwargs)
         application = self.executor.plan.context[PLAN_CONTEXT_APPLICATION]
 
-        user = self.request.user
-        if PLAN_CONTEXT_PENDING_USER in self.executor.plan.context:
-            user = self.executor.plan.context[PLAN_CONTEXT_PENDING_USER]
-
         consent: UserConsent | None = UserConsent.objects.filter(
-            user=user, application=application
+            user=self.get_pending_user(), application=application
         ).first()
         self.executor.plan.context[PLAN_CONTEXT_CONSENT] = consent
 
@@ -141,7 +137,7 @@ class ConsentStageView(ChallengeStageView):
 
         if not self.executor.plan.context.get(PLAN_CONTEXT_CONSENT, None):
             self.executor.plan.context[PLAN_CONTEXT_CONSENT] = UserConsent(
-                user=self.request.user,
+                user=self.get_pending_user(),
                 application=application,
             )
         consent: UserConsent = self.executor.plan.context[PLAN_CONTEXT_CONSENT]

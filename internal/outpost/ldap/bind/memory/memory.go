@@ -41,7 +41,7 @@ func NewSessionBinder(si server.LDAPServerInstance, oldBinder bind.Binder) *Sess
 				sb.log.Debug("re-initialized session binder")
 				return sb
 			}
-			// Every cached result, refusals included, was produced by the
+			// Every cached result was produced by the
 			// old settings; a changed bind flow has to see each bind again.
 			oldSb.sessions.Stop()
 			sb.log.Info("bind settings changed, discarding cached sessions")
@@ -83,18 +83,36 @@ func (sb *SessionBinder) Bind(username string, req *bind.Request) (ldap.LDAPResu
 	}
 	sb.log.Debug("No session found for user, executing flow")
 	result, err := sb.DirectBinder.Bind(username, req)
-	// Cache the result, refusals included, whenever the bind itself went
-	// through; a transport error is not an outcome and is never cached.
-	if err == nil {
+	// Only cache the result if the bind actually succeeded. DirectBinder.Bind never
+	// returns a non-nil error for rejected binds (invalid credentials, access denied,
+	// flow execution errors, ...) - it encodes all of those as a non-success
+	// ldap.LDAPResultCode with a nil error.
+	if err == nil && result == ldap.LDAPResultSuccess {
 		flags := sb.si.GetFlags(req.BindDN)
 		if flags == nil {
 			sb.log.Error("user flags not set after bind")
 			return result, err
 		}
+		if flags.Session == nil {
+			sb.log.WithField("bindDN", req.BindDN).Debug("session cookie not set after bind, skipping bind cache")
+			return result, err
+		}
+		if flags.Session.Expires.IsZero() {
+			sb.log.WithField("bindDN", req.BindDN).Warning("session cookie has no expiry (session_duration=0), skipping bind cache")
+			return result, err
+		}
+		// ttlcache/v3 treats any TTL <= 0 as never expiring, so never cache
+		// an already-expired session (for example stale flags kept across a
+		// failed bind after the previous session lapsed).
+		ttl := time.Until(flags.Session.Expires)
+		if ttl <= 0 {
+			sb.log.WithField("bindDN", req.BindDN).Debug("session already expired, skipping bind cache")
+			return result, err
+		}
 		sb.sessions.Set(Credentials{
 			DN:       req.BindDN,
 			Password: req.Password,
-		}, result, time.Until(flags.Session.Expires))
+		}, result, ttl)
 	}
 	return result, err
 }
