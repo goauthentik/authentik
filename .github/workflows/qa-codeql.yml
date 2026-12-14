@@ -22,23 +22,20 @@ jobs:
       fail-fast: false
       matrix:
         language:
-          - lang: "go"
-            deps: "system,go,runtime"
-          - lang: "javascript"
-            deps: "system,node,runtime"
-          - lang: "python"
-            deps: "system,python,rust,runtime"
+          - go
+          - javascript
+          - python
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
       - name: Setup authentik env
         uses: ./.github/actions/setup
         with:
-          dependencies: ${{ matrix.language.deps }}
+          dependencies: ${{ matrix.language == 'go' && 'go' || matrix.language == 'javascript' && 'node-web' || 'python' }}
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          languages: ${{ matrix.language.lang }}
+          languages: ${{ matrix.language }}
       - name: Autobuild
         uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       - name: Perform CodeQL Analysis

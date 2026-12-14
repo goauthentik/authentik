@@ -33,6 +33,8 @@ jobs:
         if: ${{ github.event_name == 'pull_request' }}
       - name: Setup authentik env
         uses: ./.github/actions/setup
+        with:
+          dependencies: "python,postgres,node-web"
       - name: run extract
         run: |
           uv run make i18n-extract

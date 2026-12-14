@@ -23,7 +23,7 @@ CARGO := cargo
 # Use the default .venv for main's version family, and .venv-<family> for others (e.g. version branches)
 VERSION_FAMILY := $(shell cut -d. -f1-2 internal/constants/VERSION)
 MAIN_VERSION_FAMILY := $(shell git show main:internal/constants/VERSION 2>/dev/null | cut -d. -f1-2)
-VENV := .venv$(if $(filter-out $(MAIN_VERSION_FAMILY),$(VERSION_FAMILY)),-$(VERSION_FAMILY))
+VENV := .venv$(if $(and $(MAIN_VERSION_FAMILY),$(filter-out $(MAIN_VERSION_FAMILY),$(VERSION_FAMILY))),-$(VERSION_FAMILY))
 UV := UV_PROJECT_ENVIRONMENT=$(VENV) uv
 
 # For macOS users, add the libxml2 installed from brew libxmlsec1 to the build path
@@ -352,7 +352,7 @@ test-docker:  ## Build docker image and run full test suite in the container com
 
 ci--meta-debug:
 	$(UV) run python -V || echo "No python installed"
-	$(CARGO) --version || echo "No rust installed"
+	RUSTUP_AUTO_INSTALL=0 $(CARGO) --version 2>/dev/null || echo "No rust installed"
 	node --version || echo "No node installed"
 
 ci-lint-mypy: ci--meta-debug

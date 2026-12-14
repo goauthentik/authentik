@@ -95,15 +95,17 @@ jobs:
           - job: oxlint-fixtures
             deps: node
           - job: pending-migrations
-            deps: python,runtime
+            deps: python,postgres
           - job: ruff
             deps: python
           - job: mypy
             deps: python
           - job: cargo-deny
             deps: rust
+            rust-tools: cargo-deny
           - job: cargo-machete
             deps: rust
+            rust-tools: cargo-machete
           - job: clippy
             deps: rust
           - job: rustfmt
@@ -115,6 +117,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           dependencies: ${{ matrix.deps }}
+          rust-tools: ${{ matrix.rust-tools || '' }}
       - name: Create required files
         run: |
           mkdir -p web/dist/standalone/loading
@@ -132,7 +135,7 @@ jobs:
       - name: Setup authentik env
         uses: ./.github/actions/setup
         with:
-          dependencies: python,runtime
+          dependencies: python,postgres
       - name: Create required files
         run: |
           mkdir -p web/dist/standalone/loading
@@ -152,7 +155,7 @@ jobs:
       - name: Setup authentik env
         uses: ./.github/actions/setup
         with:
-          dependencies: "system,python,go,node,runtime,rust-nightly"
+          dependencies: "system,python,go,node,node-web,postgres,rust-nightly"
       - name: generate schema
         run: make migrate gen-build
       - name: generate API clients
@@ -165,6 +168,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
       - name: Setup authentik env
         uses: ./.github/actions/setup
+        with:
+          dependencies: python,postgres
       - name: run migrations
         run: uv run python -m lifecycle.migrate
   test-make-seed:
@@ -216,13 +221,12 @@ jobs:
           postgresql_version: ${{ matrix.psql }}
           # The stable checkout predates the pnpm migration, so its
           # package.json still pins npm as the package manager. Skip node here
-          # (migrating to stable only needs Python + the database); pnpm/node is
-          # set up again for the current checkout below.
-          dependencies: "system,python,runtime"
+          # (migrating to stable only needs Python + the database); only Python
+          # is refreshed for the current checkout below.
+          dependencies: "system,python,postgres,s3"
           # The second setup call below switches UV_CACHE_DIR to the current
-          # checkout's Python version, and setup-uv's post step reads
-          # UV_CACHE_DIR. Saving here would store the current branch's wheels
-          # under the stable checkout's cache key.
+          # checkout's Python version. Saving here would store the current
+          # branch's wheels under the stable checkout's cache key.
           save-uv-cache: "false"
       - name: run migrations to stable
         run: |
@@ -239,7 +243,8 @@ jobs:
       - name: Setup authentik env (ensure latest deps are installed)
         uses: ./.github/actions/setup
         with:
-          postgresql_version: ${{ matrix.psql }}
+          dependencies: "python"
+          skip-system: "true"
       - name: migrate to latest
         run: |
           uv run python -m lifecycle.migrate
@@ -273,6 +278,7 @@ jobs:
       - name: Setup authentik env
         uses: ./.github/actions/setup
         with:
+          dependencies: "python,postgres,s3"
           postgresql_version: ${{ matrix.psql }}
       - name: run unittest
         env:
@@ -292,6 +298,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
       - name: Setup authentik env
         uses: ./.github/actions/setup
+        with:
+          dependencies: "python,postgres"
       - name: Create k8s Kind Cluster
         uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
       - name: run integration
@@ -359,6 +367,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
       - name: Setup authentik env
         uses: ./.github/actions/setup
+        with:
+          dependencies: "python,postgres"
       - name: Setup e2e env
         env:
           COMPOSE_PROFILES: ${{ matrix.job.profiles }}
@@ -464,6 +474,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
       - name: Setup authentik env
         uses: ./.github/actions/setup
+        with:
+          dependencies: "python,postgres,node-web"
       - name: Setup e2e env (chrome, etc)
         env:
           COMPOSE_PROFILES: selenium
@@ -512,7 +524,8 @@ jobs:
       - name: Setup authentik env
         uses: ./.github/actions/setup
         with:
-          dependencies: system,python,rust,runtime
+          dependencies: system,python,rust,postgres
+          rust-tools: cargo-llvm-cov nextest
       - name: Prepare database
         run: |
           uv run make migrate
@@ -559,10 +572,10 @@ jobs:
           - 5000:5000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
-      - name: Setup authentik env
-        uses: ./.github/actions/setup
+      - name: Setup Node.js
+        uses: ./.github/actions/setup-node
         with:
-          dependencies: node
+          workspace: web
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v5
         with:
           name: container-build-server-amd64

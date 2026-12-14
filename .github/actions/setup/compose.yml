@@ -20,6 +20,8 @@ services:
   s3:
     container_name: s3
     image: docker.io/zenko/cloudserver
+    profiles:
+      - s3
     environment:
       REMOTE_MANAGEMENT_DISABLE: "1"
       SCALITY_ACCESS_KEY_ID: accessKey1
