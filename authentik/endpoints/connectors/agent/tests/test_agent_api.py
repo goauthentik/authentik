@@ -296,10 +296,12 @@ class TestAgentAPI(APITestCase):
         )
         AccessToken.objects.create(provider=provider, token=token, user=user, auth_time=now())
 
+        real_load_private_key = _load_private_key
+
         def forbid_provider_key(key_data: str):
             if key_data == cert.key_data:
                 raise AssertionError("provider private key loaded during verification")
-            return _load_private_key(key_data)
+            return real_load_private_key(key_data)
 
         with patch("authentik.crypto.models._load_private_key", side_effect=forbid_provider_key):
             response = self.client.post(
