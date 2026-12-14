@@ -7,8 +7,6 @@ FROM --platform=${BUILDPLATFORM} ghcr.io/pnpm/pnpm:12.23.0@sha256:349c846c6c9dab
 # Stage: Build webui
 FROM --platform=${BUILDPLATFORM} docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS node-builder
 
-ARG GIT_BUILD_HASH
-ENV GIT_BUILD_HASH=$GIT_BUILD_HASH
 ENV NODE_ENV=production
 
 WORKDIR /work
@@ -26,7 +24,12 @@ RUN --mount=type=bind,target=/work/package.json,src=./package.json \
 WORKDIR /work/web
 
 # These files need to be copied and cannot be mounted as `pnpm install` will build the client's typescript
-COPY ./packages /work/packages
+COPY ./packages/client-ts /work/packages/client-ts
+COPY ./packages/fonts /work/packages/fonts
+COPY ./packages/theme /work/packages/theme
+COPY ./packages/tsconfig /work/packages/tsconfig
+COPY ./packages/oxfmt-config /work/packages/oxfmt-config
+COPY ./packages/oxlint-config /work/packages/oxlint-config
 COPY ./web/packages /work/web/packages
 
 RUN --mount=type=bind,target=/work/.npmrc,src=./.npmrc \
@@ -39,9 +42,13 @@ RUN --mount=type=bind,target=/work/.npmrc,src=./.npmrc \
     pnpm install --frozen-lockfile
 
 COPY ./package.json /work
+COPY ./packages/geo/tiles /work/packages/geo/tiles
 COPY ./web /work/web/
 # TODO: Update this after moving website to docs
 COPY ./website /work/website/
+
+ARG GIT_BUILD_HASH
+ENV GIT_BUILD_HASH=$GIT_BUILD_HASH
 
 RUN pnpm run build && \
     pnpm run build:sfe
@@ -107,8 +114,8 @@ RUN --mount=type=cache,id=apt-$TARGETARCH$TARGETVARIANT,sharing=locked,target=/v
 # See https://github.com/aws/aws-lc-rs/issues/569
 ENV AWS_LC_FIPS_SYS_CC=clang
 
-COPY --from=node-builder /work/web/robots.txt /build/web/robots.txt
-COPY --from=node-builder /work/web/security.txt /build/web/security.txt
+COPY ./web/robots.txt /build/web/robots.txt
+COPY ./web/security.txt /build/web/security.txt
 COPY --from=node-builder /work/web/dist/standalone/loading/startup.html /build/web/dist/standalone/loading/startup.html
 
 RUN --mount=type=bind,target=rust-toolchain.toml,src=rust-toolchain.toml \
@@ -217,22 +224,11 @@ COPY --from=test-kit-build /kit/ /
 # Shared by the distroless image and the final image
 FROM python-base AS runtime-assemble
 
-ARG VERSION
-ARG GIT_BUILD_HASH
-ENV GIT_BUILD_HASH=$GIT_BUILD_HASH
-
-LABEL org.opencontainers.image.authors="Authentik Security Inc." \
-    org.opencontainers.image.source="https://github.com/goauthentik/authentik" \
-    org.opencontainers.image.description="goauthentik.io Main server image, see https://goauthentik.io for more info." \
-    org.opencontainers.image.documentation="https://docs.goauthentik.io" \
-    org.opencontainers.image.licenses="https://github.com/goauthentik/authentik/blob/main/LICENSE" \
-    org.opencontainers.image.revision=${GIT_BUILD_HASH} \
-    org.opencontainers.image.title="authentik server image" \
-    org.opencontainers.image.url="https://goauthentik.io" \
-    org.opencontainers.image.vendor="Authentik Security Inc." \
-    org.opencontainers.image.version=${VERSION}
-
 WORKDIR /
+
+# Release builds pass a new VERSION, so declaring it before the upgrade re-runs
+# the upgrade for every release instead of reusing main's cached layer
+ARG VERSION
 
 # We cannot cache this layer otherwise we'll end up with a bigger image
 RUN apt-get update && \
@@ -286,21 +282,6 @@ RUN --mount=type=bind,target=/tmp/prune.sh,src=./lifecycle/container/prune.sh \
 # Build it with --target distroless as it is not the default
 FROM scratch AS distroless
 
-ARG VERSION
-ARG GIT_BUILD_HASH
-ENV GIT_BUILD_HASH=$GIT_BUILD_HASH
-
-LABEL org.opencontainers.image.authors="Authentik Security Inc." \
-    org.opencontainers.image.source="https://github.com/goauthentik/authentik" \
-    org.opencontainers.image.description="goauthentik.io Main server image, see https://goauthentik.io for more info." \
-    org.opencontainers.image.documentation="https://docs.goauthentik.io" \
-    org.opencontainers.image.licenses="https://github.com/goauthentik/authentik/blob/main/LICENSE" \
-    org.opencontainers.image.revision=${GIT_BUILD_HASH} \
-    org.opencontainers.image.title="authentik server image (distroless)" \
-    org.opencontainers.image.url="https://goauthentik.io" \
-    org.opencontainers.image.vendor="Authentik Security Inc." \
-    org.opencontainers.image.version=${VERSION}
-
 # The copies are split so a rebuild does not invalidate unchanged layers
 # /out-root holds the merged-usr symlinks (bin, lib, lib64, sbin), /tmp and the top level files, trailing slash required!
 COPY --from=distroless-rootfs /out-root/ /
@@ -320,10 +301,25 @@ COPY --chown=1000:1000 --from=distroless-rootfs /out/certs /certs
 COPY --chown=1000:1000 --from=distroless-rootfs /out/data /data
 COPY --chown=1000:1000 --from=distroless-rootfs /out/media /media
 
+ARG VERSION
+ARG GIT_BUILD_HASH
+
+LABEL org.opencontainers.image.authors="Authentik Security Inc." \
+    org.opencontainers.image.source="https://github.com/goauthentik/authentik" \
+    org.opencontainers.image.description="goauthentik.io Main server image, see https://goauthentik.io for more info." \
+    org.opencontainers.image.documentation="https://docs.goauthentik.io" \
+    org.opencontainers.image.licenses="https://github.com/goauthentik/authentik/blob/main/LICENSE" \
+    org.opencontainers.image.revision=${GIT_BUILD_HASH} \
+    org.opencontainers.image.title="authentik server image (distroless)" \
+    org.opencontainers.image.url="https://goauthentik.io" \
+    org.opencontainers.image.vendor="Authentik Security Inc." \
+    org.opencontainers.image.version=${VERSION}
+
 WORKDIR /
 USER 1000
 
-ENV PATH="/lifecycle:/ak-root/.venv/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin" \
+ENV GIT_BUILD_HASH=$GIT_BUILD_HASH \
+    PATH="/lifecycle:/ak-root/.venv/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin" \
     VENV_PATH="/ak-root/.venv" \
     TMPDIR=/dev/shm/ \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -339,9 +335,24 @@ ENTRYPOINT [ "dumb-init", "--", "ak" ]
 # The default target, so it has to stay last
 FROM runtime-assemble AS final
 
+ARG VERSION
+ARG GIT_BUILD_HASH
+
+LABEL org.opencontainers.image.authors="Authentik Security Inc." \
+    org.opencontainers.image.source="https://github.com/goauthentik/authentik" \
+    org.opencontainers.image.description="goauthentik.io Main server image, see https://goauthentik.io for more info." \
+    org.opencontainers.image.documentation="https://docs.goauthentik.io" \
+    org.opencontainers.image.licenses="https://github.com/goauthentik/authentik/blob/main/LICENSE" \
+    org.opencontainers.image.revision=${GIT_BUILD_HASH} \
+    org.opencontainers.image.title="authentik server image" \
+    org.opencontainers.image.url="https://goauthentik.io" \
+    org.opencontainers.image.vendor="Authentik Security Inc." \
+    org.opencontainers.image.version=${VERSION}
+
 USER 1000
 
-ENV TMPDIR=/dev/shm/ \
+ENV GIT_BUILD_HASH=$GIT_BUILD_HASH \
+    TMPDIR=/dev/shm/ \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     GOFIPS=1 \
