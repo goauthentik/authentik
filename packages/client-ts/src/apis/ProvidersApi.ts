@@ -9141,7 +9141,7 @@ export class ProvidersApi extends runtime.BaseAPI {
     }
 
     /**
-     * Inspect the destination's advertised resource types without changing sync behavior.
+     * Inspect the destination\'s advertised resource types without changing sync behavior.
      */
     async providersScimResourceTypesRetrieveRaw(
         requestParameters: ProvidersScimResourceTypesRetrieveRequest,
@@ -9157,7 +9157,7 @@ export class ProvidersApi extends runtime.BaseAPI {
     }
 
     /**
-     * Inspect the destination's advertised resource types without changing sync behavior.
+     * Inspect the destination\'s advertised resource types without changing sync behavior.
      */
     async providersScimResourceTypesRetrieve(
         requestParameters: ProvidersScimResourceTypesRetrieveRequest,
