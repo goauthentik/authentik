@@ -1,0 +1,44 @@
+/**
+ * @file Document-level CSS Custom Properties for TreeView components.
+ */
+
+:root {
+    /* These colors change globally when dark mode is active; no dark block required. */
+    --ak-c-tree-view--PaddingTop: var(--pf-global--spacer--sm);
+    --ak-c-tree-view--PaddingBottom: var(--pf-global--spacer--sm);
+
+    --ak-c-tree-view__node-toggle-icon--MinWidth: var(--pf-global--FontSize--md);
+    --ak-c-tree-view__node--indent--base: calc(
+        var(--pf-global--spacer--md) * 2 + var(--ak-c-tree-view__node-toggle-icon--MinWidth)
+    );
+    --ak-c-tree-view__node--nested-indent--base: calc(
+        var(--ak-c-tree-view__node--indent--base) - var(--pf-global--spacer--md)
+    );
+
+    --ak-c-tree-view__node--PaddingTop: var(--pf-global--spacer--sm);
+    --ak-c-tree-view__node--PaddingRight: var(--pf-global--spacer--sm);
+    --ak-c-tree-view__node--PaddingBottom: var(--pf-global--spacer--sm);
+    --ak-c-tree-view__node--Color: var(--pf-global--Color--100);
+    --ak-c-tree-view__node--m-current--Color: var(--pf-global--link--Color);
+    --ak-c-tree-view__node--m-current--FontWeight: var(--pf-global--FontWeight--bold);
+    --ak-c-tree-view__node--hover--BackgroundColor: var(--pf-global--BackgroundColor--200);
+    --ak-c-tree-view__node--focus--BackgroundColor: var(--pf-global--palette--black-200);
+
+    --ak-c-tree-view__node-toggle--Color: var(--pf-global--Color--200);
+    --ak-c-tree-view__node-toggle--hover--Color: var(--pf-global--Color--100);
+    --ak-c-tree-view__node-toggle--m-expanded--Color: var(--pf-global--Color--100);
+    --ak-c-tree-view__node-toggle--PaddingBlock: var(--pf-global--spacer--form-element);
+    --ak-c-tree-view__node-toggle--PaddingInline: var(--pf-global--spacer--md);
+    --ak-c-tree-view__node-toggle-icon--Transition: transform var(--pf-global--TransitionDuration)
+        var(--pf-global--TimingFunction);
+    --ak-c-tree-view__node-toggle-icon--m-expanded--Rotate: 90deg;
+
+    --ak-c-tree-view__node-icon--PaddingRight: var(--pf-global--spacer--sm);
+    --ak-c-tree-view__node-icon--Color: var(--pf-global--icon--Color--light);
+
+    --ak-c-tree-view__guide--Color: var(--pf-global--BorderColor--100);
+    --ak-c-tree-view__guide--Width: var(--pf-global--BorderWidth--sm);
+    --ak-c-tree-view__guide--ZIndex: var(--pf-global--ZIndex--xs);
+    --ak-c-tree-view__guide--node--Width: 1rem;
+    --ak-c-tree-view__guide--node--Top: 1.125rem;
+}

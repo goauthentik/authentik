@@ -1,5 +1,5 @@
 import "#elements/LicenseNotice";
-import "#elements/Alert";
+import "#elements/ak-alert";
 import "#elements/forms/FormGroup";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFForm from "@patternfly/patternfly/components/Form/form.css";
