@@ -17,7 +17,12 @@ from authentik.lib.sync.outgoing.exceptions import TransientSyncException
 from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.lib.sync.outgoing.signals import sync_outgoing_inhibit_dispatch
 from authentik.providers.scim.clients.users import SCIMUserClient
-from authentik.providers.scim.models import SCIMMapping, SCIMProvider, SCIMProviderUser
+from authentik.providers.scim.models import (
+    SCIMCompatibilityMode,
+    SCIMMapping,
+    SCIMProvider,
+    SCIMProviderUser,
+)
 from authentik.providers.scim.tasks import scim_sync, scim_sync_objects, sync_tasks
 from authentik.tasks.models import Task, TaskStatus
 
@@ -834,6 +839,70 @@ class SCIMUserTests(TestCase):
         connection = SCIMProviderUser.objects.filter(provider=self.provider, user=user).first()
         self.assertIsNotNone(connection)
         self.assertEqual(connection.scim_id, "1")
+
+    @Mocker()
+    def test_discover_aws(self, mock: Mocker):
+        """AWS only supports cursor-based pagination and ignores startIndex"""
+        self.provider.compatibility_mode = SCIMCompatibilityMode.AWS
+        self.provider.save()
+        first = User.objects.create(username="admin@goauthentik.io")
+        second = User.objects.create(username="jens@goauthentik.io")
+        mock.get(
+            "https://localhost/ServiceProviderConfig",
+            json={},
+        )
+        mock.get(
+            "https://localhost/Users",
+            json={
+                "schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+                "itemsPerPage": 1,
+                "nextCursor": "page2",
+                "Resources": [
+                    {
+                        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+                        "id": "1",
+                        "userName": "admin@goauthentik.io",
+                        "name": {"givenName": "N/A", "familyName": "N/A"},
+                        "meta": {"resourceType": "User"},
+                        "active": True,
+                    },
+                ],
+            },
+        )
+        mock.get(
+            "https://localhost/Users?cursor=page2",
+            json={
+                "schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+                "itemsPerPage": 1,
+                "Resources": [
+                    {
+                        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+                        "id": "2",
+                        "userName": "jens@goauthentik.io",
+                        "name": {"givenName": "N/A", "familyName": "N/A"},
+                        "meta": {"resourceType": "User"},
+                        "active": True,
+                    },
+                ],
+            },
+        )
+        self.provider.client_for_model(User).discover()
+        self.assertEqual(
+            SCIMProviderUser.objects.get(provider=self.provider, user=first).scim_id, "1"
+        )
+        self.assertEqual(
+            SCIMProviderUser.objects.get(provider=self.provider, user=second).scim_id, "2"
+        )
+        list_urls = [
+            req.url for req in mock.request_history if req.url.startswith("https://localhost/Users")
+        ]
+        self.assertEqual(
+            list_urls,
+            [
+                "https://localhost/Users?cursor=&count=100",
+                "https://localhost/Users?cursor=page2&count=100",
+            ],
+        )
 
     def _create_stale_provider_user(self, scim_id: str, uid: str) -> User:
         """Create a service-account user (excluded from provider scope) with an existing

@@ -148,7 +148,7 @@ Compatibility modes adjust authentik behavior for vendor-specific SCIM implement
 Available compatibility modes are:
 
 - **Default**: Standard SCIM 2.0 implementation
-- **AWS**: Disables PATCH operations for AWS Identity Center compatibility
+- **AWS**: Adapts synchronization to AWS IAM Identity Center: group members are managed with PATCH requests of up to 100 members each, current group members are read by listing users filtered by group, and results are paginated with cursors
 - **Slack**: Enables filtering support for Slack's SCIM implementation
 - **Salesforce**: Uses the non-standard `/ServiceProviderConfigs` endpoint
 - **GitLab**: Skips the `ServiceProviderConfig` endpoint because GitLab's SCIM implementation does not expose it

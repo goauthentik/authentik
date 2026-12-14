@@ -29,6 +29,7 @@ from authentik.providers.scim.clients.schema import (
     PatchRequest,
 )
 from authentik.providers.scim.clients.schema import Group as SCIMGroupSchema
+from authentik.providers.scim.clients.schema import User as SCIMUserSchema
 from authentik.providers.scim.models import (
     SCIMCompatibilityMode,
     SCIMMapping,
@@ -36,6 +37,9 @@ from authentik.providers.scim.models import (
     SCIMProviderGroup,
     SCIMProviderUser,
 )
+
+# https://docs.aws.amazon.com/singlesignon/latest/developerguide/patchgroup.html
+AWS_MAX_MEMBERSHIP_CHANGES = 100
 
 
 class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
@@ -179,7 +183,7 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
 
     def _update_patch_aws(self, payload: dict[str, Any], connection: SCIMProviderGroup):
         """Run PATCH requests for supported attributes"""
-        self._patch_chunked(
+        response = self._patch_request(
             connection.scim_id,
             *[
                 PatchOperation(
@@ -190,6 +194,7 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
                 for attr in ("displayName", "externalId")
             ],
         )
+        self._record_written_state(connection, payload, response)
 
     def _update_patch_general(self, payload: dict[str, Any], connection: SCIMProviderGroup):
         """Update a group via PATCH request"""
@@ -281,6 +286,57 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
                 json=req.model_dump(mode="json", exclude_none=True),
             )
 
+    def _patch_request(self, group_id: str, *ops: PatchOperation) -> dict[str, Any]:
+        """Send all operations in a single PATCH request"""
+        return self._request(
+            "PATCH",
+            f"/Groups/{group_id}",
+            json=PatchRequest(Operations=list(ops)).model_dump(mode="json", exclude_none=True),
+        )
+
+    def _patch_members_aws(
+        self,
+        group_id: str,
+        op: PatchOp,
+        member_ids: list[str],
+        removes_all_members: bool = False,
+    ):
+        """AWS accepts up to 100 membership changes per request as a single operation with a
+        list of members, while its `bulk.maxOperations` of 1 would send one request per member.
+        Removing all memberships of a group in a single request is rejected with HTTP 400, so
+        when `removes_all_members` is set, the last member is removed in a separate request."""
+        chunks = [
+            list(chunk) for chunk in batched(member_ids, AWS_MAX_MEMBERSHIP_CHANGES, strict=False)
+        ]
+        if removes_all_members and len(chunks) == 1 and len(chunks[0]) > 1:
+            chunks = [chunks[0][:-1], chunks[0][-1:]]
+        for chunk in chunks:
+            self._patch_request(
+                group_id,
+                PatchOperation(
+                    op=op,
+                    path="members",
+                    value=[{"value": member_id} for member_id in chunk],
+                ),
+            )
+
+    def _get_members_aws(self, group_id: str) -> list[str]:
+        """AWS doesn't return members when getting a group, so get them by listing the users
+        which are members of the group"""
+        return [
+            SCIMUserSchema.model_validate(user).id
+            for user in self.paginate_resources_aws(
+                "/Users", filter=f'groups.value eq "{group_id}"'
+            )
+        ]
+
+    def _get_members(self, group_id: str) -> list[str]:
+        """Get the IDs of the current members of a remote group"""
+        if self.provider.compatibility_mode == SCIMCompatibilityMode.AWS:
+            return self._get_members_aws(group_id)
+        current_group = SCIMGroupSchema.model_validate(self._request("GET", f"/Groups/{group_id}"))
+        return [member.value for member in current_group.members or []]
+
     def _patch_add_member(self, user_id: str) -> PatchOperation:
         """Build a patch operation that adds a member to a group"""
         return PatchOperation(
@@ -325,22 +381,31 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
                 group=group,
             )
         # Get current group status
-        current_group = SCIMGroupSchema.model_validate(
-            self._request("GET", f"/Groups/{scim_group.scim_id}")
-        )
+        current_member_ids = self._get_members(scim_group.scim_id)
         users_to_add = []
         users_to_remove = []
         # Check users currently in group and if they shouldn't be in the group and remove them
-        for user in current_group.members or []:
-            if user.value not in users_should:
-                users_to_remove.append(user.value)
+        for user in current_member_ids:
+            if user not in users_should:
+                users_to_remove.append(user)
         # Check users that should be in the group and add them
-        existing_member_ids = {x.value for x in (current_group.members or [])}
+        existing_member_ids = set(current_member_ids)
         for user in users_should:
             if user not in existing_member_ids:
                 users_to_add.append(user)
         # Only send request if we need to make changes
         if len(users_to_add) < 1 and len(users_to_remove) < 1:
+            return
+        if self.provider.compatibility_mode == SCIMCompatibilityMode.AWS:
+            self._patch_members_aws(scim_group.scim_id, PatchOp.add, users_to_add)
+            self._patch_members_aws(
+                scim_group.scim_id,
+                PatchOp.remove,
+                users_to_remove,
+                # Adds are sent first, so only without them all memberships could be removed
+                removes_all_members=not users_to_add
+                and len(users_to_remove) == len(existing_member_ids),
+            )
             return
         return self._patch_chunked(
             scim_group.scim_id,
@@ -359,6 +424,9 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
         )
         if len(user_ids) < 1:
             return
+        if self.provider.compatibility_mode == SCIMCompatibilityMode.AWS:
+            self._patch_members_aws(scim_group.scim_id, PatchOp.add, user_ids)
+            return
         self._patch_chunked(
             scim_group.scim_id,
             *[self._patch_add_member(x) for x in user_ids],
@@ -374,6 +442,10 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
             ).values_list("scim_id", flat=True)
         )
         if len(user_ids) < 1:
+            return
+        if self.provider.compatibility_mode == SCIMCompatibilityMode.AWS:
+            # AWS documents removals as a list of members, not as a filter in `path`
+            self._patch_members_aws(scim_group.scim_id, PatchOp.remove, user_ids)
             return
         self._patch_chunked(
             scim_group.scim_id,

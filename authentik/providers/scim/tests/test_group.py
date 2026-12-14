@@ -12,7 +12,12 @@ from authentik.core.models import Application, Group, User
 from authentik.events.models import Event, EventAction
 from authentik.lib.generators import generate_id
 from authentik.providers.scim.clients.groups import SCIMGroupClient
-from authentik.providers.scim.models import SCIMMapping, SCIMProvider, SCIMProviderGroup
+from authentik.providers.scim.models import (
+    SCIMCompatibilityMode,
+    SCIMMapping,
+    SCIMProvider,
+    SCIMProviderGroup,
+)
 from authentik.providers.scim.tasks import scim_sync
 from authentik.tasks.models import Task, TaskStatus
 
@@ -354,6 +359,70 @@ class SCIMGroupTests(TestCase):
         connection = SCIMProviderGroup.objects.filter(provider=self.provider, group=group).first()
         self.assertIsNotNone(connection)
         self.assertEqual(connection.scim_id, "3")
+
+    @Mocker()
+    def test_discover_aws(self, mock: Mocker):
+        """AWS only supports cursor-based pagination and ignores startIndex"""
+        self.provider.compatibility_mode = SCIMCompatibilityMode.AWS
+        self.provider.save()
+        first = Group.objects.create(name="acl_admins")
+        second = Group.objects.create(name="acl_users")
+        mock.get(
+            "https://localhost/ServiceProviderConfig",
+            json={},
+        )
+        mock.get(
+            "https://localhost/Groups",
+            json={
+                "schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+                "itemsPerPage": 1,
+                "nextCursor": "page2",
+                "Resources": [
+                    {
+                        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+                        "id": "3",
+                        "displayName": "acl_admins",
+                        "meta": {"resourceType": "Group"},
+                        "members": [],
+                    },
+                ],
+            },
+        )
+        mock.get(
+            "https://localhost/Groups?cursor=page2",
+            json={
+                "schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+                "itemsPerPage": 1,
+                "Resources": [
+                    {
+                        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+                        "id": "10",
+                        "displayName": "acl_users",
+                        "meta": {"resourceType": "Group"},
+                        "members": [],
+                    },
+                ],
+            },
+        )
+        self.provider.client_for_model(Group).discover()
+        self.assertEqual(
+            SCIMProviderGroup.objects.get(provider=self.provider, group=first).scim_id, "3"
+        )
+        self.assertEqual(
+            SCIMProviderGroup.objects.get(provider=self.provider, group=second).scim_id, "10"
+        )
+        list_urls = [
+            req.url
+            for req in mock.request_history
+            if req.url.startswith("https://localhost/Groups")
+        ]
+        self.assertEqual(
+            list_urls,
+            [
+                "https://localhost/Groups?cursor=&count=100",
+                "https://localhost/Groups?cursor=page2&count=100",
+            ],
+        )
 
     def _create_stale_provider_group(self, scim_id: str) -> Group:
         """Create a group that is outside the provider's scope (via group_filters) with an

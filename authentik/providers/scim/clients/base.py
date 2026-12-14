@@ -28,6 +28,9 @@ from authentik.providers.scim.clients.exceptions import SCIMRequestException
 from authentik.providers.scim.clients.schema import ServiceProviderConfiguration
 from authentik.providers.scim.models import SCIMCompatibilityMode, SCIMProvider
 
+# https://docs.aws.amazon.com/singlesignon/latest/developerguide/listusers.html
+AWS_MAX_RESULTS_PER_PAGE = 100
+
 
 class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
     BaseOutgoingSyncClient[TModel, TConnection, TSchema, SCIMProvider]
@@ -142,8 +145,6 @@ class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
 
         try:
             config = ServiceProviderConfiguration.model_validate(self._request("GET", path))
-            if self.provider.compatibility_mode == SCIMCompatibilityMode.AWS:
-                config.patch.supported = False
             if self.provider.compatibility_mode == SCIMCompatibilityMode.SLACK:
                 config.filter.supported = True
         except (ValidationError, SCIMRequestException, NotFoundSyncException) as exc:
@@ -161,6 +162,9 @@ class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
         return config
 
     def paginate_resources(self, path: str):
+        if self.provider.compatibility_mode == SCIMCompatibilityMode.AWS:
+            yield from self.paginate_resources_aws(path, count=AWS_MAX_RESULTS_PER_PAGE)
+            return
         start_index = 1
         while True:
             response: dict[str, Any] = self.lower_case_keys(
@@ -177,4 +181,19 @@ class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
                 break
             yield from response["resources"]
             if start_index >= total_items:
+                break
+
+    def paginate_resources_aws(self, path: str, **params):
+        """AWS IAM Identity Center ignores `startIndex` and only supports cursor-based pagination:
+        the first request must contain an empty `cursor`, every following one the `nextCursor` of
+        the previous response. The last page has no `nextCursor`. At most 100 results are
+        returned per page."""
+        cursor = ""
+        while True:
+            response: dict[str, Any] = self.lower_case_keys(
+                self._request("GET", path, params={"cursor": cursor, **params})
+            )
+            yield from response.get("resources", [])
+            cursor = response.get("nextcursor")
+            if not cursor:
                 break
