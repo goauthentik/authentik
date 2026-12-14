@@ -11,7 +11,6 @@ import {
     MatchingModeEnum,
     OAuth2Provider,
     ProviderModelEnum,
-    ProvidersSamlImportMetadataCreateRequest,
     ProxyMode,
     ProxyProvider,
     RACProvider,
@@ -42,15 +41,6 @@ const renderSAMLOverview: ProviderOverview<SAMLProvider> = (provider) => {
         [msg("ACS URL"), provider.acsUrl],
         [msg("Audience"), provider.audience || "-"],
         [msg("Issuer"), provider.urlIssuer],
-    ]);
-};
-
-const renderSAMLImportOverview: ProviderOverview<ProvidersSamlImportMetadataCreateRequest> = (
-    provider,
-) => {
-    return renderSummary("SAML", provider.name, [
-        [msg("Authorization Flow"), provider.authorizationFlow ?? "-"],
-        [msg("Invalidation Flow"), provider.invalidationFlow ?? "-"],
     ]);
 };
 
@@ -179,7 +169,6 @@ const providerName = (p: ProviderModelEnum): string => p.toString().split(".")[1
 
 export const providerRenderers = new Map<string, ProviderOverview<OneOfProvider>>([
     [providerName(ProviderModelEnum.AuthentikProvidersSamlSamlprovider), renderSAMLOverview],
-    ["samlproviderimportmodel", renderSAMLImportOverview],
     [providerName(ProviderModelEnum.AuthentikProvidersScimScimprovider), renderSCIMOverview],
     [providerName(ProviderModelEnum.AuthentikProvidersRadiusRadiusprovider), renderRadiusOverview],
     [providerName(ProviderModelEnum.AuthentikProvidersRacRacprovider), renderRACOverview],

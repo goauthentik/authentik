@@ -3,7 +3,6 @@ import {
     type LDAPProviderRequest,
     type OAuth2ProviderRequest,
     type PolicyBinding,
-    type ProvidersSamlImportMetadataCreateRequest,
     type ProxyMode,
     type ProxyProviderRequest,
     type RACProviderRequest,
@@ -17,7 +16,6 @@ import {
 export type OneOfProvider = Partial<
     | SCIMProviderRequest
     | SAMLProviderRequest
-    | ProvidersSamlImportMetadataCreateRequest
     | RACProviderRequest
     | RadiusProviderRequest
     | ProxyProviderRequest
