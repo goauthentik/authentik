@@ -31,6 +31,23 @@ class DeploymentPort:
     inner_port: int | None = None
 
 
+# UID and GID the outpost images run as
+OUTPOST_UID = 1000
+OUTPOST_GID = 1000
+
+
+@dataclass
+class DeploymentVolume:
+    """A persistent volume mounted into the outpost container.
+
+    Controllers create it on deploy but never delete it on teardown, since it holds state
+    that can't be recreated (for example a Kerberos realm's principal database)."""
+
+    name: str
+    mount_path: str
+    size: str = "1Gi"
+
+
 class BaseClient:
     """Base class for custom clients"""
 
@@ -49,6 +66,7 @@ class BaseController:
     """Base Outpost deployment controller"""
 
     deployment_ports: list[DeploymentPort]
+    deployment_volume: DeploymentVolume | None
     client: BaseClient
     outpost: Outpost
     connection: OutpostServiceConnection
@@ -58,9 +76,18 @@ class BaseController:
         self.connection = connection
         self.logger = get_logger()
         self.deployment_ports = []
+        self.deployment_volume = None
         self.metrics_ports = [
             DeploymentPort(9300, "http-metrics", "tcp"),
         ]
+
+    @property
+    def volume_name(self) -> str:
+        """Name of the persistent volume (Docker volume or PVC). Based on the outpost UUID
+        rather than its name, so renaming the outpost doesn't orphan the volume."""
+        if not self.deployment_volume:
+            raise ValueError("Outpost has no persistent volume")
+        return f"ak-outpost-{self.outpost.uuid.hex}-{self.deployment_volume.name}"
 
     def up(self):
         """Called by scheduled task to reconcile deployment/service/etc"""

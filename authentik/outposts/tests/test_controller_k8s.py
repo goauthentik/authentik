@@ -3,14 +3,16 @@
 from unittest.mock import MagicMock, patch
 
 from django.test import TestCase
-from kubernetes.client import ApiClient
+from kubernetes.client import ApiClient, V1DeploymentStrategy, V1PodSecurityContext
 from yaml import SafeLoader, load_all
 
 from authentik.blueprints.tests import reconcile_app
 from authentik.lib.generators import generate_id
 from authentik.outposts.apps import MANAGED_OUTPOST
+from authentik.outposts.controllers.base import DeploymentPort
 from authentik.outposts.controllers.k8s.deployment import DeploymentReconciler
 from authentik.outposts.controllers.k8s.service_monitor import PrometheusServiceMonitorReconciler
+from authentik.outposts.controllers.k8s.triggers import NeedsUpdate
 from authentik.outposts.controllers.kubernetes import KubernetesController
 from authentik.outposts.models import KubernetesServiceConnection, Outpost, OutpostType
 
@@ -47,6 +49,22 @@ class KubernetesControllerTests(TestCase):
         controller.outpost.config = _cfg
         self.assertEqual(rec.name, f"outpost-{controller.outpost.uuid.hex}")
         self.assertLess(len(rec.name), 64)
+
+    def test_deployment_server_defaults_up_to_date(self):
+        """A deployment without a volume isn't outdated because the API server filled in
+        the default strategy and left the pod security context without fsGroup"""
+        controller = KubernetesController(self.outpost, self.integration, client=ApiClient())
+        # Same ports as the proxy controller, which can't be built without a cluster
+        controller.deployment_ports = [DeploymentPort(9000, "http", "tcp")]
+        reconciler = DeploymentReconciler(controller)
+        reference = reconciler.get_reference_object()
+        current = reconciler.get_reference_object()
+        current.spec.strategy = V1DeploymentStrategy(type="RollingUpdate")
+        current.spec.template.spec.security_context = V1PodSecurityContext()
+        try:
+            reconciler.reconcile(current, reference)
+        except NeedsUpdate:
+            self.fail("Deployment without a volume needs an update after server defaults")
 
     def test_static(self):
         self.controller = KubernetesController(

@@ -27,6 +27,8 @@ from authentik.outposts.models import (
 )
 
 DOCKER_MAX_ATTEMPTS = 10
+# Outposts built from the rust binary, which takes the outpost type as a healthcheck argument
+RUST_OUTPOST_TYPES = (OutpostType.PROXY, OutpostType.KERBEROS)
 
 
 class DockerClient(UpstreamDockerClient, BaseClient):
@@ -199,9 +201,9 @@ class DockerController(BaseController):
         except NotFound:
             self.logger.info("(Re-)creating container...")
             image_name = self.try_pull_image()
-            # Go outposts have a different syntax for this than the rust proxy outpost
+            # Go outposts have a different syntax for this than the rust outposts
             healthcheck_cmd = [f"/{self.outpost.type}", "healthcheck"]
-            if self.outpost.type == OutpostType.PROXY:
+            if self.outpost.type in RUST_OUTPOST_TYPES:
                 healthcheck_cmd = ["/authentik", "healthcheck", self.outpost.type]
             container_args = {
                 "image": image_name,
@@ -218,19 +220,50 @@ class DockerController(BaseController):
                     "start_period": 3 * 1_000 * 1_000_000,
                 },
             }
+            if self.deployment_volume:
+                container_args["volumes"] = {
+                    self._ensure_volume(): {
+                        "bind": self.deployment_volume.mount_path,
+                        "mode": "rw",
+                    }
+                }
             if self.outpost.config.docker_map_ports:
                 container_args["ports"] = {
                     f"{port.inner_port or port.port}/{port.protocol.lower()}": str(port.port)
                     for port in self.deployment_ports
                 }
             if settings.TEST:
-                del container_args["ports"]
+                container_args.pop("ports", None)
                 del container_args["network"]
                 container_args["network_mode"] = "host"
             return (
                 self.client.containers.create(**container_args),
                 True,
             )
+
+    def _ensure_volume(self) -> str:
+        """Create the persistent volume if it doesn't exist yet, and return its name"""
+        name = self.volume_name
+        try:
+            self.client.volumes.get(name)
+        except NotFound:
+            self.logger.info("Creating volume", volume=name)
+            self.client.volumes.create(name=name, labels=self._get_labels())
+        return name
+
+    def _comp_volume(self, container: Container) -> bool:
+        """Check that the persistent volume is mounted. Return true if container needs
+        to be rebuilt."""
+        if not self.deployment_volume:
+            return False
+        for mount in container.attrs.get("Mounts", []):
+            if (
+                mount.get("Type") == "volume"
+                and mount.get("Name") == self.volume_name
+                and mount.get("Destination") == self.deployment_volume.mount_path
+            ):
+                return False
+        return True
 
     def _migrate_container_name(self):  # pragma: no cover
         """Migrate 2021.9 to 2021.10+"""
@@ -241,6 +274,23 @@ class DockerController(BaseController):
             old_container.remove()
         except NotFound:
             return
+
+    def _outdated_reason(self, container: Container) -> str | None:
+        """Why the container has to be re-created to match our configuration, if it does"""
+        if self._comp_ports(container):
+            return "Container has mis-matched ports, re-creating..."
+        if self._comp_volume(container):
+            return "Container is missing its volume, re-creating..."
+        if self._comp_env(container):
+            return "Container has outdated config, re-creating..."
+        if self._comp_labels(container):
+            return "Container has outdated labels, re-creating..."
+        if (
+            container.attrs.get("HostConfig", {}).get("RestartPolicy", {}).get("Name", "").lower()
+            != "unless-stopped"
+        ):
+            return "Container has mis-matched restart policy, re-creating..."
+        return None
 
     def up(self, depth=1):
         if self.outpost.managed == MANAGED_OUTPOST:
@@ -262,32 +312,12 @@ class DockerController(BaseController):
                         has=container.image.tags,
                         should=should_image,
                     )
-                    self.down()
+                    self._remove_container()
                     return self.up(depth + 1)
-            # Check container's ports
-            if self._comp_ports(container):
-                self.logger.info("Container has mis-matched ports, re-creating...")
-                self.down()
-                return self.up(depth + 1)
             # Check that container values match our values
-            if self._comp_env(container):
-                self.logger.info("Container has outdated config, re-creating...")
-                self.down()
-                return self.up(depth + 1)
-            # Check that container values match our values
-            if self._comp_labels(container):
-                self.logger.info("Container has outdated labels, re-creating...")
-                self.down()
-                return self.up(depth + 1)
-            if (
-                container.attrs.get("HostConfig", {})
-                .get("RestartPolicy", {})
-                .get("Name", "")
-                .lower()
-                != "unless-stopped"
-            ):
-                self.logger.info("Container has mis-matched restart policy, re-creating...")
-                self.down()
+            if reason := self._outdated_reason(container):
+                self.logger.info(reason)
+                self._remove_container()
                 return self.up(depth + 1)
             # Check that container is healthy
             if container.status == "running" and container.attrs.get("State", {}).get(
@@ -313,9 +343,8 @@ class DockerController(BaseController):
         except DockerException as exc:
             raise ControllerException(str(exc)) from exc
 
-    def down(self):
-        if self.outpost.managed == MANAGED_OUTPOST:
-            return
+    def _remove_container(self):
+        """Stop and remove the container, keeping any volume"""
         try:
             container, _ = self._get_container()
             if container.status == "running":
@@ -326,6 +355,22 @@ class DockerController(BaseController):
         except DockerException as exc:
             raise ControllerException(str(exc)) from exc
 
+    def down(self):
+        if self.outpost.managed == MANAGED_OUTPOST:
+            return
+        self._remove_container()
+        if self.deployment_volume:
+            # The volume holds state that can't be recreated, such as a Kerberos realm's
+            # principal database and master key stash. Removing it by accident would destroy
+            # every key in the realm, so it's never removed automatically.
+            self.logger.warning(
+                "Keeping the outpost's volume. It holds the outpost's persistent state, such as "
+                "a Kerberos realm's principal database and master key stash. Remove it manually "
+                "once it's no longer needed.",
+                volume=self.volume_name,
+                remove_command=f"docker volume rm {self.volume_name}",
+            )
+
     def get_static_deployment(self) -> str:
         """Generate docker-compose yaml for proxy, version 3.5"""
         ports = [
@@ -333,20 +378,24 @@ class DockerController(BaseController):
             for port in self.deployment_ports
         ]
         image_name = self.get_container_image()
+        service = {
+            "image": image_name,
+            "ports": ports,
+            "environment": {
+                "AUTHENTIK_HOST": self.outpost.config.authentik_host,
+                "AUTHENTIK_INSECURE": str(self.outpost.config.authentik_host_insecure),
+                "AUTHENTIK_TOKEN": self.outpost.token.key,
+                "AUTHENTIK_HOST_BROWSER": self.outpost.config.authentik_host_browser,
+            },
+            "labels": self._get_labels(),
+        }
         compose = {
             "version": "3.5",
             "services": {
-                f"authentik_{self.outpost.type}": {
-                    "image": image_name,
-                    "ports": ports,
-                    "environment": {
-                        "AUTHENTIK_HOST": self.outpost.config.authentik_host,
-                        "AUTHENTIK_INSECURE": str(self.outpost.config.authentik_host_insecure),
-                        "AUTHENTIK_TOKEN": self.outpost.token.key,
-                        "AUTHENTIK_HOST_BROWSER": self.outpost.config.authentik_host_browser,
-                    },
-                    "labels": self._get_labels(),
-                }
+                f"authentik_{self.outpost.type}": service,
             },
         }
+        if self.deployment_volume:
+            service["volumes"] = [f"{self.volume_name}:{self.deployment_volume.mount_path}"]
+            compose["volumes"] = {self.volume_name: {}}
         return safe_dump(compose, default_flow_style=False)

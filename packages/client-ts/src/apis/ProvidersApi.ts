@@ -39,6 +39,11 @@ import {
     GoogleWorkspaceProviderUserRequestToJSON,
 } from "../models/GoogleWorkspaceProviderUserRequest.js";
 import { type IssuerModeEnum } from "../models/IssuerModeEnum.js";
+import { type KerberosProvider, KerberosProviderFromJSON } from "../models/KerberosProvider.js";
+import {
+    type KerberosProviderRequest,
+    KerberosProviderRequestToJSON,
+} from "../models/KerberosProviderRequest.js";
 import { type LDAPProvider, LDAPProviderFromJSON } from "../models/LDAPProvider.js";
 import {
     type LDAPProviderRequest,
@@ -97,6 +102,10 @@ import {
     type PaginatedGoogleWorkspaceProviderUserList,
     PaginatedGoogleWorkspaceProviderUserListFromJSON,
 } from "../models/PaginatedGoogleWorkspaceProviderUserList.js";
+import {
+    type PaginatedKerberosProviderList,
+    PaginatedKerberosProviderListFromJSON,
+} from "../models/PaginatedKerberosProviderList.js";
 import {
     type PaginatedLDAPProviderList,
     PaginatedLDAPProviderListFromJSON,
@@ -165,6 +174,10 @@ import {
     type PatchedGoogleWorkspaceProviderRequest,
     PatchedGoogleWorkspaceProviderRequestToJSON,
 } from "../models/PatchedGoogleWorkspaceProviderRequest.js";
+import {
+    type PatchedKerberosProviderRequest,
+    PatchedKerberosProviderRequestToJSON,
+} from "../models/PatchedKerberosProviderRequest.js";
 import {
     type PatchedLDAPProviderRequest,
     PatchedLDAPProviderRequestToJSON,
@@ -487,6 +500,68 @@ export interface ProvidersGoogleWorkspaceUsersUsedByListRequest {
      * A UUID string identifying this Google Workspace Provider User.
      */
     id: string;
+}
+
+export interface ProvidersKerberosCreateRequest {
+    kerberosProviderRequest: KerberosProviderRequest;
+}
+
+export interface ProvidersKerberosDestroyRequest {
+    /**
+     * A unique integer value identifying this Kerberos Provider.
+     */
+    id: number;
+}
+
+export interface ProvidersKerberosListRequest {
+    nameIexact?: string;
+    /**
+     * Which field to use when ordering the results.
+     */
+    ordering?: string;
+    /**
+     * A page number within the paginated result set.
+     */
+    page?: number;
+    /**
+     * Number of results to return per page.
+     */
+    pageSize?: number;
+    realmIexact?: string;
+    /**
+     * A search term.
+     */
+    search?: string;
+}
+
+export interface ProvidersKerberosPartialUpdateRequest {
+    /**
+     * A unique integer value identifying this Kerberos Provider.
+     */
+    id: number;
+    patchedKerberosProviderRequest?: PatchedKerberosProviderRequest;
+}
+
+export interface ProvidersKerberosRetrieveRequest {
+    /**
+     * A unique integer value identifying this Kerberos Provider.
+     */
+    id: number;
+}
+
+export interface ProvidersKerberosUpdateRequest {
+    /**
+     * A unique integer value identifying this Kerberos Provider.
+     */
+    id: number;
+    kerberosProviderRequest: KerberosProviderRequest;
+}
+
+export interface ProvidersKerberosUsedByListRequest {
+    /**
+     * A unique integer value identifying this Kerberos Provider.
+     */
+    id: number;
 }
 
 export interface ProvidersLdapCreateRequest {
@@ -3199,6 +3274,482 @@ export class ProvidersApi extends runtime.BaseAPI {
         initOverrides?: RequestInit | runtime.InitOverrideFunction,
     ): Promise<Array<UsedBy>> {
         const response = await this.providersGoogleWorkspaceUsersUsedByListRaw(
+            requestParameters,
+            initOverrides,
+        );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for providersKerberosCreate without sending the request
+     */
+    async providersKerberosCreateRequestOpts(
+        requestParameters: ProvidersKerberosCreateRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["kerberosProviderRequest"] == null) {
+            throw new runtime.RequiredError(
+                "kerberosProviderRequest",
+                'Required parameter "kerberosProviderRequest" was null or undefined when calling providersKerberosCreate().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters["Content-Type"] = "application/json";
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        const urlPath = `/providers/kerberos/`;
+
+        return {
+            path: urlPath,
+            method: "POST",
+            headers: headerParameters,
+            query: queryParameters,
+            body: KerberosProviderRequestToJSON(requestParameters["kerberosProviderRequest"]),
+        };
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosCreateRaw(
+        requestParameters: ProvidersKerberosCreateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<KerberosProvider>> {
+        const requestOptions = await this.providersKerberosCreateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            KerberosProviderFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosCreate(
+        requestParameters: ProvidersKerberosCreateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<KerberosProvider> {
+        const response = await this.providersKerberosCreateRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for providersKerberosDestroy without sending the request
+     */
+    async providersKerberosDestroyRequestOpts(
+        requestParameters: ProvidersKerberosDestroyRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["id"] == null) {
+            throw new runtime.RequiredError(
+                "id",
+                'Required parameter "id" was null or undefined when calling providersKerberosDestroy().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/providers/kerberos/{id}/`;
+        urlPath = urlPath.replace("{id}", encodeURIComponent(String(requestParameters["id"])));
+
+        return {
+            path: urlPath,
+            method: "DELETE",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosDestroyRaw(
+        requestParameters: ProvidersKerberosDestroyRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.providersKerberosDestroyRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosDestroy(
+        requestParameters: ProvidersKerberosDestroyRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<void> {
+        await this.providersKerberosDestroyRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for providersKerberosList without sending the request
+     */
+    async providersKerberosListRequestOpts(
+        requestParameters: ProvidersKerberosListRequest,
+    ): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        if (requestParameters["nameIexact"] != null) {
+            queryParameters["name__iexact"] = requestParameters["nameIexact"];
+        }
+
+        if (requestParameters["ordering"] != null) {
+            queryParameters["ordering"] = requestParameters["ordering"];
+        }
+
+        if (requestParameters["page"] != null) {
+            queryParameters["page"] = requestParameters["page"];
+        }
+
+        if (requestParameters["pageSize"] != null) {
+            queryParameters["page_size"] = requestParameters["pageSize"];
+        }
+
+        if (requestParameters["realmIexact"] != null) {
+            queryParameters["realm__iexact"] = requestParameters["realmIexact"];
+        }
+
+        if (requestParameters["search"] != null) {
+            queryParameters["search"] = requestParameters["search"];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        const urlPath = `/providers/kerberos/`;
+
+        return {
+            path: urlPath,
+            method: "GET",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosListRaw(
+        requestParameters: ProvidersKerberosListRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<PaginatedKerberosProviderList>> {
+        const requestOptions = await this.providersKerberosListRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            PaginatedKerberosProviderListFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosList(
+        requestParameters: ProvidersKerberosListRequest = {},
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<PaginatedKerberosProviderList> {
+        const response = await this.providersKerberosListRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for providersKerberosPartialUpdate without sending the request
+     */
+    async providersKerberosPartialUpdateRequestOpts(
+        requestParameters: ProvidersKerberosPartialUpdateRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["id"] == null) {
+            throw new runtime.RequiredError(
+                "id",
+                'Required parameter "id" was null or undefined when calling providersKerberosPartialUpdate().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters["Content-Type"] = "application/json";
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/providers/kerberos/{id}/`;
+        urlPath = urlPath.replace("{id}", encodeURIComponent(String(requestParameters["id"])));
+
+        return {
+            path: urlPath,
+            method: "PATCH",
+            headers: headerParameters,
+            query: queryParameters,
+            body: PatchedKerberosProviderRequestToJSON(
+                requestParameters["patchedKerberosProviderRequest"],
+            ),
+        };
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosPartialUpdateRaw(
+        requestParameters: ProvidersKerberosPartialUpdateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<KerberosProvider>> {
+        const requestOptions =
+            await this.providersKerberosPartialUpdateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            KerberosProviderFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosPartialUpdate(
+        requestParameters: ProvidersKerberosPartialUpdateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<KerberosProvider> {
+        const response = await this.providersKerberosPartialUpdateRaw(
+            requestParameters,
+            initOverrides,
+        );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for providersKerberosRetrieve without sending the request
+     */
+    async providersKerberosRetrieveRequestOpts(
+        requestParameters: ProvidersKerberosRetrieveRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["id"] == null) {
+            throw new runtime.RequiredError(
+                "id",
+                'Required parameter "id" was null or undefined when calling providersKerberosRetrieve().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/providers/kerberos/{id}/`;
+        urlPath = urlPath.replace("{id}", encodeURIComponent(String(requestParameters["id"])));
+
+        return {
+            path: urlPath,
+            method: "GET",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosRetrieveRaw(
+        requestParameters: ProvidersKerberosRetrieveRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<KerberosProvider>> {
+        const requestOptions = await this.providersKerberosRetrieveRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            KerberosProviderFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosRetrieve(
+        requestParameters: ProvidersKerberosRetrieveRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<KerberosProvider> {
+        const response = await this.providersKerberosRetrieveRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for providersKerberosUpdate without sending the request
+     */
+    async providersKerberosUpdateRequestOpts(
+        requestParameters: ProvidersKerberosUpdateRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["id"] == null) {
+            throw new runtime.RequiredError(
+                "id",
+                'Required parameter "id" was null or undefined when calling providersKerberosUpdate().',
+            );
+        }
+
+        if (requestParameters["kerberosProviderRequest"] == null) {
+            throw new runtime.RequiredError(
+                "kerberosProviderRequest",
+                'Required parameter "kerberosProviderRequest" was null or undefined when calling providersKerberosUpdate().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters["Content-Type"] = "application/json";
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/providers/kerberos/{id}/`;
+        urlPath = urlPath.replace("{id}", encodeURIComponent(String(requestParameters["id"])));
+
+        return {
+            path: urlPath,
+            method: "PUT",
+            headers: headerParameters,
+            query: queryParameters,
+            body: KerberosProviderRequestToJSON(requestParameters["kerberosProviderRequest"]),
+        };
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosUpdateRaw(
+        requestParameters: ProvidersKerberosUpdateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<KerberosProvider>> {
+        const requestOptions = await this.providersKerberosUpdateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            KerberosProviderFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * KerberosProvider Viewset
+     */
+    async providersKerberosUpdate(
+        requestParameters: ProvidersKerberosUpdateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<KerberosProvider> {
+        const response = await this.providersKerberosUpdateRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for providersKerberosUsedByList without sending the request
+     */
+    async providersKerberosUsedByListRequestOpts(
+        requestParameters: ProvidersKerberosUsedByListRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["id"] == null) {
+            throw new runtime.RequiredError(
+                "id",
+                'Required parameter "id" was null or undefined when calling providersKerberosUsedByList().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/providers/kerberos/{id}/used_by/`;
+        urlPath = urlPath.replace("{id}", encodeURIComponent(String(requestParameters["id"])));
+
+        return {
+            path: urlPath,
+            method: "GET",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Get a list of all objects that use this object
+     */
+    async providersKerberosUsedByListRaw(
+        requestParameters: ProvidersKerberosUsedByListRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<Array<UsedBy>>> {
+        const requestOptions = await this.providersKerberosUsedByListRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(UsedByFromJSON));
+    }
+
+    /**
+     * Get a list of all objects that use this object
+     */
+    async providersKerberosUsedByList(
+        requestParameters: ProvidersKerberosUsedByListRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<Array<UsedBy>> {
+        const response = await this.providersKerberosUsedByListRaw(
             requestParameters,
             initOverrides,
         );
