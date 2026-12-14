@@ -1,6 +1,7 @@
 """identification tests"""
 
 from json import loads
+from unittest.mock import Mock, patch
 
 from django.urls import reverse
 from requests_mock import Mocker
@@ -55,8 +56,6 @@ class TestIdentificationStagePasskey(APIFlowTestCase):
 
     def test_passkey_auth_success(self):
         """Test passkey sets device, user, backend and updates last_used"""
-        from unittest.mock import patch
-
         # Get challenge to initialize session
         url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
         self.client.get(url)
@@ -73,6 +72,32 @@ class TestIdentificationStagePasskey(APIFlowTestCase):
         # Verify device last_used was updated
         self.device.refresh_from_db()
         self.assertIsNotNone(self.device.last_used)
+
+    def test_passkey_auth_other_user_logged_in(self):
+        """Test passkey login of a user while another user is still logged in
+        (e.g. re-authentication with prompt=login)"""
+        self.client.force_login(create_test_admin_user())
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        self.client.get(url)
+
+        with (
+            patch(
+                "authentik.stages.authenticator_validate.challenge."
+                "parse_authentication_credential_json",
+                return_value=Mock(id=self.device.credential_id),
+            ),
+            patch(
+                "authentik.stages.authenticator_validate.challenge.verify_authentication_response",
+                return_value=Mock(new_sign_count=1),
+            ),
+        ):
+            response = self.client.post(
+                url, {"passkey": {"id": "test"}}, content_type="application/json"
+            )
+
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+        self.device.refresh_from_db()
+        self.assertEqual(self.device.sign_count, 1)
 
     def test_passkey_challenge_disabled(self):
         """Test that passkey challenge is not included when webauthn_stage is not set"""
