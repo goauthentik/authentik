@@ -108,15 +108,10 @@ class FlowDiagram:
         for s_index, stage_binding in enumerate(
             get_objects_for_user(self.user, "authentik_flows.view_flowstagebinding")
             .filter(target=self.flow)
-<<<<<<< HEAD
-            .order_by("order")
+            .order_by("order", "pk")
         ):
             stage_policies = self.get_stage_policies(s_index, stage_binding, parent_elements)
             elements.extend(stage_policies)
-=======
-            .order_by("order", "pk")
-        )
->>>>>>> c857ee1db (flows: fix planner potentially inconsistently ordering stages with same order (#28605))
 
             action = ""
             if len(stage_policies) > 0:
