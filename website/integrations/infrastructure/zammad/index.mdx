@@ -169,7 +169,7 @@ At the top of the **Third-party Applications** page, enable **Automatic account 
     - **Display name**: authentik
     - **Identifier**: enter the Client ID from authentik.
     - **Issuer**: `https://authentik.company/application/o/<application_slug>/`
-    - **PKCE**: `yes`
+    - **PKCE**: `yes`. The authentik provider uses a public client type, which requires PKCE by default.
 
 3. Click **Submit** to save the authentication settings.
 
