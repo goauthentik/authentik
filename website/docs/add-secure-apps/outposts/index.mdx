@@ -23,18 +23,19 @@ Any change made to the outpost's associated app or provider immediately triggers
 ## Create and configure an outpost
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
-2. Navigate to **Applications** > **Outposts** and then click **Create**.
+2. Navigate to **Applications** > **Outposts** and then click **New Outpost**.
 
 ![](./outpost-create.png)
 
 3. Set the following values:
-    - **Name**: define a name for the outpost.
+
+    - **Outpost Name**: define a name for the outpost.
     - **Type**: select the outpost type (Proxy, LDAP, Radius, RAC).
     - **Integration**: select either Docker or Kubernetes, or optionally select `----` and [manually deploy the outpost](#outpost-integrations).
     - **Applications**: select the applications that you want the outpost to serve.
     - **Advanced settings (optional)**: for further optional configuration settings, refer to [Configuration](#configuration) below.
 
-4. Click **Create**.
+4. Click **Create Outpost**.
 
 Upon creation, a service account and a token are generated. The service account only has permissions to read the outpost and provider configuration. This token is used by the outpost to connect to authentik.
 
