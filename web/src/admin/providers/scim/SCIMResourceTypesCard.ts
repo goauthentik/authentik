@@ -11,7 +11,6 @@ import { AKElement } from "#elements/Base";
 
 import {
     ProvidersApi,
-    SCIMResourceType,
     SCIMResourceTypeDiscovery,
     SCIMResourceTypeDiscoveryStatusEnum,
 } from "@goauthentik/api";
@@ -19,6 +18,7 @@ import {
 import { msg } from "@lit/localize";
 import { css, CSSResult, html, nothing, PropertyValues, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import "./SCIMProviderResourceTypesTable";
 
 @customElement("ak-provider-scim-resource-types")
 export class SCIMResourceTypesCard extends AKElement {
@@ -48,11 +48,8 @@ export class SCIMResourceTypesCard extends AKElement {
             .results {
                 overflow-x: auto;
             }
-            td {
-                overflow-wrap: anywhere;
-            }
-            details {
-                margin-top: 0.5rem;
+            .pf-c-card__body:not(:last-child) {
+                margin-bottom: -1.5em;
             }
         `,
     ];
@@ -97,67 +94,13 @@ export class SCIMResourceTypesCard extends AKElement {
         }
     }
 
-    private renderResource(resource: SCIMResourceType): TemplateResult {
-        return html`<tr>
-            <td>
-                ${resource.name}
-                <details>
-                    <summary>
-                        ${msg("Details", { id: "scim.resource-types.details.label" })}
-                    </summary>
-                    ${
-                        resource.id
-                            ? html`<p>
-                                  ${msg("ID", { id: "scim.resource-types.id.label" })}:
-                                  ${resource.id}
-                              </p>`
-                            : nothing
-                    }
-                    ${resource.description ? html`<p>${resource.description}</p>` : nothing}
-                    <p>
-                        ${msg("Schema extensions", {
-                            id: "scim.resource-types.extensions.label",
-                        })}
-                    </p>
-                    ${
-                        resource.schemaExtensions.length
-                            ? html`<ul>
-                                  ${resource.schemaExtensions.map(
-                                      (extension) =>
-                                          html`<li>
-                                              <code>${extension.schema}</code>
-                                              (${
-                                                  extension.required
-                                                      ? msg("Required", {
-                                                            id: "scim.resource-types.extension-required.label",
-                                                        })
-                                                      : msg("Optional", {
-                                                            id: "scim.resource-types.extension-optional.label",
-                                                        })
-                                              })
-                                          </li>`,
-                                  )}
-                              </ul>`
-                            : html`<p>
-                                  ${msg("None advertised", {
-                                      id: "scim.resource-types.no-extensions.label",
-                                  })}
-                              </p>`
-                    }
-                </details>
-            </td>
-            <td><code>${resource.endpoint}</code></td>
-            <td><code>${resource.schema}</code></td>
-        </tr>`;
-    }
-
     private renderResult() {
         if (this.loading) {
             return html`<ak-empty-state loading></ak-empty-state>`;
         }
 
         if (this.error) {
-            return html`<p role="alert">
+            return html`<p>
                 ${msg("Unable to load resource-type diagnostics. Try again.", {
                     id: "scim.resource-types.request.error",
                 })}
@@ -191,7 +134,7 @@ export class SCIMResourceTypesCard extends AKElement {
 
         return html`
             <p>${msg("Discovery", { id: "scim.resource-types.discovery.label" })}: ${status}</p>
-            <p>
+            <span>
                 ${msg("Last checked", { id: "scim.resource-types.last-checked.label" })}:
                 <ak-timestamp .timestamp=${result.fetchedAt}></ak-timestamp>
                 ${
@@ -199,49 +142,8 @@ export class SCIMResourceTypesCard extends AKElement {
                         ? msg("(cached)", { id: "scim.resource-types.cached.label" })
                         : nothing
                 }
-            </p>
+            </span>
             ${result.detail ? html`<p>${result.detail}</p>` : nothing}
-            ${
-                result.status === SCIMResourceTypeDiscoveryStatusEnum.Success
-                    ? result.resourceTypes.length
-                        ? html`<div class="results">
-                              <table class="pf-c-table pf-m-compact">
-                                  <caption>
-                                      ${msg("Advertised resource types", {
-                                          id: "scim.resource-types.title.label",
-                                      })}
-                                  </caption>
-                                  <thead>
-                                      <tr>
-                                          <th scope="col">
-                                              ${msg("Name", { id: "scim.resource-types.name.label" })}
-                                          </th>
-                                          <th scope="col">
-                                              ${msg("Endpoint", {
-                                                  id: "scim.resource-types.endpoint.label",
-                                              })}
-                                          </th>
-                                          <th scope="col">
-                                              ${msg("Schema", {
-                                                  id: "scim.resource-types.schema.label",
-                                              })}
-                                          </th>
-                                      </tr>
-                                  </thead>
-                                  <tbody>
-                                      ${result.resourceTypes.map((resource) =>
-                                          this.renderResource(resource),
-                                      )}
-                                  </tbody>
-                              </table>
-                          </div>`
-                        : html`<p>
-                              ${msg("The destination advertised no resource types.", {
-                                  id: "scim.resource-types.empty.description",
-                              })}
-                          </p>`
-                    : nothing
-            }
         `;
     }
 
@@ -275,8 +177,16 @@ export class SCIMResourceTypesCard extends AKElement {
                         { id: "scim.resource-types.purpose.description" },
                     )}
                 </p>
-                <div aria-live="polite" aria-busy=${this.loading}>${this.renderResult()}</div>
+                ${this.renderResult()}
             </div>
+            ${
+                this.result
+                    ? html`<ak-provider-scim-resource-types-table
+                          .items=${this.result.resourceTypes}
+                      >
+                      </ak-provider-scim-resource-types-table>`
+                    : nothing
+            }
         </div>`;
     }
 }
