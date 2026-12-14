@@ -24,6 +24,8 @@ class Migration(migrations.Migration):
 
     # Existing providers keep accepting authorization requests without PKCE and with the
     # plain method; providers created afterwards require S256 PKCE from public clients.
+    # The columns keep a database default so that instances still running the previous
+    # version can insert providers during a rolling upgrade.
     operations = [
         migrations.AddField(
             model_name="oauth2provider",
@@ -31,6 +33,7 @@ class Migration(migrations.Migration):
             field=models.TextField(
                 choices=PKCE_MODE_CHOICES,
                 default="optional",
+                db_default="optional",
                 help_text=PKCE_MODE_HELP_TEXT,
                 verbose_name="PKCE",
             ),
@@ -41,6 +44,7 @@ class Migration(migrations.Migration):
             field=models.TextField(
                 choices=PKCE_MODE_CHOICES,
                 default="required_public",
+                db_default="required_public",
                 help_text=PKCE_MODE_HELP_TEXT,
                 verbose_name="PKCE",
             ),
@@ -50,6 +54,7 @@ class Migration(migrations.Migration):
             name="pkce_allow_plain",
             field=models.BooleanField(
                 default=True,
+                db_default=True,
                 help_text=PKCE_ALLOW_PLAIN_HELP_TEXT,
                 verbose_name="Allow plain PKCE",
             ),
@@ -59,6 +64,7 @@ class Migration(migrations.Migration):
             name="pkce_allow_plain",
             field=models.BooleanField(
                 default=False,
+                db_default=False,
                 help_text=PKCE_ALLOW_PLAIN_HELP_TEXT,
                 verbose_name="Allow plain PKCE",
             ),

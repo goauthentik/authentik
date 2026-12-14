@@ -307,6 +307,7 @@ class OAuth2Provider(WebfingerProvider, Provider):
     pkce_mode = models.TextField(
         choices=PKCEMode.choices,
         default=PKCEMode.REQUIRED_PUBLIC,
+        db_default=PKCEMode.REQUIRED_PUBLIC,
         verbose_name=_("PKCE"),
         help_text=_(
             "Which clients must use PKCE (RFC 7636) to obtain an authorization code. "
@@ -315,6 +316,7 @@ class OAuth2Provider(WebfingerProvider, Provider):
     )
     pkce_allow_plain = models.BooleanField(
         default=False,
+        db_default=False,
         verbose_name=_("Allow plain PKCE"),
         help_text=_(
             "Accept the plain code challenge method. When disabled, clients must use S256."
