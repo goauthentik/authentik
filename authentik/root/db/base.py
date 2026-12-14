@@ -1,6 +1,6 @@
 """authentik database backend"""
 
-from django.core.checks import Warning
+from django.core.checks import Error
 from django.db.backends.base.validation import BaseDatabaseValidation
 from django.db.backends.postgresql.schema import DatabaseSchemaEditor as PostgresSchemaEditor
 from django_prometheus.db.backends.postgresql.base import DatabaseWrapper as BaseDatabaseWrapper
@@ -26,32 +26,25 @@ class DatabaseValidation(BaseDatabaseValidation):
         return self._check_encoding()
 
     def _check_encoding(self):
-        """Throw a warning when the server_encoding is not UTF-8 or
-        server_encoding and client_encoding are mismatched"""
-        messages = []
+        """Return an error when the server_encoding is not UTF8.
+
+        Django always sets client_encoding to UTF8, so once server_encoding
+        is required to be UTF8 a client/server mismatch check is unnecessary.
+        Keep in sync with ensure_utf8_encoding in lifecycle/migrate.py.
+        """
         with self.connection.cursor() as cursor:
             cursor.execute("SHOW server_encoding;")
             server_encoding = cursor.fetchone()[0]
-            cursor.execute("SHOW client_encoding;")
-            client_encoding = cursor.fetchone()[0]
-            if server_encoding != client_encoding:
-                messages.append(
-                    Warning(
-                        "PostgreSQL Server and Client encoding are mismatched: Server: "
-                        f"{server_encoding}, Client: {client_encoding}",
-                        id="ak.db.W001",
-                    )
-                )
             if server_encoding != "UTF8":
-                messages.append(
-                    Warning(
+                return [
+                    Error(
                         f"PostgreSQL Server encoding is not UTF8: {server_encoding}",
                         hint="Dump the database, re-create it with `ENCODING 'UTF8'` "
                         f"and restore the dump. See {ENCODING_DOCS_URL}",
-                        id="ak.db.W002",
+                        id="ak.db.E001",
                     )
-                )
-        return messages
+                ]
+        return []
 
 
 class DatabaseWrapper(BaseDatabaseWrapper):
