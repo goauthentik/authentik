@@ -56,4 +56,13 @@ describe("ak-toggle-group", () => {
         click(group, 1);
         expect(serializeForm([akfeh])).toEqual({ mode: "b" });
     });
+
+    it("reflects the compact property to the attribute", async () => {
+        const group = await mount(html`<ak-toggle-group>${options()}</ak-toggle-group>`);
+        expect(group.hasAttribute("compact")).toBe(false);
+
+        group.compact = true;
+        await group.updateComplete;
+        expect(group.hasAttribute("compact")).toBe(true);
+    });
 });
