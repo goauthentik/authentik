@@ -4789,8 +4789,8 @@ msgid ""
 "Active Directory"
 msgstr ""
 "Slå upp gruppmedlemskap utifrån ett användarattribut i stället för ett "
-"gruppattribut. Detta möjliggör upplösning av nästlade grupper i system som "
-"FreeIPA och Active Directory"
+"gruppattribut. Detta gör det möjligt att slå upp nästlade grupper i system "
+"som FreeIPA och Active Directory."
 
 #: authentik/sources/ldap/models.py
 msgid ""
