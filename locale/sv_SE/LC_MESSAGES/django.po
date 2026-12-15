@@ -5325,7 +5325,7 @@ msgstr "Användarnamn för Telegram-bot"
 
 #: authentik/sources/telegram/models.py
 msgid "Telegram bot token"
-msgstr "Telegram-bottoken"
+msgstr "Token för Telegram-bot"
 
 #: authentik/sources/telegram/models.py
 msgid "Request access to send messages from your bot."
@@ -5345,7 +5345,7 @@ msgstr "Egenskapsmappning för Telegram-källa"
 
 #: authentik/sources/telegram/models.py
 msgid "Telegram Source Property Mappings"
-msgstr "Egenskapsmappningar för Telegram-källor"
+msgstr "Egenskapsmappningar för Telegram-källa"
 
 #: authentik/sources/telegram/models.py
 msgid "User Telegram Source Connection"
