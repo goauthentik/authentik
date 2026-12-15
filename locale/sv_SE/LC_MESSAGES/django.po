@@ -569,7 +569,7 @@ msgstr "Noder för grupphärkomst"
 
 #: authentik/core/models.py
 msgid "User's display name."
-msgstr "Användarens visningsnamn"
+msgstr "Användarens visningsnamn."
 
 #: authentik/core/models.py authentik/providers/oauth2/models.py
 #: authentik/providers/saml/models.py
@@ -627,7 +627,7 @@ msgstr "Applikationens Visningsnamn."
 
 #: authentik/core/models.py
 msgid "Internal application name, used in URLs."
-msgstr "Internt applikationsnamn, används i URL:er"
+msgstr "Internt programnamn som används i webbadresser."
 
 #: authentik/core/models.py
 msgid "Open launch URL in a new browser tab or window."
@@ -2467,7 +2467,7 @@ msgstr "Varning"
 
 #: authentik/events/models.py
 msgid "Alert"
-msgstr "Larma"
+msgstr "Varning"
 
 #: authentik/events/models.py
 msgid "Notification"
@@ -2579,7 +2579,7 @@ msgstr "Dynamiskt minnesbaserat steg: {doc}"
 
 #: authentik/flows/models.py
 msgid "Visible in the URL."
-msgstr "Synlig i URL:en"
+msgstr "Visas i webbadressen."
 
 #: authentik/flows/models.py
 msgid "Shown as the Title in Flow pages."
@@ -3133,7 +3133,7 @@ msgstr "Fel"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Request has been denied."
-msgstr "Begäran har blivit nekad"
+msgstr "Begäran har nekats."
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Messages:"
