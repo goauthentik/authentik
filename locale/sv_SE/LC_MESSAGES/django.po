@@ -430,8 +430,8 @@ msgstr ""
 #: authentik/core/api/groups.py
 msgid "User does not have permission to add a superuser parent group."
 msgstr ""
-"Användaren har inte behörighet att lägga till en superanvändare till en "
-"överordnad grupp."
+"Användaren saknar behörighet att lägga till en överordnad "
+"superanvändargrupp."
 
 #: authentik/core/api/groups.py authentik/core/api/users.py
 msgid "User does not have permission to assign roles."
@@ -760,11 +760,11 @@ msgstr "Ange en tokennyckel"
 
 #: authentik/core/models.py
 msgid "Property Mapping"
-msgstr "Egendomsmappning"
+msgstr "Egenskapsmappning"
 
 #: authentik/core/models.py
 msgid "Property Mappings"
-msgstr "Egendomsmappningar"
+msgstr "Egenskapsmappningar"
 
 #: authentik/core/models.py
 msgid "Source User Property Mapping"
@@ -1001,7 +1001,7 @@ msgstr "Användarväxling är inaktiverad"
 
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
-msgstr "Ämne-alt namn"
+msgstr "Alternativt namn för innehavare"
 
 #: authentik/crypto/api.py
 msgid "The selected algorithm is not supported in the current configuration."
