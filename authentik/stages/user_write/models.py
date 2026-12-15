@@ -30,7 +30,7 @@ class UserWriteStage(Stage):
 
     create_users_as_inactive = models.BooleanField(
         default=False,
-        help_text=_("When set, newly created users are inactive and cannot login."),
+        help_text=_("When set, newly created users are inactive and cannot sign in."),
     )
 
     create_users_group = models.ForeignKey(

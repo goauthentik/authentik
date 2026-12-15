@@ -243,7 +243,9 @@ export class IFrameLogoutStage extends BaseStage<
 
         return html`
             <div class="pf-c-progress">
-                <div class="pf-c-progress__description">${msg("Logging out of providers...")}</div>
+                <div class="pf-c-progress__description">
+                    ${msg("Signing out of providers...", { id: "auth.flow.sign-out.providers.progress", desc: "Progress message while the user is signed out of connected applications." })}
+                </div>
                 <div class="pf-c-progress__status">
                     <span class="pf-c-progress__measure">${this.completedCount} / ${total}</span>
                 </div>

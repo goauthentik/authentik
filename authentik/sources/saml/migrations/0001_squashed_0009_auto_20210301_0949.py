@@ -130,7 +130,7 @@ class Migration(migrations.Migration):
                         help_text=(
                             "Time offset when temporary users should be deleted. This only applies"
                             " if your IDP uses the NameID Format 'transient', and the user doesn't"
-                            " log out manually. (Format: hours=1;minutes=2;seconds=3)."
+                            " sign out manually. (Format: hours=1;minutes=2;seconds=3)."
                         ),
                         validators=[authentik.lib.utils.time.timedelta_string_validator],
                         verbose_name="Delete temporary users after",

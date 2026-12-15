@@ -57,11 +57,11 @@ class Migration(migrations.Migration):
                     "activity_basis",
                     models.TextField(
                         choices=[
-                            ("last_login", "Last login"),
+                            ("last_login", "Last sign-in"),
                             ("successful_events", "Last activity"),
                         ],
                         default="successful_events",
-                        help_text="Measure inactivity from the last login or successful user activity.",
+                        help_text="Measure inactivity from the last sign-in or successful user activity.",
                     ),
                 ),
                 (

@@ -40,20 +40,38 @@ export class UserPasswordLockForm extends WithLocale(DestructiveModelForm<User>)
 
     public override formatSubmitLabel(): string {
         return this.locked
-            ? msg("Unlock password login", { id: "user.action.password-unlock.label" })
-            : msg("Lock password login", { id: "user.action.password-lock.label" });
+            ? msg("Unlock password sign-in", {
+                  id: "user.action.password-unlock.label",
+                  desc: "Action that lets the user sign in with a password again.",
+              })
+            : msg("Lock password sign-in", {
+                  id: "user.action.password-lock.label",
+                  desc: "Action that blocks the user from signing in with a password.",
+              });
     }
 
     protected override formatSubmittingLabel(): string {
         return this.locked
-            ? msg("Unlocking password login...", { id: "user.action.password-unlock.pending" })
-            : msg("Locking password login...", { id: "user.action.password-lock.pending" });
+            ? msg("Unlocking password sign-in...", {
+                  id: "user.action.password-unlock.pending",
+                  desc: "Progress message while password sign-in is being unlocked.",
+              })
+            : msg("Locking password sign-in...", {
+                  id: "user.action.password-lock.pending",
+                  desc: "Progress message while password sign-in is being locked.",
+              });
     }
 
     protected override formatSubmittedLabel(): string {
         return this.locked
-            ? msg("Password login unlocked", { id: "user.action.password-unlock.success" })
-            : msg("Password login locked", { id: "user.action.password-lock.success" });
+            ? msg("Password sign-in unlocked", {
+                  id: "user.action.password-unlock.success",
+                  desc: "Confirmation that password sign-in was unlocked.",
+              })
+            : msg("Password sign-in locked", {
+                  id: "user.action.password-lock.success",
+                  desc: "Confirmation that password sign-in was locked.",
+              });
     }
 
     protected override formatAPISuccessMessage(): APIMessage {
@@ -113,8 +131,14 @@ export function ToggleUserPasswordLockButton(
     }
 
     const label = locked
-        ? msg("Unlock password login", { id: "user.action.password-unlock.label" })
-        : msg("Lock password login", { id: "user.action.password-lock.label" });
+        ? msg("Unlock password sign-in", {
+              id: "user.action.password-unlock.label",
+              desc: "Action that lets the user sign in with a password again.",
+          })
+        : msg("Lock password sign-in", {
+              id: "user.action.password-lock.label",
+              desc: "Action that blocks the user from signing in with a password.",
+          });
 
     return html`<button
         class="pf-c-button pf-m-warning ${className}"

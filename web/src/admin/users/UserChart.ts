@@ -31,14 +31,20 @@ export class UserChart extends EventChart {
                 [
                     EventActions.LoginFailed,
                     {
-                        label: msg("Failed Logins"),
+                        label: msg("Failed sign-ins", {
+                            id: "auth.metrics.sign-ins-failed.label",
+                            desc: "Chart series label for failed user sign-in attempts.",
+                        }),
                         spanGaps: true,
                     },
                 ],
                 [
                     EventActions.Login,
                     {
-                        label: msg("Successful Logins"),
+                        label: msg("Successful sign-ins", {
+                            id: "auth.metrics.sign-ins-successful.label",
+                            desc: "Chart series label for successful user sign-ins.",
+                        }),
                         spanGaps: true,
                     },
                 ],

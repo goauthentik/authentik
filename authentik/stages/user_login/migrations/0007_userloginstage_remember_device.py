@@ -16,7 +16,7 @@ class Migration(migrations.Migration):
             name="remember_device",
             field=models.TextField(
                 default="days=30",
-                help_text="When set to a non-zero value, authentik will save a cookie with a longer expiry,to remember the device the user is logging in from. (Format: hours=-1;minutes=-2;seconds=-3)",
+                help_text="When set to a non-zero value, authentik will save a cookie with a longer expiry,to remember the device the user is signing in from. (Format: hours=-1;minutes=-2;seconds=-3)",
                 validators=[authentik.lib.utils.time.timedelta_string_validator],
             ),
         ),

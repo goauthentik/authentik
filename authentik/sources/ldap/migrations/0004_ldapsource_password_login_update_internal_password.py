@@ -15,7 +15,7 @@ class Migration(migrations.Migration):
             name="password_login_update_internal_password",
             field=models.BooleanField(
                 default=True,
-                help_text="Update internal authentik password when login succeeds with LDAP",
+                help_text="Update internal authentik password when sign-in succeeds with LDAP",
             ),
         ),
         migrations.AlterField(
@@ -23,7 +23,7 @@ class Migration(migrations.Migration):
             name="password_login_update_internal_password",
             field=models.BooleanField(
                 default=False,
-                help_text="Update internal authentik password when login succeeds with LDAP",
+                help_text="Update internal authentik password when sign-in succeeds with LDAP",
             ),
         ),
     ]

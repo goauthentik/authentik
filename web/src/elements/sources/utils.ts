@@ -42,13 +42,21 @@ export function sourceBindingTypeNotices() {
         {
             type: PolicyBindingCheckTarget.Group,
             notice: msg(
-                "Group mappings can only be checked if a user is already logged in when trying to access this source.",
+                "Group mappings can only be checked if a user is already signed in when trying to access this source.",
+                {
+                    id: "auth.sources.group-mappings.help",
+                    desc: "Help text noting group mappings only apply to signed-in users.",
+                },
             ),
         },
         {
             type: PolicyBindingCheckTarget.User,
             notice: msg(
-                "User mappings can only be checked if a user is already logged in when trying to access this source.",
+                "User mappings can only be checked if a user is already signed in when trying to access this source.",
+                {
+                    id: "auth.sources.user-mappings.help",
+                    desc: "Help text noting user mappings only apply to signed-in users.",
+                },
             ),
         },
     ];

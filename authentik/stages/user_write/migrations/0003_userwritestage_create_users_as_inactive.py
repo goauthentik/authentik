@@ -14,7 +14,7 @@ class Migration(migrations.Migration):
             name="create_users_as_inactive",
             field=models.BooleanField(
                 default=False,
-                help_text="When set, newly created users are inactive and cannot login.",
+                help_text="When set, newly created users are inactive and cannot sign in.",
             ),
         ),
     ]

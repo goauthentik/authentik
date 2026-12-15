@@ -27,12 +27,12 @@ function user(locked: boolean, type: UserTypeEnum = UserTypeEnum.Internal) {
 
 describe("password lock actions", () => {
     it.each([
-        [UserTypeEnum.Internal, true, false, "Lock password login"],
+        [UserTypeEnum.Internal, true, false, "Lock password sign-in"],
         [UserTypeEnum.Internal, false, false, null],
-        [UserTypeEnum.Internal, false, true, "Unlock password login"],
+        [UserTypeEnum.Internal, false, true, "Unlock password sign-in"],
         [UserTypeEnum.ServiceAccount, true, false, null],
         [UserTypeEnum.InternalServiceAccount, true, false, null],
-        [UserTypeEnum.ServiceAccount, false, true, "Unlock password login"],
+        [UserTypeEnum.ServiceAccount, false, true, "Unlock password sign-in"],
     ] as const)(
         "offers the appropriate action for %s, licensed=%s, locked=%s",
         (type, hasEnterpriseLicense, locked, label) => {
@@ -76,7 +76,7 @@ describe("password lock actions", () => {
 
         await page
             .getByRole("button", {
-                name: locked ? "Unlock password login" : "Lock password login",
+                name: locked ? "Unlock password sign-in" : "Lock password sign-in",
                 exact: true,
             })
             .click();
@@ -86,7 +86,7 @@ describe("password lock actions", () => {
 
         await expect
             .element(
-                page.getByText(locked ? "Password login unlocked" : "Password login locked", {
+                page.getByText(locked ? "Password sign-in unlocked" : "Password sign-in locked", {
                     exact: true,
                 }),
             )

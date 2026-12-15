@@ -48,7 +48,7 @@ export interface UserWriteStage {
     readonly flowSet: Array<FlowSet>;
     userCreationMode?: UserCreationModeEnum;
     /**
-     * When set, newly created users are inactive and cannot login.
+     * When set, newly created users are inactive and cannot sign in.
      */
     createUsersAsInactive?: boolean;
     /**

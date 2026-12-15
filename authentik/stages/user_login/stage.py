@@ -167,7 +167,7 @@ class UserLoginStageView(ChallengeStageView):
         `remember` Argument should be `None` if not configured, otherwise set to `True`/`False`
         representative of the user's choice."""
         if PLAN_CONTEXT_PENDING_USER not in self.executor.plan.context:
-            message = _("No Pending user to login.")
+            message = _("No pending user to sign in.")
             messages.error(request, message)
             self.logger.warning(message)
             return self.executor.stage_invalid()
