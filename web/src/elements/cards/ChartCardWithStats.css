@@ -1,0 +1,60 @@
+.chart-card-body {
+    display: flex;
+    flex-direction: column;
+    overflow-x: clip;
+    gap: var(--pf-global--spacer--md);
+}
+
+.chart-slot {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--pf-global--spacer--lg) var(--pf-global--spacer--2xl);
+    padding-left: var(--pf-global--spacer--xs);
+    padding-bottom: var(--pf-global--spacer--md);
+    border-bottom: 1px solid var(--pf-global--BorderColor--100);
+}
+
+.stat {
+    /* Label, value and delta share the row's tracks, so a wrapped label
+       pushes every stat's value down together. */
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: var(--pf-global--spacer--xs);
+
+    pf-tooltip {
+        display: block;
+    }
+}
+
+.stat-label {
+    font-size: var(--pf-global--FontSize--sm);
+    color: var(--pf-global--Color--200);
+}
+
+.stat-value {
+    font-size: var(--pf-global--FontSize--2xl);
+}
+
+.stat-delta {
+    font-size: var(--pf-global--FontSize--xs);
+}
+
+.stat-delta.pf-m-success {
+    color: var(--pf-global--success-color--100);
+}
+
+.stat-delta.pf-m-danger {
+    color: var(--pf-global--danger-color--100);
+}
+
+.stat-delta.pf-m-warning {
+    color: var(--pf-global--warning-color--100);
+}
