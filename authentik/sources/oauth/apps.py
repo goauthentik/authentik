@@ -5,6 +5,7 @@ from structlog.stdlib import get_logger
 from authentik.blueprints.apps import ManagedAppConfig
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.sources.oauth.tasks import update_well_known_jwks
 
 LOGGER = get_logger()
 
@@ -47,8 +48,6 @@ class AuthentikSourceOAuthConfig(ManagedAppConfig):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.sources.oauth.tasks import update_well_known_jwks
-
         return [
             ScheduleSpec(
                 actor=update_well_known_jwks,

@@ -18,6 +18,10 @@ from authentik.enterprise.lifecycle.review.utils import link_for_model, start_of
 from authentik.events.models import Event, EventAction, NotificationSeverity, NotificationTransport
 from authentik.lib.models import SerializerModel, SimpleThroughModel
 from authentik.lib.utils.time import timedelta_from_string, timedelta_string_validator
+lazy from authentik.enterprise.lifecycle.review.api.iterations import LifecycleIterationSerializer
+lazy from authentik.enterprise.lifecycle.review.api.reviews import ReviewSerializer
+lazy from authentik.enterprise.lifecycle.review.api.rules import LifecycleRuleSerializer
+lazy from authentik.enterprise.lifecycle.review.tasks import send_notification
 
 
 class LifecycleRule(SerializerModel):
@@ -65,8 +69,6 @@ class LifecycleRule(SerializerModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.lifecycle.review.api.rules import LifecycleRuleSerializer
-
         return LifecycleRuleSerializer
 
     def _get_pk_field(self) -> Field:
@@ -154,8 +156,6 @@ class LifecycleRule(SerializerModel):
         ).distinct()
 
     def notify_reviewers(self, event: Event, severity: str):
-        from authentik.enterprise.lifecycle.review.tasks import send_notification
-
         for transport in self.notification_transports.all():
             for user in self.get_reviewers():
                 send_notification.send_with_options(
@@ -257,10 +257,6 @@ class LifecycleIteration(SerializerModel, ManagedModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.lifecycle.review.api.iterations import (
-            LifecycleIterationSerializer,
-        )
-
         return LifecycleIterationSerializer
 
     def _get_model_name(self) -> str:
@@ -368,6 +364,4 @@ class Review(SerializerModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.lifecycle.review.api.reviews import ReviewSerializer
-
         return ReviewSerializer

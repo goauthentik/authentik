@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 00:12+0000\n"
+"POT-Creation-Date: 2026-12-14 00:14+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5036,6 +5036,10 @@ msgstr ""
 
 #: authentik/stages/authenticator_email/stage.py
 msgid "The user already has an email address registered for MFA."
+msgstr ""
+
+#: authentik/stages/authenticator_email/stage.py
+msgid "This email address can't be used for MFA. Contact your administrator."
 msgstr ""
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.html

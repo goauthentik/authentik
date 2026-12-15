@@ -14,7 +14,7 @@
     "dependencies": {
         "@goauthentik/api": "link:../client-ts",
         "@goauthentik/core": "workspace:*",
-        "@rollup/plugin-commonjs": "^29.1.0",
+        "@rollup/plugin-commonjs": "^29.1.1",
         "@rollup/plugin-node-resolve": "^16.0.3",
         "@rollup/plugin-swc": "^0.4.1",
         "@swc/cli": "^0.8.2",
@@ -26,7 +26,7 @@
         "globby": "16.2.4",
         "jquery": "^3.8.0",
         "lit-html": "^1.4.1",
-        "rollup": "^4.70.0",
+        "rollup": "^4.70.2",
         "weakmap-polyfill": "^2.0.4"
     },
     "optionalDependencies": {

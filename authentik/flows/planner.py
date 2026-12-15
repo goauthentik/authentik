@@ -1,7 +1,7 @@
 """Flows Planner"""
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse
@@ -28,10 +28,8 @@ from authentik.outposts.models import Outpost
 from authentik.policies.engine import PolicyEngine
 from authentik.policies.types import PolicyResult
 from authentik.root.middleware import ClientIPMiddleware
-
-if TYPE_CHECKING:
-    from authentik.flows.stage import StageView
-
+lazy from authentik.flows.stage import RedirectStage, StageView
+lazy from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_PLAN, FlowExecutorView
 
 LOGGER = get_logger()
 PLAN_CONTEXT_PENDING_USER = "pending_user"
@@ -92,8 +90,6 @@ class FlowPlan:
 
     def redirect(self, destination: str):
         """Insert a redirect stage as next stage"""
-        from authentik.flows.stage import RedirectStage
-
         self.insert_stage(in_memory_stage(RedirectStage, destination=destination))
 
     def next(self, http_request: HttpRequest | None) -> FlowStageBinding | None:
@@ -155,12 +151,6 @@ class FlowPlan:
         allowed_silent_types: list[StageView] | None = None,
     ) -> HttpResponse:
         """Redirect to the flow executor for this flow plan"""
-        from authentik.flows.views.executor import (
-            NEXT_ARG_NAME,
-            SESSION_KEY_PLAN,
-            FlowExecutorView,
-        )
-
         requires_flow_executor = self.requires_flow_executor(allowed_silent_types)
 
         if not requires_flow_executor:

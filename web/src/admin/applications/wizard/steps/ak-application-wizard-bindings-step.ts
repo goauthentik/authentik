@@ -1,5 +1,5 @@
 import "#elements/EmptyState";
-import "#elements/Label";
+import "#elements/ak-label";
 import "#components/ak-radio-input";
 import "#components/ak-slug-input";
 import "#components/ak-status-label";

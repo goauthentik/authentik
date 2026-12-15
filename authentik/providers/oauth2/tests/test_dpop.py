@@ -20,6 +20,8 @@ from cryptography.hazmat.primitives.asymmetric.rsa import generate_private_key a
 from django.core.cache import cache
 from django.test import TestCase
 from jwt import encode as jwt_encode
+lazy from cryptography.hazmat.primitives import hashes
+lazy from cryptography.hazmat.primitives.asymmetric import ec, padding
 
 from authentik.providers.oauth2.dpop import DPoPError, DPoPValidator, jwk_thumbprint
 from authentik.providers.oauth2.utils import pkce_s256_challenge
@@ -80,9 +82,6 @@ def _craft_jwt(payload: dict, private_key, algorithm: str, headers: dict) -> str
     This allows creating JWTs where the header claims a different algorithm
     than what was used to sign, for testing rejection of such proofs.
     """
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.asymmetric import ec, padding
-
     header_bytes = json.dumps(headers, separators=(",", ":")).encode()
     payload_bytes = json.dumps(payload, separators=(",", ":")).encode()
     segments = [
