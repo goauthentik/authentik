@@ -2257,7 +2257,7 @@ msgstr "Inaktivera användarkontot (sätt is_active till False)"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Set an unusable password for the user"
-msgstr "Ange ett obrukbart lösenord för användaren"
+msgstr "Ange ett lösenord som användaren inte kan använda."
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Delete all active sessions for the user"
@@ -2276,17 +2276,17 @@ msgid ""
 "Flow to redirect users to after self-service lockdown. This flow should not "
 "require authentication since the user's session is deleted."
 msgstr ""
-"Flöde för att omdirigera användare till efter en låsning via självbetjäning."
-" Detta flöde bör inte kräva autentisering eftersom användarens session tas "
-"bort."
+"Flöde som användare omdirigeras till efter att de har låst kontot via "
+"självbetjäning. Flödet bör inte kräva autentisering eftersom användarens "
+"session tas bort."
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Account Lockdown Stage"
-msgstr "Kontolåsningsfas"
+msgstr "Kontolåsningssteg"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Account Lockdown Stages"
-msgstr "Kontolåsningsfaser"
+msgstr "Kontolåsningssteg"
 
 #: authentik/enterprise/stages/account_lockdown/stage.py
 msgid "No target user specified for account lockdown"
@@ -2306,11 +2306,11 @@ msgstr "Kontolåsning via självbetjäning kräver ett slutförandeflöde."
 
 #: authentik/enterprise/stages/authenticator_endpoint_gdtc/models.py
 msgid "Endpoint Authenticator Google Device Trust Connector Stage"
-msgstr "Steg för Google Device Trust-anslutning för ändpunktsautentiserare"
+msgstr "Steg för autentisering av slutpunkter med Google Device Trust"
 
 #: authentik/enterprise/stages/authenticator_endpoint_gdtc/models.py
 msgid "Endpoint Authenticator Google Device Trust Connector Stages"
-msgstr "Steg för Google Device Trust-anslutning för ändpunktsautentiserare"
+msgstr "Steg för autentisering av slutpunkter med Google Device Trust"
 
 #: authentik/enterprise/stages/authenticator_endpoint_gdtc/models.py
 msgid "Endpoint Device"
@@ -2344,11 +2344,11 @@ msgstr "Behörigheter för att överföra certifikat till utposter."
 
 #: authentik/enterprise/stages/mtls/models.py
 msgid "Mutual TLS Stage Certificate Authority"
-msgstr "Certifikatutfärdare för steg med ömsesidig TLS"
+msgstr "Certifikatutfärdare för mTLS-steget"
 
 #: authentik/enterprise/stages/mtls/models.py
 msgid "Mutual TLS Stage Certificate Authoritys"
-msgstr "Certifikatutfärdare för steg med ömsesidig TLS"
+msgstr "Certifikatutfärdare för mTLS-steget"
 
 #: authentik/enterprise/stages/mtls/stage.py
 msgid "Certificate required but no certificate was given."
@@ -2360,19 +2360,19 @@ msgstr "Ingen användare hittades för certifikatet."
 
 #: authentik/enterprise/stages/password/api.py
 msgid "A service account's password cannot be locked."
-msgstr "Lösenordet för ett tjänstekonto kan inte låsas."
+msgstr "Lösenordet för ett tjänstekonto kan inte spärras."
 
 #: authentik/enterprise/stages/source/models.py
 msgid ""
 "Amount of time a user can take to return from the source to continue the "
 "flow (Format: hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
-"Tid som en användare kan ta på sig för att återvända från källan och "
-"fortsätta flödet (format: hours=-1;minutes=-2;seconds=-3)"
+"Tidsgräns för hur länge användaren får vara hos källan innan hen måste "
+"återvända för att fortsätta flödet (format: hours=-1;minutes=-2;seconds=-3)"
 
 #: authentik/enterprise/stages/source/models.py
 msgid "Source matching failure reasons for which the flow should resume."
-msgstr "Orsaker till misslyckad källmatchning som flödet ska återupptas för."
+msgstr "Orsaker till misslyckad källmatchning som gör att flödet återupptas."
 
 #: authentik/enterprise/stages/source/models.py
 msgid "Source Stage"
@@ -2396,15 +2396,15 @@ msgstr "Händelser"
 
 #: authentik/events/models.py
 msgid "authentik inbuilt notifications"
-msgstr "authentik inbyggda notifikationer"
+msgstr "authentiks inbyggda aviseringar"
 
 #: authentik/events/models.py
 msgid "Generic Webhook"
-msgstr "Generisk Webhook"
+msgstr "Allmän webhook"
 
 #: authentik/events/models.py
 msgid "Slack Webhook (Slack/Discord)"
-msgstr "Slack Webhook (Slack/Discord)"
+msgstr "Slack-webhook (Slack/Discord)"
 
 #: authentik/events/models.py
 #: authentik/stages/authenticator_validate/models.py
@@ -2441,11 +2441,11 @@ msgstr "Allvarlighetsgrad"
 
 #: authentik/events/models.py
 msgid "Dispatched for user"
-msgstr "Skickas för användare"
+msgstr "Skickad för användaren"
 
 #: authentik/events/models.py
 msgid "Event user"
-msgstr "Händelseanvändare"
+msgstr "Användare i händelsen"
 
 #: authentik/events/models.py
 msgid "Notification Transport"
@@ -2487,25 +2487,24 @@ msgstr ""
 
 #: authentik/events/models.py
 msgid "Controls which severity level the created notifications will have."
-msgstr ""
-"Kontrollerar vilken säkerhetsnivå de skapade notifikationerna kommer ha."
+msgstr "Anger vilken allvarlighetsgrad de skapade aviseringarna ska ha."
 
 #: authentik/events/models.py
 msgid ""
 "Define which group of users this notification should be sent and shown to. "
 "If left empty, Notification won't ben sent."
 msgstr ""
-"Ange vilken användargrupp detta meddelande ska skickas till och visas för. "
-"Om fältet lämnas tomt skickas inget meddelande."
+"Ange vilken användargrupp som ska få aviseringen och kunna se den. Om fältet"
+" lämnas tomt skickas ingen avisering."
 
 #: authentik/events/models.py
 msgid ""
 "When enabled, notification will be sent to user the user that triggered the "
 "event.When destination_group is configured, notification is sent to both."
 msgstr ""
-"När alternativet är aktiverat skickas meddelandet till användaren som "
-"utlöste händelsen. När destination_group är inställd skickas meddelandet "
-"till båda."
+"När alternativet är aktiverat skickas aviseringen till användaren som "
+"utlöste händelsen. Om `destination_group` är konfigurerad skickas "
+"aviseringen till båda."
 
 #: authentik/events/models.py
 msgid "Notification Rule"
@@ -2517,11 +2516,11 @@ msgstr "Notifikationsregler"
 
 #: authentik/events/models.py
 msgid "Notification Rule Notification Transport"
-msgstr "Meddelandetransport för meddelanderegel"
+msgstr "Aviseringskanal för aviseringsregel"
 
 #: authentik/events/models.py
 msgid "Notification Rule Notification Transports"
-msgstr "Meddelandetransporter för meddelanderegler"
+msgstr "Aviseringskanaler för aviseringsregler"
 
 #: authentik/events/models.py
 msgid "Webhook Mapping"
@@ -2533,19 +2532,19 @@ msgstr "Webhookmappningar"
 
 #: authentik/events/tasks.py
 msgid "Dispatch new event notifications."
-msgstr "Skicka ut nya händelsemeddelanden."
+msgstr "Skicka aviseringar om nya händelser."
 
 #: authentik/events/tasks.py
 msgid ""
 "Check if policies attached to NotificationRule match event and dispatch "
 "notification tasks."
 msgstr ""
-"Kontrollera om policyerna som är knutna till NotificationRule matchar "
-"händelsen och skicka ut meddelandeuppgifter."
+"Kontrollera om policyerna som är kopplade till aviseringsregeln matchar "
+"händelsen och köa aviseringsuppgifter."
 
 #: authentik/events/tasks.py
 msgid "Send notification."
-msgstr "Skicka meddelande."
+msgstr "Skicka avisering."
 
 #: authentik/events/tasks.py
 msgid "Cleanup events for GDPR compliance."
@@ -2553,7 +2552,9 @@ msgstr "Rensa händelser för efterlevnad av GDPR."
 
 #: authentik/events/tasks.py
 msgid "Cleanup seen notifications and notifications whose event expired."
-msgstr "Rensa lästa meddelanden och meddelanden vars händelse har upphört."
+msgstr ""
+"Ta bort lästa aviseringar och aviseringar som hör till händelser som har "
+"upphört."
 
 #: authentik/flows/api/flows.py
 #, python-brace-format
@@ -2606,13 +2607,13 @@ msgstr ""
 
 #: authentik/flows/models.py
 msgid "Configure what should happen when a flow denies access to a user."
-msgstr ""
-"Konfigurera vad som ska hända när ett flöde nekar åtkomst för en användare."
+msgstr "Ange vad som ska hända när ett flöde nekar en användare åtkomst."
 
 #: authentik/flows/models.py
 msgid "Required level of authentication and authorization to access a flow."
 msgstr ""
-"Krävd autentiserings- och auktoriseringsnivå för åtkomst till ett flöde."
+"Nödvändig nivå av autentisering och auktorisering för att få åtkomst till "
+"ett flöde."
 
 #: authentik/flows/models.py
 msgid "Flow"
@@ -2628,15 +2629,15 @@ msgstr "Kan exportera ett flöde"
 
 #: authentik/flows/models.py
 msgid "Can inspect a Flow's execution"
-msgstr "Kan inspektera ett flödes körning"
+msgstr "Kan visa detaljer om flödets körning"
 
 #: authentik/flows/models.py
 msgid "View Flow's cache metrics"
-msgstr "Visa flödets cachemått"
+msgstr "Visa flödets cachemätvärden"
 
 #: authentik/flows/models.py
 msgid "Clear Flow's cache metrics"
-msgstr "Rensa flödets cachemått"
+msgstr "Rensa flödets cachemätvärden"
 
 #: authentik/flows/models.py
 msgid "Evaluate policies during the Flow planning process."
