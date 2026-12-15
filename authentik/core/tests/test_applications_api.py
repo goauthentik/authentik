@@ -219,8 +219,6 @@ class TestApplicationsAPI(APITestCase):
             },
         )
 
-<<<<<<< HEAD
-=======
     def test_list_plain_launch_url(self):
         """A launch URL without placeholders is not formatted, so listing it does not serialize
         the requesting user, whose avatar lookup can make an HTTP request"""
@@ -308,7 +306,6 @@ class TestApplicationsAPI(APITestCase):
             response.json()["results"][0]["launch_url"], f"https://goauthentik.io/{user.username}"
         )
 
->>>>>>> adf0c7e20 (core: fix Hide from Application Dashboard not applying to cached app lists (#28833))
     def test_get_provider(self):
         """Ensure that proxy providers (at the time of writing that is the only provider
         that inherits from another proxy type (OAuth) instead of inheriting from the root
