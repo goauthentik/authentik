@@ -4179,11 +4179,11 @@ msgstr "Länk till användarens autentiserade session"
 
 #: authentik/providers/saml/models.py
 msgid "SAML SessionIndex for this session"
-msgstr "SAML-SessionIndex för denna session"
+msgstr "SAML-SessionIndex för sessionen"
 
 #: authentik/providers/saml/models.py
 msgid "SAML NameID value for this session"
-msgstr "SAML-NameID-värde för denna session"
+msgstr "SAML-NameID-värde för sessionen"
 
 #: authentik/providers/saml/models.py
 msgid "SAML NameID format"
@@ -4191,7 +4191,7 @@ msgstr "SAML-NameID-format"
 
 #: authentik/providers/saml/models.py
 msgid "SAML Issuer used for this session"
-msgstr "SAML-utfärdare som används för denna session"
+msgstr "SAML-utfärdare för sessionen"
 
 #: authentik/providers/saml/models.py
 msgid "SAML Session"
@@ -4207,7 +4207,7 @@ msgid ""
 "ACS URL of {request_acs_url} doesn't match Provider ACS URL of "
 "{provider_acs_url}."
 msgstr ""
-"ACS-URL:en {request_acs_url} stämmer inte överens med leverantörens ACS-URL "
+"ACS-URL:en {request_acs_url} stämmer inte med leverantörens ACS-URL "
 "{provider_acs_url}."
 
 #: authentik/providers/saml/views/flows.py
@@ -4219,11 +4219,11 @@ msgstr "SAML-förfrågans nyttolast saknas."
 
 #: authentik/providers/saml/views/flows.py
 msgid "Failed to process SAML assertion."
-msgstr "Kunde inte bearbeta SAML-påståendet."
+msgstr "Det gick inte att bearbeta SAML-intyget."
 
 #: authentik/providers/saml/views/flows.py
 msgid "Invalid sp_binding specified"
-msgstr "Ogiltig sp_binding angiven"
+msgstr "Ogiltig sp_binding har angetts"
 
 #: authentik/providers/saml/views/unified.py
 #, python-brace-format
@@ -4308,8 +4308,8 @@ msgid ""
 "Cache duration for ServiceProviderConfig responses. Set minutes=0 to "
 "disable."
 msgstr ""
-"Cachevaraktighet för ServiceProviderConfig-svar. Ange minutes=0 för att "
-"inaktivera."
+"Giltighetstid för cachning av ServiceProviderConfig-svar. Ange minutes=0 för"
+" att inaktivera cachningen."
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider"
@@ -4325,15 +4325,15 @@ msgstr "SCIM-leverantörsgruppfilter"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Group Filters"
-msgstr "SCIM-leverantörsgruppfilter"
+msgstr "Gruppfilter för SCIM-leverantör"
 
 #: authentik/providers/scim/models.py
 msgid "SCIMProvider Group Property Mapping"
-msgstr "Egenskapsmappning för grupp i SCIM-leverantör"
+msgstr "Gruppegenskapsmappning för SCIM-leverantör"
 
 #: authentik/providers/scim/models.py
 msgid "SCIMProvider Group Property Mappings"
-msgstr "Egenskapsmappningar för grupper i SCIM-leverantör"
+msgstr "Gruppegenskapsmappningar för SCIM-leverantör"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Mapping"
@@ -4341,7 +4341,7 @@ msgstr "SCIM-leverantörsmappning"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Mappings"
-msgstr "SCIM-leverantörsmappningar"
+msgstr "Mappningar för SCIM-leverantör"
 
 #: authentik/providers/scim/tasks.py
 msgid "Sync SCIM provider objects."
@@ -4359,8 +4359,8 @@ msgstr ""
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch syncs for a direct object (user, group) for SCIM providers."
 msgstr ""
-"Skicka ut synkroniseringar för ett direkt objekt (användare, grupp) till "
-"SCIM-leverantörer."
+"Köa synkronisering av ett direkt objekt (användare eller grupp) för SCIM-"
+"leverantörer."
 
 #: authentik/providers/scim/tasks.py
 msgid "Delete an object (user, group) for SCIM provider."
@@ -4369,8 +4369,7 @@ msgstr "Ta bort ett objekt (användare, grupp) för SCIM-leverantören."
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch deletions for an object (user, group) for SCIM providers."
 msgstr ""
-"Skicka ut borttagningar för ett objekt (användare, grupp) till SCIM-"
-"leverantörer."
+"Köa borttagning av ett objekt (användare eller grupp) för SCIM-leverantörer."
 
 #: authentik/providers/scim/tasks.py
 msgid "Sync a related object (memberships) for SCIM provider."
@@ -4379,7 +4378,7 @@ msgstr "Synkronisera ett relaterat objekt (medlemskap) för SCIM-leverantör."
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch syncs for a related object (memberships) for SCIM providers."
 msgstr ""
-"Skicka ut synkroniseringar för ett relaterat objekt (medlemskap) till SCIM-"
+"Köa synkronisering av ett relaterat objekt (medlemskap) för SCIM-"
 "leverantörer."
 
 #: authentik/rbac/api/custom_permissions.py
@@ -4408,7 +4407,7 @@ msgstr "Okänd slutpunkt {id}."
 #: authentik/rbac/api/permission_checks.py
 #, python-brace-format
 msgid "Already bound to another check: {ids}."
-msgstr "Redan kopplad till en annan kontroll: {ids}."
+msgstr "Har redan kopplats till en annan kontroll: {ids}."
 
 #: authentik/rbac/api/permission_checks.py
 #, python-brace-format
