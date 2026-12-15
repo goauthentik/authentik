@@ -32,9 +32,9 @@
 @import "#elements/Divider_impl/Divider.root.css" layer(components);
 @import "#elements/ExpansionToggle_impl/ExpansionToggle.root.css" layer(components);
 @import "#elements/Expand_impl/Expand.root.css" layer(components);
-@import "#styles/global/locales/ja/globals.css" layer(components);
-@import "#styles/global/locales/ko/globals.css" layer(components);
-@import "#styles/global/locales/zh/globals.css" layer(components);
+@import "#styles/global/locales/ja/globals.css" layer(theme);
+@import "#styles/global/locales/ko/globals.css" layer(theme);
+@import "#styles/global/locales/zh/globals.css" layer(theme);
 /* `vendor` because it's from Patternfly and we need it to be easily overridable. */
 @import "@patternfly/patternfly/components/Alert/alert.css" layer(vendor);
 @import "#elements/locale/ak-locale-select.css" layer(components);
