@@ -493,7 +493,7 @@ msgstr ""
 #: authentik/core/api/users.py
 #, python-format
 msgid "%(reason)s Set \"override\" to true to import it anyway."
-msgstr "%(reason)sSätt \"override\" till true för att importera det ändå."
+msgstr "%(reason)s Sätt \"override\" till true för att importera det ändå."
 
 #: authentik/core/api/users.py
 msgid "No recovery flow set."
@@ -533,7 +533,7 @@ msgstr "namn"
 
 #: authentik/core/models.py
 msgid "Users added to this group will be superusers."
-msgstr "Användare som läggs till i denna grupp kommer bli superanvändare."
+msgstr "Användare som läggs till i den här gruppen blir superanvändare."
 
 #: authentik/core/models.py
 msgid "Group"
@@ -561,11 +561,11 @@ msgstr "Inaktivera superanvändarstatus"
 
 #: authentik/core/models.py
 msgid "Group Parentage Node"
-msgstr "Nod för grupphärkomst"
+msgstr "Nod i grupphierarkin"
 
 #: authentik/core/models.py
 msgid "Group Parentage Nodes"
-msgstr "Noder för grupphärkomst"
+msgstr "Noder i grupphierarkin"
 
 #: authentik/core/models.py
 msgid "User's display name."
@@ -587,7 +587,7 @@ msgstr "Återställ lösenord"
 
 #: authentik/core/models.py
 msgid "Can impersonate other users"
-msgstr "Kan personifiera andra användare"
+msgstr "Kan agera som andra användare"
 
 #: authentik/core/models.py
 msgid "Can preview user data sent to providers"
@@ -623,7 +623,7 @@ msgstr ""
 
 #: authentik/core/models.py
 msgid "Application's display Name."
-msgstr "Applikationens Visningsnamn."
+msgstr "Programmets visningsnamn."
 
 #: authentik/core/models.py
 msgid "Internal application name, used in URLs."
@@ -631,7 +631,7 @@ msgstr "Internt programnamn som används i webbadresser."
 
 #: authentik/core/models.py
 msgid "Open launch URL in a new browser tab or window."
-msgstr "Öppna start-URL i en ny webbläsarflik eller fönster."
+msgstr "Öppna startadressen i en ny webbläsarflik eller ett nytt fönster."
 
 #: authentik/core/models.py
 msgid "Hide this application from the user's My applications page."
@@ -663,8 +663,8 @@ msgid ""
 "Link to a user with identical email address. Can have security implications "
 "when a source doesn't validate email addresses."
 msgstr ""
-"Länka till en användare med identisk e-postadress. Kan få säkerhetsföljder "
-"när en källa inte validerar e-postadresser."
+"Länka till en användare med samma e-postadress. Det kan medföra "
+"säkerhetsrisker om källan inte validerar e-postadresser."
 
 #: authentik/core/models.py
 msgid ""
@@ -679,8 +679,8 @@ msgid ""
 "Link to a user with identical username. Can have security implications when "
 "a username is used with another source."
 msgstr ""
-"Länka till en användare med identiskt användarnamn. Kan få säkerhetsföljder "
-"när ett användarnamn används med en annan källa."
+"Länka till en användare med samma användarnamn. Det kan medföra "
+"säkerhetsrisker om användarnamnet används med en annan källa."
 
 #: authentik/core/models.py
 msgid ""
