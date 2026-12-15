@@ -4797,8 +4797,8 @@ msgid ""
 "Delete authentik users and groups which were previously supplied by this "
 "source, but are now missing from it."
 msgstr ""
-"Ta bort authentik-användare och -grupper som tidigare tillhandahållits av "
-"den här källan men nu saknas där."
+"Ta bort authentik-användare och -grupper som tidigare tillhandahölls av den "
+"här källan men som nu saknas där."
 
 #: authentik/sources/ldap/models.py
 msgid "N/A"
@@ -4814,11 +4814,11 @@ msgstr "LDAP-källor"
 
 #: authentik/sources/ldap/models.py
 msgid "LDAP Source Property Mapping"
-msgstr "LDAP-källegenskapsmappning"
+msgstr "Egenskapsmappning för LDAP-källa"
 
 #: authentik/sources/ldap/models.py
 msgid "LDAP Source Property Mappings"
-msgstr "LDAP-källegenskapsmappningar"
+msgstr "Egenskapsmappningar för LDAP-källa"
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -4841,7 +4841,7 @@ msgstr "Gruppanslutning för LDAP-källa"
 
 #: authentik/sources/ldap/models.py
 msgid "Group LDAP Source Connections"
-msgstr "Gruppanslutningar för LDAP-källor"
+msgstr "Gruppanslutningar för LDAP-källa"
 
 #: authentik/sources/ldap/signals.py
 msgid "Password does not match Active Directory Complexity."
@@ -4853,11 +4853,11 @@ msgstr "Kontrollera anslutningen till LDAP-källan."
 
 #: authentik/sources/ldap/tasks.py
 msgid "Sync LDAP source."
-msgstr "Synkronisera LDAP-källa."
+msgstr "Synkronisera LDAP-källan."
 
 #: authentik/sources/ldap/tasks.py
 msgid "Sync page for LDAP source."
-msgstr "Synkronisera sida för LDAP-källa."
+msgstr "Synkronisera en sida i LDAP-källan."
 
 #: authentik/sources/oauth/clients/oauth2.py
 msgid "No token received."
@@ -4869,7 +4869,7 @@ msgstr "HTTP Basic-autentisering"
 
 #: authentik/sources/oauth/models.py
 msgid "Include the client ID and secret as request parameters"
-msgstr "Inkludera klient-id och hemlighet som begärandeparametrar"
+msgstr "Inkludera klient-ID och klienthemlighet som parametrar i begäran"
 
 #: authentik/sources/oauth/models.py
 msgid "No PKCE"
@@ -4901,7 +4901,8 @@ msgstr "Auktoriserings-URL"
 
 #: authentik/sources/oauth/models.py
 msgid "URL the user is redirect to to conest the flow."
-msgstr "URL som användaren omdirigeras till för att avsluta flödet."
+msgstr ""
+"URL som användaren omdirigeras till för att lämna sitt samtycke till flödet."
 
 #: authentik/sources/oauth/models.py
 msgid "Access Token URL"
@@ -4909,7 +4910,7 @@ msgstr "URL för åtkomsttoken"
 
 #: authentik/sources/oauth/models.py
 msgid "URL used by authentik to retrieve tokens."
-msgstr "URL som används av authentik för att hämta tokens."
+msgstr "URL som authentik använder för att hämta token."
 
 #: authentik/sources/oauth/models.py
 msgid "Profile URL"
@@ -4917,11 +4918,11 @@ msgstr "Profil-URL"
 
 #: authentik/sources/oauth/models.py
 msgid "URL used by authentik to get user information."
-msgstr "URL som används av authentik för att få användarinformation."
+msgstr "URL som authentik använder för att hämta användarinformation."
 
 #: authentik/sources/oauth/models.py
 msgid "Additional Scopes"
-msgstr "Ytterligare omfattningar"
+msgstr "Ytterligare behörighetsomfång"
 
 #: authentik/sources/oauth/models.py
 msgid "PKCE"
@@ -4932,7 +4933,8 @@ msgid ""
 "How to perform authentication during an authorization_code token request "
 "flow"
 msgstr ""
-"Hur autentisering utförs under ett authorization_code-tokenbegärandeflöde"
+"Så utförs autentiseringen i ett flöde för begäran om authorization_code-"
+"token"
 
 #: authentik/sources/oauth/models.py
 msgid "OAuth Source"
@@ -5099,8 +5101,8 @@ msgid ""
 "Update OAuth sources' config from well_known, and JWKS info from the "
 "configured URL."
 msgstr ""
-"Uppdatera OAuth-källornas konfiguration från well_known och JWKS-information"
-" från den angivna URL:en."
+"Uppdatera OAuth-källornas konfiguration från well-known-konfigurationen och "
+"JWKS-informationen från den angivna URL:en."
 
 #: authentik/sources/oauth/views/callback.py
 #, python-brace-format
@@ -5116,8 +5118,8 @@ msgid ""
 "Which servers a user has to be a member of to be granted access. Empty list "
 "allows every server."
 msgstr ""
-"Vilka servrar en användare måste vara medlem i för att få åtkomst. En tom "
-"lista tillåter alla servrar."
+"Vilka servrar en användare måste tillhöra för att få åtkomst. En tom lista "
+"tillåter åtkomst till alla servrar."
 
 #: authentik/sources/plex/models.py
 msgid "Allow friends to authenticate, even if you don't share a server."
