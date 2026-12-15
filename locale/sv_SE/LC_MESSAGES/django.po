@@ -6509,7 +6509,7 @@ msgstr "Valideringspolicy för frågefas"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Validation Policys"
-msgstr "Valideringspolicyer för promptsteg"
+msgstr "Valideringspolicyer för frågefas"
 
 #: authentik/stages/prompt/stage.py
 msgid "Passwords don't match."
@@ -6525,11 +6525,11 @@ msgstr "Målflöde måste anges när läget är flöde."
 
 #: authentik/stages/redirect/models.py
 msgid "Redirect Stage"
-msgstr "Omdirigeringssteg"
+msgstr "Omdirigeringsfas"
 
 #: authentik/stages/redirect/models.py
 msgid "Redirect Stages"
-msgstr "Omdirigeringssteg"
+msgstr "Omdirigeringsfaser"
 
 #: authentik/stages/user_delete/models.py
 msgid "User Delete Stage"
@@ -6546,12 +6546,13 @@ msgstr "Det finns ingen väntande användare."
 #: authentik/stages/user_login/models.py
 msgid "Bind sessions created by this stage to the configured network"
 msgstr ""
-"Bind sessioner som skapas av denna fas till det konfigurerade nätverket"
+"Knyt sessioner som skapas i den här fasen till det konfigurerade nätverket."
 
 #: authentik/stages/user_login/models.py
 msgid "Bind sessions created by this stage to the configured GeoIP location"
 msgstr ""
-"Bind sessioner som skapas av denna fas till den konfigurerade GeoIP-platsen"
+"Knyt sessioner som skapas i den här fasen till den konfigurerade GeoIP-"
+"platsen."
 
 #: authentik/stages/user_login/models.py
 msgid "Terminate all other sessions of the user logging in."
@@ -6563,8 +6564,8 @@ msgid ""
 "option. Default of 0 means that the remember me option will not be shown. "
 "(Format: hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
-"Tid som sessionen förlängs med när användaren väljer Kom ihåg mig. "
-"Standardvärdet 0 innebär att alternativet Kom ihåg mig inte visas (format: "
+"Tidsperiod som sessionen förlängs med när användaren väljer ”Kom ihåg mig”. "
+"Standardvärdet 0 innebär att alternativet inte visas (format: "
 "hours=-1;minutes=-2;seconds=-3)."
 
 #: authentik/stages/user_login/models.py
@@ -6573,7 +6574,7 @@ msgid ""
 "expiry,to remember the device the user is logging in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
-"När ett värde som inte är noll anges sparar authentik en kaka med längre "
+"Om ett värde skilt från 0 anges sparar authentik en kaka med längre "
 "giltighetstid för att komma ihåg enheten som användaren loggar in från "
 "(format: hours=-1;minutes=-2;seconds=-3)."
 
@@ -6595,7 +6596,7 @@ msgstr "Den valda sessionen är inte längre tillgänglig. Försök igen."
 
 #: authentik/stages/user_login/stage.py
 msgid "Only internal users can be added to user switching."
-msgstr "Endast interna användare kan läggas till för användarbyte."
+msgstr "Endast interna användare kan läggas till vid användarbyte."
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stage"
@@ -6608,24 +6609,23 @@ msgstr "Användarutloggningsfaser"
 #: authentik/stages/user_write/models.py
 msgid "When set, newly created users are inactive and cannot login."
 msgstr ""
-"När detta är angivet är nyss skapade användare inaktiva och kan inte logga "
-"in."
+"Om alternativet aktiveras är nya användare inaktiva och kan inte logga in."
 
 #: authentik/stages/user_write/models.py
 msgid "Optionally add newly created users to this group."
-msgstr "Lägg valfritt till nyss skapade användare i den här gruppen."
+msgstr "Lägg vid behov till nya användare i den här gruppen."
 
 #: authentik/stages/user_write/models.py
 msgid "User Write Stage"
-msgstr "Fas för att skriva användare"
+msgstr "Fas för att skriva användardata"
 
 #: authentik/stages/user_write/models.py
 msgid "User Write Stages"
-msgstr "Faser för att skriva användare"
+msgstr "Faser för att skriva användardata"
 
 #: authentik/stages/user_write/stage.py
 msgid "No Pending data."
-msgstr "Det finns inga väntande uppgifter."
+msgstr "Det finns inga väntande data."
 
 #: authentik/stages/user_write/stage.py
 msgid "No user found and can't create new user."
@@ -6638,7 +6638,7 @@ msgstr "Det gick inte att uppdatera användaren. Försök igen senare."
 #: authentik/tasks/models.py
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Tasks that must complete for this task to run."
-msgstr "Uppgifter som måste slutföras för att denna uppgift ska köras."
+msgstr "Uppgifter som måste slutföras innan den här uppgiften kan köras."
 
 #: authentik/tasks/models.py
 msgid "Retry failed task"
