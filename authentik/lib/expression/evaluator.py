@@ -52,8 +52,7 @@ def sanitize_arg(arg_name: str) -> str:
 
 @lru_cache(maxsize=512)
 def _compile_wrapped_expression(source: str, filename: str) -> CodeType:
-    """Compile a wrapped expression; code objects are immutable, so evaluators share them.
-    Cached code keeps the string literals of edited or deleted expressions until eviction."""
+    """Compile a wrapped expression; code objects are immutable, so evaluators share them."""
     return compile(source, filename, "exec")
 
 
