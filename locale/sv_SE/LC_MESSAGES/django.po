@@ -4539,11 +4539,11 @@ msgstr "Kerberos-sfär"
 
 #: authentik/sources/kerberos/models.py
 msgid "Custom krb5.conf to use. Uses the system one by default"
-msgstr "Anpassad krb5.conf att använda. Systemets används som standard."
+msgstr "Anpassad krb5.conf-fil. Systemets fil används som standard."
 
 #: authentik/sources/kerberos/models.py
 msgid "KAdmin server type"
-msgstr "KAdmin-servertyp"
+msgstr "Typ av KAdmin-server"
 
 #: authentik/sources/kerberos/models.py
 msgid "Sync users from Kerberos into authentik"
@@ -4556,11 +4556,11 @@ msgstr ""
 
 #: authentik/sources/kerberos/models.py
 msgid "Principal to authenticate to kadmin for sync."
-msgstr "Principal för autentisering till kadmin för synkronisering."
+msgstr "Principal för autentisering mot kadmin vid synkronisering."
 
 #: authentik/sources/kerberos/models.py
 msgid "Password to authenticate to kadmin for sync"
-msgstr "Lösenord för autentisering till kadmin för synkronisering"
+msgstr "Lösenord för autentisering mot kadmin vid synkronisering"
 
 #: authentik/sources/kerberos/models.py
 msgid ""
@@ -4575,8 +4575,8 @@ msgid ""
 "Credentials cache to authenticate to kadmin for sync. Must be in the form "
 "TYPE:residual"
 msgstr ""
-"Autentiseringscache för autentisering mot kadmin vid synkronisering. Måste "
-"ha formen TYPE:residual."
+"Autentiseringscache för kadmin-synkronisering. Måste ha formatet "
+"TYPE:residual."
 
 #: authentik/sources/kerberos/models.py
 msgid ""
@@ -4589,11 +4589,12 @@ msgstr ""
 #: authentik/sources/kerberos/models.py
 msgid "SPNEGO keytab base64-encoded or path to keytab in the form FILE:path"
 msgstr ""
-"SPNEGO-keytab base64-kodad eller sökväg till keytab i formen FILE:path"
+"SPNEGO-nyckelfliken ska vara base64-kodad eller anges med sökvägen "
+"FILE:path."
 
 #: authentik/sources/kerberos/models.py
 msgid "Credential cache to use for SPNEGO in form type:residual"
-msgstr "Autentiseringscache för SPNEGO i formen type:residual"
+msgstr "Autentiseringscache för SPNEGO med formatet type:residual."
 
 #: authentik/sources/kerberos/models.py
 msgid ""
@@ -4601,7 +4602,7 @@ msgid ""
 "the Kerberos password backend"
 msgstr ""
 "När alternativet är aktiverat uppdateras lösenordet som lagras i authentik "
-"vid inloggning med Kerberos-lösenordsbackend."
+"vid inloggning via Kerberos-lösenordsbackend."
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
@@ -4641,7 +4642,7 @@ msgstr "Kontrollera anslutningen till Kerberos-källor."
 
 #: authentik/sources/kerberos/tasks.py
 msgid "Sync Kerberos source."
-msgstr "Synkronisera Kerberos-källa."
+msgstr "Synkronisera Kerberos-källan."
 
 #: authentik/sources/kerberos/views.py
 msgid "SPNEGO authentication required"
@@ -4675,12 +4676,13 @@ msgstr ""
 
 #: authentik/sources/ldap/api/sources.py
 msgid "SASL EXTERNAL requires a client certificate with a private key."
-msgstr "EXTERN SASL kräver ett klientcertifikat med en privat nyckel."
+msgstr "SASL EXTERNAL kräver ett klientcertifikat med en privat nyckel."
 
 #: authentik/sources/ldap/api/sources.py
 msgid ""
 "SASL EXTERNAL requires ldap:// with StartTLS or ldaps:// without StartTLS."
-msgstr "EXTERN SASL kräver ldap:// med StartTLS eller ldaps:// utan StartTLS."
+msgstr ""
+"SASL EXTERNAL kräver ldap:// med StartTLS eller ldaps:// utan StartTLS."
 
 #: authentik/sources/ldap/models.py
 msgid "Simple or anonymous bind"
@@ -4699,13 +4701,13 @@ msgid ""
 "Optionally verify the LDAP Server's Certificate against the CA Chain in this"
 " keypair."
 msgstr ""
-"Verifiera valfritt LDAP-serverns certifikat mot CA-kedjan i det här "
+"Verifiera vid behov LDAP-serverns certifikat mot CA-kedjan i det här "
 "nyckelparet."
 
 #: authentik/sources/ldap/models.py
 msgid ""
 "Client certificate to authenticate against the LDAP Server's Certificate."
-msgstr "Klientcertifikat för autentisering mot LDAP-serverns certifikat."
+msgstr "Klientcertifikat som används för autentisering mot LDAP-servern."
 
 #: authentik/sources/ldap/models.py
 msgid "Bind CN"
