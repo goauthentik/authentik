@@ -18,7 +18,6 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("authentik_tasks", "0003_task_eta_task_retries"),
-        ("authentik_tenants", "0006_tenant_flags"),
         ("contenttypes", "0002_remove_content_type_name"),
     ]
 

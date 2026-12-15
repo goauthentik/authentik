@@ -3,9 +3,9 @@ import { AkDualSelect } from "./ak-dual-select.js";
 import { DualSelectEvent } from "./events.js";
 import { type DataProvider, DualSelectEventType, type DualSelectPair } from "./types.js";
 
+import { toPaginator, PageChangeEvent } from "#elements/ak-paginator";
 import { AKControlElement } from "#elements/ControlElement";
 import { listen } from "#elements/decorators/listen";
-import { toPaginator, PageChangeEvent } from "#elements/Paginator";
 
 import type { Pagination } from "@goauthentik/api";
 

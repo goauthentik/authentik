@@ -189,7 +189,7 @@
         "@patternfly/pfe-core": "^6.0.0",
         "@playwright/test": "catalog:",
         "@protomaps/basemaps": "^5.7.2",
-        "@sentry/browser": "^11.23.0",
+        "@sentry/browser": "^11.24.0",
         "@storybook/addon-docs": "^10.6.10",
         "@storybook/addon-links": "^10.6.10",
         "@storybook/web-components": "^10.6.10",
@@ -212,7 +212,7 @@
         "cookie": "^2.0.2",
         "core-js": "^3.51.0",
         "country-flag-icons": "^1.6.20",
-        "cronstrue": "^3.59.0",
+        "cronstrue": "^3.66.0",
         "date-fns": "^4.4.0",
         "deepmerge-ts": "^8.0.2",
         "dompurify": "^3.5.1",
@@ -274,9 +274,9 @@
         "@esbuild/linux-x64": "^0.28.1",
         "@goauthentik/oxfmt-config-dev": "link:../packages/oxfmt-config",
         "@goauthentik/oxlint-config-dev": "link:../packages/oxlint-config",
-        "@rollup/rollup-darwin-arm64": "^4.70.0",
-        "@rollup/rollup-linux-arm64-gnu": "^4.70.0",
-        "@rollup/rollup-linux-x64-gnu": "^4.70.0"
+        "@rollup/rollup-darwin-arm64": "^4.70.2",
+        "@rollup/rollup-linux-arm64-gnu": "^4.70.2",
+        "@rollup/rollup-linux-x64-gnu": "^4.70.2"
     },
     "devEngines": {
         "runtime": {
