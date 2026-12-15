@@ -177,7 +177,7 @@ class SCIMApplicationPoliciesTests(TestCase):
         )
 
     def test_no_bindings_respects_app_access_without_bindings_flag(self):
-        """When the tenant flag ``AppAccessWithoutBindings`` is False, an
+        """When the flag ``AppAccessWithoutBindings`` is False, an
         application with no bindings must yield zero in-scope users."""
         # Default (True): all users in scope (covered by test_no_group_policy)
         # Now flip the flag and verify no users are in scope
