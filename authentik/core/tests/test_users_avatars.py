@@ -182,8 +182,6 @@ class TestUsersAvatars(APITestCase):
         self.assertEqual(body["user"]["avatar"], "/static/dist/assets/images/user_default.png")
 
         # Verify cache was set with the expected structure
-        from hashlib import md5
-
         mail_hash = md5(self.admin.email.lower().encode("utf-8"), usedforsecurity=False).hexdigest()
         cache_key = f"goauthentik.io/lib/avatars/example.com/{mail_hash}"
         self.assertIsNone(cache.get(cache_key))

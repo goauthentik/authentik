@@ -2,6 +2,8 @@
  * @file Oxfmt configuration.
  */
 
-import { createOxfmtConfig } from "@goauthentik/oxfmt-config";
+import { createOxfmtConfig, type OxfmtConfig } from "@goauthentik/oxfmt-config";
 
-export default createOxfmtConfig();
+const config: OxfmtConfig = createOxfmtConfig();
+
+export default config;

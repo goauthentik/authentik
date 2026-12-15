@@ -47,8 +47,8 @@ class TestFailoverRouter(TestCase):
         self.assertIs(router.allow_migrate(DIRECT_DB_ALIAS, "authentik_core"), False)
 
     def test_allow_migrate_passes_through_for_other_aliases(self):
-        """Migrations against ``default`` and replicas defer to the downstream
-        ``TenantSyncRouter`` (return None to indicate no opinion)."""
+        """Migrations against ``default`` and replicas are left to Django's
+        default behavior (return None to indicate no opinion)."""
         router = self._router_with_databases(DEFAULT_DB_ALIAS, DIRECT_DB_ALIAS, "replica_0")
         self.assertIsNone(router.allow_migrate(DEFAULT_DB_ALIAS, "authentik_core"))
         self.assertIsNone(router.allow_migrate("replica_0", "authentik_core"))
