@@ -5819,9 +5819,9 @@ msgid ""
 "will continue, but the data from the captcha will be available in the "
 "context for policy decisions"
 msgstr ""
-"När alternativet är aktiverat och mottagen captcha-poäng ligger utanför det "
-"angivna tröskelvärdet visar steget ett felmeddelande. När alternativet inte "
-"är aktiverat fortsätter flödet, men data från captchan finns tillgängliga i "
+"När alternativet är aktiverat visas ett felmeddelande om poängen från "
+"captcha-kontrollen ligger utanför det angivna gränsvärdet. Om alternativet "
+"är inaktiverat fortsätter flödet, men captcha-data finns tillgängliga i "
 "kontexten för policybeslut."
 
 #: authentik/stages/captcha/models.py
@@ -5842,7 +5842,7 @@ msgstr "Ogiltigt captcha-svar"
 
 #: authentik/stages/captcha/stage.py
 msgid "Failed to validate token"
-msgstr "Det gick inte att validera token"
+msgstr "Det gick inte att verifiera tokenen."
 
 #: authentik/stages/consent/models.py
 msgid ""
@@ -5869,23 +5869,23 @@ msgstr "Användarsamtycken"
 
 #: authentik/stages/consent/stage.py
 msgid "Invalid consent token, re-showing prompt"
-msgstr "Ogiltig samtyckestoken, frågan visas igen"
+msgstr "Ogiltig samtyckestoken. Visar frågan igen."
 
 #: authentik/stages/deny/models.py
 msgid "Deny Stage"
-msgstr "Nekandesteg"
+msgstr "Nekandefas"
 
 #: authentik/stages/deny/models.py
 msgid "Deny Stages"
-msgstr "Nekandesteg"
+msgstr "Nekandefaser"
 
 #: authentik/stages/dummy/models.py
 msgid "Dummy Stage"
-msgstr "Dummy-steg"
+msgstr "Testfas"
 
 #: authentik/stages/dummy/models.py
 msgid "Dummy Stages"
-msgstr "Dummy-steg"
+msgstr "Testfaser"
 
 #: authentik/stages/email/flow.py
 msgid "Continue to confirm this email address."
