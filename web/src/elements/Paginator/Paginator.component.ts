@@ -2,10 +2,10 @@ import { pageBounds, PaginatorPageBounds } from "./bounds";
 import { PageChangeEvent } from "./events";
 import Styles from "./Paginator.styles";
 
-import { AKElement } from "#elements/Base";
+import FAIcons from "#elements/Icons_impl/Icons.styles";
 
 import { msg, str } from "@lit/localize";
-import { html, nothing, PropertyValues } from "lit";
+import { html, LitElement, PropertyValues } from "lit";
 import { property, query, state } from "lit/decorators.js";
 
 // TODO: Implement compact / bottom strictly in CSS!
@@ -40,8 +40,8 @@ const VALID_KEYS = new Set([
     "End",
 ]);
 
-export class Paginator extends AKElement {
-    static readonly styles = [Styles];
+export class Paginator extends LitElement {
+    static readonly styles = [Styles, FAIcons];
 
     @property({ type: Number, attribute: "item-count" })
     itemCount = 0;
@@ -217,11 +217,11 @@ export class Paginator extends AKElement {
         return html`<nav part="pagination" aria-label="${this.navAriaLabel}">
             ${this.renderTotalItems(startIndex, endIndex, this.itemCount)}
             <div part="pagination-nav">
-                ${this.compact ? nothing : this.renderControl("first", 1, atStart)}
+                ${this.compact ? null : this.renderControl("first", 1, atStart)}
                 ${this.renderControl("prev", page - 1, atStart)}
-                ${this.compact ? nothing : this.renderPageSelect(this.bounds)}
+                ${this.compact ? null : this.renderPageSelect(this.bounds)}
                 ${this.renderControl("next", page + 1, atEnd)}
-                ${this.compact ? nothing : this.renderControl("last", totalPages, atEnd)}
+                ${this.compact ? null : this.renderControl("last", totalPages, atEnd)}
             </div>
         </nav>`;
     }

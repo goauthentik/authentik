@@ -2,13 +2,12 @@ import "#elements/ak-expansion-toggle";
 import Styles from "./Expand.styles";
 
 import { ExpansionToggle } from "#elements/ak-expansion-toggle";
-import { AKElement } from "#elements/Base";
 
 import { msg } from "@lit/localize";
-import { html } from "lit";
+import { html, LitElement } from "lit";
 import { property, query } from "lit/decorators.js";
 
-export class Expand extends AKElement {
+export class Expand extends LitElement {
     @property({ type: Boolean, reflect: true })
     public expanded = false;
 

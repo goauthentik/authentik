@@ -4,9 +4,7 @@
 
 import Styles from "./Bookmark.styles";
 
-import { AKElement } from "#elements/Base";
-
-import { html, nothing } from "lit";
+import { html, LitElement } from "lit";
 import { property } from "lit/decorators.js";
 
 export const bookmarkStates = ["hidden", "marked", "unmarked"] as const;
@@ -49,7 +47,7 @@ const solidBookmark = html`<!-- © fontawesome. CC-BY-4.0 licensed --><svg
  * See the `Bookmark.root.css` file in this folder for the CSS Custom Properties that
  * control the appearance of this component.
  */
-export class Bookmark extends AKElement {
+export class Bookmark extends LitElement {
     static readonly styles = [Styles];
 
     @property({ type: String, reflect: true })
@@ -57,7 +55,7 @@ export class Bookmark extends AKElement {
 
     public override render() {
         return this.state === "hidden"
-            ? nothing
+            ? null
             : html`<div part="bookmark">
                   ${this.state === "marked" ? solidBookmark : hollowBookmark}
               </div>`;
