@@ -16,6 +16,7 @@ from authentik.lib.sync.outgoing.base import SAFE_METHODS
 from authentik.lib.sync.outgoing.exceptions import TransientSyncException
 from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.lib.sync.outgoing.signals import sync_outgoing_inhibit_dispatch
+from authentik.providers.scim.clients.schema import SCIM_USER_SCHEMA
 from authentik.providers.scim.clients.users import SCIMUserClient
 from authentik.providers.scim.models import SCIMMapping, SCIMProvider, SCIMProviderUser
 from authentik.providers.scim.tasks import scim_sync, scim_sync_objects, sync_tasks
@@ -834,6 +835,44 @@ class SCIMUserTests(TestCase):
         connection = SCIMProviderUser.objects.filter(provider=self.provider, user=user).first()
         self.assertIsNotNone(connection)
         self.assertEqual(connection.scim_id, "1")
+
+    @Mocker()
+    def test_discover_last_page_single_item(self, mock: Mocker):
+        """The last object is discovered when it's the only one left for the last page"""
+        self.provider.sync_page_size = 2
+        self.provider.save()
+        users = [User.objects.create(username=f"user-{idx}-{generate_id()}") for idx in range(3)]
+        mock.get("https://localhost/ServiceProviderConfig", json={})
+        resources = [
+            {"schemas": [SCIM_USER_SCHEMA], "id": str(idx), "userName": user.username}
+            for idx, user in enumerate(users)
+        ]
+        for start_index, page in ((1, resources[:2]), (3, resources[2:])):
+            mock.get(
+                f"https://localhost/Users?startIndex={start_index}",
+                json={
+                    "schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+                    "totalResults": len(resources),
+                    "startIndex": start_index,
+                    "itemsPerPage": len(page),
+                    "Resources": page,
+                },
+            )
+
+        self.provider.client_for_model(User).discover()
+
+        self.assertEqual(
+            dict(
+                SCIMProviderUser.objects.filter(provider=self.provider).values_list(
+                    "user_id", "scim_id"
+                )
+            ),
+            {user.pk: str(idx) for idx, user in enumerate(users)},
+        )
+        self.assertEqual(
+            [req.qs["startindex"] for req in mock.request_history if req.path == "/users"],
+            [["1"], ["3"]],
+        )
 
     def _create_stale_provider_user(self, scim_id: str, uid: str) -> User:
         """Create a service-account user (excluded from provider scope) with an existing

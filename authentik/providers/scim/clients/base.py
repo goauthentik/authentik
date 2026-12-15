@@ -176,5 +176,6 @@ class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
             if not resources:
                 break
             yield from response["resources"]
-            if start_index >= total_items:
+            # `startIndex` is 1-based, so items are left as long as it doesn't exceed the total
+            if start_index > total_items:
                 break
