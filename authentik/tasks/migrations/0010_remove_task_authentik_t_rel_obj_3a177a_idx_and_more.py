@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("authentik_tasks", "0009_remove_task_tenant"),
+        ("authentik_tasks", "0008_remove_task_update_aggregated_status_and_more"),
         ("contenttypes", "0002_remove_content_type_name"),
     ]
 
