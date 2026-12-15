@@ -448,25 +448,12 @@ class OAuth2Provider(WebfingerProvider, Provider):
             return JWTAlgorithms.HS256
         return JWTAlgorithms.from_public_key(self.signing_key.public_key)
 
-<<<<<<< HEAD
-=======
     def token_hash(self, value: str) -> str:
         """at_hash or c_hash claim for `value` in an ID token signed by this provider"""
         if not self.signing_key:
             return token_hash_claim(value, JWTAlgorithms.HS256)
         return token_hash_claim(value, self.jwt_alg, self.signing_key.public_key)
 
-    @cached_property
-    def jwt_verification_key(self) -> tuple[str | PublicKeyTypes, str]:
-        """Get the key and algorithm for verifying JWTs without loading the private key"""
-        if not self.signing_key:
-            return self.client_secret, JWTAlgorithms.HS256
-        public_key = self.signing_key.public_key
-        if public_key is None:
-            raise ValueError("Invalid key type: <class 'NoneType'>")
-        return public_key, JWTAlgorithms.from_public_key(public_key)
-
->>>>>>> 5e54567b9 (providers/oauth2: use SHAKE256 for ML-DSA token hash claims (#28691))
     def get_issuer(self, request: HttpRequest) -> str | None:
         """Get issuer, based on request"""
         if self.issuer_mode == IssuerMode.GLOBAL:
