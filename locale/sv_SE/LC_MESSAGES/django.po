@@ -1109,9 +1109,7 @@ msgstr "Upptäck, importera och uppdatera certifikat från filsystemet."
 #, python-brace-format
 msgid ""
 "Key type {key_type} is not supported. Supported key types are: {allowed}."
-msgstr ""
-"Nyckeltyp {key_type} supporteras inte. Supporterad nyckeltyper är: "
-"{allowed}."
+msgstr "Nyckeltyp {key_type} stöds inte. Typer som stöds: {allowed}."
 
 #: authentik/crypto/validators.py
 #, python-brace-format
