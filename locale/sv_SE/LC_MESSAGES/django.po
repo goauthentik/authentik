@@ -3258,7 +3258,7 @@ msgstr "Frontchannel"
 
 #: authentik/providers/oauth2/models.py
 msgid "code (Authorization Code Flow)"
-msgstr "Kod (Auktoriseringkodflöde)"
+msgstr "Kod (auktoriseringskodflöde)"
 
 #: authentik/providers/oauth2/models.py
 msgid "id_token (Implicit Flow)"
@@ -3282,15 +3282,15 @@ msgstr "code id_token token (hybridflöde)"
 
 #: authentik/providers/oauth2/models.py
 msgid "HS256 (Symmetric Encryption)"
-msgstr "HS256 (Symmetrisk Kryptering)"
+msgstr "HS256 (symmetrisk kryptering)"
 
 #: authentik/providers/oauth2/models.py
 msgid "RS256 (Asymmetric Encryption)"
-msgstr "RS256 (Asymmetrisk Kryptering)"
+msgstr "RS256 (asymmetrisk kryptering)"
 
 #: authentik/providers/oauth2/models.py
 msgid "ES256 (Asymmetric Encryption)"
-msgstr "ES256 (Asymmetrisk Kryptering)"
+msgstr "ES256 (asymmetrisk kryptering)"
 
 #: authentik/providers/oauth2/models.py
 msgid "ES384 (Asymmetric Encryption)"
@@ -3385,8 +3385,8 @@ msgid ""
 "Include User claims from scopes in the id_token, for applications that don't"
 " access the userinfo endpoint."
 msgstr ""
-"Inkludera användaranspråk från omfattningar i id_token för program som inte "
-"använder ändpunkten userinfo."
+"Inkludera användaranspråk från scope-värden i id_token för program som inte "
+"anropar userinfo-ändpunkten."
 
 #: authentik/providers/oauth2/models.py
 msgid ""
