@@ -3018,11 +3018,11 @@ msgstr "Kör policyn men ignorera resultatet."
 
 #: authentik/policies/models.py
 msgid "Negates the outcome of the policy. Messages are unaffected."
-msgstr "Inverterar resultatet av policyn. Meddelanden påverkas inte."
+msgstr "Inverterar policyns resultat. Meddelandena påverkas inte."
 
 #: authentik/policies/models.py
 msgid "Timeout after which Policy execution is terminated."
-msgstr "Tidsgräns efter vilken policykörningen avbryts."
+msgstr "Tidsgräns efter vilken körningen av policyn avbryts."
 
 #: authentik/policies/models.py
 msgid "Result if the Policy execution fails."
@@ -3093,7 +3093,7 @@ msgstr "Lösenordspolicyer"
 
 #: authentik/policies/reputation/api.py
 msgid "Either IP or Username must be checked"
-msgstr "Antingen IP-adress eller användarnamn måste kontrolleras"
+msgstr "IP-adress eller användarnamn måste kontrolleras"
 
 #: authentik/policies/reputation/models.py
 msgid "Reputation Policy"
@@ -3156,11 +3156,11 @@ msgstr ""
 
 #: authentik/policies/views.py
 msgid "Failed to resolve application"
-msgstr "Det gick inte att lösa programmet"
+msgstr "Det gick inte att hitta programmet"
 
 #: authentik/providers/ldap/models.py
 msgid "DN under which objects are accessible."
-msgstr "DN under vilka objekt är åtkomliga."
+msgstr "DN under vilket objekten är åtkomliga."
 
 #: authentik/providers/ldap/models.py
 msgid ""
@@ -3168,9 +3168,9 @@ msgid ""
 "that the numbers aren't too low for POSIX users. Default is 2000 to ensure "
 "that we don't collide with local users uidNumber"
 msgstr ""
-"Startvärdet för uidNumber. Detta tal läggs till i user.pk för att "
-"säkerställa att talen inte är för låga för POSIX-användare. Standardvärdet "
-"är 2000 för att undvika kollision med lokala användares uidNumber."
+"Startvärde för uidNumber. Talet läggs till user.pk så att numren inte blir "
+"för låga för POSIX-användare. Standardvärdet är 2000 för att undvika "
+"kollision med lokala användares uidNumber."
 
 #: authentik/providers/ldap/models.py
 msgid ""
@@ -3179,10 +3179,10 @@ msgid ""
 "Default is 4000 to ensure that we don't collide with local groups or users "
 "primary groups gidNumber"
 msgstr ""
-"Startvärdet för gidNumber. Detta tal läggs till i ett tal som genereras från"
-" group.pk för att säkerställa att talen inte är för låga för POSIX-grupper. "
-"Standardvärdet är 4000 för att undvika kollision med lokala gruppers eller "
-"användares primära gruppers gidNumber."
+"Startvärde för gidNumber. Talet läggs till ett värde som genereras från "
+"group.pk så att numren inte blir för låga för POSIX-grupper. Standardvärdet "
+"är 4000 för att undvika kollision med lokala grupper eller användares "
+"primära gruppers gidNumber."
 
 #: authentik/providers/ldap/models.py authentik/providers/radius/models.py
 msgid ""
@@ -3229,7 +3229,8 @@ msgstr "Samma identifierare används för alla leverantörer"
 
 #: authentik/providers/oauth2/models.py
 msgid "Each provider has a different issuer, based on the application slug."
-msgstr "Varje leverantör har en annan utfärdare baserad på programmets slug."
+msgstr ""
+"Varje leverantör har en egen utfärdare som baseras på programmets slug."
 
 #: authentik/providers/oauth2/models.py
 msgid "Strict URL comparison"
