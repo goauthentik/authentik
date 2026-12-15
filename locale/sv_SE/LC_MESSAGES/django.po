@@ -640,11 +640,11 @@ msgstr "Dölj det här programmet från användarens sida Mina program."
 #: authentik/core/models.py
 #: authentik/stages/authenticator_validate/challenge.py
 msgid "Application"
-msgstr "Applikation"
+msgstr "Program"
 
 #: authentik/core/models.py
 msgid "Applications"
-msgstr "Applikationer"
+msgstr "Program"
 
 #: authentik/core/models.py
 msgid "Application Entitlement"
@@ -2409,7 +2409,7 @@ msgstr "Slack Webhook (Slack/Discord)"
 #: authentik/events/models.py
 #: authentik/stages/authenticator_validate/models.py
 msgid "Email"
-msgstr "Epost"
+msgstr "E-post"
 
 #: authentik/events/models.py
 msgid ""
@@ -2469,11 +2469,11 @@ msgstr "Varning"
 
 #: authentik/events/models.py
 msgid "Notification"
-msgstr "Notifikation"
+msgstr "Avisering"
 
 #: authentik/events/models.py
 msgid "Notifications"
-msgstr "Notifikationer"
+msgstr "Aviseringar"
 
 #: authentik/events/models.py
 msgid ""
@@ -3496,7 +3496,7 @@ msgstr "JWT-federationsleverantörer för OAuth2-leverantörer"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scopes"
-msgstr "Omfattningar"
+msgstr "Omfång"
 
 #: authentik/providers/oauth2/models.py
 msgid "Code"
@@ -4502,7 +4502,7 @@ msgstr "Anpassad behörighet"
 
 #: authentik/rbac/models.py
 msgid "Custom permissions"
-msgstr "Anpassad behörigheter"
+msgstr "Anpassade behörigheter"
 
 #: authentik/rbac/models.py
 msgid "Permission check"
