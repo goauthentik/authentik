@@ -2697,7 +2697,7 @@ msgstr "När synkronisering ska utlösas för utgående leverantörer"
 
 #: authentik/lib/sync/outgoing/models.py
 msgid "Controls the number of objects synced in a single task"
-msgstr "Styr antalet objekt som synkroniseras i en enda uppgift"
+msgstr "Styr hur många objekt som synkroniseras i en enskild körning"
 
 #: authentik/lib/sync/outgoing/models.py
 msgid "Timeout for synchronization of a single page"
@@ -2722,7 +2722,7 @@ msgstr ""
 #: authentik/lib/utils/time.py
 #, python-format
 msgid "%(value)s is not in the correct format of 'hours=3;minutes=1'."
-msgstr "%(value)s har fel format: 'hours=3;minutes=1'."
+msgstr "%(value)s har fel format. Förväntat format: 'hours=3;minutes=1'."
 
 #: authentik/lib/validators.py
 #, python-brace-format
@@ -2731,13 +2731,13 @@ msgstr "Fälten {field_names} måste anges tillsammans."
 
 #: authentik/lib/views.py
 msgid "Bad Request"
-msgstr "Felaktig begäran"
+msgstr "Ogiltig begäran"
 
 #: authentik/outposts/api/service_connections.py
 msgid ""
 "You can only use an empty kubeconfig when connecting to a local cluster."
 msgstr ""
-"Du kan endast använda en tom kubeconfig vid anslutning till ett lokalt "
+"Du kan bara använda en tom kubeconfig vid anslutning till ett lokalt "
 "kluster."
 
 #: authentik/outposts/api/service_connections.py
@@ -2773,16 +2773,16 @@ msgid ""
 "CA which the endpoint's Certificate is verified against. Can be left empty "
 "for no validation."
 msgstr ""
-"CA som slutpunktens certifikat verifieras mot. Kan lämnas tom för att inte "
-"utföra någon validering."
+"CA-certifikat som används för att verifiera slutpunktens certifikat. Lämna "
+"tomt om ingen validering ska göras."
 
 #: authentik/outposts/models.py
 msgid ""
 "Certificate/Key used for authentication. Can be left empty for no "
 "authentication."
 msgstr ""
-"Certifikat/Nyckel som används för autentisering. Kan lämnas tom vid ingen "
-"autentisering."
+"Certifikat/nyckel som används för autentisering. Lämna tomt om autentisering"
+" inte ska användas."
 
 #: authentik/outposts/models.py
 msgid "Docker Service-Connection"
@@ -2797,8 +2797,8 @@ msgid ""
 "Paste your kubeconfig here. authentik will automatically use the currently "
 "selected context."
 msgstr ""
-"Klistra in din kubeconfig här. authentik använder automatiskt den kontext "
-"som är vald."
+"Klistra in din kubeconfig här. authentik använder automatiskt den valda "
+"kontexten."
 
 #: authentik/outposts/models.py
 msgid "Verify SSL Certificates of the Kubernetes API endpoint"
