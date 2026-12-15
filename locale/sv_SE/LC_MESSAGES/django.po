@@ -3393,7 +3393,7 @@ msgid ""
 "Access codes not valid on or after current time + this value (Format: "
 "hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Åtkomstkoder är inte giltiga från och med aktuell tid plus detta värde "
+"Åtkomstkoder upphör att gälla efter den aktuella tiden plus detta värde "
 "(format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
@@ -3401,7 +3401,7 @@ msgid ""
 "Tokens not valid on or after current time + this value (Format: "
 "hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Token är inte giltiga från och med aktuell tid plus detta värde (format: "
+"Token upphör att gälla efter den aktuella tiden plus detta värde (format: "
 "hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
@@ -3410,9 +3410,9 @@ msgid ""
 "duration, it will be renewed. When set to seconds=0, token will always be "
 "renewed. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
-"När en token uppdateras förnyas uppdateringstoken om den är giltig kortare "
-"tid än denna varaktighet. Om seconds=0 anges förnyas token alltid (format: "
-"hours=1;minutes=2;seconds=3)."
+"När en token förnyas, förnyas uppdateringstoken om den har kortare "
+"giltighetstid än detta värde. Om seconds=0 anges förnyas token alltid "
+"(format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
 msgid ""
@@ -3420,9 +3420,9 @@ msgid ""
 "all refresh and access tokens issued from the same authorization. Reuse "
 "indicates that the token may have been stolen."
 msgstr ""
-"Om en uppdateringstoken som redan har bytts ut används på nytt, ska alla "
-"uppdaterings- och åtkomsttoken som utfärdats utifrån samma auktorisering "
-"återkallas. Att en token används igen tyder på att den kan ha blivit stulen."
+"Om en redan roterad uppdateringstoken används igen återkallas alla "
+"uppdaterings- och åtkomsttoken som utfärdats för samma auktorisering. "
+"Återanvändning kan tyda på att token har stulits."
 
 #: authentik/providers/oauth2/models.py
 msgid ""
@@ -3431,23 +3431,23 @@ msgid ""
 "concurrent refresh requests. Only applies when revoking the family on reuse "
 "is enabled. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Tillåt att den senast roterade uppdateringstoken (refresh token) används "
-"igen under denna tidsperiod utan att hela dess familj återkallas; detta är "
-"avsett för klienter som gör nya försök eller skickar samtidiga förfrågningar"
-" om uppdatering. Gäller endast när återkallelse av hela familjen vid "
-"återanvändning är aktiverad. (Format: hours=1;minutes=2;seconds=3)."
+"Tillåt att den senast roterade uppdateringstoken används igen under den här "
+"tiden utan att dess tokenfamilj återkallas. Detta gäller klienter som "
+"försöker igen eller skickar samtidiga förnyelseförfrågningar. Alternativet "
+"gäller bara om återkallelse av tokenfamiljen vid återanvändning är aktiverad"
+" (format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
 msgid ""
 "Configure what data should be used as unique User Identifier. For most "
 "cases, the default should be fine."
 msgstr ""
-"Konfigurera vilken data som ska användas som unik Användaridentifierare. I "
-"de flesta fall bör standarden vara bra."
+"Ange vilka data som ska användas som unik användaridentifierare. "
+"Standardvärdet passar i de flesta fall."
 
 #: authentik/providers/oauth2/models.py
 msgid "Configure how the issuer field of the ID Token should be filled."
-msgstr "Ställ in hur utfärdarfältet i ID-token ska fyllas i."
+msgstr "Ange hur utfärdarfältet i ID-token ska fyllas i."
 
 #: authentik/providers/oauth2/models.py
 msgid "Key used to sign the tokens."
@@ -3462,16 +3462,16 @@ msgid ""
 "Key used to encrypt the tokens. When set, tokens will be encrypted and "
 "returned as JWEs."
 msgstr ""
-"Nyckel som används för att kryptera token. När den är angiven krypteras "
-"token och returneras som JWE:er."
+"Nyckel som används för att kryptera token. Om den anges krypteras token och "
+"returneras som JWE-token."
 
 #: authentik/providers/oauth2/models.py
 msgid ""
 "Any JWT signed by the JWK of the selected source can be used to "
 "authenticate."
 msgstr ""
-"Alla JWT som signerats med den valda källans JWK kan användas för "
-"autentisering."
+"Alla JWT-token som signerats med JWK-nyckeln från den valda källan kan "
+"användas för autentisering."
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2/OpenID Provider"
@@ -3499,7 +3499,7 @@ msgstr "JWT-federationsleverantörer för OAuth2-leverantörer"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scopes"
-msgstr "Omfång"
+msgstr "Scope-värden"
 
 #: authentik/providers/oauth2/models.py
 msgid "Code"
@@ -3519,7 +3519,7 @@ msgstr "Metod för kodutmaning"
 
 #: authentik/providers/oauth2/models.py
 msgid "DPoP JWK Thumbprint"
-msgstr "DPoP JWK-fingeravtryck"
+msgstr "DPoP-avtryck för JWK-nyckel"
 
 #: authentik/providers/oauth2/models.py
 msgid "Authorization Code"
@@ -3555,7 +3555,7 @@ msgstr "OAuth2-sessionslogin"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Session Logins"
-msgstr "Oauth2-sessionslogin"
+msgstr "OAuth2-sessionsinloggningar"
 
 #: authentik/providers/oauth2/models.py
 msgid "Provider"
