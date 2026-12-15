@@ -1,4 +1,4 @@
-import "#elements/Divider";
+import "#elements/ak-divider";
 import "#elements/EmptyState";
 import "#flow/components/ak-flow-card";
 import "#flow/components/ak-flow-password-input";

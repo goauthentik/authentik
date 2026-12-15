@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
 from cryptography.exceptions import InternalError, UnsupportedAlgorithm
-from cryptography.hazmat.backends.openssl.backend import backend
 from django.db import transaction
 from django.http import HttpRequest
 from django.http.response import Http404
@@ -17,12 +16,8 @@ from webauthn.authentication.generate_authentication_options import generate_aut
 from webauthn.authentication.verify_authentication_response import verify_authentication_response
 from webauthn.helpers import parse_authentication_credential_json
 from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
-from webauthn.helpers.exceptions import (
-    InvalidJSONStructure,
-    UnsupportedPublicKey,
-    WebAuthnException,
-)
 from webauthn.helpers.exceptions import UnsupportedAlgorithm as WebAuthnUnsupportedAlgorithm
+from webauthn.helpers.exceptions import UnsupportedPublicKey, WebAuthnException
 from webauthn.helpers.options_to_json_dict import options_to_json_dict
 from webauthn.helpers.structs import PublicKeyCredentialType, UserVerificationRequirement
 
@@ -45,12 +40,13 @@ from authentik.stages.authenticator_validate.models import AuthenticatorValidate
 from authentik.stages.authenticator_webauthn.algorithms import credential_key_type
 from authentik.stages.authenticator_webauthn.models import UserVerification, WebAuthnDevice
 from authentik.stages.authenticator_webauthn.stage import PLAN_CONTEXT_WEBAUTHN_CHALLENGE
-from authentik.stages.authenticator_webauthn.utils import get_origin, get_rp_id
+from authentik.stages.authenticator_webauthn.utils import get_expected_origins, get_rp_id
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD_ARGS
 
-LOGGER = get_logger()
 if TYPE_CHECKING:
     from authentik.stages.authenticator_validate.stage import AuthenticatorValidateStageView
+
+LOGGER = get_logger()
 
 
 class DeviceChallenge(PassiveSerializer):
@@ -79,9 +75,9 @@ def get_webauthn_challenge_without_user(
 ) -> dict:
     """Same as `get_webauthn_challenge`, but allows any client device. We can then later check
     who the device belongs to."""
-    stage_view.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
     authentication_options = generate_authentication_options(
         rp_id=get_rp_id(stage_view.request),
+        challenge=stage_view.executor.plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
         allow_credentials=[],
         user_verification=UserVerificationRequirement(stage.webauthn_user_verification),
     )
@@ -101,8 +97,6 @@ def get_webauthn_challenge(
     device: WebAuthnDevice | None = None,
 ) -> dict:
     """Send the client a challenge that we'll check later"""
-    stage_view.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
-
     allowed_credentials = []
 
     if device:
@@ -113,6 +107,7 @@ def get_webauthn_challenge(
 
     authentication_options = generate_authentication_options(
         rp_id=get_rp_id(stage_view.request),
+        challenge=stage_view.executor.plan.context.get(PLAN_CONTEXT_WEBAUTHN_CHALLENGE),
         allow_credentials=allowed_credentials,
         user_verification=UserVerificationRequirement(stage.webauthn_user_verification),
     )
@@ -145,7 +140,7 @@ def select_challenge_email(request: HttpRequest, device: EmailDevice):
     """Send Email"""
     valid_secs: int = timedelta_from_string(device.stage.token_expiry).total_seconds()
     device.generate_token(valid_secs=valid_secs)
-    device.stage.send(device)
+    device.stage.send(request, device)
 
 
 def validate_challenge_code(
@@ -233,7 +228,9 @@ def validate_challenge_webauthn(
         data.setdefault("type", PublicKeyCredentialType.PUBLIC_KEY)
     try:
         credential = parse_authentication_credential_json(data)
-    except InvalidJSONStructure as exc:
+    # py_webauthn wraps most decoding errors in InvalidAuthenticationResponse, but not those of
+    # userHandle, which raise ValueError
+    except (WebAuthnException, ValueError) as exc:
         LOGGER.warning("Invalid WebAuthn challenge response", exc=exc)
         raise ValidationError("Invalid device", "invalid") from None
 
@@ -264,7 +261,9 @@ def validate_challenge_webauthn(
             credential=credential,
             expected_challenge=challenge,
             expected_rp_id=get_rp_id(request),
-            expected_origin=get_origin(request),
+            expected_origin=get_expected_origins(
+                request, stage.webauthn_additional_accepted_origins
+            ),
             credential_public_key=base64url_to_bytes(device.public_key),
             credential_current_sign_count=device.sign_count,
             require_user_verification=stage.webauthn_user_verification == UserVerification.REQUIRED,
@@ -280,28 +279,20 @@ def validate_challenge_webauthn(
             | UnsupportedPublicKey
             | WebAuthnUnsupportedAlgorithm,
         ):
-            # TODO: Remove when OpenSSL/FIPS is updated
             # The credential's public key could not be loaded or used because its algorithm has
-            # no implementation in the current OpenSSL configuration, for example an Ed25519 or
-            # ML-DSA credential under the validated FIPS provider. cryptography reports a missing
-            # Ed25519 implementation as a key-length ValueError; py_webauthn wraps the ML-DSA
-            # failure in UnsupportedPublicKey.
+            # no implementation in the current OpenSSL configuration. cryptography reports a
+            # missing Ed25519 implementation as a key-length ValueError; py_webauthn wraps the
+            # ML-DSA failure in UnsupportedPublicKey.
             key_type = credential_key_type(base64url_to_bytes(device.public_key))
-            fips_enabled = backend._fips_enabled
-            if fips_enabled:
-                detail = f"Cannot log in with {key_type} security key while FIPS mode is enabled"
-            else:
-                detail = (
-                    f"Cannot log in with {key_type} security key: the key type is not available "
-                    "in the current OpenSSL configuration"
-                )
-            LOGGER.warning(
-                detail, key_type=key_type, fips_enabled=fips_enabled, device=device, exc=exc
+            detail = (
+                f"Cannot log in with {key_type} security key: the key type is not available "
+                "in the current OpenSSL configuration"
             )
+            LOGGER.warning(detail, key_type=key_type, device=device, exc=exc)
             # The user gets a generic error; the details are for administrators in the log and
             # event. Event context keys containing "key" are masked, hence "algorithm".
             error = _("Invalid security key. Please re-register or contact an administrator.")
-            event_context = {"message": detail, "algorithm": key_type, "fips_enabled": fips_enabled}
+            event_context = {"message": detail, "algorithm": key_type}
         else:
             LOGGER.warning("Assertion failed", exc=exc)
         login_failed.send(
@@ -320,6 +311,9 @@ def validate_challenge_webauthn(
         )
         raise ValidationError(error) from exc
 
+    # Challenges are single-use. The generators reuse a pending challenge until an assertion
+    # verifies, so consume it here for every caller before accepting another assertion.
+    stage_view.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
     with audit_ignore():
         device.set_sign_count(authentication_verification.new_sign_count)
     return device

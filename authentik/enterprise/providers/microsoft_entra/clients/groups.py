@@ -5,7 +5,10 @@ from msgraph.generated.models.group import Group as MSGroup
 from msgraph.generated.models.reference_create import ReferenceCreate
 
 from authentik.core.models import Group
-from authentik.enterprise.providers.microsoft_entra.clients.base import MicrosoftEntraSyncClient
+from authentik.enterprise.providers.microsoft_entra.clients.base import (
+    MicrosoftEntraSyncClient,
+    entity_as_dict,
+)
 from authentik.enterprise.providers.microsoft_entra.models import (
     MicrosoftEntraProvider,
     MicrosoftEntraProviderGroup,
@@ -18,7 +21,6 @@ from authentik.lib.sync.outgoing.exceptions import (
     NotFoundSyncException,
     ObjectExistsSyncException,
     StopSync,
-    TransientSyncException,
 )
 from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 
@@ -82,14 +84,14 @@ class MicrosoftEntraGroupClient(
                     provider=self.provider,
                     group=group,
                     microsoft_id=ms_group.id,
-                    attributes=self.entity_as_dict(ms_group),
+                    attributes=entity_as_dict(ms_group),
                 )
             else:
                 return MicrosoftEntraProviderGroup.objects.create(
                     provider=self.provider,
                     group=group,
                     microsoft_id=response.id,
-                    attributes=self.entity_as_dict(response),
+                    attributes=entity_as_dict(response),
                 )
 
     def update(self, group: Group, connection: MicrosoftEntraProviderGroup):
@@ -101,7 +103,7 @@ class MicrosoftEntraGroupClient(
                 self.client.groups.by_group_id(connection.microsoft_id).patch(microsoft_group)
             )
             if response:
-                always_merger.merge(connection.attributes, self.entity_as_dict(response))
+                always_merger.merge(connection.attributes, entity_as_dict(response))
                 connection.save()
         except NotFoundSyncException:
             # Resource missing is handled by self.write, which will re-create the group
@@ -141,31 +143,28 @@ class MicrosoftEntraGroupClient(
             return self._patch_remove_users(group, users_set)
 
     def _patch(self, microsoft_group_id: str, direction: Direction, members: list[str]):
-        for user in members:
-            try:
-                if direction == Direction.add:
-                    request_body = ReferenceCreate(
+        group_members = self.client.groups.by_group_id(microsoft_group_id).members
+        if direction == Direction.add:
+            requests = [
+                group_members.ref.to_post_request_information(
+                    ReferenceCreate(
                         odata_id=f"https://graph.microsoft.com/v1.0/directoryObjects/{user}",
                     )
-                    self._request(
-                        self.client.groups.by_group_id(microsoft_group_id).members.ref.post(
-                            request_body
-                        )
-                    )
-                if direction == Direction.remove:
-                    self._request(
-                        self.client.groups.by_group_id(microsoft_group_id)
-                        .members.by_directory_object_id(user)
-                        .ref.delete()
-                    )
-            except ObjectExistsSyncException:
-                pass
-            except NotFoundSyncException:
-                # A user who isn't a member anymore doesn't need to be removed
-                if direction != Direction.remove:
-                    raise
-            except TransientSyncException:
-                raise
+                )
+                for user in members
+            ]
+        else:
+            requests = [
+                group_members.by_directory_object_id(user).ref.to_delete_request_information()
+                for user in members
+            ]
+        for exc in self._batch(requests):
+            if isinstance(exc, ObjectExistsSyncException):
+                continue
+            # A user who isn't a member anymore doesn't need to be removed
+            if isinstance(exc, NotFoundSyncException) and direction == Direction.remove:
+                continue
+            raise exc
 
     def _patch_add_users(self, group: Group, users_set: set[int]):
         """Add users in users_set to group"""
@@ -233,9 +232,9 @@ class MicrosoftEntraGroupClient(
             provider=self.provider,
             group=matching_authentik_group,
             microsoft_id=group.id,
-            defaults={"attributes": self.entity_as_dict(group)},
+            defaults={"attributes": entity_as_dict(group)},
         )
 
     def update_single_attribute(self, connection: MicrosoftEntraProviderGroup):
         data = self._request(self.client.groups.by_group_id(connection.microsoft_id).get())
-        connection.attributes = self.entity_as_dict(data)
+        connection.attributes = entity_as_dict(data)

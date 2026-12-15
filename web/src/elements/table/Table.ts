@@ -3,7 +3,7 @@ import "#elements/EmptyState";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/chips/Chip";
 import "#elements/chips/ChipGroup";
-import "#elements/Paginator";
+import "#elements/ak-paginator";
 import "#elements/table/TableSearch";
 import "#elements/timestamp/ak-timestamp";
 import { BaseTableListRequest, TableLike } from "./shared.js";
@@ -21,8 +21,10 @@ import type { PaginatedResponse } from "#common/api/responses";
 import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
 import { AKRefreshEvent } from "#common/events";
 import { truncateWords } from "#common/strings";
+import { plural } from "#common/ui/locale/plurals";
 import { GroupResult } from "#common/utils";
 
+import { PageChangeEvent, toPaginator } from "#elements/ak-paginator";
 import { AKElement } from "#elements/Base";
 import { intersectionObserver } from "#elements/decorators/intersection-observer";
 import {
@@ -31,7 +33,6 @@ import {
     TransclusionChildSymbol,
 } from "#elements/dialogs/shared";
 import { WithSession } from "#elements/mixins/session";
-import { PageChangeEvent, toPaginator } from "#elements/Paginator";
 import { getSearchParam, updateSearchParams } from "#elements/router/core/search-params";
 import { AKTableRefreshEvent } from "#elements/table/events";
 import Styles from "#elements/table/Table.css";
@@ -953,8 +954,7 @@ export abstract class Table<T extends object, D = T>
                     "pf-m-expanded": expanded,
                 })}"
             >
-                <td aria-hidden="true"></td>
-                <td colspan=${this.columnCount - 1}>
+                <td colspan=${this.columnCount}>
                     <div class="pf-c-table__expandable-row-content">
                         ${this.renderExpanded(item)}
                     </div>
@@ -1139,9 +1139,22 @@ export abstract class Table<T extends object, D = T>
                 ${ref(this.selectAllCheckboxRef)}
                 name="select-all"
                 type="checkbox"
-                aria-label=${msg(
-                    str`Select all rows on page (${selectedCount} of ${pageItemCount} selected)`,
-                )}
+                aria-label=${plural(selectedCount, {
+                    one: (formattedCount) =>
+                        msg(
+                            str`Select all rows on page (${formattedCount} of ${pageItemCount} selected)`,
+                            {
+                                id: "table.select-all.aria-label.one",
+                            },
+                        ),
+                    other: (formattedCount) =>
+                        msg(
+                            str`Select all rows on page (${formattedCount} of ${pageItemCount} selected)`,
+                            {
+                                id: "table.select-all.aria-label.other",
+                            },
+                        ),
+                })}
                 .indeterminate=${indeterminate}
                 .checked=${checked}
                 @input=${this.#synchronizeCheckboxAll}

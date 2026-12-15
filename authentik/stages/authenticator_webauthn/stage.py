@@ -40,14 +40,15 @@ from authentik.flows.challenge import (
     WithUserInfoChallenge,
 )
 from authentik.flows.stage import ChallengeStageView
-from authentik.stages.authenticator_webauthn.algorithms import supported_pub_key_algs
+from authentik.stages.authenticator_webauthn.algorithms import PREFERRED_PUB_KEY_ALGS
 from authentik.stages.authenticator_webauthn.models import (
     UNKNOWN_DEVICE_TYPE_AAGUID,
     AuthenticatorWebAuthnStage,
+    UserVerification,
     WebAuthnDevice,
     WebAuthnDeviceType,
 )
-from authentik.stages.authenticator_webauthn.utils import get_origin, get_rp_id
+from authentik.stages.authenticator_webauthn.utils import get_expected_origins, get_rp_id
 
 PLAN_CONTEXT_WEBAUTHN_CHALLENGE = "goauthentik.io/stages/authenticator_webauthn/challenge"
 PLAN_CONTEXT_WEBAUTHN_ATTEMPT = "goauthentik.io/stages/authenticator_webauthn/attempt"
@@ -79,14 +80,18 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
     def validate_response(self, response: dict) -> VerifiedRegistrationData:
         """Validate webauthn challenge response"""
         challenge = self.stage.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE]
+        stage: AuthenticatorWebAuthnStage = self.stage.executor.current_stage
 
         try:
             registration: VerifiedRegistration = verify_registration_response(
                 credential=response,
                 expected_challenge=challenge,
                 expected_rp_id=get_rp_id(self.request),
-                expected_origin=get_origin(self.request),
-                supported_pub_key_algs=supported_pub_key_algs(),
+                expected_origin=get_expected_origins(
+                    self.request, stage.additional_accepted_origins
+                ),
+                supported_pub_key_algs=PREFERRED_PUB_KEY_ALGS,
+                require_user_verification=stage.user_verification == UserVerification.REQUIRED,
             )
         # py_webauthn does not wrap cryptography's ValueError when an attestation certificate
         # fails to parse, which happens with authenticators that ship non-DER certificates
@@ -97,7 +102,6 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
             ) from None
 
         registration_data = VerifiedRegistrationData(registration)
-        stage: AuthenticatorWebAuthnStage = self.stage.executor.current_stage
 
         att_obj = parse_attestation_object(registration.attestation_object)
         if (
@@ -207,7 +211,7 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
             attestation=AttestationConveyancePreference.DIRECT,
             exclude_credentials=exclude_credentials,
             hints=hints,
-            supported_pub_key_algs=supported_pub_key_algs(),
+            supported_pub_key_algs=PREFERRED_PUB_KEY_ALGS,
         )
 
         self.executor.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = registration_options.challenge
@@ -259,4 +263,7 @@ class AuthenticatorWebAuthnStageView(ChallengeStageView):
             attestation_certificate_pem=webauthn_credential.attest_cert,
             attestation_certificate_fingerprint=webauthn_credential.attest_cert_fingerprint,
         )
+        # The registration challenge has been answered. Remove it, as the authenticator validation
+        # stage uses the same key and keeps a pending challenge until it's answered
+        self.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
         return self.executor.stage_ok()

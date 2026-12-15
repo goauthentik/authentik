@@ -32,7 +32,7 @@ SIGNING_HASH = get_cookie_signing_key()
 
 
 class LivenessMiddleware:
-    """Short-circuit liveness probe requests to bypass database and tenant middleware."""
+    """Short-circuit liveness probe requests to bypass the database and all other middleware."""
 
     get_response: Callable[[HttpRequest], HttpResponse]
 
