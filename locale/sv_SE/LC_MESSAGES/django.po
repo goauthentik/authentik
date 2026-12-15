@@ -2645,7 +2645,7 @@ msgstr "Utvärdera policyer under flödets planeringsprocess."
 
 #: authentik/flows/models.py
 msgid "Evaluate policies when the Stage is presented to the user."
-msgstr "Utvärdera policyer när fasen presenteras för användaren."
+msgstr "Utvärdera policyer när steget visas för användaren."
 
 #: authentik/flows/models.py
 msgid ""
@@ -2655,17 +2655,17 @@ msgid ""
 "RESTART_WITH_CONTEXT restarts the flow while keeping the current context."
 msgstr ""
 "Konfigurera hur flödeskörningen ska hantera ett ogiltigt svar på en "
-"utmaning. FÖRSÖK_IGEN returnerar felmeddelandet och en liknande utmaning "
-"till köraren. STARTA_OM startar om flödet från början. STARTA_OM_MED_KONTEXT"
-" startar om flödet och behåller den aktuella kontexten."
+"utmaning. RETRY returnerar felmeddelandet och en liknande utmaning till "
+"körningen. RESTART startar om flödet från början och RESTART_WITH_CONTEXT "
+"startar om flödet med den aktuella kontexten."
 
 #: authentik/flows/models.py
 msgid "Flow Stage Binding"
-msgstr "Flödesstegbindning"
+msgstr "Bindning till flödessteg"
 
 #: authentik/flows/models.py
 msgid "Flow Stage Bindings"
-msgstr "Flödesstegsbindningar"
+msgstr "Bindningar till flödessteg"
 
 #: authentik/flows/models.py
 msgid ""
@@ -2722,12 +2722,12 @@ msgstr ""
 #: authentik/lib/utils/time.py
 #, python-format
 msgid "%(value)s is not in the correct format of 'hours=3;minutes=1'."
-msgstr "%(value)s är inte i det rätta formatet av 'hours=3;minutes=1'."
+msgstr "%(value)s har fel format: 'hours=3;minutes=1'."
 
 #: authentik/lib/validators.py
 #, python-brace-format
 msgid "The fields {field_names} must be used together."
-msgstr "Fälten {field_names} måste användas tillsammans."
+msgstr "Fälten {field_names} måste anges tillsammans."
 
 #: authentik/lib/views.py
 msgid "Bad Request"
@@ -2754,11 +2754,11 @@ msgstr ""
 
 #: authentik/outposts/models.py
 msgid "Outpost Service-Connection"
-msgstr "Utpoststjänstanslutning"
+msgstr "Tjänstanslutning för utpost"
 
 #: authentik/outposts/models.py
 msgid "Outpost Service-Connections"
-msgstr "Utpoststjänstanslutningar"
+msgstr "Tjänstanslutningar för utposter"
 
 #: authentik/outposts/models.py
 msgid ""
@@ -2786,11 +2786,11 @@ msgstr ""
 
 #: authentik/outposts/models.py
 msgid "Docker Service-Connection"
-msgstr "Docker tjänstanslutning"
+msgstr "Docker-tjänstanslutning"
 
 #: authentik/outposts/models.py
 msgid "Docker Service-Connections"
-msgstr "Docker tjänstanslutningar"
+msgstr "Docker-tjänstanslutningar"
 
 #: authentik/outposts/models.py
 msgid ""
@@ -2802,7 +2802,7 @@ msgstr ""
 
 #: authentik/outposts/models.py
 msgid "Verify SSL Certificates of the Kubernetes API endpoint"
-msgstr "Verifiera SSL-certifikat på Kubernetes API:ns slutpunkt"
+msgstr "Verifiera SSL-certifikaten för Kubernetes API-slutpunkten"
 
 #: authentik/outposts/models.py
 msgid "Kubernetes Service-Connection"
@@ -2817,8 +2817,8 @@ msgid ""
 "Select Service-Connection authentik should use to manage this outpost. Leave"
 " empty if authentik should not handle the deployment."
 msgstr ""
-"Välj den tjänstanslutning som authentik ska använda för att hantera denna "
-"utpost. Lämna tomt om authentik inte ska hantera distributionen."
+"Välj den tjänstanslutning som authentik ska använda för att hantera "
+"utposten. Lämna tomt om authentik inte ska sköta driftsättningen."
 
 #: authentik/outposts/models.py
 msgid "Outpost"
@@ -2842,7 +2842,7 @@ msgstr "Uppdatera cachelagrat tillstånd för tjänstanslutning."
 
 #: authentik/outposts/tasks.py
 msgid "Create/update/monitor/delete the deployment of an Outpost."
-msgstr "Skapa, uppdatera, övervaka eller ta bort distributionen av en utpost."
+msgstr "Skapa, uppdatera, övervaka eller ta bort en utposts driftsättning."
 
 #: authentik/outposts/tasks.py
 msgid "Ensure that all Outposts have valid Service Accounts and Tokens."
@@ -2866,11 +2866,11 @@ msgstr "Åtkomst nekad"
 
 #: authentik/policies/dummy/models.py
 msgid "Dummy Policy"
-msgstr "Dummy-policy"
+msgstr "Testpolicy"
 
 #: authentik/policies/dummy/models.py
 msgid "Dummy Policies"
-msgstr "Dummy-policyer"
+msgstr "Testpolicyer"
 
 #: authentik/policies/event_matcher/api.py
 #: authentik/policies/event_matcher/models.py
@@ -2920,11 +2920,11 @@ msgstr "Åtgärd matchad."
 
 #: authentik/policies/event_matcher/models.py
 msgid "Client IP matched."
-msgstr "Klient-IP matchade."
+msgstr "Klientens IP-adress matchade."
 
 #: authentik/policies/event_matcher/models.py
 msgid "App matched."
-msgstr "Appen matchade."
+msgstr "Programmet matchade."
 
 #: authentik/policies/event_matcher/models.py
 msgid "Model matched."
@@ -2941,7 +2941,8 @@ msgstr "Policyer för händelsematchning"
 #: authentik/policies/expiry/models.py
 #, python-brace-format
 msgid "Password expired {days} days ago. Please update your password."
-msgstr "Lösenordet gick ut för {days} dagar sedan. Uppdatera ditt lösenord."
+msgstr ""
+"Lösenordet upphörde att gälla för {days} dagar sedan. Uppdatera lösenordet."
 
 #: authentik/policies/expiry/models.py
 msgid "Password has expired."
@@ -2949,11 +2950,11 @@ msgstr "Lösenordet har gått ut."
 
 #: authentik/policies/expiry/models.py
 msgid "Password Expiry Policy"
-msgstr "Policy för lösenordsutgång"
+msgstr "Policy för lösenordets giltighetstid"
 
 #: authentik/policies/expiry/models.py
 msgid "Password Expiry Policies"
-msgstr "Policyer för lösenordsutgång"
+msgstr "Policyer för lösenordets giltighetstid"
 
 #: authentik/policies/expression/models.py
 msgid "Expression Policy"
@@ -2977,7 +2978,7 @@ msgstr "GeoIP: klientens IP-adress hittades inte i stadsdatabasen."
 
 #: authentik/policies/geoip/models.py
 msgid "Client IP is not in an allowed country."
-msgstr "Klientens IP-adress finns inte i ett tillåtet land."
+msgstr "Klientens IP-adress tillhör inget tillåtet land."
 
 #: authentik/policies/geoip/models.py
 msgid "Distance from previous authentication is larger than threshold."
@@ -2997,11 +2998,11 @@ msgstr "GeoIP-policyer"
 
 #: authentik/policies/models.py
 msgid "all, all policies must pass"
-msgstr "alla, alla policyer måste godkännas"
+msgstr "all – alla policyer måste godkännas"
 
 #: authentik/policies/models.py
 msgid "any, any policy must pass"
-msgstr "någon, minst en policy måste godkännas"
+msgstr "any – minst en policy måste godkännas"
 
 #: authentik/policies/models.py
 msgid "Policy Binding Model"
@@ -3017,7 +3018,7 @@ msgstr "Kör policyn men ignorera resultatet."
 
 #: authentik/policies/models.py
 msgid "Negates the outcome of the policy. Messages are unaffected."
-msgstr "Negerar resultatet av policyn. Meddelanden påverkas inte."
+msgstr "Inverterar resultatet av policyn. Meddelanden påverkas inte."
 
 #: authentik/policies/models.py
 msgid "Timeout after which Policy execution is terminated."
