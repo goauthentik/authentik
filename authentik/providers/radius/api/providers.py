@@ -1,6 +1,8 @@
 """RadiusProvider API Views"""
 
 from base64 import b64encode
+from copy import copy, deepcopy
+from functools import lru_cache
 
 from django.conf import settings
 from django.shortcuts import get_object_or_404
@@ -30,6 +32,15 @@ from authentik.policies.api.exec import PolicyTestResultSerializer
 from authentik.policies.engine import PolicyEngine
 from authentik.policies.types import PolicyResult
 from authentik.providers.radius.models import RadiusProvider, RadiusProviderPropertyMapping
+
+
+@lru_cache
+def radius_dictionary():
+    return Dictionary(
+        str(
+            settings.BASE_DIR / "authentik" / "providers" / "radius" / "dictionaries" / "dictionary"
+        )
+    )
 
 
 class RadiusProviderSerializer(
@@ -110,20 +121,15 @@ class RadiusOutpostConfigViewSet(ListModelMixin, GenericViewSet):
         access = PolicyTestResultSerializer()
 
     def get_attributes(self, provider: RadiusProvider):
-        dict = Dictionary(
-            str(
-                settings.BASE_DIR
-                / "authentik"
-                / "providers"
-                / "radius"
-                / "dictionaries"
-                / "dictionary"
-            )
-        )
+        # define_attribute only adds to attributes and vendors, so copy just those to
+        # keep custom attributes out of the shared cached dictionary
+        radius_dict = copy(radius_dictionary())
+        radius_dict.attributes = radius_dict.attributes.copy()
+        radius_dict.vendors = deepcopy(radius_dict.vendors)
 
         packet = AuthPacket()
         packet.secret = provider.shared_secret
-        packet.dict = dict
+        packet.dict = radius_dict
 
         def define_attribute(
             vendor_code: int,
@@ -134,11 +140,14 @@ class RadiusOutpostConfigViewSet(ListModelMixin, GenericViewSet):
         ):
             """Dynamically add attribute to Radius packet"""
             # Ensure the vendor exists
-            if vendor_code not in dict.vendors.backward or vendor_name not in dict.vendors.forward:
-                dict.vendors.Add(vendor_name, vendor_code)
+            if (
+                vendor_code not in radius_dict.vendors.backward
+                or vendor_name not in radius_dict.vendors.forward
+            ):
+                radius_dict.vendors.Add(vendor_name, vendor_code)
             full_attribute_name = f"{vendor_name}-{attribute_name}"
-            if full_attribute_name not in dict.attributes:
-                dict.attributes[full_attribute_name] = Attribute(
+            if full_attribute_name not in radius_dict.attributes:
+                radius_dict.attributes[full_attribute_name] = Attribute(
                     attribute_name, attribute_code, attribute_type, vendor=vendor_name
                 )
             return full_attribute_name

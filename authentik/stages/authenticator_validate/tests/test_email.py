@@ -1,10 +1,14 @@
 """Test validator stage for Email devices"""
 
+from unittest.mock import MagicMock, patch
+
+from django.template.exceptions import TemplateSyntaxError
 from django.test.client import RequestFactory
 from django.urls.base import reverse
 from freezegun import freeze_time
 
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow
+from authentik.events.models import Event, EventAction
 from authentik.flows.models import FlowStageBinding, NotConfiguredAction
 from authentik.flows.tests import APIFlowTestCase
 from authentik.lib.generators import generate_id
@@ -107,6 +111,32 @@ class AuthenticatorValidateStageEmailTests(APIFlowTestCase):
         )
         # Should redirect to root since this is the last stage
         self.assertStageRedirects(response, "/")
+
+    @patch(
+        "authentik.stages.email.utils.render_to_string",
+        MagicMock(side_effect=TemplateSyntaxError("invalid")),
+    )
+    def test_template_syntax_error(self):
+        """Test that a broken email template denies the flow and logs a configuration error"""
+        device = EmailDevice.objects.create(
+            user=self.user,
+            confirmed=True,
+            stage=self.stage,
+            email="xx@0.co",
+        )
+        self._identify_user()
+        response = self._send_challenge(device)
+        self.assertStageResponse(
+            response,
+            flow=self.flow,
+            component="ak-stage-access-denied",
+        )
+        self.assertTrue(
+            Event.objects.filter(
+                action=EventAction.CONFIGURATION_ERROR,
+                context__message="Exception occurred while rendering E-mail template",
+            ).exists()
+        )
 
     def test_no_device(self):
         """Test validator stage without configured device"""

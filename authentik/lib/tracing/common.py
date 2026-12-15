@@ -28,6 +28,27 @@ class NoOpSpan:
         pass
 
 
+class AttributeSpan:
+    """Wraps a span that only carries attributes (OpenTelemetry, Sentry SDK 3+)
+    to expose the set_data/description API"""
+
+    def __init__(self, span: Any):
+        self._span = span
+        self._description: str | None = None
+
+    def set_data(self, key: str, value: Any) -> None:
+        self._span.set_attribute(key, str(value))
+
+    @property
+    def description(self) -> str | None:
+        return self._description
+
+    @description.setter
+    def description(self, value: str) -> None:
+        self._description = value
+        self._span.set_attribute("description", str(value))
+
+
 class Tracer:
     """Base tracer: the protocol every tracer follows, and the no-op fallback used
     when no error-reporting backend is configured"""

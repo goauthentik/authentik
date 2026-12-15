@@ -11,10 +11,9 @@ import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/Radio";
 import { aki } from "#common/api/client";
 
-import { AKSearchSelect } from "#components/ak-search-select-field";
-
-import { groupSource } from "#admin/common/search-sources";
 import { BaseProviderForm } from "#admin/providers/BaseProviderForm";
+import { groupDeleteAction, userDeleteAction } from "#admin/providers/components/outgoing-sync";
+import { AKSyncedGroupsField } from "#admin/providers/components/synced-groups-field";
 import {
     propertyMappingsProvider,
     propertyMappingsSelector,
@@ -23,7 +22,6 @@ import {
 import {
     MicrosoftEntraProvider,
     MicrosoftEntraProviderRequest,
-    OutgoingSyncDeleteAction,
     ProvidersApi,
 } from "@goauthentik/api";
 
@@ -92,60 +90,8 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                             ${msg("ID of the tenant accounts will be synced into.")}
                         </p>
                     </ak-form-element-horizontal>
-                    <ak-radio-input
-                        name="userDeleteAction"
-                        label=${msg("User deletion action")}
-                        required
-                        .options=${[
-                            {
-                                label: msg("Delete"),
-                                value: OutgoingSyncDeleteAction.Delete,
-                                default: true,
-                                description: html`${msg("User is deleted")}`,
-                            },
-                            {
-                                label: msg("Suspend", { id: "common.actions.suspend.label" }),
-                                value: OutgoingSyncDeleteAction.Suspend,
-                                description: html`${msg(
-                                    "User is suspended, and connection to user in authentik is removed.",
-                                    { id: "providers.user-deletion.suspend.description" },
-                                )}`,
-                            },
-                            {
-                                label: msg("Do Nothing"),
-                                value: OutgoingSyncDeleteAction.DoNothing,
-                                description: html`${msg(
-                                    "The connection is removed but the user is not modified",
-                                )}`,
-                            },
-                        ]}
-                        .value=${this.instance?.userDeleteAction}
-                        help=${msg("Determines what authentik will do when a User is deleted.")}
-                    >
-                    </ak-radio-input>
-                    <ak-radio-input
-                        name="groupDeleteAction"
-                        label=${msg("Group deletion action")}
-                        required
-                        .options=${[
-                            {
-                                label: msg("Delete"),
-                                value: OutgoingSyncDeleteAction.Delete,
-                                default: true,
-                                description: html`${msg("Group is deleted")}`,
-                            },
-                            {
-                                label: msg("Do Nothing"),
-                                value: OutgoingSyncDeleteAction.DoNothing,
-                                description: html`${msg(
-                                    "The connection is removed but the group is not modified",
-                                )}`,
-                            },
-                        ]}
-                        .value=${this.instance?.groupDeleteAction}
-                        help=${msg("Determines what authentik will do when a Group is deleted.")}
-                    >
-                    </ak-radio-input>
+                    ${userDeleteAction(this.instance?.userDeleteAction)}
+                    ${groupDeleteAction(this.instance?.groupDeleteAction)}
                     <ak-switch-input
                         name="dryRun"
                         label=${msg("Enable dry-run mode")}
@@ -156,24 +102,14 @@ export class MicrosoftEntraProviderFormPage extends BaseProviderForm<MicrosoftEn
                     ></ak-switch-input>
                 </div>
             </ak-form-group>
-            <ak-form-group open label="${msg("User filtering")}">
+            <ak-form-group open label="${msg("Filtering")}">
                 <div class="pf-c-form">
                     <ak-switch-input
                         name="excludeUsersServiceAccount"
                         label=${msg("Exclude service accounts")}
                         ?checked=${this.instance?.excludeUsersServiceAccount ?? true}
                     ></ak-switch-input>
-                    <ak-form-element-horizontal label=${msg("Group")} name="filterGroup">
-                        ${AKSearchSelect({
-                            name: "filterGroup",
-                            source: groupSource,
-                            value: this.instance?.filterGroup,
-                            blankable: true,
-                        })}
-                        <p class="pf-c-form__helper-text">
-                            ${msg("Only sync users within the selected group.")}
-                        </p>
-                    </ak-form-element-horizontal>
+                    ${AKSyncedGroupsField({ groupFilters: this.instance?.groupFilters })}
                 </div>
             </ak-form-group>
             <ak-form-group open label="${msg("Attribute mapping")}">
