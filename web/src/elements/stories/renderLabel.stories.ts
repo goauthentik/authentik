@@ -14,9 +14,8 @@ const metadata: Meta<LabelStoryArgs> = {
                 component: `
 # Label
 
-A function component that renders a PatternFly form label. Renders nothing when given no
-children. \`required\` sets \`aria-required\` and shows the localized required marker; any
-other attributes are spread onto the \`<label>\`.
+Renders a stock Patternfly form label. Components using this will need to include the correct CSS.
+\`required\` shows a required marker and sets ARIA correctly.
 `,
             },
         },
