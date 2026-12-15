@@ -5170,8 +5170,8 @@ msgid ""
 "With a Verification Certificate selected, at least one of 'Verify Assertion "
 "Signature' or 'Verify Response Signature' must be selected."
 msgstr ""
-"När ett verifieringscertifikat har valts måste minst ett av ”Verifiera "
-"assertionssignatur” eller ”Verifiera svarssignatur” väljas."
+"Om ett verifieringscertifikat har valts måste minst ett av alternativen "
+"”Verifiera intygets signatur” och ”Verifiera svarets signatur” vara valt."
 
 #: authentik/sources/saml/models.py
 msgid "Redirect Binding"
@@ -5214,8 +5214,8 @@ msgid ""
 "Allows authentication flows initiated by the IdP. This can be a security "
 "risk, as no validation of the request ID is done."
 msgstr ""
-"Tillåter autentiseringsflöden som initieras av IdP:n. Detta kan vara en "
-"säkerhetsrisk eftersom begärande-ID:t inte valideras."
+"Tillåter autentiseringsflöden som initieras av IdP:n. Detta kan utgöra en "
+"säkerhetsrisk eftersom begärans-ID inte valideras."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5230,8 +5230,8 @@ msgid ""
 "Format of the NameID Policy sent to the IdP. Select Unspecified to let the "
 "IdP choose the format of the NameID it returns."
 msgstr ""
-"Format för den NameID-policy som skickas till IdP:n. Välj ”Ospecificerad” "
-"för att låta IdP:n bestämma formatet på det NameID som den returnerar."
+"Format för NameID-policyn som skickas till IdP:n. Välj ”Ospecificerat” för "
+"att låta IdP:n välja format för det NameID som returneras."
 
 #: authentik/sources/saml/models.py
 msgid "Delete temporary users after"
@@ -5243,9 +5243,9 @@ msgid ""
 "your IDP uses the NameID Format 'transient', and the user doesn't log out "
 "manually. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Tidsförskjutning för när tillfälliga användare ska tas bort. Detta gäller "
-"endast om din IdP använder NameID-formatet ”transient” och användaren inte "
-"loggar ut manuellt. (Format: hours=1;minutes=2;seconds=3)."
+"Tidsintervall efter vilket tillfälliga användare ska tas bort. Detta gäller "
+"bara om IdP:n använder NameID-formatet ”transient” och användaren inte "
+"loggar ut manuellt (format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -5264,11 +5264,11 @@ msgstr "SAML-källor"
 
 #: authentik/sources/saml/models.py
 msgid "SAML Source Property Mapping"
-msgstr "SAML-källegenskapsmappning"
+msgstr "Egenskapsmappning för SAML-källa"
 
 #: authentik/sources/saml/models.py
 msgid "SAML Source Property Mappings"
-msgstr "SAML-källegenskapsmappningar"
+msgstr "Egenskapsmappningar för SAML-källa"
 
 #: authentik/sources/saml/models.py
 msgid "User SAML Source Connection"
@@ -5288,7 +5288,7 @@ msgstr "Gruppanslutningar för SAML-källa"
 
 #: authentik/sources/saml/views.py
 msgid "Failed to build the SAML request."
-msgstr "Det gick inte att skapa SAML-förfrågan."
+msgstr "Det gick inte att skapa SAML-begäran."
 
 #: authentik/sources/saml/views.py
 #, python-brace-format
@@ -5313,7 +5313,7 @@ msgstr "Egenskapsmappning för SCIM-källa"
 
 #: authentik/sources/scim/models.py
 msgid "SCIM Source Property Mappings"
-msgstr "Egenskapsmappningar för SCIM-källor"
+msgstr "Egenskapsmappningar för SCIM-källa"
 
 #: authentik/sources/telegram/api/source.py
 msgid "This Telegram account is already connected to another user."
