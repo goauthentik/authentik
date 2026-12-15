@@ -397,8 +397,8 @@ importers:
         specifier: ^1.6.20
         version: 1.6.20
       cronstrue:
-        specifier: ^3.59.0
-        version: 3.59.0
+        specifier: ^3.66.0
+        version: 3.66.0
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
@@ -3344,8 +3344,8 @@ packages:
   crelt@1.0.7:
     resolution: {integrity: sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==}
 
-  cronstrue@3.59.0:
-    resolution: {integrity: sha512-Cs8K2fvcuNuibTHOwsbuJ3hns1qjlWJTdKUC1HNPq7pqS9I7/qia9z4YFiR8AKz4MFBs7o+64QFHCIieNuYjbg==}
+  cronstrue@3.66.0:
+    resolution: {integrity: sha512-p/Vtxv04dpdayMBRhsUy8cMI5dQrDvqlRDybH8UQYORQl5Oi4nKrH1WNmLDlREEdo1FOcHBooZRmdi560G8afA==}
     hasBin: true
 
   cross-spawn@6.0.6:
@@ -8203,7 +8203,7 @@ snapshots:
 
   crelt@1.0.7: {}
 
-  cronstrue@3.59.0: {}
+  cronstrue@3.66.0: {}
 
   cross-spawn@6.0.6:
     dependencies:
