@@ -220,16 +220,6 @@ class ProxyIngressReconcilerTests(APITestCase):
         )
         self.reconciler = IngressReconciler(self.controller)
 
-    def _current_with_tls(self, reference: V1Ingress) -> V1Ingress:
-        """Existing ingress which still has a TLS block"""
-        return V1Ingress(
-            metadata=V1ObjectMeta(name=self.reconciler.name, labels=reference.metadata.labels),
-            spec=V1IngressSpec(
-                rules=reference.spec.rules,
-                tls=[V1IngressTLS(hosts=["app.example.com"], secret_name="authentik-outpost-tls")],
-            ),
-        )
-
     def test_remove_tls(self):
         """Without a TLS secret name, updating must send an empty tls list, so the API
         server removes the existing TLS block"""
@@ -240,7 +230,13 @@ class ProxyIngressReconcilerTests(APITestCase):
             self.controller.client.sanitize_for_serialization(reference)["spec"]["tls"], []
         )
 
-        current = self._current_with_tls(reference)
+        current = V1Ingress(
+            metadata=V1ObjectMeta(name=self.reconciler.name, labels=reference.metadata.labels),
+            spec=V1IngressSpec(
+                rules=reference.spec.rules,
+                tls=[V1IngressTLS(hosts=["app.example.com"], secret_name="authentik-outpost-tls")],
+            ),
+        )
         # Fully reconciled ingress without tls doesn't need an update
         reconciled = V1Ingress(
             metadata=current.metadata,
