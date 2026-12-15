@@ -15,6 +15,7 @@ dependencies = [
   "dacite==1.9.3",
   "deepmerge==4.0.1",
   "defusedxml==0.7.1",
+  "deprecated==3.0.1",
   "django-channels-postgres",
   "django-countries==9.1.0",
   "django-dramatiq-postgres",
