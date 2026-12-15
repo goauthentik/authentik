@@ -3499,7 +3499,7 @@ msgstr "JWT-federationsleverantörer för OAuth2-leverantörer"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scopes"
-msgstr "Scope-värden"
+msgstr "Omfång"
 
 #: authentik/providers/oauth2/models.py
 msgid "Code"
@@ -3587,7 +3587,7 @@ msgstr "Åsidosätt egenskapsmappningarna"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scope mappings applied to dynamically registered clients."
-msgstr "Scope-mappningar som används för dynamiskt registrerade klienter."
+msgstr "Omfångsmappningar som används för dynamiskt registrerade klienter."
 
 #: authentik/providers/oauth2/models.py
 msgid "Access token validity"
