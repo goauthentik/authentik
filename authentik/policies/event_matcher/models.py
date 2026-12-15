@@ -90,6 +90,9 @@ class EventMatcherPolicy(Policy):
                 checker=checker.__name__,
                 result=result,
             )
+            # Checks return their "matched" message whether or not they matched
+            if not result.passing:
+                result.messages = ()
             matches.append(result)
         passing = all(x.passing for x in matches)
         messages = chain(*[x.messages for x in matches])
@@ -107,7 +110,6 @@ class EventMatcherPolicy(Policy):
             def get_fields(self, model):
                 return EventViewSet().get_ql_fields()
 
-        print(Event.objects.filter(pk=event.pk))
         qs = apply_search(Event.objects.filter(pk=event.pk), self.query, InlineSchema)
         return PolicyResult(qs.exists(), str(_("Query matched.")))
 

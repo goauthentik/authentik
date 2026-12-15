@@ -5,6 +5,7 @@ from base64 import b64decode
 import xmlsec
 from cryptography.x509 import load_der_x509_certificate
 from defusedxml.lxml import fromstring
+from django.db import IntegrityError
 from django.test import RequestFactory, TestCase
 from lxml import etree  # nosec
 
@@ -18,6 +19,7 @@ from authentik.common.saml.constants import (
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_cert, create_test_flow
 from authentik.crypto.builder import PrivateKeyAlg
+from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.generators import generate_id
 from authentik.lib.tests.utils import load_fixture
 from authentik.lib.xml import lxml_from_string
@@ -305,3 +307,14 @@ class TestServiceProviderMetadataParser(TestCase):
 
         with self.assertRaisesMessage(ValueError, "XML document contains a DOCTYPE declaration"):
             ServiceProviderMetadataParser().parse(metadata)
+
+    def test_to_provider_atomic(self):
+        """Test that a failed certificate save leaves no provider behind"""
+        name = generate_id()
+        flow = create_test_flow()
+        # Left behind by an earlier provider of the same name
+        CertificateKeyPair.objects.create(name=f"Provider {name} - SAML Signing Certificate")
+        metadata = ServiceProviderMetadataParser().parse(load_fixture("fixtures/cert.xml"))
+        with self.assertRaises(IntegrityError):
+            metadata.to_provider(name, flow, flow)
+        self.assertFalse(SAMLProvider.objects.filter(name=name).exists())

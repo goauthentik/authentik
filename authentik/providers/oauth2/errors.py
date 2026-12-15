@@ -249,6 +249,8 @@ class TokenError(OAuth2Error):
             "The requested scope is invalid, unknown, malformed, or exceeds the scope "
             "granted by the resource owner"
         ),
+        # https://datatracker.ietf.org/doc/html/rfc9449#section-5
+        "invalid_dpop_proof": "The DPoP proof is invalid",
     }
 
     def __init__(self, error: str):
