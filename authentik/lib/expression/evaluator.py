@@ -52,13 +52,8 @@ def sanitize_arg(arg_name: str) -> str:
 
 @lru_cache(maxsize=512)
 def _compile_wrapped_expression(source: str, filename: str) -> CodeType:
-    """Compile a wrapped expression. Code objects are immutable, so evaluators share them;
-    compiling on every evaluation costs more than running most expressions.
-
-    A cached code object keeps the expression's string literals, so after an expression
-    is edited or deleted, each process holds its old literals until eviction or restart.
-    Keep secrets out of expression source (use environment variables instead).
-    Clearing the cache on save would only help the process that saved."""
+    """Compile a wrapped expression; code objects are immutable, so evaluators share them.
+    Cached code keeps the string literals of edited or deleted expressions until eviction."""
     return compile(source, filename, "exec")
 
 
