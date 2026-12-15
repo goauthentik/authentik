@@ -39,3 +39,10 @@ class TestLocaleOverrideMiddleware(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'<meta name="ak-locale" content="fr">', response.content)
         self.assertIn(b'lang="fr"', response.content)
+
+    def test_brand_locale_applied(self):
+        """The brand's locale applies to a user without their own locale."""
+        create_test_brand(attributes={"settings": {"locale": "de"}})
+        response = self.client.get(reverse("authentik_core:if-user"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'lang="de"', response.content)

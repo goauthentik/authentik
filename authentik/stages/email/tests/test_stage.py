@@ -142,6 +142,28 @@ class TestEmailStage(APIFlowTestCase):
         "authentik.stages.email.models.EmailStage.backend_class",
         PropertyMock(return_value=EmailBackend),
     )
+    def test_pending_user_without_email(self):
+        """Test that a user without an email address gets the sent-email challenge
+        without a token or email, the same as a synthetic user."""
+        self.user.email = ""
+        self.user.save()
+        plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+        session = self.client.session
+        session[SESSION_KEY_PLAN] = plan
+        session.save()
+
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertStageResponse(response, self.flow, component="ak-stage-email")
+        self.assertEqual(FlowToken.objects.filter(user=self.user).count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    @patch(
+        "authentik.stages.email.models.EmailStage.backend_class",
+        PropertyMock(return_value=EmailBackend),
+    )
     def test_pending_user_override(self):
         """Test with pending user (override to)"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])

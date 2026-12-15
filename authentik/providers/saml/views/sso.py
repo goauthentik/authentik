@@ -14,7 +14,7 @@ from authentik.events.models import Event, EventAction
 from authentik.events.signals import get_login_event
 from authentik.flows.apps import ContinuousLogin
 from authentik.flows.exceptions import FlowNonApplicableException
-from authentik.flows.models import in_memory_stage
+from authentik.flows.models import FlowStageBinding, in_memory_stage
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_SSO, FlowPlanner
 from authentik.flows.views.executor import SESSION_KEY_POST
 from authentik.lib.utils.errors import exception_to_dict
@@ -57,6 +57,15 @@ class SAMLSSOView(PolicyAccessView):
             SAMLProvider, pk=self.application.provider_id
         )
 
+    def continuous_login_hold_required(self) -> bool:
+        """Conservatively hold tabs when authorization may require the flow executor.
+
+        Stage policies can depend on the user who is about to authenticate, so they cannot be
+        evaluated accurately here. An entirely empty flow is the only flow known to be safe.
+        """
+        # TODO: Revisit once #27280 lands, which holds tabs behind a single auto-redirecting source.
+        return FlowStageBinding.objects.filter(target=self.provider.authorization_flow).exists()
+
     def check_saml_request(self) -> HttpRequest | None:
         """Handler to verify the SAML Request. Must be implemented by a subclass"""
         raise NotImplementedError
@@ -96,10 +105,12 @@ class SAMLSSOView(PolicyAccessView):
             return method_response
         # If the SP requested ForceAuthn, we must re-authenticate the user regardless of
         # any existing session, mirroring the OIDC provider's prompt=login handling.
+        # The provider can be configured to ignore the attribute, in which case the
+        # existing session is used as if ForceAuthn had not been set.
         auth_n_request: AuthNRequest | None = self.plan_context.get(
             PLAN_CONTEXT_SAML_AUTH_N_REQUEST
         )
-        if auth_n_request and auth_n_request.force_authn:
+        if auth_n_request and auth_n_request.force_authn and not self.provider.ignore_force_authn:
             reauth_response = self.check_force_authn(request)
             if reauth_response:
                 return reauth_response
@@ -127,7 +138,10 @@ class SAMLSSOView(PolicyAccessView):
             next=self.get_resume_url(),
             allowed_silent_types=(
                 [SAMLFlowFinalView]
-                if self.provider.sp_binding in [SAMLBindings.REDIRECT] and not ContinuousLogin.get()
+                if self.provider.sp_binding in [SAMLBindings.POST, SAMLBindings.REDIRECT]
+                # Under continuous login, other tabs hold whenever the authorization flow has
+                # bound stages, and only the flow interface tells them when this tab is done.
+                and (not ContinuousLogin.get() or not self.continuous_login_hold_required())
                 else []
             ),
         )

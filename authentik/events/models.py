@@ -12,6 +12,7 @@ from channels.layers import get_channel_layer
 from django.apps import apps
 from django.db import models
 from django.db.models import Q
+from django.db.models.lookups import IsNull
 from django.http import HttpRequest
 from django.http.request import QueryDict
 from django.utils.timezone import now
@@ -22,7 +23,7 @@ from structlog.stdlib import get_logger
 
 from authentik import authentik_full_version
 from authentik.admin.models import SystemSettings
-from authentik.admin.utils import get_system_settings
+from authentik.admin.utils import apply_base_url, get_system_settings
 from authentik.brands.models import Brand
 from authentik.brands.utils import DEFAULT_BRAND
 from authentik.core.middleware import (
@@ -105,6 +106,7 @@ class EventAction(models.TextChoices):
 
     USER_WRITE = "user_write"
     USER_OFFBOARDED = "user_offboarded"
+    USER_EXPIRATION_WARNING = "user_expiration_warning"
     SUSPICIOUS_REQUEST = "suspicious_request"
     PASSWORD_SET = "password_set"  # noqa # nosec
     AUTHENTICATOR_LOCKED = "authenticator_locked"  # noqa # nosec
@@ -336,18 +338,41 @@ class Event(SerializerModel, ExpiringModel):
         verbose_name_plural = _("Events")
         indexes = ExpiringModel.Meta.indexes + [
             models.Index(fields=["action"]),
-            models.Index(fields=["user"]),
             models.Index(fields=["app"]),
-            models.Index(fields=["created"]),
-            models.Index(fields=["client_ip"]),
+            # Event volume charts count events by time and action. Including the other columns
+            # they read lets Postgres count from the index without reading the events.
             models.Index(
-                models.F("context__authorized_application"),
-                name="authentik_e_ctx_app__idx",
+                fields=["created"],
+                include=["action", "expires", "expiring"],
+                name="authentik_e_created_cov_idx",
+            ),
+            models.Index(fields=["client_ip"]),
+            # The context keys the API filters by. Few events have them, so the indexes skip
+            # the others: Postgres cannot merge equal jsonb entries, so they would cost one
+            # entry per event. A filter on a key implies it is not null, so these still apply.
+            models.Index(
+                models.F("context__authorized_application__pk"),
+                "created",
+                condition=Q(IsNull(models.F("context__authorized_application__pk"), False)),
+                name="authentik_e_ctx_app_pk_idx",
+            ),
+            models.Index(
+                models.F("context__username"),
+                condition=Q(IsNull(models.F("context__username"), False)),
+                name="authentik_e_ctx_username_idx",
+            ),
+            # Object changelogs filter by model and action. Postgres assumes the two are unrelated
+            # and would combine an index on the model with the much larger action index, so this
+            # index has both. It is not partial: Postgres only keeps statistics for the
+            # expressions of indexes that cover every row.
+            models.Index(
+                models.F("context__model__pk"), "action", name="authentik_e_ctx_model_pk_idx"
             ),
             models.Index(
                 models.F("user__pk"),
                 name="authentik_e_user_pk__idx",
             ),
+            models.Index(models.F("user__username"), name="authentik_e_user_username_idx"),
         ]
 
 
@@ -478,6 +503,7 @@ class NotificationTransport(TasksModel, SerializerModel):
                     self.webhook_url,
                     json=default_body,
                     headers=headers,
+                    allow_redirects=False,
                     **kwargs,
                 )
                 response.raise_for_status()
@@ -487,7 +513,6 @@ class NotificationTransport(TasksModel, SerializerModel):
                 ) from exc
             return [
                 response.status_code,
-                response.text,
             ]
 
         if self.webhook_ca:
@@ -527,7 +552,10 @@ class NotificationTransport(TasksModel, SerializerModel):
                 # https://birdie0.github.io/discord-webhooks-guide/other/field_limits.html
                 if len(fields) >= DISCORD_FIELD_LIMIT:
                     continue
-                fields.append({"title": key[:256], "value": value[:1024]})
+                field = {"title": key[:256], "value": value[:1024]}
+                if key == "hyperlink":
+                    field["value"] = apply_base_url(value)[:1024]
+                fields.append(field)
         body = {
             "username": "authentik",
             "icon_url": "https://goauthentik.io/img/icon.png",
@@ -568,6 +596,7 @@ class NotificationTransport(TasksModel, SerializerModel):
                 self.webhook_url,
                 json=body,
                 headers=headers,
+                allow_redirects=False,
             )
             response.raise_for_status()
         except RequestException as exc:
@@ -575,7 +604,6 @@ class NotificationTransport(TasksModel, SerializerModel):
             raise NotificationTransportError(text) from exc
         return [
             response.status_code,
-            response.text,
         ]
 
     def send_email(self, notification: Notification) -> list[str]:
@@ -604,7 +632,7 @@ class NotificationTransport(TasksModel, SerializerModel):
             )
         if notification.hyperlink:
             context["link"] = {
-                "target": notification.hyperlink,
+                "target": notification.hyperlink_absolute,
                 "label": notification.hyperlink_label,
             }
         if notification.event:
@@ -613,6 +641,8 @@ class NotificationTransport(TasksModel, SerializerModel):
                 if not isinstance(value, str):
                     continue
                 context["key_value"][key] = value
+                if key == "hyperlink":
+                    context["key_value"][key] = apply_base_url(value)
         else:
             context["title"] += notification.body[:NOTIFICATION_SUMMARY_LENGTH]
         # TODO: improve permission check
@@ -668,6 +698,14 @@ class Notification(SerializerModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
     @property
+    def hyperlink_absolute(self) -> str | None:
+        """The hyperlink resolved against the configured base URL, for use
+        outside of the authentik UI where relative URLs do not resolve"""
+        if not self.hyperlink:
+            return None
+        return apply_base_url(self.hyperlink)
+
+    @property
     def serializer(self) -> type[Serializer]:
         from authentik.events.api.notifications import NotificationSerializer
 
@@ -684,6 +722,14 @@ class Notification(SerializerModel):
     class Meta:
         verbose_name = _("Notification")
         verbose_name_plural = _("Notifications")
+        indexes = [
+            # The notification drawer lists a user's unseen notifications, newest first
+            models.Index(
+                fields=["user", "created"],
+                condition=Q(seen=False),
+                name="authentik_e_notif_unseen_idx",
+            ),
+        ]
 
 
 class NotificationRule(TasksModel, SerializerModel, PolicyBindingModel):
@@ -693,8 +739,9 @@ class NotificationRule(TasksModel, SerializerModel, PolicyBindingModel):
     transports = models.ManyToManyField(
         NotificationTransport,
         help_text=_(
-            "Select which transports should be used to notify the user. If none are "
-            "selected, the notification will only be shown in the authentik UI."
+            "Select which transports should be used to notify the user. Select a transport "
+            "in Local mode to show the notification in the authentik UI. If none are selected, "
+            "no notification is created."
         ),
         blank=True,
         through="NotificationRuleNotificationTransport",

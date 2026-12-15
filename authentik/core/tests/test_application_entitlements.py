@@ -57,6 +57,17 @@ class TestApplicationEntitlements(APITestCase):
         self.assertEqual(len(ents), 1)
         self.assertEqual(ents[0].name, ent.name)
 
+    def test_user_and_group(self):
+        """Test an entitlement bound to the user directly and through a group"""
+        group = Group.objects.create(name=generate_id())
+        self.user.groups.add(group)
+        ent = ApplicationEntitlement.objects.create(app=self.app, name=generate_id())
+        PolicyBinding.objects.create(target=ent, user=self.user, order=0)
+        PolicyBinding.objects.create(target=ent, group=group, order=1)
+        ents = self.user.app_entitlements(self.app)
+        self.assertEqual(len(ents), 1)
+        self.assertEqual(ents[0].name, ent.name)
+
     def test_negate_user(self):
         """Test with negate flag"""
         ent = ApplicationEntitlement.objects.create(app=self.app, name=generate_id())

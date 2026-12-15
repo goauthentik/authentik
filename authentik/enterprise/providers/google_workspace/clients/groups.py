@@ -14,7 +14,6 @@ from authentik.lib.sync.outgoing.base import Direction
 from authentik.lib.sync.outgoing.exceptions import (
     NotFoundSyncException,
     ObjectExistsSyncException,
-    TransientSyncException,
 )
 from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 
@@ -114,7 +113,7 @@ class GoogleWorkspaceGroupClient(
         connections = GoogleWorkspaceProviderUser.objects.filter(
             provider=self.provider, user__pk__in=users
         ).values_list("google_id", flat=True)
-        self._patch(google_group.google_id, Direction.add, connections)
+        self._patch(google_group.google_id, Direction.add, list(connections))
 
     def update_group(self, group: Group, action: Direction, users_set: set[int]):
         """Update a groups members"""
@@ -124,28 +123,23 @@ class GoogleWorkspaceGroupClient(
             return self._patch_remove_users(group, users_set)
 
     def _patch(self, google_group_id: str, direction: Direction, members: list[str]):
-        for user in members:
-            try:
-                if direction == Direction.add:
-                    self._request(
-                        self.directory_service.members().insert(
-                            groupKey=google_group_id, body={"email": user}
-                        )
-                    )
-                if direction == Direction.remove:
-                    self._request(
-                        self.directory_service.members().delete(
-                            groupKey=google_group_id, memberKey=user
-                        )
-                    )
-            except ObjectExistsSyncException:
-                pass
-            except NotFoundSyncException:
-                # A user who isn't a member anymore doesn't need to be removed
-                if direction != Direction.remove:
-                    raise
-            except TransientSyncException:
-                raise
+        members_api = self.directory_service.members()
+        if direction == Direction.add:
+            requests = [
+                members_api.insert(groupKey=google_group_id, body={"email": user})
+                for user in members
+            ]
+        else:
+            requests = [
+                members_api.delete(groupKey=google_group_id, memberKey=user) for user in members
+            ]
+        for exc in self._batch(requests):
+            if isinstance(exc, ObjectExistsSyncException):
+                continue
+            # A user who isn't a member anymore doesn't need to be removed
+            if isinstance(exc, NotFoundSyncException) and direction == Direction.remove:
+                continue
+            raise exc
 
     def _patch_add_users(self, group: Group, users_set: set[int]):
         """Add users in users_set to group"""
