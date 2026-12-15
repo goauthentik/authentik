@@ -4526,15 +4526,16 @@ msgstr "Skapa en administratörsgrupp om standardgruppen tas bort."
 #: authentik/recovery/management/commands/create_recovery_key.py
 msgid "Create a Key which can be used to restore access to authentik."
 msgstr ""
-"Skapa en nyckel som kan användas för att återställa åtkomst till authentik."
+"Skapa en nyckel som kan användas för att återställa åtkomsten till "
+"authentik."
 
 #: authentik/recovery/views.py
 msgid "Used recovery-link to authenticate."
-msgstr "Använde återställningslänk för att autentisera."
+msgstr "Använde återställningslänken för att autentisera sig."
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos realm"
-msgstr "Kerberos-realm"
+msgstr "Kerberos-sfär"
 
 #: authentik/sources/kerberos/models.py
 msgid "Custom krb5.conf to use. Uses the system one by default"
