@@ -7,8 +7,7 @@ import "#elements/forms/HorizontalFormElement";
 import { aki } from "#common/api/client";
 
 import { WithLicenseSummary } from "#elements/mixins/license";
-
-import { AKLabel } from "#components/ak-label";
+import { renderLabel } from "#elements/renderLabel";
 
 import { AKFlowSearch } from "#admin/common/ak-flow-search/AKFlowSearch";
 import { BaseStageForm } from "#admin/stages/BaseStageForm";
@@ -130,7 +129,7 @@ export class PasswordStageForm extends WithLicenseSummary(BaseStageForm<Password
             <ak-form-group open label="${msg("Stage-specific settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal required name="backends">
-                        ${AKLabel(
+                        ${renderLabel(
                             {
                                 slot: "label",
                                 className: "pf-c-form__group-label",

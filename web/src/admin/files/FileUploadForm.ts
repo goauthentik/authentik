@@ -6,6 +6,7 @@ import { docLink } from "#common/global";
 
 import { Form } from "#elements/forms/Form";
 import { PreventFormSubmit } from "#elements/forms/helpers";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
 import {
     assertValidFileName,
@@ -13,8 +14,6 @@ import {
     formatValidationMessage,
     getFileExtension,
 } from "#elements/utils/files";
-
-import { AKLabel } from "#components/ak-label";
 
 import { AdminApi, AdminFileCreateRequest, UsageEnum } from "@goauthentik/api";
 
@@ -75,7 +74,7 @@ export class FileUploadForm extends Form<FileUploadFormData> {
         const validationMessage = formatValidationMessage();
 
         return html`<ak-form-element-horizontal required name="file">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",

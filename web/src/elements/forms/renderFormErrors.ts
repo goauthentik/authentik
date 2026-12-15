@@ -2,10 +2,19 @@ import { pluckErrorDetail } from "#common/errors/network";
 
 import { LitFC } from "#elements/types";
 
-import { ErrorDetail, ValidationError } from "@goauthentik/api";
-
 import { msg, str } from "@lit/localize";
 import { html, nothing } from "lit";
+
+export interface ErrorDetail {
+    string: string;
+    code: string;
+}
+
+export interface ValidationError {
+    [key: string]: any | any;
+    nonFieldErrors?: Array<string>;
+    code?: string;
+}
 
 /**
  * An error originating from a form field.
@@ -14,9 +23,9 @@ export type FieldErrorTuple = [fieldName: string, detail: string];
 
 export type ErrorProp = string | Error | ErrorDetail | ValidationError | FieldErrorTuple;
 
-export interface AKFormErrorsProps {
+export type FormErrorsProps = {
     errors?: ErrorProp[] | readonly ErrorProp[] | null;
-}
+};
 
 function renderError(detail: string) {
     if (!detail) {
@@ -30,7 +39,7 @@ function renderError(detail: string) {
     </p>`;
 }
 
-export const AKFormErrors: LitFC<AKFormErrorsProps> = ({ errors } = {}) => {
+export const renderFormErrors: LitFC<FormErrorsProps> = ({ errors } = {}) => {
     if (!errors?.length) return nothing;
 
     return errors.flatMap((error) => {

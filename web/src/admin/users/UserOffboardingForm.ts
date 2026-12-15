@@ -5,8 +5,7 @@ import { aki } from "#common/api/client";
 import { dateTimeLocal } from "#common/temporal";
 
 import { ModelForm } from "#elements/forms/ModelForm";
-
-import { AKLabel } from "#components/ak-label";
+import { renderLabel } from "#elements/renderLabel";
 
 import {
     LifecycleApi,
@@ -91,7 +90,7 @@ export class UserOffboardingForm extends ModelForm<UserOffboarding, string> {
             ></ak-radio-input>
 
             <ak-form-element-horizontal name="scheduledAt" required>
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",

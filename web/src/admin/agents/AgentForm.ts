@@ -9,9 +9,9 @@ import { dateTimeLocal } from "#common/temporal";
 import { Form } from "#elements/forms/Form";
 import { ModalForm } from "#elements/forms/ModalForm";
 import { RadioOption } from "#elements/forms/Radio";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { userSource } from "#admin/common/search-sources";
@@ -133,7 +133,7 @@ export class AgentForm extends Form<AgentCreateRequest> {
             ></ak-switch-input>
 
             <ak-form-element-horizontal name="expires">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",

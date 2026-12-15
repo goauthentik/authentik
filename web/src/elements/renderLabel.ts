@@ -1,17 +1,17 @@
-import { LitFC } from "#elements/types";
+import { ElementRest, LitFC } from "#elements/types";
 import { ifPresent } from "#elements/utils/attributes";
 
 import { spread } from "@open-wc/lit-helpers";
-import type { LabelHTMLAttributes } from "react";
 
 import { msg } from "@lit/localize";
 import { html, nothing } from "lit";
 
-export interface FormLabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
-    required?: boolean;
-}
+export type FormLabelProps = ElementRest &
+    Partial<Pick<HTMLLabelElement, "htmlFor" | "className">> & {
+        required?: boolean;
+    };
 
-export const AKLabel: LitFC<FormLabelProps> = (
+export const renderLabel: LitFC<FormLabelProps> = (
     { required, htmlFor, className, ...labelAttributes } = {},
     children,
 ) => {

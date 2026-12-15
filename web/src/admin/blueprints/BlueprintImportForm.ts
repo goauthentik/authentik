@@ -12,8 +12,8 @@ import { PFSize } from "#common/enums";
 import { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import { Form } from "#elements/forms/Form";
 import { PreventFormSubmit } from "#elements/forms/helpers";
+import { renderLabel } from "#elements/renderLabel";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { BlueprintSource, blueprintFileSource } from "#admin/blueprints/BlueprintForm";
@@ -124,7 +124,7 @@ export class BlueprintImportForm extends Form<ManagedBlueprintsImportCreateReque
                                   : null
                           }
                           <ak-form-element-horizontal name="blueprint">
-                              ${AKLabel(
+                              ${renderLabel(
                                   {
                                       slot: "label",
                                       className: "pf-c-form__group-label",
