@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 00:12+0000\n"
+"POT-Creation-Date: 2026-12-14 00:14+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Daeho Ro, 2026\n"
 "Language-Team: Korean (Korea) (https://app.transifex.com/authentik/teams/119923/ko_KR/)\n"
@@ -5140,6 +5140,10 @@ msgstr "잘못된 이메일"
 #: authentik/stages/authenticator_email/stage.py
 msgid "The user already has an email address registered for MFA."
 msgstr "사용자에게 이미 MFA용 이메일 주소가 등록되어 있습니다."
+
+#: authentik/stages/authenticator_email/stage.py
+msgid "This email address can't be used for MFA. Contact your administrator."
+msgstr "이 이메일 주소는 MFA에 사용할 수 없습니다. 관리자에게 문의하세요."
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.html
 #: authentik/stages/email/templates/email/password_reset.html
