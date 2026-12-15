@@ -21,11 +21,18 @@
 }
 
 /*
- * The page hides its sidebar. Docusaurus still keeps 30px free for the sidebar's
- * collapse button, which pushes the page off center.
+ * Center the page on the viewport, like the navbar, rather than on the space beside
+ * the sidebar: mirror the sidebar with end padding, shrinking it when the content
+ * would otherwise lose width.
  */
-:global(main):has(.directory) {
-    max-width: none;
+@media (min-width: 997px) {
+    :global(main):not([class*="docMainContainerEnhanced"]):has(.directory) {
+        padding-inline-end: clamp(
+            0px,
+            100vw - var(--doc-sidebar-width) - var(--ifm-container-width-xl),
+            var(--doc-sidebar-width)
+        );
+    }
 }
 
 .directory {

@@ -63,7 +63,7 @@ const GUIDE_DOC_ID = /^([^/]+)\/([^/]+)\/index$/;
 /**
  * Lists every integration guide in the integrations sidebar, with metadata from the guide source.
  *
- * Reads the sidebar from the version, not the page, because the landing page hides its sidebar.
+ * Reads the sidebar from the version so the list doesn't depend on which sidebar the page shows.
  * Docusaurus flattens single-page categories into links, so guides are `link` items
  * with a `docId`, nested in the category entries from `categories.mjs`.
  */
