@@ -6408,8 +6408,8 @@ msgid ""
 "Password with show button: Masked input w/show button, multiple inputs of "
 "this type on the same prompt need to be identical."
 msgstr ""
-"Lösenord med visningsknapp: Maskerad inmatning med visningsknapp, om flera "
-"sådana fält förekommer i samma formulär måste de vara identiska."
+"Lösenord med visningsknapp: maskerad inmatning med en knapp för att visa "
+"lösenordet. Flera sådana fält i samma formulär måste innehålla samma värde."
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a group of radio buttons."
@@ -6429,7 +6429,7 @@ msgstr ""
 
 #: authentik/stages/prompt/models.py
 msgid "Separator: Static Separator Line"
-msgstr "Separator: Statisk Separatorlinje"
+msgstr "Avdelare: statisk avdelarlinje"
 
 #: authentik/stages/prompt/models.py
 msgid "Hidden: Hidden field, can be used to insert data into form."
@@ -6437,19 +6437,19 @@ msgstr "Dold: dolt fält som kan användas för att infoga data i formuläret."
 
 #: authentik/stages/prompt/models.py
 msgid "Static: Static value, displayed as-is."
-msgstr "Statisk: statiskt värde som visas som det är."
+msgstr "Statiskt värde: visas som det är."
 
 #: authentik/stages/prompt/models.py
 msgid "Alert (Info): Static alert box with info styling"
-msgstr "Varning (information): statisk varningsruta med informationsformat"
+msgstr "Informationsruta: statisk ruta med informationsformat"
 
 #: authentik/stages/prompt/models.py
 msgid "Alert (Warning): Static alert box with warning styling"
-msgstr "Varning: statisk varningsruta med varningsformat"
+msgstr "Varningsruta: statisk ruta med varningsformat"
 
 #: authentik/stages/prompt/models.py
 msgid "Alert (Danger): Static alert box with danger styling"
-msgstr "Varning (fara): statisk varningsruta med faroformat"
+msgstr "Felruta: statisk ruta med felmeddelandeformat"
 
 #: authentik/stages/prompt/models.py
 msgid "authentik: Selection of locales authentik supports"
@@ -6475,37 +6475,37 @@ msgid ""
 "choice field, enable interpreting as expression and return a list to return "
 "multiple default choices."
 msgstr ""
-"Fyll vid behov i inmatningen med ett initialt värde. När ett fast valfält "
-"skapas kan tolkning som uttryck aktiveras och en lista returneras för flera "
+"Fyll vid behov i ett startvärde. Om du skapar ett fält med fasta val kan du "
+"aktivera tolkning som uttryck och returnera en lista för att ange flera "
 "standardval."
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt"
-msgstr "Prompt"
+msgstr "Fråga"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompts"
-msgstr "Promptar"
+msgstr "Frågor"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage"
-msgstr "Promptsteg"
+msgstr "Frågefas"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stages"
-msgstr "Promptsteg"
+msgstr "Frågefaser"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Field"
-msgstr "Fält för promptsteg"
+msgstr "Fält för frågefas"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Fields"
-msgstr "Fält för promptsteg"
+msgstr "Fält för frågefas"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Validation Policy"
-msgstr "Valideringspolicy för promptsteg"
+msgstr "Valideringspolicy för frågefas"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Validation Policys"
