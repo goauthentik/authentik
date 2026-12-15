@@ -156,9 +156,19 @@ class BaseEvaluator:
             return None
 
     @staticmethod
-    def expr_func_user_has_authenticator(user: User, device_type: str | None = None) -> bool:
-        """Check if a user has any authenticator devices, optionally matching *device_type*"""
-        user_devices = devices_for_user(user)
+    def expr_func_user_has_authenticator(
+        user: User, device_type: str | None = None, webauthn_rp_id: str | None = None
+    ) -> bool:
+        """Check if a user has any authenticator devices, optionally matching *device_type*.
+        If *webauthn_rp_id* is given, WebAuthn devices enrolled for a different RP ID (compared
+        case-insensitively) are not counted; other device types are unaffected."""
+        user_devices = [
+            device
+            for device in devices_for_user(user)
+            if webauthn_rp_id is None
+            or not hasattr(device, "rp_id")
+            or device.rp_id.lower() == webauthn_rp_id.lower()
+        ]
         if device_type:
             for device in user_devices:
                 device_class = device.__class__.__name__.lower().replace("device", "")
