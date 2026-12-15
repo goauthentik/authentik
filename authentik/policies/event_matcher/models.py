@@ -12,6 +12,8 @@ from authentik.api.search.ql import BaseSchema
 from authentik.events.models import Event, event_actions
 from authentik.policies.models import Policy
 from authentik.policies.types import PolicyRequest, PolicyResult
+lazy from authentik.events.api.events import EventViewSet
+lazy from authentik.policies.event_matcher.api import EventMatcherPolicySerializer
 
 LOGGER = get_logger()
 
@@ -60,8 +62,6 @@ class EventMatcherPolicy(Policy):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.event_matcher.api import EventMatcherPolicySerializer
-
         return EventMatcherPolicySerializer
 
     @property
@@ -104,7 +104,6 @@ class EventMatcherPolicy(Policy):
         """Check AKQL query"""
         if not self.query:
             return None
-        from authentik.events.api.events import EventViewSet
 
         class InlineSchema(BaseSchema):
             def get_fields(self, model):

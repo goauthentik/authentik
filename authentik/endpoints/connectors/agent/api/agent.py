@@ -15,6 +15,7 @@ from authentik.endpoints.models import Device
 from authentik.flows.models import Flow
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.providers.oauth2.views.jwks import JWKSView
+lazy from authentik.enterprise.license import LicenseKey
 
 try:
     from authentik.enterprise.models import LicenseUsageStatus
@@ -75,8 +76,6 @@ class AgentConfigSerializer(PassiveSerializer):
 
     def get_license_status(self, instance: AgentConnector) -> LicenseUsageStatus:
         try:
-            from authentik.enterprise.license import LicenseKey
-
             return LicenseKey.cached_summary().status
         except ModuleNotFoundError:
             return None

@@ -190,10 +190,10 @@ select = [
   "PL",  # pylint
   "BLE", # flake8-blind-except
   "INT", # flake8-gettext
+  "TID251", # flake8-tidy-imports banned-api
 ]
 ignore = [
   "DJ001",   # Avoid using `null=True` on string-based fields,
-  "PLC0415", # `import` should be at the top-level of a file
 ]
 
 [tool.ruff.lint.flake8-gettext]
@@ -206,6 +206,9 @@ extend-function-names = [
   "npgettext",
   "npgettext_lazy",
 ]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.TYPE_CHECKING".msg = "Use a lazy module-level import instead"
 
 [tool.ruff.lint.pylint]
 max-args = 7

@@ -15,6 +15,8 @@ from structlog.stdlib import get_logger
 from authentik.flows.models import Stage
 from authentik.lib.config import CONFIG
 from authentik.lib.utils.time import timedelta_string_validator
+lazy from authentik.stages.email.api import EmailStageSerializer
+lazy from authentik.stages.email.stage import EmailStageView
 
 EMAIL_RECOVERY_MAX_ATTEMPTS = 5
 
@@ -110,14 +112,10 @@ class EmailStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.email.api import EmailStageSerializer
-
         return EmailStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.email.stage import EmailStageView
-
         return EmailStageView
 
     @property
