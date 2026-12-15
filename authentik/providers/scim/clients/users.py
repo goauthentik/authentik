@@ -61,17 +61,26 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
 
     def delete(self, identifier: str):
         """Delete user"""
-        # The connection may already be gone, e.g. when the user was deleted and the
-        # connection was cascade-deleted before this ran, so only the identifier is used
+        if self.provider.user_delete_action == OutgoingSyncDeleteAction.DO_NOTHING:
+            return
+        connection = SCIMProviderUser.objects.filter(
+            provider=self.provider, scim_id=identifier
+        ).first()
         if self.provider.user_delete_action == OutgoingSyncDeleteAction.DELETE:
             try:
                 self._request("DELETE", f"/Users/{identifier}")
             except NotFoundSyncException:
                 # allow not found exception, the user didn't exist anyways
                 pass
-            SCIMProviderUser.objects.filter(provider=self.provider, scim_id=identifier).delete()
+            if connection:
+                connection.delete()
         if self.provider.user_delete_action == OutgoingSyncDeleteAction.SUSPEND:
+            if connection and connection.attributes.get("active") is False:
+                return
             self._suspend(identifier)
+            if connection:
+                connection.attributes["active"] = False
+                connection.save()
 
     def _suspend(self, identifier: str):
         """Set a remote user inactive"""
