@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 00:14+0000\n"
+"POT-Creation-Date: 2026-12-15 00:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -911,10 +911,6 @@ msgstr ""
 
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
-msgstr ""
-
-#: authentik/crypto/api.py
-msgid "The selected algorithm is not supported in the current configuration."
 msgstr ""
 
 #: authentik/crypto/builder.py
