@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 00:14+0000\n"
+"POT-Creation-Date: 2026-12-15 00:11+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/authentik/teams/119923/sv_SE/)\n"
@@ -1002,10 +1002,6 @@ msgstr "Användarväxling är inaktiverad"
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
 msgstr "Alternativt namn för innehavare"
-
-#: authentik/crypto/api.py
-msgid "The selected algorithm is not supported in the current configuration."
-msgstr "Den valda algoritmen stöds inte i den nuvarande konfigurationen."
 
 #: authentik/crypto/builder.py
 msgid "rsa"
