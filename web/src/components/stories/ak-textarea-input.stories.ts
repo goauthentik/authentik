@@ -2,6 +2,8 @@ import "#elements/messages/MessageContainer";
 import "../ak-textarea-input.js";
 import AkTextareaInput from "../ak-textarea-input.js";
 
+import { inForm } from "#stories/form-host";
+
 import { Meta } from "@storybook/web-components";
 
 import { html, TemplateResult } from "lit";
@@ -9,6 +11,7 @@ import { html, TemplateResult } from "lit";
 const metadata: Meta<AkTextareaInput> = {
     title: "Components / Textarea Input",
     component: "ak-textarea-input",
+    decorators: [inForm],
     parameters: {
         docs: {
             description: {
@@ -39,7 +42,9 @@ const container = (testItem: TemplateResult) =>
 export const TextareaInput = () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const displayChange = (ev: any) => {
-        document.getElementById("textarea-message-pad")!.innerText =
+        const root = ev.currentTarget.getRootNode() as ShadowRoot;
+
+        root.getElementById("textarea-message-pad")!.innerText =
             `Value selected: ${JSON.stringify(ev.target.value, null, 2)}`;
     };
 
