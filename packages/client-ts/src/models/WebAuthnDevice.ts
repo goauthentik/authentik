@@ -28,6 +28,7 @@ export interface WebAuthnDevice {
     readonly createdOn: Date;
     readonly deviceType: WebAuthnDeviceType | null;
     readonly aaguid: string;
+    readonly rpId: string;
     readonly user: PartialUser;
 }
 
@@ -52,6 +53,13 @@ export function instanceOfWebAuthnDevice(value: object): value is WebAuthnDevice
     )
         return false;
     if (!("aaguid" in value) || value["aaguid"] === undefined) return false;
+    if (
+        (!("rpId" in (value as Record<string, any>)) &&
+            !("rp_id" in (value as Record<string, any>))) ||
+        ((value as Record<string, any>)["rpId"] === undefined &&
+            (value as Record<string, any>)["rp_id"] === undefined)
+    )
+        return false;
     if (!("user" in value) || value["user"] === undefined) return false;
     return true;
 }
@@ -74,6 +82,7 @@ export function WebAuthnDeviceFromJSONTyped(
             json["created_on"] == null ? json["created_on"] : parseDateTime(json["created_on"]),
         deviceType: WebAuthnDeviceTypeFromJSON(json["device_type"]),
         aaguid: json["aaguid"],
+        rpId: json["rp_id"],
         user: PartialUserFromJSON(json["user"]),
     };
 }
@@ -83,7 +92,10 @@ export function WebAuthnDeviceToJSON(json: any): WebAuthnDevice {
 }
 
 export function WebAuthnDeviceToJSONTyped(
-    value?: Omit<WebAuthnDevice, "pk" | "createdOn" | "deviceType" | "aaguid" | "user"> | null,
+    value?: Omit<
+        WebAuthnDevice,
+        "pk" | "createdOn" | "deviceType" | "aaguid" | "rpId" | "user"
+    > | null,
     ignoreDiscriminator: boolean = false,
 ): any {
     if (value == null) {

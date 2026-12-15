@@ -35,6 +35,8 @@ To require those devices during login, add an [Authenticator Validation stage](.
 
 If you want passkey autofill on the login form itself, configure the [Identification stage](../identification/index.mdx#passkey-autofill-webauthn-conditional-ui) to reference a WebAuthn-capable Authenticator Validation stage.
 
+To let a passkey registered on one brand work on other brands, see [Share passkeys across brands](./share-passkeys-across-brands.mdx).
+
 ## Notes
 
 ### Additional accepted origins
@@ -45,7 +47,7 @@ authentik does not validate platform-specific origin formats. Enter the exact or
 
 This setting applies to registration in this stage. Configure **Additional accepted origins** separately on the [Authenticator Validation stage](../authenticator_validate/index.mdx#additional-accepted-origins) to permit authentication from the same app. Every flow using a stage shares its origin configuration.
 
-Origin approval does not change the relying-party ID (RP ID), which remains the authentik request hostname, or bypass challenge, signature, or RP-ID verification. [WebAuthn permits explicitly trusted native application origins](https://www.w3.org/TR/webauthn-3/#sctn-validating-origin).
+Origin approval does not change the relying-party ID (RP ID), which is the authentik request hostname unless the request is on the domain of a brand with a [WebAuthn RP config](./share-passkeys-across-brands.mdx), or bypass challenge, signature, or RP-ID verification. [WebAuthn permits explicitly trusted native application origins](https://www.w3.org/TR/webauthn-3/#sctn-validating-origin).
 
 #### Native Android apps
 

@@ -58,6 +58,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
         device: WebAuthnDevice = WebAuthnDevice.objects.create(
             user=self.user,
             confirmed=True,
+            rp_id="testserver",
         )
         device.set_sign_count(device.sign_count + 1)
         stage = AuthenticatorValidateStage.objects.create(
@@ -97,7 +98,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             public_key=bytes_to_base64url(b"qwerqwerqre"),
             credential_id=bytes_to_base64url(b"foobarbaz"),
             sign_count=0,
-            rp_id=generate_id(),
+            rp_id="testserver",
         )
         stage = AuthenticatorValidateStage.objects.create(
             name=generate_id(),
@@ -146,7 +147,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             public_key=bytes_to_base64url(b"qwerqwerqre"),
             credential_id=bytes_to_base64url(b"foobarbaz"),
             sign_count=0,
-            rp_id=generate_id(),
+            rp_id="testserver",
             device_type=WebAuthnDeviceType.objects.get(
                 aaguid="2fc0579f-8113-47ea-b116-bb5a8db9202a"
             ),
@@ -200,7 +201,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             ),
             credential_id="QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
             sign_count=0,
-            rp_id=generate_id(),
+            rp_id="testserver",
         )
         plan = FlowPlan("")
         plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = base64url_to_bytes(
@@ -248,7 +249,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             ),
             credential_id="QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
             sign_count=0,
-            rp_id=generate_id(),
+            rp_id="testserver",
         )
         plan = FlowPlan("")
         stage_view = AuthenticatorValidateStageView(
@@ -271,7 +272,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             public_key=bytes_to_base64url(b"qwerqwerqre"),
             credential_id=bytes_to_base64url(b"foobarbaz"),
             sign_count=0,
-            rp_id=generate_id(),
+            rp_id="testserver",
         )
         stage = AuthenticatorValidateStage.objects.create(
             name=generate_id(),
@@ -298,7 +299,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             public_key=bytes_to_base64url(b"qwerqwerqre"),
             credential_id=bytes_to_base64url(b"foobarbaz"),
             sign_count=0,
-            rp_id=generate_id(),
+            rp_id="testserver",
         )
         stage = AuthenticatorValidateStage.objects.create(
             name=generate_id(),
@@ -339,7 +340,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             public_key=bytes_to_base64url(b"qwerqwerqre"),
             credential_id=bytes_to_base64url(b"foobarbaz"),
             sign_count=0,
-            rp_id=generate_id(),
+            rp_id="testserver",
         )
         stage = AuthenticatorValidateStage.objects.create(
             name=generate_id(),
@@ -370,7 +371,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             ),
             credential_id="X43ga9Al1MkwCZM7EXD1r8Sxj7aXnNsuR013XM7he4kZ-GS9TaA-u3i36wsswjPm",
             sign_count=2,
-            rp_id=generate_id(),
+            rp_id="localhost",
             device_type=WebAuthnDeviceType.objects.get(
                 aaguid="2fc0579f-8113-47ea-b116-bb5a8db9202a"
             ),
@@ -444,7 +445,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             ),
             credential_id="X43ga9Al1MkwCZM7EXD1r8Sxj7aXnNsuR013XM7he4kZ-GS9TaA-u3i36wsswjPm",
             sign_count=2,
-            rp_id=generate_id(),
+            rp_id="localhost",
             device_type=WebAuthnDeviceType.objects.get(
                 aaguid="2fc0579f-8113-47ea-b116-bb5a8db9202a"
             ),
@@ -612,7 +613,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             ),
             credential_id="QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
             sign_count=4,
-            rp_id=generate_id(),
+            rp_id="localhost",
         )
         flow = create_test_flow()
         stage = AuthenticatorValidateStage.objects.create(
@@ -683,7 +684,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             ),
             credential_id="X43ga9Al1MkwCZM7EXD1r8Sxj7aXnNsuR013XM7he4kZ-GS9TaA-u3i36wsswjPm",
             sign_count=2,
-            rp_id=generate_id(),
+            rp_id="localhost",
         )
         stage = AuthenticatorValidateStage.objects.create(
             name=generate_id(),
@@ -736,7 +737,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             credential_id="QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
             # One more sign count than above, make it invalid
             sign_count=5,
-            rp_id=generate_id(),
+            rp_id="localhost",
         )
         flow = create_test_flow()
         stage = AuthenticatorValidateStage.objects.create(
@@ -919,7 +920,7 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             ),
             credential_id="QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
             sign_count=4,
-            rp_id=generate_id(),
+            rp_id="localhost",
         )
         flow = create_test_flow(FlowDesignation.AUTHENTICATION)
         stage = AuthenticatorValidateStage.objects.create(

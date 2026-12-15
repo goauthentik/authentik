@@ -38,6 +38,7 @@ class DeviceSerializer(MetaNameSerializer):
     last_used = DateTimeField(read_only=True, allow_null=True)
     extra_description = SerializerMethodField()
     external_id = SerializerMethodField()
+    rp_id = SerializerMethodField()
 
     def get_type(self, instance: Device) -> str:
         """Get type of device"""
@@ -57,6 +58,12 @@ class DeviceSerializer(MetaNameSerializer):
             return instance.device_type.aaguid if instance.device_type else None
         if EndpointDevice and isinstance(instance, EndpointDevice):
             return instance.data.get("deviceSignals", {}).get("deviceModel")
+        return None
+
+    def get_rp_id(self, instance: Device) -> str | None:
+        """WebAuthn Relying Party ID the device is bound to"""
+        if isinstance(instance, WebAuthnDevice):
+            return instance.rp_id
         return None
 
 

@@ -7,13 +7,19 @@ from unittest.mock import patch
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from jwt import decode
+from webauthn.helpers.bytes_to_base64url import bytes_to_base64url
 
 from authentik.blueprints.tests import apply_blueprint
+from authentik.brands.models import Brand
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow, create_test_user
 from authentik.events.models import Event
 from authentik.lib.expression.evaluator import BaseEvaluator
 from authentik.lib.generators import generate_id
+from authentik.policies.expression.evaluator import PolicyEvaluator
+from authentik.policies.types import PolicyRequest
 from authentik.providers.oauth2.models import OAuth2Provider, ScopeMapping
+from authentik.stages.authenticator_totp.models import TOTPDevice
+from authentik.stages.authenticator_webauthn.models import WebAuthnDevice, WebAuthnRPConfig
 
 
 class TestEvaluator(TestCase):
@@ -403,3 +409,67 @@ class TestEvaluator(TestCase):
             res, {"zgetattrgetattr__import__os_popenid_tmptest_read": "bar", "aa": "baz"}
         )
         self.assertFalse(Path("/tmp/test").exists())
+
+
+class TestUserHasAuthenticatorRPID(TestCase):
+    """RP ID filtering for the authenticator expression helper."""
+
+    def setUp(self):
+        self.user = create_test_user()
+        self.device = WebAuthnDevice.objects.create(
+            user=self.user,
+            name="key",
+            public_key=bytes_to_base64url(b"public-key"),
+            credential_id=bytes_to_base64url(b"credential"),
+            rp_id="example.com",
+        )
+        self.has_authenticator = BaseEvaluator.expr_func_user_has_authenticator
+
+    def test_omitted_rp_id(self):
+        self.assertTrue(self.has_authenticator(self.user))
+        self.assertTrue(self.has_authenticator(self.user, "webauthn"))
+        self.assertFalse(self.has_authenticator(self.user, "totp"))
+
+    def test_rp_id_filter(self):
+        self.assertTrue(self.has_authenticator(self.user, webauthn_rp_id="example.com"))
+        self.assertTrue(self.has_authenticator(self.user, "webauthn", webauthn_rp_id="Example.COM"))
+        self.assertFalse(self.has_authenticator(self.user, webauthn_rp_id="login.example.com"))
+        self.assertFalse(
+            self.has_authenticator(self.user, "webauthn", webauthn_rp_id="example.net")
+        )
+
+    def test_unconfirmed_devices_are_ignored(self):
+        self.device.confirmed = False
+        self.device.save(update_fields=["confirmed"])
+        self.assertFalse(
+            self.has_authenticator(self.user, "webauthn", webauthn_rp_id="example.com")
+        )
+
+    def test_other_device_types_unaffected(self):
+        TOTPDevice.objects.create(user=self.user, confirmed=True, name="totp")
+        self.assertTrue(self.has_authenticator(self.user, "totp", webauthn_rp_id="example.net"))
+        self.assertTrue(self.has_authenticator(self.user, webauthn_rp_id="example.net"))
+        self.assertFalse(
+            self.has_authenticator(self.user, "webauthn", webauthn_rp_id="example.net")
+        )
+
+    def test_expression_policy_uses_effective_rp_id(self):
+        config = WebAuthnRPConfig.objects.create(name="Shared RP ID", rp_id="example.com")
+        brand = Brand.objects.create(domain="login.example.com", webauthn_rp_config=config)
+        policy_request = PolicyRequest(self.user)
+        expression = (
+            "from authentik.stages.authenticator_webauthn.utils import get_rp_id\n"
+            'return ak_user_has_authenticator(request.user, "webauthn", '
+            "webauthn_rp_id=get_rp_id(request.http_request))"
+        )
+        for host, request_brand, expected in (
+            (brand.domain, brand, True),
+            ("login.example.net", None, False),
+        ):
+            with self.subTest(host=host):
+                request = RequestFactory().get("/", secure=True, HTTP_HOST=host)
+                request.brand = request_brand
+                policy_request.http_request = request
+                evaluator = PolicyEvaluator()
+                evaluator.set_policy_request(policy_request)
+                self.assertIs(evaluator.evaluate(expression).passing, expected)

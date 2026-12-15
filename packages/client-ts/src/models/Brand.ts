@@ -56,6 +56,12 @@ export interface Brand {
      * Certificates used for client authentication.
      */
     clientCertificates?: Array<string>;
+    /**
+     * WebAuthn RP config whose RP ID is used for WebAuthn on this brand's domain. Other hosts this
+     * brand serves, such as its subdomains, and brands without a config use the request's
+     * hostname.
+     */
+    webauthnRpConfig?: string | null;
     attributes?: { [key: string]: any };
 }
 
@@ -165,6 +171,12 @@ export function BrandFromJSONTyped(json: any, ignoreDiscriminator: boolean): Bra
                   : json["web_certificate"],
         clientCertificates:
             json["client_certificates"] == null ? undefined : json["client_certificates"],
+        webauthnRpConfig:
+            json["webauthn_rp_config"] === undefined
+                ? undefined
+                : json["webauthn_rp_config"] === null
+                  ? null
+                  : json["webauthn_rp_config"],
         attributes: json["attributes"] == null ? undefined : json["attributes"],
     };
 }
@@ -202,6 +214,7 @@ export function BrandToJSONTyped(
         default_application: value["defaultApplication"],
         web_certificate: value["webCertificate"],
         client_certificates: value["clientCertificates"],
+        webauthn_rp_config: value["webauthnRpConfig"],
         attributes: value["attributes"],
     };
 }

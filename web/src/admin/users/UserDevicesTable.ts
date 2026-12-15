@@ -99,7 +99,18 @@ export class UserDeviceTable extends Table<Device> {
                     ${deviceTypeName(item)}
                     ${item.extraDescription ? ` - ${item.extraDescription}` : ""}
                 </div>
-                ${item.externalId ? html` <small>${item.externalId}</small> ` : nothing} `,
+                ${item.externalId ? html` <small>${item.externalId}</small> ` : nothing}
+                ${
+                    item.rpId
+                        ? html`<div>
+                              <small>
+                                  ${msg(str`RP ID: ${item.rpId}`, {
+                                      id: "user-devices.webauthn.rp-id.label",
+                                  })}
+                              </small>
+                          </div>`
+                        : nothing
+                } `,
             html`${item.confirmed ? msg("Yes") : msg("No")}`,
             Timestamp(item.created),
             Timestamp(item.lastUpdated),
