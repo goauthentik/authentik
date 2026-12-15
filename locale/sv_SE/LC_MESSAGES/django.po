@@ -1614,8 +1614,8 @@ msgid ""
 "Select which transports should be used to notify the reviewers. If none are "
 "selected, the notification will only be shown in the authentik UI."
 msgstr ""
-"Välj vilka transportsätt som ska användas för att underrätta granskarna. Om "
-"inga väljs visas meddelandet endast i authentiks gränssnitt."
+"Välj vilka kanaler som ska användas för att avisera granskarna. Om du inte "
+"väljer någon kanal visas aviseringen bara i authentiks gränssnitt."
 
 #: authentik/enterprise/lifecycle/review/models.py
 msgid "Lifecycle Rule Reviewer Group"
@@ -1739,12 +1739,12 @@ msgid ""
 "Check if any UniquePasswordPolicy exists, and if not, purge the password "
 "history table."
 msgstr ""
-"Kontrollera om någon UniquePasswordPolicy finns och rensa annars tabellen "
-"med lösenordshistorik."
+"Kontrollera om det finns någon policy för unika lösenord. Rensa annars "
+"tabellen med användarnas lösenordshistorik."
 
 #: authentik/enterprise/policies/unique_password/tasks.py
 msgid "Remove user password history that are too old."
-msgstr "Ta bort för gammal lösenordshistorik för användare."
+msgstr "Ta bort användarnas gamla lösenordshistorik."
 
 #: authentik/enterprise/policy.py
 msgid "Enterprise required to access this feature."
@@ -1756,19 +1756,19 @@ msgstr "Funktionen är endast åtkomlig för interna användare."
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider User"
-msgstr "Användare av Google Workspace-leverantör"
+msgstr "Användare hos Google Workspace-leverantören"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Users"
-msgstr "Användare av Google Workspace-leverantörer"
+msgstr "Användare hos Google Workspace-leverantören"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group"
-msgstr "Grupp för Google Workspace-leverantör"
+msgstr "Grupp hos Google Workspace-leverantören"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Groups"
-msgstr "Grupper för Google Workspace-leverantörer"
+msgstr "Grupper hos Google Workspace-leverantören"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 #: authentik/enterprise/providers/microsoft_entra/models.py
@@ -1795,19 +1795,19 @@ msgstr "Google Workspace-leverantörer"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filter"
-msgstr "Filter för Google Workspace-leverantörsgrupp"
+msgstr "Gruppfilter för Google Workspace-leverantören"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Group Filters"
-msgstr "Filter för Google Workspace-leverantörsgrupper"
+msgstr "Gruppfilter för Google Workspace-leverantören"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Property Mappings Group"
-msgstr "Grupp med egenskapsmappningar för Google Workspace-leverantör"
+msgstr "Grupp med egenskapsmappningar för Google Workspace-leverantören"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Property Mappings Groups"
-msgstr "Grupper med egenskapsmappningar för Google Workspace-leverantörer"
+msgstr "Grupper med egenskapsmappningar för Google Workspace-leverantören"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Mapping"
@@ -1868,15 +1868,15 @@ msgstr ""
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider User"
-msgstr "Användare av Microsoft Entra-leverantör"
+msgstr "Användare hos Microsoft Entra-leverantören"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group"
-msgstr "Grupp för Microsoft Entra-leverantör"
+msgstr "Grupp hos Microsoft Entra-leverantören"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Groups"
-msgstr "Grupper för Microsoft Entra-leverantörer"
+msgstr "Grupper hos Microsoft Entra-leverantören"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider"
@@ -1888,11 +1888,11 @@ msgstr "Microsoft Entra-leverantörer"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filter"
-msgstr "Gruppfilter för Microsoft Entra-leverantör"
+msgstr "Gruppfilter för Microsoft Entra-leverantören"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Group Filters"
-msgstr "Gruppfilter för Microsoft Entra-leverantörer"
+msgstr "Gruppfilter för Microsoft Entra-leverantören"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Property Mappings Group"
