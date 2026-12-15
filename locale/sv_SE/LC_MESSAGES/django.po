@@ -5921,9 +5921,9 @@ msgid ""
 "number of attempts exceed recovery_max_attempts within this period, further "
 "attempts will be rate-limited. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Tidsfönstret som används för att räkna nyliga försök att återställa kontot. "
-"Om antalet försök överstiger recovery_max_attempts under perioden "
-"hastighetsbegränsas fler försök. (Format: hours=1;minutes=2;seconds=3)."
+"Tidsperiod som används för att räkna nyliga kontåterställningsförsök. Om "
+"antalet försök under perioden överstiger recovery_max_attempts begränsas "
+"ytterligare försök (format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/stages/email/models.py
 msgid "Activate users upon completion of stage."
