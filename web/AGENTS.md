@@ -33,15 +33,24 @@ npm run build-locales  # Compile i18n translations
 ### Testing
 
 ```bash
-npm test               # Vitest: unit tests (Node) + browser tests (Chromium/Playwright)
-npm run test:e2e       # Playwright E2E tests against a running authentik instance
+npm test               # Vitest: unit tests (Node) + co-located component tests (Chromium)
+npm run test:e2e       # Playwright: the test/browser suite, against a running instance
 npm run test:visual    # Screenshot diffs against the base branch (see test/visual/AGENTS.md)
 ```
 
-To run a single test file:
+The two runners own separate files, and `npm test` does **not** cover `test/browser`:
+
+| Runner                   | Files                                                   |
+| ------------------------ | ------------------------------------------------------- |
+| Vitest `Unit Tests`      | `test/unit/**`, co-located `*.unit.test.ts`             |
+| Vitest `Component Tests` | co-located `*.browser.test.ts`, `test/component/**`     |
+| Playwright               | `test/browser/**` (`testDir` in `playwright.config.js`) |
+
+To run a single test file, use the runner that owns it:
 
 ```bash
-npx vitest run path/to/file.test.ts
+npx vitest run path/to/file.unit.test.ts
+npx playwright test test/browser/600-providers.test.ts
 ```
 
 ### Linting & Formatting
@@ -78,7 +87,8 @@ packages/
 
 test/
   unit/         # Node.js unit tests (*.test.ts)
-  browser/      # Playwright browser tests (*.browser.test.ts)
+  browser/      # Playwright end-to-end suite (*.test.ts), run by test:e2e
+  component/    # Vitest component tests in Chromium (*.browser.test.ts)
   lit/          # Lit test helpers (renderLit, setup.js)
 
 e2e/            # E2E test fixtures, selectors, auth utilities

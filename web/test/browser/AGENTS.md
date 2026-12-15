@@ -1,6 +1,6 @@
 # Browser Test Conventions
 
-These are Playwright tests run under Vitest's browser runner (Chromium). They exercise the **admin and user UIs end-to-end** against a running authentik instance. Tests live in `test/browser/*.test.ts`; supporting fixtures and helpers live in `e2e/`.
+These are Playwright tests, run by Playwright itself (Chromium) — not by Vitest. They exercise the **admin and user UIs end-to-end** against a running authentik instance. Tests live in `test/browser/*.test.ts`; supporting fixtures and helpers live in `e2e/`.
 
 ## Philosophy
 
@@ -143,10 +143,13 @@ If you need a helper that doesn't exist yet (a new form input shape, a new commo
 ## Running
 
 ```bash
-npm test                                # All Vitest (unit + browser)
-npx vitest run test/browser/foo.test.ts # Single browser test file
+npm run test:e2e                            # Every file in this directory
+npx playwright test test/browser/foo.test.ts # One file
+npx playwright test --workers=1 --headed    # Watch it drive a visible browser
 ```
 
-The Playwright config (`playwright.config.js`) is also present for the `npm run test:e2e` path and configures Chromium with traces on first retry and a dark color scheme. The browser tests through Vitest use `@vitest/browser-playwright` and target the same `test/browser/` directory.
+**`npm test` does not run these.** It starts Vitest, whose projects cover `test/unit`, co-located `*.unit.test.ts`, and co-located `*.browser.test.ts` — never this directory. A green `npm test` says nothing about this suite, and `npx vitest run test/browser/foo.test.ts` answers "No test files found" rather than failing loudly. CI runs it as the `test-e2e (web)` job.
+
+`playwright.config.js` points `testDir` here and configures Chromium with traces on first retry and a dark color scheme.
 
 Tests tagged `@vendor-network` (the CAPTCHA suite) load widgets from the vendors' servers, so the config skips them when `CI` is set. Run them locally with `npx playwright test --grep @vendor-network`.
