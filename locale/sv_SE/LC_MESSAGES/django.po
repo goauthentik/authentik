@@ -5947,7 +5947,7 @@ msgstr "Ingen väntande användare."
 
 #: authentik/stages/email/stage.py
 msgid "Email sent."
-msgstr "E-postmeddelande har skickats."
+msgstr "E-postmeddelandet har skickats."
 
 #: authentik/stages/email/stage.py
 #, python-brace-format
@@ -5959,7 +5959,7 @@ msgstr ""
 
 #: authentik/stages/email/stage.py
 msgid "Email Successfully sent."
-msgstr "E-postmeddelandet skickades."
+msgstr "E-postmeddelandet har skickats."
 
 #: authentik/stages/email/tasks.py
 msgid "Send email."
@@ -5974,9 +5974,7 @@ msgstr "Välkommen!"
 msgid ""
 "We're excited to have you get started. First, you need to confirm your "
 "account. Just press the button below."
-msgstr ""
-"Vi är glada att du vill komma i gång. Först behöver du bekräfta ditt konto. "
-"Klicka bara på knappen nedan."
+msgstr "Välkommen! Bekräfta först kontot genom att klicka på knappen nedan."
 
 #: authentik/stages/email/templates/email/account_confirmation.html
 msgid "Confirm Account"
@@ -5997,9 +5995,7 @@ msgstr ""
 msgid ""
 "We're excited to have you get started. First, you need to confirm your "
 "account. Just open the link below."
-msgstr ""
-"Vi är glada att du vill komma i gång. Först behöver du bekräfta ditt konto. "
-"Öppna bara länken nedan."
+msgstr "Välkommen! Bekräfta först kontot genom att öppna länken nedan."
 
 #: authentik/stages/email/templates/email/event_notification.html
 #, python-format
@@ -6094,15 +6090,15 @@ msgstr ""
 #: authentik/stages/email/templates/email/invitation.txt
 #, python-format
 msgid "This invitation expires %(expires)s."
-msgstr "Denna inbjudan upphör att gälla %(expires)s."
+msgstr "Inbjudan upphör att gälla %(expires)s."
 
 #: authentik/stages/email/templates/email/invitation.txt
 msgid ""
 "If you cannot click the link above, please copy and paste the following URL "
 "into your browser:"
 msgstr ""
-"Om du inte kan klicka på länken ovan kopierar och klistrar du in följande "
-"URL i webbläsaren:"
+"Om du inte kan klicka på länken ovan kopierar du följande URL och klistrar "
+"in den i webbläsaren:"
 
 #: authentik/stages/email/templates/email/password_reset.html
 msgid ""
@@ -6208,11 +6204,11 @@ msgstr ""
 
 #: authentik/stages/identification/models.py
 msgid "Optional enrollment flow, which is linked at the bottom of the page."
-msgstr "Valfritt registreringsflöde, som är länkat på bottnen av sidan."
+msgstr "Valfritt registreringsflöde som länkas längst ned på sidan."
 
 #: authentik/stages/identification/models.py
 msgid "Optional recovery flow, which is linked at the bottom of the page."
-msgstr "Valfritt återställningsflöde, som är länkat längst ner på sidan."
+msgstr "Valfritt återställningsflöde som länkas längst ned på sidan."
 
 #: authentik/stages/identification/models.py
 msgid "Optional passwordless flow, which is linked at the bottom of the page."
@@ -6232,11 +6228,11 @@ msgstr "Identifieringsfaser"
 
 #: authentik/stages/identification/models.py
 msgid "Identification Stage Source"
-msgstr "Källa för identifieringssteg"
+msgstr "Källa för identifieringsfas"
 
 #: authentik/stages/identification/models.py
 msgid "Identification Stage Sources"
-msgstr "Källor för identifieringssteg"
+msgstr "Källor för identifieringsfas"
 
 #: authentik/stages/identification/stage.py
 msgid "No identification data provided."
@@ -6256,9 +6252,8 @@ msgid ""
 "Invitation is given. By default this Stage will cancel the Flow when no "
 "invitation is given."
 msgstr ""
-"Om denna flagga är angiven går steget vidare till nästa steg när ingen "
-"inbjudan anges. Som standard avbryter steget flödet när ingen inbjudan "
-"anges."
+"Om flaggan aktiveras går fasen vidare till nästa fas när ingen inbjudan har "
+"angetts. Som standard avbryter fasen flödet om ingen inbjudan har angetts."
 
 #: authentik/stages/invitation/models.py
 msgid "Invitation Stage"
@@ -6275,11 +6270,12 @@ msgstr ""
 
 #: authentik/stages/invitation/models.py
 msgid "When enabled, the invitation will be deleted after usage."
-msgstr "När aktiverad kommer inbjudan att raderas efter användning."
+msgstr "När alternativet är aktiverat tas inbjudan bort efter användning."
 
 #: authentik/stages/invitation/models.py
 msgid "Optional fixed data to enforce on user enrollment."
-msgstr "Valfria fasta uppgifter som ska tvingas vid användarregistrering."
+msgstr ""
+"Valfria fasta uppgifter som måste anges när användaren registrerar sig."
 
 #: authentik/stages/invitation/models.py
 msgid "Invitations"
@@ -6307,48 +6303,47 @@ msgstr "Användardatabas + Kerberos-lösenord"
 
 #: authentik/stages/password/models.py
 msgid "Selection of backends to test the password against."
-msgstr "Urval av bakändar som lösenordet ska kontrolleras mot."
+msgstr "Välj vilka lösenordssystem lösenordet ska kontrolleras mot."
 
 #: authentik/stages/password/models.py
 msgid ""
 "How many attempts a user has before the flow is canceled. This only cancels "
 "the flow, it does not lock the user's password."
 msgstr ""
-"Hur många försök en användare har på sig innan flödet avbryts. Detta "
-"avbryter endast flödet, det låser inte användarens lösenord."
+"Hur många försök användaren får innan flödet avbryts. Detta avbryter bara "
+"flödet och låser inte användarens lösenord."
 
 #: authentik/stages/password/models.py
 msgid ""
 "How many consecutive failed attempts lock the user's password until an "
 "administrator unlocks it. Set to 0 to never lock."
 msgstr ""
-"Hur många misslyckade försök i rad som krävs för att användarens lösenord "
-"ska låsas, fram till dess att en administratör låser upp det. Ange 0 för att"
-" aldrig låsa."
+"Efter hur många misslyckade försök i rad användarens lösenord låses tills en"
+" administratör låser upp det. Ange 0 om det aldrig ska låsas."
 
 #: authentik/stages/password/models.py
 msgid ""
 "Warning shown when the user has one password attempt remaining. Leave blank "
 "to show no warning."
 msgstr ""
-"Varning visas när användaren har ett lösenordsförsök kvar. Lämna tomt för "
-"att inte visa någon varning."
+"Varning som visas när användaren bara har ett lösenordsförsök kvar. Lämna "
+"tomt om ingen varning ska visas."
 
 #: authentik/stages/password/models.py
 msgid ""
 "Message shown when the user's password has been locked. Leave blank to show "
 "a generic authentication error."
 msgstr ""
-"Meddelande som visas när användarens lösenord har låsts. Lämna tomt för att "
-"visa ett generiskt autentiseringsfel."
+"Meddelande som visas när användarens lösenord har låsts. Lämna tomt om ett "
+"allmänt autentiseringsfel ska visas."
 
 #: authentik/stages/password/models.py
 msgid ""
 "When enabled, provides a 'show password' button with the password input "
 "field."
 msgstr ""
-"När alternativet är aktiverat visas en knapp för att visa lösenordet vid "
-"lösenordsfältet."
+"När alternativet är aktiverat visas en knapp för att visa lösenordet bredvid"
+" lösenordsfältet."
 
 #: authentik/stages/password/models.py
 msgid "Password Stage"
@@ -6393,8 +6388,8 @@ msgid ""
 "Username: Same as Text input, but checks for and prevents duplicate "
 "usernames."
 msgstr ""
-"Användarnamn: Samma som Textinmatning, men söker efter och förhindrar "
-"dubletter av användarnamn."
+"Användarnamn: som textinmatning, men kontrollerar och förhindrar dubbletter "
+"av användarnamn."
 
 #: authentik/stages/prompt/models.py
 msgid "Email: Text field with Email type."
@@ -6405,8 +6400,8 @@ msgid ""
 "Password: Masked input, multiple inputs of this type on the same prompt need"
 " to be identical."
 msgstr ""
-"Lösenord: maskerad inmatning; flera inmatningar av denna typ i samma prompt "
-"måste vara identiska."
+"Lösenord: maskerad inmatning. Flera inmatningsfält av den här typen i samma "
+"formulär måste innehålla samma värde."
 
 #: authentik/stages/prompt/models.py
 msgid ""
