@@ -12,8 +12,20 @@ from cryptography.hazmat.primitives.serialization import (
 from cryptography.x509 import (
     load_pem_x509_certificate as cryptography_load_pem_x509_certificate,
 )
-from cryptography.x509.extensions import SubjectAlternativeName
+from cryptography.x509.extensions import (
+    AuthorityKeyIdentifier,
+    BasicConstraints,
+    ExtensionNotFound,
+    SubjectAlternativeName,
+    SubjectKeyIdentifier,
+)
 from cryptography.x509.general_name import DNSName
+<<<<<<< HEAD
+=======
+from cryptography.x509.verification import PolicyBuilder, Store
+from django.db import OperationalError, connection
+from django.test import TransactionTestCase
+>>>>>>> 9556b1ecd (crypto: make generated certificates self-issued so clients can trust them (#27828))
 from django.urls import reverse
 from django.utils.timezone import now
 from rest_framework.test import APITestCase
@@ -140,8 +152,7 @@ class TestCrypto(APITestCase):
         )
         key = CertificateKeyPair.objects.filter(name=name).first()
         self.assertIsNotNone(key)
-        ext: SubjectAlternativeName = key.certificate.extensions[0].value
-        self.assertIsInstance(ext, SubjectAlternativeName)
+        ext = key.certificate.extensions.get_extension_for_class(SubjectAlternativeName).value
         self.assertIsInstance(ext[0], DNSName)
         self.assertEqual(ext[0].value, "bar")
         self.assertIsInstance(ext[1], DNSName)
@@ -168,7 +179,8 @@ class TestCrypto(APITestCase):
         )
         key = CertificateKeyPair.objects.filter(name=name).first()
         self.assertIsNotNone(key)
-        self.assertEqual(len(key.certificate.extensions), 0)
+        with self.assertRaises(ExtensionNotFound):
+            key.certificate.extensions.get_extension_for_class(SubjectAlternativeName)
 
     def test_builder_api_empty_san_multiple(self):
         """Test Builder (via API)"""
@@ -180,7 +192,8 @@ class TestCrypto(APITestCase):
         )
         key = CertificateKeyPair.objects.filter(name=name).first()
         self.assertIsNotNone(key)
-        self.assertEqual(len(key.certificate.extensions), 0)
+        with self.assertRaises(ExtensionNotFound):
+            key.certificate.extensions.get_extension_for_class(SubjectAlternativeName)
 
     def test_builder_api_invalid(self):
         """Test Builder (via API) (invalid)"""
@@ -191,6 +204,95 @@ class TestCrypto(APITestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+<<<<<<< HEAD
+=======
+    def test_builder_self_issued(self):
+        """Generated certificates are issued by themselves and are not CAs, so clients can
+        trust them directly"""
+        for alg in PrivateKeyAlg:
+            with self.subTest(alg=alg):
+                builder = CertificateBuilder(generate_id())
+                builder.alg = alg
+                builder.build(subject_alt_names=["self-signed.example"], validity_days=3)
+                cert = builder.save().certificate
+                self.assertEqual(cert.issuer, cert.subject)
+                cert.verify_directly_issued_by(cert)
+                self.assertFalse(cert.extensions.get_extension_for_class(BasicConstraints).value.ca)
+                self.assertEqual(
+                    cert.extensions.get_extension_for_class(
+                        AuthorityKeyIdentifier
+                    ).value.key_identifier,
+                    cert.extensions.get_extension_for_class(SubjectKeyIdentifier).value.digest,
+                )
+                PolicyBuilder().store(Store([cert])).time(now()).build_server_verifier(
+                    DNSName("self-signed.example")
+                ).verify(cert, [])
+
+    def test_builder_mldsa(self):
+        """Test Builder with the ML-DSA (FIPS 204) parameter sets"""
+        for alg, key_type in (
+            (PrivateKeyAlg.MLDSA44, KeyType.MLDSA44),
+            (PrivateKeyAlg.MLDSA65, KeyType.MLDSA65),
+            (PrivateKeyAlg.MLDSA87, KeyType.MLDSA87),
+        ):
+            with self.subTest(alg=alg):
+                builder = CertificateBuilder(generate_id())
+                builder.alg = alg
+                builder.build(subject_alt_names=["pq.example"], validity_days=3)
+                instance = builder.save()
+                # ML-DSA certificates are self-signed with the ML-DSA scheme itself
+                self.assertEqual(instance.certificate.signature_algorithm_oid._name, key_type.label)
+                # The key type is detected from the certificate, which gates where it can be used
+                self.assertEqual(instance.key_type, key_type)
+                # The PKCS#8 private key round-trips through the model
+                self.assertIsNotNone(instance.private_key)
+                self.assertEqual(
+                    instance.private_key.public_key().public_bytes_raw(),
+                    instance.certificate.public_key().public_bytes_raw(),
+                )
+
+    def test_builder_api_mldsa(self):
+        """Test Builder (via API) with ML-DSA"""
+        self.client.force_login(create_test_admin_user())
+        name = generate_id()
+        response = self.client.post(
+            reverse("authentik_api:certificatekeypair-generate"),
+            data={"common_name": name, "validity_days": 3, "alg": PrivateKeyAlg.MLDSA65},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(loads(response.content)["key_type"], KeyType.MLDSA65)
+
+    def test_import_key_unavailable(self):
+        """Importing a key whose algorithm OpenSSL cannot load is a validation error, not a
+        server error"""
+        self.client.force_login(create_test_admin_user())
+        cert = create_test_cert()
+        with patch(
+            "authentik.crypto.api.load_pem_private_key",
+            side_effect=InternalError("Unknown OpenSSL error.", []),
+        ):
+            response = self.client.post(
+                reverse("authentik_api:certificatekeypair-list"),
+                data={
+                    "name": generate_id(),
+                    "certificate_data": cert.certificate_data,
+                    "key_data": cert.key_data,
+                },
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("key_data", loads(response.content))
+
+    def test_mldsa_key_type_validation(self):
+        """ML-DSA keypairs are accepted for TLS, and rejected where nothing can sign with them"""
+        builder = CertificateBuilder(generate_id())
+        builder.alg = PrivateKeyAlg.MLDSA65
+        builder.build(validity_days=3)
+        keypair = builder.save()
+        KeyTypeValidator(*TLS_KEY_TYPES)(keypair)
+        with self.assertRaises(ValidationError):
+            KeyTypeValidator(*XML_SIGNING_KEY_TYPES)(keypair)
+
+>>>>>>> 9556b1ecd (crypto: make generated certificates self-issued so clients can trust them (#27828))
     def test_list(self):
         """Test API List"""
         cert = create_test_cert()
