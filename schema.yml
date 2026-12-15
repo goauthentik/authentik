@@ -36461,6 +36461,12 @@ components:
           type: integer
         auth_terminate_session_on_expiry:
           type: boolean
+        endpoint_flows:
+          type: array
+          items:
+            type: string
+          description: Slugs of flows with an endpoint stage bound to this connector
+          readOnly: true
         system_config:
           allOf:
           - $ref: '#/components/schemas/Config'
@@ -36474,6 +36480,7 @@ components:
       - auth_terminate_session_on_expiry
       - authorization_flow
       - device_id
+      - endpoint_flows
       - jwks_auth
       - jwks_challenge
       - license_status
@@ -36892,7 +36899,6 @@ components:
       - authentik.stages.user_logout
       - authentik.stages.user_write
       - authentik.tasks.schedules
-      - authentik.tenants
       - authentik.brands
       - authentik.blueprints
       - authentik.enterprise.agents
@@ -54747,6 +54753,10 @@ components:
           type: object
           additionalProperties: {}
           description: Additional OAuth parameters, such as grant_type
+        user_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
+        group_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         compatibility_mode:
           allOf:
           - $ref: '#/components/schemas/CompatibilityModeEnum'
@@ -59364,6 +59374,10 @@ components:
           type: string
           nullable: true
           readOnly: true
+        user_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
+        group_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         compatibility_mode:
           allOf:
           - $ref: '#/components/schemas/CompatibilityModeEnum'
@@ -59503,6 +59517,10 @@ components:
           type: object
           additionalProperties: {}
           description: Additional OAuth parameters, such as grant_type
+        user_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
+        group_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         compatibility_mode:
           allOf:
           - $ref: '#/components/schemas/CompatibilityModeEnum'
