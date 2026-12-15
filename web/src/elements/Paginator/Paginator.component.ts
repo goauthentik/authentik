@@ -3,7 +3,6 @@ import { PageChangeEvent } from "./events";
 import Styles from "./Paginator.styles";
 
 import FAIcons from "#elements/Icons_impl/Icons.styles";
-import { WithLocale } from "#elements/mixins/locale";
 
 import { msg, str } from "@lit/localize";
 import { html, LitElement, PropertyValues } from "lit";
@@ -180,18 +179,10 @@ export class Paginator extends LitElement {
     }
 
     protected renderTotalItems(start: number, end: number, total: number) {
-        const formatter = Intl.NumberFormat(this.activeLanguageTag, {
-            style: "decimal",
-        });
-
         return html`<div part="total-count">
-            ${msg(
-                html`<b>${formatter.format(start)} - ${formatter.format(end)}</b> of
-                    <b>${formatter.format(total)}</b>`,
-                {
-                    id: "pagination.total-count.summary",
-                },
-            )}
+            ${msg(html`<b>${start} - ${end}</b> of <b>${total}</b>`, {
+                id: "pagination.total-count.summary",
+            })}
         </div>`;
     }
 
