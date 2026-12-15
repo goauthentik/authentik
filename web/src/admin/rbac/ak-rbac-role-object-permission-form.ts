@@ -1,5 +1,5 @@
 import "#components/ak-switch-input";
-import "#elements/ToggleGroup";
+import "#elements/ak-toggle-group";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/Radio";
 import { aki } from "#common/api/client";

@@ -29,7 +29,7 @@ import { css, CSSResult, html, nothing, TemplateResult } from "lit";
 import { customElement } from "lit/decorators.js";
 import { guard } from "lit/directives/guard.js";
 import { repeat } from "lit/directives/repeat.js";
-import "#elements/Expand";
+import "#elements/ak-expand";
 
 @customElement("ak-notification-drawer")
 export class NotificationDrawer extends WithNotifications(WithSession(AKElement)) {
