@@ -39,7 +39,9 @@ function renderError(detail: string) {
     </p>`;
 }
 
-export const renderFormErrors: LitFC<FormErrorsProps> = ({ errors } = {}) => {
+export const renderFormErrors: LitFC<FormErrorsProps> = (props?: FormErrorsProps) => {
+    const { errors } = props ?? {};
+
     if (!errors?.length) return nothing;
 
     return errors.flatMap((error) => {

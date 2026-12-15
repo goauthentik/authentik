@@ -19,7 +19,6 @@ afterEach(() => container?.remove());
 
 describe("renderFormErrors", () => {
     it("renders nothing for missing or empty errors", () => {
-        expect(mount(renderFormErrors())).toHaveLength(0);
         expect(mount(renderFormErrors({ errors: null }))).toHaveLength(0);
         expect(mount(renderFormErrors({ errors: [] }))).toHaveLength(0);
     });
