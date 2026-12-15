@@ -2,7 +2,6 @@
 
 from typing import Any
 
-from django.utils.timezone import now
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -19,15 +18,13 @@ from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import ModelSerializer, PassiveSerializer
 from authentik.core.models import (
     USER_ATTRIBUTE_TOKEN_EXPIRING,
-    USER_ATTRIBUTE_TOKEN_MAXIMUM_LIFETIME,
     Token,
     TokenIntents,
     User,
-    default_token_duration,
+    max_token_expiry,
 )
 from authentik.events.models import Event, EventAction
 from authentik.events.utils import model_to_dict
-from authentik.lib.utils.time import timedelta_from_string
 from authentik.rbac.decorators import permission_required
 
 
@@ -72,29 +69,29 @@ class TokenSerializer(ManagedSerializer, ModelSerializer):
         expires = attrs.get("expires")
 
         if not caller.is_superuser and token_expiring:
-            max_token_lifetime = owner.group_attributes(request).get(
-                USER_ATTRIBUTE_TOKEN_MAXIMUM_LIFETIME,
-            )
-            max_token_lifetime_dt = default_token_duration()
-            if max_token_lifetime is not None:
-                try:
-                    max_token_lifetime_dt = now() + timedelta_from_string(max_token_lifetime)
-                except ValueError:
-                    pass
+            max_token_lifetime_dt = max_token_expiry(owner, request)
 
-            # if expires is provided, ensure it does not exceed the maximum resolved token lifetime.
-            # An update that sends back the token's current expiry (as the forms do) is not a
-            # change, so a token a superuser created beyond the limit, or one created before the
-            # limit was lowered, can still be edited.
-            expires_changed = self.instance is None or expires != self.instance.expires
-            if expires is not None and expires_changed and expires > max_token_lifetime_dt:
-                raise ValidationError(
-                    {
-                        "expires": (
-                            f"Token expires exceeds maximum lifetime ({max_token_lifetime_dt} UTC)."
-                        )
-                    }
+            if expires is not None:
+                # if expires is provided, ensure it does not exceed the maximum resolved token
+                # lifetime. The web UI forms resubmit `expires` at the minute precision of a
+                # datetime-local input, so an unchanged expiry does not compare equal to the
+                # stored value; compare at that precision instead. An update that sends back the
+                # token's current expiry is not a change, so a token a superuser created beyond
+                # the limit, or one created before the limit was lowered, can still be edited.
+                current = self.instance.expires if self.instance else None
+                expires_unchanged = current is not None and (
+                    expires.replace(second=0, microsecond=0)
+                    == current.replace(second=0, microsecond=0)
                 )
+                if not expires_unchanged and expires > max_token_lifetime_dt:
+                    raise ValidationError(
+                        {
+                            "expires": (
+                                "Token expires exceeds maximum lifetime "
+                                f"({max_token_lifetime_dt} UTC)."
+                            )
+                        }
+                    )
 
             # if expires is None, set it to the allowed token lifetime. Don't reset the expiry of
             # an existing token on an update that doesn't touch it.

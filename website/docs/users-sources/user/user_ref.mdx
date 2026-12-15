@@ -88,7 +88,7 @@ Optional flag, when set, defines the maximum lifetime of the user's API tokens a
 
 Creating a token, or changing a token's expiry, beyond this lifetime fails. When no expiry is given, the token expires after this lifetime.
 
-This lifetime only applies to the expiry that is set when the token is created or edited. When an API token expires, authentik rotates its key and sets the next expiry from the system's default token duration instead.
+This lifetime also bounds rotation: when an API token expires, authentik rotates its key and sets the next expiry from the system's default token duration, capped at this lifetime.
 
 Only applies when `goauthentik.io/user/token-expires` set to true. Additionally, the limit does not apply when a superuser creates or edits the token.
 

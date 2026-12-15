@@ -355,11 +355,41 @@ class TestTokenAPI(APITestCase):
         self.assertEqual(token.description, data["description"])
         self.assertEqual(token.expires, expires)
 
+        # The web UI forms resubmit `expires` at the minute precision of a
+        # datetime-local input; an unchanged expiry sent that way is still not a change
+        truncated = expires.replace(second=0, microsecond=0)
+        data["expires"] = truncated.isoformat()
+        response = self.client.put(url, data)
+        self.assertEqual(response.status_code, 200)
+        token.refresh_from_db()
+        self.assertEqual(token.expires, truncated)
+
         data["expires"] = (expires + timedelta(days=1)).isoformat()
         response = self.client.put(url, data)
         self.assertEqual(response.status_code, 400)
         token.refresh_from_db()
-        self.assertEqual(token.expires, expires)
+        self.assertEqual(token.expires, truncated)
+
+    def test_token_expire_action_clamps_to_max_lifetime(self):
+        """Rotating an expired API token does not extend it beyond the user's
+        maximum lifetime"""
+        self.user.attributes[USER_ATTRIBUTE_TOKEN_EXPIRING] = True
+        self.user.attributes[USER_ATTRIBUTE_TOKEN_MAXIMUM_LIFETIME] = "hours=1"
+        self.user.save()
+        token = Token.objects.create(
+            identifier=generate_id(),
+            user=self.user,
+            intent=TokenIntents.INTENT_API,
+            expires=now() - timedelta(minutes=1),
+        )
+        key = token.key
+        token.expire_action()
+        token.refresh_from_db()
+        # The key was rotated, and the new expiry is clamped to the maximum
+        # lifetime instead of the system default token duration of one day
+        self.assertNotEqual(key, token.key)
+        self.assertLessEqual(token.expires, now() + timedelta(hours=1))
+        self.assertGreater(token.expires, now())
 
     def test_token_change_user(self):
         """Test creating a token and then changing the user"""

@@ -127,6 +127,22 @@ def default_token_key() -> str:
     return generate_id(token_length)
 
 
+def max_token_expiry(owner: User, request: HttpRequest | None = None) -> datetime:
+    """Latest expiry allowed for a token owned by `owner`.
+
+    Resolves the `goauthentik.io/user/token-maximum-lifetime` attribute through the
+    owner's group and brand attributes, falling back to the system default token
+    duration when the attribute is unset or invalid.
+    """
+    lifetime = owner.group_attributes(request).get(USER_ATTRIBUTE_TOKEN_MAXIMUM_LIFETIME)
+    if lifetime is not None:
+        try:
+            return now() + timedelta_from_string(lifetime)
+        except ValueError:
+            pass
+    return default_token_duration()
+
+
 class UserTypes(models.TextChoices):
     """User types, both for grouping, licensing and permissions in the case
     of the internal_service_account"""
@@ -1264,7 +1280,10 @@ class Token(SerializerModel, ManagedModel, ExpiringModel):
             return
 
         self.key = default_token_key()
-        self.expires = default_token_duration()
+        # Rotation must not extend a token beyond the maximum lifetime set on its
+        # owner. The brand is not resolved here as no request is available, so only
+        # user and group attributes apply.
+        self.expires = min(default_token_duration(), max_token_expiry(self.user))
         self.save(*args, **kwargs)
         Event.new(
             action=EventAction.SECRET_ROTATE,
