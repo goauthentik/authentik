@@ -32,7 +32,7 @@ REGISTRY = ROOT / "locales.yaml"
 LOCALE_DIR = ROOT / "locale"
 XLIFF_DIR = ROOT / "web" / "xliff"
 LIT_LOCALIZE = ROOT / "web" / "lit-localize.json"
-DEFINITIONS = ROOT / "web" / "src" / "common" / "ui" / "locale" / "definitions.ts"
+LOADERS = ROOT / "web" / "src" / "common" / "ui" / "locale" / "loaders.ts"
 TRANSIFEX = ROOT / ".github" / "transifex.yml"
 
 SOURCE_TAG = "en"
@@ -64,8 +64,8 @@ def render_lit_localize(registry: list[Locale]) -> str:
     return json.dumps(config, indent=4, ensure_ascii=False) + "\n"
 
 
-def render_definitions(registry: list[Locale]) -> str:
-    text = DEFINITIONS.read_text()
+def render_loaders(registry: list[Locale]) -> str:
+    text = LOADERS.read_text()
     start = text.index(REGION_START)
     end = text.index(REGION_END, start)
     indent = text[text.rindex("\n", 0, start) + 1 : start]
@@ -95,7 +95,7 @@ def render_transifex(registry: list[Locale]) -> str:
 def generated(registry: list[Locale]) -> dict[Path, str]:
     return {
         LIT_LOCALIZE: render_lit_localize(registry),
-        DEFINITIONS: render_definitions(registry),
+        LOADERS: render_loaders(registry),
         TRANSIFEX: render_transifex(registry),
     }
 
