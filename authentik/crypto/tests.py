@@ -24,12 +24,7 @@ from cryptography.x509.extensions import (
     SubjectKeyIdentifier,
 )
 from cryptography.x509.general_name import DNSName
-<<<<<<< HEAD
-=======
 from cryptography.x509.verification import PolicyBuilder, Store
-from django.db import OperationalError, connection
-from django.test import TransactionTestCase
->>>>>>> 9556b1ecd (crypto: make generated certificates self-issued so clients can trust them (#27828))
 from django.urls import reverse
 from django.utils.timezone import now
 from prometheus_client import REGISTRY
@@ -232,13 +227,17 @@ class TestCrypto(APITestCase):
         )
         self.assertEqual(response.status_code, 400)
 
-<<<<<<< HEAD
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
-=======
     def test_builder_self_issued(self):
         """Generated certificates are issued by themselves and are not CAs, so clients can
         trust them directly"""
         for alg in PrivateKeyAlg:
+            if backend._fips_enabled and alg in (
+                PrivateKeyAlg.MLDSA44,
+                PrivateKeyAlg.MLDSA65,
+                PrivateKeyAlg.MLDSA87,
+            ):
+                # The FIPS provider has no ML-DSA
+                continue
             with self.subTest(alg=alg):
                 builder = CertificateBuilder(generate_id())
                 builder.alg = alg
@@ -257,7 +256,7 @@ class TestCrypto(APITestCase):
                     DNSName("self-signed.example")
                 ).verify(cert, [])
 
->>>>>>> 9556b1ecd (crypto: make generated certificates self-issued so clients can trust them (#27828))
+    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_builder_mldsa(self):
         """Test Builder with the ML-DSA (FIPS 204) parameter sets"""
         for alg, key_type in (
