@@ -3567,56 +3567,55 @@ msgstr "Standardgrupp för program"
 
 #: authentik/providers/oauth2/models.py
 msgid "Group to assign to automatically created applications."
-msgstr "Grupp att tilldela automatiskt skapade program."
+msgstr "Grupp som ska tilldelas automatiskt skapade program."
 
 #: authentik/providers/oauth2/models.py
 msgid "Override authorization flow"
-msgstr "Åsidosätt auktoriseringsflöde"
+msgstr "Åsidosätt auktoriseringsflödet"
 
 #: authentik/providers/oauth2/models.py
 msgid "Authorization flow applied to dynamically registered clients."
-msgstr "Auktoriseringsflöde som tillämpas på dynamiskt registrerade klienter."
+msgstr "Auktoriseringsflöde som används för dynamiskt registrerade klienter."
 
 #: authentik/providers/oauth2/models.py
 msgid "Override invalidation flow"
-msgstr "Åsidosätt ogiltigförklaringsflöde"
+msgstr "Åsidosätt ogiltigförklaringsflödet"
 
 #: authentik/providers/oauth2/models.py
 msgid "Override property mappings"
-msgstr "Åsidosätt egenskapsmappningar"
+msgstr "Åsidosätt egenskapsmappningarna"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scope mappings applied to dynamically registered clients."
-msgstr ""
-"Omfattningsmappningar som tillämpas på dynamiskt registrerade klienter."
+msgstr "Scope-mappningar som används för dynamiskt registrerade klienter."
 
 #: authentik/providers/oauth2/models.py
 msgid "Access token validity"
-msgstr "Giltighetstid för åtkomsttoken"
+msgstr "Åtkomsttokenens giltighetstid"
 
 #: authentik/providers/oauth2/models.py
 msgid ""
 "Maximum access token validity for registered clients (Format: "
 "hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Längsta giltighetstid för åtkomsttoken för registrerade klienter (format: "
-"hours=1;minutes=2;seconds=3)."
+"Längsta tillåtna giltighetstid för åtkomsttoken för registrerade klienter "
+"(format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
 msgid "Refresh token validity"
-msgstr "Giltighetstid för uppdateringstoken"
+msgstr "Uppdateringstokenens giltighetstid"
 
 #: authentik/providers/oauth2/models.py
 msgid ""
 "Maximum refresh token validity for registered clients (Format: "
 "hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Längsta giltighetstid för uppdateringstoken för registrerade klienter "
-"(format: hours=1;minutes=2;seconds=3)."
+"Längsta tillåtna giltighetstid för uppdateringstoken för registrerade "
+"klienter (format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
 msgid "Allowed grant types"
-msgstr "Tillåtna beviljandetyper"
+msgstr "Tillåtna auktoriseringstyper"
 
 #: authentik/providers/oauth2/models.py
 msgid "If empty, all grant types are allowed."
