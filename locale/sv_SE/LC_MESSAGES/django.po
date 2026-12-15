@@ -476,7 +476,7 @@ msgstr ""
 
 #: authentik/core/api/users.py
 msgid "Can't modify internal service account users"
-msgstr "Det går inte att ändra interna tjänstekontoanvändare"
+msgstr "Det går inte att ändra användare för interna tjänstekonton"
 
 #: authentik/core/api/users.py
 msgid "This field is required."
