@@ -1912,51 +1912,53 @@ msgstr "Mappningar för Microsoft Entra-leverantörer"
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid "Sync Microsoft Entra provider objects."
-msgstr "Synkronisera objekt för Microsoft Entra-leverantör."
+msgstr "Synkronisera objekt för Microsoft Entra-leverantören."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid "Full sync for Microsoft Entra provider."
-msgstr "Fullständig synkronisering för Microsoft Entra-leverantör."
+msgstr "Fullständig synkronisering för Microsoft Entra-leverantören."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid "Sync a direct object (user, group) for Microsoft Entra provider."
 msgstr ""
-"Synkronisera ett direkt objekt (användare, grupp) för Microsoft Entra-"
-"leverantör."
+"Synkronisera ett direkt objekt (användare eller grupp) för Microsoft Entra-"
+"leverantören."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid ""
 "Dispatch syncs for a direct object (user, group) for Microsoft Entra "
 "providers."
 msgstr ""
-"Skicka ut synkroniseringar för ett direkt objekt (användare, grupp) till "
-"Microsoft Entra-leverantörer."
+"Köa synkronisering av direkt objekt (användare eller grupp) för Microsoft "
+"Entra-leverantörer."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid "Delete an object (user, group) for Microsoft Entra provider."
-msgstr "Ta bort ett objekt (användare, grupp) för Microsoft Entra-leverantör."
+msgstr ""
+"Ta bort ett objekt (användare eller grupp) från Microsoft Entra-"
+"leverantören."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid ""
 "Dispatch deletions for an object (user, group) for Microsoft Entra "
 "providers."
 msgstr ""
-"Skicka ut borttagningar för ett objekt (användare, grupp) till Microsoft "
-"Entra-leverantörer."
+"Köa borttagning av ett objekt (användare eller grupp) från Microsoft Entra-"
+"leverantörer."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid "Sync a related object (memberships) for Microsoft Entra provider."
 msgstr ""
 "Synkronisera ett relaterat objekt (medlemskap) för Microsoft Entra-"
-"leverantör."
+"leverantören."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid ""
 "Dispatch syncs for a related object (memberships) for Microsoft Entra "
 "providers."
 msgstr ""
-"Skicka ut synkroniseringar för ett relaterat objekt (medlemskap) till "
-"Microsoft Entra-leverantörer."
+"Köa synkronisering av relaterat objekt (medlemskap) för Microsoft Entra-"
+"leverantörer."
 
 #: authentik/enterprise/providers/radius/api.py
 msgid "Enterprise is required to use EAP-TLS."
@@ -1993,7 +1995,7 @@ msgstr "Shared Signals Framework-leverantörer"
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "Add stream to SSF provider"
-msgstr "Lägg till ström i SSF-leverantör"
+msgstr "Lägg till en ström i SSF-leverantören"
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "SSF Provider OIDC Auth Provider"
@@ -2097,17 +2099,16 @@ msgstr "Endast agenter kan begära åtkomst via denna ändpunkt."
 
 #: authentik/enterprise/requests/api/grant_requests.py
 msgid "This agent has no owner who could approve its request."
-msgstr "Denna agent har ingen ägare som kan godkänna dess begäran."
+msgstr "Den här agenten saknar ägare som kan godkänna begäran."
 
 #: authentik/enterprise/requests/api/grant_requests.py
 msgid "Only agents with an expiry can request access."
-msgstr "Endast agenter med en utgångstid kan begära åtkomst."
+msgstr "Endast agenter med ett utgångsdatum kan begära åtkomst."
 
 #: authentik/enterprise/requests/api/request_rules.py
 msgid "A request flow must either be set on this rule, or on the brand."
 msgstr ""
-"Ett förfrågningsflöde måste antingen ställas in på denna regel eller på "
-"varumärket."
+"Ett begärandeflöde måste anges antingen för regeln eller för varumärket."
 
 #: authentik/enterprise/requests/models.py
 msgid "Everyone who can approve"
@@ -2120,8 +2121,7 @@ msgstr "Endast individuellt valda granskare"
 #: authentik/enterprise/requests/models.py
 msgid "A random subset of size min_reviewers, from everyone who can approve"
 msgstr ""
-"Ett slumpmässigt urval med storleken min_reviewers från alla som kan "
-"godkänna"
+"Ett slumpmässigt urval om min_reviewers personer bland alla som kan godkänna"
 
 #: authentik/enterprise/requests/models.py
 msgid "Request Rule Child Binding"
@@ -2141,7 +2141,8 @@ msgstr ""
 
 #: authentik/enterprise/requests/models.py
 msgid "The maximum duration a grant approved against this binding can last."
-msgstr "Den längsta tid som ett bidrag godkänt för denna bindning kan gälla."
+msgstr ""
+"Maximal giltighetstid för åtkomst som beviljas genom den här bindningen."
 
 #: authentik/enterprise/requests/models.py
 msgid "Request Rule Binding"
@@ -2161,68 +2162,68 @@ msgstr "Begäranderegler"
 
 #: authentik/enterprise/requests/models.py
 msgid "Request Rule Notification Transport"
-msgstr "Meddelandetransport för begäranderegel"
+msgstr "Aviseringskanal för begäranderegel"
 
 #: authentik/enterprise/requests/models.py
 msgid "Request Rule Notification Transports"
-msgstr "Meddelandetransporter för begäranderegler"
+msgstr "Aviseringskanaler för begäranderegler"
 
 #: authentik/enterprise/requests/models.py
 msgid "Grant Request"
-msgstr "Begäran om beviljande"
+msgstr "Åtkomstbegäran"
 
 #: authentik/enterprise/requests/models.py
 msgid "Grant Requests"
-msgstr "Begäranden om beviljande"
+msgstr "Åtkomstbegäranden"
 
 #: authentik/enterprise/requests/models.py
 msgid "Can create a grant request"
-msgstr "Kan skapa en begäran om beviljande"
+msgstr "Kan skapa en åtkomstbegäran"
 
 #: authentik/enterprise/requests/models.py
 msgid "Can fulfill (approve/deny) a grant request"
-msgstr "Kan behandla (godkänna/neka) en begäran om beviljande"
+msgstr "Kan behandla (godkänna/avslå) en åtkomstbegäran"
 
 #: authentik/enterprise/requests/models.py
 msgid "Can revoke a grant request"
-msgstr "Kan återkalla en begäran om beviljande"
+msgstr "Kan återkalla en åtkomstbegäran"
 
 #: authentik/enterprise/requests/models.py
 msgid "Grant Request Target"
-msgstr "Mål för begäran om beviljande"
+msgstr "Mål för åtkomstbegäran"
 
 #: authentik/enterprise/requests/models.py
 msgid "Grant Request Targets"
-msgstr "Mål för begäranden om beviljande"
+msgstr "Mål för åtkomstbegäranden"
 
 #: authentik/enterprise/requests/models.py
 msgid "Grant Request Approval"
-msgstr "Godkännande av begäran om beviljande"
+msgstr "Godkännande av åtkomstbegäran"
 
 #: authentik/enterprise/requests/models.py
 msgid "Grant Request Approvals"
-msgstr "Godkännanden av begäranden om beviljande"
+msgstr "Godkännanden av åtkomstbegäranden"
 
 #: authentik/enterprise/requests/tasks.py
 msgid "Send access-request review notification."
-msgstr "Skicka granskningsmeddelande för åtkomstbegäran."
+msgstr "Skicka en avisering om granskning av åtkomstbegäran."
 
 #: authentik/enterprise/required_actions/api.py
 msgid ""
 "Required actions must reference existing flows that a logged-in user can "
 "run, other than authentication or invalidation flows."
 msgstr ""
-"Nödvändiga åtgärder måste referera till befintliga flöden som en inloggad "
-"användare kan köra, med undantag för autentiserings- eller "
+"Obligatoriska åtgärder måste hänvisa till befintliga flöden som en inloggad "
+"användare kan köra, med undantag för autentiserings- och "
 "ogiltigförklaringsflöden."
 
 #: authentik/enterprise/required_actions/middleware.py
 msgid "The required actions are invalid. Contact your administrator."
-msgstr "De begärda åtgärderna är ogiltiga. Kontakta din administratör."
+msgstr "De obligatoriska åtgärderna är ogiltiga. Kontakta administratören."
 
 #: authentik/enterprise/required_actions/middleware.py
 msgid "Complete the required actions before continuing."
-msgstr "Slutför de nödvändiga åtgärderna innan du fortsätter."
+msgstr "Utför de obligatoriska åtgärderna innan du fortsätter."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "User to lock. If omitted, locks the current user (self-service)."
@@ -2240,7 +2241,7 @@ msgstr "Låsningsflödet är inte tillämpligt."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "Choose the target account, then return a flow link."
-msgstr "Välj målkontot och returnera sedan en flödeslänk."
+msgstr "Välj målkontot för att få en flödeslänk."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "No lockdown flow configured or the flow is not applicable"
@@ -2248,7 +2249,7 @@ msgstr "Inget låsningsflöde är konfigurerat eller flödet är inte tillämpli
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "Permission denied (when targeting another user)"
-msgstr "Behörighet nekad (vid val av en annan användare)"
+msgstr "Åtkomst nekad (när du väljer en annan användare)"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Deactivate the user account (set is_active to False)"
