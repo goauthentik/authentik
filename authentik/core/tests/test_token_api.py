@@ -330,6 +330,31 @@ class TestTokenAPI(APITestCase):
         token.refresh_from_db()
         self.assertEqual(token.expires, expires)
 
+    def test_token_update_expiring_cannot_be_disabled(self):
+        """Non-superusers cannot turn off expiry on a token, which would bypass the
+        maximum lifetime limit; superusers still can"""
+        self.user.attributes[USER_ATTRIBUTE_TOKEN_EXPIRING] = True
+        self.user.attributes[USER_ATTRIBUTE_TOKEN_MAXIMUM_LIFETIME] = "hours=1"
+        self.user.save()
+        token = Token.objects.create(
+            identifier=generate_id(),
+            user=self.user,
+            intent=TokenIntents.INTENT_API,
+            expires=now() + timedelta(hours=1),
+            expiring=True,
+        )
+        url = reverse("authentik_api:token-detail", kwargs={"identifier": token.identifier})
+        response = self.client.patch(url, {"expiring": False})
+        self.assertEqual(response.status_code, 200)
+        token.refresh_from_db()
+        self.assertTrue(token.expiring)
+
+        self.client.force_login(self.admin)
+        response = self.client.patch(url, {"expiring": False, "user": self.user.pk})
+        self.assertEqual(response.status_code, 200)
+        token.refresh_from_db()
+        self.assertFalse(token.expiring)
+
     def test_token_update_unchanged_expires_beyond_max_lifetime(self):
         """Resending a token's current expiry beyond the maximum lifetime (e.g. set by a
         superuser) is accepted, changing it to another value beyond the limit is not"""

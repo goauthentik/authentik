@@ -68,6 +68,13 @@ class TokenSerializer(ManagedSerializer, ModelSerializer):
         token_expiring = owner.attributes.get(USER_ATTRIBUTE_TOKEN_EXPIRING, True)
         expires = attrs.get("expires")
 
+        # Mirror `TokenViewSet.perform_create`, which forces `expiring` from the
+        # owner's token-expires attribute on create: on update a non-superuser
+        # cannot turn expiry off independently, which would opt the token out of
+        # both expiry and the maximum lifetime limit checked below.
+        if request and not caller.is_superuser and "expiring" in attrs:
+            attrs["expiring"] = token_expiring
+
         if not caller.is_superuser and token_expiring:
             max_token_lifetime_dt = max_token_expiry(owner, request)
 
