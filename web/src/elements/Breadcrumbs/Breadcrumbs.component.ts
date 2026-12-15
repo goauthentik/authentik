@@ -4,8 +4,10 @@
 
 import styles from "./Breadcrumbs.styles";
 
+import { ifDefined } from "lit-html/directives/if-defined.js";
+
 import { msg } from "@lit/localize";
-import { html, LitElement, nothing } from "lit";
+import { html, LitElement } from "lit";
 import { property } from "lit/decorators/property.js";
 
 export interface BreadcrumbItem {
@@ -29,7 +31,9 @@ export function render(entries: BreadcrumbItem[] | null) {
                     ${
                         path && !isLast
                             ? html`<a part="link" href="${path}">${label}</a>`
-                            : html`<span aria-current=${isLast ? "page" : nothing}>${label}</span>`
+                            : html`<span aria-current=${ifDefined(isLast ? "page" : undefined)}
+                                  >${label}</span
+                              >`
                     }
                 </li>`;
             })}
