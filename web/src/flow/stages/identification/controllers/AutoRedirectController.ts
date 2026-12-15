@@ -19,13 +19,26 @@ import { ReactiveController } from "lit";
  */
 export class AutoRedirect implements ReactiveController {
     #claimedChallenge: IdentificationChallenge | null = null;
+    #retryTimer = -1;
 
     constructor(private host: IdentificationHost) {}
+
+    public hostDisconnected() {
+        this.#clearRetryTimer();
+        this.#claimedChallenge = null;
+    }
+
+    #clearRetryTimer() {
+        window.clearTimeout(this.#retryTimer);
+        this.#retryTimer = -1;
+    }
 
     public hostUpdate() {
         const { challenge } = this.host;
 
         if (!challenge) {
+            this.#clearRetryTimer();
+
             return;
         }
 
@@ -37,6 +50,8 @@ export class AutoRedirect implements ReactiveController {
         const noAlternativeMethods = !passwordlessUrl;
 
         if (!onlyOneSource || !noUserAccessibleInputs || !noAlternativeMethods) {
+            this.#clearRetryTimer();
+
             return;
         }
 
@@ -54,12 +69,15 @@ export class AutoRedirect implements ReactiveController {
             return;
         }
 
+        this.#clearRetryTimer();
         this.#claimedChallenge = challenge;
 
         const claim = async () => {
+            this.#retryTimer = -1;
+
             const wait = await multiTabClaimSignIn();
 
-            if (this.host.challenge !== challenge) {
+            if (!this.host.isConnected || this.host.challenge !== challenge) {
                 return;
             }
 
@@ -69,10 +87,10 @@ export class AutoRedirect implements ReactiveController {
                 return;
             }
 
-            window.setTimeout(claim, wait);
+            this.#retryTimer = window.setTimeout(claim, wait);
         };
 
-        claim();
+        void claim();
     }
 }
 

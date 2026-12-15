@@ -91,6 +91,8 @@ export class Broadcast extends BroadcastChannel implements Disposable {
                     return;
                 }
 
+                this.signInStartedAt = null;
+
                 if (typeof resumeID === "string") {
                     sessionStorage.setItem(this.storageKey, resumeID);
                 }
@@ -180,10 +182,16 @@ export class Broadcast extends BroadcastChannel implements Disposable {
      * Sends a message to all other tabs to notify them that this tab is leaving to sign in.
      */
     public announceSignIn(): void {
+        const startedAt = Date.now();
+
+        // BroadcastChannel does not deliver messages back to the sender, so record it locally too.
+        // If another tab runs discovery while this tab is still navigating away, it sees the sign-in.
+        this.recordSignIn(startedAt);
+
         this.dispatchMessage({
             type: BroadcastMessageType.SignInStarted,
             sender: TabID.shared.current,
-            startedAt: Date.now(),
+            startedAt,
         });
     }
 

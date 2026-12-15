@@ -203,20 +203,28 @@ export async function multiTabClaimSignIn(): Promise<number> {
         return 0;
     }
 
-    return navigator.locks.request(SignInLockName, async () => {
-        // Discovery also gives a pending announcement from the previous holder time to arrive.
-        await Broadcast.shared.discoverTabs();
+    // Coordinating across tabs is best-effort. Nothing it does may strand this tab on the
+    // identification stage if locks or broadcast fail (e.g. in a restricted storage context).
+    try {
+        return await navigator.locks.request(SignInLockName, async () => {
+            // Discovery also gives a pending announcement from the previous holder time to arrive.
+            await Broadcast.shared.discoverTabs();
 
-        const remaining = Broadcast.shared.signInWaitRemaining();
+            const remaining = Broadcast.shared.signInWaitRemaining();
 
-        if (remaining > 0) {
-            logger.debug("Another tab is signing in, waiting for it", remaining);
+            if (remaining > 0) {
+                logger.debug("Another tab is signing in, waiting for it", remaining);
 
-            return remaining;
-        }
+                return remaining;
+            }
 
-        Broadcast.shared.announceSignIn();
+            Broadcast.shared.announceSignIn();
+
+            return 0;
+        });
+    } catch (error: unknown) {
+        logger.warn("Failed to coordinate source sign-in across tabs, redirecting anyway", error);
 
         return 0;
-    });
+    }
 }
