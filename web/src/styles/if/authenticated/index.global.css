@@ -46,6 +46,7 @@
 @import "#elements/ToggleGroup/ToggleGroup.root.css" layer(components);
 @import "#elements/TreeView/TreeView.root.css" layer(components);
 @import "#elements/Tooltip/Tooltip.root.css" layer(components);
+@import "#elements/TreeView/TreeView.root.css" layer(components);
 @import "#elements/sidebar/Sidebar.root.css" layer(components);
 @import "#elements/timestamp/Timestamp.root.css" layer(components);
 @import "#styles/global/locales/ja/globals.css" layer(components);

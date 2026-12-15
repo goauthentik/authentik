@@ -1,6 +1,6 @@
 """events GeoIP Reader"""
 
-from typing import TYPE_CHECKING, TypedDict
+from typing import TypedDict
 
 from django.http import HttpRequest
 from geoip2.errors import GeoIP2Error
@@ -10,10 +10,8 @@ from authentik.events.context_processors.mmdb import MMDBContextProcessor
 from authentik.lib.config import CONFIG
 from authentik.lib.tracing import active_tracer
 from authentik.root.middleware import ClientIPMiddleware
-
-if TYPE_CHECKING:
-    from authentik.api.v3.config import Capabilities
-    from authentik.events.models import Event
+lazy from authentik.api.v3.config import Capabilities
+lazy from authentik.events.models import Event
 
 
 class GeoIPDict(TypedDict):
@@ -33,8 +31,6 @@ class GeoIPContextProcessor(MMDBContextProcessor):
     legacy_path = "/geoip/GeoLite2-City.mmdb"
 
     def capability(self) -> Capabilities | None:
-        from authentik.api.v3.config import Capabilities
-
         return Capabilities.CAN_GEO_IP
 
     def path(self) -> str | None:
