@@ -170,7 +170,9 @@ class IngressReconciler(KubernetesObjectReconciler[V1Ingress]):
                     ),
                 )
             rules.append(rule)
-        tls_config = None
+        # An empty list instead of None, so that updating an existing ingress
+        # removes a previously set TLS block (None is dropped when serializing the patch)
+        tls_config = []
         if tls_hosts:
             tls_config = [
                 V1IngressTLS(

@@ -21,7 +21,6 @@ from authentik.lib.sync.outgoing.exceptions import (
     NotFoundSyncException,
     ObjectExistsSyncException,
     StopSync,
-    TransientSyncException,
 )
 from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 
@@ -144,31 +143,28 @@ class MicrosoftEntraGroupClient(
             return self._patch_remove_users(group, users_set)
 
     def _patch(self, microsoft_group_id: str, direction: Direction, members: list[str]):
-        for user in members:
-            try:
-                if direction == Direction.add:
-                    request_body = ReferenceCreate(
+        group_members = self.client.groups.by_group_id(microsoft_group_id).members
+        if direction == Direction.add:
+            requests = [
+                group_members.ref.to_post_request_information(
+                    ReferenceCreate(
                         odata_id=f"https://graph.microsoft.com/v1.0/directoryObjects/{user}",
                     )
-                    self._request(
-                        self.client.groups.by_group_id(microsoft_group_id).members.ref.post(
-                            request_body
-                        )
-                    )
-                if direction == Direction.remove:
-                    self._request(
-                        self.client.groups.by_group_id(microsoft_group_id)
-                        .members.by_directory_object_id(user)
-                        .ref.delete()
-                    )
-            except ObjectExistsSyncException:
-                pass
-            except NotFoundSyncException:
-                # A user who isn't a member anymore doesn't need to be removed
-                if direction != Direction.remove:
-                    raise
-            except TransientSyncException:
-                raise
+                )
+                for user in members
+            ]
+        else:
+            requests = [
+                group_members.by_directory_object_id(user).ref.to_delete_request_information()
+                for user in members
+            ]
+        for exc in self._batch(requests):
+            if isinstance(exc, ObjectExistsSyncException):
+                continue
+            # A user who isn't a member anymore doesn't need to be removed
+            if isinstance(exc, NotFoundSyncException) and direction == Direction.remove:
+                continue
+            raise exc
 
     def _patch_add_users(self, group: Group, users_set: set[int]):
         """Add users in users_set to group"""

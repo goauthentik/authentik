@@ -8,7 +8,7 @@ import { SlottedTemplateResult } from "#elements/types";
 
 import { P4Disposition } from "#styles/patternfly/constants";
 
-import { css, CSSResult, html, nothing } from "lit";
+import { CSSResult, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 export interface IAggregateCard {
@@ -29,6 +29,13 @@ export interface IAggregateCard {
  */
 @customElement("ak-aggregate-card")
 export class AggregateCard extends AKElement implements IAggregateCard {
+    public static styles: CSSResult[] = [
+        // ---
+        PFCard,
+        PFFlex,
+        Styles,
+    ];
+
     /**
      * If this contains an `fa-` style string, the FontAwesome icon specified will be shown next to
      * the header.
@@ -78,30 +85,7 @@ export class AggregateCard extends AKElement implements IAggregateCard {
     @property({ type: String, reflect: true })
     public tone: P4Disposition | null = null;
 
-    public static styles: CSSResult[] = [
-        PFCard,
-        PFFlex,
-        Styles,
-        css`
-            :host([tone]) .pf-c-card__header {
-                margin-top: -3px;
-            }
-            :host([tone="success"]) .pf-c-card {
-                border-top: 3px solid var(--pf-global--success-color--100);
-            }
-            :host([tone="warning"]) .pf-c-card {
-                border-top: 3px solid var(--pf-global--warning-color--100);
-            }
-            :host([tone="danger"]) .pf-c-card {
-                border-top: 3px solid var(--pf-global--danger-color--100);
-            }
-            :host([tone="neutral"]) .pf-c-card {
-                border-top: 3px solid var(--pf-global--BorderColor--200);
-            }
-        `,
-    ];
-
-    renderInner(): SlottedTemplateResult {
+    protected renderInner(): SlottedTemplateResult {
         if (this.role === "status") {
             return html`<div class="status-container">
                 <slot class="status-heading"></slot>
@@ -111,9 +95,9 @@ export class AggregateCard extends AKElement implements IAggregateCard {
         return html`<slot></slot>`;
     }
 
-    renderHeaderLink(): SlottedTemplateResult {
+    protected renderHeaderLink(): SlottedTemplateResult {
         if (!this.headerLink) {
-            return nothing;
+            return null;
         }
 
         return html`<a href="${this.headerLink}">
@@ -121,7 +105,7 @@ export class AggregateCard extends AKElement implements IAggregateCard {
         </a>`;
     }
 
-    render(): SlottedTemplateResult {
+    protected override render(): SlottedTemplateResult {
         return html`<section
             class="pf-c-card pf-c-card-aggregate"
             aria-labelledby="card-title"
@@ -132,13 +116,13 @@ export class AggregateCard extends AKElement implements IAggregateCard {
                 class="pf-c-card__header pf-l-flex pf-m-justify-content-space-between"
             >
                 <h1 part="card-title" class="pf-c-card__title" id="card-title">
-                    ${this.icon ? html`<i aria-hidden="true" class="${this.icon}"></i>` : nothing}
+                    ${this.icon ? html`<i aria-hidden="true" class="${this.icon}"></i>` : null}
                     ${
                         this.tooltip
                             ? html`<pf-tooltip position="top" content=${this.tooltip}
-                                  ><span>${this.label || nothing}</span></pf-tooltip
+                                  ><span>${this.label || null}</span></pf-tooltip
                               >`
-                            : html`<span>${this.label || nothing}</span>`
+                            : html`<span>${this.label || null}</span>`
                     }
                     ${this.renderHeaderLink()}
                 </h1>
@@ -148,7 +132,7 @@ export class AggregateCard extends AKElement implements IAggregateCard {
                 ${
                     this.subtext
                         ? html`<p part="card-subtext" class="subtext">${this.subtext}</p>`
-                        : nothing
+                        : null
                 }
             </div>
             <div class="pf-c-card__footer"></div>

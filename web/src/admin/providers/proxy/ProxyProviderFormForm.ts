@@ -1,7 +1,7 @@
 import "#components/ak-text-input";
 import "#components/ak-radio-input";
 import "#components/ak-switch-input";
-import "#elements/ToggleGroup";
+import "#elements/ak-toggle-group";
 import "#elements/ak-dual-select/ak-dual-select-dynamic-selected-provider";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
@@ -9,7 +9,7 @@ import "#elements/forms/SearchSelect/index";
 import "#elements/utils/TimeDeltaHelp";
 import { propertyMappingsProvider, propertyMappingsSelector } from "./ProxyProviderFormHelpers.js";
 
-import { ToggleGroupEvent } from "#elements/ToggleGroup";
+import { ToggleGroupEvent } from "#elements/ak-toggle-group";
 
 import { AKCertificateSearch } from "#admin/common/AKCertificateSearch";
 import { TLSKeyTypes } from "#admin/common/certificate-key-types";

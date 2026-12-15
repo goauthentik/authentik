@@ -1,4 +1,4 @@
-import "#elements/Divider";
+import "#elements/ak-divider";
 import "#flow/components/ak-flow-card";
 import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";

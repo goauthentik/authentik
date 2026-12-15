@@ -1,7 +1,7 @@
 import "./components/ak-dual-select-available-pane.js";
 import "./components/ak-dual-select-controls.js";
 import "./components/ak-dual-select-selected-pane.js";
-import "#elements/Paginator";
+import "#elements/ak-paginator";
 import { AkDualSelectAvailablePane } from "./components/ak-dual-select-available-pane.js";
 import { AkDualSelectSelectedPane } from "./components/ak-dual-select-selected-pane.js";
 import "./components/ak-search-bar.js";
@@ -13,8 +13,8 @@ import PFButton from "@patternfly/patternfly/components/Button/button.css";
 
 import { plural } from "#common/ui/locale/plurals";
 
+import { pageBounds } from "#elements/ak-paginator";
 import { AKElement } from "#elements/Base";
-import { pageBounds } from "#elements/Paginator";
 
 import { match } from "ts-pattern";
 

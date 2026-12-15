@@ -12,7 +12,7 @@ import "#elements/Tabs";
 import "#elements/ak-mdx/index";
 import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/index";
-import "#elements/Divider";
+import "#elements/ak-divider";
 import "#admin/policies/BoundPoliciesList";
 import "../../../elements/forms/ConfirmationForm";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";

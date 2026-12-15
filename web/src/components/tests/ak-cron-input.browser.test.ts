@@ -1,6 +1,6 @@
 import "#components/ak-cron-input";
-import { decodeCrontab } from "#elements/Crontab_impl/decode";
-import { loadCronstrueLocale } from "#elements/Crontab_impl/locale/definitions";
+import { decodeCrontab } from "#elements/Crontab/decode";
+import { loadCronstrueLocale } from "#elements/Crontab/locale/definitions";
 
 import { AKCronInput } from "#components/ak-cron-input";
 
