@@ -2,16 +2,7 @@
 
 from json import loads
 from tempfile import TemporaryFile
-<<<<<<< HEAD
-from unittest import skipIf
 
-from cryptography.hazmat.backends.openssl.backend import backend
-=======
-from unittest.mock import patch
-
-from django.db import connection
-from django.test.utils import CaptureQueriesContext
->>>>>>> 2b0d75d75 (root: remove FIPS restrictions for Ed25519 and ML-DSA (#28518))
 from django.urls import reverse
 from rest_framework.test import APITestCase
 

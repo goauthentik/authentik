@@ -89,12 +89,7 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
                 expected_origin=get_expected_origins(
                     self.request, stage.additional_accepted_origins
                 ),
-<<<<<<< HEAD
-                supported_pub_key_algs=supported_pub_key_algs(),
-=======
                 supported_pub_key_algs=PREFERRED_PUB_KEY_ALGS,
-                require_user_verification=stage.user_verification == UserVerification.REQUIRED,
->>>>>>> 2b0d75d75 (root: remove FIPS restrictions for Ed25519 and ML-DSA (#28518))
             )
         # py_webauthn does not wrap cryptography's ValueError when an attestation certificate
         # fails to parse, which happens with authenticators that ship non-DER certificates
