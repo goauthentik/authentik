@@ -17,6 +17,7 @@ from authentik.lib.sync.outgoing.exceptions import (
     ObjectExistsSyncException,
     StopSync,
 )
+from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.policies.utils import delete_none_values
 from authentik.providers.scim.clients.base import SCIMClient
 from authentik.providers.scim.clients.exceptions import SCIMRequestException
@@ -89,7 +90,8 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
     def delete(self, identifier: str):
         """Delete group"""
         SCIMProviderGroup.objects.filter(provider=self.provider, scim_id=identifier).delete()
-        return self._request("DELETE", f"/Groups/{identifier}")
+        if self.provider.group_delete_action == OutgoingSyncDeleteAction.DELETE:
+            return self._request("DELETE", f"/Groups/{identifier}")
 
     def create(self, group: Group):
         """Create group from scratch and create a connection object"""

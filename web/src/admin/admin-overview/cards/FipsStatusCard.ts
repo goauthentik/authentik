@@ -1,5 +1,7 @@
 import { aki } from "#common/api/client";
 
+import { SlottedTemplateResult } from "#elements/types";
+
 import { AdminStatus, AdminStatusCard } from "#admin/admin-overview/cards/AdminStatusCard";
 
 import { P4Disposition } from "#styles/patternfly/constants";
@@ -7,7 +9,6 @@ import { P4Disposition } from "#styles/patternfly/constants";
 import { AdminApi, SystemInfo } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 
 @customElement("ak-admin-fips-status-system")
@@ -16,34 +17,34 @@ export class FipsStatusCard extends AdminStatusCard<SystemInfo> {
     public override label = msg("FIPS Status");
 
     @state()
-    protected statusSummary?: string;
+    protected statusSummary: string = "";
 
-    async getPrimaryValue(): Promise<SystemInfo> {
-        return aki(AdminApi).adminSystemRetrieve();
-    }
-
-    setStatus(summary: string, content: AdminStatus): Promise<AdminStatus> {
+    protected setStatus(summary: string, content: AdminStatus): Promise<AdminStatus> {
         this.statusSummary = summary;
 
         return Promise.resolve<AdminStatus>(content);
     }
 
-    getStatus(value: SystemInfo): Promise<AdminStatus> {
+    protected override getPrimaryValue(): Promise<SystemInfo> {
+        return aki(AdminApi).adminSystemRetrieve();
+    }
+
+    protected override getStatus(value: SystemInfo): Promise<AdminStatus> {
         return value.runtime.opensslFipsEnabled
             ? this.setStatus(msg("OK"), {
                   icon: "fa fa-check-circle pf-m-success",
-                  message: html`${msg("FIPS compliance: passing")}`,
+                  message: msg("FIPS compliance: passing"),
                   tone: P4Disposition.Success,
               })
             : this.setStatus(msg("Unverified"), {
                   icon: "fa fa-info-circle pf-m-warning",
-                  message: html`${msg("FIPS compliance: unverified")}`,
+                  message: msg("FIPS compliance: unverified"),
                   tone: P4Disposition.Warning,
               });
     }
 
-    renderValue(): TemplateResult {
-        return html`${this.statusSummary}`;
+    protected override renderValue(): SlottedTemplateResult {
+        return this.statusSummary;
     }
 }
 

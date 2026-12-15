@@ -40,6 +40,15 @@
         // The built-in "ignore" language gives us enough syntax highlighting to make these files readable.
         "**/dictionaries/*.txt": "ignore"
     },
+    // Vendored and generated files the formatters are configured to skip. Marking them read-only
+    // stops an editor-side format from rewriting them, which `ignorePatterns` alone cannot prevent.
+    "files.readonlyInclude": {
+        "**/*.min.css": true,
+        "**/*.min.js": true,
+        "web/src/locale-codes.ts": true,
+        "web/src/locales/**": true,
+        "web/src/styles/global/theme/generated/**": true
+    },
     "oxc.fixKind": "safe_fix_or_suggestion",
     "todo-tree.tree.showCountsInTree": true,
     "todo-tree.tree.showBadges": true,
