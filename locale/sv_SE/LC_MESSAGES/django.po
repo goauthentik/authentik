@@ -902,8 +902,8 @@ msgid ""
 "Request to authenticate with {source} has been denied. Please authenticate "
 "with the source you've previously signed up with."
 msgstr ""
-"Begäran om att autentisera med {source} har nekats. Autentisera med den "
-"källa som du tidigare registrerat dig med."
+"Inloggning via {source} nekades. Logga in med den källa du använde när du "
+"registrerade dig."
 
 #: authentik/core/sources/flow_manager.py
 msgid "Configured flow does not exist."
@@ -917,7 +917,7 @@ msgstr "Autentisering med {source} lyckades!"
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
 msgid "Successfully linked {source}!"
-msgstr "{source} har länkats!"
+msgstr "Länkningen till {source} lyckades!"
 
 #: authentik/core/sources/flow_manager.py
 msgid "Source is not configured for enrollment."
@@ -937,7 +937,7 @@ msgstr "Ta bort tillfälliga användare som har skapats av SAML-källor."
 
 #: authentik/core/templates/base/noscript.html
 msgid "Cannot load this page without JavaScript"
-msgstr "Det går inte att ladda den här sidan utan JavaScript"
+msgstr "Det går inte att visa sidan utan JavaScript."
 
 #: authentik/core/templates/base/noscript.html
 msgid ""
@@ -945,9 +945,8 @@ msgid ""
 "                disabled in your browser settings or blocked by a browser\n"
 "                extension."
 msgstr ""
-"Den här applikationen kräver JavaScript för att fungera.\n"
-"JavaScript kan vara avstängt i webbläsarens inställningar\n"
-"eller blockerat av ett webbläsartillägg."
+"Det här programmet kräver JavaScript. JavaScript kan vara inaktiverat i "
+"webbläsarens inställningar eller blockeras av ett webbläsartillägg."
 
 #: authentik/core/templates/base/noscript.html
 msgid "Learn more &rsaquo;"
@@ -964,7 +963,7 @@ msgstr "Laddar..."
 #: authentik/core/templates/if/error.html
 #: authentik/policies/templates/policies/denied.html
 msgid "Go home"
-msgstr "Gå hem"
+msgstr "Gå till startsidan"
 
 #: authentik/core/templates/login/base_full.html
 msgid "Site footer"
@@ -1050,7 +1049,7 @@ msgstr "DSA"
 
 #: authentik/crypto/models.py
 msgid "PEM-encoded Certificate data"
-msgstr "PEM-kodad certifikat-data"
+msgstr "PEM-kodade certifikatdata"
 
 #: authentik/crypto/models.py
 msgid ""
@@ -1063,7 +1062,8 @@ msgstr ""
 #: authentik/crypto/models.py
 msgid "Key algorithm type detected from the certificate's public key"
 msgstr ""
-"Nyckelalgoritm som har identifierats från certifikatets publika nyckel"
+"Typ av nyckelalgoritm som identifierats utifrån certifikatets offentliga "
+"nyckel"
 
 #: authentik/crypto/models.py
 msgid "Certificate expiry date"
@@ -1071,19 +1071,19 @@ msgstr "Certifikatets utgångsdatum"
 
 #: authentik/crypto/models.py
 msgid "Certificate subject as RFC4514 string"
-msgstr "Certifikatets ämne som RFC4514-sträng"
+msgstr "Certifikatets subjekt i RFC 4514-format"
 
 #: authentik/crypto/models.py
 msgid "SHA256 fingerprint of the certificate"
-msgstr "Certifikatets SHA256-fingeravtryck"
+msgstr "Certifikatets SHA-256-fingeravtryck"
 
 #: authentik/crypto/models.py
 msgid "SHA1 fingerprint of the certificate"
-msgstr "Certifikatets SHA1-fingeravtryck"
+msgstr "Certifikatets SHA-1-fingeravtryck"
 
 #: authentik/crypto/models.py
 msgid "Key ID generated from private key"
-msgstr "Nyckel-id som skapats från den privata nyckeln"
+msgstr "Nyckel-ID som genererats från den privata nyckeln"
 
 #: authentik/crypto/models.py
 msgid "Certificate-Key Pair"
@@ -1095,11 +1095,11 @@ msgstr "Certifikat-nyckelpar"
 
 #: authentik/crypto/models.py
 msgid "View Certificate-Key pair's certificate"
-msgstr "Visa certifikatet i certifikat-nyckelparet"
+msgstr "Visa certifikatet för certifikatnyckelparet"
 
 #: authentik/crypto/models.py
 msgid "View Certificate-Key pair's private key"
-msgstr "Visa den privata nyckeln i certifikat-nyckelparet"
+msgstr "Visa den privata nyckeln för certifikatnyckelparet"
 
 #: authentik/crypto/tasks.py
 msgid "Discover, import and update certificates from the filesystem."
@@ -1117,8 +1117,7 @@ msgid ""
 "Unable to determine the key type of this certificate. Supported key types "
 "are: {allowed}."
 msgstr ""
-"Det går inte att avgöra nyckeltypen till detta certifikat. Supporterade "
-"nyckeltyper är: {allowed}."
+"Det går inte att avgöra certifikatets nyckeltyp. Typer som stöds: {allowed}."
 
 #: authentik/endpoints/api/stages.py
 msgid "Selected connector is not compatible with this stage."
@@ -1130,7 +1129,7 @@ msgstr "Den valda plattformen stöds inte"
 
 #: authentik/endpoints/connectors/agent/api/connectors.py
 msgid "Token is expired"
-msgstr "Token har gått ut"
+msgstr "Tokenen har gått ut"
 
 #: authentik/endpoints/connectors/agent/api/connectors.py
 msgid "Invalid token for connector"
@@ -1154,11 +1153,11 @@ msgstr "JWT-federationsleverantörer för agentanslutningar"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Agent Device User binding"
-msgstr "Användarbindning för agentenhet"
+msgstr "Koppling mellan agentenhet och användare"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Agent Device User bindings"
-msgstr "Användarbindningar för agentenheter"
+msgstr "Kopplingar mellan agentenheter och användare"
 
 #: authentik/endpoints/connectors/agent/models.py
 #: authentik/providers/oauth2/models.py
