@@ -13,6 +13,7 @@ import (
 	"beryju.io/ldap"
 	log "github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"goauthentik.io/internal/config"
 	"goauthentik.io/internal/outpost/ak"
 	"goauthentik.io/internal/outpost/ldap/flags"
 	"goauthentik.io/internal/outpost/ldap/search"
@@ -303,6 +304,46 @@ func TestMemorySearcherRefreshesUserEntry(t *testing.T) {
 	// the per-DN flags, which pinned an entire stale copy for the process
 	// lifetime. The memory searcher must never populate it.
 	assert.Nil(t, pi.GetFlags(memTestAliceDN).UserInfo)
+}
+
+// TestMemorySearcherRefreshesWithSyncConcurrency pins that the directory is
+// loaded and refreshed the same way when pages are fetched concurrently.
+func TestMemorySearcherRefreshesWithSyncConcurrency(t *testing.T) {
+	cfg := config.Get()
+	prev := cfg.LDAP.SyncConcurrency
+	cfg.LDAP.SyncConcurrency = 4
+	defer func() { cfg.LDAP.SyncConcurrency = prev }()
+	groupX := memPartialGroup(memTestGroupXPk, 10, "x")
+	groupY := memPartialGroup(memTestGroupYPk, 11, "y")
+	dir := &memDirectory{}
+	dir.set(
+		[]api.User{memAliceUser([]api.PartialGroup{groupX})},
+		[]api.Group{
+			memGroup(memTestGroupXPk, 10, "x", []api.PartialUser{memAlicePartial()}),
+			memGroup(memTestGroupYPk, 11, "y", []api.PartialUser{}),
+		},
+	)
+	client, closeServer := memNewAPIClient(t, dir)
+	defer closeServer()
+	pi := memProviderInstance(client)
+	pi.SetFlags(memTestAliceDN, &flags.UserFlags{UserPk: 1, CanSearch: false})
+	searcher := memory.NewMemorySearcher(pi, nil)
+	memAssertAttribute(t, memSelfSearch(t, searcher).Attributes, &ldap.EntryAttribute{
+		Name:   "memberOf",
+		Values: []string{pi.GetGroupDN("x")},
+	})
+	dir.set(
+		[]api.User{memAliceUser([]api.PartialGroup{groupY})},
+		[]api.Group{
+			memGroup(memTestGroupXPk, 10, "x", []api.PartialUser{}),
+			memGroup(memTestGroupYPk, 11, "y", []api.PartialUser{memAlicePartial()}),
+		},
+	)
+	searcher = memory.NewMemorySearcher(pi, searcher)
+	memAssertAttribute(t, memSelfSearch(t, searcher).Attributes, &ldap.EntryAttribute{
+		Name:   "memberOf",
+		Values: []string{pi.GetGroupDN("y")},
+	})
 }
 
 // TestMemorySearcherKeepsSnapshotOnFetchError pins that a refresh which fails

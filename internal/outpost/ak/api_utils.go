@@ -26,6 +26,8 @@ type PaginatorResponse[Tobj any] interface {
 type PaginatorOptions struct {
 	PageSize int
 	Logger   *log.Entry
+	// Concurrency is used by ParallelPaginator only: how many pages are fetched at a time.
+	Concurrency int
 }
 
 // Automatically fetch all objects from an API endpoint using the pagination

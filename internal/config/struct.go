@@ -33,4 +33,7 @@ type LogConfig struct {
 
 type LDAPConfig struct {
 	PageSize int `yaml:"page_size" env:"PAGE_SIZE, overwrite"`
+	// SyncConcurrency is how many pages of users and of groups the cached searcher fetches at a time
+	// when it syncs the directory. 1 fetches them one after another.
+	SyncConcurrency int `yaml:"sync_concurrency" env:"SYNC_CONCURRENCY, overwrite"`
 }
