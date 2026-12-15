@@ -340,11 +340,11 @@ msgstr "Klientcertifikat för varumärken"
 
 #: authentik/common/oauth/constants.py
 msgid "Based on the Hashed User ID"
-msgstr "Baserat på det hashade användar-id:t"
+msgstr "Baserat på det hashade användar-ID:t"
 
 #: authentik/common/oauth/constants.py
 msgid "Based on user ID"
-msgstr "Baserat på användar-id"
+msgstr "Baserat på användar-ID"
 
 #: authentik/common/oauth/constants.py
 msgid "Based on user UUID"
@@ -352,12 +352,12 @@ msgstr "Baserat på användar-UUID"
 
 #: authentik/common/oauth/constants.py
 msgid "Based on the username"
-msgstr "Baserad på användarnamnet"
+msgstr "Baserat på användarnamnet"
 
 #: authentik/common/oauth/constants.py
 msgid "Based on the User's Email. This is recommended over the UPN method."
 msgstr ""
-"Baserad på Användarens Epost. Detta är rekommenderat över UPN-metoden."
+"Baserat på användarens e-post. Det här rekommenderas framför UPN-metoden."
 
 #: authentik/common/oauth/constants.py
 msgid ""
@@ -400,8 +400,8 @@ msgid ""
 "Entitlements assigned to this user, directly or through a group, regardless "
 "of the user's access to the application."
 msgstr ""
-"Rättigheter som tilldelats denna användare, antingen direkt eller via en "
-"grupp, oavsett användarens åtkomst till applikationen."
+"Rättigheter som tilldelats användaren direkt eller via en grupp, oavsett om "
+"användaren har åtkomst till programmet."
 
 #: authentik/core/api/applications.py
 #, python-brace-format
