@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from functools import cached_property
 from hashlib import sha256, sha384, sha512, shake_256
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from urllib.parse import urlparse, urlunparse
 from uuid import UUID, uuid4
 
@@ -71,9 +71,14 @@ from authentik.lib.tracing import active_tracer
 from authentik.lib.utils.time import timedelta_string_validator
 from authentik.policies.models import PolicyBindingModel
 from authentik.sources.oauth.models import OAuthSource
-
-if TYPE_CHECKING:
-    from authentik.providers.oauth2.id_token import IDToken
+lazy from authentik.providers.oauth2.api.dcr import OAuth2DynamicClientRegistrationSerializer
+lazy from authentik.providers.oauth2.api.providers import OAuth2ProviderSerializer
+lazy from authentik.providers.oauth2.api.scopes import ScopeMappingSerializer
+lazy from authentik.providers.oauth2.api.tokens import (
+    ExpiringBaseGrantModelSerializer,
+    TokenModelSerializer,
+)
+lazy from authentik.providers.oauth2.id_token import IDToken
 
 LOGGER = get_logger()
 
@@ -263,8 +268,6 @@ class ScopeMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.oauth2.api.scopes import ScopeMappingSerializer
-
         return ScopeMappingSerializer
 
     def __str__(self):
@@ -542,8 +545,6 @@ class OAuth2Provider(WebfingerProvider, Provider):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.oauth2.api.providers import OAuth2ProviderSerializer
-
         return OAuth2ProviderSerializer
 
     def __str__(self):
@@ -716,8 +717,6 @@ class AuthorizationCode(InternallyManagedMixin, SerializerModel, ExpiringModel, 
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.providers.oauth2.api.tokens import ExpiringBaseGrantModelSerializer
-
         return ExpiringBaseGrantModelSerializer
 
     @property
@@ -755,8 +754,6 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
     @property
     def id_token(self) -> IDToken:
         """Load ID Token from json"""
-        from authentik.providers.oauth2.id_token import IDToken
-
         raw_token = json.loads(self._id_token)
         return from_dict(IDToken, raw_token)
 
@@ -772,8 +769,6 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.providers.oauth2.api.tokens import TokenModelSerializer
-
         return TokenModelSerializer
 
 
@@ -989,8 +984,6 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
     @property
     def id_token(self) -> IDToken:
         """Load ID Token from json"""
-        from authentik.providers.oauth2.id_token import IDToken
-
         raw_token = json.loads(self._id_token)
         return from_dict(IDToken, raw_token)
 
@@ -1000,8 +993,6 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.providers.oauth2.api.tokens import TokenModelSerializer
-
         return TokenModelSerializer
 
 
@@ -1149,10 +1140,6 @@ class OAuth2DynamicClientRegistration(SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.oauth2.api.dcr import (
-            OAuth2DynamicClientRegistrationSerializer,
-        )
-
         return OAuth2DynamicClientRegistrationSerializer
 
     def __str__(self):

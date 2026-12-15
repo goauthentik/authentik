@@ -17,6 +17,7 @@ from authentik.flows.models import FlowDesignation
 from authentik.lib.generators import generate_id
 from authentik.lib.tests.utils import load_fixture
 from authentik.providers.saml.models import SAMLPropertyMapping, SAMLProvider
+lazy from authentik.providers.saml.api.providers import _METADATA_CACHE
 
 
 class TestSAMLProviderAPI(APITestCase):
@@ -212,8 +213,6 @@ class TestSAMLProviderAPI(APITestCase):
         )
         Application.objects.create(name=generate_id(), provider=provider, slug=generate_id())
         url = reverse("authentik_api:samlprovider-metadata", kwargs={"pk": provider.pk})
-
-        from authentik.providers.saml.api.providers import _METADATA_CACHE
 
         def metadata_db_queries(captured) -> list[str]:
             tables = (

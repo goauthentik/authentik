@@ -1,6 +1,7 @@
 from authentik.blueprints.apps import ManagedAppConfig
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.tasks.tasks import clean_worker_statuses
 
 PRIORITY_HIGH = 1000
 
@@ -13,8 +14,6 @@ class AuthentikTasksConfig(ManagedAppConfig):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.tasks.tasks import clean_worker_statuses
-
         return [
             ScheduleSpec(
                 actor=clean_worker_statuses,

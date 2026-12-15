@@ -1,8 +1,8 @@
 from asyncio import run
 from typing import Any
 
-from msgraph.generated.models.managed_device import ManagedDevice
-from msgraph.graph_service_client import GraphServiceClient
+lazy from msgraph.generated.models.managed_device import ManagedDevice
+lazy from msgraph.graph_service_client import GraphServiceClient
 
 from authentik.endpoints.controller import BaseController, Capabilities
 from authentik.endpoints.facts import OSFamily
@@ -10,8 +10,8 @@ from authentik.endpoints.models import Device, DeviceConnection
 from authentik.enterprise.endpoints.connectors.microsoft_intune.models import (
     MicrosoftIntuneConnector,
 )
-from authentik.enterprise.providers.microsoft_entra.clients.base import entity_as_dict
 from authentik.policies.utils import delete_none_values
+lazy from authentik.enterprise.providers.microsoft_entra.clients.base import entity_as_dict
 
 _OS_FAMILY_MAP: dict[str, OSFamily] = {
     "windows": OSFamily.windows,

@@ -62,9 +62,27 @@ from authentik.lib.models import (
 )
 from authentik.lib.utils.inheritance import get_deepest_child
 from authentik.lib.utils.time import timedelta_from_string
-from authentik.policies.models import PolicyBindingModel, RequestableChildModel, RequestableModel
+from authentik.policies.models import (
+    PolicyBinding,
+    PolicyBindingModel,
+    RequestableChildModel,
+    RequestableModel,
+)
 from authentik.rbac.models import Role
 from authentik.root.install_id import get_install_id
+lazy from authentik.core import user_switching
+lazy from authentik.core.api.application_entitlements import ApplicationEntitlementSerializer
+lazy from authentik.core.api.applications import ApplicationSerializer
+lazy from authentik.core.api.authenticated_sessions import AuthenticatedSessionSerializer
+lazy from authentik.core.api.groups import GroupSerializer
+lazy from authentik.core.api.object_attributes import ObjectAttributeSerializer
+lazy from authentik.core.api.tokens import TokenSerializer
+lazy from authentik.core.api.users import UserSerializer
+lazy from authentik.core.expression.evaluator import PropertyMappingEvaluator
+lazy from authentik.core.sessions import SessionStore
+lazy from authentik.enterprise.agents.models import AgentUserQuerySet
+lazy from authentik.events.models import Event, EventAction
+lazy from authentik.stages.password.models import PasswordDevice
 
 LOGGER = get_logger()
 USERNAME_MAX_LENGTH = 150
@@ -238,8 +256,6 @@ class Group(SerializerModel, AttributesMixin):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.core.api.groups import GroupSerializer
-
         return GroupSerializer
 
     @property
@@ -361,14 +377,10 @@ class UserQuerySet(models.QuerySet):
 
     def filter_agents(self) -> Self:
         """Include only agent users."""
-        from authentik.enterprise.agents.models import AgentUserQuerySet
-
         return AgentUserQuerySet.filter_agents(self)
 
     def exclude_agents(self) -> Self:
         """Exclude agent users."""
-        from authentik.enterprise.agents.models import AgentUserQuerySet
-
         return AgentUserQuerySet.exclude_agents(self)
 
 
@@ -377,8 +389,6 @@ class UserManager(DjangoUserManager.from_queryset(UserQuerySet)):
 
     def create_user(self, username, email=None, password=None, **extra_fields):
         """User manager that doesn't assign is_superuser and is_staff"""
-        from authentik.stages.password.models import PasswordDevice
-
         user = self.create(username=username, email=self.normalize_email(email), **extra_fields)
         if password is not None:
             PasswordDevice.set_password(user, password, signal=False)
@@ -542,8 +552,6 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.core.api.users import UserSerializer
-
         return UserSerializer
 
     @cached_property
@@ -560,8 +568,6 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
     @property
     def ak_groups(self):
         """This is a proxy for a renamed, deprecated field."""
-        from authentik.events.models import Event
-
         deprecation = "authentik.core.models.User.ak_groups"
         replacement = "authentik.core.models.User.groups"
         message_logger = (
@@ -804,8 +810,6 @@ class Application(RequestableModel, SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.core.api.applications import ApplicationSerializer
-
         return ApplicationSerializer
 
     @property
@@ -834,8 +838,6 @@ class Application(RequestableModel, SerializerModel, PolicyBindingModel):
             user_data: Returns `user` serialized, for a caller that formats many URLs for the
                 same user. Called only for a URL with placeholders.
         """
-        from authentik.core.api.users import UserSerializer
-
         url = None
         if self.meta_launch_url:
             url = self.meta_launch_url
@@ -917,8 +919,6 @@ class ApplicationEntitlement(
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.core.api.application_entitlements import ApplicationEntitlementSerializer
-
         return ApplicationEntitlementSerializer
 
     def supported_policy_binding_targets(self):
@@ -1243,14 +1243,10 @@ class Token(SerializerModel, ManagedModel, ExpiringModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.core.api.tokens import TokenSerializer
-
         return TokenSerializer
 
     def expire_action(self, *args, **kwargs):
         """Handler which is called when this object is expired."""
-        from authentik.events.models import Event, EventAction
-
         if (
             self.intent
             in [
@@ -1303,8 +1299,6 @@ class PropertyMapping(SerializerModel, ManagedModel):
         **kwargs,
     ) -> Any:
         """Evaluate `self.expression` using `**kwargs` as Context."""
-        from authentik.core.expression.evaluator import PropertyMappingEvaluator
-
         evaluator = PropertyMappingEvaluator(self, user, request, **kwargs)
         evaluator.allowed_types = self.expression_allowed_types
         if globals:
@@ -1461,8 +1455,6 @@ class Session(ExpiringModel, AbstractBaseSession):
 
     @classmethod
     def get_session_store_class(cls):
-        from authentik.core.sessions import SessionStore
-
         return SessionStore
 
     def get_decoded(self):
@@ -1514,8 +1506,6 @@ class AuthenticatedSession(SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.core.api.authenticated_sessions import AuthenticatedSessionSerializer
-
         return AuthenticatedSessionSerializer
 
     @classmethod
@@ -1537,8 +1527,6 @@ class AuthenticatedSession(SerializerModel):
     @classmethod
     def create_from_request(cls, request: HttpRequest, user: User) -> Self | None:
         """Persist the request's session as the current login and bind the switching token."""
-        from authentik.core import user_switching
-
         if not hasattr(request, "session") or not request.session.exists(
             request.session.session_key
         ):
@@ -1642,8 +1630,6 @@ class ObjectAttribute(SerializerModel, ManagedModel, CreatedUpdatedModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.core.api.object_attributes import ObjectAttributeSerializer
-
         return ObjectAttributeSerializer
 
     def __str__(self):
@@ -1703,8 +1689,6 @@ class Actor(ExpiringModel, User):
         affect it. Only bindings that reference the parent as a *user* are copied -- access the
         parent derives from group membership is not (use MIRROR, or add the actor to groups).
         """
-        from authentik.policies.models import PolicyBinding
-
         if not self.parent_id:
             return
         for binding in PolicyBinding.objects.filter(user_id=self.parent_id):

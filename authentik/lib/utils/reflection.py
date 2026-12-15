@@ -8,6 +8,7 @@ from tempfile import gettempdir
 from django.conf import settings
 from django.utils.module_loading import import_string
 from structlog.stdlib import get_logger
+lazy from django.apps.registry import apps
 
 from authentik.lib.config import CONFIG
 
@@ -45,8 +46,6 @@ def path_to_class(path: str = "") -> type:
 
 def get_apps():
     """Get list of all authentik apps"""
-    from django.apps.registry import apps
-
     for _app in apps.get_app_configs():
         if _app.name.startswith("authentik"):
             yield _app

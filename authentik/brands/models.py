@@ -14,6 +14,7 @@ from authentik.admin.files.usage import FileUsage
 from authentik.crypto.models import CertificateKeyPair
 from authentik.flows.models import Flow
 from authentik.lib.models import SerializerModel, SimpleThroughModel
+lazy from authentik.brands.api import BrandSerializer
 
 LOGGER = get_logger()
 
@@ -162,8 +163,6 @@ class Brand(SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.brands.api import BrandSerializer
-
         return BrandSerializer
 
     @property

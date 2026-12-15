@@ -2,6 +2,7 @@ from django.contrib.auth.models import Permission
 from django.db.models import Model, Q
 from django.utils.encoding import force_str
 
+from guardian.models import RoleModelPermission, RoleObjectPermission
 from guardian.utils import get_content_type, get_identity
 
 
@@ -70,8 +71,6 @@ class ObjectPermissionChecker:
         return {}
 
     def object_filter(self, obj: Model) -> dict:
-        from guardian.models import RoleObjectPermission
-
         related_name = RoleObjectPermission.permission.field.related_query_name()
         filter = {
             f"{related_name}__content_type": get_content_type(obj),
@@ -82,8 +81,6 @@ class ObjectPermissionChecker:
         return filter
 
     def model_filter(self) -> dict:
-        from guardian.models import RoleModelPermission
-
         related_name = RoleModelPermission.permission.field.related_query_name()
         filter = self.role_filter(related_name)
 

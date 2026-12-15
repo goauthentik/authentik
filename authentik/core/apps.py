@@ -9,6 +9,8 @@ from authentik.blueprints.apps import ManagedAppConfig
 from authentik.lib.config import CONFIG
 from authentik.lib.tracing import TRACER_DEFER_POSTFORK_ENV_VAR, setup_post_fork, setup_pre_fork
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.core.models import Source
+lazy from authentik.core.tasks import clean_expired_models, clean_temporary_users
 
 
 class Setup(Flag[bool], key="setup"):
@@ -49,8 +51,6 @@ class AuthentikCoreConfig(ManagedAppConfig):
     @ManagedAppConfig.reconcile
     def source_inbuilt(self):
         """Reconcile inbuilt source"""
-        from authentik.core.models import Source
-
         Source.objects.update_or_create(
             defaults={
                 "name": "authentik Built-in",
@@ -61,8 +61,6 @@ class AuthentikCoreConfig(ManagedAppConfig):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.core.tasks import clean_expired_models, clean_temporary_users
-
         return [
             ScheduleSpec(
                 actor=clean_expired_models,
