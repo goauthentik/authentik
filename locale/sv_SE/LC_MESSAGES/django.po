@@ -1239,11 +1239,11 @@ msgstr "Enheter"
 
 #: authentik/endpoints/models.py
 msgid "Device User binding"
-msgstr "Användarbindning för enhet"
+msgstr "Koppling mellan enhet och användare"
 
 #: authentik/endpoints/models.py
 msgid "Device User bindings"
-msgstr "Användarbindningar för enheter"
+msgstr "Kopplingar mellan enheter och användare"
 
 #: authentik/endpoints/models.py
 msgid "Device connection"
@@ -1271,11 +1271,11 @@ msgstr "Åtkomstgrupper för enheter"
 
 #: authentik/endpoints/models.py
 msgid "Endpoint Stage"
-msgstr "Ändpunktssteg"
+msgstr "Slutpunktssteg"
 
 #: authentik/endpoints/models.py
 msgid "Endpoint Stages"
-msgstr "Ändpunktssteg"
+msgstr "Slutpunktssteg"
 
 #: authentik/endpoints/tasks.py
 msgid "Sync endpoints."
@@ -1315,7 +1315,7 @@ msgstr "Enterprise krävs för att använda denna ändpunkt."
 
 #: authentik/enterprise/api.py
 msgid "Count steps must have a positive duration."
-msgstr "Antal steg måste ha en positiv varaktighet."
+msgstr "Tidsperioder för användarantal måste ha positiv varaktighet."
 
 #: authentik/enterprise/api.py
 msgid "Start and end must be specified together."
@@ -1327,7 +1327,8 @@ msgstr "Starten måste vara tidigare än slutet."
 
 #: authentik/enterprise/api.py
 msgid "Specify at least one count step or an absolute range."
-msgstr "Ange minst ett steg eller ett absolut intervall."
+msgstr ""
+"Ange minst ett relativt tidsintervall eller ett absolut datumintervall."
 
 #: authentik/enterprise/audit/apps.py
 msgid ""
@@ -1348,11 +1349,11 @@ msgstr ""
 
 #: authentik/enterprise/endpoints/connectors/fleet/models.py
 msgid "Fleet Connector"
-msgstr "Flottans anslutning"
+msgstr "Fleet-anslutning"
 
 #: authentik/enterprise/endpoints/connectors/fleet/models.py
 msgid "Fleet Connectors"
-msgstr "Flottans anslutningar"
+msgstr "Fleet-anslutningar"
 
 #: authentik/enterprise/endpoints/connectors/google_chrome/models.py
 msgid "Google Device Trust Connector"
@@ -1375,9 +1376,9 @@ msgid ""
 "`client_certificate` option on `Brand`."
 msgstr ""
 "Certifikatutfärdare som utfärdar enhetscertifikat via Intune (Cloud PKI-, "
-"SCEP- eller PKCS-profiler), vilka används av slutpunktsfasen för att "
-"validera certifikat. Detta alternativ har högre prioritet än alternativet "
-"`client_certificate` under `Brand`."
+"SCEP- eller PKCS-profiler). De används av slutpunktssteget för att validera "
+"certifikat. Det här alternativet har högre prioritet än `client_certificate`"
+" i `Brand`."
 
 #: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
 msgid "Microsoft Intune Connector"
@@ -1438,8 +1439,8 @@ msgid ""
 "Only expire members of this group (including descendant groups). Leave empty"
 " to apply to every user."
 msgstr ""
-"Låt endast medlemskap för medlemmar i denna grupp (inklusive undergrupper) "
-"löpa ut. Lämna tomt för att tillämpa på alla användare."
+"Regeln gäller bara medlemmar i den här gruppen (inklusive undergrupper). "
+"Lämna tomt om den ska gälla alla användare."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
@@ -1450,24 +1451,23 @@ msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "How long a user may be inactive before they are expired."
-msgstr ""
-"Hur länge en användare kan vara inaktiv innan användaren anses utgången."
+msgstr "Hur länge en användare får vara inaktiv innan kontot upphör."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Schedule the offboarding and notify the user this long before they expire. "
 "Leave empty to expire users without warning."
 msgstr ""
-"Schemalägg avvecklingen och meddela användaren så här lång tid innan kontot "
-"upphör. Lämna tomt om användarkonton ska upphöra utan förvarning."
+"Schemalägg avvecklingen och meddela användaren så här långt i förväg innan "
+"kontot upphör. Lämna tomt om kontot ska upphöra utan förvarning."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
 "Select which transports should be used to warn the user. If none are "
 "selected, the notification will only be shown in the authentik UI."
 msgstr ""
-"Välj vilka kanaler som ska användas för att varna användaren. Om inget väljs"
-" kommer aviseringen endast att visas i authentiks användargränssnitt."
+"Välj vilka kanaler som ska användas för att varna användaren. Om du inte "
+"väljer någon kanal visas aviseringen bara i authentiks gränssnitt."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Never expire members of a superuser group."
