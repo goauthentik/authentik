@@ -3619,7 +3619,7 @@ msgstr "Tillåtna auktoriseringstyper"
 
 #: authentik/providers/oauth2/models.py
 msgid "If empty, all grant types are allowed."
-msgstr "Om fältet lämnas tomt är alla beviljandetyper tillåtna."
+msgstr "Om fältet lämnas tomt tillåts alla auktoriseringstyper."
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Dynamic Client Registration"
@@ -3644,7 +3644,8 @@ msgstr ""
 
 #: authentik/providers/oauth2/tasks.py
 msgid "Handle backchannel logout notifications dispatched via signal"
-msgstr "Hantera backchannel-utloggningsmeddelanden som skickas via signal"
+msgstr ""
+"Hantera aviseringar om utloggning via backchannel som skickas med signal."
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
 #: authentik/providers/saml/templates/if/saml_form_post.html
@@ -3674,7 +3675,7 @@ msgstr "GitHub-kompatibilitet: Åtkomst till din användarinformation"
 
 #: authentik/providers/oauth2/views/userinfo.py
 msgid "GitHub Compatibility: Access you Email addresses"
-msgstr "GitHub-kompatibilitet: Åtkomst till dina e-postadresser"
+msgstr "GitHub-kompatibilitet: få åtkomst till dina e-postadresser"
 
 #: authentik/providers/oauth2/views/userinfo.py
 msgid "GitHub Compatibility: Access your Groups"
@@ -3688,7 +3689,9 @@ msgstr ""
 
 #: authentik/providers/proxy/api.py
 msgid "Internal host cannot be empty when forward auth is disabled."
-msgstr "Intern värd får inte vara tom när forward auth är inaktiverat."
+msgstr ""
+"Den interna värden får inte vara tom när vidarebefordrad autentisering är "
+"inaktiverad."
 
 #: authentik/providers/proxy/models.py
 msgid "Proxy Session"
