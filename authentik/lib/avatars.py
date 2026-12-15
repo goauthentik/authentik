@@ -176,15 +176,16 @@ def avatar_mode_url(user: User, mode: str) -> str | None:
 
     hostname = urlparse(formatted_url).hostname
     cache_key_hostname_available = f"goauthentik.io/lib/avatars/{hostname}/available"
-
-    if not cache.get(cache_key_hostname_available, True):
-        return None
-
     cache_key_image_url = f"goauthentik.io/lib/avatars/{hostname}/{mail_hash}"
 
-    if cache.has_key(cache_key_image_url):
+    # One query for both keys; get_many also returns keys whose cached value is None
+    cached = cache.get_many([cache_key_hostname_available, cache_key_image_url])
+    if not cached.get(cache_key_hostname_available, True):
+        return None
+
+    if cache_key_image_url in cached:
         cache.touch(cache_key_image_url, AVATAR_STATUS_TTL_SECONDS)
-        return cache.get(cache_key_image_url)
+        return cached[cache_key_image_url]
 
     try:
         res = get_http_session().head(formatted_url, timeout=5, allow_redirects=True)

@@ -121,30 +121,6 @@ def ensure_allowed_version(cursor: Cursor) -> None:
     raise RuntimeError(message)
 
 
-ACKNOWLEDGE_REMOVAL = "tenants.acknowledge_removal"
-
-
-def ensure_no_extra_tenants(curr):
-    curr.execute("SELECT nspname FROM pg_catalog.pg_namespace WHERE nspname LIKE 't\\_%'")
-    schemas = sorted(row[0] for row in curr.fetchall())
-    if not schemas:
-        return
-    if CONFIG.get_bool(ACKNOWLEDGE_REMOVAL, False):
-        LOGGER.warning(
-            "Continuing past additional tenant schemas, their data will not be migrated",
-            schemas=schemas,
-        )
-        return
-    message = (
-        "Multi-tenancy has been removed, but this install still has additional tenant schemas: "
-        f"{', '.join(schemas)}. Their data will not be migrated and will no longer be reachable. "
-        "Set AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL=true to continue anyway. "
-        "See https://docs.goauthentik.io/releases/2026.11/#multi-tenancy-has-been-removed"
-    )
-    LOGGER.error(message, schemas=schemas)
-    raise RuntimeError(message)
-
-
 def run_migrations():
     if CONFIG.get_bool("skip_migrations", False):
         return
@@ -157,7 +133,6 @@ def run_migrations():
     try:
         wait_for_lock(conn, curr)
         ensure_allowed_version(curr)
-        ensure_no_extra_tenants(curr)
         for migration_path in sorted(
             Path(__file__).parent.absolute().glob("system_migrations/*.py")
         ):
