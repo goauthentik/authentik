@@ -3707,7 +3707,7 @@ msgstr "Validera SSL-certifikat för uppströmsservrar"
 
 #: authentik/providers/proxy/models.py
 msgid "Internal host SSL Validation"
-msgstr "Intern värd SSL-validering"
+msgstr "SSL-validering av intern värd"
 
 #: authentik/providers/proxy/models.py
 msgid ""
@@ -3742,31 +3742,30 @@ msgid ""
 "Set a custom HTTP-Basic Authentication header based on values from "
 "authentik."
 msgstr ""
-"Ställ in en anpassad HTTP-Basic Authentication-header baserat på värden från"
-" authentik."
+"Ange ett anpassat HTTP Basic-autentiseringshuvud baserat på värden från "
+"authentik."
 
 #: authentik/providers/proxy/models.py
 msgid "HTTP-Basic Username Key"
-msgstr "HTTP-Basic Användarnamnsnyckel"
+msgstr "Nyckel för användarnamn i HTTP Basic"
 
 #: authentik/providers/proxy/models.py
 msgid ""
 "User/Group Attribute used for the user part of the HTTP-Basic Header. If not"
 " set, the user's Email address is used."
 msgstr ""
-"Användar- eller gruppattribut som används för användardelen i HTTP-Basic-"
+"Användar- eller gruppattribut som används som användarnamn i HTTP Basic-"
 "huvudet. Om det inte anges används användarens e-postadress."
 
 #: authentik/providers/proxy/models.py
 msgid "HTTP-Basic Password Key"
-msgstr "HTTP-Basic Lösenordsnyckel"
+msgstr "Nyckel för lösenord i HTTP Basic"
 
 #: authentik/providers/proxy/models.py
 msgid ""
 "User/Group Attribute used for the password part of the HTTP-Basic Header."
 msgstr ""
-"Användare/Grupp Attribut som används för lösenordsdelen av HTTP-Basic "
-"Headern."
+"Användar- eller gruppattribut som används som lösenord i HTTP Basic-huvudet."
 
 #: authentik/providers/proxy/models.py
 msgid "Proxy Provider"
@@ -3781,8 +3780,8 @@ msgid ""
 "Only devices in this access group can be accessed through this provider. "
 "When left empty, every device the user has access to can be accessed."
 msgstr ""
-"Endast enheter i denna åtkomstgrupp kan nås via denna leverantör. Om fältet "
-"lämnas tomt kan alla enheter som användaren har åtkomst till nås."
+"Endast enheter i den här åtkomstgruppen kan nås via leverantören. Om fältet "
+"lämnas tomt kan användaren nå alla enheter som hen har åtkomst till."
 
 #: authentik/providers/rac/models.py
 msgid ""
@@ -3818,19 +3817,19 @@ msgstr "Egenskapsmappning för RAC-leverantör"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Provider Property Mappings"
-msgstr "Egenskapsmappningar för RAC-leverantörer"
+msgstr "Egenskapsmappningar för RAC-leverantör"
 
 #: authentik/providers/rac/models.py
 msgid "Hostname/IP to connect to. Optionally specify the port."
-msgstr "Värdnamn/IP-adress att ansluta till. Ange port om du vill."
+msgstr "Värdnamn eller IP-adress att ansluta till. Port kan anges."
 
 #: authentik/providers/rac/models.py
 msgid "RAC Connection override"
-msgstr "Åsidosättande av RAC-anslutning"
+msgstr "Åsidosättning av RAC-anslutning"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Connection overrides"
-msgstr "Åsidosättande av RAC-anslutningar"
+msgstr "Åsidosättningar av RAC-anslutning"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Connection token"
@@ -3850,7 +3849,9 @@ msgstr "(Du är redan ansluten i en annan flik eller ett annat fönster)"
 
 #: authentik/providers/radius/models.py
 msgid "Shared secret between clients and server to hash packets."
-msgstr "Delad hemlighet mellan klienter och server för att hasha paket."
+msgstr ""
+"Delad hemlighet mellan klienterna och servern som används för att skapa "
+"kontrollsummor för paketen."
 
 #: authentik/providers/radius/models.py
 msgid ""
@@ -3858,9 +3859,9 @@ msgid ""
 "specific CIDR will match before a looser one. Clients connecting from a non-"
 "specified CIDR will be dropped."
 msgstr ""
-"Lista över CIDR:er (kommaseparerade) som klienter kan ansluta från. En mer "
-"specifik CIDR matchar före en mindre specifik. Klienter från en ej angiven "
-"CIDR avvisas."
+"Kommaseparerad lista över CIDR-nät som klienter får ansluta från. Ett mer "
+"specifikt CIDR-nät prioriteras framför ett mindre specifikt. Anslutningar "
+"från nät som inte anges avvisas."
 
 #: authentik/providers/radius/models.py
 msgid "Radius Provider"
@@ -3876,7 +3877,7 @@ msgstr "Egenskapsmappning för RADIUS-leverantör"
 
 #: authentik/providers/radius/models.py
 msgid "Radius Provider Property Mappings"
-msgstr "Egenskapsmappningar för RADIUS-leverantörer"
+msgstr "Egenskapsmappningar för RADIUS-leverantör"
 
 #: authentik/providers/saml/api/providers.py
 msgid ""
