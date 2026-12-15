@@ -5654,7 +5654,7 @@ msgstr "Domän"
 #: authentik/stages/authenticator_validate/challenge.py
 #, python-brace-format
 msgid "{brand_name} Login request"
-msgstr "{brand_name} Inloggningsförfrågan"
+msgstr "Inloggningsbegäran för {brand_name}"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Static"
@@ -5682,9 +5682,9 @@ msgid ""
 " devices. After this configuration Stage passes, the user is not prompted "
 "again."
 msgstr ""
-"Faser som används för att konfigurera autentiserare när användaren saknar "
-"kompatibla enheter. När konfigurationsfasen har passerats frågas användaren "
-"inte igen."
+"Faser som används för att konfigurera en autentiserare när användaren saknar"
+" kompatibla enheter. När användaren har slutfört konfigurationen uppmanas "
+"hen inte igen."
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Device classes which can be used to authenticate"
@@ -5695,8 +5695,8 @@ msgid ""
 "If any of the user's device has been used within this threshold, this stage "
 "will be skipped"
 msgstr ""
-"Om någon av användarens enheter har använts inom detta tröskelvärde hoppas "
-"den här fasen över"
+"Om någon av användarens enheter har använts inom den här tidsgränsen hoppas "
+"fasen över."
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Enforce user verification for WebAuthn devices."
@@ -5718,11 +5718,11 @@ msgstr "Valideringsfaser för autentiserare"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validate Stage Configuration Stage"
-msgstr "Konfigurationsfas för valideringsfasen för autentiserare"
+msgstr "Konfigurationsfas för valideringsfas för autentiserare"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validate Stage Configuration Stages"
-msgstr "Konfigurationsfaser för valideringsfasen för autentiserare"
+msgstr "Konfigurationsfaser för valideringsfas för autentiserare"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validate Stage WebAuthn Allowed Device Type"
@@ -5734,12 +5734,12 @@ msgstr "Tillåtna WebAuthn-enhetstyper för valideringsfasen för autentiserare"
 
 #: authentik/stages/authenticator_validate/stage.py
 msgid "No (allowed) MFA authenticator configured."
-msgstr "Ingen (tillåten) MFA-autentiserare har konfigurerats."
+msgstr "Ingen tillåten MFA-autentiserare har konfigurerats."
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "Additional trusted origins for WebAuthn registration. Matched exactly."
 msgstr ""
-"Ytterligare betrodda ursprung för WebAuthn-registrering. Exakt matchning."
+"Ytterligare betrodda ursprung för WebAuthn-registrering. Matchas exakt."
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Authenticator Setup Stage"
@@ -5747,7 +5747,7 @@ msgstr "Konfigurationssteg för WebAuthn-autentiserare"
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Authenticator Setup Stages"
-msgstr "Konfigurationssteg för WebAuthn-autentiserare"
+msgstr "Konfigurationsfaser för WebAuthn-autentiserare"
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Device"
@@ -5767,11 +5767,11 @@ msgstr "WebAuthn-enhetstyper"
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "Authenticator WebAuthn Stage Device Type Restriction"
-msgstr "Begränsning av enhetstyp för WebAuthn-fas"
+msgstr "Begränsning av enhetstyp för WebAuthn-autentiseringsfas"
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "Authenticator WebAuthn Stage Device Type Restrictions"
-msgstr "Begränsningar av enhetstyp för WebAuthn-fas"
+msgstr "Begränsningar av enhetstyp för WebAuthn-autentiseringsfas"
 
 #: authentik/stages/authenticator_webauthn/stage.py
 #, python-brace-format
@@ -5806,11 +5806,11 @@ msgstr "JSON"
 
 #: authentik/stages/captcha/models.py
 msgid "Public key, acquired your captcha Provider."
-msgstr "Offentlig nyckel, hämtad från din captcha-leverantör."
+msgstr "Offentlig nyckel från captcha-leverantören."
 
 #: authentik/stages/captcha/models.py
 msgid "Private key, acquired your captcha Provider."
-msgstr "Privat nyckel, hämtad från din captcha-leverantör."
+msgstr "Privat nyckel från captcha-leverantören."
 
 #: authentik/stages/captcha/models.py
 msgid ""
