@@ -180,28 +180,18 @@ class PostgresBroker(Broker):
 
         dependencies = message.options.pop("dependencies", [])
         message.options["model_defaults"] = self.model_defaults(message)
-        message.options["model_create_defaults"] = {}
         self.emit_before("enqueue", message, delay)
 
         with transaction.atomic(using=self.db_alias):
-            query = {
-                "message_id": message.message_id,
-            }
             defaults = message.options.pop("model_defaults")
             defaults["message"] = message.encode()
             defaults["state"] = (
                 TaskState.QUEUED if not dependencies else TaskState.WAITING_FOR_DEPENDENCIES
             )
-            create_defaults = {
-                **query,
-                **defaults,
-                **message.options.pop("model_create_defaults"),
-            }
 
             task, created = self.query_set.update_or_create(
-                **query,
+                message_id=message.message_id,
                 defaults=defaults,
-                create_defaults=create_defaults,
             )
             message.options["task"] = task
             message.options["task_created"] = created

@@ -286,7 +286,6 @@ module = [
   "authentik.stages.user_write.*",
   "authentik.tasks.*",
   "authentik.tasks.schedules.*",
-  "authentik.tenants.*",
   "guardian.*",
   "lifecycle.*",
   "tests.*",
