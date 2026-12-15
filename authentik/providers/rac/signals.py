@@ -2,17 +2,30 @@
 
 from channels.layers import get_channel_layer
 from django.core.cache import cache
-from django.db.models.signals import post_delete, post_save, pre_delete
+from django.db.models import Model
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete
 from django.dispatch import receiver
 
-from authentik.core.models import AuthenticatedSession
-from authentik.endpoints.models import Device, DeviceUserBinding
+from authentik.core.models import Application, AuthenticatedSession, Group, User
+from authentik.endpoints.models import Device, DeviceAccessGroup
+from authentik.policies.models import Policy, PolicyBinding
 from authentik.providers.rac.api.devices import user_device_cache_key
 from authentik.providers.rac.consumer_client import (
     build_rac_client_group_session,
     build_rac_client_group_token,
 )
-from authentik.providers.rac.models import ConnectionToken
+from authentik.providers.rac.models import ConnectionToken, RACProvider
+
+DEVICE_ACCESS_MODELS = (
+    Application,
+    Device,
+    DeviceAccessGroup,
+    Group,
+    Policy,
+    PolicyBinding,
+    RACProvider,
+    User,
+)
 
 
 @receiver(pre_delete, sender=AuthenticatedSession)
@@ -34,9 +47,16 @@ def pre_delete_connection_token_disconnect(sender, instance: ConnectionToken, **
     )
 
 
-@receiver([post_save, post_delete], sender=Device)
-@receiver([post_save, post_delete], sender=DeviceUserBinding)
-def post_save_post_delete_device(**_):
-    """Clear the cached device list when devices or their bindings change"""
+@receiver([post_save, post_delete])
+@receiver(m2m_changed, sender=User.groups.through)
+@receiver(m2m_changed, sender=Group.parents.through)
+def clear_device_access_cache(sender: type[Model], instance: Model, update_fields=None, **_):
+    """Clear the cached device list when anything that decides device access changes"""
+    # Not filtered by sender, as signals for policies and bindings are sent by their subclasses
+    if not isinstance(instance, DEVICE_ACCESS_MODELS):
+        return
+    # Saved on every login, and doesn't affect access
+    if isinstance(instance, User) and update_fields and set(update_fields) <= {"last_login"}:
+        return
     keys = cache.keys(user_device_cache_key("*", "*"))
     cache.delete_many(keys)
