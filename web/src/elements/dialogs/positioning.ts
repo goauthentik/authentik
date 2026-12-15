@@ -1,7 +1,9 @@
 import { isFirefox } from "#elements/utils/useragent";
 
 export const AnchorPositionSupported: boolean =
-    CSS.supports("position-anchor", "--x") && CSS.supports("top", "anchor(bottom)");
+    typeof CSS !== "undefined" &&
+    CSS.supports("position-anchor", "--x") &&
+    CSS.supports("top", "anchor(bottom)");
 
 /**
  * Whether the browser supports the `anchor-size()` function for sizing an element
@@ -14,7 +16,7 @@ export const AnchorPositionSupported: boolean =
  *   or the sizing declaration is silently dropped.
  */
 export const AnchorSizeSupported: boolean =
-    CSS.supports("width", "anchor-size(width)") && !isFirefox();
+    typeof CSS !== "undefined" && CSS.supports("width", "anchor-size(width)") && !isFirefox();
 
 /**
  * Tallest an anchored popover may grow, as a fraction of the viewport.
