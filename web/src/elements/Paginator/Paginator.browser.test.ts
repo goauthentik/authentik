@@ -179,6 +179,7 @@ describe("ak-paginator: sizes", () => {
     it("renders only the > and < controls when compact", async () => {
         const element = await mount({ compact: true });
 
+        expect(element.hasAttribute("compact")).toBe(true);
         expect(control(element, "first")).toBeNull();
         expect(control(element, "last")).toBeNull();
         expect(element.renderRoot.querySelector('[part="page-select"]')).toBeNull();
