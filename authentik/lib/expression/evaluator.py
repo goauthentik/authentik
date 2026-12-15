@@ -51,9 +51,14 @@ def sanitize_arg(arg_name: str) -> str:
 
 
 @lru_cache(maxsize=512)
-def compile_expression(source: str, filename: str) -> CodeType:
+def _compile_wrapped_expression(source: str, filename: str) -> CodeType:
     """Compile a wrapped expression. Code objects are immutable, so evaluators share them;
-    compiling on every evaluation costs more than running most expressions."""
+    compiling on every evaluation costs more than running most expressions.
+
+    A cached code object keeps the expression's string literals, so after an expression
+    is edited or deleted, each process holds its old literals until eviction or restart.
+    Keep secrets out of expression source (use environment variables instead).
+    Clearing the cache on save would only help the process that saved."""
     return compile(source, filename, "exec")
 
 
@@ -353,7 +358,7 @@ class BaseEvaluator:
 
     def compile(self, expression: str) -> CodeType:
         """Parse expression. Raises SyntaxError or ValueError if the syntax is incorrect."""
-        return compile_expression(self.wrap_expression(expression), self._filename)
+        return _compile_wrapped_expression(self.wrap_expression(expression), self._filename)
 
     def evaluate(self, expression_source: str) -> Any:
         """Parse and evaluate expression. If the syntax is incorrect, a SyntaxError is raised.
