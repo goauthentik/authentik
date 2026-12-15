@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 00:12+0000\n"
+"POT-Creation-Date: 2026-12-14 00:14+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/authentik/teams/119923/sv_SE/)\n"
@@ -5468,6 +5468,11 @@ msgstr "Ogiltig e-postadress"
 #: authentik/stages/authenticator_email/stage.py
 msgid "The user already has an email address registered for MFA."
 msgstr "Användaren har redan en e-postadress registrerad för MFA."
+
+#: authentik/stages/authenticator_email/stage.py
+msgid "This email address can't be used for MFA. Contact your administrator."
+msgstr ""
+"Den här e-postadressen kan inte användas för MFA. Kontakta administratören."
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.html
 #: authentik/stages/email/templates/email/password_reset.html
