@@ -3385,7 +3385,7 @@ msgid ""
 "Include User claims from scopes in the id_token, for applications that don't"
 " access the userinfo endpoint."
 msgstr ""
-"Inkludera användaranspråk från scope-värden i id_token för program som inte "
+"Inkludera användaranspråk från omfång i id_token för program som inte "
 "anropar userinfo-ändpunkten."
 
 #: authentik/providers/oauth2/models.py
