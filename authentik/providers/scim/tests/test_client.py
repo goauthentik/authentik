@@ -80,6 +80,26 @@ class SCIMClientTests(TestCase):
             self.assertEqual(mock.request_history[0].method, "GET")
             self.assertFalse(client._config.is_fallback)
 
+    def test_deferred_client_authenticates_requests(self):
+        with (
+            Mocker() as mock,
+            patch.object(self.provider, "scim_auth", wraps=self.provider.scim_auth) as scim_auth,
+        ):
+            destination = mock.get(
+                "https://localhost/ResourceTypes",
+                request_headers={"Authorization": f"Bearer {self.provider.token}"},
+                json={},
+            )
+            client = SCIMClient(self.provider, initialize=False)
+            scim_auth.assert_not_called()
+            self.assertEqual(mock.call_count, 0)
+
+            client._request("GET", "/ResourceTypes")
+            client._request("GET", "/ResourceTypes")
+
+            scim_auth.assert_called_once_with()
+            self.assertEqual(destination.call_count, 2)
+
     def test_config_bulk_unsupported_without_max_operations(self):
         """A provider that reports bulk as unsupported may omit the bulk limits.
 

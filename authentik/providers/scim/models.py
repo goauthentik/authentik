@@ -194,6 +194,7 @@ class SCIMProvider(OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, Backchann
 
         cache_key = f"goauthentik.io/providers/scim/{self.pk}/service_provider_config"
         cache.delete(cache_key)
+        cache.delete(self.resource_types_cache_key)
         super().save(*args, **kwargs)
 
     @classmethod
@@ -207,6 +208,10 @@ class SCIMProvider(OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, Backchann
     @property
     def component(self) -> str:
         return "ak-provider-scim-form"
+
+    @property
+    def resource_types_cache_key(self) -> str:
+        return f"goauthentik.io/providers/scim/{self.pk}/resource_types"
 
     @property
     def service_provider_config_cache_timeout_seconds(self) -> int:
