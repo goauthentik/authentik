@@ -219,6 +219,96 @@ class TestApplicationsAPI(APITestCase):
             },
         )
 
+<<<<<<< HEAD
+=======
+    def test_list_plain_launch_url(self):
+        """A launch URL without placeholders is not formatted, so listing it does not serialize
+        the requesting user, whose avatar lookup can make an HTTP request"""
+        self.allowed.meta_launch_url = "https://goauthentik.io"
+        self.allowed.save()
+        self.client.force_login(self.user)
+        with patch("authentik.core.api.users.get_avatar") as get_avatar:
+            response = self.client.get(reverse("authentik_api:application-list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["results"][0]["launch_url"], "https://goauthentik.io")
+        get_avatar.assert_not_called()
+
+    def test_update_provider(self):
+        """Changing an application's provider returns the new provider"""
+        self.client.force_login(self.user)
+        url = reverse("authentik_api:application-detail", kwargs={"slug": self.allowed.slug})
+        provider = SAMLProvider.objects.create(name=generate_id())
+        response = self.client.patch(url, {"provider": provider.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["provider_obj"]["pk"], provider.pk)
+        self.assertEqual(response.json()["provider_obj"]["component"], "ak-provider-saml-form")
+        response = self.client.patch(url, {"provider": None}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json()["provider_obj"])
+
+    def test_with_provider_combined(self):
+        """with_provider() can be called again, and after lookups through the provider"""
+        provider = SAMLProvider.objects.create(name=generate_id())
+        app = Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
+        app = (
+            Application.objects.prefetch_related("provider__property_mappings")
+            .with_provider()
+            .with_provider()
+            .get(pk=app.pk)
+        )
+        with self.assertNumQueries(0):
+            self.assertEqual(app.get_provider(), provider)
+            self.assertEqual(list(app.get_provider().property_mappings.all()), [])
+
+    def test_list_rbac_ignores_policies(self):
+        """RBAC access and policy access are separate: the list only checks
+        permissions, @accessible only checks policies"""
+        user = create_test_user()
+        user.assign_perms_to_managed_role("authentik_core.view_application", self.denied)
+        self.client.force_login(user)
+        response = self.client.get(reverse("authentik_api:application-list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([app["slug"] for app in response.json()["results"]], [self.denied.slug])
+        response = self.client.get(reverse("authentik_api:application-accessible"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([app["slug"] for app in response.json()["results"]], [self.allowed.slug])
+
+    def test_list_accessible_meta_hide_cached(self):
+        """Toggling meta_hide takes effect right away, even if the list is already cached"""
+        self.client.force_login(self.user)
+        list_url = reverse("authentik_api:application-accessible") + "?only_with_launch_url=true"
+        detail_url = reverse("authentik_api:application-detail", kwargs={"slug": self.allowed.slug})
+        other = Application.objects.create(
+            name="other", slug="other", meta_launch_url="https://goauthentik.io"
+        )
+        for hide, expected in [
+            (False, [self.allowed.slug, other.slug]),
+            (True, [other.slug]),
+            (False, [self.allowed.slug, other.slug]),
+        ]:
+            with self.subTest(hide=hide):
+                response = self.client.patch(detail_url, {"meta_hide": hide}, format="json")
+                self.assertEqual(response.status_code, 200)
+                response = self.client.get(list_url)
+                self.assertEqual([app["slug"] for app in response.json()["results"]], expected)
+
+    def test_list_accessible_for_user(self):
+        """for_user requires the view_user_applications permission on that user"""
+        user = create_test_user()
+        PolicyBinding.objects.create(target=self.allowed, user=user, order=0)
+        url = reverse("authentik_api:application-accessible") + f"?for_user={user.pk}"
+        self.client.force_login(create_test_user())
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 400)
+        self.client.force_login(self.user)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([app["slug"] for app in response.json()["results"]], [self.allowed.slug])
+        self.assertEqual(
+            response.json()["results"][0]["launch_url"], f"https://goauthentik.io/{user.username}"
+        )
+
+>>>>>>> adf0c7e20 (core: fix Hide from Application Dashboard not applying to cached app lists (#28833))
     def test_get_provider(self):
         """Ensure that proxy providers (at the time of writing that is the only provider
         that inherits from another proxy type (OAuth) instead of inheriting from the root
