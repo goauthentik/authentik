@@ -88,28 +88,34 @@ function buildBucketGrid(data: EventVolume[], days: number, stepHours: number): 
     return grid;
 }
 
+export interface EventChartConfig {
+    optsMap?: Map<EventActions, Partial<ChartDataset>>;
+    padToDays?: number;
+    stepHours?: number;
+}
+
+export interface ChartDataPoint {
+    x: number;
+    y: number;
+}
+
 export abstract class EventChart extends AKChart<EventVolume[]> {
     public override ariaLabel = msg("Event volume chart");
 
-    eventVolume(
-        data: EventVolume[],
-        options?: {
-            optsMap?: Map<EventActions, Partial<ChartDataset>>;
-            padToDays?: number;
-            stepHours?: number;
-        },
-    ): ChartData {
+    /**
+     * Build chart data for event volumes.
+     *
+     * @param data The raw event volume data.
+     * @param options Configuration options for the chart.
+     *
+     * @returns The chart data formatted for Chart.js.
+     */
+    protected eventVolume(data: EventVolume[], options: EventChartConfig = {}): ChartData {
         const datasets: ChartData = {
             datasets: [],
         };
 
-        if (!options) {
-            options = {};
-        }
-
-        if (!options.optsMap) {
-            options.optsMap = new Map<EventActions, Partial<ChartDataset>>();
-        }
+        options.optsMap ??= new Map();
 
         const actions = new Set(data.map((v) => v.action));
 
@@ -127,7 +133,7 @@ export abstract class EventChart extends AKChart<EventVolume[]> {
                 countByTime.set(v.time.getTime(), v.count);
             });
 
-            const actionData: { x: number; y: number }[] = bucketTimes
+            const actionData: ChartDataPoint[] = bucketTimes
                 ? bucketTimes.map((x) => ({ x, y: countByTime.get(x) ?? 0 }))
                 : Array.from(countByTime, ([x, y]) => ({ x, y }));
 
