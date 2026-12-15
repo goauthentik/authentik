@@ -2838,7 +2838,7 @@ msgstr "Utpostsleverantörer"
 
 #: authentik/outposts/tasks.py
 msgid "Update cached state of service connection."
-msgstr "Uppdatera cachelagrat tillstånd för tjänstanslutning."
+msgstr "Uppdatera det cachelagrade tillståndet för tjänstanslutningen."
 
 #: authentik/outposts/tasks.py
 msgid "Create/update/monitor/delete the deployment of an Outpost."
@@ -2858,7 +2858,7 @@ msgstr "Kontrollerar den lokala miljön och skapar tjänstanslutningar."
 
 #: authentik/outposts/tasks.py
 msgid "Terminate session on all outposts."
-msgstr "Avsluta sessionen på alla utposter."
+msgstr "Avsluta sessionerna på alla utposter."
 
 #: authentik/policies/denied.py
 msgid "Access denied"
@@ -2878,8 +2878,8 @@ msgid ""
 "Match events created by selected application. When left empty, all "
 "applications are matched."
 msgstr ""
-"Matcha händelser som skapats av valt program. När fältet lämnas tomt matchas"
-" alla program."
+"Matcha händelser som skapats av det valda programmet. Om fältet lämnas tomt "
+"matchas alla program."
 
 #: authentik/policies/event_matcher/api.py
 #: authentik/policies/event_matcher/models.py
@@ -2887,8 +2887,9 @@ msgid ""
 "Match events created by selected model. When left empty, all models are "
 "matched. When an app is selected, all the application's models are matched."
 msgstr ""
-"Matcha händelser som skapats av vald modell. När fältet lämnas tomt matchas "
-"alla modeller. När ett program väljs matchas programmets alla modeller."
+"Matcha händelser som skapats av den valda modellen. Om fältet lämnas tomt "
+"matchas alla modeller. Om ett program väljs matchas alla programmets "
+"modeller."
 
 #: authentik/policies/event_matcher/api.py
 msgid "At least one criteria must be set."
@@ -2899,7 +2900,7 @@ msgid ""
 "Match created events with this action type. When left empty, all action "
 "types will be matched."
 msgstr ""
-"Matcha skapade händelser med denna åtgärdstyp. När fältet lämnas tomt "
+"Matcha skapade händelser med den här åtgärdstypen. Om fältet lämnas tomt "
 "matchas alla åtgärdstyper."
 
 #: authentik/policies/event_matcher/models.py
@@ -2907,8 +2908,8 @@ msgid ""
 "Matches Event's Client IP (strict matching, for network matching use an "
 "Expression Policy)"
 msgstr ""
-"Matchar händelsens klient-IP (strikt matchning; använd en uttryckspolicy för"
-" nätverksmatchning)"
+"Matchar händelsens klient-IP-adress exakt. Använd en uttryckspolicy för att "
+"matcha nätverk."
 
 #: authentik/policies/event_matcher/models.py
 msgid "Query matched."
@@ -2916,7 +2917,7 @@ msgstr "Sökfrågan gav träff."
 
 #: authentik/policies/event_matcher/models.py
 msgid "Action matched."
-msgstr "Åtgärd matchad."
+msgstr "Åtgärden matchade."
 
 #: authentik/policies/event_matcher/models.py
 msgid "Client IP matched."
@@ -2941,8 +2942,7 @@ msgstr "Policyer för händelsematchning"
 #: authentik/policies/expiry/models.py
 #, python-brace-format
 msgid "Password expired {days} days ago. Please update your password."
-msgstr ""
-"Lösenordet upphörde att gälla för {days} dagar sedan. Uppdatera lösenordet."
+msgstr "Lösenordet gick ut för {days} dagar sedan. Uppdatera lösenordet."
 
 #: authentik/policies/expiry/models.py
 msgid "Password has expired."
@@ -2950,11 +2950,11 @@ msgstr "Lösenordet har gått ut."
 
 #: authentik/policies/expiry/models.py
 msgid "Password Expiry Policy"
-msgstr "Policy för lösenordets giltighetstid"
+msgstr "Policy för lösenords giltighetstid"
 
 #: authentik/policies/expiry/models.py
 msgid "Password Expiry Policies"
-msgstr "Policyer för lösenordets giltighetstid"
+msgstr "Policyer för lösenords giltighetstid"
 
 #: authentik/policies/expression/models.py
 msgid "Expression Policy"
@@ -2970,7 +2970,7 @@ msgstr "GeoIP: klientens IP-adress hittades inte i ASN-databasen."
 
 #: authentik/policies/geoip/models.py
 msgid "Client IP is not part of an allowed autonomous system."
-msgstr "Klientens IP-adress ingår inte i ett tillåtet autonomt system."
+msgstr "Klientens IP-adress tillhör inget tillåtet autonomt system."
 
 #: authentik/policies/geoip/models.py
 msgid "GeoIP: client IP address not found in City database."
@@ -2978,11 +2978,11 @@ msgstr "GeoIP: klientens IP-adress hittades inte i stadsdatabasen."
 
 #: authentik/policies/geoip/models.py
 msgid "Client IP is not in an allowed country."
-msgstr "Klientens IP-adress tillhör inget tillåtet land."
+msgstr "Klientens IP-adress kommer inte från ett tillåtet land."
 
 #: authentik/policies/geoip/models.py
 msgid "Distance from previous authentication is larger than threshold."
-msgstr "Avståndet från föregående autentisering är större än tröskelvärdet."
+msgstr "Avståndet från föregående autentisering överskrider tröskelvärdet."
 
 #: authentik/policies/geoip/models.py
 msgid "Distance is further than possible."
