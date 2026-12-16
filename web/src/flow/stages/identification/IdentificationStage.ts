@@ -3,8 +3,6 @@ import "#elements/EmptyState";
 import "#flow/components/ak-flow-card";
 import "#flow/components/ak-flow-password-input";
 import "#flow/stages/captcha/CaptchaStage";
-import { classList } from "#elements/directives/class-list";
-import { light } from "#elements/directives/light";
 import { renderSourceIcon } from "#elements/sources/utils";
 
 import { AKFormErrors } from "#components/ak-field-errors";
@@ -87,6 +85,7 @@ export class IdentificationStage extends BaseStage<
             this.#prepareRememberMeFrame = requestAnimationFrame(() => {
                 this.prepareRememberMeController();
             });
+
             this.focus();
         }
     }
@@ -228,11 +227,6 @@ export class IdentificationStage extends BaseStage<
             fields.map((field) => formatUIFieldLabel(field)),
         );
 
-        const captchaStyles = classList([!this.#captcha.live && "pf-m-action"]);
-
-        // Prettier ignore because it wants to render all this as one big
-        // stream, and that makes it unreadable.
-        //
         // prettier-ignore
         return html`${offerRecovery ? this.renderRecoveryMessage() : nothing}
             <div class="pf-c-form__group">
@@ -244,7 +238,7 @@ export class IdentificationStage extends BaseStage<
             ${passwordFields ? this.renderPasswordFields(challenge) : nothing}
             ${this.renderNonFieldErrors()}
             ${this.#captcha.render()}
-            <div class="pf-c-form__group ${captchaStyles}">
+            <div class="pf-c-form__group ${this.#captcha.live ? "" : "pf-m-action"}">
                 <button
                     ?disabled=${this.#captcha.pending}
                     type="submit"
@@ -329,42 +323,20 @@ export class IdentificationStage extends BaseStage<
     protected renderIdentificationStage(challenge: IdentificationChallenge) {
         const { applicationPre, passwordlessUrl, showSourceLabels, sources = [] } = challenge;
 
-        return html` <div>
-            ${light(
-                html`<form class="pf-c-form" @submit=${this.submitForm}>
-                    ${applicationPre ? this.renderPrelude(applicationPre) : nothing}
-                    ${this.renderInput(challenge)}
-                    ${passwordlessUrl ? this.renderPasswordlessUrl(passwordlessUrl) : nothing}
-                </form>`,
-            )}
+        return html`
+            <form class="pf-c-form" @submit=${this.submitForm}>
+                ${applicationPre ? this.renderPrelude(applicationPre) : nothing}
+                ${this.renderInput(challenge)}
+                ${passwordlessUrl ? this.renderPasswordlessUrl(passwordlessUrl) : nothing}
+            </form>
             ${sources.length ? this.renderLoginSources(sources, showSourceLabels) : nothing}
-        </div>`;
-    }
-
-    protected renderEnroll(enrollUrl: string) {
-        html`<div class="pf-c-login__main-footer-band-item">
-            <span
-                >${msg("Need an account?")}
-                <a href="${enrollUrl}" data-ouia-component-id="enroll">${msg("Sign up.")}</a></span
-            >
-        </div>`;
-    }
-
-    protected renderRecovery(recoveryUrl: string) {
-        return html`<div class="pf-c-login__main-footer-band-item">
-            <a href="${recoveryUrl}" data-ouia-component-id="recovery"
-                >${msg("Forgot username or password?")}</a
-            >
-        </div>`;
+        `;
     }
 
     protected renderFooter({ enrollUrl, recoveryUrl }: IdentificationFooter) {
         if (!(enrollUrl || recoveryUrl)) {
             return nothing;
         }
-
-        // The `light()` calls here facilitate discovery of these features by
-        // automation tools, especially testing.
 
         return html`<fieldset
             slot="footer-band"
@@ -373,8 +345,27 @@ export class IdentificationStage extends BaseStage<
             class="ak-c-fieldset pf-c-login__main-footer-band"
         >
             <legend class="sr-only">${msg("Additional actions")}</legend>
-            ${enrollUrl ? this.renderEnroll(enrollUrl) : null}
-            ${recoveryUrl ? this.renderRecovery(recoveryUrl) : null}
+            ${
+                enrollUrl
+                    ? html`<div class="pf-c-login__main-footer-band-item">
+                          <span
+                              >${msg("Need an account?")}
+                              <a href="${enrollUrl}" data-ouia-component-id="enroll"
+                                  >${msg("Sign up.")}</a
+                              ></span
+                          >
+                      </div>`
+                    : nothing
+            }
+            ${
+                recoveryUrl
+                    ? html`<div class="pf-c-login__main-footer-band-item">
+                          <a href="${recoveryUrl}" data-ouia-component-id="recovery"
+                              >${msg("Forgot username or password?")}</a
+                          >
+                      </div>`
+                    : nothing
+            }
         </fieldset>`;
     }
 

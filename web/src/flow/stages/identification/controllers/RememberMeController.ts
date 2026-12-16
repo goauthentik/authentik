@@ -280,7 +280,7 @@ export class RememberMeController implements ReactiveController {
                 class="pf-c-switch__input"
                 type="checkbox"
                 id="authentik-remember-me"
-                @click=${this.toggleChangeListener}
+                @change=${this.toggleChangeListener}
                 ?checked=${this.defaultChecked}
             />
             <span class="pf-c-switch__toggle"></span>

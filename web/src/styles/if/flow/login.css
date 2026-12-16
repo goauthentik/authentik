@@ -1,48 +1,3 @@
-@import "@patternfly/patternfly/base/patternfly-common.css";
-@import "@patternfly/patternfly/base/patternfly-globals.css";
-@import "@patternfly/patternfly/base/patternfly-variables.css";
-@import "@patternfly/patternfly/base/patternfly-themes.css";
-@import "@patternfly/patternfly/base/patternfly-fa-icons.css";
-@import "@patternfly/patternfly/base/patternfly-pf-icons.css";
-
-@import "@patternfly/patternfly/components/Spinner/spinner.css";
-@import "@patternfly/patternfly/components/InputGroup/input-group.css";
-@import "@patternfly/patternfly/components/FormControl/form-control.css";
-@import "@patternfly/patternfly/components/Form/form.css";
-@import "@patternfly/patternfly/components/Switch/switch.css";
-@import "@patternfly/patternfly/components/Button/button.css";
-@import "@patternfly/patternfly/components/Login/login.css";
-
-@import "#fonts/RedHat/faces.css";
-
-@import "./base/fonts.css";
-@import "./base/variables.css";
-@import "./base/scrollbars.css";
-@import "./base/globals.css";
-@import "./base/common.css";
-@import "./base/placeholder.css";
-@import "#elements/ak-drawer/ak-drawer.root.css";
-
-@import "#styles/locales/ja/globals.css";
-@import "#styles/locales/ko/globals.css";
-@import "#styles/locales/zh/globals.css";
-
-@import "@patternfly/patternfly/components/BackgroundImage/background-image.css";
-@import "#elements/locale/ak-locale-select.css";
-@import "#elements/locale/ak-locale-select.css";
-@import "#flow/FlowExecutor.css";
-@import "#flow/stages/identification/styles.css";
-@import "./components/Form/form.css";
-
-/**
- * @file Static global styles for authentik.
- *
- * Similar the base/globals.css file, this file is only injected in server templates
- * that may not have the full web component support.
- * If you're deciding on where to put a style, prefer a more specific file
- * to avoid unnecessarily increasing the global scope of the style.
- */
-
 /* #region Custom login variables */
 
 :root {
@@ -203,13 +158,6 @@
     &::part(list-item-link) {
         color: unset;
     }
-}
-
-.remember-me-switch {
-    display: flex;
-    align-items: center;
-    padding-top: var(--pf-global--spacer--sm);
-    gap: var(--pf-global--spacer--sm);
 }
 
 /* #endregion */

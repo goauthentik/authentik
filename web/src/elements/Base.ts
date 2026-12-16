@@ -165,10 +165,6 @@ export class AKElement extends LitElement implements AKElementProps {
     public override connectedCallback(): void {
         super.connectedCallback();
 
-        if (this.#themeAbortController?.signal.aborted) {
-            this.#subscribeToTheme();
-        }
-
         const isShadow = this.renderRoot !== this;
 
         property({
@@ -274,18 +270,11 @@ export class AKElement extends LitElement implements AKElementProps {
     /**
      * The style root to which the theme is applied.
      */
-    protected set styleRoot(nextStyleRoot: StyleRoot | undefined) {
-        this.#styleRoot = nextStyleRoot;
-        this.#subscribeToTheme();
+    protected get styleRoot(): StyleRoot | undefined {
+        return this.#styleRoot;
     }
 
-    /**
-     * Follow theme changes into the style root, until the element is disconnected.
-     */
-    #subscribeToTheme(): void {
-        this.#themeAbortController?.abort();
-
-        const nextStyleRoot = this.#styleRoot;
+    protected set styleRoot(nextStyleRoot: StyleRoot | undefined) {
         this.#styleRoot = nextStyleRoot;
 
         if (!nextStyleRoot) return;

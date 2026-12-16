@@ -4,7 +4,12 @@ import { FlowIframeMessageController } from "./controllers/FlowIframeMessageCont
 import { FlowMultitabController } from "./controllers/FlowMultitabController";
 
 import { aki } from "#common/api/client";
-import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
+import {
+    APIError,
+    isCausedByTimeoutError,
+    parseAPIResponseError,
+    pluckErrorDetail,
+} from "#common/errors/network";
 import { FlowMeta, globalAK } from "#common/global";
 
 import { AKElement } from "#elements/Base";
@@ -38,6 +43,7 @@ import {
 import { spread } from "@open-wc/lit-helpers";
 import { match } from "ts-pattern";
 
+import { msg } from "@lit/localize";
 import { html, PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { guard } from "lit/directives/guard.js";
@@ -71,6 +77,12 @@ export const DefaultFlowMeta: FlowMeta = {
  */
 @customElement("ak-flow-executor")
 export class FlowExecutor extends WithBrandConfig(AKElement) implements StageHost {
+    /**
+     * Milliseconds before an in-flight challenge submission is aborted.
+     * Longer than the server's write timeout, which bounds blocking stages like Duo push.
+     */
+    public static readonly SubmitTimeout = 90_000;
+
     protected override createRenderRoot() {
         return this;
     }
@@ -90,6 +102,11 @@ export class FlowExecutor extends WithBrandConfig(AKElement) implements StageHos
     #logger = ConsoleLogger.prefix("flow-executor");
 
     #api: FlowsApi;
+
+    /**
+     * The challenge submission in flight, if any. Repeat submits share it.
+     */
+    #submission: Promise<boolean> | null = null;
 
     // Listen for challenge-forwarding events from iframe-based third-party verifiers (Device Compliance)
     #flowIframeMessageController = new FlowIframeMessageController(this);
@@ -132,7 +149,7 @@ export class FlowExecutor extends WithBrandConfig(AKElement) implements StageHos
 
     //#region Listeners
 
-    private setFlowErrorChallenge(error: APIError) {
+    private setFlowErrorChallenge(error: APIError | string) {
         this.challenge = {
             component: "ak-stage-flow-error",
             error: pluckErrorDetail(error),
@@ -193,6 +210,12 @@ export class FlowExecutor extends WithBrandConfig(AKElement) implements StageHos
         payload?: FlowChallengeResponseRequestBody,
         options?: SubmitOptions,
     ): Promise<boolean> => {
+        if (this.#submission) {
+            this.#logger.debug("Skipping submit, a submission is already in flight");
+
+            return this.#submission;
+        }
+
         if (!payload) throw new Error("No payload provided");
 
         if (!this.challenge) throw new Error("No challenge provided");
@@ -213,17 +236,15 @@ export class FlowExecutor extends WithBrandConfig(AKElement) implements StageHos
             component: this.challenge.component as FlowChallengeResponseRequest["component"],
         } as FlowChallengeResponseRequest;
 
-        const request = this.#api.flowsExecutorSolve({
-            flowSlug: this.flowSlug,
-            query: window.location.search.substring(1),
-            flowChallengeResponseRequest,
-        });
-
-        if (!options?.invisible) {
-            this.dispatchEvent(new AKFlowLoadingEvent(request));
-        }
-
-        return request
+        const submission = this.#api
+            .flowsExecutorSolve(
+                {
+                    flowSlug: this.flowSlug,
+                    query: window.location.search.substring(1),
+                    flowChallengeResponseRequest,
+                },
+                { signal: AbortSignal.timeout(FlowExecutor.SubmitTimeout) },
+            )
             .then((challenge) => {
                 window.dispatchEvent(new AKFlowAdvanceEvent());
 
@@ -239,10 +260,33 @@ export class FlowExecutor extends WithBrandConfig(AKElement) implements StageHos
                 return !this.challenge.responseErrors;
             })
             .catch((error: APIError) => {
+                if (isCausedByTimeoutError(error)) {
+                    this.setFlowErrorChallenge(
+                        msg("The request timed out. Please try again.", {
+                            id: "flow.executor.submit.timeout.error",
+                        }),
+                    );
+
+                    return false;
+                }
+
                 this.setFlowErrorChallenge(error);
 
                 return false;
+            })
+            .finally(() => {
+                this.#submission = null;
             });
+
+        this.#submission = submission;
+
+        if (!options?.invisible) {
+            // The settled submission, not the raw request: it never rejects, and it
+            // resolves only after the next challenge is set.
+            this.dispatchEvent(new AKFlowLoadingEvent(submission));
+        }
+
+        return submission;
     };
 
     //#region Render Challenge

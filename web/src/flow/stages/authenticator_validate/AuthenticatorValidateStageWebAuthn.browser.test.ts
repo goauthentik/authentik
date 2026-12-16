@@ -100,7 +100,7 @@ const retryButton = (stage: HTMLElement) =>
     );
 
 const authenticateButton = (stage: HTMLElement) =>
-    Array.from(stage.shadowRoot?.querySelectorAll("button") ?? []).find(
+    Array.from(stage.querySelectorAll("button")).find(
         (button) => button.textContent?.trim() === "Authenticate",
     );
 

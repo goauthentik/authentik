@@ -6,14 +6,14 @@ import "#elements/ak-dual-select/ak-dual-select-dynamic-selected-provider";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/Radio";
-import "#elements/ToggleGroup";
+import "#elements/ak-toggle-group";
 import "#elements/utils/TimeDeltaHelp";
 import { propertyMappingsProvider, propertyMappingsSelector } from "./SAMLSourceFormHelpers.js";
 
 import { aki } from "#common/api/client";
 
+import { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
-import { ToggleGroupEvent } from "#elements/ToggleGroup";
 
 import { AKCertificateSearch } from "#admin/common/AKCertificateSearch";
 import { XMLSigningKeyTypes } from "#admin/common/certificate-key-types";
