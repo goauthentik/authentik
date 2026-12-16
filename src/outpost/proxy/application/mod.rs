@@ -67,7 +67,7 @@ impl Application {
             Some(
                 outpost
                     .certificate_store
-                    .ensure_keypair(&outpost.controller.api_config, kp_uuid)
+                    .ensure_keypair(&outpost.controller.api_config.load_full(), kp_uuid)
                     .await?,
             )
         } else {
@@ -173,7 +173,7 @@ impl Application {
             endpoint,
             session_store,
             session_cookie,
-            api_config: outpost.controller.api_config.clone(),
+            api_config: (**outpost.controller.api_config.load()).clone(),
             backchannel_client: outpost.backchannel_client.clone(),
             token_host,
             auth_cache: Cache::builder()

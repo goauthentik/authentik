@@ -165,10 +165,6 @@ async fn connect_events(
     }
 }
 
-#[cfg(test)]
-#[cfg(target_os = "linux")]
-mod tests;
-
 async fn watch_events_inner<O: Outpost>(
     arbiter: Arbiter,
     controller: Arc<OutpostController>,
@@ -209,11 +205,8 @@ async fn watch_events_inner<O: Outpost>(
 
     debug!(url = %ws_url, insecure, "connecting to websocket");
     let mut request = ws_url.into_client_request()?;
-    let token = controller
-        .api_config
-        .bearer_access_token
-        .as_deref()
-        .unwrap_or("");
+    let config = controller.api_config.load_full();
+    let token = config.bearer_access_token.as_deref().unwrap_or("");
     request.headers_mut().insert(
         AUTHORIZATION,
         HeaderValue::from_str(&format!("Bearer {token}"))?,
@@ -397,3 +390,7 @@ pub(crate) fn start<O: Outpost + 'static>(
 
     Ok(())
 }
+
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+mod tests;
