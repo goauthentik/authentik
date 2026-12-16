@@ -122,7 +122,7 @@
         "@styleframe/dtcg": "^1.1.0",
         "@styleframe/theme": "3.11.0",
         "@styleframe/transpiler": "3.5.1",
-        "rimraf": "^6.1.4",
+        "rimraf": "^6.1.5",
         "styleframe": "3.9.2"
     },
     "devDependencies": {
