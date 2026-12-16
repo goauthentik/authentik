@@ -58,31 +58,14 @@ await Promise.all(
 
 const redirectPlugins = await createRedirectPlugins(resolve(packageStaticDirectory, "_redirects"));
 
-<<<<<<< HEAD
 //#endregion
-=======
+
 const ADVISORIES_DIR = "security/advisories";
->>>>>>> 21309522c (website/docs: move security advisories to security/advisories (#28754))
 
 /**
  * Build the security advisories sidebar: one category per `published` year, newest first, with
  * each page labeled by its GHSA ID.
  *
-<<<<<<< HEAD
- * @param {SidebarItemsGeneratorArgs} args
- * @returns {NormalizedSidebar}
- */
-export function generateCVESidebar(args) {
-    /** @type {{ [key: string]: NormalizedSidebarItemCategory}} */
-    const yearCategories = {};
-    args.docs
-        .filter((item) => item.sourceDirName === "security/cves")
-        .forEach((item) => {
-            const matches = item.title.match(/CVE-(\d+)-/);
-            if (!matches) {
-                console.warn(`Could not extract year from CVE title: ${item.title}`);
-                return;
-=======
  * @param {SidebarItemsGeneratorArgs["docs"]} docs
  *
  * @returns {NormalizedSidebarItemCategory[]}
@@ -98,7 +81,6 @@ function createAdvisoryYearCategories(docs) {
 
             if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
                 throw new TypeError(`${doc.id}: "published" must be a YYYY-MM-DD date`);
->>>>>>> 21309522c (website/docs: move security advisories to security/advisories (#28754))
             }
 
             return {
@@ -178,67 +160,27 @@ export default createDocusaurusConfig(
         url: DocusaurusURL.Docs,
         //#region Preset
 
-<<<<<<< HEAD
         presets: [
             createClassicPreset({
                 pages: false,
                 docs: {
                     sidebarItemsGenerator: async ({ defaultSidebarItemsGenerator, ...args }) => {
                         const sidebarItems = await defaultSidebarItemsGenerator(args);
-                        if (args.item.dirName === "security/cves") {
-                            return generateCVESidebar(args);
-                        }
-                        return sidebarItems;
-=======
-            presets: [
-                createClassicPreset({
-                    pages: false,
-                    docs: {
-                        sidebarItemsGenerator: async ({
-                            defaultSidebarItemsGenerator,
-                            ...args
-                        }) => {
-                            const sidebarItems = await defaultSidebarItemsGenerator(args);
 
-                            if (args.item.dirName !== "security") return sidebarItems;
+                        if (args.item.dirName !== "security") return sidebarItems;
 
-                            const { items, found } = replaceAdvisoryItems(
-                                sidebarItems,
-                                createAdvisoryYearCategories(args.docs),
+                        const { items, found } = replaceAdvisoryItems(
+                            sidebarItems,
+                            createAdvisoryYearCategories(args.docs),
+                        );
+
+                        if (!found) {
+                            throw new Error(
+                                `Sidebar category for ${ADVISORIES_DIR}/index not found`,
                             );
+                        }
 
-                            if (!found) {
-                                throw new Error(
-                                    `Sidebar category for ${ADVISORIES_DIR}/index not found`,
-                                );
-                            }
-
-                            return items;
-                        },
-                        exclude: [
-                            /**
-                             * Exclude previously generated API docs.
-                             *
-                             * @expires 2025-12-01
-                             */
-                            "**/developer-docs/api/reference/**",
-                        ],
-                        routeBasePath: "/",
-                        path: ".",
-
-                        sidebarPath: "./sidebar.mjs",
-                        showLastUpdateTime: false,
-                        editUrl: "https://github.com/goauthentik/authentik/edit/main/website/docs/",
-
-                        //#region Docs Plugins
-
-                        beforeDefaultRemarkPlugins: [
-                            remarkLinkRewrite([
-                                ["/api", "https://api.goauthentik.io"],
-                                ["/integrations", DocusaurusURL.Integrations],
-                            ]),
-                        ],
->>>>>>> 21309522c (website/docs: move security advisories to security/advisories (#28754))
+                        return items;
                     },
                     exclude: [
                         /**
