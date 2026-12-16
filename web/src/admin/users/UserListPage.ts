@@ -7,7 +7,7 @@ import "#admin/users/UserImpersonateForm";
 import "#admin/users/UserPasswordForm";
 import "#admin/users/UserResetEmailForm";
 import "#admin/users/UserRecoveryLinkForm";
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#elements/ak-treeview";
 import "#elements/buttons/ActionButton/index";
 import "#elements/ak-tooltip";

@@ -2,7 +2,7 @@ import "#elements/EmptyState";
 import "#elements/ak-label";
 import "#components/ak-radio-input";
 import "#components/ak-slug-input";
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#components/ak-switch-input";
 import "#components/ak-text-input";
 import "#elements/ak-table/ak-select-table";

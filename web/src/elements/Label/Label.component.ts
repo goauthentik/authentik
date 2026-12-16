@@ -7,7 +7,7 @@ import Styles from "./Label.styles";
 import { classList } from "#elements/directives/class-list";
 import FAIcons from "#elements/Icons_impl/Icons.styles";
 
-import { html, LitElement, nothing } from "lit";
+import { html, LitElement, nothing, PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 
 const labelColors = ["blue", "green", "orange", "red", "purple", "cyan", "gold", "gray"] as const;
@@ -15,35 +15,41 @@ const labelColors = ["blue", "green", "orange", "red", "purple", "cyan", "gold",
 export type LabelColor = (typeof labelColors)[number];
 
 export const statusNames = [
-    "info",
-    "success",
-    "warning",
     "danger",
-    "running",
-    "neutral",
-    "good",
+    "error",
+    "warning",
     "bad",
+    "success",
+    "good",
     "ok",
-];
+    "running",
+    "info",
+    "neutral",
+    "unknown",
+] as const;
 
 export type Status = (typeof statusNames)[number];
 
 type StatusDetail = [LabelColor, string];
 
 // prettier-ignore
-const chromeList: Map<Status, StatusDetail> = new Map([
-    ["danger",  ["red", "fa-times"]],
-    ["error",   ["red", "fa-times"]],
-    ["warning", ["orange", "fa-exclamation-triangle"]],
-    ["bad",     ["orange", "fa-exclamation-triangle"]],
-    ["success", ["green", "fa-check"]],
-    ["good",    ["green", "fa-check"]],
-    ["ok",      ["green", "fa-check"]],
-    ["running", ["blue", "fa-clock"]],
-    ["info",    ["gray", "fa-info-circle"]],
-    ["neutral", ["gray", "fa-times"]],
-    ["unknown", ["gray", "fa-question"]],
-]);
+const chromeList: Record<Status, StatusDetail> = {
+    danger:  ["red", "fa-times"],
+    error:   ["red", "fa-times"],
+    warning: ["orange", "fa-exclamation-triangle"],
+    bad:     ["orange", "fa-exclamation-triangle"],
+    success: ["green", "fa-check"],
+    good:    ["green", "fa-check"],
+    ok:      ["green", "fa-check"],
+    running: ["blue", "fa-clock"],
+    info:    ["gray", "fa-info-circle"],
+    neutral: ["gray", "fa-times"],
+    unknown: ["gray", "fa-question"],
+};
+
+// `status` comes from an attribute, so it can be any string, including `toString`.
+const isStatus = (token?: string): token is Status =>
+    token !== undefined && Object.hasOwn(chromeList, token);
 
 export class Label extends LitElement {
     static readonly styles = [Styles, FAIcons];
@@ -89,20 +95,24 @@ export class Label extends LitElement {
         );
     };
 
-    get statusDetails(): StatusDetail | [null, null] {
-        const status = this.status ? chromeList.get(this.status) : null;
+    protected statusDetails: StatusDetail | [null, null] = [null, null];
 
-        if (this.status && !status) {
+    protected override willUpdate(changed: PropertyValues<this>) {
+        super.willUpdate(changed);
+
+        if (!changed.has("status")) return;
+
+        if (this.status && !isStatus(this.status)) {
             console.warn(
                 `${this.tagName.toLowerCase()}: '${this.status}' is not a valid status token.`,
             );
         }
 
-        return status ? status : [null, null];
+        this.statusDetails = isStatus(this.status) ? chromeList[this.status] : [null, null];
     }
 
     get isIconPresent() {
-        return Boolean(this.icon || this.status || this.hasSlottedIcon);
+        return Boolean(this.icon || this.statusDetails[0] || this.hasSlottedIcon);
     }
 
     getIcon() {

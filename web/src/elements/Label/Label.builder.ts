@@ -1,4 +1,4 @@
-import type { Status } from "./Label.component";
+import type { LabelColor, Status } from "./Label.component";
 
 import type { SlottedTemplateResult, Spread } from "#elements/types";
 
@@ -8,7 +8,7 @@ import { html, nothing } from "lit";
 
 export interface LabelProps {
     icon?: string;
-    color?: string;
+    color?: LabelColor;
     compact?: boolean;
     outline?: boolean;
     status?: Status;

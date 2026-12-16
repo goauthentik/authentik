@@ -3,7 +3,7 @@ import "#admin/lifecycle/UserExpirationRuleForm";
 import "#admin/lifecycle/UserExpirationRulePreview";
 import "#admin/policies/BoundPoliciesList";
 import "#admin/rbac/ObjectPermissionModal";
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
 import { aki } from "#common/api/client";

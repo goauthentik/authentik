@@ -59,7 +59,7 @@ function activeStatus(page: Page) {
         .locator("ak-user-info-card")
         .locator("dt", { hasText: /^Active$/ })
         .locator("xpath=following-sibling::dd")
-        .getByRole("status");
+        .locator("ak-status-label");
 }
 
 /**
@@ -440,9 +440,7 @@ test.describe("Account lockdown", () => {
 
         await openUserDetails(context, user.username);
 
-        await expect(activeStatus(page), "Target account starts out active").toHaveAccessibleName(
-            "Yes",
-        );
+        await expect(activeStatus(page), "Target account starts out active").toHaveText("Yes");
 
         await test.step("Run the account lockdown flow", async () => {
             const lockdown = page.getByRole("button", { name: "Account Lockdown" });
@@ -461,10 +459,10 @@ test.describe("Account lockdown", () => {
             await navigator.navigate("/if/admin/identity/users");
             await openUserDetails(context, user.username);
 
-            await expect(
-                activeStatus(page),
-                "Lockdown deactivates the target account",
-            ).toHaveAccessibleName("No", { timeout: 15_000 });
+            await expect(activeStatus(page), "Lockdown deactivates the target account").toHaveText(
+                "No",
+                { timeout: 15_000 },
+            );
         });
 
         await attemptLogin(browser, testInfo.title, user.username, "rejected");
@@ -499,7 +497,7 @@ test.describe("Account lockdown", () => {
             await expect(
                 activeStatus(page),
                 "Self-service lockdown deactivates the account",
-            ).toHaveAccessibleName("No", { timeout: 15_000 });
+            ).toHaveText("No", { timeout: 15_000 });
         });
 
         await attemptLogin(browser, testInfo.title, user.username, "rejected");
