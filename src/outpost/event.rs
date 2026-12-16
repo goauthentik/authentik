@@ -5,6 +5,7 @@ use axum::http::{HeaderValue, header::AUTHORIZATION};
 use eyre::{Result, eyre};
 use futures::{Sink, SinkExt as _, Stream, StreamExt as _};
 use nix::unistd::gethostname;
+use rustls_platform_verifier::BuilderVerifierExt as _;
 use serde::{Deserialize, Serialize};
 use serde_repr::{Deserialize_repr, Serialize_repr};
 use time::UtcDateTime;
@@ -128,15 +129,52 @@ async fn handle_event<O: Outpost>(
     Ok(())
 }
 
+type WsWriter = Box<dyn Sink<Message, Error = WsError> + Unpin + Send>;
+type WsReader = Box<dyn Stream<Item = Result<Message, WsError>> + Unpin + Send>;
+
+async fn connect_events(
+    request: tokio_tungstenite::tungstenite::handshake::client::Request,
+    embedded_stream: Option<UnixStream>,
+    insecure: bool,
+) -> Result<(WsWriter, WsReader)> {
+    if let Some(stream) = embedded_stream {
+        let (ws_stream, _response) = tokio_tungstenite::client_async(request, stream).await?;
+        let (write, read) = ws_stream.split();
+        Ok((Box::new(write), Box::new(read)))
+    } else {
+        let connector = if request.uri().scheme_str() != Some("wss") {
+            None
+        } else if insecure {
+            Some(Connector::Rustls(Arc::new(tls::client::insecure_config()?)))
+        } else {
+            // Reload the platform trust store on reconnect, off the async runtime.
+            let config = tokio::task::spawn_blocking(|| {
+                rustls::ClientConfig::builder_with_provider(tls::provider())
+                    .with_safe_default_protocol_versions()?
+                    .with_platform_verifier()
+                    .map(|builder| builder.with_no_client_auth())
+            })
+            .await??;
+            Some(Connector::Rustls(Arc::new(config)))
+        };
+        let (ws_stream, _response) =
+            tokio_tungstenite::connect_async_tls_with_config(request, None, false, connector)
+                .await?;
+        let (write, read) = ws_stream.split();
+        Ok((Box::new(write), Box::new(read)))
+    }
+}
+
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+mod tests;
+
 async fn watch_events_inner<O: Outpost>(
     arbiter: Arbiter,
     controller: Arc<OutpostController>,
     outpost: Arc<O>,
     attempt: u32,
 ) -> Result<()> {
-    type WsWriter = Box<dyn Sink<Message, Error = WsError> + Unpin + Send>;
-    type WsReader = Box<dyn Stream<Item = Result<Message, WsError>> + Unpin + Send>;
-
     info!("refreshing outpost forcefully");
     if let Err(err) = handle_event(
         Arc::clone(&controller),
@@ -196,22 +234,7 @@ async fn watch_events_inner<O: Outpost>(
         None
     };
 
-    let (mut ws_write, mut ws_read): (WsWriter, WsReader) = if let Some(stream) = embedded_stream {
-        let (ws_stream, _response) = tokio_tungstenite::client_async(request, stream).await?;
-        let (write, read) = ws_stream.split();
-        (Box::new(write), Box::new(read))
-    } else {
-        let connector = if insecure {
-            Some(Connector::Rustls(Arc::new(tls::client::insecure_config()?)))
-        } else {
-            None
-        };
-        let (ws_stream, _response) =
-            tokio_tungstenite::connect_async_tls_with_config(request, None, false, connector)
-                .await?;
-        let (write, read) = ws_stream.split();
-        (Box::new(write), Box::new(read))
-    };
+    let (mut ws_write, mut ws_read) = connect_events(request, embedded_stream, insecure).await?;
 
     info!(
         outpost = %controller.outpost.load().pk,
