@@ -11,3 +11,4 @@ mypy
 klass
 pgactivity
 kinit
+pyca
