@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from django.db.models import QuerySet
 from rest_framework.exceptions import ValidationError
 from rest_framework.viewsets import ModelViewSet
 
@@ -48,3 +49,10 @@ class FlowStageBindingViewSet(UsedByMixin, ModelViewSet):
     search_fields = ["stage__name"]
     ordering = ["order", "pk"]
     ordering_fields = ["order", "stage__name", "target__uuid", "pk"]
+
+    def filter_queryset(self, queryset: QuerySet) -> QuerySet:
+        queryset = super().filter_queryset(queryset)
+        # Always tiebreak on pk so bindings with the same order are listed in planner order
+        if "pk" in queryset.query.order_by:
+            return queryset
+        return queryset.order_by(*queryset.query.order_by, "pk")
