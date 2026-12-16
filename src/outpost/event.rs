@@ -1,4 +1,10 @@
-use std::{fmt::Display, sync::Arc};
+use std::{
+    fmt::Display,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use ak_common::{Arbiter, Tasks, VERSION, api, arbiter, authentik_build_hash, config, tls};
 use axum::http::{HeaderValue, header::AUTHORIZATION};
@@ -133,6 +139,7 @@ async fn watch_events_inner<O: Outpost>(
     controller: Arc<OutpostController>,
     outpost: Arc<O>,
     attempt: u32,
+    connected: &AtomicBool,
 ) -> Result<()> {
     type WsWriter = Box<dyn Sink<Message, Error = WsError> + Unpin + Send>;
     type WsReader = Box<dyn Stream<Item = Result<Message, WsError>> + Unpin + Send>;
@@ -234,6 +241,7 @@ async fn watch_events_inner<O: Outpost>(
     let mut heartbeat_interval = interval(Duration::from_secs(10));
 
     let mut events_rx = arbiter.events_subscribe();
+    let mut answered = false;
 
     loop {
         tokio::select! {
@@ -256,6 +264,11 @@ async fn watch_events_inner<O: Outpost>(
                 refresh_interval.tick().await;
             },
             _ = heartbeat_interval.tick() => {
+                // The connection works once core has answered and it lasted a full heartbeat,
+                // so one that core closes right away doesn't reset the reconnect backoff.
+                if answered {
+                    connected.store(true, Ordering::Relaxed);
+                }
                 let ping = Event {
                     instruction: EventKind::Hello,
                     args: hello_args(&controller.instance_uuid.to_string()),
@@ -286,6 +299,7 @@ async fn watch_events_inner<O: Outpost>(
                 let msg = msg?;
                 match msg {
                     Message::Text(text) => {
+                        answered = true;
                         let Ok(event): Result<Event, _> = serde_json::from_str(&text) else {
                             warn!(data = text.as_str(), "failed to parse event");
                             continue;
@@ -324,6 +338,7 @@ async fn watch_events<O: Outpost>(
     const MAX_BACKOFF: Duration = Duration::from_mins(5);
     let mut backoff = Duration::from_secs(1);
     let mut attempt: u32 = 0;
+    let connected = AtomicBool::new(false);
 
     loop {
         tokio::select! {
@@ -332,12 +347,19 @@ async fn watch_events<O: Outpost>(
                 arbiter.clone(),
                 Arc::clone(&controller),
                 Arc::clone(&outpost),
-                attempt
+                attempt,
+                &connected,
             ) => {
                 controller.m_connection.set(0_u8);
                 match res {
                     Ok(()) => debug!("websocket disconnected cleanly"),
                     Err(err) => warn!(?err, attempt, "websocket error"),
+                }
+
+                // Start over once a connection has worked
+                if connected.swap(false, Ordering::Relaxed) {
+                    backoff = Duration::from_secs(1);
+                    attempt = 0;
                 }
 
                 info!(attempt, delay = backoff.as_secs(), "reconnecting websocket in {}s...", backoff.as_secs());
