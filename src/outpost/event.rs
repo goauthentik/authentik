@@ -129,6 +129,8 @@ async fn handle_event<O: Outpost>(
     Ok(())
 }
 
+pub(super) const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(10);
+
 type WsWriter = Box<dyn Sink<Message, Error = WsError> + Unpin + Send>;
 type WsReader = Box<dyn Stream<Item = Result<Message, WsError>> + Unpin + Send>;
 
@@ -205,12 +207,12 @@ async fn watch_events_inner<O: Outpost>(
 
     debug!(url = %ws_url, insecure, "connecting to websocket");
     let mut request = ws_url.into_client_request()?;
-    let config = controller.api_config.load_full();
-    let token = config.bearer_access_token.as_deref().unwrap_or("");
-    request.headers_mut().insert(
-        AUTHORIZATION,
-        HeaderValue::from_str(&format!("Bearer {token}"))?,
-    );
+    let authorization = {
+        let config = controller.api_config.load();
+        let token = config.bearer_access_token.as_deref().unwrap_or("");
+        HeaderValue::from_str(&format!("Bearer {token}"))?
+    };
+    request.headers_mut().insert(AUTHORIZATION, authorization);
 
     // Embedded outposts run inside the core server and reach it over its unix socket,
     // which only exists when built with the `core` feature.
@@ -250,7 +252,7 @@ async fn watch_events_inner<O: Outpost>(
         Duration::from_secs(interval.try_into().expect("infallible"))
     };
     let mut refresh_interval = interval(get_refresh_interval());
-    let mut heartbeat_interval = interval(Duration::from_secs(10));
+    let mut heartbeat_interval = interval(HEARTBEAT_INTERVAL);
 
     let mut events_rx = arbiter.events_subscribe();
 

@@ -32,7 +32,7 @@ pub(crate) trait Outpost: Send + Sync + Sized {
 
 #[derive(Debug)]
 pub(crate) struct OutpostController {
-    api_config: ArcSwap<Configuration>,
+    api_config: Arc<ArcSwap<Configuration>>,
     reload_trust: bool,
     outpost: ArcSwap<OutpostModel>,
     instance_uuid: Uuid,
@@ -116,7 +116,7 @@ impl OutpostController {
 
         let reload_trust = api_config.base_path.starts_with("https://")
             && !ak_common::config::get().insecure.unwrap_or(false);
-        let api_config = ArcSwap::from_pointee(api_config);
+        let api_config = Arc::new(ArcSwap::from_pointee(api_config));
         let outpost = Self::get_outpost(&api_config, reload_trust).await?;
         let instance_uuid = Uuid::new_v4();
 
@@ -169,7 +169,12 @@ impl OutpostController {
     }
 
     async fn refresh(&self) -> Result<()> {
-        let outpost = Self::get_outpost(&self.api_config, self.reload_trust).await?;
+        // A live watch must resume processing events even when the API is unavailable.
+        let outpost = tokio::time::timeout(
+            event::HEARTBEAT_INTERVAL,
+            Self::get_outpost(&self.api_config, self.reload_trust),
+        )
+        .await??;
         self.outpost.swap(Arc::new(outpost));
         Ok(())
     }

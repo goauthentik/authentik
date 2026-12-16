@@ -167,7 +167,7 @@ async fn rotation(old: &Authority, new: &Authority, ip: &str) -> Result<()> {
         ..Default::default()
     };
     let controller = OutpostController {
-        api_config: ArcSwap::from_pointee(api_config),
+        api_config: Arc::new(ArcSwap::from_pointee(api_config)),
         reload_trust: true,
         outpost: ArcSwap::from_pointee(ak_client::models::Outpost::default()),
         instance_uuid: uuid::Uuid::nil(),
