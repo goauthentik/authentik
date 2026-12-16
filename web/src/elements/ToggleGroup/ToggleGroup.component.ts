@@ -48,7 +48,7 @@ export class ToggleGroup extends FormAssociatedElement<string> {
     @property({ type: String })
     public separator = ",";
 
-    @property({ type: Boolean })
+    @property({ type: Boolean, reflect: true })
     public compact = false;
 
     protected optionsObserver: MutationObserver | null = null;

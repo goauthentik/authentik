@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 00:14+0000\n"
+"POT-Creation-Date: 2026-12-15 00:11+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/authentik/teams/119923/sv_SE/)\n"
@@ -430,8 +430,8 @@ msgstr ""
 #: authentik/core/api/groups.py
 msgid "User does not have permission to add a superuser parent group."
 msgstr ""
-"Användaren har inte behörighet att lägga till en superanvändare till en "
-"överordnad grupp."
+"Användaren saknar behörighet att lägga till en överordnad "
+"superanvändargrupp."
 
 #: authentik/core/api/groups.py authentik/core/api/users.py
 msgid "User does not have permission to assign roles."
@@ -476,7 +476,7 @@ msgstr ""
 
 #: authentik/core/api/users.py
 msgid "Can't modify internal service account users"
-msgstr "Det går inte att ändra interna tjänstekontoanvändare"
+msgstr "Det går inte att ändra användare för interna tjänstekonton"
 
 #: authentik/core/api/users.py
 msgid "This field is required."
@@ -760,11 +760,11 @@ msgstr "Ange en tokennyckel"
 
 #: authentik/core/models.py
 msgid "Property Mapping"
-msgstr "Egendomsmappning"
+msgstr "Egenskapsmappning"
 
 #: authentik/core/models.py
 msgid "Property Mappings"
-msgstr "Egendomsmappningar"
+msgstr "Egenskapsmappningar"
 
 #: authentik/core/models.py
 msgid "Source User Property Mapping"
@@ -1001,11 +1001,7 @@ msgstr "Användarväxling är inaktiverad"
 
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
-msgstr "Ämne-alt namn"
-
-#: authentik/crypto/api.py
-msgid "The selected algorithm is not supported in the current configuration."
-msgstr "Den valda algoritmen stöds inte i den nuvarande konfigurationen."
+msgstr "Alternativt namn för innehavare"
 
 #: authentik/crypto/builder.py
 msgid "rsa"

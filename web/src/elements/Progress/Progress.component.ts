@@ -28,7 +28,7 @@ export type ProgressSeverity = (typeof progressSeverity)[number];
  * customizable variants and severity states
  *
  * @attr {string} variant - Display variant: "none", "top", "inside", "outside"
- * @attr {string} size - Size variant: "sm", "lg"
+ * @attr {string} size - Size variant: "xs", "sm", "md", "lg"
  * @attr {string} severity - Severity state: "success", "danger", "warning"
  * @attr {number} min - Minimum value for progress range
  * @attr {number} max - Maximum value for progress range
@@ -52,6 +52,10 @@ export class Progress extends LitElement {
 
     @property({ reflect: true })
     public severity?: ProgressSeverity;
+
+    // CSS-only: declared so that tooling can type-check the attribute.
+    @property({ reflect: true })
+    public size?: ProgressSize;
 
     @property({ type: Number })
     public min = 0;
