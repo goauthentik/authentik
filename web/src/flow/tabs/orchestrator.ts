@@ -161,22 +161,21 @@ export async function multiTabOrchestrateResume() {
 
         logger.debug("Acquired tab lock, orchestrating resume");
 
-        const tabs = await Broadcast.shared.discoverTabs();
-
-        logger.debug("Got list of tabs", tabs);
-
-        for (const tab of tabs) {
-            const resumeID = randomString(32, ascii_letters + digits);
-            const done = waitForTabExit(tab, resumeID);
-
-            logger.debug("Telling tab to continue", tab);
-            Broadcast.shared.resumeTab(tab, resumeID);
-
-            await done;
-
-            logger.debug("Tab done, continuing", tab);
+        const resumed = new Set<string>();
+        // Bound discovery retries so slow followers cannot block the final redirect.
+        for (let round = 0; round < 3; round++) {
+            const tabs = await Broadcast.shared.discoverTabs(250);
+            for (const tab of tabs) {
+                if (resumed.has(tab)) {
+                    continue;
+                }
+                resumed.add(tab);
+                const resumeID = randomString(32, ascii_letters + digits);
+                const done = waitForTabExit(tab, resumeID);
+                Broadcast.shared.resumeTab(tab, resumeID);
+                await done;
+            }
         }
-
         logger.debug("All tabs done.");
     });
 }

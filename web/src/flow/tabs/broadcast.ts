@@ -125,7 +125,7 @@ export class Broadcast extends BroadcastChannel implements Disposable {
      *
      * @returns A promise that resolves with a snapshot of the discovered tab IDs.
      */
-    public async discoverTabs(): Promise<Set<string>> {
+    public async discoverTabs(waitMS = 20): Promise<Set<string>> {
         this.discoveredTabIDs.clear();
 
         this.dispatchMessage({
@@ -134,7 +134,7 @@ export class Broadcast extends BroadcastChannel implements Disposable {
         });
 
         await new Promise<void>((r) => {
-            setTimeout(r, 20);
+            setTimeout(r, waitMS);
         });
 
         // Return a copy. The leader iterates an earlier result while `waitForTabExit` discovers
