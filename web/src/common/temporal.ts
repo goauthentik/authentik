@@ -99,7 +99,7 @@ export function formatElapsedTime(d1: Date, d2: Date = new Date()): string {
 export function dateTimeLocal(input: Date | number = new Date()): string {
     input = typeof input === "number" ? new Date(input) : input;
 
-    const tzOffset = new Date().getTimezoneOffset() * 60_000; //offset in milliseconds
+    const tzOffset = input.getTimezoneOffset() * 60_000; //offset in milliseconds
     const localISOTime = new Date(input.getTime() - tzOffset).toISOString().slice(0, -1);
 
     const [datePart, timePart] = localISOTime.split(":");
