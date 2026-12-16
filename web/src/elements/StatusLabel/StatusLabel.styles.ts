@@ -4,10 +4,6 @@
 
 import { css } from "lit";
 
-/**
- * `ak-label` has no rule for `gray` and falls back to its default fill. This keeps the gray that
- * `ak-status-label` drew before it was built on `ak-label`.
- */
 export const styles = css`
     :host([color="gray"]) {
         --ak-c-label--BackgroundColor: var(--pf-global--palette--black-100);
