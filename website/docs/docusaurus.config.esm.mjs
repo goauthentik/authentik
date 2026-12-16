@@ -58,11 +58,17 @@ await Promise.all(
 
 const redirectPlugins = await createRedirectPlugins(resolve(packageStaticDirectory, "_redirects"));
 
+<<<<<<< HEAD
 //#endregion
+=======
+const ADVISORIES_DIR = "security/advisories";
+>>>>>>> 21309522c (website/docs: move security advisories to security/advisories (#28754))
 
 /**
- * Generate Sidebar structure for CVEs. Items are grouped by year and sorted newest to old.
+ * Build the security advisories sidebar: one category per `published` year, newest first, with
+ * each page labeled by its GHSA ID.
  *
+<<<<<<< HEAD
  * @param {SidebarItemsGeneratorArgs} args
  * @returns {NormalizedSidebar}
  */
@@ -76,26 +82,89 @@ export function generateCVESidebar(args) {
             if (!matches) {
                 console.warn(`Could not extract year from CVE title: ${item.title}`);
                 return;
+=======
+ * @param {SidebarItemsGeneratorArgs["docs"]} docs
+ *
+ * @returns {NormalizedSidebarItemCategory[]}
+ */
+function createAdvisoryYearCategories(docs) {
+    const advisories = docs
+        .filter((doc) => doc.sourceDirName === ADVISORIES_DIR && !doc.id.endsWith("/index"))
+        .map((doc) => {
+            const { published } = doc.frontMatter;
+            // YAML parses an unquoted date into a Date object.
+            const date =
+                published instanceof Date ? published.toISOString().slice(0, 10) : published;
+
+            if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+                throw new TypeError(`${doc.id}: "published" must be a YYYY-MM-DD date`);
+>>>>>>> 21309522c (website/docs: move security advisories to security/advisories (#28754))
             }
-            const year = matches[1] || "";
-            if (!Object.hasOwn(yearCategories, year)) {
-                yearCategories[year] = {
-                    type: "category",
-                    label: year,
-                    items: [],
-                };
-            }
-            yearCategories[year]?.items.push({
-                type: "doc",
-                id: item.id,
-            });
-        });
-    const categories = Object.values(yearCategories);
-    categories.forEach((item) => {
-        item.items.reverse();
+
+            return {
+                published: date,
+                item: {
+                    type: /** @type {const} */ ("doc"),
+                    id: doc.id,
+                    label: doc.id.slice(ADVISORIES_DIR.length + 1),
+                },
+            };
+        })
+        .sort(
+            (a, b) =>
+                b.published.localeCompare(a.published) || a.item.label.localeCompare(b.item.label),
+        );
+
+    /** @type {Map<string, NormalizedSidebarItemCategory>} */
+    const years = new Map();
+
+    for (const { published, item } of advisories) {
+        const year = published.slice(0, 4);
+        let category = years.get(year);
+
+        if (!category) {
+            category = {
+                type: "category",
+                label: year,
+                collapsible: true,
+                collapsed: true,
+                items: [],
+            };
+            years.set(year, category);
+        }
+
+        category.items.push(item);
+    }
+
+    return [...years.values()];
+}
+
+/**
+ * Replace the items of the category whose index page is the advisories landing page.
+ *
+ * @param {NormalizedSidebar} items
+ * @param {NormalizedSidebarItemCategory[]} advisoryItems
+ *
+ * @returns {{ items: NormalizedSidebar; found: boolean }}
+ */
+function replaceAdvisoryItems(items, advisoryItems) {
+    let found = false;
+
+    const replaced = items.map((item) => {
+        if (item.type !== "category") return item;
+
+        if (item.link?.type === "doc" && item.link.id === `${ADVISORIES_DIR}/index`) {
+            found = true;
+            return { ...item, items: advisoryItems };
+        }
+
+        const nested = replaceAdvisoryItems(item.items, advisoryItems);
+        found ||= nested.found;
+
+        return { ...item, items: nested.items };
     });
-    categories.reverse();
-    return categories;
+
+    return { items: replaced, found };
 }
 
 //#region Configuration
@@ -109,6 +178,7 @@ export default createDocusaurusConfig(
         url: DocusaurusURL.Docs,
         //#region Preset
 
+<<<<<<< HEAD
         presets: [
             createClassicPreset({
                 pages: false,
@@ -119,6 +189,56 @@ export default createDocusaurusConfig(
                             return generateCVESidebar(args);
                         }
                         return sidebarItems;
+=======
+            presets: [
+                createClassicPreset({
+                    pages: false,
+                    docs: {
+                        sidebarItemsGenerator: async ({
+                            defaultSidebarItemsGenerator,
+                            ...args
+                        }) => {
+                            const sidebarItems = await defaultSidebarItemsGenerator(args);
+
+                            if (args.item.dirName !== "security") return sidebarItems;
+
+                            const { items, found } = replaceAdvisoryItems(
+                                sidebarItems,
+                                createAdvisoryYearCategories(args.docs),
+                            );
+
+                            if (!found) {
+                                throw new Error(
+                                    `Sidebar category for ${ADVISORIES_DIR}/index not found`,
+                                );
+                            }
+
+                            return items;
+                        },
+                        exclude: [
+                            /**
+                             * Exclude previously generated API docs.
+                             *
+                             * @expires 2025-12-01
+                             */
+                            "**/developer-docs/api/reference/**",
+                        ],
+                        routeBasePath: "/",
+                        path: ".",
+
+                        sidebarPath: "./sidebar.mjs",
+                        showLastUpdateTime: false,
+                        editUrl: "https://github.com/goauthentik/authentik/edit/main/website/docs/",
+
+                        //#region Docs Plugins
+
+                        beforeDefaultRemarkPlugins: [
+                            remarkLinkRewrite([
+                                ["/api", "https://api.goauthentik.io"],
+                                ["/integrations", DocusaurusURL.Integrations],
+                            ]),
+                        ],
+>>>>>>> 21309522c (website/docs: move security advisories to security/advisories (#28754))
                     },
                     exclude: [
                         /**
