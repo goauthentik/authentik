@@ -63,6 +63,31 @@ afterEach(() => {
 });
 
 describe("multiTabOrchestrateResume", () => {
+    it("resumes followers discovered in later rounds without resuming duplicates", async () => {
+        vi.useFakeTimers();
+        const broadcast = new RespondingBroadcast(new Set());
+        const discover = vi.spyOn(broadcast, "discoverTabs")
+            .mockResolvedValueOnce(new Set())
+            .mockResolvedValueOnce(new Set(["late-follower"]))
+            .mockResolvedValue(new Set(["late-follower"]));
+        const resume = vi.spyOn(broadcast, "resumeTab").mockImplementation(() => {});
+
+        await withSharedBroadcast(broadcast, async () => {
+            let settled = false;
+            const orchestration = multiTabOrchestrateResume().then(() => {
+                settled = true;
+            });
+            await vi.waitFor(async () => {
+                await vi.advanceTimersByTimeAsync(EVENTUALLY_MS);
+                expect(settled).toBe(true);
+            });
+            await orchestration;
+        });
+
+        expect(discover.mock.calls.length).toBeGreaterThanOrEqual(3);
+        expect(resume).toHaveBeenCalledExactlyOnceWith("late-follower", expect.any(String));
+    });
+
     it("bows out while another tab holds the lock", async () => {
         const broadcast = new RespondingBroadcast(new Set(["leader", "follower"]));
         const resumeTab = vi.spyOn(broadcast, "resumeTab");
