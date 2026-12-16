@@ -44,10 +44,19 @@ When submitting a report, please include as much detail as possible, such as:
 
 We kindly ask that you do not disclose the vulnerability publicly until we have confirmed and addressed the issue.
 
-Our team will:
+### Confirming receipt
 
-- Acknowledge receipt of your report as quickly as possible.
-- Keep you updated on the investigation and resolution progress.
+When you submit a report, GitHub shows a message that we have been notified. That message is your confirmation of receipt, and we do not send a separate one. Please do not email us to ask whether a report arrived.
+
+We reply in the comments on your advisory, not by email. To add information or ask a question, comment there. Until we close or publish the advisory, your report is in our queue, even if we have not replied yet.
+
+### How we prioritize reports
+
+We read every report when it arrives. We then work on reports in order of their real-world impact on authentik deployments, as we judge it. Reminders and the severity that you pick in the report do not change this order. Neither does the CVSS score, which only sets the severity of the published advisory (see [Severity levels](#severity-levels)).
+
+:::info
+CVSS measures how severe a vulnerability is on its own, not its risk to real deployments ([CVSS v3.1 User Guide](https://www.first.org/cvss/v3.1/user-guide#2-1-CVSS-Measures-Severity-not-Risk)).
+:::
 
 ## Researcher Recognition
 
@@ -120,3 +129,5 @@ To get security notifications, subscribe to the mailing list [here](https://gro
 For general inquiries, you can reach the authentik Security team at [security@goauthentik.io](mailto:security@goauthentik.io).
 
 _Please do not use email for vulnerability reports, instead use our [repository’s advisory portal](https://github.com/goauthentik/authentik/security/advisories/new)._
+
+_For questions about a report that you have already submitted, comment on its advisory instead._

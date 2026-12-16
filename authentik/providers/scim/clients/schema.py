@@ -1,7 +1,7 @@
 """Custom SCIM schemas"""
 
 from enum import StrEnum
-from typing import Self
+from typing import Any, Self
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -21,6 +21,17 @@ from pydanticscim.user import User as BaseUser
 
 SCIM_USER_SCHEMA = "urn:ietf:params:scim:schemas:core:2.0:User"
 SCIM_GROUP_SCHEMA = "urn:ietf:params:scim:schemas:core:2.0:Group"
+SCIM_PATCH_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+
+
+class _ForceIncludeSchema(BaseModel):
+    """Make sure the `schemas` field is always marked as manually set so its included
+    even if `exclude_unset` is used."""
+
+    def model_post_init(self, context: Any) -> None:
+        # Always serialize schemas, even with exclude_unset=True
+        self.model_fields_set.add("schemas")
+        super().model_post_init(context)
 
 
 class Address(BaseModel):
@@ -121,7 +132,7 @@ class Email(BaseModel):
         return self
 
 
-class User(BaseUser):
+class User(_ForceIncludeSchema, BaseUser):
     """Modified User schema with added externalId field"""
 
     model_config = ConfigDict(serialize_by_alias=True, extra="allow")
@@ -152,7 +163,7 @@ class User(BaseUser):
     )
 
 
-class Group(BaseGroup):
+class Group(_ForceIncludeSchema, BaseGroup):
     """Modified Group schema with added externalId field"""
 
     model_config = ConfigDict(extra="allow")
@@ -171,9 +182,9 @@ class GroupMember(BaseGroupMember):
 
 
 class Bulk(BaseBulk):
-    # RFC 7644 Section 5 only defines the bulk limits alongside bulk support, so a
-    # service provider that answers `"bulk": {"supported": false}` and nothing else is
-    # conforming. Requiring the field made that response fail validation, which sent
+    # RFC 7643 Section 5 marks the bulk limits as REQUIRED, but a service provider
+    # that answers `"bulk": {"supported": false}` and nothing else is common in
+    # practice. Requiring the field made that response fail validation, which sent
     # `get_service_provider_config()` to its fallback and reported `patch` and `filter`
     # as unsupported regardless of what the provider actually advertised.
     #
@@ -224,10 +235,10 @@ class PatchOp(StrEnum):
         return None
 
 
-class PatchRequest(BasePatchRequest):
+class PatchRequest(_ForceIncludeSchema, BasePatchRequest):
     """PatchRequest which correctly sets schemas"""
 
-    schemas: tuple[str] = ("urn:ietf:params:scim:api:messages:2.0:PatchOp",)
+    schemas: tuple[str] = (SCIM_PATCH_SCHEMA,)
     Operations: list[PatchOperation]
 
 

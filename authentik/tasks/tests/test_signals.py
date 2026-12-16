@@ -11,6 +11,11 @@ connection is required.
 from types import SimpleNamespace
 from unittest import TestCase, mock
 
+lazy from django_dramatiq_postgres.models import TaskState
+lazy from prometheus_client import Gauge
+
+lazy from authentik.tasks import signals
+
 
 class _FakeActor:
     def __init__(self, queue_name: str, actor_name: str):
@@ -24,8 +29,6 @@ class TestMonitoringSetQueuedTasksDoesNotScan(TestCase):
     def _run_handler(self, fake_actors, task_objects_mock):
         """Run the handler with mocked broker, Task.objects, and gauge.
         Returns (broker_mock, task_mock, gauge_mock)."""
-        from authentik.tasks import signals
-
         with (
             mock.patch.object(signals, "get_broker") as mock_get_broker,
             mock.patch.object(signals, "Task") as mock_task,
@@ -80,8 +83,6 @@ class TestMonitoringSetQueuedTasksDoesNotScan(TestCase):
     def test_queued_count_query_uses_filter_state_queued(self):
         """The remaining DB query goes through ``.filter(state=QUEUED)`` so
         it can use the ``(queue_name, state)`` index."""
-        from django_dramatiq_postgres.models import TaskState
-
         fake_actors = {"a": _FakeActor("default", "a")}
         task_objects = mock.MagicMock()
         task_objects.filter.return_value.values.return_value.annotate.return_value = [
@@ -126,10 +127,6 @@ class TestMonitoringSetWorkers(TestCase):
         stays in the process' mmap file until it is overwritten — so it has to be zeroed
         explicitly, and cannot be derived from the rows still in the database.
         """
-        from prometheus_client import Gauge
-
-        from authentik.tasks import signals
-
         gauges = [
             Gauge(
                 name,
