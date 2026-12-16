@@ -37,7 +37,7 @@ const ADVISORIES_DIR = "security/advisories";
 
 /**
  * Build the security advisories sidebar: one category per `published` year, newest first, with
- * each page labelled by its `cve` frontmatter, or its GHSA ID when no CVE is assigned yet.
+ * each page labeled by its GHSA ID.
  *
  * @param {SidebarItemsGeneratorArgs["docs"]} docs
  *
@@ -47,7 +47,7 @@ function createAdvisoryYearCategories(docs) {
     const advisories = docs
         .filter((doc) => doc.sourceDirName === ADVISORIES_DIR && !doc.id.endsWith("/index"))
         .map((doc) => {
-            const { cve, published } = doc.frontMatter;
+            const { published } = doc.frontMatter;
             // YAML parses an unquoted date into a Date object.
             const date =
                 published instanceof Date ? published.toISOString().slice(0, 10) : published;
@@ -56,16 +56,12 @@ function createAdvisoryYearCategories(docs) {
                 throw new TypeError(`${doc.id}: "published" must be a YYYY-MM-DD date`);
             }
 
-            if (cve !== undefined && (typeof cve !== "string" || !/^CVE-\d{4}-\d+$/.test(cve))) {
-                throw new TypeError(`${doc.id}: "cve" must be a CVE ID, such as CVE-2026-12345`);
-            }
-
             return {
                 published: date,
                 item: {
                     type: /** @type {const} */ ("doc"),
                     id: doc.id,
-                    label: cve ?? doc.id.slice(ADVISORIES_DIR.length + 1),
+                    label: doc.id.slice(ADVISORIES_DIR.length + 1),
                 },
             };
         })
