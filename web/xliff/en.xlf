@@ -1913,9 +1913,6 @@
 <trans-unit id="s3906cd4a102867a3">
   <source>Suspend</source>
 </trans-unit>
-<trans-unit id="s0bf5b364e2c79392">
-  <source>User is suspended, and connection to user in authentik is removed.</source>
-</trans-unit>
 <trans-unit id="s4acb0250d735c2a9">
   <source>Do Nothing</source>
 </trans-unit>
@@ -9696,7 +9693,8 @@ doesn't pass when either or both of the selected options are equal or above the 
   <source>of <x id="0" equiv-text="${totalPages}"/></source>
 </trans-unit>
 <trans-unit id="pagination.total-count.summary">
-  <source><x id="0" equiv-text="&lt;b&gt;${start}"/> - <x id="1" equiv-text="${end}&lt;/b&gt;"/> of <x id="2" equiv-text="&lt;b&gt;${total}&lt;/b&gt;"/></source>
+  <source><x id="0" equiv-text="&lt;b&gt;${formatter.format(start)}"/> - <x id="1" equiv-text="${formatter.format(end)}&lt;/b&gt;"/> of
+                    <x id="2" equiv-text="&lt;b&gt;${formatter.format(total)}&lt;/b&gt;"/></source>
 </trans-unit>
 <trans-unit id="pagination.nav.aria-label.labelled">
   <source><x id="0" equiv-text="${this.label}"/> pagination</source>
@@ -9709,9 +9707,6 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s851e009e07a9814d">
   <source>Managed tokens cannot be edited.</source>
-</trans-unit>
-<trans-unit id="common.actions.suspend.label">
-  <source>Suspend</source>
 </trans-unit>
 <trans-unit id="providers.user-deletion.suspend.description">
   <source>User is suspended, and connection to user in authentik is removed.</source>
@@ -9808,15 +9803,6 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="sa81413e2e309b882">
   <source>No results found.</source>
-</trans-unit>
-<trans-unit id="s976733698fe1b0fe">
-  <source>No change vs previous week</source>
-</trans-unit>
-<trans-unit id="s7f4f31965f7198d7">
-  <source><x id="0" equiv-text="${diff &gt; 0 ? &quot;+&quot; : &quot;&quot;}${diff}"/> vs previous week</source>
-</trans-unit>
-<trans-unit id="s1c4aaab60097f5d0">
-  <source><x id="0" equiv-text="${diff &gt; 0 ? &quot;+&quot; : &quot;&quot;}${Math.round((diff / previous) * 100)}"/>% vs previous week</source>
 </trans-unit>
 <trans-unit id="sab5ab8f14efd1dbf">
   <source>Successful logins</source>
@@ -10623,9 +10609,6 @@ doesn't pass when either or both of the selected options are equal or above the 
 <trans-unit id="sfd3a8dd910be7353">
   <source>No outposts configured.</source>
 </trans-unit>
-<trans-unit id="admin-overview.status-rollup.badge.attention">
-  <source><x id="0" equiv-text="${bad}"/> need attention</source>
-</trans-unit>
 <trans-unit id="admin-overview.status-rollup.badge.ok">
   <source>All OK</source>
 </trans-unit>
@@ -11260,6 +11243,37 @@ doesn't pass when either or both of the selected options are equal or above the 
   <trans-unit id="users.revoke-sessions.success[1]" xml:space="preserve">
     <source>Successfully revoked <x id="0" equiv-text="${formattedCount}"/> sessions for <x id="1" equiv-text="${users}"/>.</source>
     <note from="lit-localize">The second placeholder is a pluralized user count, such as '3 users'.</note>
+  </trans-unit>
+</group>
+<trans-unit id="flow.executor.submit.timeout.error">
+  <source>The request timed out. Please try again.</source>
+</trans-unit>
+<trans-unit id="admin-overview.logins.delta.none">
+  <source>No change vs previous week</source>
+  <note from="lit-localize">Dashboard stat footnote when both this week and last week are zero.</note>
+</trans-unit>
+<group id="admin-overview.logins.delta.count" restype="x-gettext-plurals">
+  <trans-unit id="admin-overview.logins.delta.count[0]" xml:space="preserve">
+    <source><x id="0" equiv-text="${formattedCount}"/> vs previous week</source>
+    <note from="lit-localize">Dashboard stat footnote: signed change in count since last week, e.g. +1.</note>
+  </trans-unit>
+  <trans-unit id="admin-overview.logins.delta.count[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${formattedCount}"/> vs previous week</source>
+    <note from="lit-localize">Dashboard stat footnote: signed change in count since last week, e.g. +12.</note>
+  </trans-unit>
+</group>
+<trans-unit id="admin-overview.logins.delta.percent">
+  <source><x id="0" equiv-text="${percent.format(diff / previous)}"/> vs previous week</source>
+  <note from="lit-localize">Dashboard stat footnote: signed percent change since last week, e.g. +12%.</note>
+</trans-unit>
+<group id="admin-overview.status-rollup.badge.attention" restype="x-gettext-plurals">
+  <trans-unit id="admin-overview.status-rollup.badge.attention[0]" xml:space="preserve">
+    <source><x id="0" equiv-text="${formattedCount}"/> needs attention</source>
+    <note from="lit-localize">Dashboard status badge: how many items are failing, e.g. 1 needs attention.</note>
+  </trans-unit>
+  <trans-unit id="admin-overview.status-rollup.badge.attention[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${formattedCount}"/> need attention</source>
+    <note from="lit-localize">Dashboard status badge: how many items are failing, e.g. 3 need attention.</note>
   </trans-unit>
 </group>
 </body>
