@@ -1,5 +1,6 @@
 """Tests for the packaged account-lockdown blueprint."""
 
+from http import HTTPStatus
 from json import loads
 from unittest.mock import MagicMock, patch
 
@@ -82,7 +83,7 @@ class TestAccountLockdownBlueprint(TransactionTestCase):
         # The executor redirects back to itself after each finished stage. Django's
         # follow=True treats that as a loop, so follow the redirects here.
         for _ in range(3):
-            if response.status_code != 302:
+            if response.status_code != HTTPStatus.FOUND:
                 break
             response = self.client.get(response.url)
 
