@@ -92,4 +92,19 @@ describe("RedirectStage", () => {
 
         expect(discoverTabs).not.toHaveBeenCalled();
     });
+
+    it("prompts instead of redirecting when the flow inspector drawer is expanded", async () => {
+        const drawer = document.createElement("div");
+        drawer.id = "flow-drawer";
+        drawer.setAttribute("expanded", "");
+        document.body.append(drawer);
+        mounted.push(drawer);
+
+        const stage = createStage({ component: "xak-flow-redirect", to: "/if/user/" });
+        await stage.updateComplete;
+
+        expect(stage.promptUser).toBe(true);
+        expect(navigate).not.toHaveBeenCalled();
+        expect(stage.querySelector('a[href="/if/user/"]')).not.toBeNull();
+    });
 });

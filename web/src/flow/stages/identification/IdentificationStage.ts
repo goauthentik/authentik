@@ -3,14 +3,6 @@ import "#elements/EmptyState";
 import "#flow/components/ak-flow-card";
 import "#flow/components/ak-flow-password-input";
 import "#flow/stages/captcha/CaptchaStage";
-import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { classList } from "#elements/directives/class-list";
 import { light } from "#elements/directives/light";
 import { renderSourceIcon } from "#elements/sources/utils";
@@ -23,14 +15,11 @@ import AutoRedirect from "#flow/stages/identification/controllers/AutoRedirectCo
 import CaptchaDisplayController from "#flow/stages/identification/controllers/CaptchaDisplayController";
 import RememberMeController from "#flow/stages/identification/controllers/RememberMeController";
 import WebauthnController from "#flow/stages/identification/controllers/WebauthnController";
-import Styles from "#flow/stages/identification/styles.css";
 import {
     compareLoginSource,
     createOrListFormatter,
     formatUIFieldLabel,
 } from "#flow/stages/identification/utils";
-
-import AKFieldset from "#styles/authentik/components/Fieldset/fieldset.css";
 
 import {
     FlowDesignationEnum,
@@ -53,29 +42,11 @@ type IdentificationFooter = Partial<Pick<IdentificationChallenge, "enrollUrl" | 
 
 export type IdentificationHost = IdentificationStage & ReactiveControllerHost;
 
-export const PasswordManagerPrefill: {
-    password?: string;
-    totp?: string;
-} = {};
-
 @customElement("ak-stage-identification")
 export class IdentificationStage extends BaseStage<
     IdentificationChallenge,
     IdentificationChallengeResponseRequest
 > {
-    static styles = [
-        PFAlert,
-        PFInputGroup,
-        PFLogin,
-        PFForm,
-        PFFormControl,
-        PFTitle,
-        PFButton,
-        AKFieldset,
-        ...RememberMeController.styles,
-        Styles,
-    ];
-
     /**
      * The ID of the identifier input field, used for accessibility and focus management.
      *
@@ -230,7 +201,6 @@ export class IdentificationStage extends BaseStage<
             class="pf-c-form__group"
             .errors=${challenge.responseErrors?.password}
             ?allow-show-password=${allowShowPassword}
-            prefill=${PasswordManagerPrefill.password ?? ""}
             required
         ></ak-flow-input-password> `;
     }
@@ -371,6 +341,23 @@ export class IdentificationStage extends BaseStage<
         </div>`;
     }
 
+    protected renderEnroll(enrollUrl: string) {
+        html`<div class="pf-c-login__main-footer-band-item">
+            <span
+                >${msg("Need an account?")}
+                <a href="${enrollUrl}" data-ouia-component-id="enroll">${msg("Sign up.")}</a></span
+            >
+        </div>`;
+    }
+
+    protected renderRecovery(recoveryUrl: string) {
+        return html`<div class="pf-c-login__main-footer-band-item">
+            <a href="${recoveryUrl}" data-ouia-component-id="recovery"
+                >${msg("Forgot username or password?")}</a
+            >
+        </div>`;
+    }
+
     protected renderFooter({ enrollUrl, recoveryUrl }: IdentificationFooter) {
         if (!(enrollUrl || recoveryUrl)) {
             return nothing;
@@ -386,27 +373,8 @@ export class IdentificationStage extends BaseStage<
             class="ak-c-fieldset pf-c-login__main-footer-band"
         >
             <legend class="sr-only">${msg("Additional actions")}</legend>
-            ${enrollUrl
-                ? html`<div class="pf-c-login__main-footer-band-item">
-                      ${light(
-                          html`<span
-                              >${msg("Need an account?")}
-                              <a href="${enrollUrl}" data-ouia-component-id="enroll"
-                                  >${msg("Sign up.")}</a
-                              ></span
-                          >`,
-                      )}
-                  </div>`
-                : nothing}
-            ${recoveryUrl
-                ? html`<div class="pf-c-login__main-footer-band-item">
-                      ${light(
-                          html`<a href="${recoveryUrl}" data-ouia-component-id="recovery"
-                              >${msg("Forgot username or password?")}</a
-                          >`,
-                      )}
-                  </div>`
-                : nothing}
+            ${enrollUrl ? this.renderEnroll(enrollUrl) : null}
+            ${recoveryUrl ? this.renderRecovery(recoveryUrl) : null}
         </fieldset>`;
     }
 

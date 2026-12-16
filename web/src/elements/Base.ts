@@ -169,20 +169,37 @@ export class AKElement extends LitElement implements AKElementProps {
             this.#subscribeToTheme();
         }
 
-        if (this.renderRoot !== this) {
-            property({
-                attribute: "theme",
-                type: String,
-                reflect: true,
-            })(this, "activeTheme");
+        const isShadow = this.renderRoot !== this;
 
-            const hint =
-                this.ownerDocument.documentElement.dataset.theme || globalAK().brand.uiTheme;
+        property({
+            attribute: "theme",
+            type: String,
+            reflect: isShadow,
+        })(this, "activeTheme");
 
-            const preferredColorScheme = resolveUITheme(hint);
+        const hint =
+            (!isShadow ? this.getAttribute("theme") : null) ||
+            this.ownerDocument.documentElement.dataset.theme ||
+            globalAK().brand.uiTheme;
 
-            this.activeTheme = preferredColorScheme;
-        }
+        this.activeTheme = resolveUITheme(hint);
+
+        this.#themeAbortController?.abort();
+        this.#themeAbortController = new AbortController();
+
+        document.addEventListener(
+            ThemeChangeEvent.eventName,
+            (event) => {
+                if (this.#styleRoot) {
+                    applyUITheme(this.#styleRoot, this.#customCSSStyleSheet);
+                }
+
+                this.activeTheme = event.theme;
+            },
+            {
+                signal: this.#themeAbortController.signal,
+            },
+        );
 
         const rootNode = this.getRootNode();
 
@@ -257,10 +274,6 @@ export class AKElement extends LitElement implements AKElementProps {
     /**
      * The style root to which the theme is applied.
      */
-    protected get styleRoot(): StyleRoot | undefined {
-        return this.#styleRoot;
-    }
-
     protected set styleRoot(nextStyleRoot: StyleRoot | undefined) {
         this.#styleRoot = nextStyleRoot;
         this.#subscribeToTheme();
@@ -273,22 +286,9 @@ export class AKElement extends LitElement implements AKElementProps {
         this.#themeAbortController?.abort();
 
         const nextStyleRoot = this.#styleRoot;
+        this.#styleRoot = nextStyleRoot;
 
         if (!nextStyleRoot) return;
-
-        this.#themeAbortController = new AbortController();
-
-        document.addEventListener(
-            ThemeChangeEvent.eventName,
-            (event) => {
-                applyUITheme(nextStyleRoot, this.#customCSSStyleSheet);
-
-                this.activeTheme = event.theme;
-            },
-            {
-                signal: this.#themeAbortController.signal,
-            },
-        );
 
         if (this.#customCSSStyleSheet) {
             applyUITheme(nextStyleRoot, this.#customCSSStyleSheet);

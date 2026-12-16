@@ -62,6 +62,8 @@
             {% include "base/spinner.html" %}
         </div>
 
+        <ak-flow-executor slug="{{ flow.slug }}" slot="flow-executor"></ak-flow-executor>
+
         <ak-brand-links name="flow-links" slot="footer"></ak-brand-links>
     </ak-flow>
 

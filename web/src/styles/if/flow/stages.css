@@ -1,0 +1,142 @@
+/**
+ * @file Styles for flow executor and stages rendered in the light DOM.
+ *
+ * Stages render directly into the document tree so password managers and automation
+ * can reach form controls, so their component overrides and stage-specific styles live here.
+ */
+
+@import "#styles/authentik/components/Alert/alert.css";
+@import "#styles/authentik/components/Button/button.css";
+@import "#styles/authentik/components/Content/content.css";
+@import "#styles/authentik/components/Form/form.css";
+@import "#styles/authentik/components/Fieldset/fieldset.css";
+@import "#styles/authentik/components/Icon/icon.css";
+@import "#styles/authentik/components/Label/label.css";
+@import "#styles/authentik/components/Modifiers/modifiers.css";
+@import "#styles/authentik/components/Screenreader/screenreader.css";
+@import "#styles/authentik/components/Switch/switch.css";
+@import "#styles/authentik/components/Title/title.css";
+
+@import "#flow/stages/identification/styles.css";
+@import "#flow/stages/authenticator_validate/AuthenticatorValidateStage.css";
+@import "#flow/stages/captcha/CaptchaStage.css";
+
+ak-flow-executor {
+    display: block;
+}
+
+ak-stage-identification .remember-me-switch {
+    display: flex;
+    align-items: center;
+    padding-top: var(--pf-global--spacer--sm);
+    gap: var(--pf-global--spacer--sm);
+
+    /* Let clicks on the visual switch pill pass through to the underlying checkbox/label. */
+    .pf-c-switch__toggle {
+        pointer-events: none;
+    }
+}
+
+ak-prompt-showable-password {
+    border-bottom-width: 0 !important;
+    display: inline-block;
+    width: 100%;
+}
+
+.ak-c-visible-password {
+    display: grid;
+    gap: 0;
+    grid-template-columns: [input] 1fr [icon] 1.25em;
+
+    button {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+}
+
+ak-stage-prompt textarea {
+    min-height: 4em;
+    max-height: 15em;
+    resize: vertical;
+}
+
+ak-stage-authenticator-totp {
+    .qr-container {
+        display: flex;
+        flex-direction: column;
+        place-items: center;
+    }
+
+    .qr-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 1rem;
+    }
+}
+
+ak-stage-authenticator-static .token-list {
+    list-style: disc;
+    padding-left: var(--pf-global--spacer--lg);
+    margin: var(--pf-global--spacer--sm) 0;
+
+    li {
+        font-family: var(--pf-global--FontFamily--monospace);
+        font-size: var(--pf-global--FontSize--md);
+        margin-bottom: var(--pf-global--spacer--xs);
+        word-break: break-all;
+    }
+}
+
+ak-provider-iframe-logout {
+    .provider-status {
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .status-icon {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+
+    .status-pending {
+        color: var(--pf-c-spinner--Color);
+    }
+
+    .status-success {
+        color: var(--pf-global--success-color--100);
+    }
+
+    .status-error {
+        color: var(--pf-global--danger-color--100);
+    }
+
+    .pf-c-spinner {
+        animation: ak-iframe-logout-spin 1s linear infinite;
+    }
+}
+
+@keyframes ak-iframe-logout-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+ak-stage-flow-error pre {
+    overflow-x: scroll;
+    max-width: calc(
+        35rem - var(--pf-c-login__main-body--PaddingRight) -
+            var(--pf-c-login__main-body--PaddingRight)
+    );
+}
+
+ak-stage-redirect code {
+    word-break: break-all;
+}

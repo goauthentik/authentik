@@ -42,10 +42,13 @@ export abstract class BaseStage<Tin extends StageChallengeLike | FlowErrorChalle
     extends WithLocale(AKElement)
     implements IBaseStage<Tin, Tout>
 {
-    static shadowRootOptions: ShadowRootInit = {
-        ...AKElement.shadowRootOptions,
-        delegatesFocus: true,
-    };
+    /**
+     * Render stages in the light DOM so form controls stay in the document tree,
+     * reachable by password managers, autofill, and automation.
+     */
+    protected override createRenderRoot() {
+        return this;
+    }
 
     protected logger = ConsoleLogger.prefix(`flow:${this.localName}`);
 
@@ -118,7 +121,7 @@ export abstract class BaseStage<Tin extends StageChallengeLike | FlowErrorChalle
 
         const payload: Record<string, unknown> = defaults || {};
 
-        const form = this.shadowRoot?.querySelector("form") ?? this.querySelector("form");
+        const form = this.querySelector("form");
 
         if (form) {
             const data = new FormData(form);
