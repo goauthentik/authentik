@@ -47,10 +47,16 @@ export type PathParameterNames<S extends string> = S extends `${string}:${infer 
 
 /**
  * The parameters {@linkcode RouteEntry.href} needs to build a path.
+ *
+ * @remarks
+ *   The conditional wrapper is load-bearing: a bare mapped type here is an
+ *   inference site for `S`, and the `string` it infers from `render`'s
+ *   parameter beats the literal inferred from `path`. A conditional type is
+ *   opaque to inference, so only `path` decides `S`.
  */
-export type PathParameters<S extends string> = {
-    [K in PathParameterNames<S>]: string | number;
-};
+export type PathParameters<S extends string> = [PathParameterNames<S>] extends [never]
+    ? Record<string, never>
+    : { [K in PathParameterNames<S>]: string | number };
 
 /**
  * `href` takes no parameter argument for a path that declares none.
@@ -169,17 +175,13 @@ export interface RouteGroupInit {
 }
 
 /**
- * The shape {@linkcode defineRoutes} accepts: each entry's `render` is typed
- * against that entry's own path literal.
+ * The shape {@linkcode defineRoutes} reads: each entry carries its own path
+ * literal, which {@linkcode defineRoute} has already fixed.
  */
-export type RouteInitRecord<T> = {
-    [K in keyof T]: T[K] extends { path: infer S extends string }
-        ? RouteInit<S>
-        : RouteInit<string>;
-};
+export type RoutePathRecord = Record<string, { path: string }>;
 
-export type RouteGroup<T> = {
-    readonly [K in keyof T]: RouteEntry<T[K] extends { path: infer S extends string } ? S : string>;
+export type RouteGroup<T extends RoutePathRecord> = {
+    readonly [K in keyof T]: RouteEntry<T[K]["path"] & string>;
 };
 
 function buildSearch(search?: RouterParameterInit): string {
@@ -235,6 +237,19 @@ function createEntry<S extends string>(
 }
 
 /**
+ * Declare one route.
+ *
+ * @remarks
+ *   Each route is declared through its own call so that TypeScript fixes `S`
+ *   from `path` before it types `render`'s parameter: a `render` that
+ *   destructures its parameter is context-sensitive, and inferring a whole
+ *   record of them at once widens `S` to `string`.
+ */
+export function defineRoute<const S extends string>(init: RouteInit<S>): RouteInit<S> {
+    return init;
+}
+
+/**
  * Declare a feature's routes.
  *
  * Keys name the routes, and become the default Sentry span name. The returned
@@ -250,21 +265,21 @@ function createEntry<S extends string>(
  * @example
  *     ```ts
  *     export const InvitationRoutes = defineRoutes({
- *         list: {
- *             path: "/flow/stages/invitations",
- *             load: () => import("./InvitationListPage.js"),
- *             render: () => html`<ak-stage-invitation-list></ak-stage-invitation-list>`,
- *         },
+ *     list: defineRoute({
+ *     path: "/flow/stages/invitations",
+ *     load: () => import("./InvitationListPage.js"),
+ *     render: () => html`<ak-stage-invitation-list></ak-stage-invitation-list>`,
+ *     }),
  *     });
  *
  *     InvitationRoutes.list.href(); // "/if/admin/flow/stages/invitations"
  *     ```
  */
-export function defineRoutes<const T extends RouteInitRecord<T>>(
+export function defineRoutes<const T extends RoutePathRecord>(
     routes: T,
     init: RouteGroupInit = {},
 ): RouteGroup<T> {
-    const entries = Object.entries(routes as Record<string, RouteInit<string>>).map(
+    const entries = Object.entries(routes as unknown as Record<string, RouteInit<string>>).map(
         ([key, routeInit]) => [key, createEntry(key, routeInit, init)] as const,
     );
 

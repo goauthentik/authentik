@@ -1,5 +1,5 @@
 import { initRouter, resetRouterConfig } from "./config.js";
-import { defineRoutes, formatRoutePath, routeTable } from "./define.js";
+import { defineRoute, defineRoutes, formatRoutePath, routeTable } from "./define.js";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -56,15 +56,15 @@ describe("defineRoutes", () => {
     afterEach(() => resetRouterConfig());
 
     const Routes = defineRoutes({
-        list: {
+        list: defineRoute({
             path: "/flow/stages/invitations",
             render: () => html`<ak-stage-invitation-list></ak-stage-invitation-list>`,
-        },
-        edit: {
+        }),
+        edit: defineRoute({
             path: "/flow/stages/invitations/:pk/edit",
             name: "invitation-edit",
             render: ({ pk }) => html`<ak-invitation-form-page pk=${pk}></ak-invitation-form-page>`,
-        },
+        }),
     });
 
     it("builds an href for a parameterless route", () => {
@@ -89,7 +89,7 @@ describe("defineRoutes", () => {
 
     it("targets another interface when the group names one", () => {
         const UserRoutes = defineRoutes(
-            { settings: { path: "/settings", render: () => html`` } },
+            { settings: defineRoute({ path: "/settings", render: () => html`` }) },
             { interfaceName: "user" },
         );
 
@@ -129,11 +129,11 @@ describe("lazy loading", () => {
         const load = vi.fn(() => Promise.resolve());
 
         const Routes = defineRoutes({
-            detail: {
+            detail: defineRoute({
                 path: "/core/providers/:id",
                 load,
                 render: ({ id }) => html`<ak-provider-view provider-id=${id}></ak-provider-view>`,
-            },
+            }),
         });
 
         // Building an href, compiling the pattern, and matching must all stay
@@ -145,5 +145,35 @@ describe("lazy loading", () => {
         await Routes.detail.route.resolve({ id: "3" });
 
         expect(load).toHaveBeenCalledOnce();
+    });
+});
+
+describe("href parameter types", () => {
+    beforeEach(() => initRouter({ base: "/", interfaceName: "admin" }));
+    afterEach(() => resetRouterConfig());
+
+    const Routes = defineRoutes({
+        list: defineRoute({ path: "/core/providers", render: () => html`` }),
+        detail: defineRoute({
+            path: "/core/providers/:id",
+            render: ({ id }) => html`${id}`,
+        }),
+    });
+
+    // These assertions are checked by `tsc`, not at runtime: a path literal that stops reaching
+    // `href` is the failure this guards against, and it is invisible to a value-level test.
+    it("requires a declared parameter", () => {
+        // @ts-expect-error `id` is declared by the path.
+        expect(() => Routes.detail.href()).toThrow();
+    });
+
+    it("rejects a parameter the path does not declare", () => {
+        // @ts-expect-error `slug` is not declared by the path.
+        expect(Routes.detail.href({ id: 1, slug: "x" })).toBe("/if/admin/core/providers/1");
+    });
+
+    it("takes no parameters for a path that declares none", () => {
+        // @ts-expect-error The path declares no parameters.
+        expect(Routes.list.href({ id: 1 })).toBe("/if/admin/core/providers");
     });
 });

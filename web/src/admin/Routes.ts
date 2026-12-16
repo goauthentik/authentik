@@ -1,7 +1,10 @@
 import "#admin/admin-overview/AdminOverviewPage";
+import { routeTable } from "#elements/router/core/define";
 import { toUserInterface } from "#elements/router/core/interfaces";
 import { navigate } from "#elements/router/core/navigation";
 import { Route, type RouteLike } from "#elements/router/core/Route";
+
+import { InvitationRoutes } from "#admin/stages/invitation/invitation.routes";
 
 import { html } from "lit";
 
@@ -329,15 +332,7 @@ export const ROUTES: RouteLike[] = [
         "role-view",
     ),
 
-    new Route(
-        "/flow/stages/invitations",
-        async () => {
-            await import("#admin/stages/invitation/InvitationListPage");
-
-            return html`<ak-stage-invitation-list></ak-stage-invitation-list>`;
-        },
-        "stage-invitations",
-    ),
+    ...routeTable(InvitationRoutes),
     new Route(
         "/flow/stages/prompts",
         async () => {
