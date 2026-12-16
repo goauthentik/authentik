@@ -9,7 +9,7 @@ from django.dispatch import receiver
 from authentik.core.models import Application, AuthenticatedSession, Group, User
 from authentik.endpoints.models import Device, DeviceAccessGroup
 from authentik.policies.models import Policy, PolicyBinding
-from authentik.providers.rac.api.devices import user_device_cache_key
+from authentik.providers.rac.api.devices import DEVICE_ACCESS_CACHE_PREFIX
 from authentik.providers.rac.consumer_client import (
     build_rac_client_group_session,
     build_rac_client_group_token,
@@ -58,5 +58,6 @@ def clear_device_access_cache(sender: type[Model], instance: Model, update_field
     # Saved on every login, and doesn't affect access
     if isinstance(instance, User) and update_fields and set(update_fields) <= {"last_login"}:
         return
-    keys = cache.keys(user_device_cache_key("*", "*"))
+    # A single trailing wildcard is a prefix match; more wildcards would scan the cache with a regex
+    keys = cache.keys(f"{DEVICE_ACCESS_CACHE_PREFIX}*")
     cache.delete_many(keys)

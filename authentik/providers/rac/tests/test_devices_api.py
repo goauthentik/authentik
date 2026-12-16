@@ -1,6 +1,8 @@
 """Test RAC Devices API"""
 
 from django.core.cache import cache
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -136,6 +138,14 @@ class TestRACDevicesAPI(APITestCase):
         self.user.attributes["rac"] = False
         self.user.save()
         self.assertEqual(self.list_devices(), [])
+
+    def test_list_cache_clear_prefix_match(self):
+        """Clearing the cached list matches by prefix instead of scanning the cache with a regex"""
+        with CaptureQueriesContext(connection) as ctx:
+            self.user.save()
+        cache_queries = [q["sql"] for q in ctx if "django_postgres_cache_cacheentry" in q["sql"]]
+        self.assertTrue(any("rac/device" in sql and "LIKE" in sql for sql in cache_queries))
+        self.assertFalse(any(" ~ " in sql for sql in cache_queries), cache_queries)
 
     def test_list_cache_group(self):
         """Changing a group attribute which a policy checks clears the cached list"""
