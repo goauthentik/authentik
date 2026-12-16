@@ -4,8 +4,6 @@ sidebar_label: GitLab
 support_level: authentik
 ---
 
-import RedirectURI20265Note from "../../_redirect-uri-2026-5-note.mdx";
-import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 
@@ -48,8 +46,6 @@ Apply the GitLab configuration for the SSO method that you configured in authent
 ### Configure SAML authentication
 
 #### Create an application and provider
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
@@ -104,8 +100,6 @@ Run `gitlab-ctl reconfigure` for a Linux package installation, or restart the co
 ### Configure OIDC authentication
 
 #### Create an application and provider
-
-<RedirectURI20265Note />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
