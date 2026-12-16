@@ -15,13 +15,14 @@ import "#elements/forms/DeleteBulkForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import { aki } from "#common/api/client";
 
-import { IconEditButtonByTagName } from "#elements/dialogs";
+import { IconEditLink } from "#elements/buttons/IconEditLink";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, TableColumn } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { AKProviderWizard } from "#admin/providers/ak-provider-wizard";
+import { ProviderRoutes } from "#admin/providers/provider.routes";
 
 import { Provider, ProvidersApi } from "@goauthentik/api";
 
@@ -114,11 +115,15 @@ export class ProviderListPage extends TablePage<Provider> {
 
     override row(item: Provider): SlottedTemplateResult[] {
         return [
-            html`<a href=${toAdminInterface(`core/providers/${item.pk}`)}>${item.name}</a>`,
+            html`<a href=${ProviderRoutes.view.href({ id: item.pk })}>${item.name}</a>`,
             this.#rowApp(item),
             item.verboseName,
             html`<div class="ak-c-table__actions">
-                ${IconEditButtonByTagName(item.component, item.pk)}
+                ${IconEditLink(
+                    ProviderRoutes.edit.href({ id: item.pk }),
+                    item.verboseName,
+                    item.name,
+                )}
             </div>`,
         ];
     }
