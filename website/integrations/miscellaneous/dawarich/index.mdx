@@ -4,8 +4,6 @@ sidebar_label: Dawarich
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../_redirect-uri-2026-5-note.mdx";
-
 ## What is Dawarich?
 
 > Dawarich is a self-hostable alternative to Google Timeline (Google Location History).
@@ -36,8 +34,6 @@ To support the integration of Dawarich with authentik, you need to create an opt
 Dawarich requires the `email_verified` claim to be `True` when linking an OIDC login to an existing Dawarich account with a matching email address, including pre-created accounts when `OIDC_AUTO_REGISTER` is set to `false`. Because the default authentik email scope mapping always returns `email_verified: False`, create a custom email scope mapping as described in [Email scope verification](/docs/add-secure-apps/providers/oauth2/#email-scope-verification) if you need to link existing accounts.
 
 ### Create an application and provider
-
-<RedirectURI20265Note />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
