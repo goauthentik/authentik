@@ -1,0 +1,5231 @@
+diff --git a/authentik/core/templates/if/admin-next.html b/authentik/core/templates/if/admin-next.html
+new file mode 100644
+index 0000000000..71d9376ce9
+--- /dev/null
++++ b/authentik/core/templates/if/admin-next.html
+@@ -0,0 +1,18 @@
++{% load i18n %}
++{% load authentik_core %}
++{% get_current_language as LANGUAGE_CODE %}
++<!DOCTYPE html>
++<html lang="{{ LANGUAGE_CODE }}" data-theme="{% if ui_theme == "dark" %}dark{% elif ui_theme == "light" %}light{% else %}auto{% endif %}">
++    <head>
++        <meta charset="UTF-8">
++        <meta name="viewport" content="width=device-width, initial-scale=1">
++        <meta name="darkreader-lock">
++        <title>{% trans "Admin" %} · {{ brand.branding_title }}</title>
++        {% include "base/branding_favicon.html" %}
++        {% include "base/header_js.html" %}
++        <script src="{% versioned_script 'dist/admin-next/AdminNext-%v.js' %}" type="module"></script>
++    </head>
++    <body>
++        {% include "base/noscript.html" %}
++    </body>
++</html>
+diff --git a/authentik/core/urls.py b/authentik/core/urls.py
+index 901c2579af..dda0279833 100644
+--- a/authentik/core/urls.py
++++ b/authentik/core/urls.py
+@@ -55,6 +55,16 @@ urlpatterns = [
+         BrandDefaultRedirectView.as_view(template_name="if/admin.html"),
+         name="if-admin-path",
+     ),
++    path(
++        "if/admin-next/",
++        BrandDefaultRedirectView.as_view(template_name="if/admin-next.html"),
++        name="if-admin-next",
++    ),
++    path(
++        "if/admin-next/<path:path>",
++        BrandDefaultRedirectView.as_view(template_name="if/admin-next.html"),
++        name="if-admin-next-path",
++    ),
+     path(
+         "if/user/",
+         BrandDefaultRedirectView.as_view(template_name="if/user.html"),
+diff --git a/web/paths/node.ts b/web/paths/node.ts
+index fc666099c7..7fb4b61fcc 100644
+--- a/web/paths/node.ts
++++ b/web/paths/node.ts
+@@ -57,6 +57,10 @@ export const EntryPoint = {
+         in: resolve(PackageRoot, "src", "admin", "index.entrypoint.ts"),
+         out: resolve(DistDirectory, "admin", "AdminInterface"),
+     },
++    AdminNext: {
++        in: resolve(PackageRoot, "src", "admin-next", "index.entrypoint.ts"),
++        out: resolve(DistDirectory, "admin-next", "AdminNext"),
++    },
+     User: {
+         in: resolve(PackageRoot, "src", "user", "index.entrypoint.ts"),
+         out: resolve(DistDirectory, "user", "UserInterface"),
+diff --git a/web/src/admin-next/api.ts b/web/src/admin-next/api.ts
+new file mode 100644
+index 0000000000..e61a141f46
+--- /dev/null
++++ b/web/src/admin-next/api.ts
+@@ -0,0 +1,373 @@
++/**
++ * API access for the next-generation admin.
++ *
++ * Hand-built views use the typed client directly. Everything else goes through
++ * a small engine that reads the OpenAPI schema at runtime and calls the
++ * generated client by operationId, so every model the API exposes gets a page
++ * without per-model code.
++ */
++
++import * as AK from "@goauthentik/api";
++
++const meta = (name: string) =>
++    document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? "/";
++
++export const base = meta("ak-base-url-rel");
++export const appRoot = `${base}if/admin-next/`;
++
++const csrf = (): string =>
++    document.cookie
++        .split("; ")
++        .find((c) => c.startsWith("authentik_csrf="))
++        ?.split("=")[1] ?? "";
++
++export const config = new AK.Configuration({
++    basePath: `${location.origin}${base}api/v3`,
++    credentials: "same-origin",
++    middleware: [
++        {
++            pre: async (ctx) => {
++                ctx.init.headers = {
++                    ...(ctx.init.headers as Record<string, string>),
++                    "X-authentik-CSRF": csrf(),
++                };
++
++                return ctx;
++            },
++        },
++    ],
++});
++
++// Typed clients for the hand-built views.
++export const core = new AK.CoreApi(config);
++export const flows = new AK.FlowsApi(config);
++export const policies = new AK.PoliciesApi(config);
++export const events = new AK.EventsApi(config);
++export const admin = new AK.AdminApi(config);
++export const tasks = new AK.TasksApi(config);
++export const outposts = new AK.OutpostsApi(config);
++export const crypto = new AK.CryptoApi(config);
++export const stages = new AK.StagesApi(config);
++export const providers = new AK.ProvidersApi(config);
++export const authenticators = new AK.AuthenticatorsApi(config);
++
++export const camel = (s: string) => s.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
++const lowerFirst = (s: string) => s[0].toLowerCase() + s.slice(1);
++const upperFirst = (s: string) => s[0].toUpperCase() + s.slice(1);
++
++/** Turn an API error into a message plus per-field errors (snake_case keys). */
++export async function explain(
++    err: unknown,
++): Promise<{ message: string; fields: Record<string, string> }> {
++    if (err instanceof AK.ResponseError) {
++        const body = await err.response.json().catch(() => ({}));
++        const fields: Record<string, string> = {};
++
++        for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
++            fields[k] = Array.isArray(v)
++                ? v.join(" ")
++                : typeof v === "string"
++                  ? v
++                  : JSON.stringify(v);
++        }
++
++        return {
++            message:
++                fields.detail ??
++                fields.non_field_errors ??
++                `${err.response.status} ${err.response.statusText}`,
++            fields,
++        };
++    }
++
++    return { message: String(err), fields: {} };
++}
++
++//#region Schema engine
++
++export interface SchemaProp {
++    type?: string;
++    format?: string;
++    enum?: string[];
++    $ref?: string;
++    allOf?: SchemaProp[];
++    oneOf?: SchemaProp[];
++    items?: SchemaProp;
++    readOnly?: boolean;
++    writeOnly?: boolean;
++    nullable?: boolean;
++    description?: string;
++    title?: string;
++    default?: unknown;
++    maxLength?: number;
++    additionalProperties?: unknown;
++    properties?: Record<string, SchemaProp>;
++    required?: string[];
++}
++
++interface Operation {
++    operationId: string;
++    tags: string[];
++    parameters?: { name: string; in: string; schema?: SchemaProp; description?: string }[];
++    requestBody?: { content: Record<string, { schema: SchemaProp }> };
++    responses: Record<string, { content?: Record<string, { schema: SchemaProp }> }>;
++    description?: string;
++}
++
++/** One API-exposed model with whatever operations exist for it. */
++export interface Kind {
++    /** URL-safe identifier, e.g. `stages/identification`. */
++    key: string;
++    tag: string;
++    /** Response component, e.g. `IdentificationStage`. */
++    model: string;
++    label: string;
++    list?: string;
++    retrieve?: string;
++    create?: string;
++    patch?: string;
++    destroy?: string;
++    usedBy?: string;
++    /** Path parameter naming the object, e.g. `stage_uuid`. */
++    idParam?: string;
++    /** Extra `POST .../{id}/<action>/` endpoints exposed as verbs. */
++    actions: { name: string; op: string; body?: string }[];
++    /** Abstract base list (stages/all) whose items resolve to concrete kinds. */
++    polymorphic: boolean;
++}
++
++interface Spec {
++    paths: Record<string, Record<string, Operation>>;
++    components: { schemas: Record<string, SchemaProp> };
++}
++
++let spec: Spec;
++const ops = new Map<string, Operation>();
++export const kinds = new Map<string, Kind>();
++
++const refName = (p?: SchemaProp): string | undefined => {
++    if (!p) return undefined;
++
++    if (p.$ref) return p.$ref.split("/").pop();
++
++    if (p.allOf?.[0]) return refName(p.allOf[0]);
++
++    if (p.type === "array") return refName(p.items);
++
++    if (p.properties?.results) return refName(p.properties.results);
++
++    return undefined;
++};
++
++const responseModel = (o?: Operation) =>
++    refName(o?.responses["200"]?.content?.["application/json"]?.schema);
++
++const bodyModel = (o?: Operation) => refName(o?.requestBody?.content["application/json"]?.schema);
++
++export async function loadSchema(): Promise<void> {
++    spec = (await new AK.SchemaApi(config).schemaRetrieve({ format: "json" })) as Spec;
++
++    for (const [path, methods] of Object.entries(spec.paths)) {
++        for (const [method, o] of Object.entries(methods)) {
++            ops.set(o.operationId, o);
++            const m = /^\/(.+?)\/(?:\{(\w+)\}\/(?:(\w+)\/)?)?$/.exec(path);
++
++            if (!m) continue;
++            const [, key, idParam, action] = m;
++
++            if (key === "schema" || key.endsWith("/") || /\{/.test(key)) continue;
++
++            const kind = kinds.get(key) ?? {
++                key,
++                tag: o.tags[0],
++                model: "",
++                label: "",
++                actions: [],
++                polymorphic: key.endsWith("/all"),
++            };
++
++            kinds.set(key, kind);
++
++            if (!idParam && method === "get") kind.list = o.operationId;
++
++            if (!idParam && method === "post") kind.create = o.operationId;
++
++            if (idParam && !action) {
++                kind.idParam = idParam;
++
++                if (method === "get") kind.retrieve = o.operationId;
++
++                if (method === "patch") kind.patch = o.operationId;
++
++                if (method === "delete") kind.destroy = o.operationId;
++            }
++
++            if (action === "used_by") kind.usedBy = o.operationId;
++            else if (idParam && action && method === "post") {
++                kind.actions.push({
++                    name: action.replace(/_/g, " "),
++                    op: o.operationId,
++                    body: bodyModel(o),
++                });
++            }
++        }
++    }
++
++    for (const [key, kind] of kinds) {
++        kind.model = responseModel(ops.get(kind.retrieve ?? kind.list ?? "")) ?? "";
++
++        if (!kind.model || !kind.list) {
++            kinds.delete(key);
++
++            continue;
++        }
++
++        kind.label = kind.model.replace(/([a-z])([A-Z])/g, "$1 $2");
++    }
++}
++
++export const schemaOf = (model: string) => spec.components.schemas[model];
++
++/** Resolve a property through $ref / allOf wrappers to something with a type or enum. */
++export function resolveProp(p: SchemaProp): SchemaProp {
++    const name = p.$ref ? refName(p) : p.allOf?.length === 1 ? refName(p.allOf[0]) : undefined;
++
++    return name ? { ...spec.components.schemas[name], ...p, $ref: undefined, allOf: undefined } : p;
++}
++
++/** Writable fields for a create/patch body. */
++export function bodySchema(kind: Kind, mode: "create" | "patch"): SchemaProp | undefined {
++    const name = bodyModel(ops.get((mode === "create" ? kind.create : kind.patch) ?? ""));
++
++    return name ? schemaOf(name) : undefined;
++}
++
++/** Request body schema for any operation. */
++export function opBody(operationId: string): SchemaProp | undefined {
++    const name = bodyModel(ops.get(operationId));
++
++    return name ? schemaOf(name) : undefined;
++}
++
++/** Invoke a generated client method by operationId with snake_case params. */
++export async function call<T = any>(
++    operationId: string,
++    params: Record<string, unknown> = {},
++    body?: unknown,
++): Promise<T> {
++    const o = ops.get(operationId);
++
++    if (!o) throw new Error(`Unknown operation ${operationId}`);
++
++    const Api = (AK as unknown as Record<string, new (c: AK.Configuration) => any>)[
++        `${upperFirst(o.tags[0])}Api`
++    ];
++
++    const req: Record<string, unknown> = {};
++
++    for (const [k, v] of Object.entries(params)) req[camel(k)] = v;
++    const bm = bodyModel(o);
++
++    if (bm && body !== undefined) req[lowerFirst(bm)] = body;
++
++    return new Api(config)[camel(operationId)](req);
++}
++
++export const kindFor = (key: string) => kinds.get(key);
++
++/** Find the concrete kind for a polymorphic item via its `meta_model_name`. */
++export function kindForMeta(metaModelName?: string): Kind | undefined {
++    if (!metaModelName) return undefined;
++    const model = metaModelName.split(".").pop()!;
++
++    for (const k of kinds.values()) {
++        if (!k.polymorphic && k.retrieve && k.model.toLowerCase() === model) return k;
++    }
++
++    return undefined;
++}
++
++/** Find a kind by its Django label as returned by `used_by` (`app`, `model_name`). */
++export function kindForModel(modelName: string): Kind | undefined {
++    return kindForMeta(`x.${modelName}`);
++}
++
++/** Path params for an object of a kind. */
++export const idParams = (kind: Kind, id: string) => ({ [kind.idParam!]: id });
++
++/** Best-effort id/name/description for any object. */
++export function identify(o: any): { id: string; name: string } {
++    const id = String(o.pk ?? o.slug ?? o.uuid ?? o.id ?? o.messageId ?? "");
++
++    const name = String(
++        o.name ?? o.username ?? o.title ?? o.slug ?? o.actorName ?? o.identifier ?? id,
++    );
++
++    return { id, name };
++}
++
++/** Kinds whose list endpoints should be ignored on the Library page (internal or nested). */
++export const libraryKinds = () =>
++    [...kinds.values()]
++        .filter((k) => k.retrieve || k.polymorphic)
++        .sort((a, b) => a.key.localeCompare(b.key));
++
++/**
++ * Foreign keys are plain uuids/ints in the schema. Map field names to the kind
++ * they point at so object pages can link them.
++ * ponytail: name-based heuristic, upgrade to x-ak-target schema extensions if it misses too often.
++ */
++const refFields: Record<string, string> = {
++    authentication_flow: "flows/instances",
++    authorization_flow: "flows/instances",
++    invalidation_flow: "flows/instances",
++    enrollment_flow: "flows/instances",
++    recovery_flow: "flows/instances",
++    unenrollment_flow: "flows/instances",
++    user_settings_flow: "flows/instances",
++    device_code_flow: "flows/instances",
++    pre_authentication_flow: "flows/instances",
++    configure_flow: "flows/instances",
++    flow_authentication: "flows/instances",
++    flow_invalidation: "flows/instances",
++    flow_recovery: "flows/instances",
++    flow_unenrollment: "flows/instances",
++    flow_user_settings: "flows/instances",
++    flow_device_code: "flows/instances",
++    signing_kp: "crypto/certificatekeypairs",
++    encryption_kp: "crypto/certificatekeypairs",
++    verification_kp: "crypto/certificatekeypairs",
++    certificate: "crypto/certificatekeypairs",
++    web_certificate: "crypto/certificatekeypairs",
++    client_certificate: "crypto/certificatekeypairs",
++    tls_verification: "crypto/certificatekeypairs",
++    tls_authentication: "crypto/certificatekeypairs",
++    provider: "providers/all",
++    providers: "providers/all",
++    backchannel_providers: "providers/all",
++    application: "core/applications",
++    group: "core/groups",
++    groups: "core/groups",
++    parents: "core/groups",
++    user: "core/users",
++    users: "core/users",
++    stage: "stages/all",
++    stages: "stages/all",
++    configuration_stages: "stages/all",
++    password_stage: "stages/all",
++    captcha_stage: "stages/all",
++    policy: "policies/all",
++    property_mappings: "propertymappings/all",
++    property_mappings_group: "propertymappings/all",
++    roles: "rbac/roles",
++    default_application: "core/applications",
++    service_connection: "outposts/service_connections/all",
++    source: "sources/all",
++    sources: "sources/all",
++    brand: "core/brands",
++};
++
++export const refKind = (field: string) =>
++    refFields[field] ? kinds.get(refFields[field]) : undefined;
++
++//#endregion
+diff --git a/web/src/admin-next/apps.ts b/web/src/admin-next/apps.ts
+new file mode 100644
+index 0000000000..708387bd54
+--- /dev/null
++++ b/web/src/admin-next/apps.ts
+@@ -0,0 +1,402 @@
++/**
++ * Applications as the centre of the graph: a gallery, and for each app the
++ * full path a person takes to reach it — gates, provider, flows, outposts —
++ * plus a simulator that answers "can this person get in?".
++ */
++
++import {
++    call,
++    camel,
++    core,
++    flows as flowsApi,
++    idParams,
++    Kind,
++    kindFor,
++    kindForMeta,
++    outposts,
++} from "./api.js";
++import { startCreate } from "./library.js";
++import { confirmDelete, RefPicker } from "./parts.js";
++import { attempt, empty, href, humanize, icon, navigate, objectHref, sheet, View } from "./ui.js";
++
++import type { Application, Flow, Outpost, PolicyTestResult } from "@goauthentik/api";
++
++import { html, nothing } from "lit";
++import { customElement, property, state } from "lit/decorators.js";
++
++@customElement("ak-next-apps")
++export class Apps extends View<Application[]> {
++    @state() private q = "";
++
++    protected load = async () =>
++        // ponytail: loads every app at once; paginate when installs routinely exceed a few hundred.
++        (await core.coreApplicationsList({ pageSize: 1000, ordering: "name" })).results;
++
++    protected view(apps: Application[]) {
++        const q = this.q.toLowerCase();
++
++        const shown = apps.filter(
++            (a) =>
++                !q || `${a.name} ${a.slug} ${a.metaPublisher} ${a.group}`.toLowerCase().includes(q),
++        );
++
++        const groups = Map.groupBy(shown, (a) => a.group || "");
++        const orphans = apps.filter((a) => !a.provider).length;
++
++        return html`<div class="page-head">
++                <div>
++                    <h1>Applications</h1>
++                    <p>
++                        ${apps.length}
++                        applications${
++                            orphans
++                                ? html` ·
++                                      <span style="color:var(--warn)"
++                                          >${orphans} not connected to a provider</span
++                                      >`
++                                : nothing
++                        }
++                    </p>
++                </div>
++                <div class="row">
++                    <input
++                        class="search"
++                        type="search"
++                        placeholder="Find an app…"
++                        @input=${(e: Event) => (this.q = (e.target as HTMLInputElement).value)}
++                    />
++                    <button
++                        class="primary"
++                        @click=${() => startCreate(kindFor("core/applications")!)}
++                    >
++                        Connect an app
++                    </button>
++                </div>
++            </div>
++            ${
++                shown.length
++                    ? [...groups].map(
++                          ([group, list]) => html`<section class="section">
++                              ${group ? html`<h2>${group}</h2>` : nothing}
++                              <div class="grid">
++                                  ${list.map(
++                                      (a) => html`<a
++                                          class="card row"
++                                          style="flex-wrap:nowrap"
++                                          href=${href(`apps/${a.slug}`)}
++                                      >
++                                          ${icon(a.name, a.metaIconUrl)}
++                                          <div style="min-width:0">
++                                              <div><b>${a.name}</b></div>
++                                              <div class="muted" style="font-size:12.5px">
++                                                  ${
++                                                      a.providerObj
++                                                          ? a.providerObj.verboseName
++                                                          : html`<span style="color:var(--warn)"
++                                                                >No provider</span
++                                                            >`
++                                                  }${a.metaPublisher ? ` · ${a.metaPublisher}` : ""}
++                                              </div>
++                                          </div>
++                                      </a>`,
++                                  )}
++                              </div>
++                          </section>`,
++                      )
++                    : empty(this.q ? "No app matches." : "No applications yet.")
++            }`;
++    }
++}
++
++interface AppData {
++    app: Application;
++    providerKind?: Kind;
++    provider?: any;
++    flows: Flow[];
++    outposts: Outpost[];
++}
++
++const flowFields = ["authentication_flow", "authorization_flow", "invalidation_flow"];
++
++@customElement("ak-next-app")
++export class AppPage extends View<AppData> {
++    @property() slug = "";
++    @state() private test?: PolicyTestResult;
++    protected reloadOn = ["slug"];
++
++    protected load = async (): Promise<AppData> => {
++        let app: Application;
++
++        if (/^[0-9a-f-]{36}$/.test(this.slug)) {
++            // Links from generic pages carry the pk; applications are addressed by slug.
++            const all = await core.coreApplicationsList({ pageSize: 1000 });
++            app = all.results.find((a) => a.pk === this.slug)!;
++            history.replaceState(null, "", href(`apps/${app.slug}`));
++        } else app = await core.coreApplicationsRetrieve({ slug: this.slug });
++
++        const providerKind = kindForMeta(app.providerObj?.metaModelName);
++
++        const provider =
++            providerKind && app.provider
++                ? await call(providerKind.retrieve!, idParams(providerKind, String(app.provider)))
++                : undefined;
++
++        const flowIds: string[] = flowFields.map((f) => provider?.[camel(f)]).filter(Boolean);
++
++        const [flows, ops] = await Promise.all([
++            Promise.all(
++                flowIds.map((id) =>
++                    flowsApi.flowsInstancesList({ flowUuid: id }).then((r) => r.results[0]),
++                ),
++            ),
++            app.provider
++                ? outposts.outpostsInstancesList({ providersByPk: [app.provider] })
++                : undefined,
++        ]);
++
++        return {
++            app,
++            providerKind,
++            provider,
++            flows: flows.filter(Boolean),
++            outposts: ops?.results ?? [],
++        };
++    };
++
++    private async simulate(user: number) {
++        this.test = await core.coreApplicationsCheckAccessRetrieve({
++            slug: this.data!.app.slug,
++            forUser: user,
++        });
++    }
++
++    private async attachProvider() {
++        const app = this.data!.app;
++
++        const created = await sheet<any>(
++            "Attach a provider",
++            html`<p class="muted">Pick an existing provider, or create a new one.</p>
++                <ak-next-ref
++                    .kind=${kindFor("providers/all")!}
++                    @change=${(e: Event) =>
++                        e.target!.dispatchEvent(
++                            new CustomEvent("created", {
++                                detail: { pk: (e.target as RefPicker).value },
++                                bubbles: true,
++                            }),
++                        )}
++                ></ak-next-ref>
++                <span
++                    ><button
++                        @click=${async (e: Event) => {
++                            const target = e.target!;
++
++                            const p = await startCreate(
++                                kindFor("providers/all")!,
++                                { name: app.name },
++                                false,
++                            );
++
++                            if (p)
++                                target.dispatchEvent(
++                                    new CustomEvent("created", { detail: p, bubbles: true }),
++                                );
++                        }}
++                    >
++                        Create a new provider
++                    </button></span
++                >`,
++        );
++
++        if (!created) return;
++
++        await attempt("Provider attached", () =>
++            core.coreApplicationsPartialUpdate({
++                slug: app.slug,
++                patchedApplicationRequest: { provider: created.pk },
++            }),
++        );
++
++        this.reload();
++    }
++
++    protected view({ app, providerKind, provider, flows, outposts: ops }: AppData) {
++        const appKind = kindFor("core/applications")!;
++
++        return html`<div class="page-head">
++                <div class="row" style="gap:16px;flex-wrap:nowrap">
++                    ${icon(app.name, app.metaIconUrl)}
++                    <div>
++                        <a class="eyebrow" href=${href("apps")}
++                            >Applications${app.group ? ` / ${app.group}` : ""}</a
++                        >
++                        <h1>${app.name}</h1>
++                        ${app.metaDescription ? html`<p>${app.metaDescription}</p>` : nothing}
++                    </div>
++                </div>
++                <div class="row">
++                    ${
++                        app.launchUrl
++                            ? html`<a
++                                  class="btn"
++                                  href=${app.launchUrl}
++                                  target="_blank"
++                                  rel="noopener"
++                                  >Open ↗</a
++                              >`
++                            : nothing
++                    }
++                    <button
++                        class="danger"
++                        @click=${async () => (await confirmDelete(appKind, app)) && navigate(href("apps"))}
++                    >
++                        Delete
++                    </button>
++                </div>
++            </div>
++
++            <section class="section">
++                <h2>How people get in</h2>
++                <div class="path">
++                    <div class="node">
++                        <div class="card">
++                            <div class="eyebrow">1 · Who</div>
++                            <ak-next-gates
++                                target=${app.pbmUuid}
++                                mode=${app.policyEngineMode ?? "any"}
++                            ></ak-next-gates>
++                        </div>
++                    </div>
++                    <div class="node">
++                        <div class="card">
++                            <div class="eyebrow">2 · How they sign in</div>
++                            ${
++                                flows.length
++                                    ? html`<div class="stack" style="gap:6px">
++                                          ${flows.map(
++                                              (f) => html`<a
++                                                  class="chip"
++                                                  href=${href(`flows/${f.slug}`)}
++                                                  >${humanize(f.designation)}: ${f.name}</a
++                                              >`,
++                                          )}
++                                      </div>`
++                                    : html`<p class="muted">The brand's default flows.</p>`
++                            }
++                        </div>
++                    </div>
++                    <div class="node">
++                        <div class="card">
++                            <div class="eyebrow">3 · Protocol</div>
++                            ${
++                                provider
++                                    ? html`<a href=${objectHref(providerKind, String(provider.pk))}>
++                                          <b>${provider.name}</b>
++                                          <div class="muted">${provider.verboseName}</div>
++                                      </a>`
++                                    : html`<p style="color:var(--warn)">
++                                              Not connected — nobody can sign in.
++                                          </p>
++                                          <button class="primary" @click=${this.attachProvider}>
++                                              Attach a provider
++                                          </button>`
++                            }
++                        </div>
++                    </div>
++                    ${
++                        ops.length
++                            ? html`<div class="node">
++                                  <div class="card">
++                                      <div class="eyebrow">4 · Served by</div>
++                                      ${ops.map(
++                                          (o) => html`<a
++                                              class="chip"
++                                              href=${objectHref("outposts/instances", o.pk)}
++                                              >${o.name} (${o.type})</a
++                                          >`,
++                                      )}
++                                  </div>
++                              </div>`
++                            : nothing
++                    }
++                </div>
++            </section>
++
++            <div class="cols section">
++                <div class="stack">
++                    <section class="card">
++                        <h2>Try it as someone</h2>
++                        <p class="muted" style="margin-top:0">
++                            Runs this application's gates for a person without signing in as them.
++                        </p>
++                        <ak-next-ref
++                            .kind=${kindFor("core/users")!}
++                            @change=${(e: Event) => {
++                                const id = (e.target as RefPicker).value as number;
++                                (e.target as RefPicker).value = null;
++
++                                if (id) this.simulate(id);
++                            }}
++                        ></ak-next-ref>
++                        ${
++                            this.test
++                                ? html`<div class="stack" style="margin-top:12px">
++                                      <span
++                                          class="chip ${this.test.passing ? "good" : "bad"}"
++                                          style="align-self:start"
++                                      >
++                                          ${this.test.passing ? "Access granted" : "Access denied"}
++                                      </span>
++                                      ${this.test.messages.map((m) => html`<span>${m}</span>`)}
++                                      ${
++                                          this.test.logMessages.length
++                                              ? html`<details>
++                                                    <summary class="muted">Evaluation log</summary>
++                                                    <pre>
++${this.test.logMessages.map((l) => `${l.event}\n`)}</pre>
++                                                </details>`
++                                              : nothing
++                                      }
++                                  </div>`
++                                : nothing
++                        }
++                    </section>
++
++                    <section class="card">
++                        <h2>Application</h2>
++                        <ak-next-properties
++                            .kind=${appKind}
++                            .object=${app}
++                            .only=${["name", "slug", "group", "meta_launch_url", "open_in_new_tab", "meta_description", "meta_publisher", "meta_icon", "meta_hide", "policy_engine_mode", "provider", "backchannel_providers"]}
++                            @updated=${(e: CustomEvent<Application>) => e.detail.slug !== app.slug && navigate(href(`apps/${e.detail.slug}`))}
++                        ></ak-next-properties>
++                    </section>
++
++                    ${
++                        provider
++                            ? html`<section class="card">
++                                  <header>
++                                      <h2>${provider.verboseName}</h2>
++                                      <a
++                                          class="link"
++                                          href=${objectHref(providerKind, String(provider.pk))}
++                                          >Open provider →</a
++                                      >
++                                  </header>
++                                  <ak-next-properties
++                                      .kind=${providerKind!}
++                                      .object=${provider}
++                                  ></ak-next-properties>
++                              </section>`
++                            : nothing
++                    }
++                </div>
++                <div class="stack">
++                    <section class="card">
++                        <h2>Recent activity</h2>
++                        <ak-next-activity pk=${app.pk} limit="15"></ak-next-activity>
++                    </section>
++                </div>
++            </div>`;
++    }
++}
+diff --git a/web/src/admin-next/events.ts b/web/src/admin-next/events.ts
+new file mode 100644
+index 0000000000..649d5835b5
+--- /dev/null
++++ b/web/src/admin-next/events.ts
+@@ -0,0 +1,136 @@
++/**
++ * Activity: the audit log as a live, filterable story rather than a table.
++ */
++
++import { events } from "./api.js";
++import { timeline } from "./parts.js";
++import { href, View } from "./ui.js";
++
++import type { Event as AkEvent, EventActions } from "@goauthentik/api";
++
++import { html, nothing } from "lit";
++import { customElement, property, state } from "lit/decorators.js";
++
++/** Named lenses over event actions. */
++const lenses: Record<string, EventActions[]> = {
++    "Sign-ins": ["login", "logout", "authorize_application"],
++    "Failures": ["login_failed", "suspicious_request", "authenticator_locked"],
++    "Changes": ["model_created", "model_updated", "model_deleted", "user_write", "password_set"],
++    "Sensitive actions": [
++        "impersonation_started",
++        "impersonation_ended",
++        "secret_view",
++        "secret_rotate",
++    ],
++    "Errors": [
++        "system_exception",
++        "policy_exception",
++        "property_mapping_exception",
++        "system_task_exception",
++        "configuration_error",
++    ],
++    "Access requests": [
++        "access_request_created",
++        "access_request_approved",
++        "access_request_denied",
++        "access_request_revoked",
++    ],
++};
++
++@customElement("ak-next-events")
++export class Events extends View<{ list: AkEvent[]; next: boolean }> {
++    /** Single action from the URL, e.g. links from Pulse. */
++    @property() action?: string;
++    @state() private lens?: string;
++    @state() private q = "";
++    @state() private live = true;
++    private page = 1;
++    private timer?: number;
++    protected reloadOn = ["action", "lens", "q"];
++
++    private query(page: number) {
++        return events.eventsEventsList({
++            ordering: "-created",
++            pageSize: 50,
++            page,
++            actions: this.lens ? lenses[this.lens] : undefined,
++            action: this.lens ? undefined : this.action,
++            search: this.q || undefined,
++        });
++    }
++
++    protected load = async () => {
++        this.page = 1;
++        const r = await this.query(1);
++
++        return { list: r.results, next: !!r.pagination.next };
++    };
++
++    private async more() {
++        const r = await this.query(++this.page);
++        this.data = { list: [...this.data!.list, ...r.results], next: !!r.pagination.next };
++    }
++
++    connectedCallback() {
++        super.connectedCallback();
++
++        // ponytail: polling the first page; move to the ws/client channel for real push.
++        this.timer = window.setInterval(async () => {
++            if (!this.live || !this.data || this.page > 1) return;
++            const r = await this.query(1);
++            this.data = { list: r.results, next: !!r.pagination.next };
++        }, 10000);
++    }
++
++    disconnectedCallback() {
++        super.disconnectedCallback();
++        clearInterval(this.timer);
++    }
++
++    protected view({ list, next }: { list: AkEvent[]; next: boolean }) {
++        return html`<div class="page-head">
++                <div>
++                    <h1>Activity</h1>
++                    <p>
++                        Everything that happened, newest first. Click an entry for the full record.
++                    </p>
++                </div>
++                <div class="row">
++                    <input
++                        class="search"
++                        type="search"
++                        placeholder="Search user, app, IP…"
++                        .value=${this.q}
++                        @change=${(e: Event) => (this.q = (e.target as HTMLInputElement).value)}
++                    />
++                    <button
++                        class="chip"
++                        aria-pressed=${this.live}
++                        @click=${() => (this.live = !this.live)}
++                    >
++                        <span class="dot ${this.live ? "good" : ""}"></span> Live
++                    </button>
++                </div>
++            </div>
++            <div class="row" style="margin-bottom:16px">
++                ${Object.keys(lenses).map(
++                    (l) => html`<button
++                        class="chip"
++                        aria-pressed=${this.lens === l}
++                        @click=${() => (this.lens = this.lens === l ? undefined : l)}
++                    >
++                        ${l}
++                    </button>`,
++                )}
++                ${
++                    this.action && !this.lens
++                        ? html`<a class="chip info" href=${href("events")}
++                              >Only “${this.action}” ×</a
++                          >`
++                        : nothing
++                }
++            </div>
++            <section class="card">${timeline(list)}</section>
++            ${next ? html`<p><button @click=${this.more}>Older</button></p>` : nothing}`;
++    }
++}
+diff --git a/web/src/admin-next/flows.ts b/web/src/admin-next/flows.ts
+new file mode 100644
+index 0000000000..3a232ed9f7
+--- /dev/null
++++ b/web/src/admin-next/flows.ts
+@@ -0,0 +1,391 @@
++/**
++ * Flows as what they are: ordered pipelines. Flows are grouped into lanes by
++ * purpose; a flow page draws its stages top to bottom with the gates in front
++ * of each one, and lets you reorder, insert and remove steps in place.
++ */
++
++import { base, flows as flowsApi, kindFor } from "./api.js";
++import { startCreate } from "./library.js";
++import { confirmDelete, RefPicker } from "./parts.js";
++import {
++    attempt,
++    confirmDialog,
++    empty,
++    href,
++    humanize,
++    navigate,
++    objectHref,
++    sheet,
++    View,
++} from "./ui.js";
++
++import { Flow, FlowDesignationEnum, FlowStageBinding } from "@goauthentik/api";
++
++import { html, nothing } from "lit";
++import { customElement, property, state } from "lit/decorators.js";
++
++const purpose: Record<string, string> = {
++    authentication: "Signing in",
++    authorization: "Consent & authorization",
++    enrollment: "Signing up",
++    recovery: "Account recovery",
++    invalidation: "Signing out",
++    stage_configuration: "Setting up a method",
++    unenrollment: "Leaving",
++};
++
++@customElement("ak-next-flows")
++export class Flows extends View<Flow[]> {
++    protected load = async () =>
++        (await flowsApi.flowsInstancesList({ pageSize: 1000, ordering: "slug" })).results;
++
++    protected view(list: Flow[]) {
++        const flowKind = kindFor("flows/instances")!;
++        const lanes = Object.values(FlowDesignationEnum).filter((d) => d in purpose);
++
++        return html`<div class="page-head">
++                <div>
++                    <h1>Flows</h1>
++                    <p>
++                        Every journey a person can take through authentik, grouped by what it's for.
++                    </p>
++                </div>
++                <button class="primary" @click=${() => startCreate(flowKind)}>New flow</button>
++            </div>
++            <div class="lanes">
++                ${lanes.map((d) => {
++                    const inLane = list.filter((f) => f.designation === d);
++
++                    return html`<section class="lane">
++                        <header class="row" style="justify-content:space-between">
++                            <h3>${purpose[d]}</h3>
++                            <button
++                                class="ghost"
++                                aria-label="New ${purpose[d]} flow"
++                                @click=${() => startCreate(flowKind, { designation: d })}
++                            >
++                                +
++                            </button>
++                        </header>
++                        ${
++                            inLane.length
++                                ? inLane.map(
++                                      (f) => html`<a class="card" href=${href(`flows/${f.slug}`)}>
++                                          <div><b>${f.name}</b></div>
++                                          <div class="muted mono" style="font-size:12px">
++                                              ${f.slug}
++                                          </div>
++                                          <div class="row" style="margin-top:8px;gap:4px">
++                                              <span class="chip">${f.stages.length} steps</span>
++                                              ${f.policies.length ? html`<span class="chip warn">${f.policies.length} gates</span>` : nothing}
++                                              ${f.authentication !== "none" ? html`<span class="chip info">${humanize(f.authentication ?? "")}</span>` : nothing}
++                                          </div>
++                                      </a>`,
++                                  )
++                                : html`<p class="muted" style="margin:0">None</p>`
++                        }
++                    </section>`;
++                })}
++            </div>`;
++    }
++}
++
++@customElement("ak-next-flow")
++export class FlowPage extends View<{ flow: Flow; bindings: FlowStageBinding[] }> {
++    @property() slug = "";
++    @state() private openGates = new Set<string>();
++    protected reloadOn = ["slug"];
++
++    protected load = async () => {
++        const flow = /^[0-9a-f-]{36}$/.test(this.slug)
++            ? (await flowsApi.flowsInstancesList({ flowUuid: this.slug })).results[0]
++            : await flowsApi.flowsInstancesRetrieve({ slug: this.slug });
++
++        if (flow.slug !== this.slug) history.replaceState(null, "", href(`flows/${flow.slug}`));
++
++        const bindings = (
++            await flowsApi.flowsBindingsList({ target: flow.pk, ordering: "order", pageSize: 100 })
++        ).results;
++
++        return { flow, bindings };
++    };
++
++    private async move(i: number, dir: -1 | 1) {
++        const b = this.data!.bindings;
++        const a = b[i];
++        const other = b[i + dir];
++
++        // Equal orders would leave the sequence ambiguous, so spread them out first.
++        const [oa, ob] =
++            a.order === other.order ? [other.order + dir, a.order] : [other.order, a.order];
++
++        await Promise.all([
++            flowsApi.flowsBindingsPartialUpdate({
++                fsbUuid: a.pk,
++                patchedFlowStageBindingRequest: { order: oa },
++            }),
++            flowsApi.flowsBindingsPartialUpdate({
++                fsbUuid: other.pk,
++                patchedFlowStageBindingRequest: { order: ob },
++            }),
++        ]);
++
++        this.reload();
++    }
++
++    private async insert(after: number): Promise<void> {
++        const { flow, bindings } = this.data!;
++        const prev = bindings[after]?.order ?? -10;
++        const next = bindings[after + 1]?.order;
++        const order = next === undefined ? prev + 10 : Math.floor((prev + next) / 2);
++
++        const stage = await sheet<{ pk: string }>(
++            "Add a step",
++            html`<p class="muted" style="margin:0">Reuse an existing stage…</p>
++                <ak-next-ref
++                    .kind=${kindFor("stages/all")!}
++                    @change=${(e: Event) =>
++                        e.target!.dispatchEvent(
++                            new CustomEvent("created", {
++                                detail: { pk: (e.target as RefPicker).value },
++                                bubbles: true,
++                            }),
++                        )}
++                ></ak-next-ref>
++                <p class="muted" style="margin:0">…or build a new one.</p>
++                <span
++                    ><button
++                        @click=${async (e: Event) => {
++                            const t = e.target!;
++                            const s = await startCreate(kindFor("stages/all")!, {}, false);
++
++                            if (s)
++                                t.dispatchEvent(
++                                    new CustomEvent("created", { detail: s, bubbles: true }),
++                                );
++                        }}
++                    >
++                        New stage
++                    </button></span
++                >`,
++        );
++
++        if (!stage?.pk) return;
++
++        if (order === prev || (next !== undefined && order === next)) {
++            // No integer gap left between neighbours: renumber everything first.
++            await Promise.all(
++                bindings.map((b, i) =>
++                    flowsApi.flowsBindingsPartialUpdate({
++                        fsbUuid: b.pk,
++                        patchedFlowStageBindingRequest: { order: (i + 1) * 10 },
++                    }),
++                ),
++            );
++
++            return this.reload().then(() => this.insert(after));
++        }
++
++        await attempt("Step added", () =>
++            flowsApi.flowsBindingsCreate({
++                flowStageBindingRequest: { target: flow.pk, stage: stage.pk, order },
++            }),
++        );
++
++        this.reload();
++    }
++
++    private async removeStep(b: FlowStageBinding) {
++        if (
++            !(await confirmDialog(
++                `Remove ${b.stageObj.name} from this flow?`,
++                "The stage itself is kept and can be reused.",
++                "Remove",
++            ))
++        )
++            return;
++
++        await attempt("Step removed", () => flowsApi.flowsBindingsDestroy({ fsbUuid: b.pk }));
++        this.reload();
++    }
++
++    private toggleGates(pk: string) {
++        const s = new Set(this.openGates);
++
++        if (s.has(pk)) s.delete(pk);
++        else s.add(pk);
++
++        this.openGates = s;
++    }
++
++    protected view({ flow, bindings }: { flow: Flow; bindings: FlowStageBinding[] }) {
++        const flowKind = kindFor("flows/instances")!;
++        const bindingKind = kindFor("flows/bindings")!;
++
++        const addButton = (after: number) =>
++            html`<button
++                class="ghost"
++                style="font-size:12.5px;color:var(--ink-3)"
++                @click=${() => this.insert(after)}
++            >
++                + insert step
++            </button>`;
++
++        return html`<div class="page-head">
++                <div>
++                    <a class="eyebrow" href=${href("flows")}
++                        >Flows / ${purpose[flow.designation] ?? flow.designation}</a
++                    >
++                    <h1>${flow.name}</h1>
++                    <p>Shown to people as “${flow.title}”</p>
++                </div>
++                <div class="row">
++                    <a
++                        class="btn"
++                        href=${`${base}if/flow/${flow.slug}/`}
++                        target="_blank"
++                        rel="noopener"
++                        >Run ↗</a
++                    >
++                    <a class="btn" href=${flow.exportUrl}>Export</a>
++                    <button
++                        class="danger"
++                        @click=${async () => (await confirmDelete(flowKind, flow)) && navigate(href("flows"))}
++                    >
++                        Delete
++                    </button>
++                </div>
++            </div>
++            <div class="cols">
++                <section>
++                    <div class="pipeline">
++                        <div class="step">
++                            <div class="rail-line">
++                                <span class="num" style="background:var(--good)">▶</span
++                                ><span class="line"></span>
++                            </div>
++                            <div class="card">
++                                <div class="eyebrow">Before anything runs</div>
++                                <ak-next-gates
++                                    target=${flow.pk}
++                                    mode=${flow.policyEngineMode ?? "any"}
++                                ></ak-next-gates>
++                            </div>
++                        </div>
++                        ${bindings.length ? nothing : html`<div class="step"><span></span>${empty("This flow has no steps.", addButton(-1))}</div>`}
++                        ${bindings.map(
++                            (b, i) => html`<div class="step">
++                                    <div class="rail-line">
++                                        <span class="num">${i + 1}</span><span class="line"></span>
++                                    </div>
++                                    <div class="card">
++                                        <header>
++                                            <a
++                                                href=${objectHref("stages/all", b.stage, b.stageObj.metaModelName)}
++                                            >
++                                                <b>${b.stageObj.name}</b>
++                                                <span class="chip">${b.stageObj.verboseName}</span>
++                                            </a>
++                                            <span class="row" style="gap:2px">
++                                                <button
++                                                    class="ghost"
++                                                    aria-label="Move up"
++                                                    ?disabled=${i === 0}
++                                                    @click=${() => this.move(i, -1)}
++                                                >
++                                                    ↑
++                                                </button>
++                                                <button
++                                                    class="ghost"
++                                                    aria-label="Move down"
++                                                    ?disabled=${i === bindings.length - 1}
++                                                    @click=${() => this.move(i, 1)}
++                                                >
++                                                    ↓
++                                                </button>
++                                                <button
++                                                    class="ghost danger"
++                                                    aria-label="Remove step"
++                                                    @click=${() => this.removeStep(b)}
++                                                >
++                                                    ×
++                                                </button>
++                                            </span>
++                                        </header>
++                                        <div class="row" style="gap:4px">
++                                            ${b.evaluateOnPlan ? html`<span class="chip">Checked when planned</span>` : nothing}
++                                            ${b.reEvaluatePolicies ? html`<span class="chip">Re-checked when reached</span>` : nothing}
++                                            ${
++                                                b.invalidResponseAction !== "retry"
++                                                    ? html`<span class="chip warn"
++                                                          >On invalid input:
++                                                          ${humanize(b.invalidResponseAction ?? "")}</span
++                                                      >`
++                                                    : nothing
++                                            }
++                                            <button
++                                                class="chip"
++                                                aria-pressed=${this.openGates.has(b.pk)}
++                                                @click=${() => this.toggleGates(b.pk)}
++                                            >
++                                                Gates & options
++                                            </button>
++                                        </div>
++                                        ${
++                                            this.openGates.has(b.pk)
++                                                ? html`<div class="stack" style="margin-top:12px">
++                                                      <ak-next-gates
++                                                          target=${b.policybindingmodelPtrId}
++                                                          mode=${b.policyEngineMode ?? "any"}
++                                                      ></ak-next-gates>
++                                                      <ak-next-properties
++                                                          .kind=${bindingKind}
++                                                          .object=${b}
++                                                          .only=${["evaluate_on_plan", "re_evaluate_policies", "invalid_response_action", "policy_engine_mode", "order"]}
++                                                          @updated=${() => this.reload()}
++                                                      ></ak-next-properties>
++                                                  </div>`
++                                                : nothing
++                                        }
++                                    </div>
++                                </div>
++                                <div class="step">
++                                    <span></span>
++                                    <div style="margin:-10px 0 4px">${addButton(i)}</div>
++                                </div>`,
++                        )}
++                        <div class="step">
++                            <div class="rail-line">
++                                <span class="num" style="background:var(--good)">✓</span>
++                            </div>
++                            <div class="muted" style="padding-top:4px">
++                                Done — ${humanize(flow.designation)} complete.
++                            </div>
++                        </div>
++                    </div>
++                </section>
++                <div class="stack">
++                    <section class="card">
++                        <h2>Settings</h2>
++                        <ak-next-properties
++                            .kind=${flowKind}
++                            .object=${flow}
++                            .skip=${["stages", "policies", "cache_count", "export_url", "background_url", "background_themed_urls", "policybindingmodel_ptr_id"]}
++                            @updated=${(e: CustomEvent<Flow>) => e.detail.slug !== flow.slug && navigate(href(`flows/${e.detail.slug}`))}
++                        ></ak-next-properties>
++                    </section>
++                    <section class="card">
++                        <h2>Used by</h2>
++                        <ak-next-connections
++                            .kind=${flowKind}
++                            .object=${flow}
++                        ></ak-next-connections>
++                    </section>
++                    <section class="card">
++                        <h2>Activity</h2>
++                        <ak-next-activity pk=${flow.pk}></ak-next-activity>
++                    </section>
++                </div>
++            </div>`;
++    }
++}
+diff --git a/web/src/admin-next/index.entrypoint.ts b/web/src/admin-next/index.entrypoint.ts
+new file mode 100644
+index 0000000000..f2d640cd5b
+--- /dev/null
++++ b/web/src/admin-next/index.entrypoint.ts
+@@ -0,0 +1,387 @@
++/**
++ * Entry point for the next-generation admin interface (`/if/admin-next/`).
++ *
++ * Navigation is built around a handful of spaces plus a command palette that
++ * reaches any object or action; everything else is reached by following
++ * relationships from object to object.
++ */
++
++import "./apps.js";
++import "./events.js";
++import "./flows.js";
++import "./library.js";
++import "./parts.js";
++import "./people.js";
++import "./pulse.js";
++import {
++    appRoot,
++    base,
++    call,
++    core,
++    identify,
++    Kind,
++    kindFor,
++    libraryKinds,
++    loadSchema,
++} from "./api.js";
++import { startCreate } from "./library.js";
++import styles from "./styles.css";
++import { href, icon, navigate, objectHref } from "./ui.js";
++
++import { ResponseError, type SessionUser } from "@goauthentik/api";
++
++import { html, LitElement, nothing, TemplateResult } from "lit";
++import { customElement, query, state } from "lit/decorators.js";
++
++const spaces: [path: string, label: string, glyph: string][] = [
++    ["", "Pulse", "◉"],
++    ["apps", "Applications", "▦"],
++    ["people", "People", "☺"],
++    ["flows", "Flows", "⇣"],
++    ["events", "Activity", "≋"],
++    ["library", "Library", "▤"],
++];
++
++/** Kinds the palette searches live, in result order. */
++const searchable = [
++    "core/applications",
++    "core/users",
++    "core/groups",
++    "flows/instances",
++    "providers/all",
++    "sources/all",
++    "stages/all",
++    "policies/all",
++    "outposts/instances",
++    "crypto/certificatekeypairs",
++    "core/brands",
++    "rbac/roles",
++];
++
++interface Hit {
++    label: string | TemplateResult;
++    sub?: string;
++    run: () => void;
++}
++
++@customElement("ak-next")
++export class Shell extends LitElement {
++    @state() private path = "";
++    @state() private params = new URLSearchParams();
++    @state() private me?: SessionUser;
++    @state() private hits: Hit[] = [];
++    @state() private cursor = 0;
++    @query("dialog.palette") private palette!: HTMLDialogElement;
++    private searchSeq = 0;
++
++    createRenderRoot() {
++        return this;
++    }
++
++    async connectedCallback() {
++        super.connectedCallback();
++        window.addEventListener("popstate", () => this.route());
++
++        document.addEventListener("click", (e) => {
++            const a = (e.target as HTMLElement).closest("a");
++
++            if (
++                !a ||
++                a.target ||
++                e.metaKey ||
++                e.ctrlKey ||
++                e.shiftKey ||
++                !a.href.startsWith(location.origin + appRoot)
++            )
++                return;
++
++            e.preventDefault();
++            navigate(a.href);
++        });
++
++        document.addEventListener("keydown", (e) => {
++            const typing = (e.target as HTMLElement).closest("input,textarea,select");
++
++            if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
++                e.preventDefault();
++                this.openPalette();
++            }
++        });
++
++        this.route();
++    }
++
++    private route() {
++        this.path = location.pathname.slice(appRoot.length).replace(/\/$/, "");
++        this.params = new URLSearchParams(location.search);
++
++        if (this.palette?.open) this.palette.close();
++        window.scrollTo(0, 0);
++    }
++
++    //#region Palette
++
++    private openPalette() {
++        this.hits = this.staticHits("");
++        this.cursor = 0;
++        this.palette.showModal();
++        const input = this.palette.querySelector("input")!;
++        input.value = "";
++        input.focus();
++    }
++
++    private staticHits(q: string): Hit[] {
++        const m = (s: string) => s.toLowerCase().includes(q.toLowerCase());
++
++        const go = spaces
++            .filter(([, l]) => m(l))
++            .map(([p, l, g]) => ({
++                label: html`<span class="icon" style="width:28px;height:28px">${g}</span> ${l}`,
++                run: () => navigate(href(p)),
++            }));
++
++        if (!q) return go;
++        const kinds = libraryKinds().filter((k) => m(k.label));
++
++        return [
++            ...go,
++            ...kinds
++                .filter((k) => k.create || k.polymorphic)
++                .slice(0, 4)
++                .map((k) => ({
++                    label: html`<b>New</b> ${k.label}`,
++                    sub: "Create",
++                    run: () => startCreate(k),
++                })),
++            ...kinds.slice(0, 4).map((k) => ({
++                label: html`All ${k.label}`,
++                sub: "Library",
++                run: () => navigate(href("library", { kind: k.key })),
++            })),
++        ];
++    }
++
++    private async search(q: string) {
++        const seq = ++this.searchSeq;
++        this.hits = this.staticHits(q);
++        this.cursor = 0;
++
++        if (q.length < 2) return;
++        await new Promise((r) => setTimeout(r, 180));
++
++        if (seq !== this.searchSeq) return;
++
++        const results = await Promise.all(
++            searchable
++                .map((k) => kindFor(k))
++                .filter((k): k is Kind => !!k)
++                .map(async (k) => {
++                    const r = await call(k.list!, { search: q, page_size: 4 }).catch(() => ({
++                        results: [],
++                    }));
++
++                    return (r.results as any[]).map((o): Hit => {
++                        const { id, name } = identify(o);
++
++                        return {
++                            label: html`${
++                                o.avatar
++                                    ? html`<img
++                                          class="avatar"
++                                          style="width:28px;height:28px"
++                                          src=${o.avatar}
++                                          alt=""
++                                      />`
++                                    : html`<span style="transform:scale(.7)"
++                                          >${icon(name, o.metaIconUrl)}</span
++                                      >`
++                            }
++                            ${name}`,
++                            sub: o.verboseName ?? k.label,
++                            run: () =>
++                                navigate(
++                                    objectHref(
++                                        k,
++                                        k.key === "core/applications"
++                                            ? o.slug
++                                            : k.key === "flows/instances"
++                                              ? o.slug
++                                              : id,
++                                        o.metaModelName,
++                                    ),
++                                ),
++                        };
++                    });
++                }),
++        );
++
++        if (seq !== this.searchSeq) return;
++        this.hits = [...results.flat(), ...this.staticHits(q)];
++    }
++
++    private paletteKey(e: KeyboardEvent) {
++        if (e.key === "ArrowDown") this.cursor = Math.min(this.hits.length - 1, this.cursor + 1);
++        else if (e.key === "ArrowUp") this.cursor = Math.max(0, this.cursor - 1);
++        else if (e.key === "Enter") {
++            this.palette.close();
++            this.hits[this.cursor]?.run();
++        } else return;
++
++        e.preventDefault();
++
++        this.palette
++            .querySelector(`[data-i="${this.cursor}"]`)
++            ?.scrollIntoView({ block: "nearest" });
++    }
++
++    //#endregion
++
++    private page(): TemplateResult {
++        const [space, a, b] = this.path.split("/");
++        const p = (k: string) => this.params.get(k) ?? "";
++
++        switch (space) {
++            case "":
++                return html`<ak-next-pulse></ak-next-pulse>`;
++            case "apps":
++                return a
++                    ? html`<ak-next-app slug=${a}></ak-next-app>`
++                    : html`<ak-next-apps></ak-next-apps>`;
++            case "people":
++                if (a === "users" && b) return html`<ak-next-person userId=${b}></ak-next-person>`;
++                if (a === "groups" && b) return html`<ak-next-group groupId=${b}></ak-next-group>`;
++                return html`<ak-next-people
++                    tab=${a === "groups" ? "groups" : "people"}
++                ></ak-next-people>`;
++            case "flows":
++                return a
++                    ? html`<ak-next-flow slug=${a}></ak-next-flow>`
++                    : html`<ak-next-flows></ak-next-flows>`;
++            case "events":
++                return html`<ak-next-events action=${p("action") || nothing}></ak-next-events>`;
++            case "library":
++                return kindFor(p("kind"))
++                    ? html`<ak-next-collection kind=${p("kind")}></ak-next-collection>`
++                    : html`<ak-next-library></ak-next-library>`;
++            case "object":
++                return kindFor(p("kind"))
++                    ? html`<ak-next-object kind=${p("kind")} objectId=${p("id")}></ak-next-object>`
++                    : html`<p class="error">Unknown kind ${p("kind")}.</p>`;
++        }
++
++        return html`<div class="empty">
++            Nothing lives at /${this.path}. <a class="link" href=${href("")}>Go home</a>
++        </div>`;
++    }
++
++    render() {
++        const space = this.path.split("/")[0];
++        const brand = JSON.parse(document.getElementById("ak-brand")?.textContent ?? "{}");
++
++        return html`<nav class="rail" aria-label="Spaces">
++                <a class="brand" href=${href("")}
++                    >${brand.branding_logo ? html`<img src=${brand.branding_logo} alt="" />` : nothing}
++                    <span>${brand.branding_title ?? "authentik"}</span></a
++                >
++                <button class="search btn" @click=${this.openPalette}>
++                    Search or jump… <kbd class="muted">⌘K</kbd>
++                </button>
++                ${spaces.map(
++                    ([p, l, g]) =>
++                        html`<a href=${href(p)} aria-current=${space === p ? "page" : nothing}
++                            ><span aria-hidden="true">${g}</span> ${l}</a
++                        >`,
++                )}
++                <span class="spacer"></span>
++                <a href=${`${base}if/user/`}>↩ User interface</a>
++                <a href=${`${base}if/admin/`}>Classic admin</a>
++                ${
++                    this.me
++                        ? html`<a href=${href(`people/users/${this.me.user.pk}`)}
++                              ><img
++                                  class="avatar"
++                                  style="width:22px;height:22px"
++                                  src=${this.me.user.avatar}
++                                  alt=""
++                              />
++                              ${this.me.user.username}</a
++                          >`
++                        : nothing
++                }
++                <a href=${`${base}flows/-/default/invalidation/`}>Sign out</a>
++            </nav>
++            <main id="main">${this.page()}</main>
++            <dialog
++                class="palette"
++                aria-label="Search"
++                @keydown=${this.paletteKey}
++                @click=${(e: MouseEvent) => e.target === this.palette && this.palette.close()}
++            >
++                <input
++                    type="search"
++                    placeholder="Search people, apps, flows, anything…"
++                    aria-label="Search"
++                    @input=${(e: Event) => this.search((e.target as HTMLInputElement).value)}
++                />
++                <ul role="listbox">
++                    ${this.hits.map(
++                        (h, i) => html`<li>
++                            <a
++                                href="#"
++                                data-i=${i}
++                                role="option"
++                                aria-selected=${i === this.cursor}
++                                @mouseenter=${() => (this.cursor = i)}
++                                @click=${(e: Event) => {
++                                    e.preventDefault();
++                                    this.palette.close();
++                                    h.run();
++                                }}
++                            >
++                                <span class="row grow" style="flex:1">${h.label}</span>
++                                ${h.sub ? html`<span class="muted" style="font-size:12px">${h.sub}</span>` : nothing}
++                            </a>
++                        </li>`,
++                    )}
++                </ul>
++            </dialog>`;
++    }
++
++    setMe(me: SessionUser) {
++        this.me = me;
++    }
++}
++
++async function boot() {
++    const style = document.createElement("style");
++    style.textContent = String(styles);
++    document.head.append(style);
++    let me: SessionUser;
++
++    try {
++        me = await core.coreUsersMeRetrieve();
++    } catch (e) {
++        if (e instanceof ResponseError && e.response.status === 403) {
++            location.assign(
++                `${base}flows/-/default/authentication/?next=${encodeURIComponent(location.pathname + location.search)}`,
++            );
++
++            return;
++        }
++
++        throw e;
++    }
++
++    if (!me.user.isSuperuser && !me.user.systemPermissions?.length) {
++        document.body.textContent = "You don't have access to the admin interface.";
++
++        return;
++    }
++
++    await loadSchema();
++    const shell = document.createElement("ak-next") as Shell;
++    shell.setMe(me);
++    document.body.replaceChildren(shell);
++}
++
++boot();
+diff --git a/web/src/admin-next/library.ts b/web/src/admin-next/library.ts
+new file mode 100644
+index 0000000000..a2ffdad368
+--- /dev/null
++++ b/web/src/admin-next/library.ts
+@@ -0,0 +1,413 @@
++/**
++ * The Library: every model the API exposes, reached through the schema engine.
++ * Purpose-built pages (apps, people, flows) take over where they exist.
++ */
++
++import {
++    call,
++    camel,
++    identify,
++    idParams,
++    Kind,
++    kindFor,
++    kindForMeta,
++    kinds,
++    libraryKinds,
++    schemaOf,
++} from "./api.js";
++import { confirmDelete } from "./parts.js";
++import { empty, href, humanize, icon, navigate, objectHref, sheet, toast, View } from "./ui.js";
++
++import { html, nothing } from "lit";
++import { customElement, property, state } from "lit/decorators.js";
++
++const tagLabels: Record<string, string> = {
++    core: "Directory & apps",
++    propertymappings: "Property mappings",
++    rbac: "Roles & permissions",
++    crypto: "Certificates & keys",
++    managed: "Blueprints",
++    rac: "Remote access",
++    ssf: "Shared signals",
++    tasks: "Background tasks",
++};
++
++/** Kinds that a polymorphic `x/all` collection can create, e.g. every concrete stage type. */
++export const subtypes = (kind: Kind) =>
++    [...kinds.values()].filter(
++        (k) =>
++            k.create &&
++            !k.polymorphic &&
++            k.key.startsWith(kind.key.replace(/all$/, "")) &&
++            k.key !== kind.key,
++    );
++
++/**
++ * Pick a subtype if needed, then show the create form. Navigates to the new object unless `go` is
++ * false.
++ */
++export async function startCreate(kind: Kind, initial: Record<string, unknown> = {}, go = true) {
++    let target = kind;
++
++    if (kind.polymorphic) {
++        const chosen = await sheet<Kind>(
++            `New ${kind.label}`,
++            html`<div
++                class="grid"
++                style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))"
++            >
++                ${subtypes(kind).map(
++                    (k) =>
++                        html`<button
++                            class="card"
++                            style="text-align:left"
++                            @click=${(e: Event) =>
++                                e.target!.dispatchEvent(
++                                    new CustomEvent("created", { detail: k, bubbles: true }),
++                                )}
++                        >
++                            ${k.label}
++                        </button>`,
++                )}
++            </div>`,
++        );
++
++        if (!chosen) return undefined;
++        target = chosen;
++    }
++
++    const created = await sheet<any>(
++        `New ${target.label}`,
++        html`<ak-next-create .kind=${target} .initial=${initial}></ak-next-create>`,
++    );
++
++    if (created) {
++        toast(`${identify(created).name} created`);
++
++        if (go) navigate(objectHref(target, identify(created).id));
++    }
++
++    return created;
++}
++
++@customElement("ak-next-library")
++export class Library extends View<Kind[]> {
++    @state() private q = "";
++    protected load = async () => libraryKinds();
++
++    protected view(all: Kind[]) {
++        const q = this.q.toLowerCase();
++
++        const shown = all.filter(
++            (k) => !q || k.label.toLowerCase().includes(q) || k.key.includes(q),
++        );
++
++        const byTag = Map.groupBy(shown, (k) => k.tag);
++
++        return html`<div class="page-head">
++                <div>
++                    <h1>Library</h1>
++                    <p>
++                        Every kind of object authentik knows about. Most of them are easier to reach
++                        from where they're used.
++                    </p>
++                </div>
++                <input
++                    class="search"
++                    type="search"
++                    placeholder="Filter kinds…"
++                    @input=${(e: Event) => (this.q = (e.target as HTMLInputElement).value)}
++                />
++            </div>
++            <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
++                ${[...byTag].map(
++                    ([tag, list]) => html`<section class="card">
++                        <h2>${tagLabels[tag] ?? humanize(tag)}</h2>
++                        <div class="stack" style="gap:2px">
++                            ${list.map(
++                                (k) =>
++                                    html`<a
++                                        class="row link"
++                                        href=${href("library", { kind: k.key })}
++                                        >${k.polymorphic ? html`<b>All ${k.label.replace(/^All /, "")}s</b>` : k.label}</a
++                                    >`,
++                            )}
++                        </div>
++                    </section>`,
++                )}
++            </div>`;
++    }
++}
++
++/** Fields worth showing as a one-line summary of an object. */
++function summary(kind: Kind, o: any): string {
++    if (o.verboseName) return o.verboseName;
++    const props = schemaOf(kind.model)?.properties ?? {};
++
++    return Object.entries(props)
++        .filter(
++            ([n, p]) =>
++                (p.type === "string" || p.$ref || p.allOf) &&
++                !/^(pk|name|slug|uuid|component|meta_model_name|.*_url|.*_obj)$/.test(n) &&
++                typeof o[camel(n)] === "string" &&
++                o[camel(n)] &&
++                o[camel(n)].length < 60,
++        )
++        .slice(0, 3)
++        .map(([n]) => `${humanize(n)}: ${o[camel(n)]}`)
++        .join(" · ");
++}
++
++@customElement("ak-next-collection")
++export class Collection extends View<{ results: any[]; next: boolean }> {
++    @property() kind = "";
++    @state() private q = "";
++    @state() private facet?: string;
++    private page = 1;
++    protected reloadOn = ["kind", "q"];
++
++    protected load = async () => {
++        this.page = 1;
++        const res = await call(kindFor(this.kind)!.list!, { search: this.q, page_size: 50 });
++
++        return { results: res.results, next: !!res.pagination.next };
++    };
++
++    private async more() {
++        this.page += 1;
++
++        const res = await call(kindFor(this.kind)!.list!, {
++            search: this.q,
++            page_size: 50,
++            page: this.page,
++        });
++
++        this.data = {
++            results: [...this.data!.results, ...res.results],
++            next: !!res.pagination.next,
++        };
++    }
++
++    protected view({ results, next }: { results: any[]; next: boolean }) {
++        const kind = kindFor(this.kind)!;
++
++        const facets = kind.polymorphic
++            ? [...new Set(results.map((o) => o.verboseName as string))].sort()
++            : [];
++
++        const shown = this.facet ? results.filter((o) => o.verboseName === this.facet) : results;
++
++        return html`<div class="page-head">
++                <div>
++                    <a class="eyebrow" href=${href("library")}
++                        >Library / ${tagLabels[kind.tag] ?? humanize(kind.tag)}</a
++                    >
++                    <h1>${kind.label}</h1>
++                </div>
++                <div class="row">
++                    <input
++                        class="search"
++                        type="search"
++                        placeholder="Search…"
++                        .value=${this.q}
++                        @change=${(e: Event) => (this.q = (e.target as HTMLInputElement).value)}
++                    />
++                    ${
++                        kind.create || kind.polymorphic
++                            ? html`<button class="primary" @click=${() => startCreate(kind)}>
++                                  New
++                              </button>`
++                            : nothing
++                    }
++                </div>
++            </div>
++            ${
++                facets.length > 1
++                    ? html`<div class="row" style="margin-bottom:14px">
++                          ${facets.map(
++                              (f) =>
++                                  html`<button
++                                      class="chip"
++                                      aria-pressed=${this.facet === f}
++                                      @click=${() => (this.facet = this.facet === f ? undefined : f)}
++                                  >
++                                      ${f}
++                                  </button>`,
++                          )}
++                      </div>`
++                    : nothing
++            }
++            ${
++                shown.length
++                    ? html`<div class="entities">
++                          ${shown.map((o) => {
++                              const { id, name } = identify(o);
++                              const status = o.isActive ?? o.enabled;
++
++                              return html`<a href=${objectHref(kind, id, o.metaModelName)}>
++                                  ${icon(name, o.metaIconUrl ?? o.iconUrl)}
++                                  <div class="grow">
++                                      <div>${name}</div>
++                                      <div class="sub">${summary(kind, o)}</div>
++                                  </div>
++                                  ${o.managed ? html`<span class="chip info" title=${o.managed}>Managed</span>` : nothing}
++                                  ${status === false ? html`<span class="chip">Disabled</span>` : nothing}
++                              </a>`;
++                          })}
++                      </div>`
++                    : empty(this.q ? "Nothing matches." : `No ${kind.label} yet.`)
++            }
++            ${next ? html`<p><button @click=${this.more}>Load more</button></p>` : nothing}`;
++    }
++}
++
++@customElement("ak-next-object")
++export class ObjectPage extends View<{ kind: Kind; object: any }> {
++    @property() kind = "";
++    @property() objectId = "";
++    protected reloadOn = ["kind", "objectId"];
++
++    protected load = async () => {
++        let kind = kindFor(this.kind)!;
++        let object = await call(kind.retrieve!, idParams(kind, this.objectId));
++
++        if (kind.polymorphic) {
++            const concrete = kindForMeta(object.metaModelName);
++
++            if (concrete?.retrieve) {
++                kind = concrete;
++                object = await call(kind.retrieve!, idParams(kind, this.objectId));
++            }
++        }
++
++        return { kind, object };
++    };
++
++    protected view({ kind, object }: { kind: Kind; object: any }) {
++        const { id, name } = identify(object);
++        const pbm = object.pbmUuid ?? object.policybindingmodelPtrId;
++
++        return html`<div class="page-head">
++                <div class="row" style="gap:14px">
++                    ${icon(name, object.metaIconUrl ?? object.iconUrl)}
++                    <div>
++                        <a class="eyebrow" href=${href("library", { kind: kind.key })}
++                            >${kind.label}</a
++                        >
++                        <h1>${name}</h1>
++                    </div>
++                </div>
++                <div class="row">
++                    ${kind.actions.map(
++                        (a) =>
++                            html`<button @click=${() => this.act(kind, object, a)}>
++                                ${humanize(a.name)}
++                            </button>`,
++                    )}
++                    ${
++                        kind.destroy
++                            ? html`<button
++                                  class="danger"
++                                  @click=${async () =>
++                                      (await confirmDelete(kind, object)) &&
++                                      navigate(href("library", { kind: kind.key }))}
++                              >
++                                  Delete
++                              </button>`
++                            : nothing
++                    }
++                </div>
++            </div>
++            ${
++                object.managed
++                    ? html`<p class="chip info" style="margin-bottom:16px">
++                          Managed by ${object.managed} — edits may be overwritten when the blueprint
++                          is reapplied.
++                      </p>`
++                    : nothing
++            }
++            <div class="cols">
++                <div class="stack">
++                    <section class="card">
++                        <ak-next-properties
++                            .kind=${kind}
++                            .object=${object}
++                            .only=${undefined}
++                            .skip=${[]}
++                        ></ak-next-properties>
++                        ${
++                            kind.patch && (object.name !== undefined || object.slug !== undefined)
++                                ? html`<ak-next-properties
++                                      .kind=${kind}
++                                      .object=${object}
++                                      .only=${["name", "slug"].filter((n) => object[n] !== undefined)}
++                                      style="display:block;border-top:1px solid var(--line);margin-top:8px"
++                                  ></ak-next-properties>`
++                                : nothing
++                        }
++                    </section>
++                </div>
++                <div class="stack">
++                    <section class="card">
++                        <h2>Connections</h2>
++                        <ak-next-connections .kind=${kind} .object=${object}></ak-next-connections>
++                    </section>
++                    ${
++                        pbm
++                            ? html`<section class="card">
++                                  <h2>Gates</h2>
++                                  <ak-next-gates
++                                      target=${pbm}
++                                      mode=${object.policyEngineMode}
++                                  ></ak-next-gates>
++                              </section>`
++                            : nothing
++                    }
++                    <section class="card">
++                        <h2>Activity</h2>
++                        <ak-next-activity pk=${id} limit="10"></ak-next-activity>
++                    </section>
++                </div>
++            </div>`;
++    }
++
++    private async act(kind: Kind, object: any, a: Kind["actions"][number]) {
++        const params = idParams(kind, identify(object).id);
++
++        const result = await sheet<any>(
++            humanize(a.name),
++            a.body
++                ? html`<ak-next-create
++                      .kind=${kind}
++                      op=${a.op}
++                      .params=${params}
++                      verb=${humanize(a.name)}
++                  ></ak-next-create>`
++                : html`<p>Run <b>${a.name}</b> on ${identify(object).name}?</p>
++                      <span
++                          ><button
++                              class="primary"
++                              @click=${(e: Event) =>
++                                  call(a.op, params).then((r) =>
++                                      e.target!.dispatchEvent(
++                                          new CustomEvent("created", {
++                                              detail: r ?? {},
++                                              bubbles: true,
++                                          }),
++                                      ),
++                                  )}
++                          >
++                              ${humanize(a.name)}
++                          </button></span
++                      >`,
++        );
++
++        if (result === undefined) return;
++
++        if (result && Object.keys(result).length)
++            sheet("Result", html`<pre>${JSON.stringify(result, null, 2)}</pre>`);
++        else toast(`${humanize(a.name)} done`);
++
++        this.reload();
++    }
++}
+diff --git a/web/src/admin-next/parts.ts b/web/src/admin-next/parts.ts
+new file mode 100644
+index 0000000000..ca0c55027d
+--- /dev/null
++++ b/web/src/admin-next/parts.ts
+@@ -0,0 +1,852 @@
++/**
++ * Building blocks shared by every object page: a schema-driven field editor,
++ * a reference picker, access gates (policy bindings), the activity timeline,
++ * and the connections graph.
++ */
++
++import {
++    bodySchema,
++    call,
++    camel,
++    events,
++    explain,
++    identify,
++    idParams,
++    Kind,
++    kindForModel,
++    opBody,
++    policies,
++    refKind,
++    resolveProp,
++    SchemaProp,
++    schemaOf,
++} from "./api.js";
++import { ago, attempt, confirmDialog, empty, humanize, objectHref, View } from "./ui.js";
++
++import type { Event as AkEvent, PolicyBinding, PolicyEngineMode, UsedBy } from "@goauthentik/api";
++
++import { html, LitElement, nothing, TemplateResult } from "lit";
++import { customElement, property, state } from "lit/decorators.js";
++
++//#region Values
++
++/** Is this field a reference to another object (single or many)? */
++export function refOf(name: string, p: SchemaProp): { kind: Kind; many: boolean } | undefined {
++    const kind = refKind(name);
++
++    if (!kind) return undefined;
++    const r = resolveProp(p);
++
++    if (r.type === "object" || r.enum) return undefined;
++
++    return { kind, many: r.type === "array" };
++}
++
++/** Render a stored value for reading. */
++export function display(
++    name: string,
++    p: SchemaProp,
++    value: unknown,
++    obj?: any,
++): TemplateResult | string {
++    if (value === undefined || value === null || value === "")
++        return html`<span class="muted">—</span>`;
++
++    const ref = refOf(name, p);
++
++    if (ref) {
++        // Serializers often ship a sibling `<name>_obj` with the resolved object(s).
++        const resolved = obj?.[`${camel(name)}Obj`];
++        const ids = (Array.isArray(value) ? value : [value]).map(String);
++
++        const named = new Map<string, any>(
++            (Array.isArray(resolved) ? resolved : resolved ? [resolved] : []).map((o: any) => [
++                identify(o).id,
++                o,
++            ]),
++        );
++
++        return html`<span class="row"
++            >${ids.map((id) => {
++                const o = named.get(id);
++
++                return html`<a class="chip" href=${objectHref(ref.kind, id, o?.metaModelName)}
++                    >${o ? identify(o).name : html`<ak-next-ref-name .kind=${ref.kind} id=${id}></ak-next-ref-name>`}</a
++                >`;
++            })}</span
++        >`;
++    }
++
++    if (typeof value === "boolean")
++        return html`<span class="chip ${value ? "good" : ""}">${value ? "Yes" : "No"}</span>`;
++
++    if (value instanceof Date)
++        return html`<span title=${value.toLocaleString()}>${ago(value)}</span>`;
++
++    if (typeof value === "object") {
++        if (Array.isArray(value) && value.every((v) => typeof v !== "object"))
++            return html`<span class="row"
++                >${value.map((v) => html`<span class="chip">${v}</span>`)}</span
++            >`;
++
++        return html`<pre>${JSON.stringify(value, null, 2)}</pre>`;
++    }
++
++    const s = String(value);
++
++    if (s.includes("\n")) return html`<pre>${s}</pre>`;
++
++    return s;
++}
++
++/** Lazily resolves a reference id to a name. */
++@customElement("ak-next-ref-name")
++export class RefName extends View<string> {
++    @property({ attribute: false }) kind!: Kind;
++    @property() id = "";
++    protected load = async () =>
++        identify(await call(this.kind.retrieve!, idParams(this.kind, this.id))).name;
++    protected render() {
++        return this.data ?? this.id;
++    }
++    protected view(name: string) {
++        return name;
++    }
++}
++
++//#endregion
++
++//#region Inputs
++
++/** Picker for objects of another kind; search-as-you-type. */
++@customElement("ak-next-ref")
++export class RefPicker extends LitElement {
++    @property({ attribute: false }) kind!: Kind;
++    @property({ attribute: false }) value: unknown;
++    @property({ type: Boolean }) many = false;
++    @state() private options: any[] = [];
++    @state() private names = new Map<string, string>();
++
++    createRenderRoot() {
++        return this;
++    }
++
++    connectedCallback() {
++        super.connectedCallback();
++        this.search("");
++    }
++
++    private async search(q: string) {
++        const res = await call(this.kind.list!, { search: q, page_size: 20 });
++        this.options = res.results;
++
++        for (const o of this.options) this.names.set(identify(o).id, identify(o).name);
++        this.requestUpdate();
++    }
++
++    private get ids(): string[] {
++        const v = this.value;
++
++        return v === null || v === undefined || v === ""
++            ? []
++            : (Array.isArray(v) ? v : [v]).map(String);
++    }
++
++    private set(id: string | null) {
++        const original = this.options.find((o) => identify(o).id === id);
++        const typed = original ? (original.pk ?? id) : id;
++
++        if (this.many) {
++            const cur = (Array.isArray(this.value) ? this.value : []) as unknown[];
++            this.value = cur.map(String).includes(String(id)) ? cur : [...cur, typed];
++        } else this.value = typed;
++
++        this.dispatchEvent(new Event("change", { bubbles: true }));
++    }
++
++    private removeId(id: string) {
++        this.value = this.many ? (this.value as unknown[]).filter((v) => String(v) !== id) : null;
++        this.dispatchEvent(new Event("change", { bubbles: true }));
++    }
++
++    render() {
++        return html`<div class="stack" style="gap:6px">
++            ${
++                this.ids.length
++                    ? html`<span class="row"
++                          >${this.ids.map(
++                              (id) =>
++                                  html`<span class="chip"
++                                      >${
++                                          this.names.get(id) ??
++                                          html`<ak-next-ref-name
++                                              .kind=${this.kind}
++                                              id=${id}
++                                          ></ak-next-ref-name>`
++                                      }
++                                      <button
++                                          type="button"
++                                          class="ghost"
++                                          style="padding:0"
++                                          aria-label="Remove"
++                                          @click=${() => this.removeId(id)}
++                                      >
++                                          ×
++                                      </button></span
++                                  >`,
++                          )}</span
++                      >`
++                    : nothing
++            }
++            ${
++                this.many || !this.ids.length
++                    ? html`<input
++                              type="search"
++                              list="ref-${this.kind.key}"
++                              placeholder="Search ${this.kind.label}…"
++                              @input=${(e: InputEvent) => {
++                                  const v = (e.target as HTMLInputElement).value;
++                                  const hit = this.options.find((o) => identify(o).name === v);
++
++                                  if (hit) {
++                                      this.set(identify(hit).id);
++                                      (e.target as HTMLInputElement).value = "";
++                                  } else this.search(v);
++                              }}
++                          />
++                          <datalist id="ref-${this.kind.key}">
++                              ${this.options.map((o) => html`<option value=${identify(o).name}></option>`)}
++                          </datalist>`
++                    : nothing
++            }
++        </div>`;
++    }
++}
++
++/** Input for one schema property; emits `change` with `.value` set. */
++export function input(
++    name: string,
++    p: SchemaProp,
++    value: unknown,
++    onChange: (v: unknown) => void,
++): TemplateResult {
++    const ref = refOf(name, p);
++    const r = resolveProp(p);
++
++    if (ref)
++        return html`<ak-next-ref
++            .kind=${ref.kind}
++            .value=${value}
++            ?many=${ref.many}
++            @change=${(e: Event) => onChange((e.target as RefPicker).value)}
++        ></ak-next-ref>`;
++
++    if (r.enum)
++        return html`<select
++            @change=${(e: Event) => onChange((e.target as HTMLSelectElement).value || null)}
++        >
++            ${r.nullable || p.nullable ? html`<option value="">—</option>` : nothing}
++            ${r.enum
++                .filter((v) => v !== null && v !== "11184809")
++                .map(
++                    (v) =>
++                        html`<option value=${v} ?selected=${v === value}>
++                            ${humanize(String(v))}
++                        </option>`,
++                )}
++        </select>`;
++
++    if (r.type === "boolean")
++        return html`<label class="row"
++            ><input
++                type="checkbox"
++                .checked=${!!value}
++                @change=${(e: Event) => onChange((e.target as HTMLInputElement).checked)}
++            />
++            ${humanize(name)}</label
++        >`;
++
++    if (r.type === "integer" || r.type === "number")
++        return html`<input
++            type="number"
++            .value=${value ?? ""}
++            @input=${(e: Event) => {
++                const v = (e.target as HTMLInputElement).value;
++                onChange(v === "" ? null : Number(v));
++            }}
++        />`;
++
++    if (r.type === "object" || r.type === "array" || r.additionalProperties)
++        return html`<textarea
++            .value=${value === undefined ? "" : JSON.stringify(value, null, 2)}
++            @input=${(e: Event) => {
++                try {
++                    onChange(JSON.parse((e.target as HTMLTextAreaElement).value || "null"));
++                } catch {
++                    // keep the last valid value until the JSON parses
++                }
++            }}
++        ></textarea>`;
++
++    if (r.format === "date-time")
++        return html`<input
++            type="datetime-local"
++            .value=${value instanceof Date ? value.toISOString().slice(0, 16) : ""}
++            @input=${(e: Event) => {
++                const v = (e.target as HTMLInputElement).value;
++                onChange(v ? new Date(v) : null);
++            }}
++        />`;
++
++    const long =
++        /expression|template|description|css|cert|key_data|script/.test(name) && !r.maxLength;
++
++    const type =
++        r.writeOnly || /password|secret/.test(name)
++            ? "password"
++            : r.format === "uri"
++              ? "url"
++              : "text";
++
++    return long
++        ? html`<textarea
++              .value=${(value as string) ?? ""}
++              @input=${(e: Event) => onChange((e.target as HTMLTextAreaElement).value)}
++          ></textarea>`
++        : html`<input
++              type=${type}
++              .value=${(value as string) ?? ""}
++              @input=${(e: Event) => onChange((e.target as HTMLInputElement).value)}
++          />`;
++}
++
++//#endregion
++
++//#region Inline-editable properties
++
++/**
++ * Properties of an object as a readable list; click any value to edit it in
++ * place. Each edit is its own PATCH, so there is no "edit form" to open.
++ */
++@customElement("ak-next-properties")
++export class Properties extends LitElement {
++    @property({ attribute: false }) kind!: Kind;
++    @property({ attribute: false }) object!: any;
++    /** Restrict to these fields (in this order). */
++    @property({ attribute: false }) only?: string[];
++    /** Hide these fields. */
++    @property({ attribute: false }) skip: string[] = [];
++    @state() private editing?: string;
++    @state() private draft: unknown;
++    @state() private error?: string;
++
++    createRenderRoot() {
++        return this;
++    }
++
++    private async save(name: string) {
++        try {
++            const updated = await call(
++                this.kind.patch!,
++                idParams(this.kind, identify(this.object).id),
++                { [camel(name)]: this.draft },
++            );
++
++            this.object = updated;
++            this.editing = undefined;
++            this.dispatchEvent(new CustomEvent("updated", { detail: updated, bubbles: true }));
++        } catch (e) {
++            const x = await explain(e);
++            this.error = x.fields[name] ?? x.message;
++        }
++    }
++
++    render() {
++        const writable = this.kind.patch ? (bodySchema(this.kind, "patch")?.properties ?? {}) : {};
++        const readable = schemaOf(this.kind.model)?.properties ?? {};
++
++        const names = (
++            this.only ??
++            [...new Set([...Object.keys(writable), ...Object.keys(readable)])].filter(
++                (n) =>
++                    !n.endsWith("_obj") &&
++                    !/^(pk|component|meta_model_name|verbose_name|verbose_name_plural|name|username|slug)$/.test(
++                        n,
++                    ),
++            )
++        ).filter((n) => !this.skip.includes(n) && (writable[n] || readable[n]));
++
++        return html`${names.map((n) => {
++            const p = writable[n] ?? readable[n];
++            const canEdit = !!writable[n] && !resolveProp(p).readOnly;
++            const value = this.object[camel(n)];
++
++            if (resolveProp(p).writeOnly && this.editing !== n)
++                return html`<div class="field">
++                    <div class="label">${humanize(n)}</div>
++                    <div class="value editable" @click=${() => this.edit(n, undefined)}>
++                        <span class="muted">Set a new value…</span>
++                    </div>
++                </div>`;
++
++            return html`<div class="field">
++                <div class="label">
++                    ${humanize(n)}${p.description ? html`<small>${p.description}</small>` : nothing}
++                </div>
++                ${
++                    this.editing === n
++                        ? html`<form
++                              class="stack"
++                              style="gap:6px"
++                              @submit=${(e: SubmitEvent) => {
++                                  e.preventDefault();
++                                  this.save(n);
++                              }}
++                              @keydown=${(e: KeyboardEvent) => e.key === "Escape" && (this.editing = undefined)}
++                          >
++                              ${input(n, p, this.draft, (v) => (this.draft = v))}
++                              ${this.error ? html`<span class="field-error">${this.error}</span>` : nothing}
++                              <span class="row">
++                                  <button class="primary">Save</button>
++                                  <button type="button" @click=${() => (this.editing = undefined)}>
++                                      Cancel
++                                  </button>
++                              </span>
++                          </form>`
++                        : html`<div
++                              class="value ${canEdit ? "editable" : ""}"
++                              title=${canEdit ? "Click to edit" : ""}
++                              @click=${(e: MouseEvent) =>
++                                  canEdit &&
++                                  !(e.target as HTMLElement).closest("a") &&
++                                  this.edit(n, value)}
++                          >
++                              ${display(n, p, value, this.object)}
++                          </div>`
++                }
++            </div>`;
++        })}`;
++    }
++
++    private edit(name: string, value: unknown) {
++        this.editing = name;
++        this.draft = value;
++        this.error = undefined;
++    }
++}
++
++/** Full create form for a kind, from its request schema. Required fields first. */
++@customElement("ak-next-create")
++export class CreateForm extends LitElement {
++    @property({ attribute: false }) kind!: Kind;
++    @property({ attribute: false }) initial: Record<string, unknown> = {};
++    /** Run this operation instead of the kind's create (for object actions). */
++    @property() op?: string;
++    @property({ attribute: false }) params: Record<string, unknown> = {};
++    @property() verb?: string;
++    @state() private values: Record<string, unknown> = {};
++    @state() private errors: Record<string, string> = {};
++    @state() private message?: string;
++    @state() private showOptional = false;
++
++    createRenderRoot() {
++        return this;
++    }
++
++    connectedCallback() {
++        super.connectedCallback();
++        this.values = { ...this.initial };
++    }
++
++    private async submit(e: SubmitEvent) {
++        e.preventDefault();
++        const body: Record<string, unknown> = {};
++
++        for (const [k, v] of Object.entries(this.values)) body[camel(k)] = v;
++
++        try {
++            const created = await call(this.op ?? this.kind.create!, this.params, body);
++            this.dispatchEvent(new CustomEvent("created", { detail: created, bubbles: true }));
++        } catch (err) {
++            const x = await explain(err);
++            this.errors = x.fields;
++            this.message = x.message;
++        }
++    }
++
++    render() {
++        const schema = this.op ? opBody(this.op) : bodySchema(this.kind, "create");
++
++        const props = Object.entries(schema?.properties ?? {}).filter(
++            ([, p]) => !resolveProp(p).readOnly,
++        );
++
++        const required = new Set(schema?.required ?? []);
++
++        const row = ([n, p]: [string, SchemaProp]) => html`<div class="field">
++            <div class="label">
++                ${humanize(n)}${required.has(n) ? html` <span style="color:var(--accent)">*</span>` : nothing}
++                ${p.description ? html`<small>${p.description}</small>` : nothing}
++            </div>
++            <div class="value">
++                ${input(n, p, this.values[n] ?? p.default, (v) => (this.values = { ...this.values, [n]: v }))}
++                ${this.errors[n] ? html`<div class="field-error">${this.errors[n]}</div>` : nothing}
++            </div>
++        </div>`;
++
++        const optional = props.filter(([n]) => !required.has(n));
++
++        return html`<form class="stack" @submit=${this.submit}>
++            ${this.message ? html`<div class="error">${this.message}</div>` : nothing}
++            <div>${props.filter(([n]) => required.has(n)).map(row)}</div>
++            ${
++                optional.length
++                    ? html`<button
++                          type="button"
++                          class="ghost"
++                          @click=${() => (this.showOptional = !this.showOptional)}
++                      >
++                          ${this.showOptional ? "Hide" : "Show"} ${optional.length} optional
++                          settings
++                      </button>`
++                    : nothing
++            }
++            ${this.showOptional ? html`<div>${optional.map(row)}</div>` : nothing}
++            <div class="row">
++                <button class="primary">${this.verb ?? `Create ${this.kind.label}`}</button>
++            </div>
++        </form>`;
++    }
++}
++
++//#endregion
++
++//#region Access gates (policy bindings)
++
++const engineSentence = (mode?: PolicyEngineMode) =>
++    mode === "all" ? "Every gate below must pass." : "At least one gate below must pass.";
++
++/**
++ * Policy bindings rendered as gates in front of an object, phrased as the
++ * question they answer rather than a list of rows.
++ */
++@customElement("ak-next-gates")
++export class Gates extends View<PolicyBinding[]> {
++    @property() target = "";
++    @property() mode?: PolicyEngineMode;
++    @state() private adding?: "policy" | "group" | "user";
++    protected reloadOn = ["target"];
++
++    protected load = async () =>
++        (
++            await policies.policiesBindingsList({
++                target: this.target,
++                ordering: "order",
++                pageSize: 100,
++            })
++        ).results;
++
++    private async add(value: unknown) {
++        const type = this.adding!;
++        const order = Math.max(0, ...(this.data ?? []).map((b) => b.order)) + 10;
++
++        if (
++            await attempt("Gate added", () =>
++                policies.policiesBindingsCreate({
++                    policyBindingRequest: {
++                        target: this.target,
++                        order,
++                        enabled: true,
++                        [type]: value,
++                    },
++                }),
++            )
++        ) {
++            this.adding = undefined;
++            this.reload();
++        }
++    }
++
++    protected view(bindings: PolicyBinding[]) {
++        return html`<div class="stack">
++            <p class="muted" style="margin:0">
++                ${bindings.length ? engineSentence(this.mode) : "No gates — anyone who reaches this is let through."}
++            </p>
++            ${
++                bindings.length
++                    ? html`<div class="entities">${bindings.map((b) => this.gate(b))}</div>`
++                    : nothing
++            }
++            ${
++                this.adding
++                    ? html`<div class="card stack">
++                          <span class="eyebrow">Add ${this.adding} gate</span>
++                          <ak-next-ref
++                              .kind=${refKind(this.adding)!}
++                              @change=${(e: Event) => this.add((e.target as RefPicker).value)}
++                          ></ak-next-ref>
++                          <span
++                              ><button @click=${() => (this.adding = undefined)}>
++                                  Cancel
++                              </button></span
++                          >
++                      </div>`
++                    : html`<div class="row">
++                          <button @click=${() => (this.adding = "policy")}>+ Policy</button>
++                          <button @click=${() => (this.adding = "group")}>+ Group</button>
++                          <button @click=${() => (this.adding = "user")}>+ User</button>
++                      </div>`
++            }
++        </div>`;
++    }
++
++    private gate(b: PolicyBinding) {
++        const [what, link] = b.policyObj
++            ? [
++                  html`passes <b>${b.policyObj.name}</b>
++                      <span class="chip">${b.policyObj.verboseName}</span>`,
++                  objectHref("policies/all", b.policyObj.pk, b.policyObj.metaModelName),
++              ]
++            : b.groupObj
++              ? [
++                    html`is a member of <b>${b.groupObj.name}</b>`,
++                    objectHref("core/groups", b.groupObj.pk),
++                ]
++              : [
++                    html`is <b>${b.userObj?.username}</b>`,
++                    objectHref("core/users", String(b.userObj?.pk)),
++                ];
++
++        return html`<div style="opacity:${b.enabled ? 1 : 0.5}">
++            <span class="dot ${b.enabled ? (b.negate ? "warn" : "good") : ""}"></span>
++            <a class="grow" href=${link}>
++                ${b.negate ? "Unless" : "If"} the request ${what}
++                <div class="sub">
++                    ${b.enabled ? "" : "Disabled · "}order ${b.order} · timeout ${b.timeout}s · on
++                    error ${b.failureResult ? "pass" : "fail"}${b.dryRun ? " · dry run" : ""}
++                </div>
++            </a>
++            <button
++                class="ghost"
++                @click=${() =>
++                    attempt(b.enabled ? "Gate disabled" : "Gate enabled", () =>
++                        policies.policiesBindingsPartialUpdate({
++                            policyBindingUuid: b.pk,
++                            patchedPolicyBindingRequest: { enabled: !b.enabled },
++                        }),
++                    ).then(() => this.reload())}
++            >
++                ${b.enabled ? "Disable" : "Enable"}
++            </button>
++            <button
++                class="ghost"
++                @click=${() =>
++                    attempt(b.negate ? "Gate no longer inverted" : "Gate inverted", () =>
++                        policies.policiesBindingsPartialUpdate({
++                            policyBindingUuid: b.pk,
++                            patchedPolicyBindingRequest: { negate: !b.negate },
++                        }),
++                    ).then(() => this.reload())}
++            >
++                Invert
++            </button>
++            <button
++                class="ghost danger"
++                aria-label="Remove gate"
++                @click=${async () =>
++                    (await confirmDialog(
++                        "Remove this gate?",
++                        "The object will no longer check it.",
++                        "Remove",
++                    )) &&
++                    attempt("Gate removed", () =>
++                        policies.policiesBindingsDestroy({ policyBindingUuid: b.pk }),
++                    ).then(() => this.reload())}
++            >
++                ×
++            </button>
++        </div>`;
++    }
++}
++
++//#endregion
++
++//#region Activity
++
++export function describeEvent(e: AkEvent): TemplateResult {
++    const ctx = e.context as Record<string, any>;
++    const model = ctx.model as { name?: string; model_name?: string; pk?: string } | undefined;
++
++    const who = e.user?.username
++        ? html`<b>${e.user.username}</b>`
++        : html`<span class="muted">Someone</span>`;
++
++    const target = model?.name
++        ? html` <a
++              class="link"
++              href=${objectHref(kindForModel(model.model_name ?? ""), String(model.pk))}
++              >${model.name}</a
++          >`
++        : ctx.authorized_application?.name
++          ? html` <b>${ctx.authorized_application.name}</b>`
++          : nothing;
++
++    return html`${who} ·
++    ${humanize(e.action)}${target}${
++        ctx.message ? html` <span class="muted">— ${ctx.message}</span>` : nothing
++    }`;
++}
++
++const severity = (e: AkEvent) =>
++    /fail|denied|error|exception/.test(e.action)
++        ? "bad"
++        : /delete|impersonat|suspicious/.test(e.action)
++          ? "warn"
++          : "good";
++
++export function timeline(list: AkEvent[]): TemplateResult {
++    if (!list.length) return empty("Nothing has happened here yet.");
++
++    const fmtDay = new Intl.DateTimeFormat(undefined, {
++        weekday: "long",
++        month: "short",
++        day: "numeric",
++    });
++
++    const fmtTime = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
++    let day = "";
++
++    return html`<div class="timeline">
++        ${list.map((e) => {
++            const d = fmtDay.format(e.created);
++            const head = d !== day ? html`<div class="day eyebrow">${d}</div>` : nothing;
++            day = d;
++
++            return html`${head}
++                <div class="ev">
++                    <time datetime=${e.created.toISOString()}>${fmtTime.format(e.created)}</time>
++                    <span class="dot ${severity(e)}"></span>
++                    <details>
++                        <summary>
++                            ${describeEvent(e)}
++                            <span class="muted" style="font-size:12px"> · ${e.clientIp ?? ""}</span>
++                        </summary>
++                        <pre>${JSON.stringify(e.context, null, 2)}</pre>
++                    </details>
++                </div>`;
++        })}
++    </div>`;
++}
++
++/** Recent events that mention an object. */
++@customElement("ak-next-activity")
++export class Activity extends View<AkEvent[]> {
++    @property() pk = "";
++    @property({ type: Number }) limit = 15;
++    protected reloadOn = ["pk"];
++    protected load = async () =>
++        (
++            await events.eventsEventsList({
++                contextModelPk: this.pk,
++                ordering: "-created",
++                pageSize: this.limit,
++            })
++        ).results;
++    protected view(list: AkEvent[]) {
++        return timeline(list);
++    }
++}
++
++//#endregion
++
++//#region Connections
++
++/**
++ * Everything an object points at and everything that points at it, as a
++ * two-sided map. The right side is what a delete would touch.
++ */
++@customElement("ak-next-connections")
++export class Connections extends View<UsedBy[]> {
++    @property({ attribute: false }) kind!: Kind;
++    @property({ attribute: false }) object!: any;
++
++    protected load = async (): Promise<UsedBy[]> =>
++        this.kind.usedBy
++            ? call(this.kind.usedBy, idParams(this.kind, identify(this.object).id))
++            : [];
++
++    protected view(usedBy: UsedBy[]) {
++        const props = schemaOf(this.kind.model)?.properties ?? {};
++
++        const outgoing = Object.entries(props).filter(
++            ([n, p]) =>
++                refOf(n, p) && this.object[camel(n)] != null && `${this.object[camel(n)]}` !== "",
++        );
++
++        return html`<div class="cols" style="grid-template-columns:1fr 1fr">
++            <div class="stack">
++                <span class="eyebrow">Uses</span>
++                ${
++                    outgoing.length
++                        ? outgoing.map(
++                              ([n, p]) => html`<div>
++                                  <div class="muted" style="font-size:12.5px">${humanize(n)}</div>
++                                  ${display(n, p, this.object[camel(n)], this.object)}
++                              </div>`,
++                          )
++                        : html`<span class="muted">Nothing.</span>`
++                }
++            </div>
++            <div class="stack">
++                <span class="eyebrow">Used by</span>
++                ${
++                    usedBy.length
++                        ? html`<div class="row">
++                              ${usedBy.map(
++                                  (u) => html`<a
++                                      class="chip ${u.action === "cascade" ? "bad" : u.action === "set_null" ? "warn" : ""}"
++                                      href=${objectHref(kindForModel(u.modelName), u.pk)}
++                                      title="On delete: ${humanize(u.action)}"
++                                      >${humanize(u.modelName)}: ${u.name}</a
++                                  >`,
++                              )}
++                          </div>`
++                        : html`<span class="muted">Nothing depends on this.</span>`
++                }
++            </div>
++        </div>`;
++    }
++}
++
++/** Ask for confirmation showing exactly what a delete cascades into. */
++export async function confirmDelete(kind: Kind, obj: any): Promise<boolean> {
++    const { id, name } = identify(obj);
++    const usedBy: UsedBy[] = kind.usedBy ? await call(kind.usedBy, idParams(kind, id)) : [];
++    const cascade = usedBy.filter((u) => u.action === "cascade");
++    const detach = usedBy.filter((u) => u.action === "set_null" || u.action === "set_default");
++
++    const ok = await confirmDialog(
++        `Delete ${name}?`,
++        html`${
++            cascade.length
++                ? html`<p>These will be <b>deleted with it</b>:</p>
++                      <div class="row">
++                          ${cascade.map((u) => html`<span class="chip bad">${humanize(u.modelName)}: ${u.name}</span>`)}
++                      </div>`
++                : html`<p class="muted">Nothing else will be deleted.</p>`
++        }
++        ${
++            detach.length
++                ? html`<p>These will <b>lose their reference</b>:</p>
++                      <div class="row">
++                          ${detach.map((u) => html`<span class="chip warn">${humanize(u.modelName)}: ${u.name}</span>`)}
++                      </div>`
++                : nothing
++        }`,
++        "Delete",
++    );
++
++    return ok && attempt(`${name} deleted`, () => call(kind.destroy!, idParams(kind, id)));
++}
++
++//#endregion
+diff --git a/web/src/admin-next/people.ts b/web/src/admin-next/people.ts
+new file mode 100644
+index 0000000000..56412d0204
+--- /dev/null
++++ b/web/src/admin-next/people.ts
+@@ -0,0 +1,802 @@
++/**
++ * People and groups. A faceted directory instead of a user table, a group
++ * hierarchy instead of a group table, and profile pages that answer "what can
++ * this person reach, from where, with what?".
++ */
++
++import { authenticators, base, core, events as eventsApi, explain, kindFor } from "./api.js";
++import { startCreate } from "./library.js";
++import { confirmDelete, RefPicker, timeline } from "./parts.js";
++import {
++    ago,
++    attempt,
++    confirmDialog,
++    empty,
++    href,
++    humanize,
++    icon,
++    navigate,
++    sheet,
++    toast,
++    View,
++} from "./ui.js";
++
++import type {
++    Application,
++    AuthenticatedSession,
++    Device,
++    Event as AkEvent,
++    Group,
++    Token,
++    User,
++    UserTypeEnum,
++} from "@goauthentik/api";
++
++import { html, nothing } from "lit";
++import { customElement, property, state } from "lit/decorators.js";
++
++const typeLabel: Record<string, string> = {
++    internal: "Staff",
++    external: "External",
++    service_account: "Service account",
++    internal_service_account: "Internal service",
++};
++
++//#region Directory
++
++@customElement("ak-next-people")
++export class People extends View<{ users: User[]; count: number; next: boolean }> {
++    @property() tab: "people" | "groups" = "people";
++    @state() private q = "";
++    @state() private type?: UserTypeEnum;
++    @state() private active?: boolean = true;
++    @state() private superuser?: boolean;
++    private page = 1;
++    protected reloadOn = ["q", "type", "active", "superuser"];
++
++    private query(page: number) {
++        return core.coreUsersList({
++            search: this.q || undefined,
++            type: this.type ? [this.type] : undefined,
++            isActive: this.active,
++            isSuperuser: this.superuser,
++            includeGroups: true,
++            ordering: "-last_login",
++            pageSize: 48,
++            page,
++        });
++    }
++
++    protected load = async () => {
++        this.page = 1;
++        const r = await this.query(1);
++
++        return { users: r.results, count: r.pagination.count, next: !!r.pagination.next };
++    };
++
++    private async more() {
++        const r = await this.query(++this.page);
++
++        this.data = {
++            ...this.data!,
++            users: [...this.data!.users, ...r.results],
++            next: !!r.pagination.next,
++        };
++    }
++
++    private facet<T>(
++        label: string,
++        current: T | undefined,
++        value: T,
++        set: (v: T | undefined) => void,
++    ) {
++        return html`<button
++            class="chip"
++            aria-pressed=${current === value}
++            @click=${() => set(current === value ? undefined : value)}
++        >
++            ${label}
++        </button>`;
++    }
++
++    protected render() {
++        return html`<div class="page-head">
++                <div>
++                    <h1>People</h1>
++                    <div class="row" style="margin-top:8px">
++                        <button
++                            class="chip"
++                            aria-pressed=${this.tab === "people"}
++                            @click=${() => navigate(href("people"))}
++                        >
++                            Directory
++                        </button>
++                        <button
++                            class="chip"
++                            aria-pressed=${this.tab === "groups"}
++                            @click=${() => navigate(href("people/groups"))}
++                        >
++                            Groups
++                        </button>
++                    </div>
++                </div>
++                ${
++                    this.tab === "people"
++                        ? html`<div class="row">
++                              <input
++                                  class="search"
++                                  type="search"
++                                  placeholder="Name, username or email…"
++                                  @change=${(e: Event) => (this.q = (e.target as HTMLInputElement).value)}
++                              />
++                              <button
++                                  class="primary"
++                                  @click=${() => startCreate(kindFor("core/users")!)}
++                              >
++                                  Add person
++                              </button>
++                          </div>`
++                        : html`<button
++                              class="primary"
++                              @click=${() => startCreate(kindFor("core/groups")!)}
++                          >
++                              New group
++                          </button>`
++                }
++            </div>
++            ${this.tab === "groups" ? html`<ak-next-group-tree></ak-next-group-tree>` : super.render()}`;
++    }
++
++    protected view({ users, count, next }: { users: User[]; count: number; next: boolean }) {
++        return html`<div class="row" style="margin-bottom:16px">
++                ${this.facet("Active", this.active, true, (v) => (this.active = v))}
++                ${this.facet("Deactivated", this.active, false, (v) => (this.active = v))}
++                <span class="muted">·</span>
++                ${Object.entries(typeLabel).map(([t, l]) =>
++                    this.facet(l, this.type, t as UserTypeEnum, (v) => (this.type = v)),
++                )}
++                <span class="muted">·</span>
++                ${this.facet("Superusers", this.superuser, true, (v) => (this.superuser = v))}
++                <span class="muted" style="margin-left:auto">${count.toLocaleString()} people</span>
++            </div>
++            ${
++                users.length
++                    ? html`<div class="grid">
++                          ${users.map(
++                              (u) => html`<a
++                                  class="card stack"
++                                  style="gap:8px"
++                                  href=${href(`people/users/${u.pk}`)}
++                              >
++                                  <div class="row" style="flex-wrap:nowrap">
++                                      <img class="avatar" src=${u.avatar} alt="" loading="lazy" />
++                                      <div style="min-width:0">
++                                          <div
++                                              style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
++                                          >
++                                              <b>${u.name || u.username}</b>
++                                          </div>
++                                          <div
++                                              class="muted"
++                                              style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis"
++                                          >
++                                              ${u.email || u.username}
++                                          </div>
++                                      </div>
++                                  </div>
++                                  <div class="row" style="gap:4px">
++                                      ${u.isActive ? nothing : html`<span class="chip">Deactivated</span>`}
++                                      ${u.isSuperuser ? html`<span class="chip warn">Superuser</span>` : nothing}
++                                      ${u.type !== "internal" ? html`<span class="chip info">${typeLabel[u.type!]}</span>` : nothing}
++                                      ${(u.groupsObj ?? []).slice(0, 3).map((g) => html`<span class="chip">${g.name}</span>`)}
++                                      ${(u.groupsObj?.length ?? 0) > 3 ? html`<span class="muted">+${u.groupsObj!.length - 3}</span>` : nothing}
++                                  </div>
++                                  <div class="muted" style="font-size:12px">
++                                      Last seen ${ago(u.lastLogin)}
++                                  </div>
++                              </a>`,
++                          )}
++                      </div>`
++                    : empty("Nobody matches these filters.")
++            }
++            ${next ? html`<p><button @click=${this.more}>Load more</button></p>` : nothing}`;
++    }
++}
++
++@customElement("ak-next-group-tree")
++export class GroupTree extends View<Group[]> {
++    protected load = async () =>
++        // ponytail: whole hierarchy in one request; lazy-load children if group counts reach the thousands.
++        (
++            await core.coreGroupsList({
++                pageSize: 1000,
++                includeUsers: false,
++                includeChildren: true,
++                ordering: "name",
++            })
++        ).results;
++
++    protected view(groups: Group[]) {
++        if (!groups.length) return empty("No groups yet.");
++        const byPk = new Map(groups.map((g) => [g.pk, g]));
++
++        const node = (g: Group, seen: Set<string>): unknown =>
++            html`<li>
++                <a class="row link" href=${href(`people/groups/${g.pk}`)}>
++                    <b>${g.name}</b>
++                    ${g.isSuperuser ? html`<span class="chip warn">Superuser</span>` : nothing}
++                    ${g.rolesObj.map((r) => html`<span class="chip info">${r.name}</span>`)}
++                </a>
++                ${
++                    g.children.length && !seen.has(g.pk)
++                        ? html`<ul class="tree">
++                              ${g.children
++                                  .map((c) => byPk.get(c))
++                                  .filter((c): c is Group => !!c)
++                                  .map((c) => node(c, new Set([...seen, g.pk])))}
++                          </ul>`
++                        : nothing
++                }
++            </li>`;
++
++        return html`<div class="card">
++            <ul class="tree root">
++                ${groups.filter((g) => !g.parents?.length).map((g) => node(g, new Set()))}
++            </ul>
++        </div>`;
++    }
++}
++
++//#endregion
++
++//#region Person
++
++interface PersonData {
++    user: User;
++    apps: Application[];
++    sessions: AuthenticatedSession[];
++    devices: Device[];
++    tokens: Token[];
++    events: AkEvent[];
++}
++
++@customElement("ak-next-person")
++export class Person extends View<PersonData> {
++    @property() userId = "";
++    protected reloadOn = ["userId"];
++
++    protected load = async (): Promise<PersonData> => {
++        const user = await core.coreUsersRetrieve({ id: Number(this.userId) });
++        const settle = <T>(p: Promise<T>, d: T) => p.catch(() => d);
++
++        const [apps, sessions, devices, tokens, evs] = await Promise.all([
++            settle(
++                core
++                    .coreApplicationsAccessibleList({ forUser: user.pk, pageSize: 100 })
++                    .then((r) => r.results),
++                [],
++            ),
++            settle(
++                core
++                    .coreAuthenticatedSessionsList({ userUsername: user.username, pageSize: 50 })
++                    .then((r) => r.results),
++                [],
++            ),
++            settle(authenticators.authenticatorsAdminAllList({ user: user.pk }), []),
++            settle(
++                core
++                    .coreTokensList({ userUsername: user.username, pageSize: 50 })
++                    .then((r) => r.results),
++                [],
++            ),
++            settle(
++                eventsApi
++                    .eventsEventsList({
++                        username: user.username,
++                        ordering: "-created",
++                        pageSize: 20,
++                    })
++                    .then((r) => r.results),
++                [],
++            ),
++        ]);
++
++        return { user, apps, sessions, devices, tokens, events: evs };
++    };
++
++    private async recoveryLink(u: User) {
++        try {
++            const link = await core.coreUsersRecoveryCreate({ id: u.pk });
++
++            sheet(
++                "Recovery link",
++                html`<p>Share this link with ${u.name || u.username}. It works once.</p>
++                    <input
++                        readonly
++                        .value=${link.link}
++                        @focus=${(e: Event) => (e.target as HTMLInputElement).select()}
++                    />`,
++            );
++        } catch (e) {
++            toast((await explain(e)).message, "bad");
++        }
++    }
++
++    private async setPassword(u: User) {
++        let password = "";
++
++        const ok = await confirmDialog(
++            `Set a password for ${u.username}`,
++            html`<input
++                type="password"
++                autocomplete="new-password"
++                @input=${(e: Event) => (password = (e.target as HTMLInputElement).value)}
++            />`,
++            "Set password",
++        );
++
++        if (ok && password)
++            await attempt("Password set", () =>
++                core.coreUsersSetPasswordCreate({ id: u.pk, userPasswordSetRequest: { password } }),
++            );
++    }
++
++    private async impersonate(u: User) {
++        let reason = "";
++
++        const ok = await confirmDialog(
++            `Act as ${u.username}?`,
++            html`<p class="muted">
++                    You'll browse as this person until you end impersonation. The reason is recorded
++                    in the audit log.
++                </p>
++                <input
++                    placeholder="Reason"
++                    @input=${(e: Event) => (reason = (e.target as HTMLInputElement).value)}
++                />`,
++            "Impersonate",
++        );
++
++        if (
++            ok &&
++            (await attempt("Impersonating", () =>
++                core.coreUsersImpersonateCreate({ id: u.pk, impersonationRequest: { reason } }),
++            ))
++        )
++            window.location.assign(`${base}if/user/`);
++    }
++
++    private async toggleActive(u: User) {
++        if (
++            u.isActive &&
++            !(await confirmDialog(
++                `Deactivate ${u.username}?`,
++                "They will be signed out everywhere and can't sign in until reactivated.",
++                "Deactivate",
++            ))
++        )
++            return;
++
++        await attempt(u.isActive ? "Deactivated" : "Reactivated", () =>
++            core.coreUsersPartialUpdate({
++                id: u.pk,
++                patchedUserRequest: { isActive: !u.isActive },
++            }),
++        );
++
++        this.reload();
++    }
++
++    private async joinGroup(u: User, groupPk: string) {
++        await attempt("Added to group", () =>
++            core.coreGroupsAddUserCreate({ groupUuid: groupPk, userAccountRequest: { pk: u.pk } }),
++        );
++
++        this.reload();
++    }
++
++    private async leaveGroup(u: User, g: { pk: string; name: string }) {
++        if (
++            !(await confirmDialog(
++                `Remove ${u.username} from ${g.name}?`,
++                "They lose anything the group grants.",
++                "Remove",
++            ))
++        )
++            return;
++
++        await attempt("Removed from group", () =>
++            core.coreGroupsRemoveUserCreate({ groupUuid: g.pk, userAccountRequest: { pk: u.pk } }),
++        );
++
++        this.reload();
++    }
++
++    protected view({ user: u, apps, sessions, devices, tokens, events }: PersonData) {
++        const userKind = kindFor("core/users")!;
++
++        return html`<div class="page-head">
++                <div class="row" style="gap:16px;flex-wrap:nowrap">
++                    <img class="avatar lg" src=${u.avatar} alt="" />
++                    <div>
++                        <a class="eyebrow" href=${href("people")}>People</a>
++                        <h1>${u.name || u.username}</h1>
++                        <div class="row" style="margin-top:4px">
++                            <span class="muted"
++                                >${u.username}${u.email ? ` · ${u.email}` : ""}</span
++                            >
++                            ${u.isActive ? html`<span class="chip good">Active</span>` : html`<span class="chip bad">Deactivated</span>`}
++                            ${u.isSuperuser ? html`<span class="chip warn">Superuser</span>` : nothing}
++                            <span class="chip info">${typeLabel[u.type!] ?? u.type}</span>
++                        </div>
++                    </div>
++                </div>
++                <div class="row">
++                    <button @click=${() => this.recoveryLink(u)}>Recovery link</button>
++                    <button @click=${() => this.setPassword(u)}>Set password</button>
++                    <button @click=${() => this.impersonate(u)}>Impersonate</button>
++                    <button @click=${() => this.toggleActive(u)}>
++                        ${u.isActive ? "Deactivate" : "Reactivate"}
++                    </button>
++                    <button
++                        class="danger"
++                        @click=${async () => (await confirmDelete(userKind, u)) && navigate(href("people"))}
++                    >
++                        Delete
++                    </button>
++                </div>
++            </div>
++
++            <div class="kpis">
++                <div class="card kpi">
++                    <div class="eyebrow">Last login</div>
++                    <div>${ago(u.lastLogin)}</div>
++                </div>
++                <div class="card kpi">
++                    <div class="eyebrow">Joined</div>
++                    <div>${ago(u.dateJoined)}</div>
++                </div>
++                <div class="card kpi">
++                    <div class="eyebrow">Password changed</div>
++                    <div>
++                        ${ago(u.passwordChangeDate)}${u.passwordLocked ? html` <span class="chip bad">Locked</span>` : nothing}
++                    </div>
++                </div>
++                <div class="card kpi">
++                    <div class="eyebrow">Sign-in methods</div>
++                    <div>${devices.length} devices</div>
++                </div>
++            </div>
++
++            <div class="cols section">
++                <div class="stack">
++                    <section class="card">
++                        <h2>Can open</h2>
++                        ${
++                            apps.length
++                                ? html`<div
++                                      class="grid"
++                                      style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))"
++                                  >
++                                      ${apps.map(
++                                          (a) => html`<a
++                                              class="row"
++                                              style="flex-wrap:nowrap"
++                                              href=${href(`apps/${a.slug}`)}
++                                          >
++                                              ${icon(a.name, a.metaIconUrl)}<span>${a.name}</span>
++                                          </a>`,
++                                      )}
++                                  </div>`
++                                : html`<p class="muted">No applications.</p>`
++                        }
++                    </section>
++
++                    <section class="card">
++                        <h2>Belongs to</h2>
++                        <div class="row" style="margin-bottom:10px">
++                            ${(u.groupsObj ?? []).map(
++                                (g) => html`<span class="chip"
++                                    ><a href=${href(`people/groups/${g.pk}`)}>${g.name}</a>
++                                    <button
++                                        class="ghost"
++                                        style="padding:0"
++                                        aria-label="Remove from ${g.name}"
++                                        @click=${() => this.leaveGroup(u, g)}
++                                    >
++                                        ×
++                                    </button></span
++                                >`,
++                            )}
++                            ${(u.rolesObj ?? []).map((r) => html`<span class="chip info">Role: ${r.name}</span>`)}
++                            ${!u.groupsObj?.length && !u.rolesObj?.length ? html`<span class="muted">No groups.</span>` : nothing}
++                        </div>
++                        <ak-next-ref
++                            .kind=${kindFor("core/groups")!}
++                            @change=${(e: Event) => {
++                                const pk = (e.target as RefPicker).value as string;
++
++                                if (pk) this.joinGroup(u, pk);
++                            }}
++                        ></ak-next-ref>
++                    </section>
++
++                    <section class="card">
++                        <h2>Profile</h2>
++                        <ak-next-properties
++                            .kind=${userKind}
++                            .object=${u}
++                            .only=${["username", "name", "email", "type", "path", "attributes"]}
++                            @updated=${() => this.reload()}
++                        ></ak-next-properties>
++                    </section>
++
++                    <section class="card">
++                        <h2>Activity</h2>
++                        ${timeline(events)}
++                    </section>
++                </div>
++
++                <div class="stack">
++                    <section class="card">
++                        <header>
++                            <h2>Signed in on</h2>
++                            ${
++                                sessions.length
++                                    ? html`<button
++                                          class="ghost danger"
++                                          @click=${async () => {
++                                              if (
++                                                  !(await confirmDialog(
++                                                      "Sign out everywhere?",
++                                                      `${sessions.length} sessions will end.`,
++                                                      "Sign out",
++                                                  ))
++                                              )
++                                                  return;
++
++                                              await Promise.all(
++                                                  sessions.map((s) =>
++                                                      core.coreAuthenticatedSessionsDestroy({
++                                                          uuid: s.uuid!,
++                                                      }),
++                                                  ),
++                                              );
++
++                                              this.reload();
++                                          }}
++                                      >
++                                          Sign out everywhere
++                                      </button>`
++                                    : nothing
++                            }
++                        </header>
++                        ${
++                            sessions.length
++                                ? html`<div class="stack">
++                                      ${sessions.map(
++                                          (s) => html`<div
++                                              class="row"
++                                              style="justify-content:space-between;flex-wrap:nowrap"
++                                          >
++                                              <div>
++                                                  <div>
++                                                      ${s.userAgent.userAgent.family} on
++                                                      ${s.userAgent.os.family}
++                                                      ${s.current ? html`<span class="chip good">This session</span>` : nothing}
++                                                  </div>
++                                                  <div class="muted" style="font-size:12.5px">
++                                                      ${s.lastIp}${s.geoIp?.city ? ` · ${s.geoIp.city}, ${s.geoIp.country}` : ""}
++                                                      · ${ago(s.lastUsed)}
++                                                  </div>
++                                              </div>
++                                              <button
++                                                  class="ghost"
++                                                  @click=${() =>
++                                                      attempt("Session ended", () =>
++                                                          core.coreAuthenticatedSessionsDestroy({
++                                                              uuid: s.uuid!,
++                                                          }),
++                                                      ).then(() => this.reload())}
++                                              >
++                                                  End
++                                              </button>
++                                          </div>`,
++                                      )}
++                                  </div>`
++                                : html`<p class="muted">Not signed in anywhere.</p>`
++                        }
++                    </section>
++
++                    <section class="card">
++                        <h2>Sign-in methods</h2>
++                        ${
++                            devices.length
++                                ? html`<div class="stack">
++                                      ${devices.map(
++                                          (d) => html`<div>
++                                              <div>
++                                                  ${d.name}
++                                                  <span class="chip">${d.verboseName}</span>
++                                              </div>
++                                              <div class="muted" style="font-size:12.5px">
++                                                  ${d.confirmed ? "Confirmed" : "Unconfirmed"} ·
++                                                  last used ${ago(d.lastUsed)}
++                                              </div>
++                                          </div>`,
++                                      )}
++                                  </div>`
++                                : html`<p class="muted">Password only.</p>`
++                        }
++                    </section>
++
++                    <section class="card">
++                        <h2>Tokens</h2>
++                        ${
++                            tokens.length
++                                ? html`<div class="stack">
++                                      ${tokens.map(
++                                          (t) => html`<a
++                                              href=${`${href("object", { kind: "core/tokens", id: t.identifier })}`}
++                                          >
++                                              <div class="mono">${t.identifier}</div>
++                                              <div class="muted" style="font-size:12.5px">
++                                                  ${humanize(t.intent ?? "")} ·
++                                                  ${t.expiring ? `expires ${ago(t.expires)}` : "never expires"}
++                                              </div>
++                                          </a>`,
++                                      )}
++                                  </div>`
++                                : html`<p class="muted">None.</p>`
++                        }
++                    </section>
++                </div>
++            </div>`;
++    }
++}
++
++//#endregion
++
++//#region Group
++
++@customElement("ak-next-group")
++export class GroupPage extends View<{ group: Group; members: User[]; count: number }> {
++    @property() groupId = "";
++    protected reloadOn = ["groupId"];
++
++    protected load = async () => {
++        const [group, members] = await Promise.all([
++            core.coreGroupsRetrieve({
++                groupUuid: this.groupId,
++                includeChildren: true,
++                includeParents: true,
++                includeUsers: false,
++            }),
++            core.coreUsersList({ groupsByPk: [this.groupId], pageSize: 100, ordering: "username" }),
++        ]);
++
++        return { group, members: members.results, count: members.pagination.count };
++    };
++
++    protected view({ group: g, members, count }: { group: Group; members: User[]; count: number }) {
++        const groupKind = kindFor("core/groups")!;
++
++        return html`<div class="page-head">
++                <div>
++                    <div class="eyebrow">
++                        <a href=${href("people/groups")}>Groups</a>
++                        ${(g.parentsObj ?? []).map((p) => html` / <a href=${href(`people/groups/${p.pk}`)}>${p.name}</a>`)}
++                    </div>
++                    <h1>${g.name}</h1>
++                    <div class="row" style="margin-top:4px">
++                        <span class="muted">${count} members</span>
++                        ${g.isSuperuser ? html`<span class="chip warn">Members are superusers</span>` : nothing}
++                    </div>
++                </div>
++                <div class="row">
++                    <button @click=${() => startCreate(groupKind, { parents: [g.pk] })}>
++                        New subgroup
++                    </button>
++                    <button
++                        class="danger"
++                        @click=${async () => (await confirmDelete(groupKind, g)) && navigate(href("people/groups"))}
++                    >
++                        Delete
++                    </button>
++                </div>
++            </div>
++            <div class="cols">
++                <div class="stack">
++                    <section class="card">
++                        <header><h2>Members</h2></header>
++                        <ak-next-ref
++                            .kind=${kindFor("core/users")!}
++                            @change=${async (e: Event) => {
++                                const pk = (e.target as RefPicker).value as number;
++
++                                if (!pk) return;
++
++                                await attempt("Member added", () =>
++                                    core.coreGroupsAddUserCreate({
++                                        groupUuid: g.pk,
++                                        userAccountRequest: { pk },
++                                    }),
++                                );
++
++                                this.reload();
++                            }}
++                        ></ak-next-ref>
++                        ${
++                            members.length
++                                ? html`<div class="entities" style="margin-top:12px">
++                                      ${members.map(
++                                          (u) => html`<div>
++                                              <img
++                                                  class="avatar"
++                                                  src=${u.avatar}
++                                                  alt=""
++                                                  loading="lazy"
++                                              />
++                                              <a class="grow" href=${href(`people/users/${u.pk}`)}>
++                                                  <div>${u.name || u.username}</div>
++                                                  <div class="sub">
++                                                      ${u.username} · last seen ${ago(u.lastLogin)}
++                                                  </div>
++                                              </a>
++                                              <button
++                                                  class="ghost"
++                                                  @click=${async () => {
++                                                      await attempt("Member removed", () =>
++                                                          core.coreGroupsRemoveUserCreate({
++                                                              groupUuid: g.pk,
++                                                              userAccountRequest: { pk: u.pk },
++                                                          }),
++                                                      );
++
++                                                      this.reload();
++                                                  }}
++                                              >
++                                                  Remove
++                                              </button>
++                                          </div>`,
++                                      )}
++                                  </div>`
++                                : html`<p class="muted">No direct members.</p>`
++                        }
++                        ${count > members.length ? html`<p class="muted">Showing ${members.length} of ${count}.</p>` : nothing}
++                    </section>
++                    <section class="card">
++                        <h2>Settings</h2>
++                        <ak-next-properties
++                            .kind=${groupKind}
++                            .object=${g}
++                            .only=${["name", "parents", "is_superuser", "roles", "attributes"]}
++                            @updated=${() => this.reload()}
++                        ></ak-next-properties>
++                    </section>
++                </div>
++                <div class="stack">
++                    ${
++                        g.childrenObj?.length
++                            ? html`<section class="card">
++                                  <h2>Subgroups</h2>
++                                  <div class="row">
++                                      ${g.childrenObj.map((c) => html`<a class="chip" href=${href(`people/groups/${c.pk}`)}>${c.name}</a>`)}
++                                  </div>
++                              </section>`
++                            : nothing
++                    }
++                    <section class="card">
++                        <h2>Grants & dependencies</h2>
++                        <ak-next-connections .kind=${groupKind} .object=${g}></ak-next-connections>
++                    </section>
++                    <section class="card">
++                        <h2>Activity</h2>
++                        <ak-next-activity pk=${g.pk}></ak-next-activity>
++                    </section>
++                </div>
++            </div>`;
++    }
++}
++
++//#endregion
+diff --git a/web/src/admin-next/pulse.ts b/web/src/admin-next/pulse.ts
+new file mode 100644
+index 0000000000..8409d42673
+--- /dev/null
++++ b/web/src/admin-next/pulse.ts
+@@ -0,0 +1,307 @@
++/**
++ * Pulse: the home page. Instead of a grid of status cards it answers "does
++ * anything need me?" first, then shows how the system is being used.
++ */
++
++import { admin, core, crypto, events, outposts, tasks } from "./api.js";
++import { timeline } from "./parts.js";
++import { ago, href, objectHref, View } from "./ui.js";
++
++import type { Event, EventTopPerUser, EventVolume } from "@goauthentik/api";
++
++import { html, nothing, TemplateResult } from "lit";
++import { customElement } from "lit/decorators.js";
++
++interface Attention {
++    severity: "bad" | "warn" | "info";
++    title: string | TemplateResult;
++    detail: string | TemplateResult;
++    link?: string;
++}
++
++interface PulseData {
++    attention: Attention[];
++    volume: EventVolume[];
++    topApps: EventTopPerUser[];
++    users: number;
++    apps: number;
++    recent: Event[];
++}
++
++const settle = async <T>(p: Promise<T>): Promise<T | undefined> => p.catch(() => undefined);
++
++async function attention(): Promise<Attention[]> {
++    const items: Attention[] = [];
++
++    const [version, status, workers, certs, outpostList, system] = await Promise.all([
++        settle(admin.adminVersionRetrieve()),
++        settle(tasks.tasksTasksStatusRetrieve()),
++        settle(tasks.tasksWorkersList()),
++        settle(crypto.cryptoCertificatekeypairsList({ pageSize: 100 })),
++        settle(outposts.outpostsInstancesList({ pageSize: 100 })),
++        settle(admin.adminSystemRetrieve()),
++    ]);
++
++    if (workers && !workers.length)
++        items.push({
++            severity: "bad",
++            title: "No workers are connected",
++            detail: "Background tasks such as email, outpost deployment and sync are not running.",
++        });
++
++    for (const w of workers ?? [])
++        if (!w.versionMatching)
++            items.push({
++                severity: "warn",
++                title: `Worker ${w.workerId} runs ${w.version}`,
++                detail: "Its version doesn't match the server.",
++            });
++
++    if (status?.error)
++        items.push({
++            severity: "bad",
++            title: `${status.error} background tasks failed`,
++            detail: "Open the task log to see what went wrong and retry.",
++            link: href("library", { kind: "tasks/tasks" }),
++        });
++
++    if (status?.warning)
++        items.push({
++            severity: "warn",
++            title: `${status.warning} background tasks finished with warnings`,
++            detail: "",
++            link: href("library", { kind: "tasks/tasks" }),
++        });
++
++    const soon = Date.now() + 30 * 86400_000;
++
++    for (const c of certs?.results ?? []) {
++        if (!c.certExpiry || c.certExpiry.getTime() > soon) continue;
++        const expired = c.certExpiry.getTime() < Date.now();
++
++        items.push({
++            severity: expired ? "bad" : "warn",
++            title: `Certificate ${c.name} ${expired ? "expired" : "expires"} ${ago(c.certExpiry)}`,
++            detail: c.certSubject ?? "",
++            link: objectHref("crypto/certificatekeypairs", c.pk),
++        });
++    }
++
++    const health = await Promise.all(
++        (outpostList?.results ?? []).map(async (o) => ({
++            o,
++            h: await settle(outposts.outpostsInstancesHealthList({ uuid: o.pk })),
++        })),
++    );
++
++    for (const { o, h } of health) {
++        if (h && !h.length && o.providers.length)
++            items.push({
++                severity: "bad",
++                title: `Outpost ${o.name} has no running instances`,
++                detail: `${o.providers.length} providers depend on it.`,
++                link: objectHref("outposts/instances", o.pk),
++            });
++
++        if (h?.some((x) => x.versionOutdated))
++            items.push({
++                severity: "warn",
++                title: `Outpost ${o.name} is out of date`,
++                detail: `Expected ${h[0].versionShould}.`,
++                link: objectHref("outposts/instances", o.pk),
++            });
++    }
++
++    if (system && !system.httpIsSecure)
++        items.push({
++            severity: "warn",
++            title: "This connection isn't using HTTPS",
++            detail: "Cookies and tokens may be sent in clear text, or the reverse proxy isn't forwarding the scheme.",
++        });
++
++    if (version?.outdated)
++        items.push({
++            severity: "info",
++            title: `authentik ${version.versionLatest.version ?? ""} is available`,
++            detail: `You're on ${version.versionCurrent}.`,
++        });
++
++    const rank = { bad: 0, warn: 1, info: 2 };
++
++    return items.sort((a, b) => rank[a.severity] - rank[b.severity]);
++}
++
++@customElement("ak-next-pulse")
++export class Pulse extends View<PulseData> {
++    private timer?: number;
++
++    protected load = async (): Promise<PulseData> => {
++        const [att, volume, topApps, users, apps, recent] = await Promise.all([
++            attention(),
++            events.eventsEventsVolumeList({ actions: ["login", "login_failed"], historyDays: 7 }),
++            settle(events.eventsEventsTopPerUserList({ action: "authorize_application", topN: 6 })),
++            core.coreUsersList({ pageSize: 1, isActive: true }),
++            core.coreApplicationsList({ pageSize: 1 }),
++            events.eventsEventsList({ ordering: "-created", pageSize: 12 }),
++        ]);
++
++        return {
++            attention: att,
++            volume,
++            topApps: topApps ?? [],
++            users: users.pagination.count,
++            apps: apps.pagination.count,
++            recent: recent.results,
++        };
++    };
++
++    connectedCallback() {
++        super.connectedCallback();
++
++        // ponytail: polling; switch to the ws/client channel if this needs to be instant.
++        this.timer = window.setInterval(async () => {
++            if (!this.data) return;
++            const recent = await events.eventsEventsList({ ordering: "-created", pageSize: 12 });
++            this.data = { ...this.data, recent: recent.results };
++        }, 15000);
++    }
++
++    disconnectedCallback() {
++        super.disconnectedCallback();
++        clearInterval(this.timer);
++    }
++
++    private days(volume: EventVolume[], action: string): number[] {
++        const days = Array.from({ length: 7 }, (_, i) =>
++            new Date(Date.now() - (6 - i) * 86400_000).toDateString(),
++        );
++
++        const out = days.map(() => 0);
++
++        for (const v of volume)
++            if (v.action === action) {
++                const i = days.indexOf(v.time.toDateString());
++
++                if (i >= 0) out[i] += v.count;
++            }
++
++        return out;
++    }
++
++    private spark(values: number[]) {
++        const max = Math.max(1, ...values);
++
++        return html`<div class="spark" aria-hidden="true">
++            ${values.map((v) => html`<span style="height:${(v / max) * 100}%" title=${v}></span>`)}
++        </div>`;
++    }
++
++    protected view(d: PulseData) {
++        const logins = this.days(d.volume, "login");
++        const failed = this.days(d.volume, "login_failed");
++        const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
++        const failRate = sum(logins) + sum(failed) ? sum(failed) / (sum(logins) + sum(failed)) : 0;
++        const hour = new Date().getHours();
++        const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
++        const bad = d.attention.filter((a) => a.severity === "bad").length;
++
++        return html`<div class="page-head">
++                <div>
++                    <h1>${greeting}.</h1>
++                    <p>
++                        ${
++                            bad
++                                ? html`<b style="color:var(--bad)"
++                                      >${bad} thing${bad === 1 ? "" : "s"}
++                                      need${bad === 1 ? "s" : ""} your attention.</b
++                                  >`
++                                : d.attention.length
++                                  ? "Nothing is broken, but there are a few things to look at."
++                                  : "Everything looks healthy."
++                        }
++                    </p>
++                </div>
++            </div>
++
++            ${
++                d.attention.length
++                    ? html`<section class="entities attention" style="margin-bottom:28px">
++                          ${d.attention.map(
++                              (a) => html`<a
++                                  href=${a.link ?? "#"}
++                                  @click=${(e: MouseEvent) => !a.link && e.preventDefault()}
++                              >
++                                  <span class="sev ${a.severity}"></span>
++                                  <div class="grow">
++                                      <div><b>${a.title}</b></div>
++                                      ${a.detail ? html`<div class="muted">${a.detail}</div>` : nothing}
++                                  </div>
++                                  ${a.link ? html`<span class="muted">→</span>` : nothing}
++                              </a>`,
++                          )}
++                      </section>`
++                    : nothing
++            }
++
++            <div class="kpis">
++                <a class="card kpi" href=${href("events", { action: "login" })}>
++                    <div class="eyebrow">Logins, 7 days</div>
++                    <div class="n">${sum(logins).toLocaleString()}</div>
++                    ${this.spark(logins)}
++                </a>
++                <a class="card kpi" href=${href("events", { action: "login_failed" })}>
++                    <div class="eyebrow">Failed logins</div>
++                    <div class="n" style=${failRate > 0.2 ? "color:var(--bad)" : ""}>
++                        ${sum(failed).toLocaleString()}
++                    </div>
++                    <div class="muted">${(failRate * 100).toFixed(1)}% of attempts</div>
++                </a>
++                <a class="card kpi" href=${href("people")}>
++                    <div class="eyebrow">Active people</div>
++                    <div class="n">${d.users.toLocaleString()}</div>
++                </a>
++                <a class="card kpi" href=${href("apps")}>
++                    <div class="eyebrow">Applications</div>
++                    <div class="n">${d.apps.toLocaleString()}</div>
++                </a>
++            </div>
++
++            <div class="cols section">
++                <section class="card">
++                    <header>
++                        <h2>Happening now</h2>
++                        <a class="link" href=${href("events")}>All activity →</a>
++                    </header>
++                    ${timeline(d.recent)}
++                </section>
++                <section class="card">
++                    <h2>Most used apps</h2>
++                    ${
++                        d.topApps.length
++                            ? html`<div class="stack">
++                                  ${d.topApps.map((t) => {
++                                      const max = d.topApps[0].countedEvents || 1;
++
++                                      return html`<a
++                                          href=${href(`apps/${t.application.slug ?? t.application.pk}`)}
++                                      >
++                                          <div class="row" style="justify-content:space-between">
++                                              <span>${t.application.name}</span>
++                                              <span class="muted">${t.uniqueUsers} people</span>
++                                          </div>
++                                          <div
++                                              style="height:6px;background:var(--surface-2);border-radius:3px"
++                                          >
++                                              <div
++                                                  style="height:100%;width:${(t.countedEvents / max) * 100}%;background:var(--accent);border-radius:3px"
++                                              ></div>
++                                          </div>
++                                      </a>`;
++                                  })}
++                              </div>`
++                            : html`<p class="muted">No application has been opened this week.</p>`
++                    }
++                </section>
++            </div>`;
++    }
++}
+diff --git a/web/src/admin-next/styles.css b/web/src/admin-next/styles.css
+new file mode 100644
+index 0000000000..5f60f5a12b
+--- /dev/null
++++ b/web/src/admin-next/styles.css
+@@ -0,0 +1,802 @@
++:root {
++    --bg: #f6f5f2;
++    --surface: #ffffff;
++    --surface-2: #efede8;
++    --line: #e2dfd8;
++    --ink: #1c1b19;
++    --ink-2: #5d5a53;
++    --ink-3: #8c887f;
++    --accent: #fd4b2d;
++    --accent-ink: #ffffff;
++    --accent-soft: #ffe8e3;
++    --good: #1f8a4c;
++    --good-soft: #dff3e6;
++    --warn: #b26b00;
++    --warn-soft: #fff0d6;
++    --bad: #c62828;
++    --bad-soft: #fde2e2;
++    --info: #2d5bd3;
++    --info-soft: #e1e9fd;
++    --radius: 10px;
++    --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
++    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
++    color-scheme: light;
++}
++
++@media (prefers-color-scheme: dark) {
++    :root:not([data-theme="light"]) {
++        --bg: #131312;
++        --surface: #1c1c1a;
++        --surface-2: #252522;
++        --line: #33322e;
++        --ink: #efeee9;
++        --ink-2: #aeaba2;
++        --ink-3: #7c7970;
++        --accent-soft: #3d1f19;
++        --good-soft: #15301f;
++        --warn-soft: #3a2a0d;
++        --bad-soft: #3b1717;
++        --info-soft: #18233f;
++        --good: #4cc27c;
++        --warn: #e8a33a;
++        --bad: #f06a6a;
++        --info: #7c9df5;
++        color-scheme: dark;
++    }
++}
++
++:root[data-theme="dark"] {
++    --bg: #131312;
++    --surface: #1c1c1a;
++    --surface-2: #252522;
++    --line: #33322e;
++    --ink: #efeee9;
++    --ink-2: #aeaba2;
++    --ink-3: #7c7970;
++    --accent-soft: #3d1f19;
++    --good-soft: #15301f;
++    --warn-soft: #3a2a0d;
++    --bad-soft: #3b1717;
++    --info-soft: #18233f;
++    --good: #4cc27c;
++    --warn: #e8a33a;
++    --bad: #f06a6a;
++    --info: #7c9df5;
++    color-scheme: dark;
++}
++
++* {
++    box-sizing: border-box;
++}
++
++body {
++    margin: 0;
++    background: var(--bg);
++    color: var(--ink);
++    font:
++        14px/1.5 system-ui,
++        -apple-system,
++        "Segoe UI",
++        sans-serif;
++    -webkit-font-smoothing: antialiased;
++}
++
++a {
++    color: inherit;
++    text-decoration: none;
++}
++a.link {
++    color: var(--accent);
++}
++a.link:hover {
++    text-decoration: underline;
++}
++
++h1,
++h2,
++h3 {
++    margin: 0;
++    font-weight: 650;
++    letter-spacing: -0.01em;
++}
++h1 {
++    font-size: 26px;
++}
++h2 {
++    font-size: 17px;
++}
++h3 {
++    font-size: 14px;
++}
++
++code,
++pre,
++.mono {
++    font-family: var(--mono);
++    font-size: 12.5px;
++}
++pre {
++    margin: 0;
++    padding: 12px;
++    background: var(--surface-2);
++    border-radius: 8px;
++    overflow: auto;
++    max-height: 420px;
++}
++
++/* Shell */
++
++ak-next {
++    display: grid;
++    grid-template-columns: 220px 1fr;
++    min-height: 100vh;
++}
++
++.rail {
++    position: sticky;
++    top: 0;
++    height: 100vh;
++    display: flex;
++    flex-direction: column;
++    gap: 2px;
++    padding: 18px 12px;
++    border-right: 1px solid var(--line);
++    background: var(--surface);
++}
++.rail .brand {
++    display: flex;
++    align-items: center;
++    gap: 10px;
++    padding: 4px 10px 18px;
++    font-weight: 700;
++}
++.rail .brand img {
++    height: 22px;
++}
++.rail a {
++    display: flex;
++    gap: 10px;
++    align-items: center;
++    padding: 8px 10px;
++    border-radius: 8px;
++    color: var(--ink-2);
++}
++.rail a:hover {
++    background: var(--surface-2);
++    color: var(--ink);
++}
++.rail a[aria-current="page"] {
++    background: var(--accent-soft);
++    color: var(--accent);
++    font-weight: 600;
++}
++.rail .spacer {
++    flex: 1;
++}
++.rail .search {
++    margin-bottom: 14px;
++    justify-content: space-between;
++    border: 1px solid var(--line);
++    color: var(--ink-3);
++}
++
++main {
++    padding: 32px 40px 80px;
++    max-width: 1680px;
++    width: 100%;
++    margin: 0 auto;
++}
++
++@media (max-width: 760px) {
++    ak-next {
++        grid-template-columns: 1fr;
++    }
++    .rail {
++        position: static;
++        height: auto;
++        flex-direction: row;
++        flex-wrap: wrap;
++        border-right: 0;
++        border-bottom: 1px solid var(--line);
++    }
++    .rail .spacer,
++    .rail .brand {
++        display: none;
++    }
++    main {
++        padding: 20px 16px 60px;
++    }
++}
++
++/* Primitives */
++
++.page-head {
++    display: flex;
++    align-items: flex-end;
++    justify-content: space-between;
++    gap: 16px;
++    margin-bottom: 24px;
++    flex-wrap: wrap;
++}
++.page-head p {
++    margin: 4px 0 0;
++    color: var(--ink-2);
++}
++.eyebrow {
++    font-size: 11.5px;
++    text-transform: uppercase;
++    letter-spacing: 0.08em;
++    color: var(--ink-3);
++    font-weight: 600;
++}
++.muted {
++    color: var(--ink-3);
++}
++.row {
++    display: flex;
++    gap: 8px;
++    align-items: center;
++    flex-wrap: wrap;
++}
++.stack {
++    display: flex;
++    flex-direction: column;
++    gap: 12px;
++}
++.grid {
++    display: grid;
++    gap: 14px;
++    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
++}
++.cols {
++    display: grid;
++    gap: 20px;
++    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
++}
++@media (max-width: 1000px) {
++    .cols {
++        grid-template-columns: 1fr;
++    }
++}
++
++.card {
++    background: var(--surface);
++    border: 1px solid var(--line);
++    border-radius: var(--radius);
++    padding: 16px;
++    box-shadow: var(--shadow);
++}
++a.card:hover,
++button.card:hover {
++    border-color: var(--ink-3);
++}
++.card > h2,
++.card > header {
++    margin-bottom: 12px;
++}
++.card header {
++    display: flex;
++    justify-content: space-between;
++    align-items: center;
++    gap: 8px;
++}
++
++.section {
++    margin-top: 28px;
++}
++.section > h2 {
++    margin-bottom: 12px;
++}
++
++button,
++.btn {
++    font: inherit;
++    cursor: pointer;
++    border: 1px solid var(--line);
++    background: var(--surface);
++    color: var(--ink);
++    padding: 6px 12px;
++    border-radius: 8px;
++    display: inline-flex;
++    align-items: center;
++    gap: 6px;
++}
++button:hover {
++    border-color: var(--ink-3);
++}
++button.primary {
++    background: var(--accent);
++    color: var(--accent-ink);
++    border-color: var(--accent);
++    font-weight: 600;
++}
++button.danger {
++    color: var(--bad);
++}
++button.ghost {
++    border-color: transparent;
++    background: transparent;
++}
++button:disabled {
++    opacity: 0.5;
++    cursor: default;
++}
++
++input,
++select,
++textarea {
++    font: inherit;
++    color: var(--ink);
++    background: var(--surface);
++    border: 1px solid var(--line);
++    border-radius: 8px;
++    padding: 7px 10px;
++    width: 100%;
++}
++input[type="checkbox"] {
++    width: auto;
++}
++textarea {
++    font-family: var(--mono);
++    font-size: 12.5px;
++    min-height: 90px;
++}
++input:focus,
++select:focus,
++textarea:focus,
++button:focus-visible,
++a:focus-visible {
++    outline: 2px solid var(--accent);
++    outline-offset: 1px;
++}
++input.search {
++    max-width: 320px;
++}
++
++.chip {
++    display: inline-flex;
++    align-items: center;
++    gap: 6px;
++    padding: 2px 9px;
++    border-radius: 999px;
++    background: var(--surface-2);
++    color: var(--ink-2);
++    font-size: 12.5px;
++    white-space: nowrap;
++    border: 1px solid transparent;
++}
++a.chip:hover {
++    border-color: var(--ink-3);
++    color: var(--ink);
++}
++button.chip {
++    padding: 2px 9px;
++}
++button.chip[aria-pressed="true"] {
++    background: var(--ink);
++    color: var(--bg);
++}
++.chip.good {
++    background: var(--good-soft);
++    color: var(--good);
++}
++.chip.warn {
++    background: var(--warn-soft);
++    color: var(--warn);
++}
++.chip.bad {
++    background: var(--bad-soft);
++    color: var(--bad);
++}
++.chip.info {
++    background: var(--info-soft);
++    color: var(--info);
++}
++
++.dot {
++    width: 8px;
++    height: 8px;
++    border-radius: 50%;
++    background: var(--ink-3);
++    display: inline-block;
++    flex: none;
++}
++.dot.good {
++    background: var(--good);
++}
++.dot.warn {
++    background: var(--warn);
++}
++.dot.bad {
++    background: var(--bad);
++}
++
++.avatar {
++    width: 36px;
++    height: 36px;
++    border-radius: 50%;
++    object-fit: cover;
++    background: var(--surface-2);
++    flex: none;
++}
++.avatar.lg {
++    width: 64px;
++    height: 64px;
++}
++.icon {
++    width: 40px;
++    height: 40px;
++    border-radius: 10px;
++    background: var(--surface-2);
++    display: grid;
++    place-items: center;
++    font-weight: 700;
++    color: var(--ink-2);
++    overflow: hidden;
++    flex: none;
++}
++.icon img {
++    width: 100%;
++    height: 100%;
++    object-fit: contain;
++}
++
++.facts {
++    display: grid;
++    grid-template-columns: max-content 1fr;
++    gap: 6px 16px;
++    margin: 0;
++}
++.facts dt {
++    color: var(--ink-3);
++}
++.facts dd {
++    margin: 0;
++    min-width: 0;
++    overflow-wrap: anywhere;
++}
++
++.empty {
++    padding: 28px;
++    text-align: center;
++    color: var(--ink-3);
++    border: 1px dashed var(--line);
++    border-radius: var(--radius);
++}
++.error {
++    color: var(--bad);
++    background: var(--bad-soft);
++    padding: 10px 12px;
++    border-radius: 8px;
++}
++.field-error {
++    color: var(--bad);
++    font-size: 12.5px;
++}
++
++/* Lists that are not tables: rows of entities */
++
++.entities {
++    display: flex;
++    flex-direction: column;
++    border: 1px solid var(--line);
++    border-radius: var(--radius);
++    background: var(--surface);
++    overflow: hidden;
++}
++.entities > * {
++    display: flex;
++    gap: 12px;
++    align-items: center;
++    padding: 10px 14px;
++    border-top: 1px solid var(--line);
++}
++.entities > *:first-child {
++    border-top: 0;
++}
++.entities > a:hover {
++    background: var(--surface-2);
++}
++.entities .grow {
++    flex: 1;
++    min-width: 0;
++}
++.entities .sub {
++    color: var(--ink-3);
++    font-size: 12.5px;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++}
++
++/* Attention inbox */
++
++.attention > * {
++    align-items: flex-start;
++}
++.attention .sev {
++    width: 4px;
++    align-self: stretch;
++    border-radius: 2px;
++    background: var(--ink-3);
++}
++.attention .sev.bad {
++    background: var(--bad);
++}
++.attention .sev.warn {
++    background: var(--warn);
++}
++.attention .sev.info {
++    background: var(--info);
++}
++
++/* Timeline */
++
++.timeline {
++    position: relative;
++    display: flex;
++    flex-direction: column;
++}
++.timeline .day {
++    margin: 18px 0 8px;
++}
++.timeline .ev {
++    display: grid;
++    grid-template-columns: 64px 18px 1fr;
++    gap: 8px;
++    align-items: start;
++    padding: 6px 0;
++}
++.timeline .ev time {
++    color: var(--ink-3);
++    font-size: 12.5px;
++    text-align: right;
++    padding-top: 1px;
++}
++.timeline .ev .dot {
++    margin-top: 6px;
++    justify-self: center;
++}
++.timeline .ev details summary {
++    cursor: pointer;
++    list-style: none;
++}
++.timeline .ev details summary::-webkit-details-marker {
++    display: none;
++}
++.timeline .ev details[open] pre {
++    margin-top: 8px;
++}
++
++/* Pipelines: flows and access paths */
++
++.pipeline {
++    display: flex;
++    flex-direction: column;
++    gap: 0;
++}
++.pipeline .step {
++    display: grid;
++    grid-template-columns: 36px 1fr;
++    gap: 14px;
++}
++.pipeline .rail-line {
++    display: flex;
++    flex-direction: column;
++    align-items: center;
++}
++.pipeline .rail-line .num {
++    width: 28px;
++    height: 28px;
++    border-radius: 50%;
++    display: grid;
++    place-items: center;
++    font-size: 12px;
++    font-weight: 700;
++    background: var(--ink);
++    color: var(--bg);
++}
++.pipeline .rail-line .line {
++    flex: 1;
++    width: 2px;
++    background: var(--line);
++    min-height: 16px;
++}
++.pipeline .step .card {
++    margin-bottom: 14px;
++}
++.pipeline .gate {
++    border-left: 3px solid var(--warn);
++    padding: 6px 10px;
++    background: var(--warn-soft);
++    border-radius: 0 6px 6px 0;
++    margin-top: 8px;
++    font-size: 13px;
++}
++
++.path {
++    display: grid;
++    grid-auto-flow: column;
++    grid-auto-columns: minmax(180px, 1fr);
++    gap: 0;
++    overflow-x: auto;
++    padding-bottom: 6px;
++}
++.path > .node {
++    position: relative;
++    margin-right: 28px;
++}
++.path > .node:not(:last-child)::after {
++    content: "→";
++    position: absolute;
++    right: -22px;
++    top: 50%;
++    transform: translateY(-50%);
++    color: var(--ink-3);
++    font-size: 18px;
++}
++.path .node .card {
++    height: 100%;
++}
++
++/* Lanes */
++
++.lanes {
++    display: grid;
++    grid-auto-flow: column;
++    grid-auto-columns: minmax(240px, 1fr);
++    gap: 14px;
++    overflow-x: auto;
++    padding-bottom: 8px;
++}
++.lane {
++    background: var(--surface-2);
++    border-radius: var(--radius);
++    padding: 12px;
++    display: flex;
++    flex-direction: column;
++    gap: 10px;
++}
++
++/* Tree */
++
++.tree {
++    list-style: none;
++    margin: 0;
++    padding-left: 18px;
++    border-left: 1px solid var(--line);
++}
++.tree.root {
++    padding-left: 0;
++    border-left: 0;
++}
++.tree li {
++    margin: 4px 0;
++}
++
++/* Inline-editable facts */
++
++.field {
++    display: grid;
++    grid-template-columns: 200px 1fr;
++    gap: 12px;
++    padding: 10px 0;
++    border-top: 1px solid var(--line);
++    align-items: start;
++}
++.field:first-child {
++    border-top: 0;
++}
++.field .label {
++    color: var(--ink-2);
++}
++.field .label small {
++    display: block;
++    color: var(--ink-3);
++    font-size: 12px;
++}
++.field .value {
++    min-width: 0;
++    overflow-wrap: anywhere;
++}
++.field .value.editable {
++    cursor: text;
++    border-radius: 6px;
++    margin: -4px -8px;
++    padding: 4px 8px;
++}
++.field .value.editable:hover {
++    background: var(--surface-2);
++}
++@media (max-width: 760px) {
++    .field {
++        grid-template-columns: 1fr;
++        gap: 4px;
++    }
++}
++
++/* Palette */
++
++dialog {
++    border: 1px solid var(--line);
++    border-radius: 14px;
++    padding: 0;
++    width: min(640px, calc(100vw - 32px));
++    background: var(--surface);
++    color: var(--ink);
++    box-shadow: 0 24px 64px rgb(0 0 0 / 0.25);
++}
++dialog::backdrop {
++    background: rgb(0 0 0 / 0.35);
++}
++dialog.palette {
++    margin-top: 12vh;
++}
++dialog.palette input {
++    border: 0;
++    border-bottom: 1px solid var(--line);
++    border-radius: 0;
++    padding: 16px 18px;
++    font-size: 16px;
++    outline: none;
++}
++dialog.palette ul {
++    list-style: none;
++    margin: 0;
++    padding: 6px;
++    max-height: 50vh;
++    overflow: auto;
++}
++dialog.palette li a {
++    display: flex;
++    gap: 10px;
++    align-items: center;
++    padding: 8px 12px;
++    border-radius: 8px;
++}
++dialog.palette li a[aria-selected="true"] {
++    background: var(--accent-soft);
++}
++dialog .body {
++    padding: 20px;
++}
++dialog .foot {
++    display: flex;
++    justify-content: flex-end;
++    gap: 8px;
++    padding: 12px 20px;
++    border-top: 1px solid var(--line);
++}
++
++.toast {
++    position: fixed;
++    bottom: 20px;
++    right: 20px;
++    z-index: 10;
++    max-width: 420px;
++}
++
++.spark {
++    display: flex;
++    align-items: flex-end;
++    gap: 2px;
++    height: 36px;
++}
++.spark span {
++    flex: 1;
++    background: var(--accent);
++    opacity: 0.75;
++    border-radius: 2px 2px 0 0;
++    min-height: 2px;
++}
++
++.kpis {
++    display: grid;
++    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
++    gap: 14px;
++}
++.kpi .n {
++    font-size: 28px;
++    font-weight: 650;
++    letter-spacing: -0.02em;
++}
+diff --git a/web/src/admin-next/ui.ts b/web/src/admin-next/ui.ts
+new file mode 100644
+index 0000000000..bf1612db3c
+--- /dev/null
++++ b/web/src/admin-next/ui.ts
+@@ -0,0 +1,240 @@
++import { appRoot, explain, Kind, kindForMeta, kinds } from "./api.js";
++
++import { html, LitElement, nothing, render, TemplateResult } from "lit";
++import { state } from "lit/decorators.js";
++
++/**
++ * Light-DOM base: one global stylesheet, no per-component styles.
++ *
++ * Subclasses implement `load()`; it re-runs whenever a reactive property
++ * listed in `reloadOn` changes, or when `reload()` is called.
++ */
++export abstract class View<T = unknown> extends LitElement {
++    @state() protected data?: T;
++    @state() protected failure?: string;
++
++    protected reloadOn: string[] = [];
++
++    createRenderRoot() {
++        return this;
++    }
++
++    protected load?(): Promise<T>;
++
++    async reload() {
++        if (!this.load) return;
++
++        try {
++            this.failure = undefined;
++            this.data = await this.load();
++        } catch (e) {
++            this.failure = (await explain(e)).message;
++        }
++    }
++
++    connectedCallback() {
++        super.connectedCallback();
++        this.reload();
++    }
++
++    protected willUpdate(changed: Map<PropertyKey, unknown>) {
++        if (this.hasUpdated && this.reloadOn.some((k) => changed.has(k))) {
++            this.data = undefined;
++            this.reload();
++        }
++    }
++
++    protected render(): unknown {
++        if (this.failure) return html`<div class="error">${this.failure}</div>`;
++
++        if (this.data === undefined) return html`<p class="muted">Loading…</p>`;
++
++        return this.view(this.data);
++    }
++
++    protected abstract view(data: T): unknown;
++}
++
++//#region Navigation
++
++export const href = (path: string, query?: Record<string, string | undefined>) => {
++    const q = new URLSearchParams(
++        Object.entries(query ?? {}).filter((e): e is [string, string] => !!e[1]),
++    ).toString();
++
++    return `${appRoot}${path}${q ? `?${q}` : ""}`;
++};
++
++export const navigate = (url: string) => {
++    history.pushState(null, "", url);
++    window.dispatchEvent(new PopStateEvent("popstate"));
++};
++
++/** Link to the best page for an object: a purpose-built view if one exists. */
++export function objectHref(
++    kind: Kind | string | undefined,
++    id: string,
++    metaModelName?: string,
++): string {
++    let k = typeof kind === "string" ? kinds.get(kind) : kind;
++
++    if (k?.polymorphic) k = kindForMeta(metaModelName) ?? k;
++
++    switch (k?.key) {
++        case "core/users":
++            return href(`people/users/${id}`);
++        case "core/groups":
++            return href(`people/groups/${id}`);
++        case "core/applications":
++            return href(`apps/${id}`);
++        case "flows/instances":
++            return href(`flows/${id}`);
++    }
++
++    return k ? href("object", { kind: k.key, id }) : "#";
++}
++
++//#endregion
++
++//#region Formatting
++
++const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
++
++export function ago(d?: Date | null): string {
++    if (!d) return "never";
++    const s = (d.getTime() - Date.now()) / 1000;
++
++    const units: [Intl.RelativeTimeFormatUnit, number][] = [
++        ["year", 31536000],
++        ["month", 2592000],
++        ["day", 86400],
++        ["hour", 3600],
++        ["minute", 60],
++    ];
++
++    for (const [u, n] of units) if (Math.abs(s) >= n) return rtf.format(Math.round(s / n), u);
++
++    return rtf.format(Math.round(s), "second");
++}
++
++export const initials = (s: string) =>
++    s
++        .split(/[\s._-]+/)
++        .slice(0, 2)
++        .map((w) => w[0]?.toUpperCase() ?? "")
++        .join("");
++
++export const humanize = (s: string) =>
++    s
++        .replace(/_/g, " ")
++        .replace(/([a-z])([A-Z])/g, "$1 $2")
++        .replace(/^./, (c) => c.toUpperCase());
++
++export function icon(name: string, url?: string | null): TemplateResult {
++    return html`<span class="icon"
++        >${url ? html`<img src=${url} alt="" loading="lazy" />` : initials(name)}</span
++    >`;
++}
++
++//#endregion
++
++//#region Feedback
++
++export function toast(message: string, kind: "good" | "bad" = "good") {
++    const el = document.createElement("div");
++    el.className = `toast card chip ${kind}`;
++    el.setAttribute("role", "status");
++    el.textContent = message;
++    document.body.append(el);
++    setTimeout(() => el.remove(), 4000);
++}
++
++/** Run an action, toasting success or the API's explanation of failure. */
++export async function attempt(label: string, fn: () => Promise<unknown>): Promise<boolean> {
++    try {
++        await fn();
++        toast(label);
++
++        return true;
++    } catch (e) {
++        toast((await explain(e)).message, "bad");
++
++        return false;
++    }
++}
++
++/** Promise-based confirm dialog that can show what an action will affect. */
++export function confirmDialog(
++    title: string,
++    body: TemplateResult | string,
++    verb = "Confirm",
++): Promise<boolean> {
++    return new Promise((resolve) => {
++        const d = document.createElement("dialog");
++        document.body.append(d);
++
++        render(
++            html`<form method="dialog">
++                <div class="body stack">
++                    <h2>${title}</h2>
++                    ${body}
++                </div>
++                <div class="foot">
++                    <button value="no">Cancel</button>
++                    <button value="yes" class="primary">${verb}</button>
++                </div>
++            </form>`,
++            d,
++        );
++
++        d.addEventListener("close", () => {
++            resolve(d.returnValue === "yes");
++            d.remove();
++        });
++
++        d.showModal();
++    });
++}
++
++export const empty = (text: string, action?: TemplateResult) =>
++    html`<div class="empty">
++        ${text}${action ? html`<div style="margin-top:10px">${action}</div>` : nothing}
++    </div>`;
++
++//#endregion
++
++/**
++ * Show content in a modal; resolves with the detail of the first `created`
++ * event it emits, or undefined when dismissed.
++ */
++export function sheet<T = unknown>(title: string, content: TemplateResult): Promise<T | undefined> {
++    return new Promise((resolve) => {
++        const d = document.createElement("dialog");
++        document.body.append(d);
++
++        render(
++            html`<div class="body stack">
++                <header class="row" style="justify-content:space-between">
++                    <h2>${title}</h2>
++                    <button class="ghost" aria-label="Close" @click=${() => d.close()}>×</button>
++                </header>
++                ${content}
++            </div>`,
++            d,
++        );
++
++        let result: T | undefined;
++
++        d.addEventListener("created", (e) => {
++            result = (e as CustomEvent<T>).detail;
++            d.close();
++        });
++
++        d.addEventListener("close", () => {
++            resolve(result);
++            d.remove();
++        });
++
++        d.showModal();
++    });
++}
