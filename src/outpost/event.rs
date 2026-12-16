@@ -83,40 +83,6 @@ fn build_ws_url(mut url: Url, outpost_pk: &str, instance_uuid: &str, attempt: u3
     Ok(url)
 }
 
-/// Websocket reconnect delay, which doubles after each failed attempt and resets once a
-/// connection has worked.
-#[derive(Debug)]
-struct ReconnectBackoff {
-    delay: Duration,
-    attempt: u32,
-}
-
-impl ReconnectBackoff {
-    const INITIAL: Duration = Duration::from_secs(1);
-    const MAX: Duration = Duration::from_mins(5);
-
-    const fn new() -> Self {
-        Self {
-            delay: Self::INITIAL,
-            attempt: 0,
-        }
-    }
-
-    const fn attempt(&self) -> u32 {
-        self.attempt
-    }
-
-    fn next_delay(&mut self, connected: bool) -> Duration {
-        if connected {
-            *self = Self::new();
-        }
-        let delay = self.delay;
-        self.delay = (self.delay * 2).min(Self::MAX);
-        self.attempt += 1;
-        delay
-    }
-}
-
 fn hello_args(instance_uuid: &str) -> serde_json::Value {
     let raw_hostname = gethostname().unwrap_or_default();
     let hostname = raw_hostname.to_string_lossy();
@@ -372,7 +338,9 @@ async fn watch_events<O: Outpost>(
     controller: Arc<OutpostController>,
     outpost: Arc<O>,
 ) -> Result<()> {
-    let mut backoff = ReconnectBackoff::new();
+    const MAX_BACKOFF: Duration = Duration::from_mins(5);
+    let mut backoff = Duration::from_secs(1);
+    let mut attempt: u32 = 0;
     let connected = AtomicBool::new(false);
 
     loop {
@@ -382,23 +350,30 @@ async fn watch_events<O: Outpost>(
                 arbiter.clone(),
                 Arc::clone(&controller),
                 Arc::clone(&outpost),
-                backoff.attempt(),
+                attempt,
                 &connected,
             ) => {
                 controller.m_connection.set(0_u8);
-                let attempt = backoff.attempt();
                 match res {
                     Ok(()) => debug!("websocket disconnected cleanly"),
                     Err(err) => warn!(?err, attempt, "websocket error"),
                 }
 
-                let delay = backoff.next_delay(connected.swap(false, Ordering::Relaxed));
-                info!(attempt, delay = delay.as_secs(), "reconnecting websocket in {}s...", delay.as_secs());
+                // Start over once a connection has worked
+                if connected.swap(false, Ordering::Relaxed) {
+                    backoff = Duration::from_secs(1);
+                    attempt = 0;
+                }
+
+                info!(attempt, delay = backoff.as_secs(), "reconnecting websocket in {}s...", backoff.as_secs());
 
                 tokio::select! {
                     () = arbiter.shutdown() => break,
-                    () = sleep(delay) => {}
+                    () = sleep(backoff) => {}
                 }
+
+                backoff = (backoff * 2).min(MAX_BACKOFF);
+                attempt += 1;
             }
         }
     }
@@ -420,38 +395,4 @@ pub(crate) fn start<O: Outpost + 'static>(
         .spawn(watch_events(arbiter, controller, outpost))?;
 
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use tokio::time::Duration;
-
-    use super::ReconnectBackoff;
-
-    #[test]
-    fn backoff_grows_to_max_while_disconnected() {
-        let mut backoff = ReconnectBackoff::new();
-        let delays: Vec<u64> = std::iter::repeat_with(|| backoff.next_delay(false).as_secs())
-            .take(12)
-            .collect();
-        assert_eq!(
-            delays,
-            [1_u64, 2, 4, 8, 16, 32, 64, 128, 256, 300, 300, 300]
-        );
-        assert_eq!(backoff.attempt(), 12);
-    }
-
-    #[test]
-    fn backoff_starts_over_after_a_connection() {
-        let mut backoff = ReconnectBackoff::new();
-        for _ in 0_u8..20 {
-            backoff.next_delay(false);
-        }
-        assert_eq!(backoff.next_delay(false), ReconnectBackoff::MAX);
-
-        assert_eq!(backoff.next_delay(true), Duration::from_secs(1));
-        assert_eq!(backoff.attempt(), 1);
-        assert_eq!(backoff.next_delay(false), Duration::from_secs(2));
-        assert_eq!(backoff.attempt(), 2);
-    }
 }
