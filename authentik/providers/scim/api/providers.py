@@ -39,21 +39,29 @@ class SCIMProviderSerializer(
             "verify_certificates",
             "token",
             "auth_mode",
+            "auth_basic_user",
+            "auth_basic_password",
             "auth_oauth",
             "auth_oauth_params",
             "auth_oauth_token_last_updated",
             "auth_oauth_token_expires",
             "auth_oauth_url_callback",
             "auth_oauth_url_start",
+            "user_delete_action",
+            "group_delete_action",
             "compatibility_mode",
             "service_provider_config_cache_timeout",
             "exclude_users_service_account",
             "sync_page_size",
             "sync_page_timeout",
+            "discovery_enabled",
             "group_filters",
             "dry_run",
         ]
-        extra_kwargs = {}
+        extra_kwargs = {
+            "token": {"write_only": True},
+            "auth_basic_password": {"write_only": True},
+        }
 
 
 class SCIMProviderViewSet(OutgoingSyncProviderStatusMixin, UsedByMixin, ModelViewSet):

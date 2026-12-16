@@ -1,12 +1,12 @@
-from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from django.db import models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
+from jwt import InvalidTokenError, PyJWTError, decode
 from rest_framework.serializers import Serializer
 
-from authentik.core.models import ExpiringModel, User, default_token_key
+from authentik.core.models import User, default_token_key
 from authentik.crypto.models import CertificateKeyPair
 from authentik.endpoints.models import (
     Connector,
@@ -16,13 +16,21 @@ from authentik.endpoints.models import (
     DeviceUserBinding,
 )
 from authentik.flows.stage import StageView
-from authentik.lib.generators import generate_key
-from authentik.lib.models import InternallyManagedMixin, SerializerModel
+from authentik.lib.generators import generate_id, generate_key
+from authentik.lib.models import (
+    ExpiringModel,
+    InternallyManagedMixin,
+    SerializerModel,
+    SimpleThroughModel,
+)
 from authentik.lib.utils.time import timedelta_string_validator
 from authentik.stages.authenticator.models import Device as Authenticator
-
-if TYPE_CHECKING:
-    from authentik.endpoints.connectors.agent.controller import AgentConnectorController
+lazy from authentik.endpoints.connectors.agent.api.connectors import AgentConnectorSerializer
+lazy from authentik.endpoints.connectors.agent.api.enrollment_tokens import (
+    EnrollmentTokenSerializer,
+)
+lazy from authentik.endpoints.connectors.agent.controller import AgentConnectorController
+lazy from authentik.endpoints.connectors.agent.stage import AuthenticatorEndpointStageView
 
 
 class AgentConnector(Connector):
@@ -41,7 +49,10 @@ class AgentConnector(Connector):
         "authentik_flows.Flow", null=True, on_delete=models.SET_DEFAULT, default=None
     )
     jwt_federation_providers = models.ManyToManyField(
-        "authentik_providers_oauth2.OAuth2Provider", blank=True, default=None
+        "authentik_providers_oauth2.OAuth2Provider",
+        blank=True,
+        default=None,
+        through="AgentConnectorJWTFederationProvider",
     )
 
     nss_uid_offset = models.PositiveIntegerField(default=1000)
@@ -59,24 +70,14 @@ class AgentConnector(Connector):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.connectors.agent.api.connectors import (
-            AgentConnectorSerializer,
-        )
-
         return AgentConnectorSerializer
 
     @property
     def stage(self) -> type[StageView] | None:
-        from authentik.endpoints.connectors.agent.stage import (
-            AuthenticatorEndpointStageView,
-        )
-
         return AuthenticatorEndpointStageView
 
     @property
     def controller(self) -> type[AgentConnectorController]:
-        from authentik.endpoints.connectors.agent.controller import AgentConnectorController
-
         return AgentConnectorController
 
     @property
@@ -86,6 +87,29 @@ class AgentConnector(Connector):
     class Meta:
         verbose_name = _("Agent Connector")
         verbose_name_plural = _("Agent Connectors")
+
+
+class AgentConnectorJWTFederationProvider(SimpleThroughModel):
+    agent_connector = models.ForeignKey(
+        AgentConnector, on_delete=models.CASCADE, db_column="agentconnector_id"
+    )
+    oauth2_provider = models.ForeignKey(
+        "authentik_providers_oauth2.OAuth2Provider",
+        on_delete=models.CASCADE,
+        db_column="oauth2provider_id",
+    )
+
+    class Meta:
+        db_table = "authentik_endpoints_connectors_agent_agentconnector_jwt_fed2bc6"
+        unique_together = (("agent_connector", "oauth2_provider"),)
+        verbose_name = _("Agent Connector JWT Federation Provider")
+        verbose_name_plural = _("Agent Connector JWT Federation Providers")
+
+    def __str__(self):
+        return (
+            f"AgentConnectorJWTFederationProvider for AgentConnector {self.agent_connector_id} "
+            f"and OAuth2Provider {self.oauth2_provider_id}."
+        )
 
 
 class AgentDeviceConnection(DeviceConnection):
@@ -102,6 +126,10 @@ class AgentDeviceUserBinding(DeviceUserBinding):
     apple_secure_enclave_key = models.TextField()
     apple_enclave_key_id = models.TextField()
 
+    class Meta:
+        verbose_name = _("Agent Device User binding")
+        verbose_name_plural = _("Agent Device User bindings")
+
 
 class DeviceToken(InternallyManagedMixin, ExpiringModel):
     """Per-device token used for authentication."""
@@ -116,6 +144,30 @@ class DeviceToken(InternallyManagedMixin, ExpiringModel):
         indexes = ExpiringModel.Meta.indexes + [
             models.Index(fields=["key"]),
         ]
+
+    @classmethod
+    def decode_device_jwt(
+        cls, raw: str, device: Device, connector: Connector, required: list[str]
+    ) -> dict:
+        """Decode a JWT signed by `device` with any of its tokens for `connector`,
+        raises the last validation error if no token validates it"""
+        last_exc: PyJWTError = InvalidTokenError("No device token for connector")
+        for key in cls.objects.filter(
+            device__device=device,
+            device__connector=connector,
+        ).values_list("key", flat=True):
+            try:
+                return decode(
+                    raw,
+                    key=key,
+                    algorithms=["HS512"],
+                    issuer=device.identifier,
+                    audience="goauthentik.io/platform/endpoint",
+                    options={"require": required},
+                )
+            except PyJWTError as exc:
+                last_exc = exc
+        raise last_exc
 
 
 class EnrollmentToken(ExpiringModel, SerializerModel):
@@ -132,10 +184,6 @@ class EnrollmentToken(ExpiringModel, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.connectors.agent.api.enrollment_tokens import (
-            EnrollmentTokenSerializer,
-        )
-
         return EnrollmentTokenSerializer
 
     class Meta:
@@ -173,6 +221,38 @@ class AppleNonce(InternallyManagedMixin, ExpiringModel):
     class Meta(ExpiringModel.Meta):
         verbose_name = _("Apple Nonce")
         verbose_name_plural = _("Apple Nonces")
+
+
+class AppleAuthorizationCode(InternallyManagedMixin, ExpiringModel):
+    """Short-lived code issued by the authorize endpoint, exchanged for tokens."""
+
+    code = models.TextField(default=generate_id)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    connector = models.ForeignKey("AgentConnector", on_delete=models.CASCADE)
+    # The device the code was issued to, it is the only one allowed to redeem it
+    device_connection = models.ForeignKey(AgentDeviceConnection, on_delete=models.CASCADE)
+    state = models.TextField(default="")
+    scope = models.TextField()
+
+    class Meta(ExpiringModel.Meta):
+        verbose_name = _("Apple Authorization Code")
+        verbose_name_plural = _("Apple Authorization Codes")
+        indexes = ExpiringModel.Meta.indexes + [
+            models.Index(fields=["code"]),
+        ]
+
+
+class AppleUnlockKey(InternallyManagedMixin, ExpiringModel):
+    """Server-provisioned EC256 key for Platform SSO v2.0 user_unlock."""
+
+    identifier = models.UUIDField(primary_key=True, default=uuid4)
+    device_user = models.ForeignKey(AgentDeviceUserBinding, on_delete=models.CASCADE)
+    private_key = models.TextField()
+    certificate_der = models.TextField(default="")
+
+    class Meta(ExpiringModel.Meta):
+        verbose_name = _("Apple Unlock Key")
+        verbose_name_plural = _("Apple Unlock Keys")
 
 
 class AppleIndependentSecureEnclave(Authenticator):

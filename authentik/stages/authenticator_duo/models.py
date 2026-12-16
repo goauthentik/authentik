@@ -4,15 +4,20 @@ from django.contrib.auth import get_user_model
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.views import View
-from duo_client.admin import Admin
-from duo_client.auth import Auth
 from rest_framework.serializers import BaseSerializer, Serializer
+lazy from duo_client.admin import Admin
+lazy from duo_client.auth import Auth
 
 from authentik.core.types import UserSettingSerializer
 from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import SerializerModel
 from authentik.lib.utils.http import authentik_user_agent
 from authentik.stages.authenticator.models import Device
+lazy from authentik.stages.authenticator_duo.api import (
+    AuthenticatorDuoStageSerializer,
+    DuoDeviceSerializer,
+)
+lazy from authentik.stages.authenticator_duo.stage import AuthenticatorDuoStageView
 
 
 class AuthenticatorDuoStage(ConfigurableStage, FriendlyNamedStage, Stage):
@@ -28,14 +33,10 @@ class AuthenticatorDuoStage(ConfigurableStage, FriendlyNamedStage, Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_duo.api import AuthenticatorDuoStageSerializer
-
         return AuthenticatorDuoStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.authenticator_duo.stage import AuthenticatorDuoStageView
-
         return AuthenticatorDuoStageView
 
     def auth_client(self) -> Auth:
@@ -85,14 +86,12 @@ class DuoDevice(SerializerModel, Device):
     user = models.ForeignKey(get_user_model(), on_delete=models.CASCADE)
 
     # Connect to the stage to when validating access we know the API Credentials
-    stage = models.ForeignKey(AuthenticatorDuoStage, on_delete=models.CASCADE)
+    stage = models.ForeignKey(AuthenticatorDuoStage, on_delete=models.PROTECT)
     duo_user_id = models.TextField()
     last_t = models.DateTimeField(auto_now=True)
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.stages.authenticator_duo.api import DuoDeviceSerializer
-
         return DuoDeviceSerializer
 
     def __str__(self):

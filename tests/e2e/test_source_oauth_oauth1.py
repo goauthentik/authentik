@@ -58,7 +58,7 @@ class TestSourceOAuth1(SeleniumTestCase):
         self.source_slug = generate_id()
         super().setUp()
         self.run_container(
-            image="ghcr.io/beryju/oauth1-test-server:v1.1",
+            image=self.pinned_image("oauth1-test-server", "e2e/compose.yml"),
             ports={"5000": "5001"},
             environment={
                 "OAUTH1_CLIENT_ID": self.client_id,
@@ -104,7 +104,8 @@ class TestSourceOAuth1(SeleniumTestCase):
         self.create_objects()
         self.driver.get(self.live_server_url)
 
-        identification_stage = self.get_shadow_root("ak-stage-identification")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        identification_stage = self.get_shadow_root("ak-stage-identification", flow_executor)
         wait = WebDriverWait(identification_stage, self.wait_timeout)
 
         wait.until(
@@ -131,10 +132,4 @@ class TestSourceOAuth1(SeleniumTestCase):
         # Wait until we've logged in
         self.wait_for_url(self.if_user_url())
 
-        self.assert_user(
-            User(
-                username="example-user",
-                name="test name",
-                email="foo@example.com",
-            )
-        )
+        self.assert_user(User(username="example-user", name="test name", email="foo@example.com"))

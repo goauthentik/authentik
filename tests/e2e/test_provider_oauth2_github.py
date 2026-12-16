@@ -31,7 +31,7 @@ class TestProviderOAuth2Github(SeleniumTestCase):
         self.client_secret = generate_key()
         super().setUp()
         self.run_container(
-            image="grafana/grafana:7.1.0",
+            image=self.pinned_image("grafana", "e2e/compose.yml"),
             ports={
                 "3000": "3000",
             },
@@ -81,10 +81,7 @@ class TestProviderOAuth2Github(SeleniumTestCase):
             client_secret=self.client_secret,
             client_type=ClientType.CONFIDENTIAL,
             redirect_uris=[
-                RedirectURI(
-                    RedirectURIMatchingMode.STRICT,
-                    "http://localhost:3000/login/github",
-                )
+                RedirectURI(RedirectURIMatchingMode.STRICT, "http://localhost:3000/login/github")
             ],
             authorization_flow=authorization_flow,
             grant_types=[GrantType.AUTHORIZATION_CODE],
@@ -142,10 +139,7 @@ class TestProviderOAuth2Github(SeleniumTestCase):
             client_secret=self.client_secret,
             client_type=ClientType.CONFIDENTIAL,
             redirect_uris=[
-                RedirectURI(
-                    RedirectURIMatchingMode.STRICT,
-                    "http://localhost:3000/login/github",
-                )
+                RedirectURI(RedirectURIMatchingMode.STRICT, "http://localhost:3000/login/github")
             ],
             authorization_flow=authorization_flow,
             grant_types=[GrantType.AUTHORIZATION_CODE],
@@ -163,7 +157,8 @@ class TestProviderOAuth2Github(SeleniumTestCase):
         sleep(3)
         self.wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "ak-flow-executor")))
 
-        consent_stage = self.get_shadow_root("ak-stage-consent")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        consent_stage = self.get_shadow_root("ak-stage-consent", flow_executor)
 
         self.assertIn(
             app.name,
@@ -218,10 +213,7 @@ class TestProviderOAuth2Github(SeleniumTestCase):
             client_secret=self.client_secret,
             client_type=ClientType.CONFIDENTIAL,
             redirect_uris=[
-                RedirectURI(
-                    RedirectURIMatchingMode.STRICT,
-                    "http://localhost:3000/login/github",
-                )
+                RedirectURI(RedirectURIMatchingMode.STRICT, "http://localhost:3000/login/github")
             ],
             authorization_flow=authorization_flow,
             grant_types=[GrantType.AUTHORIZATION_CODE],

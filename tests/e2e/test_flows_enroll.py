@@ -72,7 +72,8 @@ class TestFlowsEnroll(SeleniumTestCase):
         self.initial_stages()
 
         # Email stage
-        email_stage = self.get_shadow_root("ak-stage-email")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        email_stage = self.get_shadow_root("ak-stage-email", flow_executor)
 
         wait = WebDriverWait(email_stage, self.wait_timeout)
 
@@ -92,7 +93,8 @@ class TestFlowsEnroll(SeleniumTestCase):
 
         sleep(2)
 
-        consent_stage = self.get_shadow_root("ak-stage-consent")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        consent_stage = self.get_shadow_root("ak-stage-consent", flow_executor)
         consent_stage.find_element(
             By.CSS_SELECTOR,
             "[type=submit]",
@@ -105,7 +107,8 @@ class TestFlowsEnroll(SeleniumTestCase):
     def initial_stages(self):
         """Fill out initial stages"""
         # Identification stage, click enroll
-        identification_stage = self.find_light_element("ak-stage-identification")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        identification_stage = self.get_shadow_root("ak-stage-identification", flow_executor)
         wait = WebDriverWait(identification_stage, self.wait_timeout)
 
         wait.until(
@@ -116,7 +119,8 @@ class TestFlowsEnroll(SeleniumTestCase):
         ).click()
 
         # First prompt stage
-        prompt_stage = self.get_shadow_root("ak-stage-prompt")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        prompt_stage = self.get_shadow_root("ak-stage-prompt", flow_executor)
         wait = WebDriverWait(prompt_stage, self.wait_timeout)
 
         wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "input[name=username]")))
@@ -131,7 +135,8 @@ class TestFlowsEnroll(SeleniumTestCase):
 
         # Second prompt stage
         sleep(1)
-        prompt_stage = self.get_shadow_root("ak-stage-prompt")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        prompt_stage = self.get_shadow_root("ak-stage-prompt", flow_executor)
         wait = WebDriverWait(prompt_stage, self.wait_timeout)
 
         wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "input[name=name]")))
@@ -162,7 +167,8 @@ class TestFlowsEnroll(SeleniumTestCase):
         self.initial_stages()
 
         # Email stage
-        email_stage = self.get_shadow_root("ak-stage-email")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        email_stage = self.get_shadow_root("ak-stage-email", flow_executor)
 
         wait = WebDriverWait(email_stage, self.wait_timeout)
 
@@ -187,7 +193,8 @@ class TestFlowsEnroll(SeleniumTestCase):
         self.driver.get(confirmation_link)
         self.wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "ak-flow-executor")))
 
-        consent_stage = self.get_shadow_root("ak-stage-consent")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        consent_stage = self.get_shadow_root("ak-stage-consent", flow_executor)
 
         self.assertEqual(
             "Continue to confirm this email address.",
@@ -198,7 +205,8 @@ class TestFlowsEnroll(SeleniumTestCase):
         self.driver.switch_to.window(main_tab)
         self.driver.get(confirmation_link)
 
-        consent_stage = self.get_shadow_root("ak-stage-consent")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        consent_stage = self.get_shadow_root("ak-stage-consent", flow_executor)
         consent_stage.find_element(
             By.CSS_SELECTOR,
             "[type=submit]",
@@ -209,8 +217,8 @@ class TestFlowsEnroll(SeleniumTestCase):
 
         self.assert_user(User.objects.get(username=self.username))
 
+        # Confirming on the main tab used up the token, so the refresh plans the flow
+        # again, which denies the now logged-in user and follows the link's `next`
         self.driver.switch_to.window(confirm_tab)
         self.driver.refresh()
-        flow_executor = self.find_light_element("ak-flow-executor")
-        wait = WebDriverWait(flow_executor, self.wait_timeout)
-        wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "ak-stage-access-denied")))
+        self.wait_for_url(self.if_user_url())

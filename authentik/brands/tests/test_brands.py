@@ -2,17 +2,22 @@
 
 from json import loads
 
+from django.conf import settings
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
+from authentik.admin.flags import Flag
 from authentik.blueprints.tests import apply_blueprint
-from authentik.brands.models import Brand
+from authentik.brands.models import SESSION_KEY_BRAND_SAFE_MODE, Brand
 from authentik.core.models import Application
-from authentik.core.tests.utils import create_test_admin_user, create_test_brand
+from authentik.core.tests.utils import (
+    create_test_admin_user,
+    create_test_brand,
+    create_test_flow,
+)
 from authentik.lib.generators import generate_id
 from authentik.providers.oauth2.models import OAuth2Provider
 from authentik.providers.saml.models import SAMLProvider
-from authentik.tenants.flags import Flag
 
 
 class TestBrands(APITestCase):
@@ -42,6 +47,7 @@ class TestBrands(APITestCase):
                 "branding_favicon_themed_urls": None,
                 "branding_title": "authentik",
                 "branding_custom_css": "",
+                "branding_map_tiles": "",
                 "matched_domain": brand.domain,
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
@@ -49,6 +55,24 @@ class TestBrands(APITestCase):
                 "flags": self.default_flags,
             },
         )
+
+    def test_current_brand_authenticated_flags(self):
+        """Authenticated-visibility flags are only exposed to authenticated requests"""
+
+        class _AuthedFlag(Flag[bool], key="brands_test_authed_flag"):
+            default = True
+            visibility = "authenticated"
+
+        create_test_brand()
+
+        # Anonymous requests only see public flags
+        anon = loads(self.client.get(reverse("authentik_api:brand-current")).content.decode())
+        self.assertNotIn("brands_test_authed_flag", anon["flags"])
+
+        # Authenticated requests additionally see authenticated flags
+        self.client.force_login(create_test_admin_user())
+        authed = loads(self.client.get(reverse("authentik_api:brand-current")).content.decode())
+        self.assertTrue(authed["flags"]["brands_test_authed_flag"])
 
     def test_brand_subdomain(self):
         """Test Current brand API"""
@@ -64,6 +88,7 @@ class TestBrands(APITestCase):
                 "branding_favicon_themed_urls": None,
                 "branding_title": "custom",
                 "branding_custom_css": "",
+                "branding_map_tiles": "",
                 "matched_domain": "bar.baz",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
@@ -83,6 +108,7 @@ class TestBrands(APITestCase):
                 "branding_favicon_themed_urls": None,
                 "branding_title": "authentik",
                 "branding_custom_css": "",
+                "branding_map_tiles": "",
                 "matched_domain": "fallback",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
@@ -98,6 +124,7 @@ class TestBrands(APITestCase):
         response.pop("flow_authentication", None)
         response.pop("flow_invalidation", None)
         response.pop("flow_user_settings", None)
+        response.pop("flow_request", None)
         self.assertEqual(
             response,
             {
@@ -107,6 +134,7 @@ class TestBrands(APITestCase):
                 "branding_favicon_themed_urls": None,
                 "branding_title": "authentik",
                 "branding_custom_css": "",
+                "branding_map_tiles": "",
                 "matched_domain": "authentik-default",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
@@ -123,6 +151,7 @@ class TestBrands(APITestCase):
         response.pop("flow_authentication", None)
         response.pop("flow_invalidation", None)
         response.pop("flow_user_settings", None)
+        response.pop("flow_request", None)
         self.assertEqual(
             response,
             {
@@ -132,6 +161,7 @@ class TestBrands(APITestCase):
                 "branding_favicon_themed_urls": None,
                 "branding_title": "authentik",
                 "branding_custom_css": "",
+                "branding_map_tiles": "",
                 "matched_domain": "authentik-default",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
@@ -150,6 +180,7 @@ class TestBrands(APITestCase):
                 "branding_favicon_themed_urls": None,
                 "branding_title": "custom",
                 "branding_custom_css": "",
+                "branding_map_tiles": "",
                 "matched_domain": "bar.baz",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
@@ -173,6 +204,7 @@ class TestBrands(APITestCase):
                 "branding_favicon_themed_urls": None,
                 "branding_title": "custom-strong",
                 "branding_custom_css": "",
+                "branding_map_tiles": "",
                 "matched_domain": "foo.bar.baz",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
@@ -196,6 +228,7 @@ class TestBrands(APITestCase):
                 "branding_favicon_themed_urls": None,
                 "branding_title": "custom-weak",
                 "branding_custom_css": "",
+                "branding_map_tiles": "",
                 "matched_domain": "bar.baz",
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
@@ -279,6 +312,7 @@ class TestBrands(APITestCase):
                 "branding_favicon_themed_urls": None,
                 "branding_title": "authentik",
                 "branding_custom_css": "",
+                "branding_map_tiles": "",
                 "matched_domain": brand.domain,
                 "ui_footer_links": [],
                 "ui_theme": "automatic",
@@ -297,3 +331,43 @@ class TestBrands(APITestCase):
         res = self.client.get(reverse("authentik_core:if-user"))
         self.assertEqual(res.status_code, 200)
         self.assertIn(brand.branding_custom_css, res.content.decode())
+
+    def test_custom_css_safe_mode(self):
+        """Custom CSS is suppressed and the safe-mode class is set for safe-mode sessions"""
+        brand = create_test_brand()
+        brand.branding_custom_css = """* {
+            font-family: "Foo bar";
+        }"""
+        brand.save()
+        session = self.client.session
+        session[SESSION_KEY_BRAND_SAFE_MODE] = True
+        session.save()
+        res = self.client.get(reverse("authentik_core:if-user"))
+        self.assertEqual(res.status_code, 200)
+        body = res.content.decode()
+        self.assertNotIn(brand.branding_custom_css, body)
+        self.assertIn("ak-m-safe-mode", body)
+        # A banner is surfaced informing the user that branding is suppressed.
+        self.assertIn("ak-c-safe-mode", body)
+        self.assertIn("Recovery session is active. Custom branding is disabled.", body)
+
+    def test_current_brand_safe_mode(self):
+        """Current brand API suppresses custom CSS for safe-mode sessions"""
+        brand = create_test_brand()
+        brand.branding_custom_css = "* { color: red; }"
+        brand.save()
+        session = self.client.session
+        session[SESSION_KEY_BRAND_SAFE_MODE] = True
+        session.save()
+        response = loads(self.client.get(reverse("authentik_api:brand-current")).content.decode())
+        self.assertEqual(response["branding_custom_css"], "")
+
+    def test_locale_cookie_wins_over_brand_locale(self):
+        """A language picked in the flow's language selector takes precedence over the
+        brand's locale"""
+        create_test_brand(attributes={"settings": {"locale": "de"}})
+        flow = create_test_flow()
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "fr-FR"
+        res = self.client.get(reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug}))
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(b'lang="fr"', res.content)

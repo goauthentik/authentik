@@ -12,11 +12,15 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.request import Request
 from structlog.stdlib import get_logger
+lazy from drf_spectacular.openapi import AutoSchema
 
 from authentik.common.oauth.constants import SCOPE_AUTHENTIK_API
 from authentik.core.middleware import CTX_AUTH_VIA
 from authentik.core.models import Token, TokenIntents, User, UserTypes
+from authentik.lib.tracing import active_tracer
 from authentik.outposts.models import Outpost
+lazy from authentik.outposts.apps import MANAGED_OUTPOST
+lazy from authentik.providers.oauth2.models import AccessToken
 
 LOGGER = get_logger()
 _tmp = Path(gettempdir())
@@ -84,6 +88,7 @@ class IPCUser(VirtualUser):
 class TokenAuthentication(BaseAuthentication):
     """Token-based authentication using HTTP Bearer authentication"""
 
+    @active_tracer().instrument()
     def authenticate(self, request: Request) -> tuple[User, Any] | None:
         """Token-based authentication using HTTP Bearer authentication"""
         auth = get_authorization_header(request)
@@ -107,8 +112,6 @@ class TokenAuthentication(BaseAuthentication):
 
     def auth_user_lookup(self, raw_header: bytes) -> tuple[User, Any] | None:
         """raw_header in the Format of `Bearer ....`"""
-        from authentik.providers.oauth2.models import AccessToken
-
         auth_credentials = validate_auth(raw_header)
         if not auth_credentials:
             return None
@@ -152,8 +155,6 @@ class TokenAuthentication(BaseAuthentication):
     def token_secret_key(self, value: str) -> tuple[User, Outpost] | None:
         """Check if the token is the secret key
         and return the service account for the managed outpost"""
-        from authentik.outposts.apps import MANAGED_OUTPOST
-
         if not compare_digest(value, settings.SECRET_KEY):
             return None
         outposts = Outpost.objects.filter(managed=MANAGED_OUTPOST)
@@ -169,6 +170,6 @@ class TokenSchema(OpenApiAuthenticationExtension):
     target_class = TokenAuthentication
     name = "authentik"
 
-    def get_security_definition(self, auto_schema):
+    def get_security_definition(self, auto_schema: AutoSchema):
         """Auth schema"""
         return {"type": "http", "scheme": "bearer"}

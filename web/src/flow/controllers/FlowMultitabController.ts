@@ -1,5 +1,6 @@
 import type { Interface } from "#elements/Interface";
 
+import { continuousLoginExit } from "#flow/tabs/continuous-login";
 import { AKMultiTabEvent } from "#flow/tabs/events";
 import {
     multiTabOrchestrateLeave as dispatchTabExit,
@@ -24,10 +25,9 @@ const isIdentificationChallenge = (v: unknown): v is IdentificationChallenge =>
  *
  * @remarks
  *
- * The RedirectStage triggers a change in authentication state. If there is more than one tab open
- * to authentik, this controller receives that event and, after checking with the context to ensure
- * coherency, redirects all tabs to the URL that reflects that state.
- *
+ *   The RedirectStage triggers a change in authentication state. If there is more than one tab open
+ *   to authentik, this controller receives that event and, after checking with the context to
+ *   ensure coherency, redirects all tabs to the URL that reflects that state.
  */
 export class FlowMultitabController implements ReactiveController {
     #abortController: AbortController | null = null;
@@ -48,11 +48,13 @@ export class FlowMultitabController implements ReactiveController {
 
         if (next) {
             const url = new URL(next, window.location.origin);
+            const continuousLoginHold = challenge.flowInfo?.continuousLoginHold ?? true;
+            const exit = continuousLoginExit(url, window.location.origin, continuousLoginHold);
 
-            if (url.origin === window.location.origin) {
-                suppressNextExitForSameOriginNavigation();
-            } else {
+            if (exit === "now") {
                 dispatchTabExit();
+            } else if (exit === "suppress") {
+                suppressNextExitForSameOriginNavigation();
             }
 
             window.location.assign(url);

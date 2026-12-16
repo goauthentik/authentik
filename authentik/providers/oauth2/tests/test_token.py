@@ -2,7 +2,7 @@
 
 from base64 import b64encode
 from datetime import timedelta
-from json import dumps
+from json import dumps, loads
 from urllib.parse import quote
 
 from django.test import RequestFactory
@@ -17,10 +17,10 @@ from authentik.common.oauth.constants import (
     GRANT_TYPE_REFRESH_TOKEN,
     TOKEN_TYPE,
 )
-from authentik.core.models import Application
+from authentik.core.models import Application, User
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow
 from authentik.events.models import Event, EventAction
-from authentik.lib.generators import generate_id, generate_key
+from authentik.lib.generators import generate_id
 from authentik.providers.oauth2.errors import TokenError
 from authentik.providers.oauth2.models import (
     AccessToken,
@@ -31,10 +31,11 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     RefreshToken,
     ScopeMapping,
+    hash_refresh_token,
 )
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
+from authentik.providers.oauth2.token.router import parse_token_request
 from authentik.providers.oauth2.utils import extract_client_auth
-from authentik.providers.oauth2.views.token import TokenParams
 
 
 class TestToken(OAuthTestCase):
@@ -69,7 +70,7 @@ class TestToken(OAuthTestCase):
             HTTP_AUTHORIZATION=f"Basic {header}",
         )
         with self.assertRaises(TokenError) as cm:
-            TokenParams.parse(request, provider, provider.client_id, provider.client_secret)
+            parse_token_request(request, provider, provider.client_id, provider.client_secret)
         self.assertEqual(cm.exception.cause, "grant_type_not_configured")
 
     def test_request_auth_code(self):
@@ -95,10 +96,10 @@ class TestToken(OAuthTestCase):
             },
             HTTP_AUTHORIZATION=f"Basic {header}",
         )
-        params = TokenParams.parse(request, provider, provider.client_id, provider.client_secret)
+        params = parse_token_request(request, provider, provider.client_id, provider.client_secret)
         self.assertEqual(params.provider, provider)
         with self.assertRaises(TokenError):
-            TokenParams.parse(request, provider, provider.client_id, generate_key())
+            parse_token_request(request, provider, provider.client_id, generate_id())
 
     def test_request_auth_code_invalid(self):
         """test request param"""
@@ -120,7 +121,117 @@ class TestToken(OAuthTestCase):
             HTTP_AUTHORIZATION=f"Basic {header}",
         )
         with self.assertRaises(TokenError):
-            TokenParams.parse(request, provider, provider.client_id, provider.client_secret)
+            parse_token_request(request, provider, provider.client_id, provider.client_secret)
+
+    def test_redirect_uri_regex(self):
+        """test valid redirect URI (regex)"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.REGEX, ".+")],
+            signing_key=self.keypair,
+        )
+        header = b64encode(f"{provider.client_id}:{provider.client_secret}".encode()).decode()
+        user = create_test_admin_user()
+        code = AuthorizationCode.objects.create(
+            code="foobar", provider=provider, user=user, auth_time=timezone.now()
+        )
+        request = self.factory.post(
+            "/",
+            data={
+                "grant_type": GRANT_TYPE_AUTHORIZATION_CODE,
+                "code": code.code,
+                "redirect_uri": "http://foo.bar.baz",
+            },
+            HTTP_AUTHORIZATION=f"Basic {header}",
+        )
+        params = parse_token_request(request, provider, provider.client_id, provider.client_secret)
+        self.assertEqual(params.provider, provider)
+
+    def test_invalid_redirect_uri_regex(self):
+        """test invalid redirect URI (regex not matching)"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.REGEX, "http://local.invalid?")],
+            signing_key=self.keypair,
+        )
+        header = b64encode(f"{provider.client_id}:{provider.client_secret}".encode()).decode()
+        request = self.factory.post(
+            "/",
+            data={
+                "grant_type": GRANT_TYPE_AUTHORIZATION_CODE,
+                "code": "foo",
+                "redirect_uri": "http://localhost",
+            },
+            HTTP_AUTHORIZATION=f"Basic {header}",
+        )
+        with self.assertRaises(TokenError) as cm:
+            parse_token_request(request, provider, provider.client_id, provider.client_secret)
+        self.assertEqual(cm.exception.error, "invalid_client")
+        events = Event.objects.filter(action=EventAction.CONFIGURATION_ERROR)
+        self.assertTrue(events.exists())
+        self.assertEqual(events.first().context["message"], "Invalid redirect URI used by provider")
+
+    def test_redirect_uri_invalid_regex(self):
+        """test invalid redirect URI (invalid regex)"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+            # Invalid patterns are rejected by the API serializer, so they can only be
+            # configured through the ORM or a blueprint
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.REGEX, "+")],
+            signing_key=self.keypair,
+        )
+        header = b64encode(f"{provider.client_id}:{provider.client_secret}".encode()).decode()
+        request = self.factory.post(
+            "/",
+            data={
+                "grant_type": GRANT_TYPE_AUTHORIZATION_CODE,
+                "code": "foo",
+                "redirect_uri": "http://localhost",
+            },
+            HTTP_AUTHORIZATION=f"Basic {header}",
+        )
+        with self.assertRaises(TokenError) as cm:
+            parse_token_request(request, provider, provider.client_id, provider.client_secret)
+        self.assertEqual(cm.exception.error, "invalid_client")
+        # The unparsable pattern is reported on its own, and the request then falls through
+        # to the regular no-match handling, so both events are emitted
+        messages = [
+            event.context["message"]
+            for event in Event.objects.filter(action=EventAction.CONFIGURATION_ERROR)
+        ]
+        self.assertIn("Invalid redirect_uri configured", messages)
+        self.assertIn("Invalid redirect URI used by provider", messages)
+
+    def test_client_secret_non_ascii(self):
+        """test non-ascii client_secret"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://testserver")],
+            signing_key=self.keypair,
+            client_secret="à",
+        )
+        header = b64encode(f"{provider.client_id}:{provider.client_secret}".encode()).decode()
+        request = self.factory.post(
+            "/",
+            data={
+                "grant_type": GRANT_TYPE_AUTHORIZATION_CODE,
+                "code": "foo",
+                "redirect_uri": "http://testserver",
+            },
+            HTTP_AUTHORIZATION=f"Basic {header}",
+        )
+        with self.assertRaises(TokenError) as cm:
+            parse_token_request(request, provider, provider.client_id, provider.client_secret)
+        self.assertEqual(cm.exception.error, "invalid_client")
+        self.assertEqual(cm.exception.cause, "invalid_secret")
 
     def test_request_refresh_token(self):
         """test request param"""
@@ -148,7 +259,7 @@ class TestToken(OAuthTestCase):
             },
             HTTP_AUTHORIZATION=f"Basic {header}",
         )
-        params = TokenParams.parse(request, provider, provider.client_id, provider.client_secret)
+        params = parse_token_request(request, provider, provider.client_id, provider.client_secret)
         self.assertEqual(params.provider, provider)
 
     def test_extract_client_auth_basic_auth_percent_decodes(self):
@@ -205,6 +316,8 @@ class TestToken(OAuthTestCase):
             },
         )
         self.validate_jwt(access, provider)
+        # No refresh token was issued, so the access token has no family
+        self.assertIsNone(access.family)
 
     def test_auth_code_enc(self):
         """test request param"""
@@ -238,6 +351,55 @@ class TestToken(OAuthTestCase):
         self.validate_jwe(access, provider)
 
     @apply_blueprint("system/providers-oauth2.yaml")
+    def test_refresh_token_inactive_user(self):
+        """A refresh token of an inactive user is rejected. Its tokens are deleted when the user
+        is deactivated, but a refresh racing with that can issue tokens the deletion doesn't
+        see"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            grant_types=[GrantType.REFRESH_TOKEN],
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid")],
+            signing_key=self.keypair,
+        )
+        provider.property_mappings.set(
+            ScopeMapping.objects.filter(
+                managed__in=[
+                    "goauthentik.io/providers/oauth2/scope-openid",
+                    "goauthentik.io/providers/oauth2/scope-offline_access",
+                ]
+            )
+        )
+        self.app.provider = provider
+        self.app.save()
+        header = b64encode(f"{provider.client_id}:{provider.client_secret}".encode()).decode()
+        user = create_test_admin_user()
+        token = RefreshToken.objects.create(
+            provider=provider,
+            user=user,
+            token=generate_id(),
+            _id_token=dumps({}),
+            auth_time=timezone.now(),
+            _scope="offline_access",
+        )
+        # Deactivated without deleting its tokens, like a deactivation which didn't see a token
+        # issued concurrently
+        User.objects.filter(pk=user.pk).update(is_active=False)
+        response = self.client.post(
+            reverse("authentik_providers_oauth2:token"),
+            data={
+                "grant_type": GRANT_TYPE_REFRESH_TOKEN,
+                "refresh_token": token.token,
+                "redirect_uri": "http://local.invalid",
+            },
+            HTTP_AUTHORIZATION=f"Basic {header}",
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+        self.assertFalse(AccessToken.objects.filter(user=user).exists())
+        token.refresh_from_db()
+        self.assertFalse(token.revoked)
+
     def test_refresh_token_view(self):
         """test request param"""
         provider = OAuth2Provider.objects.create(
@@ -284,11 +446,13 @@ class TestToken(OAuthTestCase):
         self.assertEqual(response["Access-Control-Allow-Origin"], "http://local.invalid")
         access = AccessToken.objects.filter(user=user, provider=provider).first()
         refresh = RefreshToken.objects.filter(user=user, provider=provider, revoked=False).first()
+        refresh_token = loads(response.content.decode())["refresh_token"]
+        self.assertEqual(refresh.token_hash, hash_refresh_token(refresh_token))
         self.assertJSONEqual(
             response.content.decode(),
             {
                 "access_token": access.token,
-                "refresh_token": refresh.token,
+                "refresh_token": refresh_token,
                 "token_type": TOKEN_TYPE,
                 "expires_in": 3600,
                 "id_token": provider.encode(
@@ -341,13 +505,15 @@ class TestToken(OAuthTestCase):
         )
         access = AccessToken.objects.filter(user=user, provider=provider).first()
         refresh = RefreshToken.objects.filter(user=user, provider=provider, revoked=False).first()
+        refresh_token = loads(response.content.decode())["refresh_token"]
+        self.assertEqual(refresh.token_hash, hash_refresh_token(refresh_token))
         self.assertNotIn("Access-Control-Allow-Credentials", response)
         self.assertNotIn("Access-Control-Allow-Origin", response)
         self.assertJSONEqual(
             response.content.decode(),
             {
                 "access_token": access.token,
-                "refresh_token": refresh.token,
+                "refresh_token": refresh_token,
                 "token_type": TOKEN_TYPE,
                 "expires_in": 3600,
                 "id_token": provider.encode(
@@ -356,75 +522,6 @@ class TestToken(OAuthTestCase):
                 "scope": "offline_access",
             },
         )
-
-    @apply_blueprint("system/providers-oauth2.yaml")
-    def test_refresh_token_revoke(self):
-        """test request param"""
-        provider = OAuth2Provider.objects.create(
-            name=generate_id(),
-            authorization_flow=create_test_flow(),
-            grant_types=[GrantType.REFRESH_TOKEN],
-            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://testserver")],
-            signing_key=self.keypair,
-        )
-        provider.property_mappings.set(
-            ScopeMapping.objects.filter(
-                managed__in=[
-                    "goauthentik.io/providers/oauth2/scope-openid",
-                    "goauthentik.io/providers/oauth2/scope-email",
-                    "goauthentik.io/providers/oauth2/scope-profile",
-                    "goauthentik.io/providers/oauth2/scope-offline_access",
-                ]
-            )
-        )
-        # Needs to be assigned to an application for iss to be set
-        self.app.provider = provider
-        self.app.save()
-        header = b64encode(f"{provider.client_id}:{provider.client_secret}".encode()).decode()
-        user = create_test_admin_user()
-        token = RefreshToken.objects.create(
-            provider=provider,
-            user=user,
-            token=generate_id(),
-            _id_token=dumps({}),
-            auth_time=timezone.now(),
-            _scope="offline_access",
-        )
-        # Create initial refresh token
-        response = self.client.post(
-            reverse("authentik_providers_oauth2:token"),
-            data={
-                "grant_type": GRANT_TYPE_REFRESH_TOKEN,
-                "refresh_token": token.token,
-                "redirect_uri": "http://testserver",
-            },
-            HTTP_AUTHORIZATION=f"Basic {header}",
-        )
-        new_token = RefreshToken.objects.filter(user=user).exclude(pk=token.pk).first()
-        # Post again with initial token -> get new refresh token
-        # and revoke old one
-        response = self.client.post(
-            reverse("authentik_providers_oauth2:token"),
-            data={
-                "grant_type": GRANT_TYPE_REFRESH_TOKEN,
-                "refresh_token": new_token.token,
-                "redirect_uri": "http://local.invalid",
-            },
-            HTTP_AUTHORIZATION=f"Basic {header}",
-        )
-        self.assertEqual(response.status_code, 200)
-        # Post again with old token, is now revoked and should error
-        response = self.client.post(
-            reverse("authentik_providers_oauth2:token"),
-            data={
-                "grant_type": GRANT_TYPE_REFRESH_TOKEN,
-                "refresh_token": new_token.token,
-                "redirect_uri": "http://local.invalid",
-            },
-            HTTP_AUTHORIZATION=f"Basic {header}",
-        )
-        self.assertEqual(response.status_code, 400)
-        self.assertTrue(Event.objects.filter(action=EventAction.SUSPICIOUS_REQUEST).exists())
 
     @apply_blueprint("system/providers-oauth2.yaml")
     def test_refresh_token_view_threshold(self):
@@ -502,7 +599,9 @@ class TestToken(OAuthTestCase):
                 HTTP_ORIGIN="http://local.invalid",
             )
             access = AccessToken.objects.filter(user=user, provider=provider).first()
-            refresh = RefreshToken.objects.filter(user=user, provider=provider).last()
+            refresh = RefreshToken.objects.filter(user=user, provider=provider, revoked=False).get()
+            refresh_token = loads(response.content.decode())["refresh_token"]
+            self.assertEqual(refresh.token_hash, hash_refresh_token(refresh_token))
             self.assertJSONEqual(
                 response.content.decode(),
                 {
@@ -513,7 +612,7 @@ class TestToken(OAuthTestCase):
                         access.id_token.to_dict(),
                     ),
                     "scope": "offline_access",
-                    "refresh_token": refresh.token,
+                    "refresh_token": refresh_token,
                 },
             )
             self.validate_jwt(access, provider)

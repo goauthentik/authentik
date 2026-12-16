@@ -1,13 +1,19 @@
 """SAMLProvider API Views"""
 
+from collections import OrderedDict
 from copy import copy
+from hashlib import sha256
+from http import HTTPStatus
+from json import dumps
+from threading import Lock
 from xml.etree.ElementTree import ParseError  # nosec
 
 from defusedxml.ElementTree import fromstring
 from django.http import HttpRequest
-from django.http.response import Http404, HttpResponse
+from django.http.response import Http404, HttpResponse, HttpResponseBase, HttpResponseNotModified
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils.http import parse_etags, quote_etag
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
@@ -23,17 +29,18 @@ from rest_framework.serializers import PrimaryKeyRelatedField, ValidationError
 from rest_framework.viewsets import ModelViewSet
 from structlog.stdlib import get_logger
 
+from authentik import authentik_build_hash, authentik_version
 from authentik.api.validation import validate
 from authentik.common.saml.constants import (
     DEFAULT_ISSUER,
-    SAML_BINDING_POST,
     SAML_BINDING_REDIRECT,
+    SAML_BINDINGS_SUPPORTED,
 )
 from authentik.core.api.providers import ProviderSerializer
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import PassiveSerializer, PropertyMappingPreviewSerializer
 from authentik.core.models import Provider
-from authentik.crypto.models import KeyType
+from authentik.crypto.validators import XML_SIGNING_KEY_TYPES, KeyTypeValidator
 from authentik.flows.models import Flow, FlowDesignation
 from authentik.providers.saml.models import SAMLLogoutMethods, SAMLProvider
 from authentik.providers.saml.processors.assertion import AssertionProcessor
@@ -43,6 +50,76 @@ from authentik.providers.saml.processors.metadata_parser import ServiceProviderM
 from authentik.rbac.decorators import permission_required
 
 LOGGER = get_logger()
+
+METADATA_CACHE_MAXSIZE = 256
+_METADATA_CACHE: OrderedDict[str, str] = OrderedDict()
+_METADATA_CACHE_LOCK = Lock()
+
+
+def _get_cached_metadata(digest: str) -> str | None:
+    with _METADATA_CACHE_LOCK:
+        metadata = _METADATA_CACHE.get(digest)
+        if metadata is not None:
+            _METADATA_CACHE.move_to_end(digest)
+        return metadata
+
+
+def _set_cached_metadata(digest: str, metadata: str) -> None:
+    with _METADATA_CACHE_LOCK:
+        _METADATA_CACHE[digest] = metadata
+        _METADATA_CACHE.move_to_end(digest)
+        while len(_METADATA_CACHE) > METADATA_CACHE_MAXSIZE:
+            _METADATA_CACHE.popitem(last=False)
+
+
+def metadata_cache_digest(
+    provider: SAMLProvider,
+    request: HttpRequest,
+    *,
+    force_binding: str | None = None,
+    generator_class: type[MetadataProcessor] = MetadataProcessor,
+) -> str:
+    """Compute a deterministic digest of every input that affects generated SAML metadata."""
+    normalized_binding = (
+        ""
+        if not force_binding
+        else force_binding if force_binding in SAML_BINDINGS_SUPPORTED else "__other__"
+    )
+    signing_kp = provider.signing_kp
+    signing_fields = (
+        [
+            str(signing_kp.pk),
+            signing_kp.kid or "",
+            bool(signing_kp.key_data),
+            signing_kp.certificate_data,
+        ]
+        if signing_kp
+        else None
+    )
+    base_url = request.build_absolute_uri(
+        reverse(
+            "authentik_providers_saml:base",
+            kwargs={"application_slug": provider.application.slug},
+        )
+    )
+    payload = dumps(
+        [
+            authentik_version(),
+            authentik_build_hash(),
+            f"{generator_class.__module__}.{generator_class.__qualname__}",
+            provider.pk,
+            provider.name,
+            provider.issuer_override,
+            bool(provider.verification_kp_id),
+            provider.signature_algorithm,
+            provider.digest_algorithm,
+            signing_fields,
+            base_url,
+            normalized_binding,
+        ],
+        separators=(",", ":"),
+    )
+    return sha256(payload.encode("utf-8")).hexdigest()
 
 
 class RawXMLDataRenderer(BaseRenderer):
@@ -228,17 +305,6 @@ class SAMLProviderSerializer(ProviderSerializer):
                     )
                 )
 
-            key_type = signing_kp.key_type
-
-            if key_type and key_type not in [KeyType.RSA, KeyType.EC, KeyType.DSA]:
-                raise ValidationError(
-                    {
-                        "signing_kp": _(
-                            "Only RSA, EC, and DSA key types are supported for SAML signing."
-                        )
-                    }
-                )
-
         # Validate logout_method - backchannel is only available with POST SLS binding
         if (
             attrs.get("logout_method") == SAMLLogoutMethods.BACKCHANNEL
@@ -267,15 +333,18 @@ class SAMLProviderSerializer(ProviderSerializer):
             "signing_kp",
             "verification_kp",
             "encryption_kp",
+            "encryption_algorithm",
             "sign_assertion",
             "sign_response",
             "sign_logout_request",
             "sign_logout_response",
+            "ignore_force_authn",
             "sp_binding",
             "sls_binding",
             "logout_method",
             "default_relay_state",
             "default_name_id_policy",
+            "jwt_federation_providers",
             "url_download_metadata",
             "url_issuer",
             "url_unified",
@@ -286,7 +355,12 @@ class SAMLProviderSerializer(ProviderSerializer):
             "url_slo_post",
             "url_slo_redirect",
         ]
-        extra_kwargs = ProviderSerializer.Meta.extra_kwargs
+        extra_kwargs = {
+            **ProviderSerializer.Meta.extra_write_kwargs,
+            "signing_kp": {"validators": [KeyTypeValidator(*XML_SIGNING_KEY_TYPES)]},
+            "verification_kp": {"validators": [KeyTypeValidator(*XML_SIGNING_KEY_TYPES)]},
+            "encryption_kp": {"validators": [KeyTypeValidator(*XML_SIGNING_KEY_TYPES)]},
+        }
 
 
 class SAMLMetadataSerializer(PassiveSerializer):
@@ -335,10 +409,7 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
                 name="force_binding",
                 location=OpenApiParameter.QUERY,
                 type=OpenApiTypes.STR,
-                enum=[
-                    SAML_BINDING_REDIRECT,
-                    SAML_BINDING_POST,
-                ],
+                enum=SAML_BINDINGS_SUPPORTED,
                 description="Optionally force the metadata to only include one binding.",
             ),
             # Explicitly excluded, because otherwise spectacular automatically
@@ -356,24 +427,53 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
         permission_classes=[AllowAny],
         renderer_classes=[JSONRenderer, RawXMLDataRenderer],
     )
-    def metadata(self, request: Request, pk: int) -> Response:
+    def metadata(self, request: Request, pk: int) -> HttpResponseBase:
         """Return metadata as XML string"""
         # We don't use self.get_object() on purpose as this view is un-authenticated
         try:
-            provider = get_object_or_404(SAMLProvider, pk=pk)
+            provider = get_object_or_404(
+                self.queryset.model.objects.select_related("application", "signing_kp"),
+                pk=pk,
+            )
         except ValueError:
             raise Http404 from None
         try:
-            proc = self.metadata_generator_class(provider, request)
-            proc.force_binding = request.query_params.get("force_binding", None)
-            metadata = proc.build_entity_descriptor()
-            if "download" in request.query_params:
-                response = HttpResponse(metadata, content_type="application/xml")
+            force_binding = request.query_params.get("force_binding", None)
+            is_download = "download" in request.query_params
+            digest = metadata_cache_digest(
+                provider,
+                request,
+                force_binding=force_binding,
+                generator_class=self.metadata_generator_class,
+            )
+            etag = quote_etag(f"{digest}:xml" if is_download else f"{digest}:json")
+            # No Last-Modified exists, so If-Unmodified-Since must be ignored (RFC 9110 13.1.4);
+            # get_conditional_response() treats it as failed instead, so check ETags directly.
+            if_match = parse_etags(request.META.get("HTTP_IF_MATCH", ""))
+            if if_match and "*" not in if_match and etag not in if_match:
+                return HttpResponse(status=HTTPStatus.PRECONDITION_FAILED)
+            if_none_match = parse_etags(request.META.get("HTTP_IF_NONE_MATCH", ""))
+            if "*" in if_none_match or etag in {tag.removeprefix("W/") for tag in if_none_match}:
+                not_modified = HttpResponseNotModified()
+                not_modified["ETag"] = etag
+                not_modified["Cache-Control"] = "private, no-cache"
+                return not_modified
+            metadata = _get_cached_metadata(digest)
+            if metadata is None:
+                proc = self.metadata_generator_class(provider, request)
+                proc.force_binding = force_binding
+                metadata = proc.build_entity_descriptor()
+                _set_cached_metadata(digest, metadata)
+            if is_download:
+                response: HttpResponse = HttpResponse(metadata, content_type="application/xml")
                 response["Content-Disposition"] = (
                     f'attachment; filename="{provider.name}_authentik_meta.xml"'
                 )
-                return response
-            return Response({"metadata": metadata}, content_type="application/json")
+            else:
+                response = Response({"metadata": metadata}, content_type="application/json")
+            response["ETag"] = etag
+            response["Cache-Control"] = "private, no-cache"
+            return response
         except Provider.application.RelatedObjectDoesNotExist:
             raise Http404 from None
 
@@ -416,7 +516,7 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
         except ValueError as exc:  # pragma: no cover
             LOGGER.warning(str(exc))
             raise ValidationError(
-                _("Failed to import Metadata: {messages}".format_map({"messages": str(exc)})),
+                _("Failed to import Metadata: {messages}").format(messages=str(exc)),
             ) from None
 
     @permission_required(

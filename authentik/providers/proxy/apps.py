@@ -1,6 +1,9 @@
 """authentik Proxy app"""
 
+lazy from django.db import transaction
+
 from authentik.blueprints.apps import ManagedAppConfig
+lazy from authentik.providers.proxy.models import ProxyProvider
 
 
 class AuthentikProviderProxyConfig(ManagedAppConfig):
@@ -11,11 +14,10 @@ class AuthentikProviderProxyConfig(ManagedAppConfig):
     verbose_name = "authentik Providers.Proxy"
     default = True
 
-    @ManagedAppConfig.reconcile_tenant
+    @ManagedAppConfig.reconcile
     def proxy_set_defaults(self):
-        from authentik.providers.proxy.models import ProxyProvider
-
         # TODO: figure out if this can be in pre_save + post_save signals
-        for provider in ProxyProvider.objects.all():
-            provider.set_oauth_defaults()
-            provider.save()
+        with transaction.atomic():
+            for provider in ProxyProvider.objects.all().select_for_update():
+                provider.set_oauth_defaults()
+                provider.save()

@@ -4,6 +4,7 @@ import "#elements/timestamp/ak-timestamp";
 import "#elements/buttons/Dropdown";
 import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/index";
+import PFCard from "@patternfly/patternfly/components/Card/card.css";
 
 import Styles from "#admin/admin-overview/cards/RecentEventsCard.css";
 import { SimpleEventTable } from "#admin/events/SimpleEventTable";
@@ -14,8 +15,6 @@ import { msg } from "@lit/localize";
 import { CSSResult, html, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
-import PFCard from "@patternfly/patternfly/components/Card/card.css";
-
 @customElement("ak-recent-events")
 export class RecentEventsCard extends SimpleEventTable {
     public override role = "region";
@@ -24,7 +23,7 @@ export class RecentEventsCard extends SimpleEventTable {
 
     public override expandable = false;
     // Rough approximate based on admin overview card height
-    public override pageSize = 6;
+    public override pageSize = 8;
 
     @property()
     order = "-created";

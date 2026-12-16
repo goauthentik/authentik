@@ -9,13 +9,27 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.asymmetric.ed448 import Ed448PrivateKey
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import (
+    MLDSA44PrivateKey,
+    MLDSA65PrivateKey,
+    MLDSA87PrivateKey,
+)
 from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes
 from cryptography.x509.oid import NameOID
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from authentik import authentik_version
 from authentik.crypto.models import CertificateKeyPair
+
+# Key types whose signature scheme takes no separate hash algorithm (EdDSA, ML-DSA) and whose
+# private keys can only be serialized as PKCS#8.
+PKCS8_ONLY_KEY_TYPES = (
+    Ed25519PrivateKey,
+    Ed448PrivateKey,
+    MLDSA44PrivateKey,
+    MLDSA65PrivateKey,
+    MLDSA87PrivateKey,
+)
 
 
 class PrivateKeyAlg(models.TextChoices):
@@ -25,6 +39,9 @@ class PrivateKeyAlg(models.TextChoices):
     ECDSA = "ecdsa", _("ecdsa")
     ED25519 = "ed25519", _("Ed25519")
     ED448 = "ed448", _("Ed448")
+    MLDSA44 = "mldsa44", _("ML-DSA-44")
+    MLDSA65 = "mldsa65", _("ML-DSA-65")
+    MLDSA87 = "mldsa87", _("ML-DSA-87")
 
 
 class CertificateBuilder:
@@ -64,6 +81,12 @@ class CertificateBuilder:
             return Ed25519PrivateKey.generate()
         if self.alg == PrivateKeyAlg.ED448:
             return Ed448PrivateKey.generate()
+        if self.alg == PrivateKeyAlg.MLDSA44:
+            return MLDSA44PrivateKey.generate()
+        if self.alg == PrivateKeyAlg.MLDSA65:
+            return MLDSA65PrivateKey.generate()
+        if self.alg == PrivateKeyAlg.MLDSA87:
+            return MLDSA87PrivateKey.generate()
         raise ValueError(f"Invalid alg: {self.alg}")
 
     def build(
@@ -79,36 +102,41 @@ class CertificateBuilder:
         for alt_name in subject_alt_names or []:
             if alt_name.strip() != "":
                 alt_names.append(x509.DNSName(alt_name))
+        name = x509.Name(
+            [
+                x509.NameAttribute(NameOID.COMMON_NAME, self.common_name[:64]),
+                x509.NameAttribute(NameOID.ORGANIZATION_NAME, "authentik"),
+                x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, "Self-signed"),
+            ]
+        )
+        # A self-signed end-entity certificate: issued by itself, so clients can trust it
+        # directly, but not a CA, so it can't sign other certificates.
         self.__builder = (
             x509.CertificateBuilder()
-            .subject_name(
-                x509.Name(
-                    [
-                        x509.NameAttribute(NameOID.COMMON_NAME, self.common_name[:64]),
-                        x509.NameAttribute(NameOID.ORGANIZATION_NAME, "authentik"),
-                        x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, "Self-signed"),
-                    ]
-                )
-            )
-            .issuer_name(
-                x509.Name(
-                    [
-                        x509.NameAttribute(NameOID.COMMON_NAME, f"authentik {authentik_version()}"),
-                    ]
-                )
-            )
+            .subject_name(name)
+            .issuer_name(name)
             .not_valid_before(datetime.datetime.today() - one_day)
             .not_valid_after(datetime.datetime.today() + datetime.timedelta(days=validity_days))
             .serial_number(int(uuid.uuid4()))
             .public_key(self.__public_key)
+            .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+            .add_extension(
+                x509.SubjectKeyIdentifier.from_public_key(self.__public_key), critical=False
+            )
+            .add_extension(
+                x509.AuthorityKeyIdentifier.from_issuer_public_key(self.__public_key),
+                critical=False,
+            )
         )
         if alt_names:
+            # The subject is set, so the SAN extension must not be critical (RFC 5280,
+            # 4.2.1.6). Strict verifiers such as pyca/cryptography reject it otherwise.
             self.__builder = self.__builder.add_extension(
-                x509.SubjectAlternativeName(alt_names), critical=True
+                x509.SubjectAlternativeName(alt_names), critical=False
             )
         algo = hashes.SHA256()
-        # EdDSA doesn't take a hash algorithm
-        if isinstance(self.__private_key, (Ed25519PrivateKey | Ed448PrivateKey)):
+        # EdDSA and ML-DSA don't take a hash algorithm
+        if isinstance(self.__private_key, PKCS8_ONLY_KEY_TYPES):
             algo = None
         self.__certificate = self.__builder.sign(
             private_key=self.__private_key,
@@ -120,7 +148,7 @@ class CertificateBuilder:
     def private_key(self):
         """Return private key in PEM format"""
         format = serialization.PrivateFormat.TraditionalOpenSSL
-        if isinstance(self.__private_key, (Ed25519PrivateKey | Ed448PrivateKey)):
+        if isinstance(self.__private_key, PKCS8_ONLY_KEY_TYPES):
             format = serialization.PrivateFormat.PKCS8
         return self.__private_key.private_bytes(
             encoding=serialization.Encoding.PEM,

@@ -1,0 +1,192 @@
+---
+title: Extract tenants into separate authentik instances
+sidebar_label: Tenant extraction
+description: Move additional tenants from an authentik 2026.8 installation into separate instances before upgrading to authentik 2026.11.
+---
+
+authentik 2026.11 removes [multi-tenancy](https://version-2026-8.goauthentik.io/sys-mgmt/tenancy/). If your database still contains additional tenant schemas (`t_*`), the upgrade to 2026.11 stops before applying any migrations.
+
+Use this guide on authentik 2026.8 to move each additional tenant into its own standalone instance before you upgrade. Extracted tenants keep their users, passwords, active sessions, derived user IDs (such as OAuth2 `sub` claims), and Enterprise licenses.
+
+If you never set `AUTHENTIK_TENANTS__ENABLED=true`, your installation has no additional tenants and you can [upgrade](../install-config/upgrade.mdx) as usual.
+
+## How extraction works
+
+In a multi-tenant 2026.8 installation, the default tenant uses the `public` PostgreSQL schema, `/data/media/public` and `/data/reports/public` for files, and the install ID in `public.authentik_install_id`. Each additional tenant uses its own `t_<name>` schema, `/data/media/<schema_name>` and `/data/reports/<schema_name>`, and its `tenant_uuid` as its install ID. Shared tables exist only in `public`: `authentik_tenants_tenant`, `authentik_tenants_domain`, `authentik_tasks_*`, `django_channels_postgres_*`, `authentik_install_id`, and `authentik_version_history`.
+
+To extract a tenant, restore a copy of the database into a separate PostgreSQL database and run `extract_tenants.sql`. The script renames the tenant's schema to `public`, moves the shared tables and their trigger functions into it, sets `authentik_install_id` to the tenant's `tenant_uuid`, and drops every other tenant schema. You then copy the tenant's files into the `public` storage paths. Keeping `AUTHENTIK_SECRET_KEY` and the tenant's install ID preserves sessions, derived user IDs, and license validity.
+
+## Prerequisites
+
+- Upgrade your existing installation to the latest authentik 2026.8 release first.
+- Plan a maintenance window. All authentik server and worker processes must stay stopped from the database dump until the extracted instances and cleaned original instance start again.
+- Provision a separate authentik 2026.8 deployment, PostgreSQL database, and file storage for each additional tenant. If you use [S3 storage](./ops/storage-s3/index.mdx), create a separate bucket for each instance because every standalone instance writes to `media/public` and `reports/public`.
+- If you run `pg_dump` and `psql` outside the PostgreSQL container, use client tools with the same major version as your PostgreSQL server or newer.
+
+## Prepare the extraction script
+
+:::warning
+Multi-tenancy was an Enterprise feature preview. Review `extract_tenants.sql` and adapt it to your environment before running it, for example if you use a non-default `AUTHENTIK_POSTGRESQL__DEFAULT_SCHEMA` or a managed PostgreSQL service where the application user does not own `public`.
+:::
+
+Save the following script as `extract_tenants.sql`. Pass `-v tenant=<schema_name>` to promote an additional tenant to `public` in a copied database, or `-v tenant=public` to keep only the default tenant in the original database. All schema and data changes before the final `DROP SCHEMA` statements run inside a single transaction, so an earlier failure leaves the database unchanged.
+
+```sql title="extract_tenants.sql"
+-- Keep one tenant in this database and remove all others.
+--   psql -v tenant=public        keep the default tenant
+--   psql -v tenant=<schema_name> promote that tenant to public
+\set ON_ERROR_STOP on
+\set QUIET on
+SET client_min_messages = warning;
+BEGIN;
+-- Stops with "no rows returned" if the schema name does not match a tenant.
+SELECT tenant_uuid FROM authentik_tenants_tenant WHERE schema_name = :'tenant' \gset
+
+-- Remove shared rows that belong to other tenants, including queued tasks.
+DELETE FROM authentik_tasks_tasklog
+  WHERE task_id IN (SELECT message_id FROM authentik_tasks_task WHERE tenant_id <> :'tenant_uuid');
+DELETE FROM authentik_tasks_taskdependency
+  WHERE task_id IN (SELECT message_id FROM authentik_tasks_task WHERE tenant_id <> :'tenant_uuid')
+     OR dependency_id IN (SELECT message_id FROM authentik_tasks_task WHERE tenant_id <> :'tenant_uuid');
+DELETE FROM authentik_tasks_task WHERE tenant_id <> :'tenant_uuid';
+DELETE FROM authentik_tenants_domain;
+DELETE FROM authentik_tenants_tenant WHERE tenant_uuid <> :'tenant_uuid';
+-- PostgreSQL cannot alter tables while deferred foreign key checks are pending.
+SET CONSTRAINTS ALL IMMEDIATE;
+
+SELECT :'tenant' <> 'public' AS extract \gset
+\if :extract
+-- Promote the tenant schema to public and move shared tables and pgtrigger functions into it.
+ALTER SCHEMA public RENAME TO old_public;
+ALTER SCHEMA :"tenant" RENAME TO public;
+SELECT format('ALTER TABLE old_public.%I SET SCHEMA public', tablename) FROM pg_tables
+  WHERE schemaname = 'old_public'
+    AND tablename NOT IN (SELECT tablename FROM pg_tables WHERE schemaname = 'public') \gexec
+SELECT format('ALTER FUNCTION %s SET SCHEMA public', oid::regprocedure) FROM pg_proc
+  WHERE pronamespace = 'old_public'::regnamespace
+    AND proname LIKE '%pgtrigger%'
+    AND proname NOT IN (SELECT proname FROM pg_proc WHERE pronamespace = 'public'::regnamespace) \gexec
+-- Repoint foreign keys on moved shared tables from old_public to public.
+SELECT format('ALTER TABLE %s DROP CONSTRAINT %I, ADD CONSTRAINT %I %s', conrelid::regclass, conname, conname,
+  replace(pg_get_constraintdef(oid), 'old_public.', 'public.')) FROM pg_constraint
+  WHERE contype = 'f'
+    AND conrelid::regclass::text NOT LIKE 'old_public.%'
+    AND confrelid::regclass::text LIKE 'old_public.%' \gexec
+-- Preserve the tenant's system settings and install ID for user IDs and licenses.
+UPDATE authentik_tenants_tenant SET schema_name = 'public';
+UPDATE authentik_install_id SET id = :'tenant_uuid';
+\endif
+COMMIT;
+
+DROP SCHEMA IF EXISTS old_public CASCADE;
+SELECT format('DROP SCHEMA %I CASCADE', nspname) FROM pg_namespace WHERE nspname LIKE 't\_%' \gexec
+SELECT schema_name AS kept_tenant, name, (SELECT id FROM authentik_install_id) AS install_id FROM authentik_tenants_tenant;
+```
+
+## List your tenants
+
+Query the original database to record the `schema_name`, `tenant_uuid`, and `domains` of every additional tenant:
+
+```sql
+SELECT
+  t.schema_name,
+  t.name,
+  t.tenant_uuid,
+  string_agg(d.domain, ', ') AS domains
+FROM authentik_tenants_tenant t
+LEFT JOIN authentik_tenants_domain d ON d.tenant_id = t.tenant_uuid
+GROUP BY t.tenant_uuid
+ORDER BY t.schema_name;
+```
+
+## Stop authentik and back up the database
+
+1. Stop all authentik server and worker instances while keeping PostgreSQL running.
+2. Dump the full database with `pg_dump`:
+
+    ```shell
+    pg_dump -U <db_user> -d <db_name> > authentik.sql
+    ```
+
+3. Back up your file storage as described in [Backup and restore](./ops/backup-restore.mdx).
+
+Nothing is deleted from the original database until you clean up the original instance. If something goes wrong before that step, stop the new instances and start the original instance again.
+
+## Extract each additional tenant
+
+Repeat these steps for every `t_*` tenant before cleaning up the original instance.
+
+1. **Create the new authentik 2026.8 instance with server and worker stopped.** Start only its empty PostgreSQL database (in Helm, set `server.replicas` and `worker.replicas` to `0`). Do not start authentik until the database is restored, or it will initialize a fresh installation.
+    - Keep `AUTHENTIK_SECRET_KEY` (or `authentik.secret_key` in Helm) identical to the original instance so that existing sessions and signed values stay valid.
+    - Remove `AUTHENTIK_TENANTS__ENABLED` and `AUTHENTIK_TENANTS__API_KEY` (or `authentik.tenants` in Helm).
+    - Point the instance at its own PostgreSQL database and its own file storage or `AUTHENTIK_STORAGE__S3__BUCKET_NAME`.
+    - If `AUTHENTIK_WEB__BASE_URL` is configured, set it to this tenant's URL.
+    - If multiple Docker Compose instances share a host, assign unused `COMPOSE_PORT_HTTP` and `COMPOSE_PORT_HTTPS` ports to each new instance.
+    - Copy any custom templates, certificates, or blueprints mounted by the original instance.
+
+2. **Restore the dump and extract the tenant.** Run both commands against the new instance's database:
+
+    ```shell
+    psql -U <db_user> -d <db_name> -v ON_ERROR_STOP=1 -q -o /dev/null < authentik.sql
+    psql -U <db_user> -d <db_name> -v tenant=<schema_name> < extract_tenants.sql
+    ```
+
+    The restore command prints nothing if it succeeds. Confirm that the final query in `extract_tenants.sql` prints `public` for `kept_tenant` and matches the tenant's `tenant_uuid` in `install_id`.
+
+3. **Copy the tenant's files to the `public` storage paths.**
+    - On local storage or a persistent volume, copy `media/<schema_name>` to `media/public` while preserving ownership and permissions (for example, `cp -a`). If the tenant has [data exports](./data-exports.mdx), copy `reports/<schema_name>` to `reports/public` the same way.
+    - On S3, sync both prefixes to the new bucket:
+
+        ```shell
+        aws s3 sync s3://<original_bucket>/media/<schema_name>/ s3://<new_bucket>/media/public/
+        aws s3 sync s3://<original_bucket>/reports/<schema_name>/ s3://<new_bucket>/reports/public/
+        ```
+
+4. **Start the new instance and verify it.** Log in to the Admin interface with an administrator account from that tenant and check:
+    - **Directory** > **Users** lists the tenant's users.
+    - **System** > **Settings** has **Base URL** set to the tenant's URL ([required in authentik 2026.11](./settings.mdx#base-url)).
+    - **Enterprise** > **Licenses** shows the tenant's UUID as **Your Install ID** along with its licenses.
+
+## Clean up the original instance
+
+:::danger
+This step permanently deletes all additional tenant schemas from the original database. Verify every extracted instance first. Until you delete `authentik.sql`, the dump still contains every tenant.
+:::
+
+1. Run `extract_tenants.sql` against the original database to keep only the default tenant:
+
+    ```shell
+    psql -U <db_user> -d <db_name> -v tenant=public < extract_tenants.sql
+    ```
+
+    Confirm that `kept_tenant` is `public` and that `install_id` matches the original instance's install ID.
+
+2. Remove `AUTHENTIK_TENANTS__ENABLED` and `AUTHENTIK_TENANTS__API_KEY` (or `authentik.tenants` in Helm) from the original instance's configuration, and start its server and worker.
+3. Update DNS records, ingress rules, or reverse proxy configuration so that each tenant's domains route to its new instance. Applications and outposts use the same URLs and reconnect without reconfiguration.
+4. After verifying that all instances serve traffic normally, delete `authentik.sql` (it contains password hashes for every tenant) and remove the old `media/<schema_name>` and `reports/<schema_name>` directories or S3 prefixes from the original instance's storage.
+
+## Upgrade to authentik 2026.11
+
+Upgrade the original instance and each extracted instance following the [2026.11 release notes](../releases/2026/v2026.11/index.mdx#upgrading). Because no database contains `t_*` schemas anymore, the upgrade check passes.
+
+## Troubleshooting
+
+### Upgrade stops with "Multi-tenancy has been removed"
+
+```text
+Multi-tenancy has been removed, but this install still has additional tenant schemas: <schema_name>. Their data will not be migrated and will no longer be reachable. Set AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL=true to continue anyway.
+```
+
+The database still contains one or more `t_*` schemas. Run `extract_tenants.sql` with `-v tenant=public` on the original database, or `-v tenant=<schema_name>` on an extracted database.
+
+### `psql` stops with `no rows returned for \gset`
+
+The schema name passed to `-v tenant=` does not exist in `authentik_tenants_tenant`, or `extract_tenants.sql` already ran on this database. PostgreSQL rolled back the transaction without modifying the database. Check the tenant schema names from your initial query and run the script again.
+
+### `psql` stops with `must be owner of schema public`
+
+The PostgreSQL role running `extract_tenants.sql` does not own the `public` schema, which is common on managed database services. Run `extract_tenants.sql` as the role that owns the database and `public` schema.
+
+### Extracted instance uses the default tenant's URL
+
+If the tenant's **Base URL** setting was empty, authentik backfilled it from `AUTHENTIK_WEB__BASE_URL`, which can still point to the default tenant. In the extracted instance, navigate to **System** > **Settings** and set **Base URL** to the tenant's URL.

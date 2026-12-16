@@ -1,15 +1,23 @@
 """LDAP Source tests"""
 
-from unittest.mock import MagicMock, patch
+from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock, PropertyMock, patch
 
+from django.core.cache import cache
 from django.db.models import Q
 from django.test import TestCase
 from ldap3.core.exceptions import LDAPInvalidFilterError
 from ldap3.utils.conv import escape_filter_chars
 
 from authentik.blueprints.tests import apply_blueprint
-from authentik.core.models import Group, User
-from authentik.core.tests.utils import create_test_admin_user
+from authentik.core.models import (
+    Group,
+    Session,
+    SourceGroupMatchingModes,
+    SourceUserMatchingModes,
+    User,
+)
+from authentik.core.tests.utils import create_test_admin_user, create_test_session
 from authentik.events.models import Event, EventAction
 from authentik.lib.generators import generate_id, generate_key
 from authentik.lib.sync.outgoing.exceptions import StopSync
@@ -22,9 +30,19 @@ from authentik.sources.ldap.models import (
 )
 from authentik.sources.ldap.sync.forward_delete_users import DELETE_CHUNK_SIZE
 from authentik.sources.ldap.sync.groups import GroupLDAPSynchronizer
-from authentik.sources.ldap.sync.membership import MembershipLDAPSynchronizer
+from authentik.sources.ldap.sync.membership import (
+    GroupHierarchyLDAPSynchronizer,
+    MembershipLDAPSynchronizer,
+)
 from authentik.sources.ldap.sync.users import UserLDAPSynchronizer
-from authentik.sources.ldap.tasks import ldap_sync, ldap_sync_page
+from authentik.sources.ldap.sync.vendor.freeipa import FreeIPA
+from authentik.sources.ldap.sync.vendor.ms_ad import MicrosoftActiveDirectory
+from authentik.sources.ldap.tasks import (
+    CACHE_KEY_SYNC_REQUESTED,
+    ldap_sync,
+    ldap_sync_page,
+    ldap_sync_paginator,
+)
 from authentik.sources.ldap.tests.mock_ad import mock_ad_connection
 from authentik.sources.ldap.tests.mock_freeipa import mock_freeipa_connection
 from authentik.sources.ldap.tests.mock_slapd import (
@@ -34,6 +52,7 @@ from authentik.sources.ldap.tests.mock_slapd import (
     user_in_slapd_cn,
     user_in_slapd_uid,
 )
+from authentik.stages.password.models import PasswordDevice
 from authentik.tasks.models import Task
 
 LDAP_PASSWORD = generate_key()
@@ -233,6 +252,25 @@ class LDAPSyncTests(TestCase):
             self.assertTrue(User.objects.filter(username="user0_sn").exists())
             self.assertFalse(User.objects.filter(username="user1_sn").exists())
 
+    def test_sync_users_openldap_link_existing(self):
+        """Test that linking to an existing user persists the source connection"""
+        self.source.object_uniqueness_field = "uid"
+        self.source.user_matching_mode = SourceUserMatchingModes.USERNAME_LINK
+        self.source.save()
+        self.source.user_property_mappings.set(
+            LDAPSourcePropertyMapping.objects.filter(
+                Q(managed__startswith="goauthentik.io/sources/ldap/default")
+                | Q(managed__startswith="goauthentik.io/sources/ldap/openldap")
+            )
+        )
+        existing = User.objects.create(username="user0_sn")
+        connection = MagicMock(return_value=mock_slapd_connection(LDAP_PASSWORD))
+        with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
+            UserLDAPSynchronizer(self.source, Task()).sync_full()
+        self.assertTrue(
+            UserLDAPSourceConnection.objects.filter(source=self.source, user=existing).exists()
+        )
+
     def test_sync_users_freeipa_ish(self):
         """Test user sync (FreeIPA-ish), mainly testing vendor quirks"""
         self.source.object_uniqueness_field = "uid"
@@ -249,6 +287,32 @@ class LDAPSyncTests(TestCase):
             self.assertTrue(User.objects.filter(username="user0_sn").exists())
             self.assertFalse(User.objects.filter(username="user1_sn").exists())
             self.assertFalse(User.objects.get(username="user-nsaccountlock").is_active)
+
+    def test_sync_users_freeipa_deactivate_deletes_sessions(self):
+        """Test that a user deactivated by sync (nsaccountlock) has their sessions deleted"""
+        self.source.object_uniqueness_field = "uid"
+        self.source.user_property_mappings.set(
+            LDAPSourcePropertyMapping.objects.filter(
+                Q(managed__startswith="goauthentik.io/sources/ldap/default")
+                | Q(managed__startswith="goauthentik.io/sources/ldap/openldap")
+            )
+        )
+        user = User.objects.create(username="user-nsaccountlock", is_active=True)
+        UserLDAPSourceConnection.objects.create(
+            user=user,
+            source=self.source,
+            identifier="user-nsaccountlock",
+        )
+        session = create_test_session(user)
+        connection = MagicMock(return_value=mock_freeipa_connection(LDAP_PASSWORD))
+        with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
+            user_sync = UserLDAPSynchronizer(self.source, Task())
+            user_sync.sync_full()
+            user.refresh_from_db()
+            self.assertFalse(user.is_active)
+            self.assertFalse(
+                Session.objects.filter(session_key=session.session.session_key).exists()
+            )
 
     def test_sync_groups_freeipa_memberOf(self):
         """Test group sync when membership is derived from memberOf user attribute"""
@@ -343,6 +407,25 @@ class LDAPSyncTests(TestCase):
             group = Group.objects.filter(name="group1")
             self.assertTrue(group.exists())
 
+    def test_sync_groups_openldap_link_existing(self):
+        """Test that linking to an existing group persists the source connection"""
+        self.source.object_uniqueness_field = "uid"
+        self.source.group_object_filter = "(objectClass=groupOfNames)"
+        self.source.group_matching_mode = SourceGroupMatchingModes.NAME_LINK
+        self.source.save()
+        self.source.group_property_mappings.set(
+            LDAPSourcePropertyMapping.objects.filter(
+                managed="goauthentik.io/sources/ldap/openldap-cn"
+            )
+        )
+        existing = Group.objects.create(name="group1")
+        connection = MagicMock(return_value=mock_slapd_connection(LDAP_PASSWORD))
+        with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
+            GroupLDAPSynchronizer(self.source, Task()).sync_full()
+        self.assertTrue(
+            GroupLDAPSourceConnection.objects.filter(source=self.source, group=existing).exists()
+        )
+
     def test_sync_groups_openldap_posix_group(self):
         """Test posix group sync"""
         self.source.object_uniqueness_field = "cn"
@@ -417,6 +500,147 @@ class LDAPSyncTests(TestCase):
             posix_group = Group.objects.filter(name="group-posix").first()
             self.assertTrue(posix_group.users.filter(name="user-posix").exists())
 
+    def test_sync_users_freeipa_krb_last_pwd_change_list(self):
+        """Ensure list-valued krbLastPwdChange is handled correctly."""
+        connection = MagicMock(return_value=mock_freeipa_connection(LDAP_PASSWORD))
+        with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
+            user = User.objects.create(username=generate_id())
+            PasswordDevice.set_password(user, "test-password")
+
+            freeipa_sync = FreeIPA(self.source, Task())
+            freeipa_sync.check_pwd_last_set(
+                attributes={"krbLastPwdChange": [datetime.now(UTC)]},
+                user=user,
+                created=True,
+            )
+
+            user.refresh_from_db()
+            self.assertFalse(user.has_usable_password())
+
+    def test_sync_users_password_reset_once(self):
+        """Test a directory password change resets the password once, not on every sync"""
+        for syncer, attribute, mock in (
+            (MicrosoftActiveDirectory, "pwdLastSet", mock_ad_connection()),
+            (FreeIPA, "krbLastPwdChange", mock_freeipa_connection(LDAP_PASSWORD)),
+        ):
+            with (
+                self.subTest(syncer=syncer.name()),
+                patch(
+                    "authentik.sources.ldap.models.LDAPSource.connection",
+                    MagicMock(return_value=mock),
+                ),
+            ):
+                user = User.objects.create(username=generate_id())
+                PasswordDevice.set_password(user, generate_id())
+                # FreeIPA stores whole seconds
+                changed_at = (datetime.now(UTC) + timedelta(seconds=1)).replace(microsecond=0)
+                vendor_sync = syncer(self.source, Task())
+
+                vendor_sync.sync({attribute: changed_at}, User.objects.get(pk=user.pk), False)
+                user = User.objects.get(pk=user.pk)
+                self.assertFalse(user.has_usable_password())
+                self.assertEqual(user.password_change_date, changed_at)
+                session_hash = user.get_session_auth_hash()
+
+                vendor_sync.sync({attribute: changed_at}, User.objects.get(pk=user.pk), False)
+                self.assertEqual(User.objects.get(pk=user.pk).get_session_auth_hash(), session_hash)
+
+    def test_sync_group_hierarchy_ad(self):
+        """Test group hierarchy sync"""
+        self.source.base_dn = "dc=t,dc=goauthentik,dc=io"
+        self.source.additional_user_dn = ""
+        self.source.additional_group_dn = ""
+        self.source.sync_group_hierarchy = True
+        self.source.save()
+        self.source.user_property_mappings.set(
+            LDAPSourcePropertyMapping.objects.filter(
+                Q(managed__startswith="goauthentik.io/sources/ldap/default")
+                | Q(managed__startswith="goauthentik.io/sources/ldap/ms")
+            )
+        )
+        self.source.group_property_mappings.set(
+            LDAPSourcePropertyMapping.objects.filter(
+                managed="goauthentik.io/sources/ldap/default-name"
+            )
+        )
+        connection = MagicMock(return_value=mock_ad_connection())
+        with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
+            _user = create_test_admin_user()
+            sync_parent_group = Group.objects.get(name=_user.username)
+            self.source.sync_parent_group = sync_parent_group
+            self.source.save()
+            group_sync = GroupLDAPSynchronizer(self.source, Task())
+            group_sync.sync_full()
+            hierarchy_sync = GroupHierarchyLDAPSynchronizer(self.source, Task())
+            hierarchy_sync.sync_full()
+            child_group_name = "Domain Admins"
+            parent_group_name = "Administrators"
+            group: Group = Group.objects.filter(name=child_group_name).first()
+            parent_ad_group = Group.objects.filter(name=parent_group_name).first()
+            self.assertIsNotNone(group, f"Child group {child_group_name} not found")
+            self.assertIsNotNone(parent_ad_group, f"Parent group {parent_group_name} not found")
+            self.assertTrue(
+                parent_ad_group in group.parents.all(),
+                f"Parent group {parent_group_name} not synced as parent of {child_group_name}",
+            )
+            self.assertTrue(
+                sync_parent_group in group.parents.all(),
+                f"Additional parent group missing from {child_group_name}'s parents",
+            )
+            self.assertTrue(
+                sync_parent_group in parent_ad_group.parents.all(),
+                f"Additional parent group missing from {parent_group_name}'s parents",
+            )
+
+    def test_sync_group_hierarchy_ad_memberOf(self):
+        """Test group hierarchy sync"""
+        self.source.base_dn = "dc=t,dc=goauthentik,dc=io"
+        self.source.additional_user_dn = ""
+        self.source.additional_group_dn = ""
+        self.source.sync_group_hierarchy = True
+        self.source.lookup_groups_from_user = True
+        self.source.group_membership_field = "memberOf"
+        self.source.save()
+        self.source.user_property_mappings.set(
+            LDAPSourcePropertyMapping.objects.filter(
+                Q(managed__startswith="goauthentik.io/sources/ldap/default")
+                | Q(managed__startswith="goauthentik.io/sources/ldap/ms")
+            )
+        )
+        self.source.group_property_mappings.set(
+            LDAPSourcePropertyMapping.objects.filter(
+                managed="goauthentik.io/sources/ldap/default-name"
+            )
+        )
+        connection = MagicMock(return_value=mock_ad_connection())
+        with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
+            _user = create_test_admin_user()
+            sync_parent_group = Group.objects.get(name=_user.username)
+            self.source.sync_parent_group = sync_parent_group
+            self.source.save()
+            group_sync = GroupLDAPSynchronizer(self.source, Task())
+            group_sync.sync_full()
+            hierarchy_sync = GroupHierarchyLDAPSynchronizer(self.source, Task())
+            hierarchy_sync.sync_full()
+            child_group_name = "Domain Admins"
+            parent_group_name = "Administrators"
+            group: Group = Group.objects.filter(name=child_group_name).first()
+            parent_ad_group = Group.objects.filter(name=parent_group_name).first()
+            self.assertIsNotNone(group, f"Child group {child_group_name} not found")
+            self.assertIsNotNone(parent_ad_group, f"Parent group {parent_group_name} not found")
+            self.assertTrue(
+                parent_ad_group in group.parents.all(),
+                f"Parent group {parent_group_name} not synced as parent of {child_group_name}",
+            )
+            self.assertTrue(
+                sync_parent_group in group.parents.all(),
+                f"Additional parent group missing from {child_group_name}'s parents",
+            )
+            self.assertTrue(
+                sync_parent_group in parent_ad_group.parents.all(),
+                f"Additional parent group missing from {parent_group_name}'s parents",
+            )
+
     def test_tasks_ad(self):
         """Test Scheduled tasks"""
         self.source.user_property_mappings.set(
@@ -444,6 +668,87 @@ class LDAPSyncTests(TestCase):
         connection = MagicMock(return_value=mock_slapd_connection(LDAP_PASSWORD))
         with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
             ldap_sync.send(self.source.pk)
+
+    def _sync_with_a_request_made_during_it(self, fail=False):
+        """Run a sync; while it holds the lock, another sync is requested once (and skipped)"""
+        self.source.object_uniqueness_field = "uid"
+        self.source.group_object_filter = "(objectClass=groupOfNames)"
+        self.source.save()
+        held_lock = MagicMock()
+        held_lock.__enter__.return_value = False
+        requested = []
+
+        def paginate_and_request_another_sync(*args, **kwargs):
+            if not requested:
+                requested.append(True)
+                with patch(
+                    "authentik.sources.ldap.models.LDAPSource.sync_lock",
+                    new_callable=PropertyMock,
+                    return_value=held_lock,
+                ):
+                    ldap_sync.send(self.source.pk)
+                self.assertTrue(cache.get(CACHE_KEY_SYNC_REQUESTED + self.source.slug))
+                if fail:
+                    raise ValueError("sync failed")
+            return ldap_sync_paginator(*args, **kwargs)
+
+        connection = MagicMock(return_value=mock_slapd_connection(LDAP_PASSWORD))
+        with (
+            patch("authentik.sources.ldap.models.LDAPSource.connection", connection),
+            patch(
+                "authentik.sources.ldap.tasks.ldap_sync_paginator",
+                side_effect=paginate_and_request_another_sync,
+            ),
+            patch.object(
+                ldap_sync, "send_with_options", wraps=ldap_sync.send_with_options
+            ) as send_with_options,
+        ):
+            ldap_sync.send(self.source.pk)
+        return self._follow_up_runs(send_with_options)
+
+    @staticmethod
+    def _follow_up_runs(send_with_options):
+        # send() goes through send_with_options too; only the follow-up run passes rel_obj
+        return [call for call in send_with_options.call_args_list if "rel_obj" in call.kwargs]
+
+    def test_sync_requested_while_running(self):
+        """A sync requested while another one runs is run again afterwards, not dropped"""
+        follow_ups = self._sync_with_a_request_made_during_it()
+
+        self.assertEqual(len(follow_ups), 1)
+        self.assertEqual(follow_ups[0].kwargs["args"], (self.source.pk,))
+        self.assertIsNone(cache.get(CACHE_KEY_SYNC_REQUESTED + self.source.slug))
+
+    def test_sync_requested_while_running_runs_after_a_failed_sync(self):
+        """The requested sync still runs when the sync holding the lock fails"""
+        follow_ups = self._sync_with_a_request_made_during_it(fail=True)
+
+        self.assertEqual(len(follow_ups), 1)
+        self.assertIsNone(cache.get(CACHE_KEY_SYNC_REQUESTED + self.source.slug))
+
+    def test_sync_not_requested_runs_once(self):
+        """Without a request made during the sync, it does not run again"""
+        self.source.object_uniqueness_field = "uid"
+        self.source.group_object_filter = "(objectClass=groupOfNames)"
+        self.source.save()
+        connection = MagicMock(return_value=mock_slapd_connection(LDAP_PASSWORD))
+        with (
+            patch("authentik.sources.ldap.models.LDAPSource.connection", connection),
+            patch.object(
+                ldap_sync, "send_with_options", wraps=ldap_sync.send_with_options
+            ) as send_with_options,
+        ):
+            ldap_sync.send(self.source.pk)
+        self.assertEqual(self._follow_up_runs(send_with_options), [])
+        self.assertIsNone(cache.get(CACHE_KEY_SYNC_REQUESTED + self.source.slug))
+
+    def test_is_sync_running(self):
+        """The sync status reads the lock without taking it"""
+        self.assertFalse(self.source.is_sync_running())
+        with self.source.sync_lock as lock_acquired:
+            self.assertTrue(lock_acquired)
+            self.assertTrue(self.source.is_sync_running())
+        self.assertFalse(self.source.is_sync_running())
 
     def test_user_deletion(self):
         """Test user deletion"""

@@ -41,6 +41,7 @@
         row-gap: var(--pf-global--spacer--xs);
 
         align-items: center;
+        grid-template-columns: [toggle] auto [primary] minmax(0, 1fr) [secondary] auto;
         grid-template-areas:
             "toggle primary secondary"
             "toggle description description";
@@ -108,6 +109,8 @@
     }
 
     &.secondary {
+        display: flex;
+        align-items: center;
         grid-area: secondary;
         flex: 0 0 auto;
         justify-self: end;

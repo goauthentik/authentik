@@ -78,6 +78,7 @@ export class AKFlowSubmitRequest extends Event {
         options: SubmitOptions = { invisible: false },
     ) {
         super(AKFlowSubmitRequest.eventName, PROPAGATES);
+
         this.request = {
             payload,
             options,

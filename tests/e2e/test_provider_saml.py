@@ -14,11 +14,7 @@ from authentik.flows.models import Flow
 from authentik.lib.generators import generate_id
 from authentik.policies.expression.models import ExpressionPolicy
 from authentik.policies.models import PolicyBinding
-from authentik.providers.saml.models import (
-    SAMLBindings,
-    SAMLPropertyMapping,
-    SAMLProvider,
-)
+from authentik.providers.saml.models import SAMLBindings, SAMLPropertyMapping, SAMLProvider
 from tests.decorators import retry
 from tests.selenium import SeleniumTestCase
 
@@ -38,7 +34,7 @@ class TestProviderSAML(SeleniumTestCase):
         if force_post:
             metadata_url += f"&force_binding={SAML_BINDING_POST}"
         self.run_container(
-            image="ghcr.io/beryju/saml-test-sp:1.1",
+            image=self.pinned_image("saml-test-sp", "e2e/compose.yml"),
             ports={
                 "9009": "9009",
             },
@@ -248,7 +244,8 @@ class TestProviderSAML(SeleniumTestCase):
 
         self.wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "ak-flow-executor")))
 
-        consent_stage = self.get_shadow_root("ak-stage-consent")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        consent_stage = self.get_shadow_root("ak-stage-consent", flow_executor)
 
         self.assertIn(
             app.name,
@@ -342,7 +339,8 @@ class TestProviderSAML(SeleniumTestCase):
 
         self.wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "ak-flow-executor")))
 
-        consent_stage = self.get_shadow_root("ak-stage-consent")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        consent_stage = self.get_shadow_root("ak-stage-consent", flow_executor)
 
         self.assertIn(
             app.name,

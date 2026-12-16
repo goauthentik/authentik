@@ -1,9 +1,9 @@
 """authentik kerberos source signals"""
 
 from django.dispatch import receiver
-from kadmin import exceptions as kadmin_exceptions
 from rest_framework.serializers import ValidationError
 from structlog.stdlib import get_logger
+lazy from kadmin import exceptions as kadmin_exceptions
 
 from authentik.core.models import User
 from authentik.core.signals import password_changed

@@ -40,7 +40,7 @@ class TestProviderOAuth2OAuth(SeleniumTestCase):
         self.app_slug = generate_id(20)
         super().setUp()
         self.run_container(
-            image="grafana/grafana:7.1.0",
+            image=self.pinned_image("grafana", "e2e/compose.yml"),
             ports={
                 "3000": "3000",
             },
@@ -142,8 +142,7 @@ class TestProviderOAuth2OAuth(SeleniumTestCase):
             signing_key=create_test_cert(),
             redirect_uris=[
                 RedirectURI(
-                    RedirectURIMatchingMode.STRICT,
-                    "http://localhost:3000/login/generic_oauth",
+                    RedirectURIMatchingMode.STRICT, "http://localhost:3000/login/generic_oauth"
                 )
             ],
             authorization_flow=authorization_flow,
@@ -217,8 +216,7 @@ class TestProviderOAuth2OAuth(SeleniumTestCase):
             signing_key=create_test_cert(),
             redirect_uris=[
                 RedirectURI(
-                    RedirectURIMatchingMode.STRICT,
-                    "http://localhost:3000/login/generic_oauth",
+                    RedirectURIMatchingMode.STRICT, "http://localhost:3000/login/generic_oauth"
                 )
             ],
             authorization_flow=authorization_flow,
@@ -271,7 +269,8 @@ class TestProviderOAuth2OAuth(SeleniumTestCase):
                 flow_slug=invalidation_flow.slug,
             )
         )
-        session_end_stage = self.get_shadow_root("ak-stage-session-end")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
         session_end_stage.find_element(By.ID, "logout").click()
 
     @retry()
@@ -298,8 +297,7 @@ class TestProviderOAuth2OAuth(SeleniumTestCase):
             signing_key=create_test_cert(),
             redirect_uris=[
                 RedirectURI(
-                    RedirectURIMatchingMode.STRICT,
-                    "http://localhost:3000/login/generic_oauth",
+                    RedirectURIMatchingMode.STRICT, "http://localhost:3000/login/generic_oauth"
                 )
             ],
             grant_types=[GrantType.AUTHORIZATION_CODE],
@@ -328,7 +326,8 @@ class TestProviderOAuth2OAuth(SeleniumTestCase):
         self.wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "ak-flow-executor")))
         sleep(1)
 
-        consent_stage = self.get_shadow_root("ak-stage-consent")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        consent_stage = self.get_shadow_root("ak-stage-consent", flow_executor)
 
         self.assertIn(
             app.name,
@@ -383,8 +382,7 @@ class TestProviderOAuth2OAuth(SeleniumTestCase):
             signing_key=create_test_cert(),
             redirect_uris=[
                 RedirectURI(
-                    RedirectURIMatchingMode.STRICT,
-                    "http://localhost:3000/login/generic_oauth",
+                    RedirectURIMatchingMode.STRICT, "http://localhost:3000/login/generic_oauth"
                 )
             ],
             grant_types=[GrantType.AUTHORIZATION_CODE],

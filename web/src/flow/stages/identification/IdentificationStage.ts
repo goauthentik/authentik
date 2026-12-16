@@ -1,8 +1,15 @@
-import "#elements/Divider";
+import "#elements/ak-divider";
 import "#elements/EmptyState";
 import "#flow/components/ak-flow-card";
 import "#flow/components/ak-flow-password-input";
 import "#flow/stages/captcha/CaptchaStage";
+import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
+import PFButton from "@patternfly/patternfly/components/Button/button.css";
+import PFForm from "@patternfly/patternfly/components/Form/form.css";
+import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
+import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
+import PFLogin from "@patternfly/patternfly/components/Login/login.css";
+import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
 import { classList } from "#elements/directives/class-list";
 import { light } from "#elements/directives/light";
@@ -19,9 +26,11 @@ import WebauthnController from "#flow/stages/identification/controllers/Webauthn
 import Styles from "#flow/stages/identification/styles.css";
 import {
     compareLoginSource,
+    createOrListFormatter,
     formatUIFieldLabel,
-    OR_LIST_FORMATTERS,
 } from "#flow/stages/identification/utils";
+
+import AKFieldset from "#styles/authentik/components/Fieldset/fieldset.css";
 
 import {
     FlowDesignationEnum,
@@ -33,20 +42,12 @@ import {
 } from "@goauthentik/api";
 
 import { kebabCase } from "change-case";
+import { ref } from "lit-html/directives/ref.js";
 
 import { msg, str } from "@lit/localize";
 import { html, nothing, PropertyValues, ReactiveControllerHost } from "lit";
-import { createRef, ref } from "lit-html/directives/ref.js";
 import { customElement, property } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
-
-import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
 type IdentificationFooter = Partial<Pick<IdentificationChallenge, "enrollUrl" | "recoveryUrl">>;
 
@@ -70,6 +71,7 @@ export class IdentificationStage extends BaseStage<
         PFFormControl,
         PFTitle,
         PFButton,
+        AKFieldset,
         ...RememberMeController.styles,
         Styles,
     ];
@@ -81,8 +83,6 @@ export class IdentificationStage extends BaseStage<
      */
     @property({ type: String, attribute: "input-id" })
     public inputID = "ak-identifier-input";
-
-    protected passwordFieldRef = createRef<HTMLInputElement>();
 
     public defaultUserIdentification: string | null = null;
 
@@ -116,12 +116,8 @@ export class IdentificationStage extends BaseStage<
             this.#prepareRememberMeFrame = requestAnimationFrame(() => {
                 this.prepareRememberMeController();
             });
+            this.focus();
         }
-    }
-
-    public override connectedCallback(): void {
-        super.connectedCallback();
-        this.addEventListener("focus", this.autofocusTarget.toEventListener());
     }
 
     public override disconnectedCallback(): void {
@@ -130,7 +126,9 @@ export class IdentificationStage extends BaseStage<
         cancelAnimationFrame(this.#prepareRememberMeFrame);
     }
 
-    public override firstUpdated(): void {
+    public override firstUpdated(changedProperties: PropertyValues<this>): void {
+        super.firstUpdated(changedProperties);
+
         this.focus();
     }
 
@@ -143,6 +141,8 @@ export class IdentificationStage extends BaseStage<
             this.defaultUserIdentification = pendingUserIdentifier;
 
             if (this.rememberMeController) {
+                // `removeController` does not notify the controller, so unbind its listener here.
+                this.rememberMeController.hostDisconnected();
                 this.removeController(this.rememberMeController);
                 this.rememberMeController = null;
             }
@@ -153,8 +153,8 @@ export class IdentificationStage extends BaseStage<
         if (!this.rememberMeController) {
             this.rememberMeController = new RememberMeController(this, {
                 identificationFieldID: this.inputID,
-                identificationFieldRef: this.autofocusTarget.reference,
-                passwordFieldRef: this.passwordFieldRef,
+                identificationFieldRef: this.primaryFocusTarget.reference,
+                passwordFieldRef: this.secondaryFocusTarget.reference,
                 pendingUserIdentifier,
             });
 
@@ -168,6 +168,13 @@ export class IdentificationStage extends BaseStage<
 
     protected override onSubmitFailure(): void {
         this.#captcha.onFailure();
+
+        const passwordField = this.secondaryFocusTarget.target;
+
+        if (passwordField) {
+            passwordField.focus();
+            passwordField.select();
+        }
     }
 
     #dispatchChallengeToHost = (challenge: LoginChallengeTypes) => {
@@ -196,7 +203,7 @@ export class IdentificationStage extends BaseStage<
         }
 
         return html`<input
-            ${ref(this.autofocusTarget.reference)}
+            ${ref(this.primaryFocusTarget.reference)}
             id=${id}
             type=${type}
             name="uidField"
@@ -215,14 +222,16 @@ export class IdentificationStage extends BaseStage<
 
     protected renderPasswordFields(challenge: IdentificationChallenge) {
         const { allowShowPassword } = challenge;
+
         return html`<ak-flow-input-password
-            .inputRef=${this.passwordFieldRef}
+            .inputRef=${this.secondaryFocusTarget.reference}
             label=${msg("Password")}
             input-id="ak-stage-identification-password"
             class="pf-c-form__group"
             .errors=${challenge.responseErrors?.password}
             ?allow-show-password=${allowShowPassword}
             prefill=${PasswordManagerPrefill.password ?? ""}
+            required
         ></ak-flow-input-password> `;
     }
 
@@ -245,7 +254,9 @@ export class IdentificationStage extends BaseStage<
         const offerRecovery = flowDesignation === FlowDesignationEnum.Recovery;
         const type = fields.length === 1 && fields[0] === UserFieldsEnum.Email ? "email" : "text";
 
-        const label = OR_LIST_FORMATTERS.format(fields.map((field) => formatUIFieldLabel(field)));
+        const label = createOrListFormatter(this.activeLanguageTag).format(
+            fields.map((field) => formatUIFieldLabel(field)),
+        );
 
         const captchaStyles = classList([!this.#captcha.live && "pf-m-action"]);
 
@@ -291,9 +302,10 @@ export class IdentificationStage extends BaseStage<
 
     //#region Render
     protected renderDefaultSource(source: LoginSource, showLabels: boolean) {
-        const { name, iconUrl, challenge } = source;
+        const { name, iconUrl, iconThemedUrls, challenge } = source;
 
-        const icon = renderSourceIcon(name, iconUrl);
+        const icon = renderSourceIcon(name, iconUrl, iconThemedUrls, this.activeTheme);
+
         return html`<button
             type="button"
             @click=${() => this.#dispatchChallengeToHost(challenge)}

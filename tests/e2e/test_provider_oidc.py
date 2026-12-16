@@ -44,7 +44,7 @@ class TestProviderOAuth2OIDC(SeleniumTestCase):
         """Setup client oidc-test-client container which we test OIDC against"""
         sleep(1)
         self.run_container(
-            image="ghcr.io/beryju/oidc-test-client:2.1",
+            image=self.pinned_image("oidc-test-client", "e2e/compose.yml"),
             ports={
                 "9009": "9009",
             },
@@ -126,10 +126,7 @@ class TestProviderOAuth2OIDC(SeleniumTestCase):
             client_secret=self.client_secret,
             signing_key=create_test_cert(),
             redirect_uris=[
-                RedirectURI(
-                    RedirectURIMatchingMode.STRICT,
-                    "http://localhost:9009/auth/callback",
-                )
+                RedirectURI(RedirectURIMatchingMode.STRICT, "http://localhost:9009/auth/callback")
             ],
             authorization_flow=authorization_flow,
             grant_types=[GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN],
@@ -156,7 +153,8 @@ class TestProviderOAuth2OIDC(SeleniumTestCase):
 
         self.wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "ak-flow-executor")))
 
-        consent_stage = self.get_shadow_root("ak-stage-consent")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        consent_stage = self.get_shadow_root("ak-stage-consent", flow_executor)
 
         self.assertIn(
             app.name,
@@ -241,10 +239,7 @@ class TestProviderOAuth2OIDC(SeleniumTestCase):
             client_secret=self.client_secret,
             signing_key=create_test_cert(),
             redirect_uris=[
-                RedirectURI(
-                    RedirectURIMatchingMode.STRICT,
-                    "http://localhost:9009/auth/callback",
-                )
+                RedirectURI(RedirectURIMatchingMode.STRICT, "http://localhost:9009/auth/callback")
             ],
             grant_types=[GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN],
         )
@@ -270,7 +265,8 @@ class TestProviderOAuth2OIDC(SeleniumTestCase):
 
         self.wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "ak-flow-executor")))
 
-        consent_stage = self.get_shadow_root("ak-stage-consent")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        consent_stage = self.get_shadow_root("ak-stage-consent", flow_executor)
 
         self.assertIn(
             app.name,
@@ -348,10 +344,7 @@ class TestProviderOAuth2OIDC(SeleniumTestCase):
             client_secret=self.client_secret,
             signing_key=create_test_cert(),
             redirect_uris=[
-                RedirectURI(
-                    RedirectURIMatchingMode.STRICT,
-                    "http://localhost:9009/auth/callback",
-                )
+                RedirectURI(RedirectURIMatchingMode.STRICT, "http://localhost:9009/auth/callback")
             ],
             grant_types=[GrantType.AUTHORIZATION_CODE],
         )

@@ -34,15 +34,10 @@ class TestSourceOAuth2(SeleniumTestCase):
         self.slug = generate_id()
         super().setUp()
         self.run_container(
-            image="ghcr.io/dexidp/dex:v2.44.0",
+            image=self.pinned_image("dex", "e2e/compose.yml"),
             ports={"5556": "5556"},
             healthcheck=Healthcheck(
-                test=[
-                    "CMD",
-                    "wget",
-                    "--spider",
-                    "http://localhost:5556/dex/healthz",
-                ],
+                test=["CMD", "wget", "--spider", "http://localhost:5556/dex/healthz"],
                 interval=5 * 1_000 * 1_000_000,
                 start_period=1 * 1_000 * 1_000_000,
             ),
@@ -66,12 +61,10 @@ class TestSourceOAuth2(SeleniumTestCase):
         url_after_login = self.driver.current_url
 
         user_settings_url = self.if_user_url("/settings")
-        hash_route = ';%7B"page"%3A"page-' + tab_name + '"%7D'
+        # Tabs are path segments now: `/if/user/settings/<tab>` selects the tab.
+        tab_url = self.if_user_url(f"/settings/{tab_name}")
 
-        self.driver.get(user_settings_url + hash_route)
-
-        # A refresh is required because the hash change doesn't always trigger a reload.
-        self.driver.refresh()
+        self.driver.get(tab_url)
 
         try:
             self.wait.until(ec.url_contains(user_settings_url))
@@ -137,9 +130,10 @@ class TestSourceOAuth2(SeleniumTestCase):
         self.driver.find_element(By.ID, "password").send_keys("password")
         self.driver.find_element(By.ID, "password").send_keys(Keys.ENTER)
 
-        self.wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "button[type=submit]")))
-
-        self.driver.find_element(By.CSS_SELECTOR, "button[type=submit]").click()
+        # The login form has its own submit button, so match the approval page's button
+        approve = (By.CSS_SELECTOR, "button.theme-btn--success")
+        self.wait.until(ec.element_to_be_clickable(approve))
+        self.driver.find_element(*approve).click()
 
         self.wait.until(ec.url_changes(initial_provider_url))
 
@@ -164,7 +158,8 @@ class TestSourceOAuth2(SeleniumTestCase):
         self.create_objects()
         self.driver.get(self.live_server_url)
 
-        identification_stage = self.get_shadow_root("ak-stage-identification")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        identification_stage = self.get_shadow_root("ak-stage-identification", flow_executor)
         wait = WebDriverWait(identification_stage, self.wait_timeout)
 
         wait.until(
@@ -180,7 +175,8 @@ class TestSourceOAuth2(SeleniumTestCase):
 
         # At this point we've been redirected back
         # and we're asked for the username
-        prompt_stage = self.get_shadow_root("ak-stage-prompt")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        prompt_stage = self.get_shadow_root("ak-stage-prompt", flow_executor)
 
         prompt_stage.find_element(By.CSS_SELECTOR, "input[name=username]").click()
         prompt_stage.find_element(By.CSS_SELECTOR, "input[name=username]").send_keys("foo")
@@ -198,7 +194,8 @@ class TestSourceOAuth2(SeleniumTestCase):
         # We're logged in at the end of this, log out and re-login
         self.driver.get(self.url("authentik_flows:default-invalidation"))
         sleep(1)
-        identification_stage = self.get_shadow_root("ak-stage-identification")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        identification_stage = self.get_shadow_root("ak-stage-identification", flow_executor)
         wait = WebDriverWait(identification_stage, self.wait_timeout)
 
         wait.until(
@@ -241,19 +238,19 @@ class TestSourceOAuth2(SeleniumTestCase):
         sleep(3)
 
         self.driver.get(
-            self.url(
-                "authentik_sources_oauth:oauth-client-login",
-                source_slug=self.slug,
-            )
+            self.url("authentik_sources_oauth:oauth-client-login", source_slug=self.slug)
         )
 
         self.login_via_oauth_provider()
 
-        post_login_expected_url = self.if_user_url("/settings;page-sources")
+        # The source flow manager now redirects straight to the path-segment tab,
+        # so no hash translation is involved. Still waited on rather than read
+        # directly: the redirect chain settles a moment after the OAuth provider
+        # hands control back.
+        post_login_expected_url = self.if_user_url("/settings/sources")
 
-        self.assertEqual(
-            self.driver.current_url,
-            post_login_expected_url,
+        WebDriverWait(self.driver, 30).until(
+            ec.url_to_be(post_login_expected_url),
             "Expected to be redirected to user settings after linking OAuth source",
         )
 

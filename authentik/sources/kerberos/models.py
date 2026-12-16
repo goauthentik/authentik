@@ -6,7 +6,6 @@ from pathlib import Path
 from tempfile import gettempdir
 from typing import Any
 
-import gssapi
 import pglock
 from django.db import connection, models
 from django.http import HttpRequest
@@ -14,10 +13,11 @@ from django.shortcuts import reverse
 from django.templatetags.static import static
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
-from kadmin import KAdm5Variant, KAdmin, KAdminApiVersion
-from kadmin import exceptions as kadmin_exceptions
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
+lazy import gssapi
+lazy from kadmin import KAdm5Variant, KAdmin, KAdminApiVersion
+lazy from kadmin import exceptions as kadmin_exceptions
 
 from authentik.core.models import (
     GroupSourceConnection,
@@ -27,9 +27,19 @@ from authentik.core.models import (
 )
 from authentik.core.types import UILoginButton, UserSettingSerializer
 from authentik.flows.challenge import RedirectChallenge
+from authentik.lib.config import advisory_lock_db_alias
 from authentik.lib.sync.incoming.models import IncomingSyncSource
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.sources.kerberos.api.property_mappings import (
+    KerberosSourcePropertyMappingSerializer,
+)
+lazy from authentik.sources.kerberos.api.source import KerberosSourceSerializer
+lazy from authentik.sources.kerberos.api.source_connection import (
+    GroupKerberosSourceConnectionSerializer,
+    UserKerberosSourceConnectionSerializer,
+)
+lazy from authentik.sources.kerberos.tasks import kerberos_connectivity_check, kerberos_sync
 
 LOGGER = get_logger()
 
@@ -121,8 +131,6 @@ class KerberosSource(IncomingSyncSource):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.kerberos.api.source import KerberosSourceSerializer
-
         return KerberosSourceSerializer
 
     @property
@@ -133,13 +141,11 @@ class KerberosSource(IncomingSyncSource):
     def icon_url(self) -> str:
         icon = super().icon_url
         if not icon:
-            return static("authentik/sources/kerberos.png")
+            return static("authentik/sources/kerberos/light.png")
         return icon
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.sources.kerberos.tasks import kerberos_connectivity_check, kerberos_sync
-
         return [
             ScheduleSpec(
                 actor=kerberos_sync,
@@ -169,6 +175,7 @@ class KerberosSource(IncomingSyncSource):
             ),
             name=self.name,
             icon_url=self.get_icon_url(request, use_cache=False) or self.icon_url,
+            icon_themed_urls=self.get_icon_themed_urls(request, use_cache=False),
             promoted=self.promoted,
         )
 
@@ -182,6 +189,7 @@ class KerberosSource(IncomingSyncSource):
                     kwargs={"source_slug": self.slug},
                 ),
                 "icon_url": self.icon_url,
+                "icon_themed_urls": self.icon_themed_urls,
             }
         )
 
@@ -192,6 +200,7 @@ class KerberosSource(IncomingSyncSource):
             lock_id=f"goauthentik.io/{connection.schema_name}/sources/kerberos/sync/{self.slug}",
             timeout=0,
             side_effect=pglock.Return,
+            using=advisory_lock_db_alias(),
         )
 
     def get_base_user_properties(self, principal: str, **kwargs):
@@ -217,14 +226,7 @@ class KerberosSource(IncomingSyncSource):
     @property
     def tempdir(self) -> Path:
         """Get temporary storage for Kerberos files"""
-        path = (
-            Path(gettempdir())
-            / "authentik"
-            / connection.schema_name
-            / "sources"
-            / "kerberos"
-            / str(self.pk)
-        )
+        path = Path(gettempdir()) / "authentik" / "sources" / "kerberos" / str(self.pk)
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
         return path
 
@@ -376,16 +378,14 @@ class Krb5ConfContext:
 class KerberosSourcePropertyMapping(PropertyMapping):
     """Map Kerberos Property to User object attribute"""
 
+    expression_allowed_types = [dict]
+
     @property
     def component(self) -> str:
         return "ak-property-mapping-source-kerberos-form"
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.kerberos.api.property_mappings import (
-            KerberosSourcePropertyMappingSerializer,
-        )
-
         return KerberosSourcePropertyMappingSerializer
 
     def __str__(self):
@@ -401,10 +401,6 @@ class UserKerberosSourceConnection(UserSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.kerberos.api.source_connection import (
-            UserKerberosSourceConnectionSerializer,
-        )
-
         return UserKerberosSourceConnectionSerializer
 
     class Meta:
@@ -417,10 +413,6 @@ class GroupKerberosSourceConnection(GroupSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.kerberos.api.source_connection import (
-            GroupKerberosSourceConnectionSerializer,
-        )
-
         return GroupKerberosSourceConnectionSerializer
 
     class Meta:

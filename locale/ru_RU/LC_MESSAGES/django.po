@@ -4,18 +4,20 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 # 
 # Translators:
-# Marc Schmitt, 2025
-# Vladimir, 2025
+# Vladimir, 2026
+# Evgeny Vladimircev, 2026
+# Marc Schmitt, 2026
 # Andrey Boyko, 2026
+# Mikhail Frolov, 2026
 # 
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-05-06 00:27+0000\n"
+"POT-Creation-Date: 2026-12-08 00:12+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
-"Last-Translator: Andrey Boyko, 2026\n"
+"Last-Translator: Mikhail Frolov, 2026\n"
 "Language-Team: Russian (Russia) (https://app.transifex.com/authentik/teams/119923/ru_RU/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -23,14 +25,20 @@ msgstr ""
 "Language: ru_RU\n"
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
 
+#: authentik/admin/api/settings.py
+#, python-brace-format
+msgid "Value for flag {flag_key} needs to be of type {type}."
+msgstr "Значение флага {flag_key} должно иметь тип {type}."
+
 #: authentik/admin/files/api.py
 #, python-brace-format
-msgid "File size ({file.size}B) exceeds maximum allowed "
+msgid "File size ({size}B) exceeds maximum allowed size ({max_size}B)."
 msgstr ""
+"Размер файла ({size} Б) превышает максимально допустимый ({max_size} Б)."
 
 #: authentik/admin/files/validation.py
 msgid "File name cannot be empty"
-msgstr ""
+msgstr "Имя файла не может быть пустым"
 
 #: authentik/admin/files/validation.py
 #, python-format
@@ -39,32 +47,130 @@ msgid ""
 "hyphens (-), underscores (_), forward slashes (/), and the placeholder "
 "%(theme)s for theme-specific files"
 msgstr ""
+"Имя файла может содержать только буквы (a-z, A-Z), цифры (0-9), точки (.), "
+"дефисы (-), подчеркивания (_), косую черту (/) и заполнитель %(theme)s для "
+"тематических файлов"
 
 #: authentik/admin/files/validation.py
 msgid "File name cannot contain duplicate /"
-msgstr ""
+msgstr "Имя файла не может содержать двойной слеш /"
 
 #: authentik/admin/files/validation.py
 msgid "Absolute paths are not allowed"
-msgstr ""
+msgstr "Использование абсолютных путей запрещено"
 
 #: authentik/admin/files/validation.py
 msgid "Parent directory references ('..') are not allowed"
-msgstr ""
+msgstr "Ссылки на родительский каталог ('..') запрещены"
 
 #: authentik/admin/files/validation.py
 msgid "Paths cannot start with '.'"
-msgstr ""
+msgstr "Путь не может начинаться с точки"
 
 #: authentik/admin/files/validation.py
 #, python-brace-format
 msgid "File name too long (max {MAX_FILE_NAME_LENGTH} characters)"
-msgstr ""
+msgstr "Имя файла слишком длинное (максимум {MAX_FILE_NAME_LENGTH} символов)"
 
 #: authentik/admin/files/validation.py
 #, python-brace-format
 msgid "Path component too long (max {MAX_PATH_COMPONENT_LENGTH} characters)"
 msgstr ""
+"Компонент пути слишком длинный (максимум {MAX_PATH_COMPONENT_LENGTH} "
+"символов)"
+
+#: authentik/admin/models.py
+msgid "Configure how authentik should show avatars for users."
+msgstr "Настройте, как authentik должен показывать аватары для пользователей."
+
+#: authentik/admin/models.py
+msgid "Enter a valid URL, for example https://authentik.company"
+msgstr "Введите корректный URL, например https://authentik.company"
+
+#: authentik/admin/models.py
+msgid ""
+"Configure the base URL under which this authentik instance is reachable, "
+"e.g. https://authentik.company"
+msgstr ""
+"Настройте базовый URL, по которому доступен этот экземпляр authentik, "
+"например https://authentik.company"
+
+#: authentik/admin/models.py
+msgid "Enable the ability for users to change their name."
+msgstr "Разрешить пользователям изменять своё имя."
+
+#: authentik/admin/models.py
+msgid "Enable the ability for users to change their email address."
+msgstr ""
+"Включение возможности для пользователей изменять свой адрес электронной "
+"почты."
+
+#: authentik/admin/models.py
+msgid "Enable the ability for users to change their username."
+msgstr "Разрешить пользователям менять своё имя пользователя."
+
+#: authentik/admin/models.py
+msgid ""
+"Events will be deleted after this duration.(Format: "
+"weeks=3;days=2;hours=3;seconds=2)."
+msgstr ""
+"События будут удалены по истечении указанного срока. Формат: "
+"weeks=3;days=2;hours=3;seconds=2."
+
+#: authentik/admin/models.py
+msgid "Reputation cannot decrease lower than this value. Zero or negative."
+msgstr ""
+"Репутация не может опускаться ниже этого значения. Ноль или отрицательное."
+
+#: authentik/admin/models.py
+msgid "Reputation cannot increase higher than this value. Zero or positive."
+msgstr ""
+"Репутация не может подниматься выше этого значения. Ноль или положительное."
+
+#: authentik/admin/models.py
+msgid "The option configures the footer links on the flow executor pages."
+msgstr ""
+"Опция настраивает ссылки нижнего колонтитула на страницах исполнителя "
+"потока."
+
+#: authentik/admin/models.py
+msgid ""
+"When enabled, all the events caused by a user will be deleted upon the "
+"user's deletion."
+msgstr ""
+"Если эта опция включена, все события, вызванные пользователем, будут удалены"
+" после его удаления."
+
+#: authentik/admin/models.py
+msgid "Globally enable/disable impersonation."
+msgstr "Включить или отключить вход от имени пользователей во всём authentik."
+
+#: authentik/admin/models.py
+msgid "Require administrators to provide a reason for impersonating a user."
+msgstr ""
+"Требовать, чтобы администраторы указывали причину входа от имени "
+"пользователя."
+
+#: authentik/admin/models.py
+msgid "Default token duration"
+msgstr "Срок действия токена по умолчанию"
+
+#: authentik/admin/models.py
+msgid "Default token length"
+msgstr "Длина токена по умолчанию"
+
+#: authentik/admin/models.py
+msgid "Default page size for API responses, if no size was requested."
+msgstr ""
+"Размер страницы по умолчанию для ответов API, если размер не запрошен."
+
+#: authentik/admin/models.py
+msgid "Maximum page size"
+msgstr "Максимальный размер страницы"
+
+#: authentik/admin/models.py
+msgid "System settings"
+msgstr "Системные настройки"
 
 #: authentik/admin/models.py
 msgid "Version history"
@@ -72,28 +178,28 @@ msgstr "История версий"
 
 #: authentik/admin/tasks.py
 msgid "Update latest version info."
-msgstr ""
+msgstr "Обновить информацию о последней версии."
 
 #: authentik/admin/tasks.py
 #, python-brace-format
 msgid "New version {version} available!"
-msgstr "Новая версия доступна {version}"
+msgstr "Доступна новая версия {version}"
 
 #: authentik/api/v3/schema/query.py
 msgid "Which field to use when ordering the results."
-msgstr ""
+msgstr "Поле, используемое для сортировки результатов."
 
 #: authentik/api/v3/schema/query.py
 msgid "A page number within the paginated result set."
-msgstr ""
+msgstr "Номер страницы в результатах выдачи."
 
 #: authentik/api/v3/schema/query.py
 msgid "Number of results to return per page."
-msgstr ""
+msgstr "Количество результатов на одну страницу."
 
 #: authentik/api/v3/schema/query.py
 msgid "A search term."
-msgstr ""
+msgstr "Поисковый запрос."
 
 #: authentik/api/v3/schema/response.py
 msgid "Generic API Error"
@@ -109,15 +215,15 @@ msgstr "Файл чертежа не существует"
 
 #: authentik/blueprints/api.py
 msgid "Context must be valid JSON"
-msgstr ""
+msgstr "Контекст должен быть в формате JSON"
 
 #: authentik/blueprints/api.py
 msgid "Context must be a JSON object"
-msgstr ""
+msgstr "Контекст должен быть объектом JSON"
 
 #: authentik/blueprints/api.py
 msgid "Failed to validate blueprint"
-msgstr ""
+msgstr "Не удалось проверить чертёж"
 
 #: authentik/blueprints/api.py
 msgid "Either path or content must be set."
@@ -126,7 +232,12 @@ msgstr "Путь или содержимое должно быть устано�
 #: authentik/blueprints/api.py
 #, python-brace-format
 msgid "User lacks permission to create {model}"
-msgstr ""
+msgstr "У пользователя недостаточно прав для создания {model}"
+
+#: authentik/blueprints/api.py
+#, python-brace-format
+msgid "Invalid blueprint file: {exc}"
+msgstr "Некорректный файл чертежа: {exc}"
 
 #: authentik/blueprints/models.py
 msgid "Managed by authentik"
@@ -139,10 +250,10 @@ msgid ""
 "by migrations. You can still modify the objects via the API, but expect "
 "changes to be overwritten in a later update."
 msgstr ""
-"Объекты управляемые authentik. Эти объекты создаются и обновляются "
-"автоматически. Этот флаг указывает на то, что объект может быть переписан "
-"миграциями. Несмотря на это Вы можете менять эти объекты через API, но "
-"учтите, что изменения могут быть переписаны в будущем обновлении."
+"Объекты, которыми управляет authentik, создаются и обновляются "
+"автоматически. Этот флаг лишь указывает, что объект может быть перезаписан "
+"миграциями. Объекты по-прежнему можно изменять через API, но при последующих"
+" обновлениях изменения могут быть перезаписаны."
 
 #: authentik/blueprints/models.py
 msgid "Blueprint Instance"
@@ -160,18 +271,19 @@ msgstr "authentik Экспорт - {date}"
 #: authentik/blueprints/v1/tasks.py
 msgid "Find blueprints as `blueprints_find` does, but return a safe dict."
 msgstr ""
+"Найти чертежи так же, как `blueprints_find`, но вернуть безопасный словарь."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Find blueprints and check if they need to be created in the database."
-msgstr ""
+msgstr "Найти чертежи и проверить, нужно ли создать их в базе данных."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Apply single blueprint."
-msgstr ""
+msgstr "Применить один чертёж."
 
 #: authentik/blueprints/v1/tasks.py
 msgid "Remove blueprints which couldn't be fetched."
-msgstr ""
+msgstr "Удалить чертежи, которые не удалось получить."
 
 #: authentik/brands/models.py
 msgid ""
@@ -180,6 +292,21 @@ msgid ""
 msgstr ""
 "Домен, активирующий данный бренд. Может быть суперсетом, т.е. `a.b` для "
 "`aa.b` и `ba.b`."
+
+#: authentik/brands/models.py
+#, python-brace-format
+msgid ""
+"URL template for the vector tile source used by the events map. Supports XYZ"
+" templates with {z}, {x} and {y} placeholders, or pmtiles:// archive URLs. "
+"When empty, the frontend uses the bundled hexworld basemap. This value is "
+"part of the brand information served to unauthenticated clients; do not "
+"embed API keys or other credentials in it."
+msgstr ""
+"Шаблон URL источника векторных тайлов для карты событий. Поддерживаются "
+"шаблоны XYZ с плейсхолдерами {z}, {x} и {y}, а также URL архивов pmtiles://."
+" Если поле оставить пустым, используется встроенная базовая карта Hexworld. "
+"Это значение передаётся неаутентифицированным клиентам в составе сведений о "
+"бренде. Не указывайте в нём ключи API или другие учётные данные."
 
 #: authentik/brands/models.py
 msgid ""
@@ -191,11 +318,11 @@ msgstr ""
 
 #: authentik/brands/models.py
 msgid "Web Certificate used by the authentik Core webserver."
-msgstr "Web Certificate используемый для authentik Core webserver."
+msgstr "Сертификат, который использует веб-сервер authentik Core."
 
 #: authentik/brands/models.py
 msgid "Certificates used for client authentication."
-msgstr ""
+msgstr "Сертификаты для аутентификации клиентов."
 
 #: authentik/brands/models.py
 msgid "Brand"
@@ -204,6 +331,14 @@ msgstr "Бренд"
 #: authentik/brands/models.py
 msgid "Brands"
 msgstr "Бренды"
+
+#: authentik/brands/models.py
+msgid "Brand Client Certificate"
+msgstr "Клиентский сертификат бренда"
+
+#: authentik/brands/models.py
+msgid "Brand Client Certificates"
+msgstr "Клиентские сертификаты бренда"
 
 #: authentik/common/oauth/constants.py
 msgid "Based on the Hashed User ID"
@@ -236,14 +371,77 @@ msgstr ""
 "пользователя установлен атрибут 'upn'. Используйте этот метод только в том "
 "случае, если у вас разные UPN и почтовые домены."
 
+#: authentik/common/saml/exceptions.py
+msgid "Cannot decode SAML request."
+msgstr "Не удалось декодировать запрос SAML."
+
+#: authentik/common/saml/exceptions.py
+msgid "Verification Certificate configured, but request is not signed."
+msgstr "Настроен сертификат проверки подписи, но запрос не подписан."
+
+#: authentik/common/saml/exceptions.py
+msgid "Failed to verify signature"
+msgstr "Не удалось проверить подпись"
+
+#: authentik/common/saml/exceptions.py
+msgid ""
+"The ACS URL in the request does not match the ACS URL configured on the "
+"provider."
+msgstr ""
+"URL ACS в запросе не совпадает с URL ACS, указанным в настройках провайдера."
+
+#: authentik/common/saml/parsers/logout_response.py
+msgid "Cannot decode SAML response."
+msgstr "Не удалось декодировать ответ SAML."
+
 #: authentik/core/api/application_entitlements.py
 msgid "User does not have access to application."
+msgstr "У пользователя нет доступа к приложению."
+
+#: authentik/core/api/application_entitlements.py
+msgid ""
+"Entitlements assigned to this user, directly or through a group, regardless "
+"of the user's access to the application."
 msgstr ""
+"Права, назначенные пользователю напрямую или через группу, независимо от "
+"того, есть ли у него доступ к приложению."
 
 #: authentik/core/api/applications.py
 #, python-brace-format
 msgid "The slug '{slug}' is reserved and cannot be used for applications."
 msgstr ""
+"Идентификатор «{slug}» зарезервирован и не может использоваться для "
+"приложений."
+
+#: authentik/core/api/groups.py
+#, python-brace-format
+msgid ""
+"User does not have permission to set superuser status to {superuser_status}."
+msgstr ""
+"У пользователя нет разрешения задать для статуса суперпользователя значение "
+"{superuser_status}."
+
+#: authentik/core/api/groups.py
+msgid "User does not have permission to add members to this group."
+msgstr "Пользователь не имеет прав для добавления участников в эту группу."
+
+#: authentik/core/api/groups.py authentik/core/api/users.py
+msgid "User does not have permission to add members to a superuser group."
+msgstr "Нет прав для добавления участников в группу суперпользователей."
+
+#: authentik/core/api/groups.py
+msgid "User does not have permission to add a superuser parent group."
+msgstr ""
+"У пользователя нет разрешения добавлять родительскую группу с правами "
+"суперпользователя."
+
+#: authentik/core/api/groups.py authentik/core/api/users.py
+msgid "User does not have permission to assign roles."
+msgstr "У пользователя нет прав на назначение ролей."
+
+#: authentik/core/api/object_attributes.py
+msgid "Unique cannot be enabled for arrays."
+msgstr "Уникальность не может быть включена для массивов."
 
 #: authentik/core/api/providers.py
 msgid ""
@@ -256,14 +454,6 @@ msgstr ""
 " false провайдеры обратного канала исключаются."
 
 #: authentik/core/api/users.py
-msgid "Invalid password hash format. Must be a valid Django password hash."
-msgstr ""
-
-#: authentik/core/api/users.py
-msgid "Cannot set both password and password_hash. Use only one."
-msgstr ""
-
-#: authentik/core/api/users.py
 msgid "No leading or trailing slashes allowed."
 msgstr "Не допускается использование ведущих и завершающих слэшей."
 
@@ -272,62 +462,72 @@ msgid "No empty segments in user path allowed."
 msgstr "Пустые сегменты в пользовательском пути не допускаются."
 
 #: authentik/core/api/users.py
-msgid "Can't change internal service account to other user type."
-msgstr ""
+msgid "Can't create internal service accounts"
+msgstr "Невозможно создать внутренние сервисные учётные записи"
 
 #: authentik/core/api/users.py
-msgid "Setting a user to internal service account is not allowed."
+msgid "Can't change internal service account to other user type."
+msgstr "Нельзя изменить тип внутренней сервисной учётной записи."
+
+#: authentik/core/api/users.py
+msgid "Cannot set both password and password_hash. Use only one."
 msgstr ""
+"Нельзя указать и пароль, и его хеш одновременно. Используйте что-то одно."
 
 #: authentik/core/api/users.py
 msgid "Can't modify internal service account users"
-msgstr ""
-
-#: authentik/core/api/users.py
-msgid "filter: failed to parse JSON"
-msgstr ""
-
-#: authentik/core/api/users.py
-msgid "filter: value must be key:value mapping"
-msgstr ""
-
-#: authentik/core/api/users.py
-msgid "No recovery flow set."
-msgstr ""
-
-#: authentik/core/api/users.py
-msgid "Recovery flow not applicable to user"
-msgstr ""
-
-#: authentik/core/api/users.py
-msgid "A user/group with these details already exists"
-msgstr ""
-
-#: authentik/core/api/users.py
-msgid "Unable to create user"
-msgstr ""
-
-#: authentik/core/api/users.py
-msgid "Unknown error occurred"
-msgstr ""
-
-#: authentik/core/api/users.py
-msgid "User does not have an email address set."
-msgstr ""
-
-#: authentik/core/api/users.py
-msgid "Email stage not found."
-msgstr ""
+msgstr "Нельзя изменять внутренние сервисные учётные записи"
 
 #: authentik/core/api/users.py
 msgid "This field is required."
+msgstr "Это поле обязательно для заполнения."
+
+#: authentik/core/api/users.py
+msgid ""
+"Import a valid password hash even when its parameters do not match "
+"authentik's current password hashing settings."
 msgstr ""
+"Импортировать корректный хеш пароля, даже если его параметры отличаются от "
+"текущих настроек хеширования паролей в authentik."
+
+#: authentik/core/api/users.py
+#, python-format
+msgid "%(reason)s Set \"override\" to true to import it anyway."
+msgstr ""
+"%(reason)s Чтобы всё равно выполнить импорт, задайте для override значение "
+"true."
+
+#: authentik/core/api/users.py
+msgid "No recovery flow set."
+msgstr "Поток восстановления не задан"
+
+#: authentik/core/api/users.py
+msgid "Recovery flow not applicable to user"
+msgstr "Поток восстановления неприменим к данному пользователю"
+
+#: authentik/core/api/users.py
+msgid "A user/group with these details already exists"
+msgstr "Пользователь или группа с такими данными уже существует"
+
+#: authentik/core/api/users.py
+msgid "Unable to create user"
+msgstr "Не удалось создать пользователя"
+
+#: authentik/core/api/users.py
+msgid "Unknown error occurred"
+msgstr "Произошла неизвестная ошибка"
+
+#: authentik/core/api/users.py
+msgid "User does not have an email address set."
+msgstr "У пользователя не указан адрес электронной почты."
+
+#: authentik/core/api/users.py
+msgid "Email stage not found."
+msgstr "Этап электронной почты не найден."
 
 #: authentik/core/apps.py
-msgid ""
-"Configure if applications without any policy/group/user bindings should be "
-"accessible to any user."
-msgstr ""
+msgid "Applications with no policies bound can be accessed by any user."
+msgstr "Приложения без привязанных политик доступны любому пользователю."
 
 #: authentik/core/models.py
 msgid "name"
@@ -335,7 +535,7 @@ msgstr "имя"
 
 #: authentik/core/models.py
 msgid "Users added to this group will be superusers."
-msgstr "Добавленные в эту группу пользователи будут супер-пользователями."
+msgstr "Добавленные в эту группу пользователи будут суперпользователями."
 
 #: authentik/core/models.py
 msgid "Group"
@@ -359,15 +559,15 @@ msgstr "Включить статус суперпользователя"
 
 #: authentik/core/models.py
 msgid "Disable superuser status"
-msgstr "Выключить статус суперпользователя "
+msgstr "Выключить статус суперпользователя"
 
 #: authentik/core/models.py
 msgid "Group Parentage Node"
-msgstr ""
+msgstr "Узел родительской группы"
 
 #: authentik/core/models.py
 msgid "Group Parentage Nodes"
-msgstr ""
+msgstr "Узлы родительской группы"
 
 #: authentik/core/models.py
 msgid "User's display name."
@@ -389,7 +589,7 @@ msgstr "Сбросить пароль"
 
 #: authentik/core/models.py
 msgid "Can impersonate other users"
-msgstr "Может имитировать других пользователей"
+msgstr "Может входить от имени других пользователей"
 
 #: authentik/core/models.py
 msgid "Can preview user data sent to providers"
@@ -413,7 +613,7 @@ msgstr "Поток, используемый при авторизации да�
 
 #: authentik/core/models.py
 msgid "Flow used ending the session from a provider."
-msgstr ""
+msgstr "Поток для завершения сессии со стороны провайдера."
 
 #: authentik/core/models.py
 msgid ""
@@ -437,9 +637,10 @@ msgstr "Открыть URL-адрес запуска в новой вкладк�
 
 #: authentik/core/models.py
 msgid "Hide this application from the user's My applications page."
-msgstr ""
+msgstr "Скрыть это приложение со страницы «Мои приложения»."
 
 #: authentik/core/models.py
+#: authentik/stages/authenticator_validate/challenge.py
 msgid "Application"
 msgstr "Приложение"
 
@@ -449,11 +650,11 @@ msgstr "Приложения"
 
 #: authentik/core/models.py
 msgid "Application Entitlement"
-msgstr ""
+msgstr "Право доступа для приложения"
 
 #: authentik/core/models.py
 msgid "Application Entitlements"
-msgstr ""
+msgstr "Права доступа для приложения"
 
 #: authentik/core/models.py
 msgid "Use the source-specific identifier"
@@ -464,9 +665,9 @@ msgid ""
 "Link to a user with identical email address. Can have security implications "
 "when a source doesn't validate email addresses."
 msgstr ""
-"Ссылка на пользователя с идентичным адресом электронной почты. Это может "
-"иметь последствия для безопасности, если источник не проверяет адреса "
-"электронной почты."
+"Связать с учётной записью пользователя с таким же адресом электронной почты."
+" Это может быть небезопасно, если источник не проверяет адреса электронной "
+"почты."
 
 #: authentik/core/models.py
 msgid ""
@@ -481,9 +682,8 @@ msgid ""
 "Link to a user with identical username. Can have security implications when "
 "a username is used with another source."
 msgstr ""
-"Ссылка на пользователя с идентичным именем пользователя. Это может иметь "
-"последствия для безопасности, если имя пользователя используется с другим "
-"источником."
+"Связать с учётной записью с таким же именем пользователя. Это может быть "
+"небезопасно, если это имя пользователя используется в другом источнике."
 
 #: authentik/core/models.py
 msgid ""
@@ -520,6 +720,8 @@ msgid ""
 "When enabled, this source will be displayed as a prominent button on the "
 "login page, instead of a small icon."
 msgstr ""
+"Отображать этот источник как заметную кнопку на странице входа, вместо "
+"маленькой иконки."
 
 #: authentik/core/models.py
 msgid "Flow to use when authenticating existing users."
@@ -535,7 +737,7 @@ msgid ""
 "new user enrolled."
 msgstr ""
 "Как источник определяет, следует ли аутентифицировать существующего "
-"пользователя или зачислить нового."
+"пользователя или зарегистрировать нового."
 
 #: authentik/core/models.py
 msgid ""
@@ -555,11 +757,11 @@ msgstr "Токены"
 
 #: authentik/core/models.py authentik/endpoints/connectors/agent/models.py
 msgid "View token's key"
-msgstr "Просмотр ключа токена "
+msgstr "Просмотр ключа токена"
 
 #: authentik/core/models.py
 msgid "Set a token's key"
-msgstr ""
+msgstr "Установить ключ токена"
 
 #: authentik/core/models.py
 msgid "Property Mapping"
@@ -567,11 +769,59 @@ msgstr "Сопоставление свойств"
 
 #: authentik/core/models.py
 msgid "Property Mappings"
-msgstr "Сопоставление свойств"
+msgstr "Сопоставления свойств"
+
+#: authentik/core/models.py
+msgid "Source User Property Mapping"
+msgstr "Сопоставление свойств пользователя источника"
+
+#: authentik/core/models.py
+msgid "Source User Property Mappings"
+msgstr "Сопоставления свойств пользователя источника"
+
+#: authentik/core/models.py
+msgid "Source Group Property Mapping"
+msgstr "Сопоставление свойств группы источника"
+
+#: authentik/core/models.py
+msgid "Source Group Property Mappings"
+msgstr "Сопоставления свойств группы источника"
+
+#: authentik/core/models.py
+msgid "Provider Property Mapping"
+msgstr "Сопоставление свойств провайдера"
+
+#: authentik/core/models.py
+msgid "Provider Property Mappings"
+msgstr "Сопоставления свойств провайдера"
+
+#: authentik/core/models.py
+msgid "User Role"
+msgstr "Роль пользователя"
+
+#: authentik/core/models.py
+msgid "User Roles"
+msgstr "Роли пользователя"
+
+#: authentik/core/models.py
+msgid "Group Role"
+msgstr "Роль группы"
+
+#: authentik/core/models.py
+msgid "Group Roles"
+msgstr "Роли группы"
+
+#: authentik/core/models.py
+msgid "User Group"
+msgstr "Группа пользователя"
+
+#: authentik/core/models.py
+msgid "User Groups"
+msgstr "Группы пользователей"
 
 #: authentik/core/models.py
 msgid "session data"
-msgstr ""
+msgstr "данные сессии"
 
 #: authentik/core/models.py
 msgid "Session"
@@ -582,12 +832,73 @@ msgid "Sessions"
 msgstr "Сессии"
 
 #: authentik/core/models.py
+msgid "User Switching Session"
+msgstr "Сеанс переключения между пользователями"
+
+#: authentik/core/models.py
+msgid "User Switching Sessions"
+msgstr "Сеансы переключения между пользователями"
+
+#: authentik/core/models.py
 msgid "Authenticated Session"
-msgstr "Аутентифицированная Сессия"
+msgstr "Аутентифицированная сессия"
 
 #: authentik/core/models.py
 msgid "Authenticated Sessions"
 msgstr "Аутентифицированные Сессии"
+
+#: authentik/core/models.py
+msgid "This field is required"
+msgstr "Это поле обязательно для заполнения"
+
+#: authentik/core/models.py
+msgid "Value must be an array."
+msgstr "Значение должно быть массивом."
+
+#: authentik/core/models.py
+msgid "Value does not match configured pattern."
+msgstr "Значение не соответствует настроенному шаблону."
+
+#: authentik/core/models.py
+msgid "Value is not unique."
+msgstr "Значение не уникально."
+
+#: authentik/core/models.py
+msgid "Object Attribute"
+msgstr "Атрибут объекта"
+
+#: authentik/core/models.py
+msgid "Object Attributes"
+msgstr "Атрибуты объекта"
+
+#: authentik/core/models.py
+msgid "Mirror policy engine"
+msgstr "Использовать действующие политики родительского пользователя"
+
+#: authentik/core/models.py
+msgid "Copy policy bindings"
+msgstr "Скопировать привязки политик"
+
+#: authentik/core/models.py
+msgid "Don't inherit any policy bindings"
+msgstr "Не наследовать привязки политик"
+
+#: authentik/core/models.py
+msgid "Actor"
+msgstr "Субъект"
+
+#: authentik/core/models.py
+msgid "Actors"
+msgstr "Субъекты"
+
+#: authentik/core/models.py
+msgid "Policy behavior cannot be changed after creation."
+msgstr "Режим наследования политик нельзя изменить после создания."
+
+#: authentik/core/sources/flow_manager.py
+msgid "New users can't enroll while adding a user."
+msgstr ""
+"При добавлении пользователя регистрация новых пользователей недоступна."
 
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
@@ -606,7 +917,7 @@ msgstr "Настроенный поток не существует."
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
 msgid "Successfully authenticated with {source}!"
-msgstr "Успешная аутентификация с {source}!"
+msgstr "Аутентификация через {source} выполнена успешно!"
 
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
@@ -615,15 +926,44 @@ msgstr "Успешно связано с {source}!"
 
 #: authentik/core/sources/flow_manager.py
 msgid "Source is not configured for enrollment."
-msgstr "Источник не настроен для зачисления."
+msgstr "Источник не настроен для регистрации."
+
+#: authentik/core/sources/matcher.py
+msgid "Missing property"
+msgstr "Отсутствует свойство"
 
 #: authentik/core/tasks.py
 msgid "Remove expired objects."
-msgstr ""
+msgstr "Удалить объекты с истекшим сроком действия."
 
 #: authentik/core/tasks.py
 msgid "Remove temporary users created by SAML Sources."
+msgstr "Удалить временных пользователей, созданных источниками SAML."
+
+#: authentik/core/templates/base/noscript.html
+msgid "Cannot load this page without JavaScript"
+msgstr "Не удалось загрузить страницу без JavaScript"
+
+#: authentik/core/templates/base/noscript.html
+msgid ""
+"This application requires JavaScript to function. JavaScript may be\n"
+"                disabled in your browser settings or blocked by a browser\n"
+"                extension."
 msgstr ""
+"Для работы приложения требуется JavaScript. Возможно, он отключён в "
+"настройках браузера или заблокирован расширением."
+
+#: authentik/core/templates/base/noscript.html
+msgid "Learn more &rsaquo;"
+msgstr "Подробнее &rsaquo;"
+
+#: authentik/core/templates/base/skeleton.html
+msgid "Recovery session is active. Custom branding is disabled."
+msgstr "Активна сессия восстановления. Пользовательский брендинг отключён."
+
+#: authentik/core/templates/base/spinner.html
+msgid "Loading..."
+msgstr "Загрузка..."
 
 #: authentik/core/templates/if/error.html
 #: authentik/policies/templates/policies/denied.html
@@ -632,11 +972,11 @@ msgstr "Домой"
 
 #: authentik/core/templates/login/base_full.html
 msgid "Site footer"
-msgstr ""
+msgstr "Футер сайта"
 
 #: authentik/core/templates/login/base_full.html
 msgid "Flow links"
-msgstr ""
+msgstr "Ссылки потока"
 
 #: authentik/core/templates/login/base_full.html
 #: authentik/flows/templates/if/flow-sfe.html
@@ -656,9 +996,21 @@ msgstr "Вы собираетесь войти в %(application)s."
 msgid "Interface can only be accessed by internal users."
 msgstr "Доступ к интерфейсу могут иметь только внутренние пользователи."
 
+#: authentik/core/views/user_switch.py
+msgid "User switching is disabled."
+msgstr "Переключение между пользователями отключено."
+
+#: authentik/core/views/user_switch.py
+msgid "User switching disabled"
+msgstr "Переключение между пользователями отключено"
+
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
 msgstr "Альтернативное имя субъекта"
+
+#: authentik/crypto/api.py
+msgid "The selected algorithm is not supported in the current configuration."
+msgstr "Выбранный алгоритм не поддерживается в текущей конфигурации."
 
 #: authentik/crypto/builder.py
 msgid "rsa"
@@ -670,23 +1022,35 @@ msgstr "ecdsa"
 
 #: authentik/crypto/builder.py authentik/crypto/models.py
 msgid "Ed25519"
-msgstr ""
+msgstr "Ed25519"
 
 #: authentik/crypto/builder.py authentik/crypto/models.py
 msgid "Ed448"
-msgstr ""
+msgstr "Ed448"
+
+#: authentik/crypto/builder.py authentik/crypto/models.py
+msgid "ML-DSA-44"
+msgstr "ML-DSA-44"
+
+#: authentik/crypto/builder.py authentik/crypto/models.py
+msgid "ML-DSA-65"
+msgstr "ML-DSA-65"
+
+#: authentik/crypto/builder.py authentik/crypto/models.py
+msgid "ML-DSA-87"
+msgstr "ML-DSA-87"
 
 #: authentik/crypto/models.py
 msgid "RSA"
-msgstr ""
+msgstr "RSA"
 
 #: authentik/crypto/models.py
 msgid "Elliptic Curve"
-msgstr ""
+msgstr "Эллиптическая кривая"
 
 #: authentik/crypto/models.py
 msgid "DSA"
-msgstr ""
+msgstr "DSA"
 
 #: authentik/crypto/models.py
 msgid "PEM-encoded Certificate data"
@@ -697,32 +1061,32 @@ msgid ""
 "Optional Private Key. If this is set, you can use this keypair for "
 "encryption."
 msgstr ""
-"Опциональный закрытый ключ. Если этот параметр установлен, вы можете "
-"использовать эту пару ключей для шифрования."
+"Необязательный закрытый ключ. Если ключ задан, эту пару ключей можно "
+"использовать для шифрования."
 
 #: authentik/crypto/models.py
 msgid "Key algorithm type detected from the certificate's public key"
-msgstr ""
+msgstr "Алгоритм ключа, определённый по открытому ключу сертификата"
 
 #: authentik/crypto/models.py
 msgid "Certificate expiry date"
-msgstr ""
+msgstr "Дата истечения срока действия сертификата"
 
 #: authentik/crypto/models.py
 msgid "Certificate subject as RFC4514 string"
-msgstr ""
+msgstr "Субъект сертификата в формате строки RFC4514"
 
 #: authentik/crypto/models.py
 msgid "SHA256 fingerprint of the certificate"
-msgstr ""
+msgstr "Отпечаток сертификата (SHA-256)"
 
 #: authentik/crypto/models.py
 msgid "SHA1 fingerprint of the certificate"
-msgstr ""
+msgstr "Отпечаток сертификата (SHA-1)"
 
 #: authentik/crypto/models.py
 msgid "Key ID generated from private key"
-msgstr ""
+msgstr "Идентификатор ключа, созданный на основе закрытого ключа"
 
 #: authentik/crypto/models.py
 msgid "Certificate-Key Pair"
@@ -734,39 +1098,72 @@ msgstr "Пары сертификат-ключ"
 
 #: authentik/crypto/models.py
 msgid "View Certificate-Key pair's certificate"
-msgstr ""
+msgstr "Просмотреть сертификат пары «сертификат-ключ»"
 
 #: authentik/crypto/models.py
 msgid "View Certificate-Key pair's private key"
-msgstr ""
+msgstr "Просмотреть закрытый ключ пары «сертификат-ключ»"
 
 #: authentik/crypto/tasks.py
 msgid "Discover, import and update certificates from the filesystem."
+msgstr "Поиск, импорт и обновление сертификатов из файловой системы."
+
+#: authentik/crypto/validators.py
+#, python-brace-format
+msgid ""
+"Key type {key_type} is not supported. Supported key types are: {allowed}."
 msgstr ""
+"Тип ключа {key_type} не поддерживается. Поддерживаемые типы ключей: "
+"{allowed}."
+
+#: authentik/crypto/validators.py
+#, python-brace-format
+msgid ""
+"Unable to determine the key type of this certificate. Supported key types "
+"are: {allowed}."
+msgstr ""
+"Не удалось определить тип ключа этого сертификата. Поддерживаемые типы "
+"ключей: {allowed}."
 
 #: authentik/endpoints/api/stages.py
 msgid "Selected connector is not compatible with this stage."
-msgstr ""
+msgstr "Выбранный коннектор несовместим с этим этапом."
 
 #: authentik/endpoints/connectors/agent/api/connectors.py
 msgid "Selected platform not supported"
-msgstr ""
+msgstr "Выбранная платформа не поддерживается"
 
 #: authentik/endpoints/connectors/agent/api/connectors.py
 msgid "Token is expired"
-msgstr ""
+msgstr "Срок действия токена истек"
 
 #: authentik/endpoints/connectors/agent/api/connectors.py
 msgid "Invalid token for connector"
-msgstr ""
+msgstr "Неверный токен для коннектора"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Agent Connector"
-msgstr ""
+msgstr "Коннектор агента"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Agent Connectors"
-msgstr ""
+msgstr "Коннекторы агента"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Agent Connector JWT Federation Provider"
+msgstr "Провайдер JWT Federation Agent Connector"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Agent Connector JWT Federation Providers"
+msgstr "Провайдеры JWT Federation Agent Connector"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Agent Device User binding"
+msgstr "Привязка пользователя к устройству агента"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Agent Device User bindings"
+msgstr "Привязки пользователей к устройствам агента"
 
 #: authentik/endpoints/connectors/agent/models.py
 #: authentik/providers/oauth2/models.py
@@ -776,49 +1173,67 @@ msgstr "Токен устройства"
 #: authentik/endpoints/connectors/agent/models.py
 #: authentik/providers/oauth2/models.py
 msgid "Device Tokens"
-msgstr "Токены устройства"
+msgstr "Токены устройств"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Enrollment Token"
-msgstr ""
+msgstr "Токен регистрации"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Enrollment Tokens"
-msgstr ""
+msgstr "Токены регистрации"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Device authentication token"
-msgstr ""
+msgstr "Токен аутентификации устройства"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Device authentication tokens"
-msgstr ""
+msgstr "Токены аутентификации устройства"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Apple Nonce"
-msgstr ""
+msgstr "Apple Nonce"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Apple Nonces"
-msgstr ""
+msgstr "Apple Nonces"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Apple Authorization Code"
+msgstr "Код авторизации Apple"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Apple Authorization Codes"
+msgstr "Коды авторизации Apple"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Apple Unlock Key"
+msgstr "Ключ разблокировки Apple"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Apple Unlock Keys"
+msgstr "Ключи разблокировки Apple"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Apple Independent Secure Enclave"
-msgstr ""
+msgstr "Apple Independent Secure Enclave"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Apple Independent Secure Enclaves"
-msgstr ""
+msgstr "Apple Independent Secure Enclaves"
 
 #: authentik/endpoints/facts.py
 msgid "Operating System name, such as 'Server 2022' or 'Ubuntu'"
-msgstr ""
+msgstr "Название ОС, например 'Server 2022' или 'Ubuntu'"
 
 #: authentik/endpoints/facts.py
 msgid ""
 "Operating System version, must always be the version number but may contain "
 "build name"
 msgstr ""
+"Версия ОС должна быть задана номером версии и может включать название "
+"сборки."
 
 #: authentik/endpoints/models.py
 msgid "Device"
@@ -826,51 +1241,75 @@ msgstr "Устройство"
 
 #: authentik/endpoints/models.py
 msgid "Devices"
-msgstr ""
+msgstr "Устройства"
 
 #: authentik/endpoints/models.py
 msgid "Device User binding"
-msgstr ""
+msgstr "Привязка пользователя к устройству"
 
 #: authentik/endpoints/models.py
 msgid "Device User bindings"
-msgstr ""
+msgstr "Привязки пользователей к устройствам"
 
 #: authentik/endpoints/models.py
 msgid "Device connection"
-msgstr ""
+msgstr "Подключение устройства"
 
 #: authentik/endpoints/models.py
 msgid "Device connections"
-msgstr ""
+msgstr "Подключения устройств"
 
 #: authentik/endpoints/models.py
 msgid "Device fact snapshot"
-msgstr ""
+msgstr "Снимок данных устройства"
 
 #: authentik/endpoints/models.py
 msgid "Device fact snapshots"
-msgstr ""
+msgstr "Снимки данных устройства"
 
 #: authentik/endpoints/models.py
 msgid "Device access group"
-msgstr ""
+msgstr "Группа доступа к устройствам"
 
 #: authentik/endpoints/models.py
 msgid "Device access groups"
-msgstr ""
+msgstr "Группы доступа к устройствам"
 
 #: authentik/endpoints/models.py
 msgid "Endpoint Stage"
-msgstr ""
+msgstr "Этап конечной точки"
 
 #: authentik/endpoints/models.py
 msgid "Endpoint Stages"
-msgstr ""
+msgstr "Этапы конечных точек"
 
 #: authentik/endpoints/tasks.py
 msgid "Sync endpoints."
-msgstr ""
+msgstr "Синхронизировать конечные точки."
+
+#: authentik/enterprise/agents/api.py
+msgid "You can only create agents for yourself."
+msgstr "Вы можете создавать агентов только для себя."
+
+#: authentik/enterprise/agents/api.py
+msgid "Self-service agent creation is not enabled."
+msgstr "Самостоятельное создание агентов не включено."
+
+#: authentik/enterprise/agents/api.py
+msgid "Only internal user accounts can create agents."
+msgstr "Создавать агентов могут только внутренние пользователи."
+
+#: authentik/enterprise/agents/models.py
+msgid "Agent"
+msgstr "Агент"
+
+#: authentik/enterprise/agents/models.py
+msgid "Agents"
+msgstr "Агенты"
+
+#: authentik/enterprise/agents/models.py
+msgid "Add an agent user (self-service)"
+msgstr "Добавить учётную запись агента (самообслуживание)"
 
 #: authentik/enterprise/api.py
 msgid "Enterprise is required to create/update this object."
@@ -878,13 +1317,32 @@ msgstr "Для создания/обновления этого объекта �
 
 #: authentik/enterprise/api.py
 msgid "Enterprise is required to use this endpoint."
+msgstr "Для использования этой конечной точки требуется Enterprise-лицензия."
+
+#: authentik/enterprise/api.py
+msgid "Count steps must have a positive duration."
+msgstr "Длительность каждого относительного периода должна быть больше нуля."
+
+#: authentik/enterprise/api.py
+msgid "Start and end must be specified together."
+msgstr "Начало и конец периода нужно указать вместе."
+
+#: authentik/enterprise/api.py
+msgid "Start must be earlier than end."
+msgstr "Начало периода должно быть раньше его окончания."
+
+#: authentik/enterprise/api.py
+msgid "Specify at least one count step or an absolute range."
 msgstr ""
+"Укажите хотя бы один относительный период или абсолютный интервал времени."
 
 #: authentik/enterprise/audit/apps.py
 msgid ""
 "Include additional information in audit logs, may incur a performance "
 "penalty."
 msgstr ""
+"Включать дополнительные сведения в журналы аудита. Это может снизить "
+"производительность."
 
 #: authentik/enterprise/endpoints/connectors/fleet/models.py
 #: authentik/events/models.py
@@ -892,96 +1350,361 @@ msgid ""
 "Configure additional headers to be sent. Mapping should return a dictionary "
 "of key-value pairs"
 msgstr ""
+"Настройка дополнительных заголовков. Сопоставление должно возвращать словарь"
+" пар ключ-значение."
 
 #: authentik/enterprise/endpoints/connectors/fleet/models.py
 msgid "Fleet Connector"
-msgstr ""
+msgstr "Коннектор Fleet"
 
 #: authentik/enterprise/endpoints/connectors/fleet/models.py
 msgid "Fleet Connectors"
-msgstr ""
+msgstr "Коннекторы Fleet"
 
 #: authentik/enterprise/endpoints/connectors/google_chrome/models.py
 msgid "Google Device Trust Connector"
-msgstr ""
+msgstr "Коннектор Google Device Trust"
 
 #: authentik/enterprise/endpoints/connectors/google_chrome/models.py
 msgid "Google Device Trust Connectors"
-msgstr ""
+msgstr "Коннекторы Google Device Trust"
 
 #: authentik/enterprise/endpoints/connectors/google_chrome/stage.py
 #: authentik/enterprise/stages/authenticator_endpoint_gdtc/stage.py
 msgid "Verifying your browser..."
 msgstr "Проверка вашего браузера..."
 
-#: authentik/enterprise/lifecycle/api/reviews.py
+#: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
+msgid ""
+"Certificate authorities which issue device certificates via Intune (Cloud "
+"PKI, SCEP or PKCS profiles), used by the endpoint stage to validate "
+"certificates. This option has a higher priority than the "
+"`client_certificate` option on `Brand`."
+msgstr ""
+"Центры сертификации, которые выдают сертификаты устройств через Intune "
+"(Cloud PKI, профили SCEP или PKCS). Этап конечной точки использует эти "
+"центры для проверки сертификатов. Эта настройка имеет приоритет над "
+"параметром `client_certificate` объекта `Brand`."
+
+#: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
+msgid "Microsoft Intune Connector"
+msgstr "Коннектор Microsoft Intune"
+
+#: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
+msgid "Microsoft Intune Connectors"
+msgstr "Коннекторы Microsoft Intune"
+
+#: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
+msgid "Microsoft Intune Connector Certificate Authority"
+msgstr "Центр сертификации коннектора Microsoft Intune"
+
+#: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
+msgid "Microsoft Intune Connector Certificate Authorities"
+msgstr "Центры сертификации коннектора Microsoft Intune"
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "Select at least one user type."
+msgstr "Выберите хотя бы один тип пользователя."
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "Internal service accounts cannot be expired."
+msgstr ""
+"Для внутренних сервисных учётных записей нельзя применять правила истечения "
+"срока действия."
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "Inactivity duration must be positive."
+msgstr "Период неактивности должен быть больше нуля."
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "Warning period must be positive."
+msgstr "Период предупреждения должен быть больше нуля."
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "A warning period is required for notifications."
+msgstr "Для отправки уведомлений укажите период предупреждения."
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "Warning period must be shorter than the inactivity duration."
+msgstr "Период предупреждения должен быть короче периода неактивности."
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "Last login"
+msgstr "Последний вход"
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "Last activity"
+msgstr "Последняя активность"
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "Measure inactivity from the last login or successful user activity."
+msgstr ""
+"Отсчитывать период неактивности от последнего входа или последнего успешного"
+" действия пользователя."
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid ""
+"Only expire members of this group (including descendant groups). Leave empty"
+" to apply to every user."
+msgstr ""
+"Применять правило только к участникам этой группы и её дочерних групп. Чтобы"
+" применить его ко всем пользователям, оставьте поле пустым."
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid ""
+"Only expire users of these types. Service accounts are excluded by default."
+msgstr ""
+"Применять правило только к пользователям выбранных типов. Сервисные учётные "
+"записи по умолчанию исключены."
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "How long a user may be inactive before they are expired."
+msgstr ""
+"Сколько времени пользователь может оставаться неактивным до истечения срока "
+"действия его учётной записи."
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid ""
+"Schedule the offboarding and notify the user this long before they expire. "
+"Leave empty to expire users without warning."
+msgstr ""
+"За сколько времени до истечения срока действия учётной записи запланировать "
+"прекращение доступа и предупредить пользователя. Чтобы прекратить доступ без"
+" предупреждения, оставьте поле пустым."
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid ""
+"Select which transports should be used to warn the user. If none are "
+"selected, the notification will only be shown in the authentik UI."
+msgstr ""
+"Выберите каналы, по которым пользователь получит предупреждение. Если не "
+"выбрать ни одного канала, предупреждение появится только в интерфейсе "
+"authentik."
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "Never expire members of a superuser group."
+msgstr "Не применять правило к участникам групп с правами суперпользователя."
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "User Expiration Rule"
+msgstr "Правило истечения срока действия учётной записи"
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "User Expiration Rules"
+msgstr "Правила истечения срока действия учётных записей"
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+#, python-format
+msgid ""
+"User %(username)s will be offboarded (%(action)s) on %(scheduled_at)s due to"
+" inactivity"
+msgstr ""
+"Доступ пользователя %(username)s будет прекращён из-за неактивности. "
+"Запланированное действие: %(action)s. Дата: %(scheduled_at)s"
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "User Expiration Rule Notification Transport"
+msgstr ""
+"Поставщик уведомлений для правила истечения срока действия учётной записи"
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "User Expiration Rule Notification Transports"
+msgstr ""
+"Поставщики уведомлений для правила истечения срока действия учётной записи"
+
+#: authentik/enterprise/lifecycle/expiration/tasks.py
+msgid "Apply all enabled user expiration rules."
+msgstr ""
+"Применить все включённые правила истечения срока действия учётных записей."
+
+#: authentik/enterprise/lifecycle/expiration/tasks.py
+msgid "Apply user expiration rule."
+msgstr "Применить правило истечения срока действия учётной записи."
+
+#: authentik/enterprise/lifecycle/offboarding/actions.py
+#, python-format
+msgid "User %(username)s was offboarded (%(action)s)"
+msgstr "Доступ пользователя %(username)s прекращён (%(action)s)"
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "This user already has a pending offboarding scheduled."
+msgstr "Для этого пользователя уже запланировано отключение."
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "Offboarding must be scheduled in the future."
+msgstr "Отключение должно быть запланировано в будущем."
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "Internal service accounts cannot be offboarded."
+msgstr "Внутренние сервисные учётные записи не могут быть отключены."
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "You cannot offboard your own account."
+msgstr "Вы не можете отключить свою учётную запись."
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "You cannot cancel your own offboarding."
+msgstr "Вы не можете отменить собственное отключение."
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "Only a pending offboarding can be cancelled."
+msgstr "Можно отменить только отключение в статусе ожидания."
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Deactivate"
+msgstr "Деактивировать"
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Delete"
+msgstr "Удалить"
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Pending"
+msgstr "В ожидании"
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Completed"
+msgstr "Завершено"
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Failed"
+msgstr "Ошибка"
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Canceled"
+msgstr "Отменено"
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Absolute time at which the offboarding action is executed."
+msgstr "Абсолютное время выполнения действия отключения."
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Revoke all of the user's sessions when offboarding."
+msgstr "Отозвать все сессии пользователя при отключении."
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Revoke all of the user's tokens when offboarding."
+msgstr "Отозвать все токены пользователя при отключении."
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Number of times execution has been attempted and failed."
+msgstr "Количество неудачных попыток выполнения."
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "User Offboarding"
+msgstr "Отключение пользователя"
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "User Offboardings"
+msgstr "Отключения пользователей"
+
+#: authentik/enterprise/lifecycle/offboarding/tasks.py
+msgid "Execute due user offboardings."
+msgstr "Выполнить запланированные отключения пользователей."
+
+#: authentik/enterprise/lifecycle/offboarding/tasks.py
+msgid "Execute a single user offboarding."
+msgstr "Выполнить отключение одного пользователя."
+
+#: authentik/enterprise/lifecycle/review/api/reviews.py
 msgid "You are not allowed to submit a review for this object."
 msgstr ""
+"У вас нет разрешения отправлять результат проверки доступа для этого "
+"объекта."
 
-#: authentik/enterprise/lifecycle/api/rules.py
+#: authentik/enterprise/lifecycle/review/api/rules.py
 msgid "Object does not exist"
-msgstr ""
+msgstr "Объект не существует"
 
-#: authentik/enterprise/lifecycle/api/rules.py
+#: authentik/enterprise/lifecycle/review/api/rules.py
 msgid "Either a reviewer group or a reviewer must be set."
 msgstr ""
+"Необходимо указать либо группу рецензентов, либо отдельного рецензента."
 
-#: authentik/enterprise/lifecycle/api/rules.py
+#: authentik/enterprise/lifecycle/review/api/rules.py
 msgid "Grace period must be shorter than the interval."
-msgstr ""
+msgstr "Льготный период должен быть короче интервала."
 
-#: authentik/enterprise/lifecycle/models.py
+#: authentik/enterprise/lifecycle/review/models.py
 msgid ""
 "Select which transports should be used to notify the reviewers. If none are "
 "selected, the notification will only be shown in the authentik UI."
 msgstr ""
+"Выберите каналы для уведомления рецензентов. Если ничего не выбрано, "
+"уведомление появится только в интерфейсе authentik."
 
-#: authentik/enterprise/lifecycle/models.py
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Reviewer Group"
+msgstr "Группа рецензентов правила жизненного цикла"
+
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Reviewer Groups"
+msgstr "Группы рецензентов правила жизненного цикла"
+
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Reviewer"
+msgstr "Рецензент правила жизненного цикла"
+
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Reviewers"
+msgstr "Рецензенты правила жизненного цикла"
+
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Notification Transport"
+msgstr "Транспорт уведомлений правила жизненного цикла"
+
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Notification Transports"
+msgstr "Транспорты уведомлений правила жизненного цикла"
+
+#: authentik/enterprise/lifecycle/review/models.py
 msgid "Reviewed"
-msgstr ""
+msgstr "Проверено"
 
-#: authentik/enterprise/lifecycle/models.py
-msgid "Pending"
-msgstr ""
-
-#: authentik/enterprise/lifecycle/models.py
+#: authentik/enterprise/lifecycle/review/models.py
 msgid "Overdue"
-msgstr ""
+msgstr "Просрочено"
 
-#: authentik/enterprise/lifecycle/models.py
-msgid "Canceled"
-msgstr ""
+#: authentik/enterprise/lifecycle/review/models.py
+#, python-brace-format
+msgid "Go to {model_name}"
+msgstr "Открыть объект типа «{model_name}»"
 
-#: authentik/enterprise/lifecycle/models.py
-msgid "Go to {self._get_model_name()}"
-msgstr ""
+#: authentik/enterprise/lifecycle/review/models.py
+#, python-brace-format
+msgid "Access review is due for {model_name} {object_label}"
+msgstr "Требуется проверка доступа к объекту «{object_label}» ({model_name})"
 
-#: authentik/enterprise/lifecycle/models.py
-msgid ""
-"Access review is due for {self.content_type.name.lower()} {object_label}"
-msgstr ""
+#: authentik/enterprise/lifecycle/review/models.py
+#, python-brace-format
+msgid "Access review is overdue for {model_name} {object_label}"
+msgstr "Просрочена проверка доступа к объекту «{object_label}» ({model_name})"
 
-#: authentik/enterprise/lifecycle/models.py
-msgid ""
-"Access review is overdue for {self.content_type.name} {str(self.object)}"
-msgstr ""
+#: authentik/enterprise/lifecycle/review/models.py
+#, python-brace-format
+msgid "Access review completed for {model_name} {object_label}"
+msgstr "Проверка доступа к объекту «{object_label}» ({model_name}) завершена"
 
-#: authentik/enterprise/lifecycle/models.py
-msgid ""
-"Access review completed for {self.content_type.name} {str(self.object)}"
+#: authentik/enterprise/lifecycle/review/models.py
+#, python-brace-format
+msgid "Access review attested for {model_name} {object_label}"
 msgstr ""
+"Результат проверки доступа к объекту «{object_label}» ({model_name}) "
+"подтверждён"
 
-#: authentik/enterprise/lifecycle/tasks.py
+#: authentik/enterprise/lifecycle/review/tasks.py
 msgid "Dispatch tasks to apply lifecycle rules."
-msgstr ""
+msgstr "Распределить задачи для применения правил жизненного цикла."
 
-#: authentik/enterprise/lifecycle/tasks.py
+#: authentik/enterprise/lifecycle/review/tasks.py
 msgid "Apply lifecycle rule."
-msgstr ""
+msgstr "Применить правило жизненного цикла."
 
-#: authentik/enterprise/lifecycle/tasks.py
+#: authentik/enterprise/lifecycle/review/tasks.py
 msgid "Send lifecycle rule notification."
-msgstr ""
+msgstr "Отправить уведомление о правиле жизненного цикла."
 
 #: authentik/enterprise/models.py
 msgid "License"
@@ -1007,7 +1730,7 @@ msgstr ""
 
 #: authentik/enterprise/policies/unique_password/models.py
 msgid "Number of passwords to check against."
-msgstr ""
+msgstr "Количество паролей для проверки на уникальность."
 
 #: authentik/enterprise/policies/unique_password/models.py
 #: authentik/policies/password/models.py
@@ -1016,29 +1739,31 @@ msgstr "Пароль не задан в контексте"
 
 #: authentik/enterprise/policies/unique_password/models.py
 msgid "This password has been used previously. Please choose a different one."
-msgstr ""
+msgstr "Этот пароль уже использовался ранее. Пожалуйста, выберите другой."
 
 #: authentik/enterprise/policies/unique_password/models.py
 msgid "Password Uniqueness Policy"
-msgstr ""
+msgstr "Политика уникальности паролей"
 
 #: authentik/enterprise/policies/unique_password/models.py
 msgid "Password Uniqueness Policies"
-msgstr ""
+msgstr "Политики уникальности паролей"
 
 #: authentik/enterprise/policies/unique_password/models.py
 msgid "User Password History"
-msgstr ""
+msgstr "История паролей пользователя"
 
 #: authentik/enterprise/policies/unique_password/tasks.py
 msgid ""
 "Check if any UniquePasswordPolicy exists, and if not, purge the password "
 "history table."
 msgstr ""
+"Проверить наличие политик уникальности и, если их нет, очистить таблицу "
+"истории паролей."
 
 #: authentik/enterprise/policies/unique_password/tasks.py
 msgid "Remove user password history that are too old."
-msgstr ""
+msgstr "Удалить устаревшую историю паролей пользователей."
 
 #: authentik/enterprise/policy.py
 msgid "Enterprise required to access this feature."
@@ -1067,16 +1792,38 @@ msgstr "Группы провайдера Google Workspace"
 #: authentik/enterprise/providers/google_workspace/models.py
 #: authentik/enterprise/providers/microsoft_entra/models.py
 #: authentik/providers/scim/models.py
+msgid "Group filters used to define sync-scope for groups."
+msgstr "Фильтры групп для определения области синхронизации групп."
+
+#: authentik/enterprise/providers/google_workspace/models.py
+#: authentik/enterprise/providers/microsoft_entra/models.py
+#: authentik/providers/scim/models.py
 msgid "Property mappings used for group creation/updating."
 msgstr "Сопоставления свойств, используемые для создания/обновления групп."
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider"
-msgstr "Google Workspace Провайдер"
+msgstr "Провайдер Google Workspace"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Providers"
 msgstr "Google Workspace Провайдеры"
+
+#: authentik/enterprise/providers/google_workspace/models.py
+msgid "Google Workspace Provider Group Filter"
+msgstr "Фильтр групп провайдера Google Workspace"
+
+#: authentik/enterprise/providers/google_workspace/models.py
+msgid "Google Workspace Provider Group Filters"
+msgstr "Фильтры групп провайдера Google Workspace"
+
+#: authentik/enterprise/providers/google_workspace/models.py
+msgid "Google Workspace Provider Property Mappings Group"
+msgstr "Группа сопоставлений свойств провайдера Google Workspace"
+
+#: authentik/enterprise/providers/google_workspace/models.py
+msgid "Google Workspace Provider Property Mappings Groups"
+msgstr "Группы сопоставлений свойств провайдера Google Workspace"
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Mapping"
@@ -1088,41 +1835,49 @@ msgstr "Сопоставления провайдера Google Workspace"
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid "Sync Google Workspace provider objects."
-msgstr ""
+msgstr "Синхронизировать объекты провайдера Google Workspace."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid "Full sync for Google Workspace provider."
-msgstr ""
+msgstr "Полная синхронизация для провайдера Google Workspace."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid "Sync a direct object (user, group) for Google Workspace provider."
 msgstr ""
+"Синхронизировать прямой объект (пользователь, группа) для Google Workspace."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid ""
 "Dispatch deletions for an object (user, group) for Google Workspace "
 "providers."
 msgstr ""
+"Назначить удаление объекта (пользователь, группа) для провайдеров Google "
+"Workspace."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid "Delete an object (user, group) for Google Workspace provider."
 msgstr ""
+"Удалить объект (пользователь, группа) для провайдера Google Workspace."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid ""
 "Dispatch syncs for a direct object (user, group) for Google Workspace "
 "providers."
 msgstr ""
+"Назначить синхронизацию прямого объекта (пользователь, группа) для "
+"провайдеров Google Workspace."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid "Sync a related object (memberships) for Google Workspace provider."
-msgstr ""
+msgstr "Синхронизировать связанный объект (членство) для Google Workspace."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid ""
 "Dispatch syncs for a related object (memberships) for Google Workspace "
 "providers."
 msgstr ""
+"Назначить синхронизацию связанных объектов (членства) для провайдеров Google"
+" Workspace."
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider User"
@@ -1145,6 +1900,22 @@ msgid "Microsoft Entra Providers"
 msgstr "Microsoft Entra Провайдеры"
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
+msgid "Microsoft Entra Provider Group Filter"
+msgstr "Фильтр групп провайдера Microsoft Entra"
+
+#: authentik/enterprise/providers/microsoft_entra/models.py
+msgid "Microsoft Entra Provider Group Filters"
+msgstr "Фильтры групп провайдера Microsoft Entra"
+
+#: authentik/enterprise/providers/microsoft_entra/models.py
+msgid "Microsoft Entra Provider Property Mappings Group"
+msgstr "Группа сопоставлений свойств провайдера Microsoft Entra"
+
+#: authentik/enterprise/providers/microsoft_entra/models.py
+msgid "Microsoft Entra Provider Property Mappings Groups"
+msgstr "Группы сопоставлений свойств провайдера Microsoft Entra"
+
+#: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Mapping"
 msgstr "Сопоставление провайдера Microsoft Entra"
 
@@ -1154,57 +1925,64 @@ msgstr "Сопоставления провайдера Microsoft Entra"
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid "Sync Microsoft Entra provider objects."
-msgstr ""
+msgstr "Синхронизировать объекты провайдера Microsoft Entra."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid "Full sync for Microsoft Entra provider."
-msgstr ""
+msgstr "Полная синхронизация для провайдера Microsoft Entra."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid "Sync a direct object (user, group) for Microsoft Entra provider."
 msgstr ""
+"Синхронизировать прямой объект (пользователь, группа) для Microsoft Entra."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid ""
 "Dispatch syncs for a direct object (user, group) for Microsoft Entra "
 "providers."
 msgstr ""
+"Запустить синхронизацию отдельного пользователя или группы для провайдеров "
+"Microsoft Entra."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid "Delete an object (user, group) for Microsoft Entra provider."
-msgstr ""
+msgstr "Удалить объект (пользователь, группа) для провайдера Microsoft Entra."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid ""
 "Dispatch deletions for an object (user, group) for Microsoft Entra "
 "providers."
 msgstr ""
+"Назначить удаление объекта (пользователь, группа) для провайдеров Microsoft "
+"Entra."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid "Sync a related object (memberships) for Microsoft Entra provider."
-msgstr ""
+msgstr "Синхронизировать связанный объект (членство) для Microsoft Entra."
 
 #: authentik/enterprise/providers/microsoft_entra/tasks.py
 msgid ""
 "Dispatch syncs for a related object (memberships) for Microsoft Entra "
 "providers."
 msgstr ""
+"Отправить синхронизации связанного объекта (участия в группах) для "
+"провайдеров Microsoft Entra."
 
 #: authentik/enterprise/providers/radius/api.py
 msgid "Enterprise is required to use EAP-TLS."
-msgstr ""
+msgstr "Для использования EAP-TLS требуется Enterprise."
 
 #: authentik/enterprise/providers/scim/api.py
 msgid "Enterprise is required to use the OAuth mode."
-msgstr ""
+msgstr "Для использования режима OAuth требуется Enterprise."
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "SSF RFC Push"
-msgstr ""
+msgstr "SSF RFC Push"
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "SSF RFC Pull"
-msgstr ""
+msgstr "SSF RFC Pull"
 
 #: authentik/enterprise/providers/ssf/models.py
 #: authentik/providers/oauth2/models.py
@@ -1213,51 +1991,84 @@ msgstr "Подписывающий ключ"
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "Key used to sign the SSF Events."
-msgstr ""
+msgstr "Ключ для подписи событий SSF."
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "Shared Signals Framework Provider"
-msgstr ""
+msgstr "Провайдер Shared Signals Framework"
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "Shared Signals Framework Providers"
-msgstr ""
+msgstr "Провайдеры Shared Signals Framework"
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "Add stream to SSF provider"
-msgstr "Добавить поток к поставщику SSF"
+msgstr "Добавить поток событий к провайдеру SSF"
+
+#: authentik/enterprise/providers/ssf/models.py
+msgid "SSF Provider OIDC Auth Provider"
+msgstr "Провайдер аутентификации OIDC для провайдера SSF"
+
+#: authentik/enterprise/providers/ssf/models.py
+msgid "SSF Provider OIDC Auth Providers"
+msgstr "Провайдеры OIDC Auth SSF провайдера"
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "SSF Stream"
-msgstr "SSF поток"
+msgstr "Поток событий SSF"
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "SSF Streams"
-msgstr "Потоки SSF"
+msgstr "Потоки событий SSF"
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "SSF Stream Event"
-msgstr ""
+msgstr "Событие потока SSF"
 
 #: authentik/enterprise/providers/ssf/models.py
 msgid "SSF Stream Events"
-msgstr ""
+msgstr "События потока SSF"
 
 #: authentik/enterprise/providers/ssf/tasks.py
 msgid "Dispatch SSF events."
-msgstr ""
+msgstr "Отправить события SSF."
 
 #: authentik/enterprise/providers/ssf/tasks.py
 msgid "Send an SSF event."
+msgstr "Отправить событие SSF."
+
+#: authentik/enterprise/providers/ws_federation/models.py
+msgid "SAML 1.1"
+msgstr "SAML 1.1"
+
+#: authentik/enterprise/providers/ws_federation/models.py
+msgid "SAML 2.0"
+msgstr "SAML 2.0"
+
+#: authentik/enterprise/providers/ws_federation/models.py
+msgid ""
+"SAML assertion version to issue in the security token. Microsoft Entra ID "
+"and classic ADFS-style relying parties typically require SAML 1.1."
 msgstr ""
+"Версия SAML-утверждения для выдачи в токене безопасности. Microsoft Entra ID"
+" и классические проверяющие стороны (relying parties) в стиле ADFS обычно "
+"требуют SAML 1.1."
 
 #: authentik/enterprise/providers/ws_federation/models.py
 msgid "WS-Federation Provider"
-msgstr ""
+msgstr "Провайдер WS-Federation"
 
 #: authentik/enterprise/providers/ws_federation/models.py
 msgid "WS-Federation Providers"
-msgstr ""
+msgstr "Провайдеры WS-Federation"
+
+#: authentik/enterprise/providers/ws_federation/views.py
+msgid "Invalid WS-Federation action"
+msgstr "Недопустимое действие WS-Federation"
+
+#: authentik/enterprise/providers/ws_federation/views.py
+msgid "Invalid WS-Federation request"
+msgstr "Некорректный запрос WS-Federation"
 
 #: authentik/enterprise/providers/ws_federation/views.py
 #: authentik/providers/oauth2/views/authorize.py
@@ -1268,16 +2079,16 @@ msgstr "Перенаправление на {app}..."
 
 #: authentik/enterprise/reports/models.py
 msgid "Data Export"
-msgstr ""
+msgstr "Экспорт данных"
 
 #: authentik/enterprise/reports/models.py
 msgid "Data Exports"
-msgstr ""
+msgstr "Экспорт данных"
 
 #: authentik/enterprise/reports/models.py
 #, python-brace-format
 msgid "{model_verbose_name} export generated successfully"
-msgstr ""
+msgstr "Экспорт {model_verbose_name} успешно создан"
 
 #: authentik/enterprise/reports/models.py
 msgid "Download"
@@ -1285,79 +2096,226 @@ msgstr "Скачать"
 
 #: authentik/enterprise/reports/tasks.py
 msgid "Generate data export."
+msgstr "Создать экспорт данных."
+
+#: authentik/enterprise/requests/api/grant_requests.py
+msgid "Successfully requested access!"
+msgstr "Запрос на доступ отправлен!"
+
+#: authentik/enterprise/requests/api/grant_requests.py
+msgid "Only agents can request access through this endpoint."
+msgstr "Запрашивать доступ через эту конечную точку могут только агенты."
+
+#: authentik/enterprise/requests/api/grant_requests.py
+msgid "This agent has no owner who could approve its request."
+msgstr "У этого агента нет владельца, который мог бы одобрить запрос."
+
+#: authentik/enterprise/requests/api/grant_requests.py
+msgid "Only agents with an expiry can request access."
 msgstr ""
+"Запрашивать доступ могут только агенты с установленным сроком действия."
+
+#: authentik/enterprise/requests/api/request_rules.py
+msgid "A request flow must either be set on this rule, or on the brand."
+msgstr ""
+"Укажите поток обработки запросов в этом правиле или в настройках бренда."
+
+#: authentik/enterprise/requests/models.py
+msgid "Everyone who can approve"
+msgstr "Все, кто может утвердить"
+
+#: authentik/enterprise/requests/models.py
+msgid "Only individually-selected reviewers"
+msgstr "Только индивидуально выбранные рецензенты"
+
+#: authentik/enterprise/requests/models.py
+msgid "A random subset of size min_reviewers, from everyone who can approve"
+msgstr ""
+"Случайное подмножество размером min_reviewers из всех, кто может утвердить"
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Child Binding"
+msgstr "Дочерняя привязка правила запроса"
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Child Bindings"
+msgstr "Дочерние привязки правила запроса"
+
+#: authentik/enterprise/requests/models.py
+msgid ""
+"How long a request against this binding stays pending before it "
+"automatically lapses if not approved or denied."
+msgstr ""
+"Как долго запрос по этой привязке остаётся в ожидании до автоматического "
+"прекращения, если не утверждён или отклонён."
+
+#: authentik/enterprise/requests/models.py
+msgid "The maximum duration a grant approved against this binding can last."
+msgstr "Максимальная длительность доступа, утверждённого по этой привязке."
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Binding"
+msgstr "Привязка правила запроса"
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Bindings"
+msgstr "Привязки правила запроса"
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule"
+msgstr "Правило запроса"
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rules"
+msgstr "Правила запроса"
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Notification Transport"
+msgstr "Транспорт уведомлений правила запроса"
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Notification Transports"
+msgstr "Транспорты уведомлений правила запроса"
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Request"
+msgstr "Запрос на доступ"
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Requests"
+msgstr "Запросы на доступ"
+
+#: authentik/enterprise/requests/models.py
+msgid "Can create a grant request"
+msgstr "Может создавать запрос на доступ"
+
+#: authentik/enterprise/requests/models.py
+msgid "Can fulfill (approve/deny) a grant request"
+msgstr "Может выполнить (утвердить/отклонить) запрос на доступ"
+
+#: authentik/enterprise/requests/models.py
+msgid "Can revoke a grant request"
+msgstr "Может отозвать запрос на доступ"
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Request Target"
+msgstr "Цель запроса на доступ"
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Request Targets"
+msgstr "Цели запроса на доступ"
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Request Approval"
+msgstr "Утверждение запроса на доступ"
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Request Approvals"
+msgstr "Утверждения запроса на доступ"
+
+#: authentik/enterprise/requests/tasks.py
+msgid "Send access-request review notification."
+msgstr "Отправить уведомление о проверке запроса на доступ."
+
+#: authentik/enterprise/required_actions/api.py
+msgid ""
+"Required actions must reference existing flows that a logged-in user can "
+"run, other than authentication or invalidation flows."
+msgstr ""
+"Для обязательных действий укажите существующие потоки, которые может пройти "
+"вошедший пользователь. Потоки аутентификации и завершения сеанса здесь "
+"недопустимы."
+
+#: authentik/enterprise/required_actions/middleware.py
+msgid "The required actions are invalid. Contact your administrator."
+msgstr ""
+"Обязательные действия настроены некорректно. Обратитесь к администратору."
+
+#: authentik/enterprise/required_actions/middleware.py
+msgid "Complete the required actions before continuing."
+msgstr "Выполните обязательные действия, чтобы продолжить."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "User to lock. If omitted, locks the current user (self-service)."
 msgstr ""
+"Пользователь для блокировки. Если не указан, блокируется текущий "
+"пользователь (самообслуживание)."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "No lockdown flow configured."
-msgstr ""
+msgstr "Поток блокировки не настроен."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "Lockdown flow is not applicable."
-msgstr ""
+msgstr "Поток блокировки не применим."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "Choose the target account, then return a flow link."
-msgstr ""
+msgstr "Выберите целевую учётную запись, затем верните ссылку на поток."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "No lockdown flow configured or the flow is not applicable"
-msgstr ""
+msgstr "Поток блокировки не настроен или не применим"
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "Permission denied (when targeting another user)"
-msgstr ""
+msgstr "Доступ запрещён (при выборе другого пользователя)"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Deactivate the user account (set is_active to False)"
 msgstr ""
+"Деактивировать учётную запись пользователя (установить is_active в False)"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Set an unusable password for the user"
-msgstr ""
+msgstr "Установить непригодный пароль для пользователя"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Delete all active sessions for the user"
-msgstr ""
+msgstr "Удалить все активные сессии пользователя"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid ""
 "Revoke all tokens for the user (API, app password, recovery, verification, "
 "OAuth)"
 msgstr ""
+"Отозвать все токены пользователя (API, пароль приложения, восстановление, "
+"верификация, OAuth)"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid ""
 "Flow to redirect users to after self-service lockdown. This flow should not "
 "require authentication since the user's session is deleted."
 msgstr ""
+"Поток, на который перенаправляется пользователь после самостоятельной "
+"блокировки. Этот поток не должен требовать аутентификации, так как сессия "
+"пользователя удаляется."
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Account Lockdown Stage"
-msgstr ""
+msgstr "Этап блокировки учётной записи"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Account Lockdown Stages"
-msgstr ""
+msgstr "Этапы блокировки учётной записи"
 
 #: authentik/enterprise/stages/account_lockdown/stage.py
 msgid "No target user specified for account lockdown"
-msgstr ""
+msgstr "Не указан целевой пользователь для блокировки учётной записи"
 
 #: authentik/enterprise/stages/account_lockdown/stage.py
 msgid "You do not have permission to lock down this account."
-msgstr ""
+msgstr "У вас нет разрешения на блокировку этой учётной записи."
 
 #: authentik/enterprise/stages/account_lockdown/stage.py
 msgid "Account lockdown failed for this account."
-msgstr ""
+msgstr "Блокировка учётной записи не удалась."
 
 #: authentik/enterprise/stages/account_lockdown/stage.py
 msgid "Self-service account lockdown requires a completion flow."
 msgstr ""
+"Для самостоятельной блокировки учётной записи необходимо указать поток "
+"завершения."
 
 #: authentik/enterprise/stages/authenticator_endpoint_gdtc/models.py
 msgid "Endpoint Authenticator Google Device Trust Connector Stage"
@@ -1384,26 +2342,40 @@ msgid ""
 "option has a higher priority than the `client_certificate` option on "
 "`Brand`."
 msgstr ""
+"Настройте центры сертификации для проверки сертификата. Эта опция имеет "
+"более высокий приоритет, чем опция `client_certificate` в `Brand`."
 
 #: authentik/enterprise/stages/mtls/models.py
 msgid "Mutual TLS Stage"
-msgstr ""
+msgstr "Этап Mutual TLS"
 
 #: authentik/enterprise/stages/mtls/models.py
 msgid "Mutual TLS Stages"
-msgstr ""
+msgstr "Этапы Mutual TLS"
 
 #: authentik/enterprise/stages/mtls/models.py
 msgid "Permissions to pass Certificates for outposts."
-msgstr ""
+msgstr "Разрешения на передачу сертификатов для внешних компонентов."
+
+#: authentik/enterprise/stages/mtls/models.py
+msgid "Mutual TLS Stage Certificate Authority"
+msgstr "Центр сертификации этапа Mutual TLS"
+
+#: authentik/enterprise/stages/mtls/models.py
+msgid "Mutual TLS Stage Certificate Authoritys"
+msgstr "Центры сертификации этапа Mutual TLS"
 
 #: authentik/enterprise/stages/mtls/stage.py
 msgid "Certificate required but no certificate was given."
-msgstr ""
+msgstr "Сертификат требуется, но не был предоставлен."
 
 #: authentik/enterprise/stages/mtls/stage.py
 msgid "No user found for certificate."
-msgstr ""
+msgstr "Пользователь для сертификата не найден."
+
+#: authentik/enterprise/stages/password/api.py
+msgid "A service account's password cannot be locked."
+msgstr "Для сервисной учётной записи нельзя заблокировать вход по паролю."
 
 #: authentik/enterprise/stages/source/models.py
 msgid ""
@@ -1412,6 +2384,12 @@ msgid ""
 msgstr ""
 "Количество времени, в течение которого пользователь может вернуться из "
 "источника, чтобы продолжить поток (Формат: hours=-1;minutes=-2;seconds=-3)"
+
+#: authentik/enterprise/stages/source/models.py
+msgid "Source matching failure reasons for which the flow should resume."
+msgstr ""
+"Причины сбоя сопоставления с источником, при которых поток должен "
+"продолжиться."
 
 #: authentik/enterprise/stages/source/models.py
 msgid "Source Stage"
@@ -1423,7 +2401,7 @@ msgstr "Этапы источника"
 
 #: authentik/enterprise/tasks.py
 msgid "Update enterprise license status."
-msgstr ""
+msgstr "Обновить статус лицензии Enterprise."
 
 #: authentik/events/models.py
 msgid "Event"
@@ -1443,12 +2421,12 @@ msgstr "Общий вебхук"
 
 #: authentik/events/models.py
 msgid "Slack Webhook (Slack/Discord)"
-msgstr "Slack Вебхук (Slack/Discord)"
+msgstr "Вебхук Slack (Slack/Discord)"
 
 #: authentik/events/models.py
 #: authentik/stages/authenticator_validate/models.py
 msgid "Email"
-msgstr "Email"
+msgstr "Электронная почта"
 
 #: authentik/events/models.py
 msgid ""
@@ -1460,19 +2438,23 @@ msgstr ""
 
 #: authentik/events/models.py
 msgid ""
-"When set, the selected ceritifcate is used to validate the certificate of "
+"When set, the selected certificate is used to validate the certificate of "
 "the webhook server."
 msgstr ""
+"Если установлено, выбранный сертификат используется для проверки сертификата"
+" сервера webhook."
 
 #: authentik/events/models.py
 msgid ""
 "Customize the body of the request. Mapping should return data that is JSON-"
 "serializable."
 msgstr ""
+"Настройте тело запроса. Сопоставление должно возвращать данные, "
+"сериализуемые в JSON."
 
 #: authentik/events/models.py
 msgid "Severity"
-msgstr "Серьезность"
+msgstr "Важность"
 
 #: authentik/events/models.py
 msgid "Dispatched for user"
@@ -1480,15 +2462,15 @@ msgstr "Отправлено пользователю"
 
 #: authentik/events/models.py
 msgid "Event user"
-msgstr "События пользователя"
+msgstr "Пользователь, связанный с событием"
 
 #: authentik/events/models.py
 msgid "Notification Transport"
-msgstr "Поставщик уведомлений"
+msgstr "Канал уведомлений"
 
 #: authentik/events/models.py
 msgid "Notification Transports"
-msgstr "Поставщики уведомлений"
+msgstr "Каналы уведомлений"
 
 #: authentik/events/models.py
 msgid "Notice"
@@ -1512,12 +2494,13 @@ msgstr "Уведомления"
 
 #: authentik/events/models.py
 msgid ""
-"Select which transports should be used to notify the user. If none are "
-"selected, the notification will only be shown in the authentik UI."
+"Select which transports should be used to notify the user. Select a "
+"transport in Local mode to show the notification in the authentik UI. If "
+"none are selected, no notification is created."
 msgstr ""
-"Выберите, какие поставщики должны использоваться для уведомления "
-"пользователя. Если ни один из них не выбран, уведомление будет отображаться "
-"только в пользовательском интерфейсе authentik."
+"Выберите поставщиков уведомлений. Чтобы показать уведомление в интерфейсе "
+"authentik, выберите поставщика в локальном режиме. Если ни один поставщик не"
+" выбран, уведомление не создаётся."
 
 #: authentik/events/models.py
 msgid "Controls which severity level the created notifications will have."
@@ -1536,14 +2519,25 @@ msgid ""
 "When enabled, notification will be sent to user the user that triggered the "
 "event.When destination_group is configured, notification is sent to both."
 msgstr ""
+"Если включено, уведомление будет отправлено пользователю, который "
+"инициировал событие. Если настроена destination_group, уведомление "
+"отправляется обоим."
 
 #: authentik/events/models.py
 msgid "Notification Rule"
-msgstr "Правило Уведомления"
+msgstr "Правило уведомлений"
 
 #: authentik/events/models.py
 msgid "Notification Rules"
 msgstr "Правила уведомлений"
+
+#: authentik/events/models.py
+msgid "Notification Rule Notification Transport"
+msgstr "Транспорт уведомлений правила уведомления"
+
+#: authentik/events/models.py
+msgid "Notification Rule Notification Transports"
+msgstr "Транспорты уведомлений правила уведомления"
 
 #: authentik/events/models.py
 msgid "Webhook Mapping"
@@ -1555,86 +2549,40 @@ msgstr "Сопоставления вебхуков"
 
 #: authentik/events/tasks.py
 msgid "Dispatch new event notifications."
-msgstr ""
+msgstr "Отправить новые уведомления о событиях."
 
 #: authentik/events/tasks.py
 msgid ""
 "Check if policies attached to NotificationRule match event and dispatch "
 "notification tasks."
 msgstr ""
+"Проверить, соответствуют ли политики, привязанные к NotificationRule, "
+"событию, и отправить задачи уведомления."
 
 #: authentik/events/tasks.py
 msgid "Send notification."
-msgstr ""
+msgstr "Отправить уведомление."
 
 #: authentik/events/tasks.py
 msgid "Cleanup events for GDPR compliance."
-msgstr ""
+msgstr "Очистить события для соответствия GDPR."
 
 #: authentik/events/tasks.py
 msgid "Cleanup seen notifications and notifications whose event expired."
 msgstr ""
+"Очистить просмотренные уведомления и уведомления с истёкшими событиями."
 
 #: authentik/flows/api/flows.py
 #, python-brace-format
 msgid "Flow not applicable to current user/request: {messages}"
 msgstr "Поток не применим к текущему пользователю/запросу: {messages}"
 
-#: authentik/flows/api/flows_diagram.py
-#, python-brace-format
-msgid "Policy ({type})"
-msgstr "Политика ({type})"
-
-#: authentik/flows/api/flows_diagram.py
-#, python-brace-format
-msgid "Binding {order}"
-msgstr "Привязка {order}"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Policy passed"
-msgstr "Политика пройдена"
-
-#: authentik/flows/api/flows_diagram.py
-#, python-brace-format
-msgid "Stage ({type})"
-msgstr "Этап ({type})"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Policy denied"
-msgstr "Политика отклонена"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "End of the flow"
-msgstr "Конец потока"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Requirement not fulfilled"
-msgstr "Требование не выполнено"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Flow authentication requirement"
-msgstr "Требовать аутентификацию потока"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Requirement fulfilled"
-msgstr "Требование выполнено"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Pre-flow policies"
-msgstr "Предварительные политики потока"
-
-#: authentik/flows/api/flows_diagram.py authentik/flows/models.py
-msgid "Flow"
-msgstr "Поток"
-
-#: authentik/flows/apps.py
-msgid "Refresh other tabs after successful authentication."
-msgstr ""
-
 #: authentik/flows/apps.py
 msgid ""
 "Upon successful authentication, re-start authentication in other open tabs."
 msgstr ""
+"После успешной аутентификации повторно запустить аутентификацию в других "
+"открытых вкладках."
 
 #: authentik/flows/exceptions.py
 msgid "Flow does not apply to current user."
@@ -1658,9 +2606,8 @@ msgid ""
 "Decides what this Flow is used for. For example, the Authentication flow is "
 "redirect to when an un-authenticated user visits authentik."
 msgstr ""
-"Определяет, для чего используется данный поток. Например, поток "
-"Authentication перенаправляется, когда не прошедший аутентификацию "
-"пользователь посещает authentik."
+"Определяет назначение потока. Например, если пользователь открывает "
+"authentik без входа в систему, он перенаправляется на поток аутентификации."
 
 #: authentik/flows/models.py
 msgid "Background shown during execution"
@@ -1683,6 +2630,10 @@ msgstr ""
 #: authentik/flows/models.py
 msgid "Required level of authentication and authorization to access a flow."
 msgstr "Требуемый уровень аутентификации и авторизации для доступа к потоку."
+
+#: authentik/flows/models.py
+msgid "Flow"
+msgstr "Поток"
 
 #: authentik/flows/models.py
 msgid "Flows"
@@ -1710,7 +2661,7 @@ msgstr "Оценка политик во время процесса плани�
 
 #: authentik/flows/models.py
 msgid "Evaluate policies when the Stage is presented to the user."
-msgstr ""
+msgstr "Оценивать политики при отображении этапа пользователю."
 
 #: authentik/flows/models.py
 msgid ""
@@ -1737,8 +2688,8 @@ msgid ""
 "Flow used by an authenticated user to configure this Stage. If empty, user "
 "will not be able to configure this stage."
 msgstr ""
-"Поток, используемый аутентифицированным пользователем для настройки этого "
-"Этапа. Если пусто, пользователь не сможет настроить этот этап."
+"Поток, с помощью которого аутентифицированный пользователь настраивает этот "
+"этап. Если не задан, пользователь не сможет настроить этап."
 
 #: authentik/flows/models.py
 msgid "Flow Token"
@@ -1751,6 +2702,8 @@ msgstr "Токены потока"
 #: authentik/flows/planner.py
 msgid "This link is invalid or has expired. Please request a new one."
 msgstr ""
+"Эта ссылка недействительна или срок ее действия истек. Запросите новую "
+"ссылку."
 
 #: authentik/flows/views/executor.py
 msgid "Invalid next URL"
@@ -1758,15 +2711,23 @@ msgstr "Недопустимый следующий URL-адрес"
 
 #: authentik/lib/sync/incoming/models.py
 msgid "When to trigger sync for outgoing providers"
-msgstr ""
+msgstr "Когда запускать синхронизацию для исходящих провайдеров"
 
 #: authentik/lib/sync/outgoing/models.py
 msgid "Controls the number of objects synced in a single task"
-msgstr ""
+msgstr "Определяет количество объектов, синхронизируемых в одной задаче"
 
 #: authentik/lib/sync/outgoing/models.py
 msgid "Timeout for synchronization of a single page"
+msgstr "Таймаут синхронизации одной страницы"
+
+#: authentik/lib/sync/outgoing/models.py
+msgid ""
+"When enabled, authentik will attempt to discover existing resources in the "
+"remote system."
 msgstr ""
+"Если настройка включена, authentik попытается обнаружить существующие "
+"ресурсы в удалённой системе."
 
 #: authentik/lib/sync/outgoing/models.py
 msgid ""
@@ -1779,12 +2740,16 @@ msgstr ""
 #: authentik/lib/utils/time.py
 #, python-format
 msgid "%(value)s is not in the correct format of 'hours=3;minutes=1'."
-msgstr "%(value)s не соответствует формату 'часов=3;минут=1'."
+msgstr "%(value)s не соответствует формату 'hours=3;minutes=1'."
 
 #: authentik/lib/validators.py
 #, python-brace-format
 msgid "The fields {field_names} must be used together."
 msgstr "Поля {field_names} должны использоваться вместе."
+
+#: authentik/lib/views.py
+msgid "Bad Request"
+msgstr "Некорректный запрос"
 
 #: authentik/outposts/api/service_connections.py
 msgid ""
@@ -1802,8 +2767,8 @@ msgid ""
 "If enabled, use the local connection. Required Docker socket/Kubernetes "
 "Integration"
 msgstr ""
-"Если включено, используется локальное соединение. Требует Docker "
-"сокет/Kubernetes интеграции"
+"При включении используется локальное подключение. Требуется сокет Docker или"
+" интеграция с Kubernetes."
 
 #: authentik/outposts/models.py
 msgid "Outpost Service-Connection"
@@ -1826,8 +2791,8 @@ msgid ""
 "CA which the endpoint's Certificate is verified against. Can be left empty "
 "for no validation."
 msgstr ""
-"Центр сертификации, по которому проверяется сертификат конечной точки. Можно"
-" оставить пустым для отсутствия проверки."
+"Центр сертификации, используемый для проверки сертификата конечной точки. "
+"Если поле пустое, сертификат не проверяется."
 
 #: authentik/outposts/models.py
 msgid ""
@@ -1882,29 +2847,40 @@ msgstr "Внешний компонент"
 msgid "Outposts"
 msgstr "Внешние компоненты"
 
+#: authentik/outposts/models.py
+msgid "Outpost Provider"
+msgstr "Провайдер внешнего компонента"
+
+#: authentik/outposts/models.py
+msgid "Outpost Providers"
+msgstr "Провайдеры внешних компонентов"
+
 #: authentik/outposts/tasks.py
 msgid "Update cached state of service connection."
-msgstr ""
+msgstr "Обновить кэшированное состояние подключения к сервису."
 
 #: authentik/outposts/tasks.py
 msgid "Create/update/monitor/delete the deployment of an Outpost."
 msgstr ""
+"Создать/обновить/отслеживать/удалить развёртывание внешнего компонента."
 
 #: authentik/outposts/tasks.py
 msgid "Ensure that all Outposts have valid Service Accounts and Tokens."
 msgstr ""
+"Убедиться, что все внешние компоненты имеют действительные сервисные учётные"
+" записи и токены."
 
 #: authentik/outposts/tasks.py
 msgid "Send update to outpost"
-msgstr ""
+msgstr "Отправить обновление внешнему компоненту"
 
 #: authentik/outposts/tasks.py
 msgid "Checks the local environment and create Service connections."
-msgstr ""
+msgstr "Проверить локальное окружение и создать подключения к сервису."
 
 #: authentik/outposts/tasks.py
 msgid "Terminate session on all outposts."
-msgstr ""
+msgstr "Завершить сеанс на всех внешних компонентах."
 
 #: authentik/policies/denied.py
 msgid "Access denied"
@@ -1939,7 +2915,7 @@ msgstr ""
 
 #: authentik/policies/event_matcher/api.py
 msgid "At least one criteria must be set."
-msgstr "Хотя бы одна критерия должна быть установлена."
+msgstr "Необходимо задать хотя бы один критерий."
 
 #: authentik/policies/event_matcher/models.py
 msgid ""
@@ -1958,6 +2934,26 @@ msgstr ""
 "сопоставления используйте политику выражений)"
 
 #: authentik/policies/event_matcher/models.py
+msgid "Query matched."
+msgstr "Событие соответствует запросу."
+
+#: authentik/policies/event_matcher/models.py
+msgid "Action matched."
+msgstr "Действие соответствует условию."
+
+#: authentik/policies/event_matcher/models.py
+msgid "Client IP matched."
+msgstr "IP-адрес клиента соответствует условию."
+
+#: authentik/policies/event_matcher/models.py
+msgid "App matched."
+msgstr "Приложение соответствует условию."
+
+#: authentik/policies/event_matcher/models.py
+msgid "Model matched."
+msgstr "Модель соответствует условию."
+
+#: authentik/policies/event_matcher/models.py
 msgid "Event Matcher Policy"
 msgstr "Политика сопоставления событий"
 
@@ -1968,13 +2964,11 @@ msgstr "Политики сопоставления событий"
 #: authentik/policies/expiry/models.py
 #, python-brace-format
 msgid "Password expired {days} days ago. Please update your password."
-msgstr ""
-"Срок действия пароля истек {days} дней назад. Пожалуйста, обновите свой "
-"пароль."
+msgstr "Срок действия пароля истёк {days} дн. назад. Обновите пароль."
 
 #: authentik/policies/expiry/models.py
 msgid "Password has expired."
-msgstr "Пароль истёк."
+msgstr "Срок действия пароля истёк."
 
 #: authentik/policies/expiry/models.py
 msgid "Password Expiry Policy"
@@ -1982,7 +2976,7 @@ msgstr "Политика истечения пароля"
 
 #: authentik/policies/expiry/models.py
 msgid "Password Expiry Policies"
-msgstr "Политика истечения срока действия пароля"
+msgstr "Политики истечения срока действия пароля"
 
 #: authentik/policies/expression/models.py
 msgid "Expression Policy"
@@ -2010,11 +3004,11 @@ msgstr "IP-адрес клиента находится не в разрешен
 
 #: authentik/policies/geoip/models.py
 msgid "Distance from previous authentication is larger than threshold."
-msgstr ""
+msgstr "Расстояние от предыдущей аутентификации превышает пороговое значение."
 
 #: authentik/policies/geoip/models.py
 msgid "Distance is further than possible."
-msgstr ""
+msgstr "Расстояние превышает возможное."
 
 #: authentik/policies/geoip/models.py
 msgid "GeoIP Policy"
@@ -2041,8 +3035,12 @@ msgid "Policy Binding Models"
 msgstr "Модели привязок политик"
 
 #: authentik/policies/models.py
+msgid "Execute the policy but ignore its result."
+msgstr "Выполнить политику без учёта результата."
+
+#: authentik/policies/models.py
 msgid "Negates the outcome of the policy. Messages are unaffected."
-msgstr "Отменяет результат политики. Сообщения не затрагиваются."
+msgstr "Инвертирует результат политики. Сообщения не меняются."
 
 #: authentik/policies/models.py
 msgid "Timeout after which Policy execution is terminated."
@@ -2086,23 +3084,23 @@ msgstr "Очистка показателей кэша политики"
 
 #: authentik/policies/password/models.py
 msgid "How many times the password hash is allowed to be on haveibeenpwned"
-msgstr "Как часто хэш пароля может быть представлен на haveibeenpwned"
+msgstr "Допустимое число появлений хеша пароля в базе Have I Been Pwned."
 
 #: authentik/policies/password/models.py
 msgid ""
 "If the zxcvbn score is equal or less than this value, the policy will fail."
 msgstr ""
-"Если показатель zxcvbn равен или меньше этого значения, политика будет "
-"провалена."
+"Если оценка zxcvbn не превышает это значение, проверка по политике не "
+"проходит."
 
 #: authentik/policies/password/models.py
 msgid "Invalid password."
-msgstr "Неправильный пароль"
+msgstr "Неправильный пароль."
 
 #: authentik/policies/password/models.py
 #, python-brace-format
 msgid "Password exists on {count} online lists."
-msgstr "Пароль существует в {count} онлайн-списках."
+msgstr "Пароль найден в базе утечек. Число совпадений: {count}."
 
 #: authentik/policies/password/models.py
 msgid "Password is too weak."
@@ -2134,7 +3132,7 @@ msgstr "Оценка репутации"
 
 #: authentik/policies/reputation/models.py
 msgid "Reputation Scores"
-msgstr "Оценка репутации"
+msgstr "Оценки репутации"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Permission denied"
@@ -2143,6 +3141,10 @@ msgstr "Доступ запрещен"
 #: authentik/policies/templates/policies/denied.html
 msgid "User's avatar"
 msgstr "Аватар пользователя"
+
+#: authentik/policies/templates/policies/denied.html
+msgid "Username"
+msgstr "Имя пользователя"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Not you?"
@@ -2154,7 +3156,7 @@ msgstr "Ошибка"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Request has been denied."
-msgstr "В произведении запроса было отказано."
+msgstr "Запрос отклонён."
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Messages:"
@@ -2222,7 +3224,7 @@ msgstr ""
 
 #: authentik/providers/ldap/models.py
 msgid "LDAP Provider"
-msgstr "LDAP Провайдер"
+msgstr "Провайдер LDAP"
 
 #: authentik/providers/ldap/models.py
 msgid "LDAP Providers"
@@ -2247,7 +3249,7 @@ msgstr "Публичный"
 
 #: authentik/providers/oauth2/models.py
 msgid "Same identifier is used for all providers"
-msgstr "Один и тот же идентификатор применяется для всех поставщиков"
+msgstr "Один и тот же идентификатор используется для всех провайдеров"
 
 #: authentik/providers/oauth2/models.py
 msgid "Each provider has a different issuer, based on the application slug."
@@ -2257,11 +3259,11 @@ msgstr ""
 
 #: authentik/providers/oauth2/models.py
 msgid "Strict URL comparison"
-msgstr ""
+msgstr "Строгое сравнение URL"
 
 #: authentik/providers/oauth2/models.py
 msgid "Regular Expression URL matching"
-msgstr ""
+msgstr "Сопоставление URL по регулярному выражению"
 
 #: authentik/providers/oauth2/models.py
 msgid "Authorization"
@@ -2273,11 +3275,11 @@ msgstr "Выход"
 
 #: authentik/providers/oauth2/models.py
 msgid "Back-channel"
-msgstr ""
+msgstr "Back-channel"
 
 #: authentik/providers/oauth2/models.py
 msgid "Front-channel"
-msgstr ""
+msgstr "Front-channel"
 
 #: authentik/providers/oauth2/models.py
 msgid "code (Authorization Code Flow)"
@@ -2317,11 +3319,27 @@ msgstr "ES256 (асимметричное шифрование)"
 
 #: authentik/providers/oauth2/models.py
 msgid "ES384 (Asymmetric Encryption)"
-msgstr ""
+msgstr "ES384 (асимметричное шифрование)"
 
 #: authentik/providers/oauth2/models.py
 msgid "ES512 (Asymmetric Encryption)"
-msgstr ""
+msgstr "ES512 (асимметричное шифрование)"
+
+#: authentik/providers/oauth2/models.py
+msgid "EdDSA (Asymmetric Encryption)"
+msgstr "EdDSA (асимметричное шифрование)"
+
+#: authentik/providers/oauth2/models.py
+msgid "ML-DSA-44 (Post-quantum, Asymmetric Encryption)"
+msgstr "ML-DSA-44 (постквантовая цифровая подпись)"
+
+#: authentik/providers/oauth2/models.py
+msgid "ML-DSA-65 (Post-quantum, Asymmetric Encryption)"
+msgstr "ML-DSA-65 (постквантовая цифровая подпись)"
+
+#: authentik/providers/oauth2/models.py
+msgid "ML-DSA-87 (Post-quantum, Asymmetric Encryption)"
+msgstr "ML-DSA-87 (постквантовая цифровая подпись)"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scope used by the client"
@@ -2365,21 +3383,23 @@ msgstr "Секрет клиента"
 
 #: authentik/providers/oauth2/models.py
 msgid "Redirect URIs"
-msgstr "Ссылка перенаправления"
+msgstr "URI перенаправления"
 
 #: authentik/providers/oauth2/models.py
 msgid "Logout URI"
-msgstr ""
+msgstr "URI выхода"
 
 #: authentik/providers/oauth2/models.py
 msgid "Logout Method"
-msgstr ""
+msgstr "Метод выхода из системы"
 
 #: authentik/providers/oauth2/models.py
 msgid ""
 "Backchannel logs out with server to server calls. Frontchannel uses iframes "
 "in your browser"
 msgstr ""
+"Backchannel выполняет выход с вызовами сервер-сервер. Frontchannel "
+"использует iframe в вашем браузере"
 
 #: authentik/providers/oauth2/models.py
 msgid "Include claims in id_token"
@@ -2415,6 +3435,32 @@ msgid ""
 "duration, it will be renewed. When set to seconds=0, token will always be "
 "renewed. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
+"При обновлении токена, если срок действия refresh token меньше этой "
+"длительности, он будет обновлён. При seconds=0 токен всегда обновляется. "
+"(Формат: hours=1;minutes=2;seconds=3)."
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"When a refresh token which has already been rotated is used again, revoke "
+"all refresh and access tokens issued from the same authorization. Reuse "
+"indicates that the token may have been stolen."
+msgstr ""
+"Если уже заменённый токен обновления используется повторно, отозвать все "
+"токены обновления и доступа, выданные в рамках той же авторизации. Повторное"
+" использование может означать, что токен был украден."
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"Allow the most recently rotated refresh token to be used again for this "
+"duration without revoking its family, for clients which retry or send "
+"concurrent refresh requests. Only applies when revoking the family on reuse "
+"is enabled. (Format: hours=1;minutes=2;seconds=3)."
+msgstr ""
+"В течение этого времени разрешать повторное использование последнего "
+"заменённого токена обновления без отзыва семейства токенов. Это нужно "
+"клиентам, которые повторяют запросы на обновление или отправляют их "
+"параллельно. Применяется только при включённом отзыве семейства токенов при "
+"повторном использовании. Формат: hours=1;minutes=2;seconds=3."
 
 #: authentik/providers/oauth2/models.py
 msgid ""
@@ -2431,7 +3477,7 @@ msgstr "Настройте, как должно быть заполнено по
 
 #: authentik/providers/oauth2/models.py
 msgid "Key used to sign the tokens."
-msgstr ""
+msgstr "Ключ для подписи токенов."
 
 #: authentik/providers/oauth2/models.py
 msgid "Encryption Key"
@@ -2442,6 +3488,8 @@ msgid ""
 "Key used to encrypt the tokens. When set, tokens will be encrypted and "
 "returned as JWEs."
 msgstr ""
+"Ключ для шифрования токенов. Если установлен, токены шифруются и "
+"возвращаются как JWE."
 
 #: authentik/providers/oauth2/models.py
 msgid ""
@@ -2458,6 +3506,22 @@ msgstr "OAuth2/OpenID Провайдер"
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2/OpenID Providers"
 msgstr "OAuth2/OpenID Провайдеры"
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Provider JWT Federation Source"
+msgstr "Источник JWT Federation провайдера OAuth2"
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Provider JWT Federation Sources"
+msgstr "Источники JWT Federation провайдера OAuth2"
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Provider JWT Federation Provider"
+msgstr "Провайдер JWT Federation провайдера OAuth2"
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Provider JWT Federation Providers"
+msgstr "Провайдеры JWT Federation провайдера OAuth2"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scopes"
@@ -2480,6 +3544,10 @@ msgid "Code Challenge Method"
 msgstr "Метод запроса"
 
 #: authentik/providers/oauth2/models.py
+msgid "DPoP JWK Thumbprint"
+msgstr "Отпечаток JWK DPoP"
+
+#: authentik/providers/oauth2/models.py
 msgid "Authorization Code"
 msgstr "Код авторизации"
 
@@ -2489,7 +3557,7 @@ msgstr "Коды авторизации"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Access Token"
-msgstr "OAuth2 Access токен"
+msgstr "Токен доступа OAuth2"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Access Tokens"
@@ -2507,13 +3575,120 @@ msgstr "OAuth2 Refresh токен"
 msgid "OAuth2 Refresh Tokens"
 msgstr "OAuth2 Refresh токены"
 
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Session Login"
+msgstr "Вход в сеанс OAuth2"
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Session Logins"
+msgstr "Входы в сеансы OAuth2"
+
+#: authentik/providers/oauth2/models.py
+msgid "Provider"
+msgstr "Провайдер"
+
+#: authentik/providers/oauth2/models.py
+msgid "Default application group"
+msgstr "Группа приложений по умолчанию"
+
+#: authentik/providers/oauth2/models.py
+msgid "Group to assign to automatically created applications."
+msgstr "Группа для автоматически создаваемых приложений."
+
+#: authentik/providers/oauth2/models.py
+msgid "Override authorization flow"
+msgstr "Переопределить поток авторизации"
+
+#: authentik/providers/oauth2/models.py
+msgid "Authorization flow applied to dynamically registered clients."
+msgstr "Поток авторизации для динамически регистрируемых клиентов."
+
+#: authentik/providers/oauth2/models.py
+msgid "Override invalidation flow"
+msgstr "Переопределить поток аннулирования"
+
+#: authentik/providers/oauth2/models.py
+msgid "Override property mappings"
+msgstr "Переопределить сопоставления свойств"
+
+#: authentik/providers/oauth2/models.py
+msgid "Scope mappings applied to dynamically registered clients."
+msgstr "Сопоставления scope для динамически регистрируемых клиентов."
+
+#: authentik/providers/oauth2/models.py
+msgid "Access token validity"
+msgstr "Срок действия токена доступа"
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"Maximum access token validity for registered clients (Format: "
+"hours=1;minutes=2;seconds=3)."
+msgstr ""
+"Максимальный срок действия access token для зарегистрированных клиентов "
+"(Формат: hours=1;minutes=2;seconds=3)."
+
+#: authentik/providers/oauth2/models.py
+msgid "Refresh token validity"
+msgstr "Срок действия refresh token"
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"Maximum refresh token validity for registered clients (Format: "
+"hours=1;minutes=2;seconds=3)."
+msgstr ""
+"Максимальный срок действия refresh token для зарегистрированных клиентов "
+"(Формат: hours=1;minutes=2;seconds=3)."
+
+#: authentik/providers/oauth2/models.py
+msgid "Allowed grant types"
+msgstr "Разрешённые типы grant"
+
+#: authentik/providers/oauth2/models.py
+msgid "If empty, all grant types are allowed."
+msgstr "Если пусто, разрешены все типы grant."
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Dynamic Client Registration"
+msgstr "Динамическая регистрация клиента OAuth2"
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Dynamic Client Registrations"
+msgstr "Динамические регистрации клиента OAuth2"
+
+#: authentik/providers/oauth2/models.py
+msgid "Dynamic Client Registration Property Mapping"
+msgstr "Сопоставление свойств динамической регистрации клиента"
+
+#: authentik/providers/oauth2/models.py
+msgid "Dynamic Client Registration Property Mappings"
+msgstr "Сопоставления свойств динамической регистрации клиента"
+
 #: authentik/providers/oauth2/tasks.py
 msgid "Send a back-channel logout request to the registered client"
-msgstr ""
+msgstr "Отправить запрос выхода по back-channel зарегистрированному клиенту"
 
 #: authentik/providers/oauth2/tasks.py
 msgid "Handle backchannel logout notifications dispatched via signal"
 msgstr ""
+"Обработать уведомления о выходе через backchannel, отправленные через сигнал"
+
+#: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
+msgid "Redirecting..."
+msgstr "Перенаправление..."
+
+#: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
+msgid ""
+"Your browser does not support JavaScript, please click below to continue."
+msgstr ""
+"Ваш браузер не поддерживает JavaScript, нажмите ниже, чтобы продолжить."
+
+#: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/providers/saml/templates/if/saml_form_post.html
+#: authentik/stages/identification/stage.py
+msgid "Continue"
+msgstr "Продолжить"
 
 #: authentik/providers/oauth2/views/device_init.py
 msgid "Invalid code"
@@ -2539,16 +3714,15 @@ msgstr ""
 
 #: authentik/providers/proxy/api.py
 msgid "Internal host cannot be empty when forward auth is disabled."
-msgstr ""
-"Внутренний хост не может быть пустым, если прямая аутентификация отключена."
+msgstr "Если режим Forward auth отключён, укажите внутренний хост."
 
 #: authentik/providers/proxy/models.py
 msgid "Proxy Session"
-msgstr ""
+msgstr "Сессия Proxy"
 
 #: authentik/providers/proxy/models.py
 msgid "Proxy Sessions"
-msgstr ""
+msgstr "Сессии Proxy"
 
 #: authentik/providers/proxy/models.py
 msgid "Validate SSL Certificates of upstream servers"
@@ -2556,23 +3730,23 @@ msgstr "Проверка SSL-сертификатов вышестоящих с�
 
 #: authentik/providers/proxy/models.py
 msgid "Internal host SSL Validation"
-msgstr "Внутренняя валидация SSL хоста"
+msgstr "Проверка SSL-сертификата внутреннего хоста"
 
 #: authentik/providers/proxy/models.py
 msgid ""
 "Enable support for forwardAuth in traefik and nginx auth_request. Exclusive "
 "with internal_host."
 msgstr ""
-"Включите поддержку forwardAuth в traefik и nginx auth_request. Эксклюзивно с"
-" internal_host."
+"Включает поддержку forwardAuth в Traefik и auth_request в NGINX. "
+"Несовместимо с internal_host."
 
 #: authentik/providers/proxy/models.py
 msgid ""
 "Regular expressions for which authentication is not required. Each new line "
 "is interpreted as a new Regular Expression."
 msgstr ""
-"Регулярные выражения, для которых не требуется аутентификация. Каждая новая "
-"строка интерпретируется как новое Регулярное Выражение."
+"Регулярные выражения для URL, к которым можно обращаться без аутентификации."
+" Указывайте по одному выражению в строке."
 
 #: authentik/providers/proxy/models.py
 msgid ""
@@ -2619,25 +3793,41 @@ msgstr ""
 
 #: authentik/providers/proxy/models.py
 msgid "Proxy Provider"
-msgstr "Прокси провайдер"
+msgstr "Прокси-провайдер"
 
 #: authentik/providers/proxy/models.py
 msgid "Proxy Providers"
 msgstr "Прокси провайдеры"
+
+#: authentik/providers/rac/models.py
+msgid ""
+"Only devices in this access group can be accessed through this provider. "
+"When left empty, every device the user has access to can be accessed."
+msgstr ""
+"Через этого провайдера доступны только устройства из выбранной группы "
+"доступа. Если оставить поле пустым, пользователь сможет подключаться ко всем"
+" устройствам, на которые у него есть разрешение."
+
+#: authentik/providers/rac/models.py
+msgid ""
+"Maximum concurrent connections to a single device. Can be set to -1 to "
+"disable the limit."
+msgstr ""
+"Максимальное число одновременных подключений к одному устройству. Укажите "
+"-1, чтобы снять ограничение."
 
 #: authentik/providers/rac/models.py authentik/stages/user_login/models.py
 msgid ""
 "Determines how long a session lasts. Default of 0 means that the sessions "
 "lasts until the browser is closed. (Format: hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
-"Определяет время жизни сессии. Значение по умолчанию 0 означает, что сессии "
-"будут истекать при закрытии браузера. (Формат: часы=-1;минуты=-2;секунды=-3)"
+"Определяет срок действия сеанса. По умолчанию (0) сеанс действует до "
+"закрытия браузера. (Формат: hours=-1;minutes=-2;seconds=-3.)"
 
 #: authentik/providers/rac/models.py
 msgid "When set to true, connection tokens will be deleted upon disconnect."
 msgstr ""
-"Если установлено значение true, токены соединения будут удалены при "
-"отключении"
+"Если задано значение true, токены подключения удаляются при отключении."
 
 #: authentik/providers/rac/models.py
 msgid "RAC Provider"
@@ -2648,20 +3838,25 @@ msgid "RAC Providers"
 msgstr "RAC Провайдеры"
 
 #: authentik/providers/rac/models.py
-msgid "RAC Endpoint"
-msgstr "Точка подключения RAC"
-
-#: authentik/providers/rac/models.py
-msgid "RAC Endpoints"
-msgstr "Точки подключения RAC"
-
-#: authentik/providers/rac/models.py
 msgid "RAC Provider Property Mapping"
 msgstr "Сопоставление свойства RAC провайдера"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Provider Property Mappings"
-msgstr "Сопоставление свойств RAC провайдера"
+msgstr "Сопоставления свойств провайдера RAC"
+
+#: authentik/providers/rac/models.py
+msgid "Hostname/IP to connect to. Optionally specify the port."
+msgstr ""
+"Имя хоста или IP-адрес для подключения. При необходимости укажите порт."
+
+#: authentik/providers/rac/models.py
+msgid "RAC Connection override"
+msgstr "Переопределение подключения RAC"
+
+#: authentik/providers/rac/models.py
+msgid "RAC Connection overrides"
+msgstr "Переопределения подключений RAC"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Connection token"
@@ -2689,9 +3884,9 @@ msgid ""
 "specific CIDR will match before a looser one. Clients connecting from a non-"
 "specified CIDR will be dropped."
 msgstr ""
-"Список CIDR (разделенных запятыми), с которых могут подключаться клиенты. "
-"Более конкретный CIDR будет соответствовать более слабому. Клиенты, "
-"подключающиеся с неуказанного CIDR, будут отброшены."
+"Список сетей в формате CIDR, из которых разрешены подключения. Укажите сети "
+"через запятую. При совпадении нескольких сетей приоритет у сети с более "
+"длинным префиксом. Подключения из остальных сетей отклоняются."
 
 #: authentik/providers/radius/models.py
 msgid "Radius Provider"
@@ -2716,10 +3911,6 @@ msgid ""
 msgstr ""
 "При выборе пары ключей для подписи необходимо выбрать как минимум один из "
 "вариантов: 'Подписывать утверждение' или 'Подписывать ответ'."
-
-#: authentik/providers/saml/api/providers.py
-msgid "Only RSA, EC, and DSA key types are supported for SAML signing."
-msgstr ""
 
 #: authentik/providers/saml/api/providers.py
 msgid "Invalid XML Syntax"
@@ -2758,24 +3949,29 @@ msgid ""
 "Also known as EntityID. Providing a value overrides the default issuer "
 "generated by authentik."
 msgstr ""
+"Также известен как EntityID. Указание значения переопределяет эмитента по "
+"умолчанию, генерируемого authentik."
 
 #: authentik/providers/saml/models.py
 msgid "SLS URL"
-msgstr ""
+msgstr "URL SLS"
 
 #: authentik/providers/saml/models.py
 msgid "Single Logout Service URL where the logout response should be sent."
 msgstr ""
+"URL сервиса единого выхода, на который должен быть отправлен ответ о выходе."
 
 #: authentik/providers/saml/models.py
 msgid "SLS Binding"
-msgstr ""
+msgstr "Привязка SLS"
 
 #: authentik/providers/saml/models.py
 msgid ""
 "This determines how authentik sends the logout response back to the Service "
 "Provider."
 msgstr ""
+"Определяет, как authentik отправляет ответ о выходе обратно к поставщику "
+"услуг (Service Provider)."
 
 #: authentik/providers/saml/models.py
 msgid ""
@@ -2785,6 +3981,11 @@ msgid ""
 "sends logout requests directly from the server without user interaction "
 "(requires POST SLS binding)."
 msgstr ""
+"Метод выхода. Front-channel iframe загружает все URL выхода одновременно в "
+"скрытых iframe. Front-channel native использует активную вкладку браузера "
+"для POST-запросов и перенаправления к провайдерам. Back-channel отправляет "
+"запросы выхода напрямую с сервера без действий пользователя (требует POST "
+"SLS binding)."
 
 #: authentik/providers/saml/models.py
 msgid "NameID Property Mapping"
@@ -2800,7 +4001,7 @@ msgstr ""
 
 #: authentik/providers/saml/models.py
 msgid "AuthnContextClassRef Property Mapping"
-msgstr ""
+msgstr "Сопоставление свойства AuthnContextClassRef"
 
 #: authentik/providers/saml/models.py
 msgid ""
@@ -2808,6 +4009,9 @@ msgid ""
 "empty, the AuthnContextClassRef will be set based on which authentication "
 "methods the user used to authenticate."
 msgstr ""
+"Настройте создание значения AuthnContextClassRef. Если оставить пустым, "
+"AuthnContextClassRef будет установлен на основе методов аутентификации "
+"пользователя."
 
 #: authentik/providers/saml/models.py
 msgid ""
@@ -2924,8 +4128,47 @@ msgid "Encryption Keypair"
 msgstr "Пара ключей шифрования"
 
 #: authentik/providers/saml/models.py
+msgid "AES128-CBC"
+msgstr "AES128-CBC"
+
+#: authentik/providers/saml/models.py
+msgid "AES256-CBC"
+msgstr "AES256-CBC"
+
+#: authentik/providers/saml/models.py
+msgid "AES128-GCM"
+msgstr "AES128-GCM"
+
+#: authentik/providers/saml/models.py
+msgid "AES256-GCM"
+msgstr "AES256-GCM"
+
+#: authentik/providers/saml/models.py
+msgid "Block cipher used to encrypt the assertion."
+msgstr "Блочный шифр для шифрования утверждения SAML."
+
+#: authentik/providers/saml/models.py
 msgid "Default relay_state value for IDP-initiated logins"
-msgstr "Значение relay_state по умолчанию для логинов, инициированных IDP"
+msgstr "Значение relay_state по умолчанию для входов, инициированных IdP"
+
+#: authentik/providers/saml/models.py
+msgid ""
+"When enabled, the ForceAuthn attribute set by the Service Provider on an "
+"AuthnRequest is ignored and an existing session is used. When disabled, "
+"ForceAuthn requires the user to re-authenticate."
+msgstr ""
+"Если настройка включена, атрибут ForceAuthn, заданный провайдером услуг в "
+"запросе AuthnRequest, игнорируется и используется существующий сеанс. Если "
+"настройка выключена, ForceAuthn требует от пользователя повторной "
+"аутентификации."
+
+#: authentik/providers/saml/models.py
+msgid ""
+"OAuth2 providers which can exchange their JWTs for a SAML Response of this "
+"provider via token exchange."
+msgstr ""
+"Провайдеры OAuth2, которые могут обменивать свои JWT на ответы SAML этого "
+"провайдера."
 
 #: authentik/providers/saml/models.py
 msgid "SAML Provider"
@@ -2934,6 +4177,14 @@ msgstr "SAML Провайдер"
 #: authentik/providers/saml/models.py
 msgid "SAML Providers"
 msgstr "SAML Провайдеры"
+
+#: authentik/providers/saml/models.py
+msgid "SAML Provider JWT Federation Provider"
+msgstr "Провайдер федерации JWT для провайдера SAML"
+
+#: authentik/providers/saml/models.py
+msgid "SAML Provider JWT Federation Providers"
+msgstr "Провайдеры федерации JWT для провайдера SAML"
 
 #: authentik/providers/saml/models.py
 msgid "SAML Provider Property Mapping"
@@ -2953,35 +4204,72 @@ msgstr "Провайдеры SAML из метаданных"
 
 #: authentik/providers/saml/models.py
 msgid "Link to the user's authenticated session"
-msgstr ""
+msgstr "Ссылка на аутентифицированную сессию пользователя"
 
 #: authentik/providers/saml/models.py
 msgid "SAML SessionIndex for this session"
-msgstr ""
+msgstr "SAML SessionIndex для этой сессии"
 
 #: authentik/providers/saml/models.py
 msgid "SAML NameID value for this session"
-msgstr ""
+msgstr "Значение SAML NameID для этой сессии"
 
 #: authentik/providers/saml/models.py
 msgid "SAML NameID format"
-msgstr ""
+msgstr "Формат SAML NameID"
 
 #: authentik/providers/saml/models.py
 msgid "SAML Issuer used for this session"
-msgstr ""
+msgstr "SAML Issuer использованный для этой сессии"
 
 #: authentik/providers/saml/models.py
 msgid "SAML Session"
-msgstr ""
+msgstr "Сессия SAML"
 
 #: authentik/providers/saml/models.py
 msgid "SAML Sessions"
+msgstr "Сессии SAML"
+
+#: authentik/providers/saml/processors/authn_request_parser.py
+#, python-brace-format
+msgid ""
+"ACS URL of {request_acs_url} doesn't match Provider ACS URL of "
+"{provider_acs_url}."
 msgstr ""
+"URL ACS в запросе ({request_acs_url}) не совпадает с URL ACS провайдера "
+"({provider_acs_url})."
+
+#: authentik/providers/saml/views/flows.py
+#: authentik/providers/saml/views/sp_slo.py
+#: authentik/providers/saml/views/sso.py
+#: authentik/providers/saml/views/unified.py
+msgid "The SAML request payload is missing."
+msgstr "Отсутствует содержимое запроса SAML."
+
+#: authentik/providers/saml/views/flows.py
+msgid "Failed to process SAML assertion."
+msgstr "Не удалось обработать утверждение SAML."
+
+#: authentik/providers/saml/views/flows.py
+msgid "Invalid sp_binding specified"
+msgstr "Указано недопустимое значение sp_binding"
+
+#: authentik/providers/saml/views/unified.py
+#, python-brace-format
+msgid "Unsupported SAML message type: {message_type}"
+msgstr "Неподдерживаемый тип сообщения SAML: {message_type}"
 
 #: authentik/providers/scim/models.py
-msgid "OAuth"
-msgstr ""
+msgid "Basic"
+msgstr "Базовая (Basic)"
+
+#: authentik/providers/scim/models.py
+msgid "OAuth (Silent)"
+msgstr "OAuth (без взаимодействия с пользователем)"
+
+#: authentik/providers/scim/models.py
+msgid "OAuth (interactive)"
+msgstr "OAuth (интерактивный)"
 
 #: authentik/providers/scim/models.py
 msgid "Default"
@@ -2997,19 +4285,19 @@ msgstr "Slack"
 
 #: authentik/providers/scim/models.py
 msgid "Salesforce"
-msgstr ""
+msgstr "Salesforce"
+
+#: authentik/providers/scim/models.py
+msgid "GitLab"
+msgstr "GitLab"
 
 #: authentik/providers/scim/models.py
 msgid "Webex"
-msgstr ""
+msgstr "Webex"
 
 #: authentik/providers/scim/models.py
 msgid "vCenter"
-msgstr ""
-
-#: authentik/providers/scim/models.py
-msgid "Group filters used to define sync-scope for groups."
-msgstr ""
+msgstr "vCenter"
 
 #: authentik/providers/scim/models.py
 msgid "Base URL to SCIM requests, usually ends in /v2"
@@ -3020,26 +4308,37 @@ msgid "Authentication token"
 msgstr "Токен аутентификации"
 
 #: authentik/providers/scim/models.py
+msgid "Username used for Basic authentication"
+msgstr "Имя пользователя для базовой аутентификации"
+
+#: authentik/providers/scim/models.py
+msgid "Password used for Basic authentication"
+msgstr "Пароль для базовой аутентификации"
+
+#: authentik/providers/scim/models.py
 msgid "OAuth Source used for authentication"
-msgstr ""
+msgstr "Источник OAuth используемый для аутентификации"
 
 #: authentik/providers/scim/models.py
 msgid "Additional OAuth parameters, such as grant_type"
-msgstr ""
+msgstr "Дополнительные параметры OAuth, такие как grant_type"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Compatibility Mode"
-msgstr ""
+msgstr "Режим совместимости SCIM"
 
 #: authentik/providers/scim/models.py
 msgid "Alter authentik behavior for vendor-specific SCIM implementations."
 msgstr ""
+"Изменить поведение authentik для SCIM-реализаций конкретных поставщиков."
 
 #: authentik/providers/scim/models.py
 msgid ""
 "Cache duration for ServiceProviderConfig responses. Set minutes=0 to "
 "disable."
 msgstr ""
+"Длительность кэширования ответов ServiceProviderConfig. Установите minutes=0"
+" для отключения."
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider"
@@ -3048,6 +4347,22 @@ msgstr "SCIM Провайдер"
 #: authentik/providers/scim/models.py
 msgid "SCIM Providers"
 msgstr "SCIM Провайдеры"
+
+#: authentik/providers/scim/models.py
+msgid "SCIM Provider Group Filter"
+msgstr "Фильтр группы SCIM провайдера"
+
+#: authentik/providers/scim/models.py
+msgid "SCIM Provider Group Filters"
+msgstr "Фильтры группы SCIM провайдера"
+
+#: authentik/providers/scim/models.py
+msgid "SCIMProvider Group Property Mapping"
+msgstr "Сопоставление свойств группы SCIM провайдера"
+
+#: authentik/providers/scim/models.py
+msgid "SCIMProvider Group Property Mappings"
+msgstr "Сопоставления свойств группы SCIM провайдера"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Mapping"
@@ -3059,35 +4374,103 @@ msgstr "Сопоставления свойств SCIM"
 
 #: authentik/providers/scim/tasks.py
 msgid "Sync SCIM provider objects."
-msgstr ""
+msgstr "Синхронизировать объекты SCIM провайдера."
 
 #: authentik/providers/scim/tasks.py
 msgid "Full sync for SCIM provider."
-msgstr ""
+msgstr "Полная синхронизация SCIM провайдера."
 
 #: authentik/providers/scim/tasks.py
 msgid "Sync a direct object (user, group) for SCIM provider."
 msgstr ""
+"Синхронизировать прямой объект (пользователь, группа) для SCIM провайдера."
 
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch syncs for a direct object (user, group) for SCIM providers."
 msgstr ""
+"Отправить синхронизации прямого объекта (пользователь, группа) для SCIM "
+"провайдеров."
 
 #: authentik/providers/scim/tasks.py
 msgid "Delete an object (user, group) for SCIM provider."
-msgstr ""
+msgstr "Удалить объект (пользователь, группа) для SCIM провайдера."
 
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch deletions for an object (user, group) for SCIM providers."
 msgstr ""
+"Отправить удаления объекта (пользователь, группа) для SCIM провайдеров."
 
 #: authentik/providers/scim/tasks.py
 msgid "Sync a related object (memberships) for SCIM provider."
 msgstr ""
+"Синхронизировать связанный объект (участия в группах) для SCIM провайдера."
 
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch syncs for a related object (memberships) for SCIM providers."
 msgstr ""
+"Отправить синхронизации связанного объекта (участия в группах) для SCIM "
+"провайдеров."
+
+#: authentik/rbac/api/custom_permissions.py
+msgid "Unknown model."
+msgstr "Неизвестная модель."
+
+#: authentik/rbac/api/custom_permissions.py
+msgid "This cannot change."
+msgstr "Это значение нельзя изменить."
+
+#: authentik/rbac/api/custom_permissions.py
+msgid ""
+"Start with custom_, followed by lowercase letters, digits, and underscores."
+msgstr ""
+"Начните с custom_. Далее допускаются строчные латинские буквы, цифры и знаки"
+" подчёркивания."
+
+#: authentik/rbac/api/permission_checks.py
+#, python-brace-format
+msgid "Define at least one of {functions}."
+msgstr "Определите хотя бы одну из функций: {functions}."
+
+#: authentik/rbac/api/permission_checks.py
+#, python-brace-format
+msgid "Unknown endpoint {id}."
+msgstr "Неизвестная конечная точка API: {id}."
+
+#: authentik/rbac/api/permission_checks.py
+#, python-brace-format
+msgid "Already bound to another check: {ids}."
+msgstr "Уже привязаны к другой проверке: {ids}."
+
+#: authentik/rbac/api/permission_checks.py
+#, python-brace-format
+msgid "{id} runs no functions defined for it."
+msgstr "Для конечной точки {id} не определено ни одной подходящей функции."
+
+#: authentik/rbac/api/rbac.py
+#, python-brace-format
+msgid "Unknown permission {name}"
+msgstr "Неизвестное разрешение {name}"
+
+#: authentik/rbac/apps.py
+msgid ""
+"Let permission checks decide API access. While enabled, every API request "
+"costs an additional database query."
+msgstr ""
+"Использовать проверки разрешений для принятия решений о доступе к API. Если "
+"настройка включена, каждый вызов API выполняет дополнительный запрос к базе "
+"данных."
+
+#: authentik/rbac/endpoint_checks.py
+msgid "A permission check failed."
+msgstr "Проверка разрешений завершилась ошибкой."
+
+#: authentik/rbac/field_rules.py
+msgid "You cannot change this value."
+msgstr "У вас нет разрешения изменять это значение."
+
+#: authentik/rbac/field_rules.py
+msgid "This field is hidden from you."
+msgstr "Это поле скрыто от вас."
 
 #: authentik/rbac/models.py
 msgid "Role"
@@ -3099,15 +4482,23 @@ msgstr "Роли"
 
 #: authentik/rbac/models.py
 msgid "Can assign permissions to roles"
-msgstr ""
+msgstr "Может назначать разрешения ролям"
 
 #: authentik/rbac/models.py
 msgid "Can unassign permissions from roles"
-msgstr ""
+msgstr "Может отменять назначение разрешений на роли"
 
 #: authentik/rbac/models.py
 msgid "Initial Permissions"
-msgstr ""
+msgstr "Начальные разрешения"
+
+#: authentik/rbac/models.py
+msgid "Initial Permissions Permission"
+msgstr "Разрешение начальных разрешений"
+
+#: authentik/rbac/models.py
+msgid "Initial Permissions Permissions"
+msgstr "Разрешения начальных разрешений"
 
 #: authentik/rbac/models.py
 msgid "System permission"
@@ -3135,16 +4526,35 @@ msgstr "Может изменять системные настройки"
 
 #: authentik/rbac/models.py
 msgid "Can view media files"
-msgstr ""
+msgstr "Может просматривать медиафайлы"
 
 #: authentik/rbac/models.py
 msgid "Can manage media files"
-msgstr ""
+msgstr "Может управлять медиафайлами"
+
+#: authentik/rbac/models.py
+msgid "Custom permission"
+msgstr "Пользовательское разрешение"
+
+#: authentik/rbac/models.py
+msgid "Custom permissions"
+msgstr "Пользовательские разрешения"
+
+#: authentik/rbac/models.py
+msgid "Permission check"
+msgstr "Проверка разрешений"
+
+#: authentik/rbac/models.py
+msgid "Permission checks"
+msgstr "Проверки разрешений"
+
+#: authentik/rbac/tasks.py
+msgid "Remove object-level permissions whose object no longer exists."
+msgstr "Удалить разрешения на объекты, которые больше не существуют."
 
 #: authentik/recovery/management/commands/create_admin_group.py
 msgid "Create admin group if the default group gets deleted."
-msgstr ""
-"Создайте группу администраторов, если группа по умолчанию будет удалена."
+msgstr "Создать группу администраторов, если группа по умолчанию удалена."
 
 #: authentik/recovery/management/commands/create_recovery_key.py
 msgid "Create a Key which can be used to restore access to authentik."
@@ -3154,11 +4564,11 @@ msgstr ""
 
 #: authentik/recovery/views.py
 msgid "Used recovery-link to authenticate."
-msgstr "Для аутентификации использована ссылка для восстановления "
+msgstr "Для аутентификации использована ссылка для восстановления"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos realm"
-msgstr ""
+msgstr "Область Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "Custom krb5.conf to use. Uses the system one by default"
@@ -3168,7 +4578,7 @@ msgstr ""
 
 #: authentik/sources/kerberos/models.py
 msgid "KAdmin server type"
-msgstr ""
+msgstr "Тип сервера KAdmin"
 
 #: authentik/sources/kerberos/models.py
 msgid "Sync users from Kerberos into authentik"
@@ -3177,21 +4587,23 @@ msgstr "Синхронизация пользователей из Kerberos в a
 #: authentik/sources/kerberos/models.py
 msgid "When a user changes their password, sync it back to Kerberos"
 msgstr ""
-"Когда пользователь меняет свой пароль, синхронизируйте его с Kerberos."
+"При смене пароля пользователем записывать новый пароль обратно в Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "Principal to authenticate to kadmin for sync."
-msgstr "Участник должен пройти аутентификацию в kadmin для синхронизации."
+msgstr "Принципал Kerberos для аутентификации в kadmin при синхронизации."
 
 #: authentik/sources/kerberos/models.py
 msgid "Password to authenticate to kadmin for sync"
-msgstr "Пароль для авторизации в kadmin для синхронизации"
+msgstr "Пароль для аутентификации в kadmin при синхронизации"
 
 #: authentik/sources/kerberos/models.py
 msgid ""
 "Keytab to authenticate to kadmin for sync. Must be base64-encoded or in the "
 "form TYPE:residual"
 msgstr ""
+"Keytab для аутентификации в kadmin для синхронизации. Должен быть в base64 "
+"или в форме TYPE:residual"
 
 #: authentik/sources/kerberos/models.py
 msgid ""
@@ -3206,14 +4618,16 @@ msgid ""
 "Force the use of a specific server name for SPNEGO. Must be in the form "
 "HTTP@hostname"
 msgstr ""
+"Принудительно использовать определённое имя сервера для SPNEGO. Должно быть "
+"в форме HTTP@hostname"
 
 #: authentik/sources/kerberos/models.py
 msgid "SPNEGO keytab base64-encoded or path to keytab in the form FILE:path"
-msgstr ""
+msgstr "SPNEGO keytab в base64 или путь к keytab в форме FILE:path"
 
 #: authentik/sources/kerberos/models.py
 msgid "Credential cache to use for SPNEGO in form type:residual"
-msgstr ""
+msgstr "Кэш учётных данных для SPNEGO в форме type:residual"
 
 #: authentik/sources/kerberos/models.py
 msgid ""
@@ -3221,51 +4635,51 @@ msgid ""
 "the Kerberos password backend"
 msgstr ""
 "Если этот параметр включен, сохраненный в authentik пароль будет обновлен "
-"при входе в систему с помощью серверной части Kerberos "
+"при входе в систему с помощью серверной части Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
-msgstr ""
+msgstr "Источник Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Sources"
-msgstr ""
+msgstr "Источники Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source Property Mapping"
-msgstr ""
+msgstr "Сопоставление свойств источника Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source Property Mappings"
-msgstr ""
+msgstr "Сопоставления свойств источника Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "User Kerberos Source Connection"
-msgstr ""
+msgstr "Пользовательское подключение к источнику Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "User Kerberos Source Connections"
-msgstr ""
+msgstr "Пользовательские подключения к источнику Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "Group Kerberos Source Connection"
-msgstr ""
+msgstr "Групповое подключение к источнику Kerberos"
 
 #: authentik/sources/kerberos/models.py
 msgid "Group Kerberos Source Connections"
-msgstr ""
+msgstr "Групповые подключения к источнику Kerberos"
 
 #: authentik/sources/kerberos/tasks.py
 msgid "Check connectivity for Kerberos sources."
-msgstr ""
+msgstr "Проверить подключение к источникам Kerberos."
 
 #: authentik/sources/kerberos/tasks.py
 msgid "Sync Kerberos source."
-msgstr ""
+msgstr "Синхронизировать источник Kerberos."
 
 #: authentik/sources/kerberos/views.py
 msgid "SPNEGO authentication required"
-msgstr ""
+msgstr "Требуется аутентификация SPNEGO"
 
 #: authentik/sources/kerberos/views.py
 msgid ""
@@ -3275,10 +4689,41 @@ msgid ""
 "                    Please contact your administrator.\n"
 "                "
 msgstr ""
+"\n"
+"                    Убедитесь, что у вас есть действительные билеты (получаемые через kinit)\n"
+"                    и браузер настроен правильно.\n"
+"                    Обратитесь к администратору.\n"
+"                "
 
 #: authentik/sources/ldap/api/sources.py
 msgid "Only a single LDAP Source with password synchronization is allowed"
+msgstr "Разрешён только один источник LDAP с синхронизацией паролей"
+
+#: authentik/sources/ldap/api/sources.py
+#, python-brace-format
+msgid ""
+"When 'Sync {type}s' is enabled, '{type}s property mappings' cannot be empty."
 msgstr ""
+"Если включена синхронизация объектов типа «{type}», укажите хотя бы одно "
+"сопоставление свойств."
+
+#: authentik/sources/ldap/api/sources.py
+msgid "SASL EXTERNAL requires a client certificate with a private key."
+msgstr "Для SASL EXTERNAL требуется клиентский сертификат с закрытым ключом."
+
+#: authentik/sources/ldap/api/sources.py
+msgid ""
+"SASL EXTERNAL requires ldap:// with StartTLS or ldaps:// without StartTLS."
+msgstr ""
+"Для SASL EXTERNAL используйте ldap:// с StartTLS или ldaps:// без StartTLS."
+
+#: authentik/sources/ldap/models.py
+msgid "Simple or anonymous bind"
+msgstr "Простая или анонимная привязка"
+
+#: authentik/sources/ldap/models.py
+msgid "SASL EXTERNAL"
+msgstr "SASL EXTERNAL"
 
 #: authentik/sources/ldap/models.py
 msgid "Server URI"
@@ -3289,8 +4734,8 @@ msgid ""
 "Optionally verify the LDAP Server's Certificate against the CA Chain in this"
 " keypair."
 msgstr ""
-"Опционально проверьте сертификат сервера LDAP по цепочке ЦС в этой паре "
-"ключей."
+"Проверять сертификат сервера LDAP по цепочке сертификатов ЦС из этой пары "
+"ключей (необязательно)."
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -3300,6 +4745,10 @@ msgstr "Сертификат клиента для аутентификации 
 #: authentik/sources/ldap/models.py
 msgid "Bind CN"
 msgstr "Bind CN"
+
+#: authentik/sources/ldap/models.py
+msgid "Authentication method used for LDAP synchronization and writeback."
+msgstr "Метод аутентификации для синхронизации и обратной записи в LDAP."
 
 #: authentik/sources/ldap/models.py
 msgid "Enable Start TLS"
@@ -3335,7 +4784,7 @@ msgstr "Объекты, соответствующие этому фильтру
 
 #: authentik/sources/ldap/models.py
 msgid "Attribute which matches the value of `group_membership_field`."
-msgstr ""
+msgstr "Атрибут, соответствующий значению `group_membership_field`."
 
 #: authentik/sources/ldap/models.py
 msgid "Field which contains members of a group."
@@ -3351,9 +4800,7 @@ msgstr "Поле, которое содержит уникальный иден�
 
 #: authentik/sources/ldap/models.py
 msgid "Update internal authentik password when login succeeds with LDAP"
-msgstr ""
-"Обновление пароля внутреннего аутентика при успешном входе в систему с "
-"помощью LDAP"
+msgstr "Обновлять внутренний пароль authentik при успешном входе через LDAP"
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -3364,21 +4811,30 @@ msgstr ""
 "Это можно включить только для одного источника LDAP."
 
 #: authentik/sources/ldap/models.py
+msgid "Sync group parentage/hierarchy from LDAP directories."
+msgstr "Синхронизировать иерархию групп из LDAP-каталогов."
+
+#: authentik/sources/ldap/models.py
 msgid ""
 "Lookup group membership based on a user attribute instead of a group "
 "attribute. This allows nested group resolution on systems like FreeIPA and "
 "Active Directory"
 msgstr ""
+"Определять членство в группах по атрибуту пользователя вместо атрибута "
+"группы. Это позволяет учитывать вложенность групп в таких системах, как "
+"FreeIPA и Active Directory"
 
 #: authentik/sources/ldap/models.py
 msgid ""
 "Delete authentik users and groups which were previously supplied by this "
 "source, but are now missing from it."
 msgstr ""
+"Удалить пользователей и группы authentik, которые ранее поставлялись этим "
+"источником, но теперь отсутствуют в нём."
 
 #: authentik/sources/ldap/models.py
 msgid "N/A"
-msgstr ""
+msgstr "N/A"
 
 #: authentik/sources/ldap/models.py
 msgid "LDAP Source"
@@ -3400,22 +4856,23 @@ msgstr "Сопоставление свойств LDAP источника"
 msgid ""
 "Unique ID used while checking if this object still exists in the directory."
 msgstr ""
+"Уникальный ID используемый при проверке существования объекта в каталоге."
 
 #: authentik/sources/ldap/models.py
 msgid "User LDAP Source Connection"
-msgstr ""
+msgstr "Пользовательское подключение к источнику LDAP"
 
 #: authentik/sources/ldap/models.py
 msgid "User LDAP Source Connections"
-msgstr ""
+msgstr "Пользовательские подключения к источнику LDAP"
 
 #: authentik/sources/ldap/models.py
 msgid "Group LDAP Source Connection"
-msgstr ""
+msgstr "Групповое подключение к источнику LDAP"
 
 #: authentik/sources/ldap/models.py
 msgid "Group LDAP Source Connections"
-msgstr ""
+msgstr "Групповые подключения к источнику LDAP"
 
 #: authentik/sources/ldap/signals.py
 msgid "Password does not match Active Directory Complexity."
@@ -3423,15 +4880,15 @@ msgstr "Пароль не соответствует сложности Active D
 
 #: authentik/sources/ldap/tasks.py
 msgid "Check connectivity for LDAP source."
-msgstr ""
+msgstr "Проверить подключение к источнику LDAP."
 
 #: authentik/sources/ldap/tasks.py
 msgid "Sync LDAP source."
-msgstr ""
+msgstr "Синхронизировать источник LDAP."
 
 #: authentik/sources/ldap/tasks.py
 msgid "Sync page for LDAP source."
-msgstr ""
+msgstr "Синхронизировать страницу источника LDAP."
 
 #: authentik/sources/oauth/clients/oauth2.py
 msgid "No token received."
@@ -3439,23 +4896,23 @@ msgstr "Токен не был получен."
 
 #: authentik/sources/oauth/models.py
 msgid "HTTP Basic Authentication"
-msgstr ""
+msgstr "HTTP Basic Authentication"
 
 #: authentik/sources/oauth/models.py
 msgid "Include the client ID and secret as request parameters"
-msgstr ""
+msgstr "Включить client ID и secret как параметры запроса"
 
 #: authentik/sources/oauth/models.py
 msgid "No PKCE"
-msgstr ""
+msgstr "Без PKCE"
 
 #: authentik/sources/oauth/models.py
 msgid "Plain"
-msgstr ""
+msgstr "Plain"
 
 #: authentik/sources/oauth/models.py
 msgid "S256"
-msgstr ""
+msgstr "S256"
 
 #: authentik/sources/oauth/models.py
 msgid "Request Token URL"
@@ -3471,12 +4928,13 @@ msgstr ""
 
 #: authentik/sources/oauth/models.py
 msgid "Authorization URL"
-msgstr "Ссылка авторизации"
+msgstr "URL авторизации"
 
 #: authentik/sources/oauth/models.py
 msgid "URL the user is redirect to to conest the flow."
 msgstr ""
-"URL, на который пользователь перенаправляется для согласования потока."
+"URL, на который перенаправляется пользователь для авторизации у OAuth-"
+"провайдера."
 
 #: authentik/sources/oauth/models.py
 msgid "Access Token URL"
@@ -3501,13 +4959,14 @@ msgstr "Дополнительные области"
 
 #: authentik/sources/oauth/models.py
 msgid "PKCE"
-msgstr ""
+msgstr "PKCE"
 
 #: authentik/sources/oauth/models.py
 msgid ""
 "How to perform authentication during an authorization_code token request "
 "flow"
 msgstr ""
+"Как выполнять аутентификацию в потоке запроса токена authorization_code"
 
 #: authentik/sources/oauth/models.py
 msgid "OAuth Source"
@@ -3575,11 +5034,11 @@ msgstr "Источники Discord OAuth"
 
 #: authentik/sources/oauth/models.py
 msgid "Slack OAuth Source"
-msgstr ""
+msgstr "Источник Slack OAuth"
 
 #: authentik/sources/oauth/models.py
 msgid "Slack OAuth Sources"
-msgstr ""
+msgstr "Источники Slack OAuth"
 
 #: authentik/sources/oauth/models.py
 msgid "Patreon OAuth Source"
@@ -3598,20 +5057,12 @@ msgid "Google OAuth Sources"
 msgstr "Источники Google OAuth"
 
 #: authentik/sources/oauth/models.py
-msgid "Azure AD OAuth Source"
-msgstr "Источник Azure AD OAuth"
-
-#: authentik/sources/oauth/models.py
-msgid "Azure AD OAuth Sources"
-msgstr "Источники Azure AD OAuth"
-
-#: authentik/sources/oauth/models.py
 msgid "Entra ID OAuth Source"
-msgstr ""
+msgstr "Источник Entra ID OAuth"
 
 #: authentik/sources/oauth/models.py
 msgid "Entra ID OAuth Sources"
-msgstr ""
+msgstr "Источники Entra ID OAuth"
 
 #: authentik/sources/oauth/models.py
 msgid "OpenID OAuth Source"
@@ -3647,11 +5098,11 @@ msgstr "Источники Reddit OAuth"
 
 #: authentik/sources/oauth/models.py
 msgid "WeChat OAuth Source"
-msgstr ""
+msgstr "Источник WeChat OAuth"
 
 #: authentik/sources/oauth/models.py
 msgid "WeChat OAuth Sources"
-msgstr ""
+msgstr "Источники WeChat OAuth"
 
 #: authentik/sources/oauth/models.py
 msgid "OAuth Source Property Mapping"
@@ -3682,6 +5133,8 @@ msgid ""
 "Update OAuth sources' config from well_known, and JWKS info from the "
 "configured URL."
 msgstr ""
+"Обновить конфигурацию источников OAuth из well_known и информацию JWKS из "
+"настроенного URL."
 
 #: authentik/sources/oauth/views/callback.py
 #, python-brace-format
@@ -3703,7 +5156,7 @@ msgstr ""
 #: authentik/sources/plex/models.py
 msgid "Allow friends to authenticate, even if you don't share a server."
 msgstr ""
-"Разрешить друзьям аутентифицироваться, даже если Вы не разделяете сервер."
+"Разрешить друзьям аутентифицироваться, даже если у вас нет общего сервера."
 
 #: authentik/sources/plex/models.py
 msgid "Plex token used to check friends"
@@ -3743,13 +5196,15 @@ msgstr "Групповые подключения к источнику Plex"
 
 #: authentik/sources/plex/tasks.py
 msgid "Check the validity of a Plex source."
-msgstr ""
+msgstr "Проверить действительность источника Plex."
 
 #: authentik/sources/saml/api/source.py
 msgid ""
 "With a Verification Certificate selected, at least one of 'Verify Assertion "
 "Signature' or 'Verify Response Signature' must be selected."
 msgstr ""
+"При выбранном сертификате верификации необходимо выбрать хотя бы один из "
+"«Verify Assertion Signature» или «Verify Response Signature»."
 
 #: authentik/sources/saml/models.py
 msgid "Redirect Binding"
@@ -3768,14 +5223,8 @@ msgid "Flow used before authentication."
 msgstr "Поток, используемый перед аутентификацией."
 
 #: authentik/sources/saml/models.py
-msgid "Issuer"
-msgstr "Издатель"
-
-#: authentik/sources/saml/models.py
-msgid "Also known as Entity ID. Defaults the Metadata URL."
-msgstr ""
-"Также известен как ID сущности. По умолчанию используется URL-адрес "
-"метаданных."
+msgid "Also known as Entity ID. Defaults to the Metadata URL."
+msgstr "Также известен как Entity ID. По умолчанию — Metadata URL."
 
 #: authentik/sources/saml/models.py
 msgid "SSO URL"
@@ -3808,18 +5257,20 @@ msgid ""
 "When enabled, the IdP will re-authenticate the user even if a session "
 "exists."
 msgstr ""
+"Если включено, IdP повторно аутентифицирует пользователя даже при "
+"существующей сессии."
 
 #: authentik/sources/saml/models.py
 msgid ""
-"NameID Policy sent to the IdP. Can be unset, in which case no Policy is "
-"sent."
+"Format of the NameID Policy sent to the IdP. Select Unspecified to let the "
+"IdP choose the format of the NameID it returns."
 msgstr ""
-"NameID Политика, отправляемая IdP. Может быть не установлена, в этом случае "
-"политика не отправляется."
+"Формат NameID, который запрашивается у IdP. Выберите «Не задано», чтобы IdP "
+"самостоятельно выбрал формат возвращаемого NameID."
 
 #: authentik/sources/saml/models.py
 msgid "Delete temporary users after"
-msgstr "Удалите временных пользователей после"
+msgstr "Удалять временных пользователей через"
 
 #: authentik/sources/saml/models.py
 msgid ""
@@ -3872,9 +5323,17 @@ msgid "Group SAML Source Connections"
 msgstr "Групповые подключения к источнику SAML"
 
 #: authentik/sources/saml/views.py
+msgid "Failed to build the SAML request."
+msgstr "Не удалось сформировать запрос SAML."
+
+#: authentik/sources/saml/views.py
 #, python-brace-format
 msgid "Continue to {source_name}"
-msgstr ""
+msgstr "Продолжить через {source_name}"
+
+#: authentik/sources/saml/views.py
+msgid "Failed to process the SAML response."
+msgstr "Не удалось обработать ответ SAML."
 
 #: authentik/sources/scim/models.py
 msgid "SCIM Source"
@@ -3894,59 +5353,75 @@ msgstr "Сопоставление свойств SCIM источника"
 
 #: authentik/sources/telegram/api/source.py
 msgid "This Telegram account is already connected to another user."
-msgstr ""
+msgstr "Этот аккаунт Telegram уже подключён к другому пользователю."
 
 #: authentik/sources/telegram/models.py authentik/sources/telegram/stage.py
 msgid "Telegram bot username"
-msgstr ""
+msgstr "Имя пользователя бота Telegram"
 
 #: authentik/sources/telegram/models.py
 msgid "Telegram bot token"
-msgstr ""
+msgstr "Токен бота Telegram"
 
 #: authentik/sources/telegram/models.py
 msgid "Request access to send messages from your bot."
-msgstr ""
+msgstr "Запросить доступ на отправку сообщений от вашего бота."
 
 #: authentik/sources/telegram/models.py
 msgid "Telegram Source"
-msgstr ""
+msgstr "Источник Telegram"
 
 #: authentik/sources/telegram/models.py
 msgid "Telegram Sources"
-msgstr ""
+msgstr "Источники Telegram"
 
 #: authentik/sources/telegram/models.py
 msgid "Telegram Source Property Mapping"
-msgstr ""
+msgstr "Сопоставление свойств источника Telegram"
 
 #: authentik/sources/telegram/models.py
 msgid "Telegram Source Property Mappings"
-msgstr ""
+msgstr "Сопоставления свойств источника Telegram"
 
 #: authentik/sources/telegram/models.py
 msgid "User Telegram Source Connection"
-msgstr ""
+msgstr "Пользовательское подключение к источнику Telegram"
 
 #: authentik/sources/telegram/models.py
 msgid "User Telegram Source Connections"
-msgstr ""
+msgstr "Пользовательские подключения к источнику Telegram"
 
 #: authentik/sources/telegram/models.py
 msgid "Group Telegram Source Connection"
-msgstr ""
+msgstr "Групповое подключение к источнику Telegram"
 
 #: authentik/sources/telegram/models.py
 msgid "Group Telegram Source Connections"
-msgstr ""
+msgstr "Групповые подключения к источнику Telegram"
 
 #: authentik/sources/telegram/telegram.py
 msgid "Authentication date is too old"
-msgstr ""
+msgstr "Дата аутентификации слишком старая"
 
 #: authentik/sources/telegram/telegram.py
 msgid "Invalid hash"
-msgstr ""
+msgstr "Недействительный хэш"
+
+#: authentik/stages/authenticator_duo/api.py
+msgid "Failed to connect to Duo: TLS certificate verification failed."
+msgstr "Не удалось подключиться к Duo: ошибка проверки сертификата TLS."
+
+#: authentik/stages/authenticator_duo/api.py
+msgid "Failed to connect to Duo: TLS error."
+msgstr "Не удалось подключиться к Duo: ошибка TLS."
+
+#: authentik/stages/authenticator_duo/api.py
+msgid "Failed to connect to Duo."
+msgstr "Не удалось подключиться к Duo."
+
+#: authentik/stages/authenticator_duo/api.py
+msgid "An internal error occurred while importing devices."
+msgstr "При импорте устройств произошла внутренняя ошибка."
 
 #: authentik/stages/authenticator_duo/models.py
 msgid "Duo Authenticator Setup Stage"
@@ -3964,6 +5439,20 @@ msgstr "Устройство Duo"
 msgid "Duo Devices"
 msgstr "Устройства Duo"
 
+#: authentik/stages/authenticator_duo/stage.py
+msgid ""
+"A Duo user with this username already exists. Ask an administrator to import"
+" the existing Duo authenticator or delete the Duo user before enrolling "
+"again."
+msgstr ""
+"Пользователь Duo с таким именем уже существует. Попросите администратора "
+"импортировать существующий аутентификатор Duo или удалить пользователя Duo "
+"перед повторной регистрацией."
+
+#: authentik/stages/authenticator_duo/stage.py
+msgid "Failed to enroll with Duo. Please contact an administrator."
+msgstr "Не удалось зарегистрироваться в Duo. Обратитесь к администратору."
+
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/email/models.py
 msgid ""
@@ -3976,16 +5465,21 @@ msgstr ""
 
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/email/models.py
-msgid "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+msgid "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
 msgstr ""
+"Срок действия отправленного токена. Формат: hours=3;minutes=17;seconds=300."
+
+#: authentik/stages/authenticator_email/models.py
+msgid "authentik Sign-in code"
+msgstr "Код для входа в authentik"
 
 #: authentik/stages/authenticator_email/models.py
 msgid "Email Authenticator Setup Stage"
-msgstr ""
+msgstr "Этап настройки аутентификатора электронной почты"
 
 #: authentik/stages/authenticator_email/models.py
 msgid "Email Authenticator Setup Stages"
-msgstr ""
+msgstr "Этапы настройки аутентификатора электронной почты"
 
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/authenticator_email/stage.py
@@ -3995,25 +5489,27 @@ msgstr "Возникло исключение при рендеринге шаб
 
 #: authentik/stages/authenticator_email/models.py
 msgid "Email Device"
-msgstr ""
+msgstr "Устройство электронной почты"
 
 #: authentik/stages/authenticator_email/models.py
 msgid "Email Devices"
-msgstr ""
+msgstr "Устройства электронной почты"
 
 #: authentik/stages/authenticator_email/stage.py
 #: authentik/stages/authenticator_sms/stage.py
 #: authentik/stages/authenticator_totp/stage.py
 msgid "Code does not match"
-msgstr "Код не соответствует"
+msgstr "Код не совпадает"
 
 #: authentik/stages/authenticator_email/stage.py
 msgid "Invalid email"
-msgstr ""
+msgstr "Некорректный адрес электронной почты."
 
 #: authentik/stages/authenticator_email/stage.py
 msgid "The user already has an email address registered for MFA."
 msgstr ""
+"У пользователя уже зарегистрирован адрес электронной почты для "
+"многофакторной аутентификации."
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.html
 #: authentik/stages/email/templates/email/password_reset.html
@@ -4024,7 +5520,7 @@ msgid ""
 "      "
 msgstr ""
 "\n"
-"      Привет %(username)s,\n"
+"      Здравствуйте, %(username)s!\n"
 "      "
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.html
@@ -4033,6 +5529,9 @@ msgid ""
 "          Email MFA code.\n"
 "          "
 msgstr ""
+"\n"
+"          Код MFA из электронной почты.\n"
+"          "
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.html
 #, python-format
@@ -4041,18 +5540,23 @@ msgid ""
 "    If you did not request this code, please ignore this email. The code above is valid for %(expires)s.\n"
 "    "
 msgstr ""
+"\n"
+"    Если вы не запрашивали этот код, проигнорируйте это письмо. Код выше действителен в течение %(expires)s.\n"
+"    "
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.txt
 #: authentik/stages/email/templates/email/password_reset.txt
 #, python-format
 msgid "Hi %(username)s,"
-msgstr "Привет %(username)s,"
+msgstr "Здравствуйте, %(username)s!"
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.txt
 msgid ""
 "\n"
 "Email MFA code\n"
 msgstr ""
+"\n"
+"Код MFA из электронной почты\n"
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.txt
 #, python-format
@@ -4060,6 +5564,8 @@ msgid ""
 "\n"
 "If you did not request this code, please ignore this email. The code above is valid for %(expires)s.\n"
 msgstr ""
+"\n"
+"Если вы не запрашивали этот код, проигнорируйте это письмо. Код выше действителен в течение %(expires)s.\n"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid ""
@@ -4099,7 +5605,7 @@ msgstr "СМС устройства"
 
 #: authentik/stages/authenticator_sms/stage.py
 msgid "Invalid phone number"
-msgstr "Невереый номер телефона"
+msgstr "Некорректный номер телефона"
 
 #: authentik/stages/authenticator_static/models.py
 msgid "Static Authenticator Setup Stage"
@@ -4164,6 +5670,25 @@ msgid "Invalid device type. Contact your {brand} administrator for help."
 msgstr ""
 "Неверный тип устройства. Обратитесь за помощью к администратору {brand}."
 
+#: authentik/stages/authenticator_validate/challenge.py
+msgid "Assertion failed"
+msgstr "Не удалось проверить утверждение"
+
+#: authentik/stages/authenticator_validate/challenge.py
+msgid "Invalid security key. Please re-register or contact an administrator."
+msgstr ""
+"Недействительный ключ безопасности. Зарегистрируйте его заново или "
+"обратитесь к администратору."
+
+#: authentik/stages/authenticator_validate/challenge.py
+msgid "Domain"
+msgstr "Домен"
+
+#: authentik/stages/authenticator_validate/challenge.py
+#, python-brace-format
+msgid "{brand_name} Login request"
+msgstr "Запрос на вход в {brand_name}"
+
 #: authentik/stages/authenticator_validate/models.py
 msgid "Static"
 msgstr "Статический"
@@ -4190,9 +5715,9 @@ msgid ""
 " devices. After this configuration Stage passes, the user is not prompted "
 "again."
 msgstr ""
-"Этапы использованные для конфигурации Аутентификатора когда у пользователя "
-"нет совместимых устройств. После этого конфигурационного этапа пользователю "
-"больше не запрашивается."
+"Этапы настройки аутентификатора в случае, если у пользователя нет "
+"совместимых устройств. После завершения этапа настройки пользователю больше "
+"не будет отображаться запрос на настройку."
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Device classes which can be used to authenticate"
@@ -4208,7 +5733,14 @@ msgstr ""
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Enforce user verification for WebAuthn devices."
-msgstr "Обеспечить проверку пользователей для устройств WebAuthn."
+msgstr "Требовать проверку пользователя для устройств WebAuthn."
+
+#: authentik/stages/authenticator_validate/models.py
+msgid ""
+"Additional trusted origins for WebAuthn authentication. Matched exactly."
+msgstr ""
+"Дополнительные доверенные источники (origin) для аутентификации WebAuthn. "
+"Требуется точное совпадение."
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validation Stage"
@@ -4218,13 +5750,31 @@ msgstr "Этап проверки аутентификатора"
 msgid "Authenticator Validation Stages"
 msgstr "Этапы проверки аутентификатора"
 
+#: authentik/stages/authenticator_validate/models.py
+msgid "Authenticator Validate Stage Configuration Stage"
+msgstr "Этап конфигурации этапа проверки аутентификатора"
+
+#: authentik/stages/authenticator_validate/models.py
+msgid "Authenticator Validate Stage Configuration Stages"
+msgstr "Этапы конфигурации этапа проверки аутентификатора"
+
+#: authentik/stages/authenticator_validate/models.py
+msgid "Authenticator Validate Stage WebAuthn Allowed Device Type"
+msgstr "Разрешённый тип устройства WebAuthn этапа проверки аутентификатора"
+
+#: authentik/stages/authenticator_validate/models.py
+msgid "Authenticator Validate Stage WebAuthn Allowed Device Types"
+msgstr "Разрешённые типы устройств WebAuthn этапа проверки аутентификатора"
+
 #: authentik/stages/authenticator_validate/stage.py
 msgid "No (allowed) MFA authenticator configured."
-msgstr "Не сконфигурирован ни один (разрешенный) MFA аутентификатор"
+msgstr "Не настроен ни один разрешённый MFA-аутентификатор."
 
 #: authentik/stages/authenticator_webauthn/models.py
-msgid "When enabled, a given device can only be registered once."
+msgid "Additional trusted origins for WebAuthn registration. Matched exactly."
 msgstr ""
+"Дополнительные доверенные источники (origin) для регистрации WebAuthn. "
+"Требуется точное совпадение."
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Authenticator Setup Stage"
@@ -4236,7 +5786,7 @@ msgstr "Этапы настройки аутентификатора WebAuthn"
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Device"
-msgstr "WebAuthn Устройство"
+msgstr "Устройство WebAuthn"
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Devices"
@@ -4250,10 +5800,42 @@ msgstr "Тип устройства WebAuthn"
 msgid "WebAuthn Device types"
 msgstr "Типы устройств WebAuthn"
 
+#: authentik/stages/authenticator_webauthn/models.py
+msgid "Authenticator WebAuthn Stage Device Type Restriction"
+msgstr "Ограничение типа устройства этапа аутентификатора WebAuthn"
+
+#: authentik/stages/authenticator_webauthn/models.py
+msgid "Authenticator WebAuthn Stage Device Type Restrictions"
+msgstr "Ограничения типа устройства этапа аутентификатора WebAuthn"
+
+#: authentik/stages/authenticator_webauthn/stage.py
+#, python-brace-format
+msgid ""
+"Exceeded maximum attempts. Contact your {brand} administrator for help."
+msgstr ""
+"Превышено допустимое число попыток. Обратитесь за помощью к администратору "
+"{brand}."
+
 #: authentik/stages/authenticator_webauthn/tasks.py
 msgid ""
 "Background task to import FIDO Alliance MDS blob and AAGUIDs into database."
+msgstr "Фоновая задача импорта blob MDS FIDO Alliance и AAGUID в базу данных."
+
+#: authentik/stages/authenticator_webauthn/utils.py
+msgid ""
+"Enter a non-empty origin without whitespace or wildcards. The value 'null' "
+"is not allowed."
 msgstr ""
+"Укажите непустой origin без пробельных символов и символов подстановки. "
+"Значение null недопустимо."
+
+#: authentik/stages/captcha/models.py
+msgid "Form encoded"
+msgstr "Form-encoded"
+
+#: authentik/stages/captcha/models.py
+msgid "JSON"
+msgstr "JSON"
 
 #: authentik/stages/captcha/models.py
 msgid "Public key, acquired your captcha Provider."
@@ -4277,7 +5859,7 @@ msgstr ""
 
 #: authentik/stages/captcha/models.py
 msgid "Captcha Stage"
-msgstr "Этап с каптчей"
+msgstr "Этап CAPTCHA"
 
 #: authentik/stages/captcha/models.py
 msgid "Captcha Stages"
@@ -4286,6 +5868,7 @@ msgstr "Этапы с каптчей"
 #: authentik/stages/captcha/stage.py
 msgid "Invalid captcha response. Retrying may solve this issue."
 msgstr ""
+"Недействительный ответ captcha. Повторная попытка может решить проблему."
 
 #: authentik/stages/captcha/stage.py
 msgid "Invalid captcha response"
@@ -4320,7 +5903,7 @@ msgstr "Согласия пользователя"
 
 #: authentik/stages/consent/stage.py
 msgid "Invalid consent token, re-showing prompt"
-msgstr ""
+msgstr "Недействительный токен согласия, повторный показ запроса"
 
 #: authentik/stages/deny/models.py
 msgid "Deny Stage"
@@ -4340,11 +5923,11 @@ msgstr "Фиктивные этапы"
 
 #: authentik/stages/email/flow.py
 msgid "Continue to confirm this email address."
-msgstr ""
+msgstr "Перейдите к подтверждению адреса электронной почты."
 
 #: authentik/stages/email/flow.py
 msgid "Link was already used, please request a new link."
-msgstr ""
+msgstr "Эта ссылка уже была использована. Запросите новую ссылку."
 
 #: authentik/stages/email/models.py
 msgid "Password Reset"
@@ -4356,11 +5939,11 @@ msgstr "Подтверждение аккаунта"
 
 #: authentik/stages/email/models.py
 msgid "Email OTP"
-msgstr ""
+msgstr "Одноразовый пароль из электронной почты"
 
 #: authentik/stages/email/models.py
 msgid "Event Notification"
-msgstr ""
+msgstr "Уведомление о событии"
 
 #: authentik/stages/email/models.py authentik/stages/invitation/models.py
 msgid "Invitation"
@@ -4372,6 +5955,9 @@ msgid ""
 "number of attempts exceed recovery_max_attempts within this period, further "
 "attempts will be rate-limited. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
+"Временной интервал для подсчёта недавних попыток восстановления учётной "
+"записи. Если число попыток превышает recovery_max_attempts в этот период, "
+"дальнейшие попытки будут ограничены. (Формат: hours=1;minutes=2;seconds=3)."
 
 #: authentik/stages/email/models.py
 msgid "Activate users upon completion of stage."
@@ -4403,6 +5989,8 @@ msgid ""
 "Too many account verification attempts. Please try again after {minutes} "
 "minutes."
 msgstr ""
+"Слишком много попыток подтверждения учетной записи. Повторите попытку через "
+"{minutes} мин."
 
 #: authentik/stages/email/stage.py
 msgid "Email Successfully sent."
@@ -4410,7 +5998,7 @@ msgstr "Письмо успешно отправлено."
 
 #: authentik/stages/email/tasks.py
 msgid "Send email."
-msgstr ""
+msgstr "Отправить email."
 
 #: authentik/stages/email/templates/email/account_confirmation.html
 #: authentik/stages/email/templates/email/account_confirmation.txt
@@ -4422,8 +6010,8 @@ msgid ""
 "We're excited to have you get started. First, you need to confirm your "
 "account. Just press the button below."
 msgstr ""
-"Мы рады помочь Вам начать. Сперва Вы должны подтвердить свой аккаунт. Просто"
-" нажмите на кнопку ниже."
+"Рады, что вы с нами! Сначала подтвердите свою учётную запись — просто "
+"нажмите кнопку ниже."
 
 #: authentik/stages/email/templates/email/account_confirmation.html
 msgid "Confirm Account"
@@ -4445,8 +6033,8 @@ msgid ""
 "We're excited to have you get started. First, you need to confirm your "
 "account. Just open the link below."
 msgstr ""
-"Мы с нетерпением ждем, когда вы приступите к работе. Сначала вам нужно "
-"подтвердить свою учетную запись. Просто откройте ссылку ниже."
+"Рады, что вы с нами! Сначала подтвердите свою учётную запись — просто "
+"откройте ссылку ниже."
 
 #: authentik/stages/email/templates/email/event_notification.html
 #, python-format
@@ -4486,6 +6074,9 @@ msgid ""
 "      You're Invited!\n"
 "      "
 msgstr ""
+"\n"
+"      Вы приглашены!\n"
+"      "
 
 #: authentik/stages/email/templates/email/invitation.html
 #, python-format
@@ -4494,6 +6085,9 @@ msgid ""
 "          You have been invited to join %(host)s. Click the button below to get started.\n"
 "          "
 msgstr ""
+"\n"
+"          Вы были приглашены присоединиться к %(host)s. Нажмите кнопку ниже, чтобы начать.\n"
+"          "
 
 #: authentik/stages/email/templates/email/invitation.html
 #, python-format
@@ -4502,11 +6096,14 @@ msgid ""
 "          This invitation expires %(expires)s.\n"
 "          "
 msgstr ""
+"\n"
+"          Срок действия приглашения истекает %(expires)s.\n"
+"          "
 
 #: authentik/stages/email/templates/email/invitation.html
 #: authentik/stages/email/templates/email/invitation.txt
 msgid "Accept Invitation"
-msgstr ""
+msgstr "Принять приглашение"
 
 #: authentik/stages/email/templates/email/invitation.html
 msgid ""
@@ -4514,27 +6111,34 @@ msgid ""
 "    If you cannot click the button above, please copy and paste the following URL into your browser:\n"
 "    "
 msgstr ""
+"\n"
+"    Если вы не можете нажать кнопку выше, скопируйте и вставьте следующий URL в браузер:\n"
+"    "
 
 #: authentik/stages/email/templates/email/invitation.txt
 msgid "You're Invited!"
-msgstr ""
+msgstr "Вы приглашены!"
 
 #: authentik/stages/email/templates/email/invitation.txt
 #, python-format
 msgid ""
 "You have been invited to join %(host)s. Use the link below to get started."
 msgstr ""
+"Вы были приглашены присоединиться к %(host)s. Используйте ссылку ниже, чтобы"
+" начать."
 
 #: authentik/stages/email/templates/email/invitation.txt
 #, python-format
 msgid "This invitation expires %(expires)s."
-msgstr ""
+msgstr "Срок действия приглашения истекает %(expires)s."
 
 #: authentik/stages/email/templates/email/invitation.txt
 msgid ""
 "If you cannot click the link above, please copy and paste the following URL "
 "into your browser:"
 msgstr ""
+"Если вы не можете нажать ссылку выше, скопируйте и вставьте следующий URL в "
+"браузер:"
 
 #: authentik/stages/email/templates/email/password_reset.html
 msgid ""
@@ -4553,6 +6157,9 @@ msgid ""
 "    If you did not request a password change, please ignore this email. The link above is valid for %(expires)s.\n"
 "    "
 msgstr ""
+"\n"
+"    Если вы не запрашивали изменение пароля, проигнорируйте это письмо. Ссылка выше действительна в течение %(expires)s.\n"
+"    "
 
 #: authentik/stages/email/templates/email/password_reset.txt
 msgid ""
@@ -4568,10 +6175,12 @@ msgid ""
 "\n"
 "If you did not request a password change, please ignore this email. The link above is valid for %(expires)s.\n"
 msgstr ""
+"\n"
+"Если вы не запрашивали изменение пароля, проигнорируйте это письмо. Ссылка выше действительна в течение %(expires)s.\n"
 
 #: authentik/stages/email/templates/email/setup.html
 msgid "authentik Test-Email"
-msgstr "Тест-почта authentik"
+msgstr "Тестовое письмо authentik"
 
 #: authentik/stages/email/templates/email/setup.html
 msgid ""
@@ -4633,12 +6242,14 @@ msgid ""
 "Show the user the 'Remember me on this device' toggle, allowing repeat users"
 " to skip straight to entering their password."
 msgstr ""
+"Показывать пользователю переключатель «Запомнить меня на этом устройстве», "
+"позволяющий пропустить этап идентификации и ввести пароль."
 
 #: authentik/stages/identification/models.py
 msgid "Optional enrollment flow, which is linked at the bottom of the page."
 msgstr ""
-"Дополнительный поток регистрации, ссылка на который находится в нижней части"
-" страницы."
+"Необязательный поток регистрации. Ссылка на него отображается внизу "
+"страницы."
 
 #: authentik/stages/identification/models.py
 msgid "Optional recovery flow, which is linked at the bottom of the page."
@@ -4664,21 +6275,25 @@ msgstr "Этап идентификации"
 msgid "Identification Stages"
 msgstr "Этапы идентификации"
 
+#: authentik/stages/identification/models.py
+msgid "Identification Stage Source"
+msgstr "Источник этапа идентификации"
+
+#: authentik/stages/identification/models.py
+msgid "Identification Stage Sources"
+msgstr "Источники этапа идентификации"
+
 #: authentik/stages/identification/stage.py
 msgid "No identification data provided."
-msgstr ""
+msgstr "Данные для входа не указаны."
 
 #: authentik/stages/identification/stage.py
 msgid "Failed to authenticate."
-msgstr ""
+msgstr "Не удалось выполнить аутентификацию."
 
 #: authentik/stages/identification/stage.py
 msgid "Log in"
 msgstr "Войти"
-
-#: authentik/stages/identification/stage.py
-msgid "Continue"
-msgstr "Продолжить"
 
 #: authentik/stages/invitation/models.py
 msgid ""
@@ -4729,7 +6344,7 @@ msgstr "База данных пользователей + стандартны�
 
 #: authentik/stages/password/models.py
 msgid "User database + app passwords"
-msgstr "База данных пользователей + пароли приложения"
+msgstr "База данных пользователей + пароли приложений"
 
 #: authentik/stages/password/models.py
 msgid "User database + LDAP password"
@@ -4737,7 +6352,7 @@ msgstr "База данных пользователей + пароль LDAP"
 
 #: authentik/stages/password/models.py
 msgid "User database + Kerberos password"
-msgstr ""
+msgstr "База пользователей + пароль Kerberos"
 
 #: authentik/stages/password/models.py
 msgid "Selection of backends to test the password against."
@@ -4745,11 +6360,36 @@ msgstr "Выбор бэкендов для проверки пароля."
 
 #: authentik/stages/password/models.py
 msgid ""
-"How many attempts a user has before the flow is canceled. To lock the user "
-"out, use a reputation policy and a user_write stage."
+"How many attempts a user has before the flow is canceled. This only cancels "
+"the flow, it does not lock the user's password."
 msgstr ""
-"Количество попыток пользователя до отмены потока. Чтобы заблокировать "
-"пользователя, используйте политику репутации и этап user_write."
+"Число попыток до отмены потока. После отмены потока вход по паролю остаётся "
+"доступным."
+
+#: authentik/stages/password/models.py
+msgid ""
+"How many consecutive failed attempts lock the user's password until an "
+"administrator unlocks it. Set to 0 to never lock."
+msgstr ""
+"Число неудачных попыток подряд, после которого вход по паролю блокируется до"
+" разблокировки администратором. Укажите 0, чтобы отключить блокировку."
+
+#: authentik/stages/password/models.py
+msgid ""
+"Warning shown when the user has one password attempt remaining. Leave blank "
+"to show no warning."
+msgstr ""
+"Предупреждение, которое показывается, когда у пользователя осталась одна "
+"попытка ввода пароля. Чтобы скрыть предупреждение, оставьте поле пустым."
+
+#: authentik/stages/password/models.py
+msgid ""
+"Message shown when the user's password has been locked. Leave blank to show "
+"a generic authentication error."
+msgstr ""
+"Сообщение, которое показывается при блокировке входа по паролю. Если "
+"оставить поле пустым, будет показано стандартное сообщение об ошибке "
+"аутентификации."
 
 #: authentik/stages/password/models.py
 msgid ""
@@ -4766,6 +6406,14 @@ msgstr "Этап пароля"
 #: authentik/stages/password/models.py
 msgid "Password Stages"
 msgstr "Этапы пароля"
+
+#: authentik/stages/password/models.py
+msgid "Password Device"
+msgstr "Устройство аутентификации по паролю"
+
+#: authentik/stages/password/models.py
+msgid "Password Devices"
+msgstr "Устройства аутентификации по паролю"
 
 #: authentik/stages/password/stage.py
 msgid "Invalid password"
@@ -4801,7 +6449,7 @@ msgstr ""
 
 #: authentik/stages/prompt/models.py
 msgid "Email: Text field with Email type."
-msgstr "Email: Текстовое поле с типом Email."
+msgstr "Электронная почта: текстовое поле для адреса электронной почты."
 
 #: authentik/stages/prompt/models.py
 msgid ""
@@ -4812,8 +6460,18 @@ msgstr ""
 "быть идентичными."
 
 #: authentik/stages/prompt/models.py
+msgid ""
+"Password with show button: Masked input w/show button, multiple inputs of "
+"this type on the same prompt need to be identical."
+msgstr ""
+"Пароль с кнопкой показа. Введённые символы скрыты, пока пользователь не "
+"нажмёт «Показать пароль». Если в одной форме несколько таких полей, "
+"введённые значения должны совпадать."
+
+#: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a group of radio buttons."
-msgstr "Фиксированное поле выбора отображаемое в виде группы радио кнопок."
+msgstr ""
+"Поле выбора из заданных вариантов, отображаемое как группа переключателей."
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a dropdown."
@@ -4842,15 +6500,16 @@ msgstr "Статический: Статичное значение, отобр�
 
 #: authentik/stages/prompt/models.py
 msgid "Alert (Info): Static alert box with info styling"
-msgstr ""
+msgstr "Оповещение (информация): статический информационный блок"
 
 #: authentik/stages/prompt/models.py
 msgid "Alert (Warning): Static alert box with warning styling"
-msgstr ""
+msgstr "Оповещение (предупреждение): статический блок предупреждения"
 
 #: authentik/stages/prompt/models.py
 msgid "Alert (Danger): Static alert box with danger styling"
 msgstr ""
+"Оповещение (опасность): статический блок для критических предупреждений"
 
 #: authentik/stages/prompt/models.py
 msgid "authentik: Selection of locales authentik supports"
@@ -4896,17 +6555,33 @@ msgstr "Этап запроса"
 msgid "Prompt Stages"
 msgstr "Этапы запроса"
 
+#: authentik/stages/prompt/models.py
+msgid "Prompt Stage Field"
+msgstr "Поле этапа запроса"
+
+#: authentik/stages/prompt/models.py
+msgid "Prompt Stage Fields"
+msgstr "Поля этапа запроса"
+
+#: authentik/stages/prompt/models.py
+msgid "Prompt Stage Validation Policy"
+msgstr "Политика валидации этапа запроса"
+
+#: authentik/stages/prompt/models.py
+msgid "Prompt Stage Validation Policys"
+msgstr "Политики валидации этапа запроса"
+
 #: authentik/stages/prompt/stage.py
 msgid "Passwords don't match."
-msgstr "Пароли не соответствуют."
+msgstr "Пароли не совпадают."
 
 #: authentik/stages/redirect/api.py
 msgid "Target URL should be present when mode is Static."
-msgstr ""
+msgstr "Целевой URL должен быть указан при режиме Static."
 
 #: authentik/stages/redirect/api.py
 msgid "Target Flow should be present when mode is Flow."
-msgstr ""
+msgstr "Целевой поток должен быть указан при режиме Flow."
 
 #: authentik/stages/redirect/models.py
 msgid "Redirect Stage"
@@ -4926,11 +6601,11 @@ msgstr "Этапы удаления пользователя"
 
 #: authentik/stages/user_delete/stage.py
 msgid "No Pending User."
-msgstr "Нет входящих пользователей."
+msgstr "В потоке не определён пользователь."
 
 #: authentik/stages/user_login/models.py
 msgid "Bind sessions created by this stage to the configured network"
-msgstr "Привяжите сеансы, созданные на этом этапе, к настроенной сети"
+msgstr "Привязывать сеансы, созданные на этом этапе, к настроенной сети"
 
 #: authentik/stages/user_login/models.py
 msgid "Bind sessions created by this stage to the configured GeoIP location"
@@ -4940,7 +6615,7 @@ msgstr ""
 
 #: authentik/stages/user_login/models.py
 msgid "Terminate all other sessions of the user logging in."
-msgstr "Завершить все другие сессии заходящего пользователя."
+msgstr "Завершать все остальные сеансы пользователя при входе."
 
 #: authentik/stages/user_login/models.py
 msgid ""
@@ -4958,6 +6633,9 @@ msgid ""
 "expiry,to remember the device the user is logging in from. (Format: "
 "hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
+"При ненулевом значении authentik сохранит cookie с более длительным сроком "
+"действия для запоминания устройства входа. (Формат: "
+"hours=-1;minutes=-2;seconds=-3)"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
@@ -4969,7 +6647,17 @@ msgstr "Этапы входа пользователя"
 
 #: authentik/stages/user_login/stage.py
 msgid "No Pending user to login."
-msgstr "Нет входящих пользователей для входа."
+msgstr "В потоке не определён пользователь для входа."
+
+#: authentik/stages/user_login/stage.py
+msgid "The selected session is no longer available. Please try again."
+msgstr "Выбранный сеанс больше недоступен. Повторите попытку."
+
+#: authentik/stages/user_login/stage.py
+msgid "Only internal users can be added to user switching."
+msgstr ""
+"Для переключения между пользователями можно добавить только внутренних "
+"пользователей."
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stage"
@@ -4999,7 +6687,7 @@ msgstr "Этапы записи пользователя"
 
 #: authentik/stages/user_write/stage.py
 msgid "No Pending data."
-msgstr "Нет входящих данных."
+msgstr "Нет данных для записи пользователя."
 
 #: authentik/stages/user_write/stage.py
 msgid "No user found and can't create new user."
@@ -5010,158 +6698,65 @@ msgid "Failed to update user. Please try again later."
 msgstr "Не удалось обновить пользователя. Попробуйте позже."
 
 #: authentik/tasks/models.py
-msgid "Tenant this task belongs to"
-msgstr ""
+#: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
+msgid "Tasks that must complete for this task to run."
+msgstr "Задачи, которые должны завершиться для выполнения этой задачи."
 
 #: authentik/tasks/models.py
 msgid "Retry failed task"
-msgstr ""
+msgstr "Повторить неудачную задачу"
+
+#: authentik/tasks/models.py
+msgid "Task dependency"
+msgstr "Зависимость задачи"
+
+#: authentik/tasks/models.py
+msgid "Task dependencies"
+msgstr "Зависимости задач"
 
 #: authentik/tasks/models.py
 msgid "Task log"
-msgstr ""
+msgstr "Журнал задачи"
 
 #: authentik/tasks/models.py
 msgid "Task logs"
-msgstr ""
+msgstr "Журналы задач"
 
 #: authentik/tasks/models.py
 msgid "Worker status"
-msgstr ""
+msgstr "Статус рабочего процесса"
 
 #: authentik/tasks/models.py
 msgid "Worker statuses"
-msgstr ""
+msgstr "Статусы worker"
 
 #: authentik/tasks/schedules/models.py
 msgid "Unique schedule identifier"
-msgstr ""
+msgstr "Уникальный идентификатор расписания"
 
 #: authentik/tasks/schedules/models.py
 msgid "User schedule identifier"
-msgstr ""
+msgstr "Пользовательский идентификатор расписания"
 
 #: authentik/tasks/schedules/models.py
 msgid "Manually trigger a schedule"
-msgstr ""
+msgstr "Вручную запустить расписание"
 
 #: authentik/tasks/tasks.py
 msgid "Remove old worker statuses."
-msgstr ""
-
-#: authentik/tenants/api/settings.py
-#, python-brace-format
-msgid "Value for flag {flag_key} needs to be of type {type}."
-msgstr ""
-
-#: authentik/tenants/models.py
-msgid ""
-"Schema name must start with t_, only contain lowercase letters and numbers "
-"and be less than 63 characters."
-msgstr ""
-"Имя схемы должно начинаться с t_, содержать только строчные буквы и цифры и "
-"не превышать 63 символов."
-
-#: authentik/tenants/models.py
-msgid "Configure how authentik should show avatars for users."
-msgstr "Настройте, как authentik должен показывать аватары для пользователей."
-
-#: authentik/tenants/models.py
-msgid "Enable the ability for users to change their name."
-msgstr "Включение возможности изменения пользователями своего имени."
-
-#: authentik/tenants/models.py
-msgid "Enable the ability for users to change their email address."
-msgstr ""
-"Включение возможности для пользователей изменять свой адрес электронной "
-"почты."
-
-#: authentik/tenants/models.py
-msgid "Enable the ability for users to change their username."
-msgstr ""
-"Включение возможности изменения пользователями своего имени пользователя"
-
-#: authentik/tenants/models.py
-msgid ""
-"Events will be deleted after this duration.(Format: "
-"weeks=3;days=2;hours=3,seconds=2)."
-msgstr ""
-"По истечении этого времени события будут удалены. (Формат: недели=3; дни=2; "
-"часы=3, секунды=2)."
-
-#: authentik/tenants/models.py
-msgid "Reputation cannot decrease lower than this value. Zero or negative."
-msgstr ""
-
-#: authentik/tenants/models.py
-msgid "Reputation cannot increase higher than this value. Zero or positive."
-msgstr ""
-
-#: authentik/tenants/models.py
-msgid "The option configures the footer links on the flow executor pages."
-msgstr ""
-"Опция настраивает ссылки нижнего колонтитула на страницах исполнителя "
-"потока."
-
-#: authentik/tenants/models.py
-msgid ""
-"When enabled, all the events caused by a user will be deleted upon the "
-"user's deletion."
-msgstr ""
-"Если эта опция включена, все события, вызванные пользователем, будут удалены"
-" после его удаления."
-
-#: authentik/tenants/models.py
-msgid "Globally enable/disable impersonation."
-msgstr "Глобально включить/отключить имитацию пользователей."
-
-#: authentik/tenants/models.py
-msgid "Require administrators to provide a reason for impersonating a user."
-msgstr ""
-
-#: authentik/tenants/models.py
-msgid "Default token duration"
-msgstr "Срок действия токена по умолчанию"
-
-#: authentik/tenants/models.py
-msgid "Default token length"
-msgstr "Длина токена по умолчанию"
-
-#: authentik/tenants/models.py
-msgid "Default page size for API responses, if no size was requested."
-msgstr ""
-
-#: authentik/tenants/models.py
-msgid "Maximum page size"
-msgstr ""
-
-#: authentik/tenants/models.py
-msgid "Tenant"
-msgstr "Арендатор"
-
-#: authentik/tenants/models.py
-msgid "Tenants"
-msgstr "Арендаторы"
-
-#: authentik/tenants/models.py
-msgid "Domain"
-msgstr "Домен"
-
-#: authentik/tenants/models.py
-msgid "Domains"
-msgstr "Домены"
+msgstr "Удалить старые статусы worker."
 
 #: packages/ak-guardian/guardian/models.py
 msgid "object ID"
-msgstr ""
+msgstr "ID объекта"
 
 #: packages/django-channels-postgres/django_channels_postgres/models.py
 msgid "Group channel"
-msgstr ""
+msgstr "Привязка канала к группе"
 
 #: packages/django-channels-postgres/django_channels_postgres/models.py
 msgid "Group channels"
-msgstr ""
+msgstr "Привязки каналов к группам"
 
 #: packages/django-channels-postgres/django_channels_postgres/models.py
 msgid "Message"
@@ -5173,81 +6768,81 @@ msgstr "Сообщения"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Queue name"
-msgstr ""
+msgstr "Имя очереди"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Dramatiq actor name"
-msgstr ""
+msgstr "Имя актора Dramatiq"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Message body"
-msgstr ""
+msgstr "Тело сообщения"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Task status"
-msgstr ""
+msgstr "Статус задачи"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Task last modified time"
-msgstr ""
+msgstr "Время последнего изменения задачи"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Number of retries"
-msgstr ""
+msgstr "Количество повторов"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Planned execution time"
-msgstr ""
+msgstr "Планируемое время выполнения"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Task result"
-msgstr ""
+msgstr "Результат задачи"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Result expiry time"
-msgstr ""
+msgstr "Время истечения результата"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Task"
-msgstr ""
+msgstr "Задача"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Tasks"
-msgstr ""
+msgstr "Задачи"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 #, python-format
 msgid "%(value)s is not a valid crontab"
-msgstr ""
+msgstr "%(value)s не является допустимым crontab"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Dramatiq actor to call"
-msgstr ""
+msgstr "Актор Dramatiq для вызова"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Args to send to the actor"
-msgstr ""
+msgstr "Аргументы для отправки актору"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Kwargs to send to the actor"
-msgstr ""
+msgstr "Kwargs для отправки актору"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Options to send to the actor"
-msgstr ""
+msgstr "Опции для отправки актору"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "When to schedule tasks"
-msgstr ""
+msgstr "Когда планировать задачи"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Pause this schedule"
-msgstr ""
+msgstr "Приостановить это расписание"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Schedule"
-msgstr ""
+msgstr "Расписание"
 
 #: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
 msgid "Schedules"
-msgstr ""
+msgstr "Расписания"

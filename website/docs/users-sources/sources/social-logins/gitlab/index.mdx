@@ -1,12 +1,15 @@
 ---
-title: Log in with GitLab
+title: Log in to authentik with GitLab
 sidebar_label: GitLab
+description: "Let users log in to authentik with their GitLab account."
 tags:
     - source
     - gitlab
 ---
 
-This source lets users authenticate with their GitLab credentials by configuring GitLab as a federated identity provider with OAuth 2.0.
+This source lets users log in to authentik with their GitLab account by configuring GitLab as a federated identity provider with OAuth 2.0.
+
+To let users log in to GitLab with their authentik credentials instead, see the [GitLab integration guide](/integrations/development/gitlab/).
 
 ## Preparation
 
@@ -54,7 +57,7 @@ To support the integration of GitLab with authentik, you need to create a GitLab
 3. Click **Finish** to save your settings.
 
 :::info Display new source on login screen
-For instructions on how to display the new source on the authentik login page, refer to the [Add sources to default login page documentation](../../index.md#add-sources-to-default-login-page).
+For instructions on how to display the new source on the authentik login page, refer to the [Add sources to default login page documentation](../../index.mdx#add-sources-to-default-login-page).
 :::
 
 :::info Embed new source in flow :ak-enterprise
@@ -63,7 +66,7 @@ For instructions on embedding the new source within a flow, such as an authoriza
 
 ## Source property mappings
 
-Source property mappings allow you to modify or gather extra information from sources. See the [overview](../../property-mappings/index.md) for more information.
+Source property mappings allow you to modify or gather extra information from sources. See the [overview](../../property-mappings/index.mdx) for more information.
 
 ## Resources
 

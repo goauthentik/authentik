@@ -23,7 +23,7 @@ class TestProviderProxyForward(SeleniumTestCase):
     def setUp(self):
         super().setUp()
         self.run_container(
-            image="traefik/whoami:latest",
+            image=self.pinned_image("whoami", "e2e/compose.yml"),
             name="ak-whoami",
         )
 
@@ -85,7 +85,7 @@ class TestProviderProxyForward(SeleniumTestCase):
             Path(__file__).parent / "proxy_forward_auth" / "traefik_single" / "config-static.yaml"
         )
         self.run_container(
-            image="docker.io/library/traefik:3.1",
+            image=self.pinned_image("traefik", "e2e/compose.yml"),
             ports={
                 "80": "80",
             },
@@ -113,7 +113,8 @@ class TestProviderProxyForward(SeleniumTestCase):
 
         self.driver.get("http://localhost/outpost.goauthentik.io/sign_out")
         sleep(2)
-        session_end_stage = self.get_shadow_root("ak-stage-session-end")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
         self.assertIn("You've logged out of", title)
@@ -126,7 +127,7 @@ class TestProviderProxyForward(SeleniumTestCase):
 
         # Start nginx last so all hosts are resolvable, otherwise nginx exits
         self.run_container(
-            image="docker.io/library/nginx:1.27",
+            image=self.pinned_image("nginx", "e2e/compose.yml"),
             ports={
                 "80": "80",
             },
@@ -152,7 +153,8 @@ class TestProviderProxyForward(SeleniumTestCase):
 
         self.driver.get("http://localhost/outpost.goauthentik.io/sign_out")
         sleep(2)
-        session_end_stage = self.get_shadow_root("ak-stage-session-end")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
         self.assertIn("You've logged out of", title)
@@ -161,7 +163,7 @@ class TestProviderProxyForward(SeleniumTestCase):
     def test_envoy(self):
         """Test envoy"""
         self.run_container(
-            image="docker.io/envoyproxy/envoy:v1.25-latest",
+            image=self.pinned_image("envoy", "e2e/compose.yml"),
             ports={
                 "10000": "80",
             },
@@ -174,8 +176,11 @@ class TestProviderProxyForward(SeleniumTestCase):
 
         self.prepare()
 
-        self.driver.get("http://localhost/api")
+        self.driver.get("http://localhost")
         self.login()
+        sleep(1)
+
+        self.driver.get("http://localhost/api")
         sleep(1)
 
         body_json = self.parse_json_content()
@@ -189,7 +194,8 @@ class TestProviderProxyForward(SeleniumTestCase):
 
         self.driver.get("http://localhost/outpost.goauthentik.io/sign_out")
         sleep(2)
-        session_end_stage = self.get_shadow_root("ak-stage-session-end")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
         self.assertIn("You've logged out of", title)
@@ -201,7 +207,7 @@ class TestProviderProxyForward(SeleniumTestCase):
             Path(__file__).parent / "proxy_forward_auth" / "caddy_single" / "Caddyfile"
         )
         self.run_container(
-            image="docker.io/library/caddy:2.8",
+            image=self.pinned_image("caddy", "e2e/compose.yml"),
             ports={
                 "80": "80",
             },
@@ -229,7 +235,8 @@ class TestProviderProxyForward(SeleniumTestCase):
 
         self.driver.get("http://localhost/outpost.goauthentik.io/sign_out")
         sleep(2)
-        session_end_stage = self.get_shadow_root("ak-stage-session-end")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
         self.assertIn("You've logged out of", title)

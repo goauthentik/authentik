@@ -8,123 +8,52 @@ authentik_version: "2025.12.0"
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 
+import LinuxPackages from "./_linux-packages.mdx";
+
 ## What it can do
 
-- Retrieves information about the host and reports it to authentik, see [Device Compliance](../../device-compliance/index.mdx).
-- SSH to Linux hosts using authentik credentials, see [SSH authentication](../../authentik-agent/device-authentication/ssh-authentication.mdx).
-- Authenticate CLI applications using authentik credentials, see [CLI application authentication](../../authentik-agent/device-authentication/cli-app-authentication/index.mdx).
+- Retrieve host information and report it to authentik for [device compliance](../../device-compliance/index.mdx).
+- Connect to Linux hosts with authentik credentials through [SSH authentication](../../authentik-agent/device-authentication/ssh-authentication.mdx).
+- Authenticate to CLI applications with authentik credentials through [CLI application authentication](../../authentik-agent/device-authentication/cli-app-authentication/index.mdx).
+- Log in to the device with authentik credentials through [local device login](../device-authentication/local-device-login/linux.mdx).
 
 ## Prerequisites
 
-You must [configure your authentik deployment](../configuration.md) to support the authentik Agent.
+You must [configure your authentik deployment](../configuration.mdx) to support the authentik Agent.
 
 ## Create an enrollment token
 
-If you have already created have an enrollment token, skip to the [next section](#install-the-authentik-agent-on-linux).
+If you already have an enrollment token, skip to [Install the authentik Agent on Linux](#install-the-authentik-agent-on-linux).
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Endpoint Devices** > **Connectors**.
-3. Click on the authentik Agent connector that you created when [configuring your authentik deployment](../configuration.md) to support the authentik agent.
+3. Click on the authentik Agent connector that you created when [configuring your authentik deployment](../configuration.mdx) to support the authentik agent.
 4. Under **Enrollment Tokens**, click **New Enrollment Token**, and configure the following settings:
-    - **Token name**: provide a descriptive name for the token
-    - **Device group _(optional)_**: select a device access group for the device to be added to after completing enrollment
-    - **Expiring _(optional)_**: set whether or not the enrollment token will expire
+    - **Token name**: Provide a descriptive name for the token.
+    - **Device group _(optional)_**: Select a device access group to add the device to after enrollment.
+    - **Expiring _(optional)_**: Set whether the enrollment token expires.
 5. Click **Create**.
-6. _(Optional)_ Click the **Copy** icon in the **Actions** column to copy the enrollment token. This value will be required if [enabling a device for device compliance](#enable-device-compliance-ssh-server-authentication-and-local-device-login).
+6. _(Optional)_ Click the **Copy** icon in the **Actions** column. You need this value to [join the device to an authentik domain](#join-the-device-to-an-authentik-domain).
 
 ## Install the authentik Agent on Linux
 
-Follow these steps to install the authentik Agent on your Linux device:
+<LinuxPackages />
 
-<Tabs defaultValue="Debian-based">
-<TabItem value="Debian-based">
+### Start the user agent on a server
 
-1. Open a Terminal session and install the required GPG key:
-
-```sh
-curl -fsSL https://pkg.goauthentik.io/keys/gpg-key.asc | sudo gpg --dearmor -o /usr/share/keyrings/authentik-keyring.gpg
-```
-
-2. Add the repository:
+With the `authentik-agent` package, start the user agent for your user. `ak` connects to the user agent, so it must run for every user who uses `ak`:
 
 ```sh
-echo "deb [signed-by=/usr/share/keyrings/authentik-keyring.gpg] https://pkg.goauthentik.io stable main" | sudo tee /etc/apt/sources.list.d/authentik.list
+systemctl --user enable --now ak-agent
 ```
 
-3. Update your repositories and install the authentik Agent packages:
+### Verify the installation
 
-```sh
-sudo apt update
-sudo apt install authentik-cli authentik-agent authentik-sysd
-```
+Run `ak version`. The output starts with `authentik Agent CLI: <version_number>`, followed by the versions of the user agent and the system agent.
 
-4. _(optional)_ If you plan to enable [SSH server authentication and local device login](#enable-device-compliance-ssh-server-authentication-and-local-device-login), you will need to install two additional packages:
+## Join the device to an authentik domain
 
-```sh
-sudo apt install libnss-authentik libpam-authentik
-```
-
-5. Confirm that the authentik Agent is installed by opening a terminal window and entering the following command: `ak`
-
-    You should see a response that starts with: `authentik CLI v<version_number>`
-
-:::note Headless server
-On a headless server, the system agent (sysd) does not start the user agent (ak-agent). You will need to manually start the user agent with this command:
-
-```bash
-systemctl start --user ak-agent
-```
-
-:::
-
-</TabItem>
-<TabItem value="RedHat-based">
-
-1. Open a Terminal session and run the following command to add the authentik repo and associated GPG key:
-
-```bash
-# This overwrites any existing configuration in /etc/yum.repos.d/authentik.repo
-cat <<EOF | sudo tee /etc/yum.repos.d/authentik.repo
-[authentik]
-name=authentik
-baseurl=https://pkg.goauthentik.io
-enabled=1
-gpgcheck=1
-gpgkey=https://pkg.goauthentik.io/keys/gpg-key.asc
-EOF
-```
-
-2. Run the following commands to refresh metadata and install the authentik Agent packages:
-
-```bash
-sudo yum install -y authentik-cli authentik-agent authentik-sysd
-```
-
-3. _(optional)_ If you plan to enable [SSH server authentication and local device login](#enable-device-compliance-ssh-server-authentication-and-local-device-login), you will need to install two additional packages:
-
-```sh
-sudo yum install -y libnss-authentik libpam-authentik
-```
-
-4. Confirm that the authentik Agent is installed by opening a terminal window and entering the following command: `ak`
-
-    You should see a response that starts with: `authentik CLI v<version_number>`
-
-:::note Headless server
-On a headless server, the system agent (sysd) does not start the user agent (ak-agent). You will need to manually start the user agent with this command:
-
-```bash
-systemctl start --user ak-agent
-```
-
-:::
-
-</TabItem>
-</Tabs>
-
-## Enable device compliance, SSH server authentication, and local device login
-
-To enable [device compliance features](../../device-compliance/index.mdx) and the device [accepting SSH connections](../../authentik-agent/device-authentication/ssh-authentication.mdx), you must join the device to an authentik domain.
+Joining the device to an authentik domain is what enrolls it with your authentik deployment and issues it a device token. This step is required for [device compliance features](../../device-compliance/index.mdx), for the device [accepting SSH connections](../../authentik-agent/device-authentication/ssh-authentication.mdx), and for local device login.
 
 1. Open a Terminal session and run the following command:
 
@@ -132,40 +61,92 @@ To enable [device compliance features](../../device-compliance/index.mdx) and th
 sudo ak-sysd domains join <deployment_name> --authentik-url https://authentik.company
 ```
 
-- `deployment_name` is the name that will be used to identify the authentik deployment on the device.
+- `deployment_name` identifies the authentik deployment on the device.
 - `https://authentik.company` is the fully qualified domain name of the authentik deployment.
 
-2. You will be prompted to enter your [enrollment token](#create-an-enrollment-token).
-3. Once provided, the device will be enrolled with your authentik deployment and should appear on the [Devices page](../../manage-devices.mdx) after a [check-in](../../device-compliance/device-reporting.md) is completed.
+2. Enter your [enrollment token](#create-an-enrollment-token) when prompted.
+3. After you enter the token, authentik enrolls the device. The device appears on the [Devices page](../../manage-devices.mdx) after it [checks in](../../device-compliance/device-reporting.mdx).
 
-### Configure device login on non-Debian systems
+## Configure NSS and PAM
 
-On non-Debian Linux distributions, you currently need to manually configure NSS and PAM:
+SSH server authentication and local device login need the `libnss-authentik` and `libpam-authentik` packages, and NSS and PAM must be configured to use them.
 
-1. Edit `/etc/nsswitch.conf` to include `authentik` for `passwd`, `group`, and `shadow`:
+<Tabs groupId="linux-distribution" defaultValue="debian" values={[
+    { label: "Debian-based", value: "debian" },
+    { label: "Red Hat-based", value: "rhel" },
+    { label: "Arch Linux and others", value: "arch" },
+]}>
+<TabItem value="debian">
 
-```bash title="/etc/nsswitch.conf"
-...
-passwd:         files systemd authentik
-group:          files systemd authentik
-shadow:         files systemd authentik
-gshadow:        files systemd
-...
+The packages configure NSS and PAM when they're installed. No further steps are needed.
+
+</TabItem>
+<TabItem value="rhel">
+
+The `libpam-authentik` package installs an authselect profile named `authentik`. Select it:
+
+```sh
+sudo authselect select authentik
 ```
 
-2. Edit the following two files in the `/etc/pam.d/` directory. The order matters, both of these lines should be located above `pam_unix` in the respective files.
+The profile accepts the usual authselect features. For example, to create a home directory when a user logs in for the first time, install `oddjob-mkhomedir` and run `sudo authselect select authentik with-mkhomedir` instead.
 
-```bash title="/etc/pam.d/common-auth"
-...
-auth    [success=2 default=ignore]      pam_authentik.so
-...
+</TabItem>
+<TabItem value="arch">
+
+:::warning
+Keep a root shell open while you edit the PAM configuration, so that you can undo a change that prevents logins.
+:::
+
+1. On Arch Linux, the `libnss-authentik` package configures NSS when it's installed. On other distributions, add `authentik` to the `passwd`, `group`, and `shadow` lines of `/etc/nsswitch.conf`:
+
+    ```text title="/etc/nsswitch.conf"
+    passwd:         files systemd authentik
+    group:          files systemd authentik
+    shadow:         files systemd authentik
+    ```
+
+2. Add `pam_authentik.so` to the PAM configuration that your login manager and SSH server include, for example `/etc/pam.d/system-auth` on Arch Linux. Put the `auth` line before `pam_unix.so` in the `auth` section, and the `session` line before `pam_unix.so` in the `session` section:
+
+    ```text
+    auth      [success=done default=ignore]   pam_authentik.so
+    session   [success=ok default=ignore]     pam_authentik.so
+    ```
+
+</TabItem>
+</Tabs>
+
+`pam_authentik` only handles authentik users. Local users continue to log in with their local password.
+
+To check the configuration, run `sudo ak-sysd troubleshoot check`.
+
+## User names and IDs
+
+With `libnss-authentik` installed, the authentik Agent makes authentik users and groups available on the device. Their names and IDs are derived as follows:
+
+| Value            | Source                                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| User name        | The authentik username in lowercase, with `@`, `/`, and `:` replaced by `-`. For example, `Jane.Doe@Company.com` becomes `jane.doe-company.com`. |
+| User ID          | The user's `uidNumber` attribute, or else the connector's **NSS User ID offset** plus the user's numeric ID in authentik.                        |
+| Primary group ID | The user's `gidNumber` attribute, or else the user ID.                                                                                           |
+| Group ID         | The group's `gidNumber` attribute, or else the connector's **NSS Group ID offset** plus the group's numeric ID in authentik.                     |
+
+Users log in with the converted user name. Their home directory is `/home/<user_name>` and their shell is `/bin/bash`.
+
+To set fixed IDs, add `uidNumber` and `gidNumber` to the **Attributes** of a user or group. The values must be strings:
+
+```yaml
+uidNumber: "20001"
+gidNumber: "20001"
 ```
 
-```bash title="/etc/pam.d/common-session"
-...
-session required                        pam_authentik.so
-...
-```
+Users with a user ID or primary group ID below 1000, and groups with a group ID below 1000, aren't made available.
+
+:::warning Conflicting users
+If two or more authentik users have the same converted user name or the same user ID, none of them are made available on the device, and none of them can log in. For example, this happens for users named `Alice` and `alice`. Rename one of the users, or set unique `uidNumber` attributes.
+:::
+
+To check whether a user is available on the device, run `getent passwd <user_name>`.
 
 ## Enable SSH client authentication and CLI application authentication
 
@@ -177,20 +158,15 @@ To enable [initiating SSH connections](../../authentik-agent/device-authenticati
 ak config setup --authentik-url https://authentik.company
 ```
 
-2. Your default browser will open and direct you to the authentik login page. Once authenticated, the authentik Agent will be configured.
+2. Your default browser opens the authentik login page. After you authenticate, the authentik Agent is configured.
 
-## Check version of installed components
+## View logs
 
-You can check the version of all installed authentik components by running the following command:
+authentik Agent logs are available via the systemd journal (`journalctl`) or `syslog`, depending on the distribution. For example:
 
-```bash
-ak version
-```
+- System agent: `journalctl -u ak-sysd`
+- User agent from the `authentik-agent` package: `journalctl --user -u ak-agent`
 
-## Logging
-
-authentik Agent logs are available via the systemd journal (`journalctl`) or `syslog`, depending on the distribution.
-
-## Reporting issues
+## Report issues
 
 Please report issues and bugs via the [authentik Platform GitHub repository](https://github.com/goauthentik/platform).

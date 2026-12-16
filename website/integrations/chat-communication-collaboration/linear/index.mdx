@@ -1,0 +1,202 @@
+---
+title: Integrate with Linear
+sidebar_label: Linear
+support_level: community
+---
+
+import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
+
+## What is Linear?
+
+> Linear is an issue tracking and project planning application for software teams. It organizes work into teams, projects, cycles, and issues.
+>
+> -- https://linear.app
+
+## Preparation
+
+The following placeholders are used in this guide:
+
+- `authentik.company` is the FQDN of the authentik installation.
+- `example.company` is the email domain that you claim in Linear.
+
+:::info
+This documentation lists only the settings that you need to change from their default values. Be aware that any changes other than those explicitly mentioned in this guide could cause issues accessing your application.
+:::
+
+:::info Linear requirements
+SAML 2.0 SSO and SCIM 2.0 provisioning require a Linear **Enterprise** plan, a workspace owner or administrator account with security permissions, and at least one verified email domain claimed in Linear. Linear does not support generic OpenID Connect (OIDC) for workspace SSO. Domain verification is a Linear prerequisite and is outside the scope of this guide; see the [Linear SAML documentation](https://linear.app/docs/saml-and-access-control) for domain claim instructions.
+:::
+
+## authentik configuration
+
+To support the integration of Linear with authentik, you need to create a SAML [property mapping](/docs/add-secure-apps/providers/property-mappings/) and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik. If you also want automated user, team, and role provisioning, you can optionally create a SCIM property mapping and a [SCIM provider](/docs/add-secure-apps/providers/scim/).
+
+### Create a property mapping
+
+When a new user logs in through SAML for the first time, Linear creates their account with Just-in-Time (JIT) provisioning. Linear reads the user's email address from the SAML `NameID` and reads their display name from the `name` attribute.
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Customization** > **Property Mappings** and click **New Property Mapping**.
+3. Select **SAML Provider Property Mapping** and click **Next**.
+4. Configure the following settings:
+    - **Mapping Name**: `Linear SAML name`
+    - **SAML Attribute Name**: `name`
+    - **Expression**:
+
+        ```python
+        return request.user.name or request.user.username
+        ```
+
+5. Click **Create**.
+
+### Create an application and provider
+
+<SAMLProvider20265Warning />
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
+    - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings.
+    - **Choose a Provider**: select **SAML Provider** as the provider type.
+    - **Configure SAML Provider**: provide a name (or accept the auto-provided name), select an **Authorization Flow**, and configure the following settings:
+        - **ACS URL**: set temporarily to `https://temp.temp`. You will replace this value after Linear provides the workspace ACS URL.
+        - Under **Advanced protocol settings**:
+            - **Signing Certificate**: select an available certificate.
+            - **Property mappings**: add `Linear SAML name` to **Selected User Property Mappings**.
+            - **NameID Property Mapping**: select `authentik default SAML Mapping: Email`.
+            - **Default NameID Policy**: select **Email address**.
+    - **Configure Bindings** _(optional)_: create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to control who can access Linear from the **Application Dashboard** page. If you attach a SCIM provider as a backchannel provider later, only users who can access this application are synchronized.
+3. Click **Create Application** to save the new application and provider.
+
+### Copy the metadata URL
+
+1. Navigate to **Applications** > **Providers** and click the name of the Linear SAML provider that you created.
+2. Under **Related objects** > **Metadata**, click **Copy download URL** (or click **Download** if you prefer to paste raw XML). You need this metadata in the Linear setup flow.
+
+## Linear configuration
+
+### Configure SAML SSO
+
+1. Log in to Linear as a workspace owner or administrator.
+2. Navigate to **Settings** > **Administration** > **Security**.
+3. Under **Authentication methods**, click **Configure** next to **SAML & SCIM**.
+4. Copy the SAML configuration values that Linear displays, including the **ACS URL** (which ends in `/acs`) and the **Entity ID** if shown.
+5. Click **Continue**.
+6. Paste the authentik metadata URL that you copied earlier (or the raw metadata XML) into the identity provider metadata field and complete the setup.
+7. Under **SAML-approved email domains**, add and verify `example.company`.
+
+After you enable SAML, Linear requires members on approved domains to log in through SAML by default. Linear populates user profile fields from SAML attributes only during initial account creation. Subsequent SAML logins do not update profile details; update existing profiles in Linear or enable SCIM provisioning below.
+
+### Update the authentik provider
+
+1. Return to the authentik Admin interface.
+2. Navigate to **Applications** > **Providers** and click the name of the Linear SAML provider that you created.
+3. Click **Edit**.
+4. Update the provider with the values copied from Linear:
+    - **ACS URL**: enter the **ACS URL** copied from Linear.
+    - **Audience**: if Linear provided an **Entity ID**, enter it here.
+5. Click **Save Changes**.
+
+### Configure SCIM provisioning _(optional)_
+
+Linear supports SCIM 2.0 on the Enterprise plan after SAML is enabled. SCIM automates creating, updating, and suspending users, and syncs authentik groups to Linear teams and workspace roles.
+
+Linear requires the SCIM `userName` attribute to contain a valid email address on a claimed domain. Because authentik's default SCIM user mapping sets `userName` to `request.user.username`, create a custom SCIM property mapping for Linear.
+
+#### Enable SCIM in Linear
+
+1. In Linear, navigate to **Settings** > **Administration** > **Security**.
+2. Under **Authentication methods**, click **Configure** next to **SAML & SCIM**.
+3. Enable **SCIM**.
+4. Click **View configuration** and copy the **SCIM base connector URL** and **Bearer Auth token**.
+
+#### Create a SCIM property mapping
+
+1. In the authentik Admin interface, navigate to **Customization** > **Property Mappings** and click **New Property Mapping**.
+2. Select **SCIM Provider Mapping** and click **Next**.
+3. Configure the following settings:
+    - **Mapping Name**: `Linear SCIM user`
+    - **Expression**:
+
+        ```python
+        if not request.user.email:
+            raise SkipObject
+
+        full_name = request.user.name or request.user.username
+        given_name, family_name = full_name, " "
+        formatted = full_name + " "
+        if " " in full_name:
+            given_name, _, family_name = full_name.partition(" ")
+            formatted = full_name
+
+        avatar = request.user.avatar
+        photos = None
+        if "://" in avatar:
+            photos = [{"value": avatar, "type": "photo"}]
+
+        return {
+            "userName": request.user.email,
+            "name": {
+                "formatted": formatted,
+                "givenName": ak_obj_attr(request.user, "given_name") or given_name,
+                "familyName": ak_obj_attr(request.user, "family_name") or family_name,
+            },
+            "displayName": full_name,
+            "photos": photos,
+            "active": request.user.is_active,
+            "emails": [
+                {
+                    "value": request.user.email,
+                    "type": "work",
+                    "primary": True,
+                }
+            ],
+        }
+        ```
+
+4. Click **Create**.
+
+#### Create a SCIM provider
+
+1. In the authentik Admin interface, navigate to **Applications** > **Providers** and click **New Provider**.
+2. Select **SCIM Provider** and click **Next**.
+3. Configure the following settings:
+    - **Provider Name**: enter a descriptive name, such as `Linear SCIM`.
+    - Under **Protocol settings**:
+        - **URL**: enter the **SCIM base connector URL** copied from Linear.
+        - **Token**: enter the **Bearer Auth token** copied from Linear.
+    - Under **Filtering** _(optional)_:
+        - **Synced groups**: select only the authentik groups that should synchronize to Linear as teams or role groups. If this field is empty, authentik synchronizes all groups.
+    - Under **Attribute mapping**:
+        - **User Property Mappings**: remove `authentik default SCIM Mapping: User` from **Selected User Property Mappings** and add `Linear SCIM user`.
+4. Click **Create**.
+
+#### Attach the SCIM provider to the Linear application
+
+:::warning Verify application bindings before attaching SCIM
+After you enable SCIM, Linear manages users through authentik instead of in Linear directly. Confirm that all users who should keep access to Linear are bound to the Linear application in authentik before attaching the SCIM provider.
+:::
+
+1. Navigate to **Applications** > **Applications** and click the name of the Linear application.
+2. Click **Edit**.
+3. Click the plus icon next to **Backchannel Providers**, select the Linear SCIM provider, and click **Confirm**.
+4. Click **Save Changes**.
+
+#### Map groups to Linear teams and roles _(optional)_
+
+When authentik pushes groups through SCIM, Linear handles them as follows:
+
+- **Teams**: pushed groups map 1:1 to Linear teams. To link an existing Linear team instead of creating a new team, go to **Settings** > **Teams** > `<team>` > **General** in Linear and set **SCIM group mapping** to the exact authentik group name before pushing the group.
+- **Workspace roles**: SCIM-provisioned users receive the **Member** role by default. To provision **Workspace owner**, **Admin**, or **Guest** roles from authentik, create authentik groups named `linear-owners`, `linear-admins`, and `linear-guests` (or set custom group names under **Role management** in Linear's SAML & SCIM settings before pushing them). Role groups assign workspace roles and do not create Linear teams.
+
+## Configuration verification
+
+To confirm that authentik is properly configured with Linear, log out of Linear and go to https://linear.app/login. Click **Continue with SAML SSO**, enter the email address of an authentik user on `example.company`, and continue. Linear redirects you to authentik to authenticate, and after authentication succeeds, authentik redirects you back to your Linear workspace.
+
+If you configured SCIM provisioning, open the Linear SCIM provider under **Applications** > **Providers** in authentik. In the **Schedules** section, click the play icon (**Run scheduled task now**) to start a sync. After the sync finishes, check the **Provisioned Users** and **Provisioned Groups** tabs in authentik and confirm that the expected users and teams appear in Linear under **Settings** > **Administration** > **Members**.
+
+## Resources
+
+- [Linear Docs - SAML](https://linear.app/docs/saml-and-access-control)
+- [Linear Docs - SCIM](https://linear.app/docs/scim)
+- [Linear Docs - Login methods](https://linear.app/docs/login-methods)
+- [Linear Docs - Members and roles](https://linear.app/docs/members-roles)

@@ -1,9 +1,8 @@
 import "#components/ak-switch-input";
-import "#components/ak-text-input";
+import "#components/ak-cron-input";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/ModalForm";
-
 import { aki } from "#common/api/client";
 
 import { ModelForm } from "#elements/forms/ModelForm";
@@ -27,6 +26,7 @@ export class ScheduleForm extends ModelForm<Schedule, string> {
         if (!this.instance) {
             return "";
         }
+
         return msg("Successfully updated schedule.");
     }
 
@@ -42,22 +42,18 @@ export class ScheduleForm extends ModelForm<Schedule, string> {
     }
 
     protected override renderForm(): TemplateResult {
-        return html`<form class="pf-c-form pf-m-horizontal">
-            <ak-text-input
+        return html`<ak-cron-input
                 name="crontab"
                 value=${ifDefined(this.instance?.crontab)}
                 label=${msg("Crontab")}
                 required
-                help=${msg("Crontab")}
-            ></ak-text-input>
+            ></ak-cron-input>
             <ak-switch-input
                 name="paused"
                 label=${msg("Paused")}
                 ?checked=${this.instance?.paused ?? false}
                 help=${msg("Pause this schedule")}
-            >
-            </ak-switch-input>
-        </form>`;
+            ></ak-switch-input>`;
     }
 }
 

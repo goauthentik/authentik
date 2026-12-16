@@ -5,6 +5,7 @@
 # 
 # Translators:
 # Marc Schmitt, 2025
+# bekdan1988, 2026
 # Gyula Kiss <kiss@indi.hu>, 2026
 # 
 #, fuzzy
@@ -12,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-06-15 00:41+0000\n"
+"POT-Creation-Date: 2026-11-28 00:12+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Gyula Kiss <kiss@indi.hu>, 2026\n"
 "Language-Team: Hungarian (Hungary) (https://app.transifex.com/authentik/teams/119923/hu_HU/)\n"
@@ -22,10 +23,16 @@ msgstr ""
 "Language: hu_HU\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: authentik/admin/api/settings.py
+#, python-brace-format
+msgid "Value for flag {flag_key} needs to be of type {type}."
+msgstr ""
+"A {flag_key} jelző értékenek ezzel a típussal kell rendelkeznie: {type}."
+
 #: authentik/admin/files/api.py
 #, python-brace-format
-msgid "File size ({file.size}B) exceeds maximum allowed "
-msgstr "Fájlméret ({file.size}B) túlmutat a maximális engedélyezett értéken"
+msgid "File size ({size}B) exceeds maximum allowed size ({max_size}B)."
+msgstr ""
 
 #: authentik/admin/files/validation.py
 msgid "File name cannot be empty"
@@ -70,6 +77,96 @@ msgid "Path component too long (max {MAX_PATH_COMPONENT_LENGTH} characters)"
 msgstr ""
 "Az elérési utat alkotó komponens túl hosszú (maximum "
 "{MAX_PATH_COMPONENT_LENGTH} karakter)"
+
+#: authentik/admin/models.py
+msgid "Configure how authentik should show avatars for users."
+msgstr ""
+"Konfigurálja, hogyan jelenjenek meg az authentik felhasználók profilképeinek"
+" a felhasználók számára."
+
+#: authentik/admin/models.py
+msgid "Enter a valid URL, for example https://authentik.company"
+msgstr ""
+
+#: authentik/admin/models.py
+msgid ""
+"Configure the base URL under which this authentik instance is reachable, "
+"e.g. https://authentik.company"
+msgstr ""
+
+#: authentik/admin/models.py
+msgid "Enable the ability for users to change their name."
+msgstr "Engedélyezze a felhasználóknak nevük módosítását."
+
+#: authentik/admin/models.py
+msgid "Enable the ability for users to change their email address."
+msgstr "Engedélyezze a felhasználóknak az e-mail címük módosítását."
+
+#: authentik/admin/models.py
+msgid "Enable the ability for users to change their username."
+msgstr "Engedélyezze a felhasználóknak a felhasználónévük módosítását."
+
+#: authentik/admin/models.py
+msgid ""
+"Events will be deleted after this duration.(Format: "
+"weeks=3;days=2;hours=3,seconds=2)."
+msgstr ""
+"Az események eznyelő idő múltára törölve lesznek.(Formátum: "
+"hét=3;nap=2;óra=3,másodperc=2)."
+
+#: authentik/admin/models.py
+msgid "Reputation cannot decrease lower than this value. Zero or negative."
+msgstr ""
+"A hírnevközlemény nem csökkenthető ezen értéknél alul. Nulla vagy negatív."
+
+#: authentik/admin/models.py
+msgid "Reputation cannot increase higher than this value. Zero or positive."
+msgstr ""
+"A hírnevközlemény nem növekedhet ezen értéknél felül. Nulla vagy pozitív."
+
+#: authentik/admin/models.py
+msgid "The option configures the footer links on the flow executor pages."
+msgstr ""
+"Az opció beállítja a folyamat végrehajtásának oldalak alján található "
+"linkeket."
+
+#: authentik/admin/models.py
+msgid ""
+"When enabled, all the events caused by a user will be deleted upon the "
+"user's deletion."
+msgstr ""
+"Ha engedélyezve van, akkor a felhasználó törlése után törölje az "
+"eseményeket, amelyeket a felhasználó okozott."
+
+#: authentik/admin/models.py
+msgid "Globally enable/disable impersonation."
+msgstr "Teljes körű engedélyezés/kikapcsolás az átállításhoz."
+
+#: authentik/admin/models.py
+msgid "Require administrators to provide a reason for impersonating a user."
+msgstr ""
+"Az adminisztrátoroknak szükségük van oka megadni a felhasználó "
+"átállításához."
+
+#: authentik/admin/models.py
+msgid "Default token duration"
+msgstr "Alapértelmezett jogkivonat időtartama"
+
+#: authentik/admin/models.py
+msgid "Default token length"
+msgstr "Alapértelmezett jogkivonat hossza"
+
+#: authentik/admin/models.py
+msgid "Default page size for API responses, if no size was requested."
+msgstr "Az API-válaszok alapértelmezett oldalhossza, ha nincs kéréssel."
+
+#: authentik/admin/models.py
+msgid "Maximum page size"
+msgstr "Maximum oldalhossz"
+
+#: authentik/admin/models.py
+msgid "System settings"
+msgstr ""
 
 #: authentik/admin/models.py
 msgid "Version history"
@@ -133,6 +230,11 @@ msgstr "Vagy az elérési utat, vagy a tartalmat be kell állítani."
 msgid "User lacks permission to create {model}"
 msgstr "A felhasználónak nincs jogosultsága hogy elkészítse a {model}-t."
 
+#: authentik/blueprints/api.py
+#, python-brace-format
+msgid "Invalid blueprint file: {exc}"
+msgstr ""
+
 #: authentik/blueprints/models.py
 msgid "Managed by authentik"
 msgstr "Authentik által kezelve"
@@ -192,6 +294,16 @@ msgstr ""
 "a.b az aa.b és ba.b esetében."
 
 #: authentik/brands/models.py
+#, python-brace-format
+msgid ""
+"URL template for the vector tile source used by the events map. Supports XYZ"
+" templates with {z}, {x} and {y} placeholders, or pmtiles:// archive URLs. "
+"When empty, the frontend uses the bundled hexworld basemap. This value is "
+"part of the brand information served to unauthenticated clients; do not "
+"embed API keys or other credentials in it."
+msgstr ""
+
+#: authentik/brands/models.py
 msgid ""
 "When set, external users will be redirected to this application after "
 "authenticating."
@@ -214,6 +326,14 @@ msgstr "Brand"
 #: authentik/brands/models.py
 msgid "Brands"
 msgstr "Brand-ek"
+
+#: authentik/brands/models.py
+msgid "Brand Client Certificate"
+msgstr ""
+
+#: authentik/brands/models.py
+msgid "Brand Client Certificates"
+msgstr ""
 
 #: authentik/common/oauth/constants.py
 msgid "Based on the Hashed User ID"
@@ -244,11 +364,39 @@ msgstr ""
 "van állítva. Csak akkor használja, ha van különböző UPN és levelező domain-"
 "je."
 
+#: authentik/common/saml/exceptions.py
+msgid "Cannot decode SAML request."
+msgstr ""
+
+#: authentik/common/saml/exceptions.py
+msgid "Verification Certificate configured, but request is not signed."
+msgstr ""
+
+#: authentik/common/saml/exceptions.py
+msgid "Failed to verify signature"
+msgstr ""
+
+#: authentik/common/saml/exceptions.py
+msgid ""
+"The ACS URL in the request does not match the ACS URL configured on the "
+"provider."
+msgstr ""
+
+#: authentik/common/saml/parsers/logout_response.py
+msgid "Cannot decode SAML response."
+msgstr ""
+
 #: authentik/core/api/application_entitlements.py
 msgid "User does not have access to application."
 msgstr ""
 "Az felhasználó nincs engedélyezve a felhasználói alkalmazásnak való "
 "hozzáféréssel."
+
+#: authentik/core/api/application_entitlements.py
+msgid ""
+"Entitlements assigned to this user, directly or through a group, regardless "
+"of the user's access to the application."
+msgstr ""
 
 #: authentik/core/api/applications.py
 #, python-brace-format
@@ -256,9 +404,33 @@ msgid "The slug '{slug}' is reserved and cannot be used for applications."
 msgstr "A '{slug}' slug elavult, és nem használható alkalmazásokhoz."
 
 #: authentik/core/api/groups.py
+#, python-brace-format
+msgid ""
+"User does not have permission to set superuser status to {superuser_status}."
+msgstr ""
+
+#: authentik/core/api/groups.py
 msgid "User does not have permission to add members to this group."
 msgstr ""
 "Az felhasználónak nincs jogosultsága a csoport tagjainak hozzáadására."
+
+#: authentik/core/api/groups.py authentik/core/api/users.py
+msgid "User does not have permission to add members to a superuser group."
+msgstr ""
+"Az felhasználónak nincs jogosultsága a superuser csoport tagjainak "
+"hozzáadására."
+
+#: authentik/core/api/groups.py
+msgid "User does not have permission to add a superuser parent group."
+msgstr ""
+
+#: authentik/core/api/groups.py authentik/core/api/users.py
+msgid "User does not have permission to assign roles."
+msgstr "Az felhasználónak nincs jogosultsága szerepkörök kiosztására."
+
+#: authentik/core/api/object_attributes.py
+msgid "Unique cannot be enabled for arrays."
+msgstr ""
 
 #: authentik/core/api/providers.py
 msgid ""
@@ -271,17 +443,6 @@ msgstr ""
 "háttérszolgáltatókat kivéve dobja vissza."
 
 #: authentik/core/api/users.py
-msgid "Invalid password hash format. Must be a valid Django password hash."
-msgstr ""
-"Érvénytelen jelszó hash formátum. A Django jelszó hashnak kell lennie."
-
-#: authentik/core/api/users.py
-msgid "Cannot set both password and password_hash. Use only one."
-msgstr ""
-"Nem lehet mindkét jelszót és jelszó hash-ot egyidejűleg beállítani. "
-"Használjon csak egyet."
-
-#: authentik/core/api/users.py
 msgid "No leading or trailing slashes allowed."
 msgstr "Kezdeti és záró perjelek használata nem engedélyezett."
 
@@ -290,36 +451,39 @@ msgid "No empty segments in user path allowed."
 msgstr "Szóközök használata nem engedélyezett a felhasználói útvonalban."
 
 #: authentik/core/api/users.py
+msgid "Can't create internal service accounts"
+msgstr "Nem lehet belső szolgáltatásfiókokat létrehozni"
+
+#: authentik/core/api/users.py
 msgid "Can't change internal service account to other user type."
 msgstr ""
 "A belső szolgáltatás fióktól eltérő felhasználói típust nem lehet "
 "beállítani."
 
 #: authentik/core/api/users.py
-msgid "Setting a user to internal service account is not allowed."
-msgstr "Belül szolgáltatói fiókra való konvertálás nem engedélyezett."
-
-#: authentik/core/api/users.py
-msgid "User does not have permission to add members to a superuser group."
+msgid "Cannot set both password and password_hash. Use only one."
 msgstr ""
-"Az felhasználónak nincs jogosultsága a superuser csoport tagjainak "
-"hozzáadására."
-
-#: authentik/core/api/users.py
-msgid "User does not have permission to assign roles."
-msgstr "Az felhasználónak nincs jogosultsága szerepkörök kiosztására."
+"Nem lehet mindkét jelszót és jelszó hash-ot egyidejűleg beállítani. "
+"Használjon csak egyet."
 
 #: authentik/core/api/users.py
 msgid "Can't modify internal service account users"
 msgstr "Nem módosítható a belső szolgáltatásfiók felhasználói"
 
 #: authentik/core/api/users.py
-msgid "filter: failed to parse JSON"
-msgstr "szűrő: nem sikerült megjeleníteni a JSON-t"
+msgid "This field is required."
+msgstr "Ez a mező szükséges."
 
 #: authentik/core/api/users.py
-msgid "filter: value must be key:value mapping"
-msgstr "szűrő: az értéknek kulcs:érték formátumúnak kell lennie"
+msgid ""
+"Import a valid password hash even when its parameters do not match "
+"authentik's current password hashing settings."
+msgstr ""
+
+#: authentik/core/api/users.py
+#, python-format
+msgid "%(reason)s Set \"override\" to true to import it anyway."
+msgstr ""
 
 #: authentik/core/api/users.py
 msgid "No recovery flow set."
@@ -349,18 +513,9 @@ msgstr "A felhasználónak nincs email-címe beállítva."
 msgid "Email stage not found."
 msgstr "Az email folyamat nem található."
 
-#: authentik/core/api/users.py
-msgid "This field is required."
-msgstr "Ez a mező szükséges."
-
 #: authentik/core/apps.py
-msgid ""
-"Configure if applications without any policy/group/user bindings should be "
-"accessible to any user."
+msgid "Applications with no policies bound can be accessed by any user."
 msgstr ""
-"Konfigurálja, hogy azoknak az alkalmazásoknak, amelyeknek nincs megfelelő "
-"jogkör/együttható/felhasználói kötése, bármilyen felhasználó számára "
-"elérhetőek legyenek."
 
 #: authentik/core/models.py
 msgid "name"
@@ -478,6 +633,7 @@ msgstr ""
 "Ez az alkalmazás elrejtése a felhasználó \"Saját alkalmazásaim\" oldaláról."
 
 #: authentik/core/models.py
+#: authentik/stages/authenticator_validate/challenge.py
 msgid "Application"
 msgstr "Alkalmazás"
 
@@ -609,6 +765,54 @@ msgid "Property Mappings"
 msgstr "Tulajdonság összerendelések"
 
 #: authentik/core/models.py
+msgid "Source User Property Mapping"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Source User Property Mappings"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Source Group Property Mapping"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Source Group Property Mappings"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Provider Property Mapping"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Provider Property Mappings"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "User Role"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "User Roles"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Group Role"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Group Roles"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "User Group"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "User Groups"
+msgstr ""
+
+#: authentik/core/models.py
 msgid "session data"
 msgstr "munkamenedens adatok"
 
@@ -621,12 +825,72 @@ msgid "Sessions"
 msgstr "Munkamenendezők"
 
 #: authentik/core/models.py
+msgid "User Switching Session"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "User Switching Sessions"
+msgstr ""
+
+#: authentik/core/models.py
 msgid "Authenticated Session"
 msgstr "Hitelesített Munkamenet"
 
 #: authentik/core/models.py
 msgid "Authenticated Sessions"
 msgstr "Hitelesített Munkamenetek"
+
+#: authentik/core/models.py
+msgid "This field is required"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Value must be an array."
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Value does not match configured pattern."
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Value is not unique."
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Object Attribute"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Object Attributes"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Mirror policy engine"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Copy policy bindings"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Don't inherit any policy bindings"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Actor"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Actors"
+msgstr ""
+
+#: authentik/core/models.py
+msgid "Policy behavior cannot be changed after creation."
+msgstr ""
+
+#: authentik/core/sources/flow_manager.py
+msgid "New users can't enroll while adding a user."
+msgstr ""
 
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
@@ -655,6 +919,10 @@ msgstr "Sikeres összekapcsolás a {source} forrással."
 msgid "Source is not configured for enrollment."
 msgstr "A forrás nincs konfigurálva a feliratkozáshoz."
 
+#: authentik/core/sources/matcher.py
+msgid "Missing property"
+msgstr ""
+
 #: authentik/core/tasks.py
 msgid "Remove expired objects."
 msgstr "Elavult objektumok eltávolítása."
@@ -663,6 +931,29 @@ msgstr "Elavult objektumok eltávolítása."
 msgid "Remove temporary users created by SAML Sources."
 msgstr ""
 "A SAML források által létrehozott ideiglenes felhasználók eltávolítása."
+
+#: authentik/core/templates/base/noscript.html
+msgid "Cannot load this page without JavaScript"
+msgstr ""
+
+#: authentik/core/templates/base/noscript.html
+msgid ""
+"This application requires JavaScript to function. JavaScript may be\n"
+"                disabled in your browser settings or blocked by a browser\n"
+"                extension."
+msgstr ""
+
+#: authentik/core/templates/base/noscript.html
+msgid "Learn more &rsaquo;"
+msgstr ""
+
+#: authentik/core/templates/base/skeleton.html
+msgid "Recovery session is active. Custom branding is disabled."
+msgstr "A helyreállítási munkamenet aktív. Az egyéni arculat le van tiltva."
+
+#: authentik/core/templates/base/spinner.html
+msgid "Loading..."
+msgstr ""
 
 #: authentik/core/templates/if/error.html
 #: authentik/policies/templates/policies/denied.html
@@ -695,9 +986,21 @@ msgstr "Mindjárt bejelentkezik a %(application)s alkalmazásba."
 msgid "Interface can only be accessed by internal users."
 msgstr "A felület kizárólag belső felhasználók számára érhető el."
 
+#: authentik/core/views/user_switch.py
+msgid "User switching is disabled."
+msgstr ""
+
+#: authentik/core/views/user_switch.py
+msgid "User switching disabled"
+msgstr ""
+
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
 msgstr "Tárgy-alternatív név"
+
+#: authentik/crypto/api.py
+msgid "The selected algorithm is not supported in the current configuration."
+msgstr ""
 
 #: authentik/crypto/builder.py
 msgid "rsa"
@@ -714,6 +1017,18 @@ msgstr "Ed25519"
 #: authentik/crypto/builder.py authentik/crypto/models.py
 msgid "Ed448"
 msgstr "Ed448"
+
+#: authentik/crypto/builder.py authentik/crypto/models.py
+msgid "ML-DSA-44"
+msgstr ""
+
+#: authentik/crypto/builder.py authentik/crypto/models.py
+msgid "ML-DSA-65"
+msgstr ""
+
+#: authentik/crypto/builder.py authentik/crypto/models.py
+msgid "ML-DSA-87"
+msgstr ""
 
 #: authentik/crypto/models.py
 msgid "RSA"
@@ -785,6 +1100,19 @@ msgid "Discover, import and update certificates from the filesystem."
 msgstr ""
 "Fájlrendszerből való tanúsítványok felfedezése, importálása és frissítése."
 
+#: authentik/crypto/validators.py
+#, python-brace-format
+msgid ""
+"Key type {key_type} is not supported. Supported key types are: {allowed}."
+msgstr ""
+
+#: authentik/crypto/validators.py
+#, python-brace-format
+msgid ""
+"Unable to determine the key type of this certificate. Supported key types "
+"are: {allowed}."
+msgstr ""
+
 #: authentik/endpoints/api/stages.py
 msgid "Selected connector is not compatible with this stage."
 msgstr "A kijelölt csatoló nem kompatibilis ezzel a szakaszban."
@@ -808,6 +1136,22 @@ msgstr "Agent Csatló"
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Agent Connectors"
 msgstr "Agent Csatlók"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Agent Connector JWT Federation Provider"
+msgstr ""
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Agent Connector JWT Federation Providers"
+msgstr ""
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Agent Device User binding"
+msgstr "Ügynök eszköz felhasználó kötés"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Agent Device User bindings"
+msgstr "Ügynök eszköz felhasználó kötések"
 
 #: authentik/endpoints/connectors/agent/models.py
 #: authentik/providers/oauth2/models.py
@@ -842,6 +1186,22 @@ msgstr "Apple Nonce"
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Apple Nonces"
 msgstr "Apple Nonces"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Apple Authorization Code"
+msgstr ""
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Apple Authorization Codes"
+msgstr ""
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Apple Unlock Key"
+msgstr ""
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Apple Unlock Keys"
+msgstr ""
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Apple Independent Secure Enclave"
@@ -915,6 +1275,30 @@ msgstr "Végpont Stágok"
 msgid "Sync endpoints."
 msgstr "Szinkronizálási végpontok."
 
+#: authentik/enterprise/agents/api.py
+msgid "You can only create agents for yourself."
+msgstr ""
+
+#: authentik/enterprise/agents/api.py
+msgid "Self-service agent creation is not enabled."
+msgstr ""
+
+#: authentik/enterprise/agents/api.py
+msgid "Only internal user accounts can create agents."
+msgstr ""
+
+#: authentik/enterprise/agents/models.py
+msgid "Agent"
+msgstr ""
+
+#: authentik/enterprise/agents/models.py
+msgid "Agents"
+msgstr ""
+
+#: authentik/enterprise/agents/models.py
+msgid "Add an agent user (self-service)"
+msgstr ""
+
 #: authentik/enterprise/api.py
 msgid "Enterprise is required to create/update this object."
 msgstr ""
@@ -923,6 +1307,22 @@ msgstr ""
 #: authentik/enterprise/api.py
 msgid "Enterprise is required to use this endpoint."
 msgstr "Az Enterprise szükséges ehhez a végponthoz való használatra."
+
+#: authentik/enterprise/api.py
+msgid "Count steps must have a positive duration."
+msgstr ""
+
+#: authentik/enterprise/api.py
+msgid "Start and end must be specified together."
+msgstr ""
+
+#: authentik/enterprise/api.py
+msgid "Start must be earlier than end."
+msgstr ""
+
+#: authentik/enterprise/api.py
+msgid "Specify at least one count step or an absolute range."
+msgstr ""
 
 #: authentik/enterprise/audit/apps.py
 msgid ""
@@ -962,23 +1362,232 @@ msgstr "Google Device Trust Connectors"
 msgid "Verifying your browser..."
 msgstr "Validálja a böngészőjét..."
 
-#: authentik/enterprise/lifecycle/api/reviews.py
+#: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
+msgid ""
+"Certificate authorities which issue device certificates via Intune (Cloud "
+"PKI, SCEP or PKCS profiles), used by the endpoint stage to validate "
+"certificates. This option has a higher priority than the "
+"`client_certificate` option on `Brand`."
+msgstr ""
+
+#: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
+msgid "Microsoft Intune Connector"
+msgstr ""
+
+#: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
+msgid "Microsoft Intune Connectors"
+msgstr ""
+
+#: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
+msgid "Microsoft Intune Connector Certificate Authority"
+msgstr ""
+
+#: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
+msgid "Microsoft Intune Connector Certificate Authorities"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "Select at least one user type."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "Internal service accounts cannot be expired."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "Inactivity duration must be positive."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "Warning period must be positive."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "A warning period is required for notifications."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/api.py
+msgid "Warning period must be shorter than the inactivity duration."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "Last login"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "Last activity"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "Measure inactivity from the last login or successful user activity."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid ""
+"Only expire members of this group (including descendant groups). Leave empty"
+" to apply to every user."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid ""
+"Only expire users of these types. Service accounts are excluded by default."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "How long a user may be inactive before they are expired."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid ""
+"Schedule the offboarding and notify the user this long before they expire. "
+"Leave empty to expire users without warning."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid ""
+"Select which transports should be used to warn the user. If none are "
+"selected, the notification will only be shown in the authentik UI."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "Never expire members of a superuser group."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "User Expiration Rule"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "User Expiration Rules"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+#, python-format
+msgid ""
+"User %(username)s will be offboarded (%(action)s) on %(scheduled_at)s due to"
+" inactivity"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "User Expiration Rule Notification Transport"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/models.py
+msgid "User Expiration Rule Notification Transports"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/tasks.py
+msgid "Apply all enabled user expiration rules."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/expiration/tasks.py
+msgid "Apply user expiration rule."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/actions.py
+#, python-format
+msgid "User %(username)s was offboarded (%(action)s)"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "This user already has a pending offboarding scheduled."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "Offboarding must be scheduled in the future."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "Internal service accounts cannot be offboarded."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "You cannot offboard your own account."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "You cannot cancel your own offboarding."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/api.py
+msgid "Only a pending offboarding can be cancelled."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Deactivate"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Delete"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Pending"
+msgstr "Füssben"
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Completed"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Failed"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Canceled"
+msgstr "Mégsemzott"
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Absolute time at which the offboarding action is executed."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Revoke all of the user's sessions when offboarding."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Revoke all of the user's tokens when offboarding."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "Number of times execution has been attempted and failed."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "User Offboarding"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/models.py
+msgid "User Offboardings"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/tasks.py
+msgid "Execute due user offboardings."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/offboarding/tasks.py
+msgid "Execute a single user offboarding."
+msgstr ""
+
+#: authentik/enterprise/lifecycle/review/api/reviews.py
 msgid "You are not allowed to submit a review for this object."
 msgstr "Nem engedélyezett hozzászólást küldeni erre az objektumra."
 
-#: authentik/enterprise/lifecycle/api/rules.py
+#: authentik/enterprise/lifecycle/review/api/rules.py
 msgid "Object does not exist"
 msgstr "Az objektum nem létezik"
 
-#: authentik/enterprise/lifecycle/api/rules.py
+#: authentik/enterprise/lifecycle/review/api/rules.py
 msgid "Either a reviewer group or a reviewer must be set."
 msgstr "Egy ellenőrző csoport vagy egy ellenőrnek meg kell határozni."
 
-#: authentik/enterprise/lifecycle/api/rules.py
+#: authentik/enterprise/lifecycle/review/api/rules.py
 msgid "Grace period must be shorter than the interval."
 msgstr "A szabadságidő hosszabb nem lehet a periódusszámnál."
 
-#: authentik/enterprise/lifecycle/models.py
+#: authentik/enterprise/lifecycle/review/models.py
 msgid ""
 "Select which transports should be used to notify the reviewers. If none are "
 "selected, the notification will only be shown in the authentik UI."
@@ -987,56 +1596,72 @@ msgstr ""
 "értesítésére. Ha nincs semmi kiválasztva, az értesítés csak a authentik "
 "felhasználói felületén jelenik meg."
 
-#: authentik/enterprise/lifecycle/models.py
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Reviewer Group"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Reviewer Groups"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Reviewer"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Reviewers"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Notification Transport"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/review/models.py
+msgid "Lifecycle Rule Notification Transports"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/review/models.py
 msgid "Reviewed"
 msgstr "Ellenőrizve"
 
-#: authentik/enterprise/lifecycle/models.py
-msgid "Pending"
-msgstr "Füssben"
-
-#: authentik/enterprise/lifecycle/models.py
+#: authentik/enterprise/lifecycle/review/models.py
 msgid "Overdue"
 msgstr "Késleltetett"
 
-#: authentik/enterprise/lifecycle/models.py
-msgid "Canceled"
-msgstr "Mégsemzott"
-
-#: authentik/enterprise/lifecycle/models.py
-msgid "Go to {self._get_model_name()}"
-msgstr "{self._get_model_name()}-ra ugrás"
-
-#: authentik/enterprise/lifecycle/models.py
-msgid ""
-"Access review is due for {self.content_type.name.lower()} {object_label}"
+#: authentik/enterprise/lifecycle/review/models.py
+#, python-brace-format
+msgid "Go to {model_name}"
 msgstr ""
-"{self.content_type.name.lower()} {object_label} hozzáférési ellenőrzése "
-"érvénybe lép."
 
-#: authentik/enterprise/lifecycle/models.py
-msgid ""
-"Access review is overdue for {self.content_type.name} {str(self.object)}"
+#: authentik/enterprise/lifecycle/review/models.py
+#, python-brace-format
+msgid "Access review is due for {model_name} {object_label}"
 msgstr ""
-"{self.content_type.name} {str(self.object)} hozzáférési ellenőrzése "
-"késleltetett."
 
-#: authentik/enterprise/lifecycle/models.py
-msgid ""
-"Access review completed for {self.content_type.name} {str(self.object)}"
+#: authentik/enterprise/lifecycle/review/models.py
+#, python-brace-format
+msgid "Access review is overdue for {model_name} {object_label}"
 msgstr ""
-"{self.content_type.name} hozzáférési ellenőrzése befejeződött "
-"{str(self.object)}"
 
-#: authentik/enterprise/lifecycle/tasks.py
+#: authentik/enterprise/lifecycle/review/models.py
+#, python-brace-format
+msgid "Access review completed for {model_name} {object_label}"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/review/models.py
+#, python-brace-format
+msgid "Access review attested for {model_name} {object_label}"
+msgstr ""
+
+#: authentik/enterprise/lifecycle/review/tasks.py
 msgid "Dispatch tasks to apply lifecycle rules."
 msgstr "Elszállítás feladatok a lifecycle szabályok alkalmazásához."
 
-#: authentik/enterprise/lifecycle/tasks.py
+#: authentik/enterprise/lifecycle/review/tasks.py
 msgid "Apply lifecycle rule."
 msgstr "A lifecycle szabály alkalmazása."
 
-#: authentik/enterprise/lifecycle/tasks.py
+#: authentik/enterprise/lifecycle/review/tasks.py
 msgid "Send lifecycle rule notification."
 msgstr "A lifecycle szabály értesítésének küldése."
 
@@ -1128,6 +1753,13 @@ msgstr "Google Workspace szolgáltató csoportok"
 #: authentik/enterprise/providers/google_workspace/models.py
 #: authentik/enterprise/providers/microsoft_entra/models.py
 #: authentik/providers/scim/models.py
+msgid "Group filters used to define sync-scope for groups."
+msgstr ""
+"Csoport szűrők, amelyeket csoportok szinkronizálási körét definiálnak."
+
+#: authentik/enterprise/providers/google_workspace/models.py
+#: authentik/enterprise/providers/microsoft_entra/models.py
+#: authentik/providers/scim/models.py
 msgid "Property mappings used for group creation/updating."
 msgstr ""
 "Csoport létrehozásánál/módosításánál használt tulajdonság összerendelések."
@@ -1139,6 +1771,22 @@ msgstr "Google Workspace szolgáltató"
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Providers"
 msgstr "Google Workspace szolgáltatók"
+
+#: authentik/enterprise/providers/google_workspace/models.py
+msgid "Google Workspace Provider Group Filter"
+msgstr ""
+
+#: authentik/enterprise/providers/google_workspace/models.py
+msgid "Google Workspace Provider Group Filters"
+msgstr ""
+
+#: authentik/enterprise/providers/google_workspace/models.py
+msgid "Google Workspace Provider Property Mappings Group"
+msgstr ""
+
+#: authentik/enterprise/providers/google_workspace/models.py
+msgid "Google Workspace Provider Property Mappings Groups"
+msgstr ""
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider Mapping"
@@ -1216,6 +1864,22 @@ msgstr "Microsoft Entra szolgáltató"
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Providers"
 msgstr "Microsoft Entra szolgáltatók"
+
+#: authentik/enterprise/providers/microsoft_entra/models.py
+msgid "Microsoft Entra Provider Group Filter"
+msgstr ""
+
+#: authentik/enterprise/providers/microsoft_entra/models.py
+msgid "Microsoft Entra Provider Group Filters"
+msgstr ""
+
+#: authentik/enterprise/providers/microsoft_entra/models.py
+msgid "Microsoft Entra Provider Property Mappings Group"
+msgstr ""
+
+#: authentik/enterprise/providers/microsoft_entra/models.py
+msgid "Microsoft Entra Provider Property Mappings Groups"
+msgstr ""
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider Mapping"
@@ -1312,6 +1976,14 @@ msgid "Add stream to SSF provider"
 msgstr "Hozzáadás stream-je a SSF provider-hez"
 
 #: authentik/enterprise/providers/ssf/models.py
+msgid "SSF Provider OIDC Auth Provider"
+msgstr ""
+
+#: authentik/enterprise/providers/ssf/models.py
+msgid "SSF Provider OIDC Auth Providers"
+msgstr ""
+
+#: authentik/enterprise/providers/ssf/models.py
 msgid "SSF Stream"
 msgstr "SSF Stream"
 
@@ -1336,12 +2008,34 @@ msgid "Send an SSF event."
 msgstr "SSF esemény küldése."
 
 #: authentik/enterprise/providers/ws_federation/models.py
+msgid "SAML 1.1"
+msgstr ""
+
+#: authentik/enterprise/providers/ws_federation/models.py
+msgid "SAML 2.0"
+msgstr ""
+
+#: authentik/enterprise/providers/ws_federation/models.py
+msgid ""
+"SAML assertion version to issue in the security token. Microsoft Entra ID "
+"and classic ADFS-style relying parties typically require SAML 1.1."
+msgstr ""
+
+#: authentik/enterprise/providers/ws_federation/models.py
 msgid "WS-Federation Provider"
 msgstr "WS-Federation Provider"
 
 #: authentik/enterprise/providers/ws_federation/models.py
 msgid "WS-Federation Providers"
 msgstr "WS-Federation Providers"
+
+#: authentik/enterprise/providers/ws_federation/views.py
+msgid "Invalid WS-Federation action"
+msgstr ""
+
+#: authentik/enterprise/providers/ws_federation/views.py
+msgid "Invalid WS-Federation request"
+msgstr ""
 
 #: authentik/enterprise/providers/ws_federation/views.py
 #: authentik/providers/oauth2/views/authorize.py
@@ -1370,6 +2064,134 @@ msgstr "Letöltés"
 #: authentik/enterprise/reports/tasks.py
 msgid "Generate data export."
 msgstr "Adatexportálás generálása."
+
+#: authentik/enterprise/requests/api/grant_requests.py
+msgid "Successfully requested access!"
+msgstr ""
+
+#: authentik/enterprise/requests/api/grant_requests.py
+msgid "Only agents can request access through this endpoint."
+msgstr ""
+
+#: authentik/enterprise/requests/api/grant_requests.py
+msgid "This agent has no owner who could approve its request."
+msgstr ""
+
+#: authentik/enterprise/requests/api/grant_requests.py
+msgid "Only agents with an expiry can request access."
+msgstr ""
+
+#: authentik/enterprise/requests/api/request_rules.py
+msgid "A request flow must either be set on this rule, or on the brand."
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Everyone who can approve"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Only individually-selected reviewers"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "A random subset of size min_reviewers, from everyone who can approve"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Child Binding"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Child Bindings"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid ""
+"How long a request against this binding stays pending before it "
+"automatically lapses if not approved or denied."
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "The maximum duration a grant approved against this binding can last."
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Binding"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Bindings"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rules"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Notification Transport"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Request Rule Notification Transports"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Request"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Requests"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Can create a grant request"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Can fulfill (approve/deny) a grant request"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Can revoke a grant request"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Request Target"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Request Targets"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Request Approval"
+msgstr ""
+
+#: authentik/enterprise/requests/models.py
+msgid "Grant Request Approvals"
+msgstr ""
+
+#: authentik/enterprise/requests/tasks.py
+msgid "Send access-request review notification."
+msgstr ""
+
+#: authentik/enterprise/required_actions/api.py
+msgid ""
+"Required actions must reference existing flows that a logged-in user can "
+"run, other than authentication or invalidation flows."
+msgstr ""
+
+#: authentik/enterprise/required_actions/middleware.py
+msgid "The required actions are invalid. Contact your administrator."
+msgstr ""
+
+#: authentik/enterprise/required_actions/middleware.py
+msgid "Complete the required actions before continuing."
+msgstr ""
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "User to lock. If omitted, locks the current user (self-service)."
@@ -1490,6 +2312,14 @@ msgstr "Egyezményes TLS szakaszok"
 msgid "Permissions to pass Certificates for outposts."
 msgstr "Jogosultságok kivonatok átadására az outposts számára."
 
+#: authentik/enterprise/stages/mtls/models.py
+msgid "Mutual TLS Stage Certificate Authority"
+msgstr ""
+
+#: authentik/enterprise/stages/mtls/models.py
+msgid "Mutual TLS Stage Certificate Authoritys"
+msgstr ""
+
 #: authentik/enterprise/stages/mtls/stage.py
 msgid "Certificate required but no certificate was given."
 msgstr "Kérelemben nincs megadott kivonat, bár ez szükséges."
@@ -1498,6 +2328,10 @@ msgstr "Kérelemben nincs megadott kivonat, bár ez szükséges."
 msgid "No user found for certificate."
 msgstr "Nincs felhasználó találat a tanúsítvánnyal."
 
+#: authentik/enterprise/stages/password/api.py
+msgid "A service account's password cannot be locked."
+msgstr ""
+
 #: authentik/enterprise/stages/source/models.py
 msgid ""
 "Amount of time a user can take to return from the source to continue the "
@@ -1505,6 +2339,10 @@ msgid ""
 msgstr ""
 "A felhasználónak ennyi ideje van, hogy visszatérjen a forrástól és folytassa"
 " a folyamatot (Formátum: óra=-1;perc=-2;másodperc=-3)"
+
+#: authentik/enterprise/stages/source/models.py
+msgid "Source matching failure reasons for which the flow should resume."
+msgstr ""
 
 #: authentik/enterprise/stages/source/models.py
 msgid "Source Stage"
@@ -1645,6 +2483,14 @@ msgid "Notification Rules"
 msgstr "Értesítési szabályok"
 
 #: authentik/events/models.py
+msgid "Notification Rule Notification Transport"
+msgstr ""
+
+#: authentik/events/models.py
+msgid "Notification Rule Notification Transports"
+msgstr ""
+
+#: authentik/events/models.py
 msgid "Webhook Mapping"
 msgstr "Webhook összerendelés"
 
@@ -1683,57 +2529,6 @@ msgstr ""
 msgid "Flow not applicable to current user/request: {messages}"
 msgstr ""
 "A folyamat nem alkalmazható a jelenlegi felhasználóra/kérésre: {messages}"
-
-#: authentik/flows/api/flows_diagram.py
-#, python-brace-format
-msgid "Policy ({type})"
-msgstr "Szabályzat ({type})"
-
-#: authentik/flows/api/flows_diagram.py
-#, python-brace-format
-msgid "Binding {order}"
-msgstr "Hozzárendelés {order}"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Policy passed"
-msgstr "Szabályzat átment"
-
-#: authentik/flows/api/flows_diagram.py
-#, python-brace-format
-msgid "Stage ({type})"
-msgstr "Szakasz ({type})"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Policy denied"
-msgstr "Szabályzat elutasítva"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "End of the flow"
-msgstr "Folyamat vége"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Requirement not fulfilled"
-msgstr "Követelmény nincs teljesítve"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Flow authentication requirement"
-msgstr "Folyamathitelesítés követelménye"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Requirement fulfilled"
-msgstr "Követelmény teljesítve"
-
-#: authentik/flows/api/flows_diagram.py
-msgid "Pre-flow policies"
-msgstr "Elő-folyamat házirendek"
-
-#: authentik/flows/api/flows_diagram.py authentik/flows/models.py
-msgid "Flow"
-msgstr "Folyamat"
-
-#: authentik/flows/apps.py
-msgid "Refresh other tabs after successful authentication."
-msgstr "Frissítse az egyéb lapokat sikeres hitelesítés után."
 
 #: authentik/flows/apps.py
 msgid ""
@@ -1787,6 +2582,10 @@ msgstr ""
 #: authentik/flows/models.py
 msgid "Required level of authentication and authorization to access a flow."
 msgstr "A folyamat eléréséhez kötelező hitelesítési és engedélyezési szint."
+
+#: authentik/flows/models.py
+msgid "Flow"
+msgstr "Folyamat"
 
 #: authentik/flows/models.py
 msgid "Flows"
@@ -1876,6 +2675,12 @@ msgstr "Az oldal szinkronizálásának időtúllépése"
 
 #: authentik/lib/sync/outgoing/models.py
 msgid ""
+"When enabled, authentik will attempt to discover existing resources in the "
+"remote system."
+msgstr ""
+
+#: authentik/lib/sync/outgoing/models.py
+msgid ""
 "When enabled, provider will not modify or create objects in the remote "
 "system."
 msgstr ""
@@ -1891,6 +2696,10 @@ msgstr "A %(value)s érték nincs a megfelelő formátumban: 'óra=3;perc=1'."
 #, python-brace-format
 msgid "The fields {field_names} must be used together."
 msgstr "A {field_names} mezőket együtt kell használni."
+
+#: authentik/lib/views.py
+msgid "Bad Request"
+msgstr ""
 
 #: authentik/outposts/api/service_connections.py
 msgid ""
@@ -1987,6 +2796,14 @@ msgstr "Előörs"
 msgid "Outposts"
 msgstr "Előörsök"
 
+#: authentik/outposts/models.py
+msgid "Outpost Provider"
+msgstr ""
+
+#: authentik/outposts/models.py
+msgid "Outpost Providers"
+msgstr ""
+
 #: authentik/outposts/tasks.py
 msgid "Update cached state of service connection."
 msgstr "Frissítse a szolgáltatáskapcsolat gyorsítótárazott állapotát."
@@ -2065,6 +2882,26 @@ msgid ""
 msgstr ""
 "A kiválasztott esemény kliens IP-je (szigorú egyeztetés, a hálózati "
 "egyeztetéshez használjon kifejezési szabályzatot)"
+
+#: authentik/policies/event_matcher/models.py
+msgid "Query matched."
+msgstr ""
+
+#: authentik/policies/event_matcher/models.py
+msgid "Action matched."
+msgstr ""
+
+#: authentik/policies/event_matcher/models.py
+msgid "Client IP matched."
+msgstr ""
+
+#: authentik/policies/event_matcher/models.py
+msgid "App matched."
+msgstr ""
+
+#: authentik/policies/event_matcher/models.py
+msgid "Model matched."
+msgstr ""
 
 #: authentik/policies/event_matcher/models.py
 msgid "Event Matcher Policy"
@@ -2146,6 +2983,10 @@ msgstr "Szabályzat összekötő minta"
 #: authentik/policies/models.py
 msgid "Policy Binding Models"
 msgstr "Szabályzat összekötő minták"
+
+#: authentik/policies/models.py
+msgid "Execute the policy but ignore its result."
+msgstr ""
 
 #: authentik/policies/models.py
 msgid "Negates the outcome of the policy. Messages are unaffected."
@@ -2251,6 +3092,10 @@ msgstr "Engedély megtagadva"
 #: authentik/policies/templates/policies/denied.html
 msgid "User's avatar"
 msgstr "A felhasználó avatárja"
+
+#: authentik/policies/templates/policies/denied.html
+msgid "Username"
+msgstr ""
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Not you?"
@@ -2432,6 +3277,22 @@ msgid "ES512 (Asymmetric Encryption)"
 msgstr "ES512 (Szimmetrikus titkosítás)"
 
 #: authentik/providers/oauth2/models.py
+msgid "EdDSA (Asymmetric Encryption)"
+msgstr "EdDSA (aszimmetrikus titkosítás)"
+
+#: authentik/providers/oauth2/models.py
+msgid "ML-DSA-44 (Post-quantum, Asymmetric Encryption)"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "ML-DSA-65 (Post-quantum, Asymmetric Encryption)"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "ML-DSA-87 (Post-quantum, Asymmetric Encryption)"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
 msgid "Scope used by the client"
 msgstr "A kliens által használt hatáskör"
 
@@ -2576,6 +3437,22 @@ msgid "OAuth2/OpenID Providers"
 msgstr "OAuth2/OpenID szolgáltatók"
 
 #: authentik/providers/oauth2/models.py
+msgid "OAuth2 Provider JWT Federation Source"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Provider JWT Federation Sources"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Provider JWT Federation Provider"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Provider JWT Federation Providers"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
 msgid "Scopes"
 msgstr "Hatáskörök"
 
@@ -2594,6 +3471,10 @@ msgstr "Kód kihívás"
 #: authentik/providers/oauth2/models.py
 msgid "Code Challenge Method"
 msgstr "Kód kihívási módszer"
+
+#: authentik/providers/oauth2/models.py
+msgid "DPoP JWK Thumbprint"
+msgstr "DPoP JWK ujjlenyomat"
 
 #: authentik/providers/oauth2/models.py
 msgid "Authorization Code"
@@ -2623,6 +3504,90 @@ msgstr "OAuth2 frissítési token"
 msgid "OAuth2 Refresh Tokens"
 msgstr "OAuth2 frissítési token-ek"
 
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Session Login"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Session Logins"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Provider"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Default application group"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Group to assign to automatically created applications."
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Override authorization flow"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Authorization flow applied to dynamically registered clients."
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Override invalidation flow"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Override property mappings"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Scope mappings applied to dynamically registered clients."
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Access token validity"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"Maximum access token validity for registered clients (Format: "
+"hours=1;minutes=2;seconds=3)."
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Refresh token validity"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"Maximum refresh token validity for registered clients (Format: "
+"hours=1;minutes=2;seconds=3)."
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Allowed grant types"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "If empty, all grant types are allowed."
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Dynamic Client Registration"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "OAuth2 Dynamic Client Registrations"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Dynamic Client Registration Property Mapping"
+msgstr ""
+
+#: authentik/providers/oauth2/models.py
+msgid "Dynamic Client Registration Property Mappings"
+msgstr ""
+
 #: authentik/providers/oauth2/tasks.py
 msgid "Send a back-channel logout request to the registered client"
 msgstr ""
@@ -2633,6 +3598,22 @@ msgid "Handle backchannel logout notifications dispatched via signal"
 msgstr ""
 "Kezelje a háttércsatornai kijelentkezési értesítéseket jelző jelek "
 "segítségével"
+
+#: authentik/providers/oauth2/templates/if/oauth_form_post.html
+msgid "Redirecting..."
+msgstr "Átirányítás..."
+
+#: authentik/providers/oauth2/templates/if/oauth_form_post.html
+msgid ""
+"Your browser does not support JavaScript, please click below to continue."
+msgstr ""
+"A böngészője nem támogatja a JavaScriptet, kérjük, kattintson az alábbi "
+"gombra a folytatáshoz."
+
+#: authentik/providers/oauth2/templates/if/oauth_form_post.html
+#: authentik/stages/identification/stage.py
+msgid "Continue"
+msgstr "Folytatás"
 
 #: authentik/providers/oauth2/views/device_init.py
 msgid "Invalid code"
@@ -2745,6 +3726,18 @@ msgstr "Proxy szolgáltató"
 msgid "Proxy Providers"
 msgstr "Proxy szolgáltatók"
 
+#: authentik/providers/rac/models.py
+msgid ""
+"Only devices in this access group can be accessed through this provider. "
+"When left empty, every device the user has access to can be accessed."
+msgstr ""
+
+#: authentik/providers/rac/models.py
+msgid ""
+"Maximum concurrent connections to a single device. Can be set to -1 to "
+"disable the limit."
+msgstr ""
+
 #: authentik/providers/rac/models.py authentik/stages/user_login/models.py
 msgid ""
 "Determines how long a session lasts. Default of 0 means that the sessions "
@@ -2769,20 +3762,24 @@ msgid "RAC Providers"
 msgstr "RAC szolgáltatók"
 
 #: authentik/providers/rac/models.py
-msgid "RAC Endpoint"
-msgstr "RAC végpont"
-
-#: authentik/providers/rac/models.py
-msgid "RAC Endpoints"
-msgstr "RAC végpontok"
-
-#: authentik/providers/rac/models.py
 msgid "RAC Provider Property Mapping"
 msgstr "RAC szolgáltató tulajdonság összerendelés"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Provider Property Mappings"
 msgstr "RAC szolgáltató tulajdonság összerendelések"
+
+#: authentik/providers/rac/models.py
+msgid "Hostname/IP to connect to. Optionally specify the port."
+msgstr ""
+
+#: authentik/providers/rac/models.py
+msgid "RAC Connection override"
+msgstr ""
+
+#: authentik/providers/rac/models.py
+msgid "RAC Connection overrides"
+msgstr ""
 
 #: authentik/providers/rac/models.py
 msgid "RAC Connection token"
@@ -2839,10 +3836,6 @@ msgid ""
 msgstr ""
 "Ha az aláíró kulcspárt kiválasztotta, akkor legalább az egyiket ki kell "
 "jelölni az 'Állítás aláírása' és 'Válasz aláírása' közül."
-
-#: authentik/providers/saml/api/providers.py
-msgid "Only RSA, EC, and DSA key types are supported for SAML signing."
-msgstr "Csak RSA, EC és DSA kulcs típusok támogatottak a SAML aláírásra."
 
 #: authentik/providers/saml/api/providers.py
 msgid "Invalid XML Syntax"
@@ -3062,9 +4055,42 @@ msgid "Encryption Keypair"
 msgstr "Titkosító kulcspár"
 
 #: authentik/providers/saml/models.py
+msgid "AES128-CBC"
+msgstr ""
+
+#: authentik/providers/saml/models.py
+msgid "AES256-CBC"
+msgstr ""
+
+#: authentik/providers/saml/models.py
+msgid "AES128-GCM"
+msgstr ""
+
+#: authentik/providers/saml/models.py
+msgid "AES256-GCM"
+msgstr ""
+
+#: authentik/providers/saml/models.py
+msgid "Block cipher used to encrypt the assertion."
+msgstr ""
+
+#: authentik/providers/saml/models.py
 msgid "Default relay_state value for IDP-initiated logins"
 msgstr ""
 "Alapértelmezett relay_state érték IDP által kedzeményezett bejelentkezésre."
+
+#: authentik/providers/saml/models.py
+msgid ""
+"When enabled, the ForceAuthn attribute set by the Service Provider on an "
+"AuthnRequest is ignored and an existing session is used. When disabled, "
+"ForceAuthn requires the user to re-authenticate."
+msgstr ""
+
+#: authentik/providers/saml/models.py
+msgid ""
+"OAuth2 providers which can exchange their JWTs for a SAML Response of this "
+"provider via token exchange."
+msgstr ""
 
 #: authentik/providers/saml/models.py
 msgid "SAML Provider"
@@ -3073,6 +4099,14 @@ msgstr "SAML szolgáltató"
 #: authentik/providers/saml/models.py
 msgid "SAML Providers"
 msgstr "SAML szolgáltatók"
+
+#: authentik/providers/saml/models.py
+msgid "SAML Provider JWT Federation Provider"
+msgstr ""
+
+#: authentik/providers/saml/models.py
+msgid "SAML Provider JWT Federation Providers"
+msgstr ""
 
 #: authentik/providers/saml/models.py
 msgid "SAML Provider Property Mapping"
@@ -3118,6 +4152,32 @@ msgstr "SAML munkamenet"
 msgid "SAML Sessions"
 msgstr "SAML munkamenetek"
 
+#: authentik/providers/saml/processors/authn_request_parser.py
+#, python-brace-format
+msgid ""
+"ACS URL of {request_acs_url} doesn't match Provider ACS URL of "
+"{provider_acs_url}."
+msgstr ""
+
+#: authentik/providers/saml/views/flows.py
+msgid "Invalid sp_binding specified"
+msgstr ""
+
+#: authentik/providers/saml/views/sp_slo.py
+#: authentik/providers/saml/views/sso.py
+#: authentik/providers/saml/views/unified.py
+msgid "The SAML request payload is missing."
+msgstr ""
+
+#: authentik/providers/saml/views/unified.py
+#, python-brace-format
+msgid "Unsupported SAML message type: {message_type}"
+msgstr ""
+
+#: authentik/providers/scim/models.py
+msgid "Basic"
+msgstr ""
+
 #: authentik/providers/scim/models.py
 msgid "OAuth (Silent)"
 msgstr "OAuth (titkos)"
@@ -3143,6 +4203,10 @@ msgid "Salesforce"
 msgstr "Salesforce"
 
 #: authentik/providers/scim/models.py
+msgid "GitLab"
+msgstr "GitLab"
+
+#: authentik/providers/scim/models.py
 msgid "Webex"
 msgstr "Webex"
 
@@ -3151,17 +4215,20 @@ msgid "vCenter"
 msgstr "vCenter"
 
 #: authentik/providers/scim/models.py
-msgid "Group filters used to define sync-scope for groups."
-msgstr ""
-"Csoport szűrők, amelyeket csoportok szinkronizálási körét definiálnak."
-
-#: authentik/providers/scim/models.py
 msgid "Base URL to SCIM requests, usually ends in /v2"
 msgstr "Alap URL a SCIM-kérelmekhez, általában végződik /v2-re"
 
 #: authentik/providers/scim/models.py
 msgid "Authentication token"
 msgstr "Hitelesítési token"
+
+#: authentik/providers/scim/models.py
+msgid "Username used for Basic authentication"
+msgstr ""
+
+#: authentik/providers/scim/models.py
+msgid "Password used for Basic authentication"
+msgstr ""
 
 #: authentik/providers/scim/models.py
 msgid "OAuth Source used for authentication"
@@ -3196,6 +4263,22 @@ msgstr "SCIM szolgáltató"
 #: authentik/providers/scim/models.py
 msgid "SCIM Providers"
 msgstr "SCIM szolgáltatók"
+
+#: authentik/providers/scim/models.py
+msgid "SCIM Provider Group Filter"
+msgstr ""
+
+#: authentik/providers/scim/models.py
+msgid "SCIM Provider Group Filters"
+msgstr ""
+
+#: authentik/providers/scim/models.py
+msgid "SCIMProvider Group Property Mapping"
+msgstr ""
+
+#: authentik/providers/scim/models.py
+msgid "SCIMProvider Group Property Mappings"
+msgstr ""
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Mapping"
@@ -3246,6 +4329,62 @@ msgstr ""
 "Egy kapcsolódó objektum (tagságok) szinkronizálásának elindítása a SCIM "
 "szolgáltatókhoz."
 
+#: authentik/rbac/api/custom_permissions.py
+msgid "Unknown model."
+msgstr ""
+
+#: authentik/rbac/api/custom_permissions.py
+msgid "This cannot change."
+msgstr ""
+
+#: authentik/rbac/api/custom_permissions.py
+msgid ""
+"Start with custom_, followed by lowercase letters, digits, and underscores."
+msgstr ""
+
+#: authentik/rbac/api/permission_checks.py
+#, python-brace-format
+msgid "Define at least one of {functions}."
+msgstr ""
+
+#: authentik/rbac/api/permission_checks.py
+#, python-brace-format
+msgid "Unknown endpoint {id}."
+msgstr ""
+
+#: authentik/rbac/api/permission_checks.py
+#, python-brace-format
+msgid "Already bound to another check: {ids}."
+msgstr ""
+
+#: authentik/rbac/api/permission_checks.py
+#, python-brace-format
+msgid "{id} runs no functions defined for it."
+msgstr ""
+
+#: authentik/rbac/api/rbac.py
+#, python-brace-format
+msgid "Unknown permission {name}"
+msgstr ""
+
+#: authentik/rbac/apps.py
+msgid ""
+"Let permission checks decide API access. While enabled, every API request "
+"costs an additional database query."
+msgstr ""
+
+#: authentik/rbac/endpoint_checks.py
+msgid "A permission check failed."
+msgstr ""
+
+#: authentik/rbac/field_rules.py
+msgid "You cannot change this value."
+msgstr ""
+
+#: authentik/rbac/field_rules.py
+msgid "This field is hidden from you."
+msgstr ""
+
 #: authentik/rbac/models.py
 msgid "Role"
 msgstr "Szerepkör"
@@ -3265,6 +4404,14 @@ msgstr "Távolíthat el jogosultságokat szerepkörektől"
 #: authentik/rbac/models.py
 msgid "Initial Permissions"
 msgstr "Kezdeti jogosultságok"
+
+#: authentik/rbac/models.py
+msgid "Initial Permissions Permission"
+msgstr ""
+
+#: authentik/rbac/models.py
+msgid "Initial Permissions Permissions"
+msgstr ""
 
 #: authentik/rbac/models.py
 msgid "System permission"
@@ -3297,6 +4444,26 @@ msgstr "Médiafájlok megtekintése lehetséges"
 #: authentik/rbac/models.py
 msgid "Can manage media files"
 msgstr "Médiafájlok kezelése lehetséges"
+
+#: authentik/rbac/models.py
+msgid "Custom permission"
+msgstr ""
+
+#: authentik/rbac/models.py
+msgid "Custom permissions"
+msgstr ""
+
+#: authentik/rbac/models.py
+msgid "Permission check"
+msgstr ""
+
+#: authentik/rbac/models.py
+msgid "Permission checks"
+msgstr ""
+
+#: authentik/rbac/tasks.py
+msgid "Remove object-level permissions whose object no longer exists."
+msgstr ""
 
 #: authentik/recovery/management/commands/create_admin_group.py
 msgid "Create admin group if the default group gets deleted."
@@ -3453,6 +4620,29 @@ msgid "Only a single LDAP Source with password synchronization is allowed"
 msgstr ""
 "Csak egy LDAP forrással lehet rendelkezni jelszó-szinkronizálás esetén."
 
+#: authentik/sources/ldap/api/sources.py
+#, python-brace-format
+msgid ""
+"When 'Sync {type}s' is enabled, '{type}s property mappings' cannot be empty."
+msgstr ""
+
+#: authentik/sources/ldap/api/sources.py
+msgid "SASL EXTERNAL requires a client certificate with a private key."
+msgstr ""
+
+#: authentik/sources/ldap/api/sources.py
+msgid ""
+"SASL EXTERNAL requires ldap:// with StartTLS or ldaps:// without StartTLS."
+msgstr ""
+
+#: authentik/sources/ldap/models.py
+msgid "Simple or anonymous bind"
+msgstr ""
+
+#: authentik/sources/ldap/models.py
+msgid "SASL EXTERNAL"
+msgstr ""
+
 #: authentik/sources/ldap/models.py
 msgid "Server URI"
 msgstr "Kiszolgálói URI"
@@ -3473,6 +4663,10 @@ msgstr "A kliens-tanúsítvány az LDAP-kiszolgálóval való hitelesítéshez."
 #: authentik/sources/ldap/models.py
 msgid "Bind CN"
 msgstr "Csatlakozási CN"
+
+#: authentik/sources/ldap/models.py
+msgid "Authentication method used for LDAP synchronization and writeback."
+msgstr ""
 
 #: authentik/sources/ldap/models.py
 msgid "Enable Start TLS"
@@ -3534,6 +4728,10 @@ msgid ""
 msgstr ""
 "Amikor egy felhasználó megváltoztatja a jelszavát, szinkronizálja azt vissza"
 " az LDAP-ba. Ez csak egyetlen LDAP-forráson engedélyezhető."
+
+#: authentik/sources/ldap/models.py
+msgid "Sync group parentage/hierarchy from LDAP directories."
+msgstr ""
 
 #: authentik/sources/ldap/models.py
 msgid ""
@@ -3948,12 +5146,9 @@ msgid "Flow used before authentication."
 msgstr "A hitelesítés előtt használt folyamat."
 
 #: authentik/sources/saml/models.py
-msgid "Issuer"
-msgstr "Kibocsátó"
-
-#: authentik/sources/saml/models.py
-msgid "Also known as Entity ID. Defaults the Metadata URL."
-msgstr "Egyéni azonosítóként ismert. Alapértelmezett a Metaadat URL-cím."
+msgid "Also known as Entity ID. Defaults to the Metadata URL."
+msgstr ""
+"Más néven entitásazonosító. Alapértelmezés szerint a metaadatok URL-címe."
 
 #: authentik/sources/saml/models.py
 msgid "SSO URL"
@@ -3989,11 +5184,9 @@ msgstr ""
 
 #: authentik/sources/saml/models.py
 msgid ""
-"NameID Policy sent to the IdP. Can be unset, in which case no Policy is "
-"sent."
+"Format of the NameID Policy sent to the IdP. Select Unspecified to let the "
+"IdP choose the format of the NameID it returns."
 msgstr ""
-"NameID szabályzat amit az IdP-re lesz küldve. Ha nincs beállítva, nem lesz "
-"küldve."
 
 #: authentik/sources/saml/models.py
 msgid "Delete temporary users after"
@@ -4049,9 +5242,17 @@ msgid "Group SAML Source Connections"
 msgstr "Csoport SAML forrás-kapcsolatok"
 
 #: authentik/sources/saml/views.py
+msgid "Failed to build the SAML request."
+msgstr ""
+
+#: authentik/sources/saml/views.py
 #, python-brace-format
 msgid "Continue to {source_name}"
 msgstr "Folytatás {source_name}-ra"
+
+#: authentik/sources/saml/views.py
+msgid "Failed to process the SAML response."
+msgstr ""
 
 #: authentik/sources/scim/models.py
 msgid "SCIM Source"
@@ -4125,6 +5326,22 @@ msgstr "Az aláírási dátum túlrejtegetett"
 msgid "Invalid hash"
 msgstr "Érvénytelen szóró"
 
+#: authentik/stages/authenticator_duo/api.py
+msgid "Failed to connect to Duo: TLS certificate verification failed."
+msgstr ""
+
+#: authentik/stages/authenticator_duo/api.py
+msgid "Failed to connect to Duo: TLS error."
+msgstr ""
+
+#: authentik/stages/authenticator_duo/api.py
+msgid "Failed to connect to Duo."
+msgstr ""
+
+#: authentik/stages/authenticator_duo/api.py
+msgid "An internal error occurred while importing devices."
+msgstr ""
+
 #: authentik/stages/authenticator_duo/models.py
 msgid "Duo Authenticator Setup Stage"
 msgstr "Duo hitelesítő alkalmazás beállító szakasz"
@@ -4141,6 +5358,22 @@ msgstr "Duo eszköz"
 msgid "Duo Devices"
 msgstr "Duo eszközök"
 
+#: authentik/stages/authenticator_duo/stage.py
+msgid ""
+"A Duo user with this username already exists. Ask an administrator to import"
+" the existing Duo authenticator or delete the Duo user before enrolling "
+"again."
+msgstr ""
+"Már létezik egy Duo-felhasználó ezzel a felhasználónévvel. Kérjen meg egy "
+"rendszergazdát, hogy importálja a meglévő Duo-hitelesítőt, vagy törölje a "
+"Duo-felhasználót, mielőtt újra regisztrálna."
+
+#: authentik/stages/authenticator_duo/stage.py
+msgid "Failed to enroll with Duo. Please contact an administrator."
+msgstr ""
+"Nem sikerült regisztrálni a Duóba. Kérjük, vegye fel a kapcsolatot egy "
+"rendszergazdával."
+
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/email/models.py
 msgid ""
@@ -4156,6 +5389,10 @@ msgid "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
 msgstr ""
 "A küldött token érvényességi ideje (Formátum: óra=3, perc=17, "
 "másodperc=300)."
+
+#: authentik/stages/authenticator_email/models.py
+msgid "authentik Sign-in code"
+msgstr ""
 
 #: authentik/stages/authenticator_email/models.py
 msgid "Email Authenticator Setup Stage"
@@ -4353,6 +5590,23 @@ msgstr ""
 "Érvénytelen eszkiszámítógép típusa. Kapcsolatba lépjen az {brand} "
 "adminisztrátorral a segítségért."
 
+#: authentik/stages/authenticator_validate/challenge.py
+msgid "Assertion failed"
+msgstr ""
+
+#: authentik/stages/authenticator_validate/challenge.py
+msgid "Invalid security key. Please re-register or contact an administrator."
+msgstr ""
+
+#: authentik/stages/authenticator_validate/challenge.py
+msgid "Domain"
+msgstr "Domaín"
+
+#: authentik/stages/authenticator_validate/challenge.py
+#, python-brace-format
+msgid "{brand_name} Login request"
+msgstr ""
+
 #: authentik/stages/authenticator_validate/models.py
 msgid "Static"
 msgstr "Félig statikus"
@@ -4400,6 +5654,11 @@ msgid "Enforce user verification for WebAuthn devices."
 msgstr "A felhasználói hitelesítés kikényszerítése WebAuthn eszközökön."
 
 #: authentik/stages/authenticator_validate/models.py
+msgid ""
+"Additional trusted origins for WebAuthn authentication. Matched exactly."
+msgstr ""
+
+#: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validation Stage"
 msgstr "Hitelesítő alkalmazás ellenőrzési szakasz"
 
@@ -4407,14 +5666,29 @@ msgstr "Hitelesítő alkalmazás ellenőrzési szakasz"
 msgid "Authenticator Validation Stages"
 msgstr "Hitelesítő alkalmazás ellenőrzési szakaszok"
 
+#: authentik/stages/authenticator_validate/models.py
+msgid "Authenticator Validate Stage Configuration Stage"
+msgstr ""
+
+#: authentik/stages/authenticator_validate/models.py
+msgid "Authenticator Validate Stage Configuration Stages"
+msgstr ""
+
+#: authentik/stages/authenticator_validate/models.py
+msgid "Authenticator Validate Stage WebAuthn Allowed Device Type"
+msgstr ""
+
+#: authentik/stages/authenticator_validate/models.py
+msgid "Authenticator Validate Stage WebAuthn Allowed Device Types"
+msgstr ""
+
 #: authentik/stages/authenticator_validate/stage.py
 msgid "No (allowed) MFA authenticator configured."
 msgstr "Nincs (engedélyezett) MFA hitelesítő alkalmazás konfigurálva."
 
 #: authentik/stages/authenticator_webauthn/models.py
-msgid "When enabled, a given device can only be registered once."
+msgid "Additional trusted origins for WebAuthn registration. Matched exactly."
 msgstr ""
-"Amikor engedélyezve van, egy megadott eszköz csak egyszer regisztrálható."
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Authenticator Setup Stage"
@@ -4440,12 +5714,32 @@ msgstr "WebAuthn eszköz típusa"
 msgid "WebAuthn Device types"
 msgstr "WebAuthn eszköz típusai"
 
+#: authentik/stages/authenticator_webauthn/models.py
+msgid "Authenticator WebAuthn Stage Device Type Restriction"
+msgstr ""
+
+#: authentik/stages/authenticator_webauthn/models.py
+msgid "Authenticator WebAuthn Stage Device Type Restrictions"
+msgstr ""
+
+#: authentik/stages/authenticator_webauthn/stage.py
+#, python-brace-format
+msgid ""
+"Exceeded maximum attempts. Contact your {brand} administrator for help."
+msgstr ""
+
 #: authentik/stages/authenticator_webauthn/tasks.py
 msgid ""
 "Background task to import FIDO Alliance MDS blob and AAGUIDs into database."
 msgstr ""
 "Háttérbeli feladat a FIDO Alliance MDS blob és az AAGUID-k importálásához a "
 "adatbázisba."
+
+#: authentik/stages/authenticator_webauthn/utils.py
+msgid ""
+"Enter a non-empty origin without whitespace or wildcards. The value 'null' "
+"is not allowed."
+msgstr ""
 
 #: authentik/stages/captcha/models.py
 msgid "Form encoded"
@@ -4892,6 +6186,14 @@ msgstr "Azonosítási Stág"
 msgid "Identification Stages"
 msgstr "Azonosítási Stágok"
 
+#: authentik/stages/identification/models.py
+msgid "Identification Stage Source"
+msgstr ""
+
+#: authentik/stages/identification/models.py
+msgid "Identification Stage Sources"
+msgstr ""
+
 #: authentik/stages/identification/stage.py
 msgid "No identification data provided."
 msgstr "Nincs azonosítási adatodottakat nyújtva."
@@ -4903,10 +6205,6 @@ msgstr "A hitelesítés sikertelen."
 #: authentik/stages/identification/stage.py
 msgid "Log in"
 msgstr "Bejelentkezés"
-
-#: authentik/stages/identification/stage.py
-msgid "Continue"
-msgstr "Folytatás"
 
 #: authentik/stages/invitation/models.py
 msgid ""
@@ -4973,12 +6271,27 @@ msgstr ""
 
 #: authentik/stages/password/models.py
 msgid ""
-"How many attempts a user has before the flow is canceled. To lock the user "
-"out, use a reputation policy and a user_write stage."
+"How many attempts a user has before the flow is canceled. This only cancels "
+"the flow, it does not lock the user's password."
 msgstr ""
-"Hányszor próbálkozik a felhasználó a folyamat megszakítása előtt. A "
-"felhasználó kizárásához használjon hírnévszabályzatot és user_write "
-"szakaszt."
+
+#: authentik/stages/password/models.py
+msgid ""
+"How many consecutive failed attempts lock the user's password until an "
+"administrator unlocks it. Set to 0 to never lock."
+msgstr ""
+
+#: authentik/stages/password/models.py
+msgid ""
+"Warning shown when the user has one password attempt remaining. Leave blank "
+"to show no warning."
+msgstr ""
+
+#: authentik/stages/password/models.py
+msgid ""
+"Message shown when the user's password has been locked. Leave blank to show "
+"a generic authentication error."
+msgstr ""
 
 #: authentik/stages/password/models.py
 msgid ""
@@ -4995,6 +6308,14 @@ msgstr "Jelszó szakasz"
 #: authentik/stages/password/models.py
 msgid "Password Stages"
 msgstr "Jelszó szakasz"
+
+#: authentik/stages/password/models.py
+msgid "Password Device"
+msgstr ""
+
+#: authentik/stages/password/models.py
+msgid "Password Devices"
+msgstr ""
 
 #: authentik/stages/password/stage.py
 msgid "Invalid password"
@@ -5038,6 +6359,12 @@ msgid ""
 msgstr ""
 "Jelszó: maszkolt bevitel, az ilyen típusú beviteli mezőkben lévő adatoknak "
 "ugyanazon a prompton meg kell egyeznie."
+
+#: authentik/stages/prompt/models.py
+msgid ""
+"Password with show button: Masked input w/show button, multiple inputs of "
+"this type on the same prompt need to be identical."
+msgstr ""
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a group of radio buttons."
@@ -5130,6 +6457,22 @@ msgstr "Kérdési szakasz"
 msgid "Prompt Stages"
 msgstr "Kérdési szakaszok"
 
+#: authentik/stages/prompt/models.py
+msgid "Prompt Stage Field"
+msgstr ""
+
+#: authentik/stages/prompt/models.py
+msgid "Prompt Stage Fields"
+msgstr ""
+
+#: authentik/stages/prompt/models.py
+msgid "Prompt Stage Validation Policy"
+msgstr ""
+
+#: authentik/stages/prompt/models.py
+msgid "Prompt Stage Validation Policys"
+msgstr ""
+
 #: authentik/stages/prompt/stage.py
 msgid "Passwords don't match."
 msgstr "A jelszavak nem egyeznek."
@@ -5212,6 +6555,14 @@ msgstr "Felhasználói bejelentkezési fázisok"
 msgid "No Pending user to login."
 msgstr "Nincs várakozó felhasználó a bejelentkezéshez."
 
+#: authentik/stages/user_login/stage.py
+msgid "The selected session is no longer available. Please try again."
+msgstr ""
+
+#: authentik/stages/user_login/stage.py
+msgid "Only internal users can be added to user switching."
+msgstr ""
+
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stage"
 msgstr "Felhasználó kijelentkezési szakasz"
@@ -5253,12 +6604,21 @@ msgid "Failed to update user. Please try again later."
 msgstr "A felhasználó frissítése sikertelen. Kérjük, próbálja meg később."
 
 #: authentik/tasks/models.py
-msgid "Tenant this task belongs to"
-msgstr "Az ügyfél, amelyhez ez a teendő tartozik"
+#: packages/django-dramatiq-postgres/django_dramatiq_postgres/models.py
+msgid "Tasks that must complete for this task to run."
+msgstr "Feladatok, amelyeket a feladat futtatásához végre kell hajtani."
 
 #: authentik/tasks/models.py
 msgid "Retry failed task"
 msgstr "Újra próbálkozz egy meghiúsult feladattal"
+
+#: authentik/tasks/models.py
+msgid "Task dependency"
+msgstr "Feladatfüggőség"
+
+#: authentik/tasks/models.py
+msgid "Task dependencies"
+msgstr "Feladatfüggőségek"
 
 #: authentik/tasks/models.py
 msgid "Task log"
@@ -5291,112 +6651,6 @@ msgstr "Kezdj manuálisan egy ütemezést"
 #: authentik/tasks/tasks.py
 msgid "Remove old worker statuses."
 msgstr "Eldobja a régi munkahirdető állapotokat."
-
-#: authentik/tenants/api/settings.py
-#, python-brace-format
-msgid "Value for flag {flag_key} needs to be of type {type}."
-msgstr ""
-"A {flag_key} jelző értékenek ezzel a típussal kell rendelkeznie: {type}."
-
-#: authentik/tenants/models.py
-msgid ""
-"Schema name must start with t_, only contain lowercase letters and numbers "
-"and be less than 63 characters."
-msgstr ""
-"A schema névjenek t_ karakterekkel kezdődnie kell, csak kisbetűket és "
-"számokat tartalmazhat, és nem lehet hosszabb, mint 63 karakter."
-
-#: authentik/tenants/models.py
-msgid "Configure how authentik should show avatars for users."
-msgstr ""
-"Konfigurálja, hogyan jelenjenek meg az authentik felhasználók profilképeinek"
-" a felhasználók számára."
-
-#: authentik/tenants/models.py
-msgid "Enable the ability for users to change their name."
-msgstr "Engedélyezze a felhasználóknak nevük módosítását."
-
-#: authentik/tenants/models.py
-msgid "Enable the ability for users to change their email address."
-msgstr "Engedélyezze a felhasználóknak az e-mail címük módosítását."
-
-#: authentik/tenants/models.py
-msgid "Enable the ability for users to change their username."
-msgstr "Engedélyezze a felhasználóknak a felhasználónévük módosítását."
-
-#: authentik/tenants/models.py
-msgid ""
-"Events will be deleted after this duration.(Format: "
-"weeks=3;days=2;hours=3,seconds=2)."
-msgstr ""
-"Az események eznyelő idő múltára törölve lesznek.(Formátum: "
-"hét=3;nap=2;óra=3,másodperc=2)."
-
-#: authentik/tenants/models.py
-msgid "Reputation cannot decrease lower than this value. Zero or negative."
-msgstr ""
-"A hírnevközlemény nem csökkenthető ezen értéknél alul. Nulla vagy negatív."
-
-#: authentik/tenants/models.py
-msgid "Reputation cannot increase higher than this value. Zero or positive."
-msgstr ""
-"A hírnevközlemény nem növekedhet ezen értéknél felül. Nulla vagy pozitív."
-
-#: authentik/tenants/models.py
-msgid "The option configures the footer links on the flow executor pages."
-msgstr ""
-"Az opció beállítja a folyamat végrehajtásának oldalak alján található "
-"linkeket."
-
-#: authentik/tenants/models.py
-msgid ""
-"When enabled, all the events caused by a user will be deleted upon the "
-"user's deletion."
-msgstr ""
-"Ha engedélyezve van, akkor a felhasználó törlése után törölje az "
-"eseményeket, amelyeket a felhasználó okozott."
-
-#: authentik/tenants/models.py
-msgid "Globally enable/disable impersonation."
-msgstr "Teljes körű engedélyezés/kikapcsolás az átállításhoz."
-
-#: authentik/tenants/models.py
-msgid "Require administrators to provide a reason for impersonating a user."
-msgstr ""
-"Az adminisztrátoroknak szükségük van oka megadni a felhasználó "
-"átállításához."
-
-#: authentik/tenants/models.py
-msgid "Default token duration"
-msgstr "Alapértelmezett jogkivonat időtartama"
-
-#: authentik/tenants/models.py
-msgid "Default token length"
-msgstr "Alapértelmezett jogkivonat hossza"
-
-#: authentik/tenants/models.py
-msgid "Default page size for API responses, if no size was requested."
-msgstr "Az API-válaszok alapértelmezett oldalhossza, ha nincs kéréssel."
-
-#: authentik/tenants/models.py
-msgid "Maximum page size"
-msgstr "Maximum oldalhossz"
-
-#: authentik/tenants/models.py
-msgid "Tenant"
-msgstr "Tényleg"
-
-#: authentik/tenants/models.py
-msgid "Tenants"
-msgstr "Tényegek"
-
-#: authentik/tenants/models.py
-msgid "Domain"
-msgstr "Domaín"
-
-#: authentik/tenants/models.py
-msgid "Domains"
-msgstr "Domáinek"
 
 #: packages/ak-guardian/guardian/models.py
 msgid "object ID"

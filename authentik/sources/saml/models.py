@@ -35,6 +35,7 @@ from authentik.common.saml.constants import (
     SHA384,
     SHA512,
 )
+from authentik.common.saml.utils import get_element_text
 from authentik.core.models import (
     GroupSourceConnection,
     PropertyMapping,
@@ -48,6 +49,12 @@ from authentik.flows.models import Flow
 from authentik.lib.expression.evaluator import BaseEvaluator
 from authentik.lib.models import DomainlessURLValidator
 from authentik.lib.utils.time import timedelta_string_validator
+lazy from authentik.sources.saml.api.property_mappings import SAMLSourcePropertyMappingSerializer
+lazy from authentik.sources.saml.api.source import SAMLSourceSerializer
+lazy from authentik.sources.saml.api.source_connection import (
+    GroupSAMLSourceConnectionSerializer,
+    UserSAMLSourceConnectionSerializer,
+)
 
 
 class SAMLBindingTypes(models.TextChoices):
@@ -88,13 +95,23 @@ class SAMLSource(Source):
         related_name="source_pre_authentication",
     )
 
-    issuer = models.TextField(
+    issuer_override = models.TextField(
         blank=True,
-        default=None,
-        verbose_name=_("Issuer"),
-        help_text=_("Also known as Entity ID. Defaults the Metadata URL."),
+        default="",
+        help_text=_("Also known as Entity ID. Defaults to the Metadata URL."),
     )
 
+    metadata_url = models.TextField(
+        blank=True,
+        db_default="",
+        default="",
+        validators=[DomainlessURLValidator(schemes=("http", "https"))],
+        verbose_name=_("Metadata URL"),
+        help_text=_(
+            "URL of the Identity Provider's metadata. When set, the source's settings "
+            "are periodically updated from this metadata."
+        ),
+    )
     sso_url = models.TextField(
         validators=[DomainlessURLValidator(schemes=("http", "https"))],
         verbose_name=_("SSO URL"),
@@ -126,7 +143,8 @@ class SAMLSource(Source):
         choices=SAMLNameIDPolicy.choices,
         default=SAMLNameIDPolicy.PERSISTENT,
         help_text=_(
-            "NameID Policy sent to the IdP. Can be unset, in which case no Policy is sent."
+            "Format of the NameID Policy sent to the IdP. Select Unspecified to let the IdP "
+            "choose the format of the NameID it returns."
         ),
     )
     binding_type = models.CharField(
@@ -216,8 +234,6 @@ class SAMLSource(Source):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.saml.api.source import SAMLSourceSerializer
-
         return SAMLSourceSerializer
 
     @property
@@ -236,7 +252,7 @@ class SAMLSource(Source):
             key = attribute.attrib["Name"]
             attributes.setdefault(key, [])
             for value in attribute.iterchildren():
-                attributes[key].append(value.text)
+                attributes[key].append(get_element_text(value))
         if SAML_ATTRIBUTES_GROUP in attributes:
             attributes["groups"] = attributes[SAML_ATTRIBUTES_GROUP]
             del attributes[SAML_ATTRIBUTES_GROUP]
@@ -245,7 +261,7 @@ class SAMLSource(Source):
             if key == "groups":
                 continue
             attributes[key] = BaseEvaluator.expr_flatten(value)
-        attributes["username"] = name_id.text
+        attributes["username"] = get_element_text(name_id)
 
         return attributes
 
@@ -256,21 +272,17 @@ class SAMLSource(Source):
 
     def get_issuer(self, request: HttpRequest) -> str:
         """Get Source's Issuer, falling back to our Metadata URL if none is set"""
-        if self.issuer is None:
-            return self.build_full_url(request, view="metadata")
-        return self.issuer
-
-    def build_full_url(self, request: HttpRequest, view: str = "acs") -> str:
-        """Build Full ACS URL to be used in IDP"""
-        return request.build_absolute_uri(
-            reverse(f"authentik_sources_saml:{view}", kwargs={"source_slug": self.slug})
-        )
+        if not self.issuer_override:
+            return request.build_absolute_uri(
+                reverse("authentik_sources_saml:metadata", kwargs={"source_slug": self.slug})
+            )
+        return self.issuer_override
 
     @property
     def icon_url(self) -> str:
         icon = super().icon_url
         if not icon:
-            return static("authentik/sources/saml.png")
+            return static("authentik/sources/saml/light.png")
         return icon
 
     def ui_login_button(self, request: HttpRequest) -> UILoginButton:
@@ -285,6 +297,7 @@ class SAMLSource(Source):
             ),
             name=self.name,
             icon_url=self.get_icon_url(request, use_cache=False) or self.icon_url,
+            icon_themed_urls=self.get_icon_themed_urls(request, use_cache=False),
             promoted=self.promoted,
         )
 
@@ -298,6 +311,7 @@ class SAMLSource(Source):
                     kwargs={"source_slug": self.slug},
                 ),
                 "icon_url": self.icon_url,
+                "icon_themed_urls": self.icon_themed_urls,
             }
         )
 
@@ -312,14 +326,14 @@ class SAMLSource(Source):
 class SAMLSourcePropertyMapping(PropertyMapping):
     """Map SAML properties to User or Group object attributes"""
 
+    expression_allowed_types = [dict]
+
     @property
     def component(self) -> str:
         return "ak-property-mapping-source-saml-form"
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.saml.api.property_mappings import SAMLSourcePropertyMappingSerializer
-
         return SAMLSourcePropertyMappingSerializer
 
     class Meta:
@@ -332,8 +346,6 @@ class UserSAMLSourceConnection(UserSourceConnection):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.sources.saml.api.source_connection import UserSAMLSourceConnectionSerializer
-
         return UserSAMLSourceConnectionSerializer
 
     class Meta:
@@ -346,10 +358,6 @@ class GroupSAMLSourceConnection(GroupSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.saml.api.source_connection import (
-            GroupSAMLSourceConnectionSerializer,
-        )
-
         return GroupSAMLSourceConnectionSerializer
 
     class Meta:

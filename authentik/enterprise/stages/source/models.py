@@ -1,12 +1,16 @@
 """Source stage models"""
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from rest_framework.serializers import BaseSerializer
 
+from authentik.core.sources.matcher import MatchFailureReason
 from authentik.flows.models import Stage
 from authentik.lib.utils.time import timedelta_string_validator
+lazy from authentik.enterprise.stages.source.api import SourceStageSerializer
+lazy from authentik.enterprise.stages.source.stage import SourceStageView
 
 
 class SourceStage(Stage):
@@ -24,16 +28,19 @@ class SourceStage(Stage):
         ),
     )
 
+    resume_on_match_failures = ArrayField(
+        models.TextField(choices=MatchFailureReason.choices),
+        default=list,
+        blank=True,
+        help_text=_("Source matching failure reasons for which the flow should resume."),
+    )
+
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.stages.source.api import SourceStageSerializer
-
         return SourceStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.enterprise.stages.source.stage import SourceStageView
-
         return SourceStageView
 
     @property

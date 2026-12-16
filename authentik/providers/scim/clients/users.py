@@ -1,20 +1,29 @@
 """User client"""
 
+from copy import deepcopy
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Q
-from django.utils.http import urlencode
-from orjson import dumps
+from django.db.models import Q, QuerySet
 from pydantic import ValidationError
 
 from authentik.core.models import User
 from authentik.lib.merge import MERGE_LIST_UNIQUE
 from authentik.lib.sync.mapper import PropertyMappingManager
-from authentik.lib.sync.outgoing.exceptions import ObjectExistsSyncException, StopSync
+from authentik.lib.sync.outgoing.exceptions import (
+    NotFoundSyncException,
+    ObjectExistsSyncException,
+    StopSync,
+)
+from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.policies.utils import delete_none_values
 from authentik.providers.scim.clients.base import SCIMClient
-from authentik.providers.scim.clients.schema import SCIM_USER_SCHEMA
+from authentik.providers.scim.clients.schema import (
+    SCIM_USER_SCHEMA,
+    PatchOp,
+    PatchOperation,
+    PatchRequest,
+)
 from authentik.providers.scim.clients.schema import User as SCIMUserSchema
 from authentik.providers.scim.models import SCIMMapping, SCIMProvider, SCIMProviderUser
 
@@ -52,8 +61,44 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
 
     def delete(self, identifier: str):
         """Delete user"""
-        SCIMProviderUser.objects.filter(provider=self.provider, scim_id=identifier).delete()
-        return self._request("DELETE", f"/Users/{identifier}")
+        if self.provider.user_delete_action == OutgoingSyncDeleteAction.DO_NOTHING:
+            return
+        connection = SCIMProviderUser.objects.filter(
+            provider=self.provider, scim_id=identifier
+        ).first()
+        if self.provider.user_delete_action == OutgoingSyncDeleteAction.DELETE:
+            try:
+                self._request("DELETE", f"/Users/{identifier}")
+            except NotFoundSyncException:
+                # allow not found exception, the user didn't exist anyways
+                pass
+            if connection:
+                connection.delete()
+        if self.provider.user_delete_action == OutgoingSyncDeleteAction.SUSPEND:
+            if connection and connection.attributes.get("active") is False:
+                return
+            self._suspend(identifier)
+            if connection:
+                connection.attributes["active"] = False
+                connection.save()
+
+    def _suspend(self, identifier: str):
+        """Set a remote user inactive"""
+        if self._config.patch.supported:
+            return self._request(
+                "PATCH",
+                f"/Users/{identifier}",
+                json=PatchRequest(
+                    Operations=[PatchOperation(op=PatchOp.replace, path="active", value=False)],
+                ).model_dump(mode="json", exclude_unset=True, exclude_none=True),
+            )
+        # Without PATCH, the full object has to be replaced, so fetch the current remote state
+        remote_user = self._request("GET", f"/Users/{identifier}")
+        remote_user["active"] = False
+        # Read-only attributes (RFC 7643) which stricter servers reject in a PUT
+        remote_user.pop("meta", None)
+        remote_user.pop("groups", None)
+        return self._request("PUT", f"/Users/{identifier}", json=remote_user)
 
     def create(self, user: User):
         """Create user from scratch and create a connection object"""
@@ -69,20 +114,14 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
                     ),
                 )
             except ObjectExistsSyncException as exc:
-                if not self._config.filter.supported:
-                    raise exc
-                users = self._request(
-                    "GET",
-                    f"/Users?{urlencode({'filter': f'userName eq "{scim_user.userName}"'})}",
-                )
-                users_res = users.get("Resources", [])
-                if len(users_res) < 1:
+                remote_user = self.find_conflicting("/Users", "userName", scim_user.userName)
+                if not remote_user:
                     raise exc
                 return SCIMProviderUser.objects.create(
                     provider=self.provider,
                     user=user,
-                    scim_id=users_res[0]["id"],
-                    attributes=users_res[0],
+                    scim_id=remote_user["id"],
+                    attributes=remote_user,
                 )
             else:
                 scim_id = response.get("id")
@@ -96,10 +135,9 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
         """Check if a user is different than what we last wrote to the remote system.
         Returns true if there is a difference in data."""
         local_known = connection.attributes
-        local_updated = {}
-        MERGE_LIST_UNIQUE.merge(local_updated, local_known)
+        local_updated = deepcopy(local_known)
         MERGE_LIST_UNIQUE.merge(local_updated, local_created)
-        return dumps(local_updated) != dumps(local_known)
+        return self._json_encoder.encode(local_updated) != self._json_encoder.encode(local_known)
 
     def update(self, user: User, connection: SCIMProviderUser):
         """Update existing user"""
@@ -121,28 +159,22 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
         connection.save()
 
     def discover(self):
-        res = self._request("GET", "/Users")
-        seen_items = 0
-        expected_items = int(res["totalResults"])
-        while True:
-            for user in res["Resources"]:
-                try:
-                    self._discover_user_single(user)
-                except ValidationError:
-                    self.logger.warning("failed to discover user", scim_user=user.get("externalId"))
-                seen_items += 1
-            if seen_items >= expected_items:
-                break
-            res = self._request("GET", f"/Users?startIndex={seen_items+1}")
+        users = self.provider.get_object_qs(User)
+        for user in self.paginate_resources("/Users"):
+            try:
+                self._discover_user_single(user, users)
+            except ValidationError:
+                self.logger.warning("failed to discover user", scim_user=user.get("externalId"))
 
-    def _discover_user_single(self, user: dict):
+    def _discover_user_single(self, user: dict, users: QuerySet[User]):
         scim_user = SCIMUserSchema.model_validate(user)
         if SCIMProviderUser.objects.filter(scim_id=scim_user.id, provider=self.provider).exists():
             return
         user_query = Q(username=scim_user.userName)
         for email in scim_user.emails or []:
             user_query |= Q(username=email.value) | Q(email=email.value)
-        ak_user = User.objects.filter(user_query).first()
+        # Only adopt accounts that this provider is configured to manage.
+        ak_user = users.filter(user_query).first()
         if not ak_user:
             return
         SCIMProviderUser.objects.create(

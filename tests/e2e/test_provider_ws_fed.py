@@ -8,9 +8,7 @@ from selenium.webdriver.support import expected_conditions as ec
 from authentik.blueprints.tests import apply_blueprint, reconcile_app
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_cert
-from authentik.enterprise.providers.ws_federation.models import (
-    WSFederationProvider,
-)
+from authentik.enterprise.providers.ws_federation.models import WSFederationProvider
 from authentik.flows.models import Flow
 from authentik.lib.generators import generate_id
 from authentik.providers.saml.models import SAMLPropertyMapping
@@ -34,7 +32,7 @@ class TestProviderWSFed(SeleniumTestCase):
             + "?download"
         )
         self.run_container(
-            image="ghcr.io/beryju/wsfed-test-sp:v0.1.2",
+            image=self.pinned_image("wsfed-test-sp", "e2e/compose.yml"),
             ports={
                 "8080": "8080",
             },
@@ -172,7 +170,8 @@ class TestProviderWSFed(SeleniumTestCase):
 
         self.wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "ak-flow-executor")))
 
-        consent_stage = self.get_shadow_root("ak-stage-consent")
+        flow_executor = self.get_shadow_root("ak-flow-executor")
+        consent_stage = self.get_shadow_root("ak-stage-consent", flow_executor)
 
         self.assertIn(
             app.name,

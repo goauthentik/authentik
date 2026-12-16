@@ -3,24 +3,45 @@
 from typing import Any, Self
 from uuid import uuid4
 
-from azure.identity.aio import ClientSecretCredential
 from django.db import models
-from django.db.models import QuerySet
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from dramatiq.actor import Actor
 from rest_framework.serializers import Serializer
+lazy from azure.identity.aio import ClientSecretCredential
 
 from authentik.core.models import (
     BackchannelProvider,
     Group,
     PropertyMapping,
     User,
-    UserTypes,
 )
-from authentik.lib.models import InternallyManagedMixin, SerializerModel
+from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.lib.sync.outgoing.base import BaseOutgoingSyncClient
-from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction, OutgoingSyncProvider
+from authentik.lib.sync.outgoing.models import (
+    OutgoingSyncDeleteAction,
+    OutgoingSyncObjectQueryMixin,
+    OutgoingSyncProvider,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.api.groups import (
+    MicrosoftEntraProviderGroupSerializer,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.api.property_mappings import (
+    MicrosoftEntraProviderMappingSerializer,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.api.providers import (
+    MicrosoftEntraProviderSerializer,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.api.users import (
+    MicrosoftEntraProviderUserSerializer,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.clients.groups import (
+    MicrosoftEntraGroupClient,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.clients.users import (
+    MicrosoftEntraUserClient,
+)
+lazy from authentik.enterprise.providers.microsoft_entra.tasks import microsoft_entra_sync
 
 
 class MicrosoftEntraProviderUser(InternallyManagedMixin, SerializerModel):
@@ -34,10 +55,6 @@ class MicrosoftEntraProviderUser(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.microsoft_entra.api.users import (
-            MicrosoftEntraProviderUserSerializer,
-        )
-
         return MicrosoftEntraProviderUserSerializer
 
     class Meta:
@@ -60,10 +77,6 @@ class MicrosoftEntraProviderGroup(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.microsoft_entra.api.groups import (
-            MicrosoftEntraProviderGroupSerializer,
-        )
-
         return MicrosoftEntraProviderGroupSerializer
 
     class Meta:
@@ -75,7 +88,9 @@ class MicrosoftEntraProviderGroup(InternallyManagedMixin, SerializerModel):
         return f"Microsoft Entra Provider Group {self.group_id} to {self.provider_id}"
 
 
-class MicrosoftEntraProvider(OutgoingSyncProvider, BackchannelProvider):
+class MicrosoftEntraProvider(
+    OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, BackchannelProvider
+):
     """Sync users from authentik into Microsoft Entra."""
 
     client_id = models.TextField()
@@ -89,6 +104,16 @@ class MicrosoftEntraProvider(OutgoingSyncProvider, BackchannelProvider):
     group_delete_action = models.TextField(
         choices=OutgoingSyncDeleteAction.choices, default=OutgoingSyncDeleteAction.DELETE
     )
+    group_filters = models.ManyToManyField(
+        "authentik_core.group",
+        default=None,
+        blank=True,
+        help_text=_("Group filters used to define sync-scope for groups."),
+        related_name="+",
+        through="MicrosoftEntraProviderGroupFilter",
+    )
+
+    # Keep the legacy field for rolling upgrades and group deletion.
     filter_group = models.ForeignKey(
         "authentik_core.group", on_delete=models.SET_DEFAULT, default=None, null=True
     )
@@ -98,12 +123,11 @@ class MicrosoftEntraProvider(OutgoingSyncProvider, BackchannelProvider):
         default=None,
         blank=True,
         help_text=_("Property mappings used for group creation/updating."),
+        through="MicrosoftEntraProviderPropertyMappingsGroup",
     )
 
     @property
     def sync_actor(self) -> Actor:
-        from authentik.enterprise.providers.microsoft_entra.tasks import microsoft_entra_sync
-
         return microsoft_entra_sync
 
     def client_for_model(
@@ -111,35 +135,10 @@ class MicrosoftEntraProvider(OutgoingSyncProvider, BackchannelProvider):
         model: type[User | Group | MicrosoftEntraProviderUser | MicrosoftEntraProviderGroup],
     ) -> BaseOutgoingSyncClient[User | Group, Any, Any, Self]:
         if issubclass(model, User | MicrosoftEntraProviderUser):
-            from authentik.enterprise.providers.microsoft_entra.clients.users import (
-                MicrosoftEntraUserClient,
-            )
-
             return MicrosoftEntraUserClient(self)
         if issubclass(model, Group | MicrosoftEntraProviderGroup):
-            from authentik.enterprise.providers.microsoft_entra.clients.groups import (
-                MicrosoftEntraGroupClient,
-            )
-
             return MicrosoftEntraGroupClient(self)
         raise ValueError(f"Invalid model {model}")
-
-    def get_object_qs(self, type: type[User | Group], **kwargs) -> QuerySet[User | Group]:
-        if type == User:
-            # Get queryset of all users with consistent ordering
-            # according to the provider's settings
-            base = User.objects.all().exclude_anonymous().filter(**kwargs)
-            if self.exclude_users_service_account:
-                base = base.exclude(type=UserTypes.SERVICE_ACCOUNT).exclude(
-                    type=UserTypes.INTERNAL_SERVICE_ACCOUNT
-                )
-            if self.filter_group:
-                base = base.filter(groups__in=[self.filter_group])
-            return base.order_by("pk")
-        if type == Group:
-            # Get queryset of all groups with consistent ordering
-            return Group.objects.all().filter(**kwargs).order_by("pk")
-        raise ValueError(f"Invalid type {type}")
 
     @classmethod
     def get_object_mappings(cls, obj: User | Group) -> list[tuple[str, str]]:
@@ -162,7 +161,7 @@ class MicrosoftEntraProvider(OutgoingSyncProvider, BackchannelProvider):
 
     @property
     def icon_url(self) -> str | None:
-        return static("authentik/sources/azuread.svg")
+        return static("authentik/sources/azuread/light.svg")
 
     @property
     def component(self) -> str:
@@ -170,10 +169,6 @@ class MicrosoftEntraProvider(OutgoingSyncProvider, BackchannelProvider):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.microsoft_entra.api.providers import (
-            MicrosoftEntraProviderSerializer,
-        )
-
         return MicrosoftEntraProviderSerializer
 
     def __str__(self):
@@ -184,8 +179,55 @@ class MicrosoftEntraProvider(OutgoingSyncProvider, BackchannelProvider):
         verbose_name_plural = _("Microsoft Entra Providers")
 
 
+class MicrosoftEntraProviderGroupFilter(SimpleThroughModel):
+    group = models.ForeignKey(Group, on_delete=models.CASCADE)
+    microsoft_entra_provider = models.ForeignKey(
+        MicrosoftEntraProvider,
+        on_delete=models.CASCADE,
+        db_column="microsoftentraprovider_id",
+    )
+
+    class Meta:
+        db_table = "authentik_providers_microsoft_entra_group_filters"
+        unique_together = (("group", "microsoft_entra_provider"),)
+        verbose_name = _("Microsoft Entra Provider Group Filter")
+        verbose_name_plural = _("Microsoft Entra Provider Group Filters")
+
+    def __str__(self):
+        return (
+            f"MicrosoftEntraProviderGroupFilter for MicrosoftEntraProvider "
+            f"{self.microsoft_entra_provider_id} and Group {self.group_id}."
+        )
+
+
+class MicrosoftEntraProviderPropertyMappingsGroup(SimpleThroughModel):
+    microsoft_entra_provider = models.ForeignKey(
+        MicrosoftEntraProvider,
+        on_delete=models.CASCADE,
+        db_column="microsoftentraprovider_id",
+    )
+    property_mapping = models.ForeignKey(
+        PropertyMapping, on_delete=models.CASCADE, db_column="propertymapping_id"
+    )
+
+    class Meta:
+        db_table = "authentik_providers_microsoft_entra_microsoftentraprovider_9f0b"
+        unique_together = (("microsoft_entra_provider", "property_mapping"),)
+        verbose_name = _("Microsoft Entra Provider Property Mappings Group")
+        verbose_name_plural = _("Microsoft Entra Provider Property Mappings Groups")
+
+    def __str__(self):
+        return (
+            "MicrosoftEntraProviderPropertyMappingsGroup for MicrosoftEntraProvider "
+            f"{self.microsoft_entra_provider_id} "
+            f"and PropertyMapping {self.property_mapping_id}."
+        )
+
+
 class MicrosoftEntraProviderMapping(PropertyMapping):
     """Map authentik data to outgoing Microsoft requests"""
+
+    expression_allowed_types = [dict]
 
     @property
     def component(self) -> str:
@@ -193,10 +235,6 @@ class MicrosoftEntraProviderMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.microsoft_entra.api.property_mappings import (
-            MicrosoftEntraProviderMappingSerializer,
-        )
-
         return MicrosoftEntraProviderMappingSerializer
 
     def __str__(self):

@@ -4,15 +4,15 @@ from dataclasses import asdict
 
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
-from kubernetes.client.configuration import Configuration
-from kubernetes.config.config_exception import ConfigException
-from kubernetes.config.kube_config import load_kube_config_from_dict
 from rest_framework import mixins, serializers
 from rest_framework.decorators import action
 from rest_framework.fields import BooleanField, CharField, ReadOnlyField
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet, ModelViewSet
+lazy from kubernetes.client.configuration import Configuration
+lazy from kubernetes.config.config_exception import ConfigException
+lazy from kubernetes.config.kube_config import load_kube_config_from_dict
 
 from authentik.core.api.object_types import TypesMixin
 from authentik.core.api.used_by import UsedByMixin
@@ -27,6 +27,7 @@ from authentik.outposts.models import (
     OutpostServiceConnection,
 )
 from authentik.rbac.filters import ObjectFilter
+lazy from authentik.outposts.controllers.kubernetes import check_kubeconfig_user
 
 
 class ServiceConnectionSerializer(ModelSerializer, MetaNameSerializer):
@@ -117,8 +118,10 @@ class KubernetesServiceConnectionSerializer(ServiceConnectionSerializer):
                 )
             # Empty kubeconfig is valid
             return kubeconfig
+
         config = Configuration()
         try:
+            check_kubeconfig_user(kubeconfig)
             load_kube_config_from_dict(kubeconfig, client_configuration=config)
         except ConfigException:
             raise serializers.ValidationError(_("Invalid kubeconfig")) from None
@@ -127,6 +130,7 @@ class KubernetesServiceConnectionSerializer(ServiceConnectionSerializer):
     class Meta:
         model = KubernetesServiceConnection
         fields = ServiceConnectionSerializer.Meta.fields + ["kubeconfig", "verify_ssl"]
+        secret_fields = ["kubeconfig"]
 
 
 class KubernetesServiceConnectionViewSet(UsedByMixin, ModelViewSet):

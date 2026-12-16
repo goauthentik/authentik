@@ -1,17 +1,15 @@
-import "#flow/stages/FlowErrorStage";
+import "#flow/components/ak-flow-card";
 import "#flow/tabs/broadcast";
-
 import { FlowIframeMessageController } from "./controllers/FlowIframeMessageController";
 import { FlowMultitabController } from "./controllers/FlowMultitabController";
 
 import { aki } from "#common/api/client";
 import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
-import { configureSentry } from "#common/sentry/index";
+import { FlowMeta, globalAK } from "#common/global";
 
-import { listen } from "#elements/decorators/listen";
-import { light } from "#elements/directives/light";
-import { Interface } from "#elements/Interface";
+import { AKElement } from "#elements/Base";
 import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
+import { WithBrandConfig } from "#elements/mixins/branding";
 import { LitPropertyRecord, SlottedTemplateResult } from "#elements/types";
 import { exportParts } from "#elements/utils/attributes";
 
@@ -25,6 +23,7 @@ import {
 import { StageMapping } from "#flow/FlowExecutorStageFactory";
 import { BaseStage } from "#flow/stages/base";
 import type { FlowChallengeResponseRequestBody, StageHost, SubmitOptions } from "#flow/types";
+import { submitAutosubmitChallenge } from "#flow/utils/autosubmit";
 
 import { ConsoleLogger } from "#logger/browser";
 
@@ -32,15 +31,14 @@ import {
     ChallengeTypes,
     FlowChallengeResponseRequest,
     FlowErrorChallenge,
+    FlowLayoutEnum,
     FlowsApi,
 } from "@goauthentik/api";
 
 import { spread } from "@open-wc/lit-helpers";
-import { observed } from "@patternfly/pfe-core/decorators/observed.js";
 import { match } from "ts-pattern";
 
-import { LOCALE_STATUS_EVENT, LocaleStatusEventDetail } from "@lit/localize";
-import { html, PropertyValues } from "lit";
+import { html, PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { guard } from "lit/directives/guard.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
@@ -49,261 +47,232 @@ import { html as staticHTML, unsafeStatic } from "lit/static-html.js";
 
 /// <reference types="../../types/lit.d.ts" />
 
-type ChallengeProps = LitPropertyRecord<BaseStage<NonNullable<ChallengeTypes>, object>>;
+const { flow } = globalAK();
+
+export const DefaultFlowMeta: FlowMeta = {
+    ...flow,
+    layout: flow?.layout || FlowLayoutEnum.Stacked,
+    title: flow?.title ?? "",
+};
 
 /**
- * An executor for authentik flows
+ * An executor for authentik flows.
  *
- * @remarks
+ * Fetches and submits challenges, and renders the stage for the current one
+ * into its own light DOM. Page layout belongs to `ak-flow`, which hosts
+ * this element and listens for its events.
  *
- * - Controls the API transactions and the topmost Challenge
- * - Controls the transition from one Challenge to the next
- * - Loads and displays the current Stage according to the current Challenge
- * - Wraps all errors in a format that any application shell can display
- * - Provides the Iframe controller for third-party verifiers
- * - Provides the Multitab controller to send/receive messages to other tabs
- *   open to the current domain
- *
- * A *Flow* is a series of steps the authentik server takes to perform one of
- * its core functions, such as authentication, enrollment, or account recovery.
- * A *stage* is one step; a *challenge* is a stage that requires user input to
- * complete: you username, your password, an action with an MFA.
- *
- * The purpose of the FlowExecutor is to receive a challenge, select the
- * client-side component (also called "stages") best suited to showing the
- * request to the user, send the input to the server and deal with the response.
- *
- * @listens FlowUpdateChallenge - When a stage requires a change of Challenge
- *
- * @listens FlowSubmitRequest - When a stage has an out-of-band payload to
- * deliver to the server.
- *
- * @event FlowInfoUpdateEvent - Sent to the shell. May contain decorative
- * updates
- *
- * @event FlowLoadingEvent - Sent to the shell when a load from the server is
- * initiated. Carries a promise that resolves when a loading event ends. Used to
- * control show/hide of loading indicators.
- *
- * @event FlowAdvanceEvent - Sent to the shell when a stage transitions. Used to
- * notify any debuggers (such as the FlowInspector) to update its state.
- *
+ * @fires {AKFlowInfoUpdateEvent} ak-flow-info-update-event - When the challenge's flow info
+ *   changes.
+ * @fires {AKFlowLoadingEvent} ak-flow-loading-event - When a request to the server starts.
+ * @fires {AKFlowAdvanceEvent} ak-flow-advance - On window, when the flow moves to another stage.
+ * @property {ChallengeTypes | null} challenge - The current challenge to render.
  * @attr {string} slug - The slug of the flow to execute.
- *
- * @prop {ChallengeTypes | null} challenge - The current challenge to render.
- *
- * @part main - The main container for the flow content.
- *
- * @part content - The container for the stage content.
- *
- * @part content-iframe - The iframe element when using a frame background layout.
- *
- * @part footer - The footer container.
- *
- * @part locale-select - The locale select component.
- *
- * @part challenge-additional-actions - Container in stages which have additional actions.
- *
- * @part challenge-footer-band - Container for the stage footer, used for additional actions in some stages.
- *
- * @part locale-select-label - The label of the locale select component.
- *
- * @part locale-select-select - The select element of the locale select component.
- *
  */
 @customElement("ak-flow-executor")
-export class FlowExecutor extends Interface implements StageHost {
+export class FlowExecutor extends WithBrandConfig(AKElement) implements StageHost {
+    protected override createRenderRoot() {
+        return this;
+    }
+
     //#region Properties
 
     @property({ type: String, attribute: "slug", useDefault: true })
     public flowSlug: string = window.location.pathname.split("/")[3];
 
-    // A new challenge can contain data that clients may want to use to alter
-    // the look of the executor's container. Provide notice of those changes.
-
-    @observed("handleFlowUpdate")
     @property({ attribute: false })
     public challenge: ChallengeTypes | null = null;
 
     //#endregion
 
-    //#region Window Listeners
-
-    @listen(LOCALE_STATUS_EVENT, { target: window })
-    protected localeStatusListener = (event: CustomEvent<LocaleStatusEventDetail>) => {
-        if (event.detail.status === "ready") {
-            this.refresh();
-        }
-    };
-
-    //#endregion
-
     //#region Internal State
 
-    protected readonly logger = ConsoleLogger.prefix("flow-executor");
+    #logger = ConsoleLogger.prefix("flow-executor");
 
-    private readonly api: FlowsApi;
+    #api: FlowsApi;
 
-    // Listen for challenge-forwarding events from iframe-based third-party
-    // verifiers (Device Compliance)
-    readonly #flowIframeMessageController = new FlowIframeMessageController(this);
+    // Listen for challenge-forwarding events from iframe-based third-party verifiers (Device Compliance)
+    #flowIframeMessageController = new FlowIframeMessageController(this);
 
     // Listen for authentik state-change events from other tabs
-    readonly #flowMultitabController = new FlowMultitabController(this);
+    #flowMultitabController = new FlowMultitabController(this);
 
     //#endregion
+
+    //#region Accessors
+
+    public get flowInfo() {
+        return this.challenge?.flowInfo ?? null;
+    }
 
     //region Live event handlers
 
-    protected handleChallengeRequest = (event: AKFlowUpdateChallengeRequest) => {
+    handleChallengeRequest = (event: AKFlowUpdateChallengeRequest) => {
         this.challenge = event.challenge;
     };
 
-    protected handleSubordinateSubmit = (event: AKFlowSubmitRequest) => {
+    handleSubordinateSubmit = (event: AKFlowSubmitRequest) => {
         // prettier-ignore
         const { request: { payload, options } } = event;
         this.submit(payload, options);
     };
-
-    protected handleFlowUpdate() {
-        this.dispatchEvent(new AKFlowInfoUpdateEvent(this.challenge?.flowInfo));
-    }
 
     //endregion
 
     //#region Lifecycle
 
     constructor() {
-        configureSentry();
         super();
-        this.api = aki(FlowsApi);
-
+        this.#api = aki(FlowsApi);
         this.addController(this.#flowIframeMessageController);
         this.addController(this.#flowMultitabController);
         this.addEventListener(AKFlowUpdateChallengeRequest.eventName, this.handleChallengeRequest);
         this.addEventListener(AKFlowSubmitRequest.eventName, this.handleSubordinateSubmit);
     }
 
-    private static buildChallengeError(error: APIError) {
-        return {
+    //#region Listeners
+
+    private setFlowErrorChallenge(error: APIError) {
+        this.challenge = {
             component: "ak-stage-flow-error",
             error: pluckErrorDetail(error),
             requestId: "",
         } satisfies FlowErrorChallenge as ChallengeTypes;
     }
 
-    private setFlowErrorChallenge(error: APIError) {
-        this.challenge = FlowExecutor.buildChallengeError(error);
-    }
-
-    protected refresh = async () => {
+    public refresh = async (): Promise<boolean> => {
         if (!this.flowSlug) {
-            this.logger.debug("Skipping refresh, no flow slug provided");
-            return Promise.resolve();
+            this.#logger.debug("Skipping refresh, no flow slug provided");
+
+            return false;
         }
 
-        const fetch = this.api.flowsExecutorGet({
+        const request = this.#api.flowsExecutorGet({
             flowSlug: this.flowSlug,
             query: window.location.search.substring(1),
         });
 
-        this.dispatchEvent(new AKFlowLoadingEvent(fetch));
+        this.dispatchEvent(new AKFlowLoadingEvent(request));
 
-        return fetch
+        return request
             .then((challenge) => {
                 this.challenge = challenge;
+
                 return !!this.challenge;
             })
             .catch(async (error) => {
                 const parsedError = await parseAPIResponseError(error);
                 showAPIErrorMessage(parsedError);
                 this.setFlowErrorChallenge(parsedError);
+
                 return false;
             });
     };
+
+    protected override async firstUpdated(changed: PropertyValues<this>): Promise<void> {
+        super.firstUpdated(changed);
+
+        this.refresh().then(() => {
+            window.dispatchEvent(new AKFlowAdvanceEvent());
+        });
+    }
+
+    protected override updated(changedProperties: PropertyValues<this>) {
+        super.updated(changedProperties);
+
+        if (changedProperties.has("challenge") && this.challenge?.flowInfo) {
+            this.dispatchEvent(new AKFlowInfoUpdateEvent(this.challenge.flowInfo));
+        }
+    }
 
     //#endregion
 
     //#region Public Methods
 
-    public submit = async (payload?: FlowChallengeResponseRequestBody, options?: SubmitOptions) => {
+    public submit = async (
+        payload?: FlowChallengeResponseRequestBody,
+        options?: SubmitOptions,
+    ): Promise<boolean> => {
         if (!payload) throw new Error("No payload provided");
+
         if (!this.challenge) throw new Error("No challenge provided");
 
         if (!this.flowSlug) {
             if (import.meta.env.AK_BUNDLER === "storybook") {
-                this.logger.debug("Skipping submit flow slug check in storybook");
+                this.#logger.debug("Skipping submit flow slug check in storybook");
+
                 return true;
             }
 
             throw new Error("No flow slug provided");
         }
 
-        // The `as` clauses are necessary because OpenAPI doesn't really do
-        // enums, it does records and unions of records. Alternatives to using
-        // `as` would require putting the type being submitted into the `submit`
-        // method's definition, and then modifying every stage to tell the
-        // executor what type is being submitted. That would be lots of code for
-        // no win; it's not coherent to think a stage for a request type will
-        // submit a different request type. (It's possible, but if that doesn't
-        // show up in testing we're in a mess anyway.)
-        //
-        // This order is deliberate; the executor always specifies the component
-        // token.
-        const { component } = this.challenge as FlowChallengeResponseRequest;
-
+        // This order is deliberate; the executor always specifies the component token.
         const flowChallengeResponseRequest = {
             ...payload,
-            component,
+            component: this.challenge.component as FlowChallengeResponseRequest["component"],
         } as FlowChallengeResponseRequest;
 
-        const solve = this.api.flowsExecutorSolve({
+        const request = this.#api.flowsExecutorSolve({
             flowSlug: this.flowSlug,
             query: window.location.search.substring(1),
             flowChallengeResponseRequest,
         });
 
         if (!options?.invisible) {
-            this.dispatchEvent(new AKFlowLoadingEvent(solve));
+            this.dispatchEvent(new AKFlowLoadingEvent(request));
         }
 
-        return solve
+        return request
             .then((challenge) => {
                 window.dispatchEvent(new AKFlowAdvanceEvent());
+
+                if (challenge.component === "ak-stage-autosubmit") {
+                    submitAutosubmitChallenge(challenge);
+                    this.inert = true;
+
+                    return true;
+                }
+
                 this.challenge = challenge;
+
                 return !this.challenge.responseErrors;
             })
             .catch((error: APIError) => {
                 this.setFlowErrorChallenge(error);
+
                 return false;
             });
     };
 
     //#region Render Challenge
 
-    protected async renderChallengeSpecialCases(challenge: ChallengeTypes) {
-        if (challenge.component === "xak-flow-shell") {
-            return html`${unsafeHTML(challenge.body)}`;
-        }
-
-        return this.renderChallengeError(`No stage found for component: ${challenge.component}`);
-    }
-
-    protected async renderChallenge(challenge: ChallengeTypes) {
+    protected async renderChallenge(challenge: ChallengeTypes): Promise<TemplateResult> {
         const stageEntry = StageMapping.registry.get(challenge.component);
 
+        // The special cases!
         if (!stageEntry) {
-            return this.renderChallengeSpecialCases(challenge);
+            if (challenge.component === "xak-flow-shell") {
+                return html`${unsafeHTML(challenge.body)}`;
+            }
+
+            return this.renderChallengeError(
+                `No stage found for component: ${challenge.component}`,
+            );
         }
 
-        const challengeProps: ChallengeProps = {
-            ".challenge": challenge,
-            ".host": this,
-        };
+        const challengeProps: LitPropertyRecord<BaseStage<NonNullable<typeof challenge>, object>> =
+            {
+                ".challenge": challenge,
+                ".host": this,
+            };
 
         const litParts = {
             part: "challenge",
-            exportparts: exportParts(["additional-actions", "footer-band"], "challenge"),
+            exportparts: exportParts(
+                ["additional-actions", "footer-band", "source-icon"],
+                "challenge",
+            ),
         };
 
         let mapping: StageMapping;
@@ -322,42 +291,46 @@ export class FlowExecutor extends Interface implements StageHost {
                 .with("standard", () => ({ ...challengeProps, ...litParts }))
                 .exhaustive(),
         );
-        return light(staticHTML`<${unsafeStatic(tag)} ${props}></${unsafeStatic(tag)}>`);
+
+        return staticHTML`<${unsafeStatic(tag)} ${props}></${unsafeStatic(tag)}>`;
     }
 
-    protected renderChallengeError(error: unknown): SlottedTemplateResult {
+    protected renderChallengeError(error: unknown): TemplateResult {
+        const detail = pluckErrorDetail(error);
+
         // eslint-disable-next-line no-console
         console.trace(error);
 
-        const errorChallenge = FlowExecutor.buildChallengeError(error as APIError);
-        return html`<ak-stage-flow-error .challenge=${errorChallenge}></ak-stage-flow-error>`;
-    }
+        const errorChallenge: FlowErrorChallenge = {
+            component: "ak-stage-flow-error",
+            error: detail,
+            requestId: "",
+        };
 
-    protected renderPlaceholder() {
-        return html`<slot name="placeholder"></slot>`;
+        return html`<ak-stage-flow-error .challenge=${errorChallenge}></ak-stage-flow-error>`;
     }
 
     //#endregion
 
     //#region Render
 
+    protected renderLoading(): SlottedTemplateResult {
+        return html`<ak-flow-card loading>
+            <span slot="title">${DefaultFlowMeta.title}</span>
+        </ak-flow-card>`;
+    }
+
     protected override render(): SlottedTemplateResult {
         const { challenge } = this;
-        return guard([challenge], () =>
-            challenge?.component
-                ? until(this.renderChallenge(challenge), this.renderPlaceholder())
-                : this.renderPlaceholder(),
-        );
+
+        return guard([challenge], () => {
+            return challenge?.component
+                ? until(this.renderChallenge(challenge))
+                : this.renderLoading();
+        });
     }
 
     //#endregion
-
-    public override firstUpdated(changed: PropertyValues<this>) {
-        super.firstUpdated(changed);
-        this.refresh().then(() => {
-            window.dispatchEvent(new AKFlowAdvanceEvent());
-        });
-    }
 }
 
 declare global {

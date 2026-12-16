@@ -1,5 +1,7 @@
 import "#elements/cards/AggregateCard";
 import "#elements/Spinner";
+import PFCard from "@patternfly/patternfly/components/Card/card.css";
+import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { AKElement } from "#elements/Base";
 
@@ -9,9 +11,6 @@ import { msg } from "@lit/localize";
 import { css, CSSResult, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { map } from "lit/directives/map.js";
-
-import PFCard from "@patternfly/patternfly/components/Card/card.css";
-import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 type Status = [string, string, number | null];
 
@@ -34,7 +33,7 @@ export class TaskStatusSummary extends AKElement {
         return [
             [
                 msg("Running tasks"),
-                "pf-icon pf-icon-in-progress",
+                "fas fa-fw fa-spinner",
                 this.status
                     ? this.status.running + this.status.preprocess + this.status.postprocess
                     : null,
@@ -51,7 +50,7 @@ export class TaskStatusSummary extends AKElement {
             ],
             [
                 msg("Error tasks"),
-                "fa fa-exclamation-triangle",
+                "fa fa-exclamation-circle",
                 this.status ? this.status.error + this.status.rejected : null,
             ],
         ];
