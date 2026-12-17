@@ -1,27 +1,13 @@
 import { Integration } from "./data.ts";
-import { IconFiles, iconFiles } from "./icons.ts";
+import { iconFiles } from "./icons.ts";
 import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
 import clsx from "clsx";
 import React from "react";
 
-// Preview build of goauthentik/icons-temp#1, laid out as icons/<slug>/<file>.
-const ICON_BASE_URL = "https://deploy-preview-1--authentik-icons.netlify.app/icons";
-
-/**
- * OVERRIDE: goauthentik/icons-temp#1 ships these slugs with `icon` and `dark_icon`
- * swapped, because Dashboard Icons' metadata labels their variants backwards (for
- * `linear`, its "dark" entry is the white icon). The upstream fix, a swap list in
- * `fetch.py`, isn't in the deployed preview yet. Delete these entries once it is,
- * or `linear` and the others render white-on-white in light mode.
- */
-const ICON_OVERRIDES: Readonly<Record<string, IconFiles>> = {
-    anthropic: { light: "dark_icon.svg", dark: "icon.svg" },
-    linear: { light: "dark_icon.svg", dark: "icon.svg" },
-    opencloud: { light: "dark_icon.svg", dark: "icon.svg" },
-    portainer: { light: "dark_icon.svg", dark: "icon.svg" },
-};
+// Laid out as icons/<slug>/{icon,logo}_{light,dark}.<svg|png>.
+const ICON_BASE_URL = "https://integration-icons.goauthentik.io/icons";
 
 export interface IntegrationIconProps {
     slug: string;
@@ -34,7 +20,7 @@ export interface IntegrationIconProps {
  * it has one, otherwise an inverted copy of a mostly-dark icon.
  */
 export const IntegrationIcon: React.FC<IntegrationIconProps> = ({ slug, label, className }) => {
-    const files = ICON_OVERRIDES[slug] ?? iconFiles[slug];
+    const files = iconFiles[slug];
 
     if (!files) {
         return (
