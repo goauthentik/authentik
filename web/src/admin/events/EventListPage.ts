@@ -65,7 +65,7 @@ export class EventListPage extends WithLicenseSummary(TablePage<Event>) {
     ];
 
     protected override rowLabel(item: Event): string | null {
-        return actionToLabel(item.action);
+        return actionToLabel(item.action, item.context);
     }
 
     renderSectionBefore(): TemplateResult {
@@ -106,7 +106,7 @@ export class EventListPage extends WithLicenseSummary(TablePage<Event>) {
     row(item: EventWithContext): SlottedTemplateResult[] {
         return [
             html`<div>
-                    ${actionToLabel(item.action)}
+                    ${actionToLabel(item.action, item.context)}
                     ${
                         item.context.dry_run === true
                             ? html`<ak-label color="blue" icon="fa-vial">
