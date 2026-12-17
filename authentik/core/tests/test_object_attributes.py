@@ -134,6 +134,25 @@ class TestObjectAttributes(APITestCase):
         self.assertEqual(res.status_code, 400)
         self.assertJSONEqual(res.content, {f"attributes_{attr.key}": ["Value is not unique."]})
 
+    def test_user_attrib_validation_unique_blank(self):
+        attr = ObjectAttribute.objects.create(
+            object_type=ContentType.objects.get_for_model(User),
+            label="foo",
+            key=generate_id(),
+            type=ObjectAttribute.AttributeType.TEXT,
+            is_unique=True,
+        )
+        other_user = create_test_user()
+        other_user.attributes[attr.key] = ""
+        other_user.save()
+        res = self.client.patch(
+            reverse("authentik_api:user-detail", kwargs={"pk": self.user.pk}),
+            data={
+                "attributes": {attr.key: ""},
+            },
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+
     def test_user_attrib_validation_unique_same_user(self):
         attr = ObjectAttribute.objects.create(
             object_type=ContentType.objects.get_for_model(User),

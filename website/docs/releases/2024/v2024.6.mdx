@@ -151,8 +151,8 @@ helm upgrade authentik authentik/authentik -f values.yaml --version ^2024.6
 - root: handle asgi exception (#10085)
 - root: include task_id in events and logs (#9749)
 - root: use custom model serializer that saves m2m without bulk (cherry-pick #10139) (#10151)
-- security: fix [CVE-2024-37905](../../security/cves/CVE-2024-37905.mdx), reported by [@m2a2](https://github.com/m2a2) (cherry-pick #10230) (#10237)
-- security: fix [CVE-2024-38371](../../security/cves/CVE-2024-38371.mdx), reported by Stefan Zwanenburg (cherry-pick #10229) (#10234)
+- security: fix [CVE-2024-37905](../../security/advisories/GHSA-c78c-2r9w-p7x4.mdx), reported by [@m2a2](https://github.com/m2a2) (cherry-pick #10230) (#10237)
+- security: fix [CVE-2024-38371](../../security/advisories/GHSA-jq3m-37m7-gp45.mdx), reported by Stefan Zwanenburg (cherry-pick #10229) (#10234)
 - sources/oauth: ensure all UI sources return a valid source (#9401)
 - sources/oauth: fix OAuth Client sending token request incorrectly (#9474)
 - sources/oauth: modernizes discord icon (#9817)
@@ -233,12 +233,12 @@ helm upgrade authentik authentik/authentik -f values.yaml --version ^2024.6
 
 ## Fixed in 2024.6.4
 
-- security: fix [CVE-2024-42490](../../security/cves/CVE-2024-42490.mdx), reported by [@m2a2](https://github.com/m2a2) (cherry-pick #11022) #11025
+- security: fix [CVE-2024-42490](../../security/advisories/GHSA-qxqc-27pr-wgc8.mdx), reported by [@m2a2](https://github.com/m2a2) (cherry-pick #11022) #11025
 
 ## Fixed in 2024.6.5
 
-- security: fix [CVE-2024-47070](../../security/cves/CVE-2024-47070.mdx), reported by [@efpi-bot](https://github.com/efpi-bot) from [LogicalTrust](https://logicaltrust.net/en/) (cherry-pick #11536) (#11540)
-- security: fix [CVE-2024-47077](../../security/cves/CVE-2024-47077.mdx), reported by [@quentinmit](https://github.com/quentinmit) (cherry-pick #11535) (#11538)
+- security: fix [CVE-2024-47070](../../security/advisories/GHSA-7jxf-mmg9-9hg7.mdx), reported by [@efpi-bot](https://github.com/efpi-bot) from [LogicalTrust](https://logicaltrust.net/en/) (cherry-pick #11536) (#11540)
+- security: fix [CVE-2024-47077](../../security/advisories/GHSA-8gfm-pr6x-pfh9.mdx), reported by [@quentinmit](https://github.com/quentinmit) (cherry-pick #11535) (#11538)
 
 ## API Changes
 

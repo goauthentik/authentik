@@ -39,7 +39,7 @@ export interface PatchedAuthenticatorEmailStageRequest {
     fromAddress?: string;
     subject?: string;
     /**
-     * Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).
+     * Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).
      */
     tokenExpiry?: string;
     template?: string;

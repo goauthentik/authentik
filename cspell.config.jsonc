@@ -231,6 +231,7 @@
         //#region Docusaurus
         "*.api.mdx", // Generated API docs
         "./website/docs/releases/**/v*/_{changelog,api-changes}.mdx", // Generated release changelogs and API diffs
+        "./website/docs/security/advisories/GHSA-*.mdx", // Synced from GitHub security advisories
         ".docusaurus/**", // Cache
         "./{docs,website}/build", // Topic docs build output
         "./{docs,website}/**/build", // Workspaces output

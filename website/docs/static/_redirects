@@ -103,10 +103,83 @@
 
 #region Security
 /security/2023-06-cure53                                    /security/audits-and-certs/2023-06-cure53 301!
-/security/CVE-*                                             /security/cves/CVE-:splat 301!
-/security/GHSA-*                                            /security/cves/GHSA-:splat 301!
-/security/cves/GHSA-xp7f-xjjx-gwm8                          /security/cves/CVE-2026-49448
-/security/cves/GHSA-wr38-7xg8-fqxr                          /security/cves/CVE-2026-49443
+/security/cves/CVE-2022-23555                               /security/advisories/GHSA-9qwp-jf7p-vr7h 301!
+/security/cves/CVE-2022-46145                               /security/advisories/GHSA-mjfw-54m5-fvjf 301!
+/security/cves/CVE-2022-46172                               /security/advisories/GHSA-hv8r-6w7p-mpc5 301!
+/security/cves/CVE-2023-26481                               /security/advisories/GHSA-3xf5-pqvf-rqq3 301!
+/security/cves/CVE-2023-36456                               /security/advisories/GHSA-cmxp-jcw7-jjjv 301!
+/security/cves/CVE-2023-39522                               /security/advisories/GHSA-vmf9-6pcv-xr87 301!
+/security/cves/CVE-2023-46249                               /security/advisories/GHSA-rjvp-29xq-f62w 301!
+/security/cves/CVE-2023-48228                               /security/advisories/GHSA-fm34-v8xq-f2c3 301!
+/security/cves/CVE-2024-21637                               /security/advisories/GHSA-rjpr-7w8c-gv3j 301!
+/security/cves/CVE-2024-23647                               /security/advisories/GHSA-mrx3-gxjx-hjqj 301!
+/security/cves/CVE-2024-37905                               /security/advisories/GHSA-c78c-2r9w-p7x4 301!
+/security/cves/CVE-2024-38371                               /security/advisories/GHSA-jq3m-37m7-gp45 301!
+/security/cves/CVE-2024-42490                               /security/advisories/GHSA-qxqc-27pr-wgc8 301!
+/security/cves/CVE-2024-47070                               /security/advisories/GHSA-7jxf-mmg9-9hg7 301!
+/security/cves/CVE-2024-47077                               /security/advisories/GHSA-8gfm-pr6x-pfh9 301!
+/security/cves/CVE-2024-52287                               /security/advisories/GHSA-v6m7-8j37-8f4v 301!
+/security/cves/CVE-2024-52289                               /security/advisories/GHSA-3q5w-6m3x-64gj 301!
+/security/cves/CVE-2024-52307                               /security/advisories/GHSA-2xrw-5f2x-m56j 301!
+/security/cves/CVE-2025-29928                               /security/advisories/GHSA-p6p8-f853-9g2p 301!
+/security/cves/CVE-2025-52553                               /security/advisories/GHSA-wr3v-9p2c-chx7 301!
+/security/cves/CVE-2025-53942                               /security/advisories/GHSA-9g4j-v8w5-7x42 301!
+/security/cves/CVE-2025-64521                               /security/advisories/GHSA-xr73-jq5p-ch8r 301!
+/security/cves/CVE-2025-64708                               /security/advisories/GHSA-ch7q-53v8-73pc 301!
+/security/cves/CVE-2026-25227                               /security/advisories/GHSA-qvxx-mfm6-626f 301!
+/security/cves/CVE-2026-25748                               /security/advisories/GHSA-fj56-5763-j8pp 301!
+/security/cves/CVE-2026-25922                               /security/advisories/GHSA-jh35-c4cc-wjm4 301!
+/security/cves/CVE-2026-40165                               /security/advisories/GHSA-9wj8-xv4r-qwrp 301!
+/security/cves/CVE-2026-40166                               /security/advisories/GHSA-hhpc-rqgm-pxj4 301!
+/security/cves/CVE-2026-41569                               /security/advisories/GHSA-995q-72cw-cfw3 301!
+/security/cves/CVE-2026-42849                               /security/advisories/GHSA-pgff-5mx8-fqj3 301!
+/security/cves/CVE-2026-47201                               /security/advisories/GHSA-c3m2-jqmq-pvp3 301!
+/security/cves/CVE-2026-49443                               /security/advisories/GHSA-wr38-7xg8-fqxr 301!
+/security/cves/CVE-2026-49448                               /security/advisories/GHSA-xp7f-xjjx-gwm8 301!
+/security/cves/CVE-2026-54730                               /security/advisories/GHSA-3v9h-3hrm-29cx 301!
+/security/cves/CVE-2026-55106                               /security/advisories/GHSA-h8ff-c3h7-2gf8 301!
+/security/cves/CVE-2026-57580                               /security/advisories/GHSA-35v6-hv2g-6992 301!
+/security/CVE-2022-23555                                    /security/advisories/GHSA-9qwp-jf7p-vr7h 301!
+/security/CVE-2022-46145                                    /security/advisories/GHSA-mjfw-54m5-fvjf 301!
+/security/CVE-2022-46172                                    /security/advisories/GHSA-hv8r-6w7p-mpc5 301!
+/security/CVE-2023-26481                                    /security/advisories/GHSA-3xf5-pqvf-rqq3 301!
+/security/CVE-2023-36456                                    /security/advisories/GHSA-cmxp-jcw7-jjjv 301!
+/security/CVE-2023-39522                                    /security/advisories/GHSA-vmf9-6pcv-xr87 301!
+/security/CVE-2023-46249                                    /security/advisories/GHSA-rjvp-29xq-f62w 301!
+/security/CVE-2023-48228                                    /security/advisories/GHSA-fm34-v8xq-f2c3 301!
+/security/CVE-2024-21637                                    /security/advisories/GHSA-rjpr-7w8c-gv3j 301!
+/security/CVE-2024-23647                                    /security/advisories/GHSA-mrx3-gxjx-hjqj 301!
+/security/CVE-2024-37905                                    /security/advisories/GHSA-c78c-2r9w-p7x4 301!
+/security/CVE-2024-38371                                    /security/advisories/GHSA-jq3m-37m7-gp45 301!
+/security/CVE-2024-42490                                    /security/advisories/GHSA-qxqc-27pr-wgc8 301!
+/security/CVE-2024-47070                                    /security/advisories/GHSA-7jxf-mmg9-9hg7 301!
+/security/CVE-2024-47077                                    /security/advisories/GHSA-8gfm-pr6x-pfh9 301!
+/security/CVE-2024-52287                                    /security/advisories/GHSA-v6m7-8j37-8f4v 301!
+/security/CVE-2024-52289                                    /security/advisories/GHSA-3q5w-6m3x-64gj 301!
+/security/CVE-2024-52307                                    /security/advisories/GHSA-2xrw-5f2x-m56j 301!
+/security/CVE-2025-29928                                    /security/advisories/GHSA-p6p8-f853-9g2p 301!
+/security/CVE-2025-52553                                    /security/advisories/GHSA-wr3v-9p2c-chx7 301!
+/security/CVE-2025-53942                                    /security/advisories/GHSA-9g4j-v8w5-7x42 301!
+/security/CVE-2025-64521                                    /security/advisories/GHSA-xr73-jq5p-ch8r 301!
+/security/CVE-2025-64708                                    /security/advisories/GHSA-ch7q-53v8-73pc 301!
+/security/CVE-2026-25227                                    /security/advisories/GHSA-qvxx-mfm6-626f 301!
+/security/CVE-2026-25748                                    /security/advisories/GHSA-fj56-5763-j8pp 301!
+/security/CVE-2026-25922                                    /security/advisories/GHSA-jh35-c4cc-wjm4 301!
+/security/CVE-2026-40165                                    /security/advisories/GHSA-9wj8-xv4r-qwrp 301!
+/security/CVE-2026-40166                                    /security/advisories/GHSA-hhpc-rqgm-pxj4 301!
+/security/CVE-2026-41569                                    /security/advisories/GHSA-995q-72cw-cfw3 301!
+/security/CVE-2026-42849                                    /security/advisories/GHSA-pgff-5mx8-fqj3 301!
+/security/CVE-2026-47201                                    /security/advisories/GHSA-c3m2-jqmq-pvp3 301!
+/security/CVE-2026-49443                                    /security/advisories/GHSA-wr38-7xg8-fqxr 301!
+/security/CVE-2026-49448                                    /security/advisories/GHSA-xp7f-xjjx-gwm8 301!
+/security/CVE-2026-54730                                    /security/advisories/GHSA-3v9h-3hrm-29cx 301!
+/security/CVE-2026-55106                                    /security/advisories/GHSA-h8ff-c3h7-2gf8 301!
+/security/CVE-2026-57580                                    /security/advisories/GHSA-35v6-hv2g-6992 301!
+/security/cves/GHSA-4r87-w2cx-fr3f                          /security/advisories/GHSA-hmrg-vpp4-gj88 301!
+/security/cves/GHSA-jpx7-5hcf-w9xp                          /security/advisories/GHSA-rv9x-92g6-9cpf 301!
+/security/cves/GHSA-*                                       /security/advisories/GHSA-:splat 301!
+/security/GHSA-*                                            /security/advisories/GHSA-:splat 301!
+/security/cves                                              /security/advisories 301!
 #endregion
 
 #region Troubleshooting

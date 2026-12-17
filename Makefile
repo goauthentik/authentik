@@ -1,4 +1,4 @@
-.PHONY: gen dev-reset all test web docs core-install i18n-extract gen-locales locales-normalize install bump gen-changelog integrations
+.PHONY: gen dev-reset all test web docs core-install i18n-extract gen-locales locales-normalize install bump gen-changelog sync-advisories integrations
 
 SHELL := /usr/bin/env bash
 .SHELLFLAGS += ${SHELLFLAGS} -e -o pipefail
@@ -20,7 +20,11 @@ BREW_CPPFLAGS :=
 BREW_PKG_CONFIG_PATH :=
 
 CARGO := cargo
-UV := uv
+# Use the default .venv for main's version family, and .venv-<family> for others (e.g. version branches)
+VERSION_FAMILY := $(shell cut -d. -f1-2 internal/constants/VERSION)
+MAIN_VERSION_FAMILY := $(shell git show main:internal/constants/VERSION 2>/dev/null | cut -d. -f1-2)
+VENV := .venv$(if $(filter-out $(MAIN_VERSION_FAMILY),$(VERSION_FAMILY)),-$(VERSION_FAMILY))
+UV := UV_PROJECT_ENVIRONMENT=$(VENV) uv
 
 # For macOS users, add the libxml2 installed from brew libxmlsec1 to the build path
 # to prevent SAML-related tests from failing and ensure correct pip dependency compilation
@@ -42,7 +46,7 @@ ifeq ($(UNAME_S),Darwin)
 			BREW_CPPFLAGS += -I${_krb5_pref}/include
 			BREW_PKG_CONFIG_PATH = ${_krb5_pref}/lib/pkgconfig:$(PKG_CONFIG_PATH)
 		endif
-		UV := LDFLAGS="$(BREW_LDFLAGS)" CPPFLAGS="$(BREW_CPPFLAGS)" PKG_CONFIG_PATH="$(BREW_PKG_CONFIG_PATH)" uv
+		UV := LDFLAGS="$(BREW_LDFLAGS)" CPPFLAGS="$(BREW_CPPFLAGS)" PKG_CONFIG_PATH="$(BREW_PKG_CONFIG_PATH)" $(UV)
 	endif
 endif
 
@@ -201,6 +205,9 @@ gen-changelog:  ## (Release) Write commits since the previous release into the r
 
 gen-diff:  ## (Release) Write the API schema diff against the previous release family into the release's API changes partial (`version=2026.11.0`, `review=1` prints instead)
 	node ./scripts/node/release-changelog.ts diff --version "$(version)" $(if $(review),--review)
+
+sync-advisories:  ## Sync published GitHub security advisories into website/docs/security/advisories/
+	node ./scripts/node/sync-advisories.ts
 
 gen-client-go:  ## Build and install the authentik API for Golang
 	$(UV) run make -C "${PWD}/packages/client-go" build

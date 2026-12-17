@@ -1,17 +1,43 @@
 import math
+from datetime import UTC, datetime
 from os import environ
 from ssl import OPENSSL_VERSION
 from time import monotonic
-from typing import TextIO
+from types import LazyImportType, ModuleType
+from typing import Any, TextIO
 
+import freezegun.api
 import pytest
 from cryptography.hazmat.backends.openssl.backend import backend
 from pytest import Config, Item, TerminalReporter
+lazy from cryptography.x509.verification import PolicyBuilder
+lazy from django.utils import translation
 
 from authentik import authentik_full_version
 from tests.decorators import get_local_ip
+lazy from authentik.admin.utils import get_system_settings
+lazy from authentik.brands.utils import get_brand_for_request
+lazy from authentik.enterprise.license import LicenseKey
 
 IS_CI = "CI" in environ
+
+
+# This is a fork of freezegun's `_get_module_attributes`
+def module_attributes_without_lazy_imports(module: ModuleType) -> list[tuple[str, Any]]:
+    attributes: list[tuple[str, Any]] = []
+    try:
+        names = dir(module)
+        namespace = getattr(module, "__dict__", {})
+    except ImportError, TypeError:
+        return attributes
+    for name in names:
+        if type(namespace.get(name)) is LazyImportType:
+            continue
+        try:
+            attributes.append((name, getattr(module, name)))
+        except ImportError, AttributeError, TypeError:
+            continue
+    return attributes
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -19,6 +45,7 @@ def pytest_sessionstart(*_, **__):
     """Clear the console ahead of the pytest output starting"""
     if not IS_CI:
         print("\x1b[2J\x1b[H")
+    freezegun.api._get_module_attributes = module_attributes_without_lazy_imports
     # Pre-warm cryptography's PyO3 PyDateTime type cache with the real
     # datetime class. If the first extraction happens under @freeze_time
     # (e.g. in MTLSStageTests), PyO3 caches freezegun's FakeDatetime,
@@ -26,10 +53,6 @@ def pytest_sessionstart(*_, **__):
     # cryptography ("TypeError: 'datetime' object is not an instance
     # of 'FakeDatetime'"). The discard is intentional — only side
     # effect needed is the type-cache initialization.
-    from datetime import UTC, datetime
-
-    from cryptography.x509.verification import PolicyBuilder
-
     PolicyBuilder().time(datetime.now(tz=UTC))
     yield
 
@@ -46,15 +69,12 @@ def pytest_report_header(*_, **__):
 
 @pytest.hookimpl(trylast=True)
 def pytest_runtest_setup(item: Item):
-    """In-memory caches outlive each test's transaction rollback, so start every test empty.
-    This runs after fixture setup."""
-    from authentik.admin.utils import get_system_settings
-    from authentik.brands.utils import get_brand_for_request
-    from authentik.enterprise.license import LicenseKey
-
+    """In-memory caches and active translations outlive each test's transaction rollback, so start
+    every test clean. This runs after fixture setup."""
     get_brand_for_request.cache_clear()
     get_system_settings.cache_clear()
     LicenseKey.cached_summary.cache_clear()
+    translation.deactivate()
 
 
 def pytest_collection_modifyitems(config: Config, items: list[Item]) -> None:

@@ -10,10 +10,20 @@ from pydantic import ValidationError
 from authentik.core.models import User
 from authentik.lib.merge import MERGE_LIST_UNIQUE
 from authentik.lib.sync.mapper import PropertyMappingManager
-from authentik.lib.sync.outgoing.exceptions import ObjectExistsSyncException, StopSync
+from authentik.lib.sync.outgoing.exceptions import (
+    NotFoundSyncException,
+    ObjectExistsSyncException,
+    StopSync,
+)
+from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.policies.utils import delete_none_values
 from authentik.providers.scim.clients.base import SCIMClient
-from authentik.providers.scim.clients.schema import SCIM_USER_SCHEMA
+from authentik.providers.scim.clients.schema import (
+    SCIM_USER_SCHEMA,
+    PatchOp,
+    PatchOperation,
+    PatchRequest,
+)
 from authentik.providers.scim.clients.schema import User as SCIMUserSchema
 from authentik.providers.scim.models import SCIMMapping, SCIMProvider, SCIMProviderUser
 
@@ -51,8 +61,44 @@ class SCIMUserClient(SCIMClient[User, SCIMProviderUser, SCIMUserSchema]):
 
     def delete(self, identifier: str):
         """Delete user"""
-        SCIMProviderUser.objects.filter(provider=self.provider, scim_id=identifier).delete()
-        return self._request("DELETE", f"/Users/{identifier}")
+        if self.provider.user_delete_action == OutgoingSyncDeleteAction.DO_NOTHING:
+            return
+        connection = SCIMProviderUser.objects.filter(
+            provider=self.provider, scim_id=identifier
+        ).first()
+        if self.provider.user_delete_action == OutgoingSyncDeleteAction.DELETE:
+            try:
+                self._request("DELETE", f"/Users/{identifier}")
+            except NotFoundSyncException:
+                # allow not found exception, the user didn't exist anyways
+                pass
+            if connection:
+                connection.delete()
+        if self.provider.user_delete_action == OutgoingSyncDeleteAction.SUSPEND:
+            if connection and connection.attributes.get("active") is False:
+                return
+            self._suspend(identifier)
+            if connection:
+                connection.attributes["active"] = False
+                connection.save()
+
+    def _suspend(self, identifier: str):
+        """Set a remote user inactive"""
+        if self._config.patch.supported:
+            return self._request(
+                "PATCH",
+                f"/Users/{identifier}",
+                json=PatchRequest(
+                    Operations=[PatchOperation(op=PatchOp.replace, path="active", value=False)],
+                ).model_dump(mode="json", exclude_unset=True, exclude_none=True),
+            )
+        # Without PATCH, the full object has to be replaced, so fetch the current remote state
+        remote_user = self._request("GET", f"/Users/{identifier}")
+        remote_user["active"] = False
+        # Read-only attributes (RFC 7643) which stricter servers reject in a PUT
+        remote_user.pop("meta", None)
+        remote_user.pop("groups", None)
+        return self._request("PUT", f"/Users/{identifier}", json=remote_user)
 
     def create(self, user: User):
         """Create user from scratch and create a connection object"""

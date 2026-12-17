@@ -25,8 +25,9 @@ export interface NotificationRule {
     readonly pk: string;
     name: string;
     /**
-     * Select which transports should be used to notify the user. If none are selected, the
-     * notification will only be shown in the authentik UI.
+     * Select which transports should be used to notify the user. Select a transport in Local mode
+     * to show the notification in the authentik UI. If none are selected, no notification is
+     * created.
      */
     transports?: Array<string>;
     /**

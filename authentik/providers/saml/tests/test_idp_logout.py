@@ -4,6 +4,7 @@ import base64
 from unittest.mock import Mock
 
 from django.test import RequestFactory, TestCase
+lazy from lxml import etree
 
 from authentik.common.oauth.constants import (
     OAUTH2_BINDING,
@@ -13,7 +14,7 @@ from authentik.common.saml.constants import (
     RSA_SHA256,
     SAML_NAME_ID_FORMAT_EMAIL,
 )
-from authentik.core.tests.utils import create_test_flow
+from authentik.core.tests.utils import create_test_cert, create_test_flow
 from authentik.flows.planner import FlowPlan
 from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.views.executor import FlowExecutorView
@@ -31,6 +32,7 @@ from authentik.providers.saml.views.flows import (
     PLAN_CONTEXT_SAML_LOGOUT_IFRAME_SESSIONS,
     PLAN_CONTEXT_SAML_LOGOUT_NATIVE_SESSIONS,
 )
+lazy from authentik.providers.saml.processors.logout_request import LogoutRequestProcessor
 
 
 class TestNativeLogoutStageView(TestCase):
@@ -363,8 +365,6 @@ class TestIdPLogoutIntegration(APIFlowTestCase):
         self.flow = create_test_flow()
 
         # Create test provider with signing
-        from authentik.core.tests.utils import create_test_cert
-
         self.keypair = create_test_cert()
 
         self.provider = SAMLProvider.objects.create(
@@ -383,8 +383,6 @@ class TestIdPLogoutIntegration(APIFlowTestCase):
 
     def test_signed_logout_request_generation(self):
         """Test that signed logout requests are generated correctly"""
-        from authentik.providers.saml.processors.logout_request import LogoutRequestProcessor
-
         processor = LogoutRequestProcessor(
             provider=self.provider,
             user=None,
@@ -405,8 +403,6 @@ class TestIdPLogoutIntegration(APIFlowTestCase):
         self.assertIn("SAMLRequest", post_data)
 
         # Decode and check for signature in XML
-        from lxml import etree
-
         decoded = base64.b64decode(post_data["SAMLRequest"])
         root = etree.fromstring(decoded)
         signature = root.find(".//{http://www.w3.org/2000/09/xmldsig#}Signature")

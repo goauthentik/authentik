@@ -28,6 +28,7 @@ from authentik.flows.models import (
 from authentik.flows.planner import (
     PLAN_CONTEXT_IS_REDIRECTED,
     PLAN_CONTEXT_IS_RESTORED,
+    PLAN_CONTEXT_OUTPOST,
     PLAN_CONTEXT_PENDING_USER,
     FlowPlan,
     FlowPlanner,
@@ -133,6 +134,55 @@ class TestFlowPlanner(TestCase):
         planner.allow_empty_flows = True
         planner.plan(request)
 
+    @reconcile_app("authentik_outposts")
+    def test_authentication_outpost_params(self):
+        """Test outpost query parameters are added to the outpost context"""
+        flow = create_test_flow()
+        outpost = Outpost.objects.filter(managed=MANAGED_OUTPOST).first()
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            {
+                "goauthentik.io/outpost/radius": "true",
+                "goauthentik.io/outpost/radius/rfc2865/calling_station_id": "192.0.2.7",
+                # Kept under its full key, must not override the outpost instance
+                "goauthentik.io/outpost/instance": "foo",
+                # Parameters without the outpost prefix are ignored
+                "foo": "bar",
+                "radius/rfc2865/nas_identifier": "baz",
+            },
+            HTTP_X_AUTHENTIK_OUTPOST_TOKEN=outpost.token.key,
+            HTTP_X_AUTHENTIK_REMOTE_IP="1.2.3.4",
+        )
+        ClientIPMiddleware(dummy_get_response)(request)
+
+        planner = FlowPlanner(flow)
+        planner.allow_empty_flows = True
+        plan = planner.plan(request)
+        self.assertEqual(
+            plan.context[PLAN_CONTEXT_OUTPOST],
+            {
+                "instance": outpost,
+                "goauthentik.io/outpost/instance": "foo",
+                "goauthentik.io/outpost/radius": "true",
+                "goauthentik.io/outpost/radius/rfc2865/calling_station_id": "192.0.2.7",
+            },
+        )
+
+    def test_authentication_outpost_params_no_outpost(self):
+        """Test outpost query parameters are ignored without outpost authentication"""
+        flow = create_test_flow()
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            {"goauthentik.io/outpost/radius/rfc2865/calling_station_id": "192.0.2.7"},
+            HTTP_X_AUTHENTIK_REMOTE_IP="1.2.3.4",
+        )
+        ClientIPMiddleware(dummy_get_response)(request)
+
+        planner = FlowPlanner(flow)
+        planner.allow_empty_flows = True
+        plan = planner.plan(request)
+        self.assertNotIn(PLAN_CONTEXT_OUTPOST, plan.context)
+
     def test_authentication_require_token(self):
         """Test flow authentication (require_token)"""
         flow = create_test_flow()
@@ -183,6 +233,19 @@ class TestFlowPlanner(TestCase):
         self.assertEqual(CACHE_MOCK.set.call_count, 1)  # Ensure nothing is written to cache
         self.assertEqual(CACHE_MOCK.get.call_count, 2)  # Get is called twice
 
+    def test_planner_stage_configuration_not_cached(self):
+        """Test that stage configuration plans, which are never read from the cache,
+        aren't written to it"""
+        flow = create_test_flow(FlowDesignation.STAGE_CONFIGURATION)
+        FlowStageBinding.objects.create(
+            target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
+        )
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        FlowPlanner(flow).plan(request)
+        self.assertEqual(cache.keys(f"{cache_key(flow)}*"), [])
+
     def test_planner_stage_cached_on_binding(self):
         """Test that the plan carries subclassed stages, so the executor doesn't re-query them"""
         flow = create_test_flow(FlowDesignation.AUTHENTICATION)
@@ -195,9 +258,27 @@ class TestFlowPlanner(TestCase):
         with self.assertNumQueries(0):
             self.assertIsInstance(plan.bindings[0].stage, DummyStage)
 
+    def test_planner_same_order_deterministic(self):
+        """Test that bindings with the same order are planned in a stable order"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        bindings = [
+            FlowStageBinding.objects.create(
+                target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
+            )
+            for _ in range(5)
+        ]
+        request = self.request_factory.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        plan = FlowPlanner(flow).plan(request)
+        self.assertEqual(
+            [binding.pk for binding in plan.bindings],
+            sorted(binding.pk for binding in bindings),
+        )
+
     def test_planner_default_context(self):
         """Test planner with default_context"""
-        flow = create_test_flow()
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
         FlowStageBinding.objects.create(
             target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
         )

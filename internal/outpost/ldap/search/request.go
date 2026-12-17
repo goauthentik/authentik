@@ -9,6 +9,7 @@ import (
 	"beryju.io/ldap"
 	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
+	ber "github.com/nmcclain/asn1-ber"
 	log "github.com/sirupsen/logrus"
 	"goauthentik.io/internal/utils"
 )
@@ -49,9 +50,11 @@ func NewRequest(bindDN string, searchReq ldap.SearchRequest, conn net.Conn) (*Re
 		"client":    utils.GetIP(conn.RemoteAddr()),
 		"filter":    searchReq.Filter,
 	})
-	filterOC, err := ldap.GetFilterObjectClass(searchReq.Filter)
-	if err != nil && len(searchReq.Filter) > 0 {
-		l.WithError(err).WithField("objectClass", filterOC).Warning("invalid filter object class")
+	filterOC := ""
+	if f, err := ldap.CompileFilter(searchReq.Filter); err == nil {
+		filterOC = requiredObjectClass(f)
+	} else if len(searchReq.Filter) > 0 {
+		l.WithError(err).Warning("invalid filter")
 	}
 
 	// Handle comma-separated attributes
@@ -107,4 +110,28 @@ func (r *Request) Log() *log.Entry {
 
 func (r *Request) RemoteAddr() string {
 	return utils.GetIP(r.conn.RemoteAddr())
+}
+
+// requiredObjectClass returns an objectClass that every entry matching f must
+// have, or "" if there is none. Only top-level and AND'd equality assertions
+// qualify; OR and NOT branches return "", so no entry type is pruned and the
+// full filter is applied to the generated entries afterwards.
+func requiredObjectClass(f *ber.Packet) string {
+	switch f.Tag {
+	case ldap.FilterEqualityMatch:
+		if len(f.Children) == 2 {
+			attr, _ := f.Children[0].Value.(string)
+			value, _ := f.Children[1].Value.(string)
+			if strings.EqualFold(attr, "objectClass") {
+				return strings.ToLower(value)
+			}
+		}
+	case ldap.FilterAnd:
+		for _, child := range f.Children {
+			if oc := requiredObjectClass(child); oc != "" {
+				return oc
+			}
+		}
+	}
+	return ""
 }

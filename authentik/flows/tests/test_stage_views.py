@@ -77,6 +77,12 @@ class TestViews(TestCase):
             },
         )
 
+        # Flow's own background takes precedence over the brand's default
+        flow.background = "https://example.com/flow-override.png"
+        flow_info = view._get_challenge().initial_data["flow_info"]
+        self.assertEqual(flow_info["background"], "https://example.com/flow-override.png")
+        self.assertIsNone(flow_info["background_themed_urls"])
+
     def test_challenge_stage_exposes_continuous_login_hold(self):
         """Challenge flow info exposes whether authorization must retain the tab lock."""
         flow = create_test_flow()
