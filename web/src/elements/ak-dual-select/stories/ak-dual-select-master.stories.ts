@@ -4,7 +4,7 @@ import "../ak-dual-select.js";
 
 import { type DualSelectPair } from "../types.js";
 
-import { PageChangeEvent } from "#elements/Paginator";
+import { PageChangeEvent } from "#elements/ak-paginator";
 
 import { Meta, StoryObj } from "@storybook/web-components";
 import { kebabCase } from "change-case";

@@ -3,13 +3,13 @@
 from enum import IntFlag
 from re import split
 
-from ldap3 import BASE
-from ldap3.core.exceptions import (
+from structlog.stdlib import get_logger
+lazy from ldap3 import BASE
+lazy from ldap3.core.exceptions import (
     LDAPAttributeError,
     LDAPNoSuchAttributeResult,
     LDAPUnwillingToPerformResult,
 )
-from structlog.stdlib import get_logger
 
 from authentik.core.models import User
 from authentik.sources.ldap.auth import LDAP_DISTINGUISHED_NAME

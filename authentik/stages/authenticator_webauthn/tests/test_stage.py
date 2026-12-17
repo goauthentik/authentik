@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 from django.urls import reverse
 from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
 from webauthn.helpers.bytes_to_base64url import bytes_to_base64url
+from webauthn.helpers.cose import COSEAlgorithmIdentifier
 
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow, create_test_user
 from authentik.flows.markers import StageMarker
@@ -16,19 +17,19 @@ from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.views.executor import SESSION_KEY_PLAN
 from authentik.lib.generators import generate_id
 from authentik.lib.tests.utils import load_fixture
+from authentik.stages.authenticator_webauthn.algorithms import PREFERRED_PUB_KEY_ALGS
 from authentik.stages.authenticator_webauthn.models import (
     UNKNOWN_DEVICE_TYPE_AAGUID,
     AuthenticatorWebAuthnStage,
+    UserVerification,
     WebAuthnDevice,
     WebAuthnDeviceType,
     WebAuthnHint,
 )
-from authentik.stages.authenticator_webauthn.stage import (
-    PLAN_CONTEXT_WEBAUTHN_CHALLENGE,
-    SUPPORTED_PUB_KEY_ALGS,
-)
+from authentik.stages.authenticator_webauthn.stage import PLAN_CONTEXT_WEBAUTHN_CHALLENGE
 from authentik.stages.authenticator_webauthn.tasks import webauthn_mds_import
-from authentik.stages.authenticator_webauthn.tests.mldsa import MLDSACredential
+from authentik.stages.authenticator_webauthn.tests.credentials import SoftwareCredential
+from authentik.stages.dummy.models import DummyStage
 
 
 class TestAuthenticatorWebAuthnStage(APIFlowTestCase):
@@ -178,6 +179,39 @@ class TestAuthenticatorWebAuthnStage(APIFlowTestCase):
             loads(response.content)["registration"]["excludeCredentials"],
             [{"id": device.credential_id, "type": "public-key"}],
         )
+
+    def test_register_removes_challenge(self):
+        """Test that the registration challenge is removed from the plan once answered"""
+        dummy_binding = FlowStageBinding.objects.create(
+            target=self.flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=1,
+        )
+        plan = FlowPlan(
+            flow_pk=self.flow.pk.hex,
+            bindings=[self.binding, dummy_binding],
+            markers=[StageMarker(), StageMarker()],
+        )
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = b64decode(
+            b"iHIX3AtkZZCxSYLxOhk80ZXI7RnAC0Pb4WTk9dEJ4eLJdzoh8jRmjKW2U9oE/CBn5n6Zj67BIIZvFL3lpiwJwg=="
+        )
+        session = self.client.session
+        session[SESSION_KEY_PLAN] = plan
+        session.save()
+        response = self.client.post(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
+            data={
+                "component": "ak-stage-authenticator-webauthn",
+                "response": loads(load_fixture("fixtures/register.json")),
+            },
+            SERVER_NAME="localhost",
+            SERVER_PORT="9000",
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(WebAuthnDevice.objects.filter(user=self.user).exists())
+        plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+        self.assertNotIn(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, plan.context)
 
     def test_register_shared_attestation_certificate(self):
         """Test that a device sharing an attestation certificate with an existing device of
@@ -701,12 +735,77 @@ class TestAuthenticatorWebAuthnStage(APIFlowTestCase):
         )
         self.assertEqual(response.status_code, 200)
         params = response.json()["registration"]["pubKeyCredParams"]
-        self.assertEqual([p["alg"] for p in params], [int(alg) for alg in SUPPORTED_PUB_KEY_ALGS])
+        self.assertEqual([p["alg"] for p in params], [int(alg) for alg in PREFERRED_PUB_KEY_ALGS])
         self.assertEqual([p["alg"] for p in params][-3:], [-48, -49, -50])
+
+    def _register_software_credential(
+        self, credential: SoftwareCredential, user_verified: bool = True
+    ):
+        challenge = b"\x01" * 64
+        plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = challenge
+        session = self.client.session
+        session[SESSION_KEY_PLAN] = plan
+        session.save()
+        return self.client.post(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
+            data={
+                "component": "ak-stage-authenticator-webauthn",
+                "response": credential.registration_response(challenge, user_verified),
+            },
+            SERVER_NAME="localhost",
+            SERVER_PORT="9000",
+        )
+
+    def test_register_user_verification_required(self):
+        """Test registration without user verification is rejected when it is required"""
+        self.stage.user_verification = UserVerification.REQUIRED
+        self.stage.save()
+        credential = SoftwareCredential(
+            rp_id="localhost", origin="http://localhost:9000", alg=COSEAlgorithmIdentifier.EDDSA
+        )
+        response = self._register_software_credential(credential, user_verified=False)
+        self.assertStageResponse(
+            response,
+            flow=self.flow,
+            component="ak-stage-authenticator-webauthn",
+            response_errors={
+                "response": [
+                    {
+                        "string": "Registration failed. Please contact your administrator.",
+                        "code": "invalid",
+                    }
+                ]
+            },
+        )
+        self.assertFalse(WebAuthnDevice.objects.filter(user=self.user).exists())
+
+    def test_register_user_verification_required_verified(self):
+        """Test registration with user verification is accepted when it is required"""
+        self.stage.user_verification = UserVerification.REQUIRED
+        self.stage.save()
+        credential = SoftwareCredential(
+            rp_id="localhost", origin="http://localhost:9000", alg=COSEAlgorithmIdentifier.EDDSA
+        )
+        response = self._register_software_credential(credential)
+        self.assertEqual(response.status_code, 200)
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+
+    def test_register_eddsa(self):
+        """Test registration of an Ed25519 credential"""
+        credential = SoftwareCredential(
+            rp_id="localhost", origin="http://localhost:9000", alg=COSEAlgorithmIdentifier.EDDSA
+        )
+        response = self._register_software_credential(credential)
+        self.assertEqual(response.status_code, 200)
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+        device = WebAuthnDevice.objects.get(user=self.user)
+        self.assertEqual(device.public_key, bytes_to_base64url(credential.cose_public_key))
 
     def test_register_mldsa(self):
         """Test registration of an ML-DSA-44 (FIPS 204) credential"""
-        credential = MLDSACredential(rp_id="localhost", origin="http://localhost:9000")
+        credential = SoftwareCredential(rp_id="localhost", origin="http://localhost:9000")
         challenge = b"\x01" * 64
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user

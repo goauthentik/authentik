@@ -3,12 +3,19 @@
 from datetime import datetime, timedelta
 from json import loads
 
-from django.contrib.auth.hashers import make_password
+from django.conf import settings
+from django.contrib.auth.hashers import (
+    PBKDF2PasswordHasher,
+    check_password,
+    make_password,
+)
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls.base import reverse
+from django.utils.module_loading import import_string
 from django.utils.timezone import now
 from rest_framework.test import APITestCase
+lazy from django.utils import timezone
 
 from authentik.brands.models import Brand
 from authentik.core.models import (
@@ -27,13 +34,19 @@ from authentik.core.tests.utils import (
     create_test_session,
     create_test_user,
 )
+from authentik.events.models import Event, EventAction
 from authentik.flows.models import FlowAuthenticationRequirement, FlowDesignation
 from authentik.lib.generators import generate_id, generate_key
 from authentik.rbac.models import Role
 from authentik.stages.email.models import EmailStage
 
 INVALID_PASSWORD_HASH = "not-a-valid-hash"
-INVALID_PASSWORD_HASH_ERROR = "Invalid password hash format. Must be a valid Django password hash."
+ALLOWED_ALGORITHMS = ", ".join(
+    import_string(path)().algorithm for path in settings.PASSWORD_HASHERS_IMPORT_ALLOWED
+)
+INVALID_PASSWORD_HASH_ERROR = (
+    f"Cannot identify hash function. Password hash must use one of: {ALLOWED_ALGORITHMS}."
+)
 
 
 class TestUsersAPI(APITestCase):
@@ -43,10 +56,15 @@ class TestUsersAPI(APITestCase):
         self.admin = create_test_admin_user()
         self.user = create_test_user()
 
-    def _set_password_hash(self, user: User, password_hash: str, client=None):
+    def _set_password_hash(
+        self, user: User, password_hash: str, client=None, override: bool | None = None
+    ):
+        data: dict[str, str | bool] = {"password": password_hash}
+        if override is not None:
+            data["override"] = override
         return (client or self.client).post(
             reverse("authentik_api:user-set-password-hash", kwargs={"pk": user.pk}),
-            data={"password": password_hash},
+            data=data,
         )
 
     def _assert_password_hash_set(
@@ -55,16 +73,20 @@ class TestUsersAPI(APITestCase):
         self.assertEqual(response.status_code, 204, response.data)
         user.refresh_from_db()
         self.assertEqual(user.password, password_hash)
-        self.assertTrue(user.check_password(password))
+        self.assertTrue(check_password(password, user.password))
 
     def _assert_password_hash_rejected(
-        self, user: User, original_password_hash: str, response
+        self,
+        user: User,
+        original_password_hash: str,
+        response,
+        errors: str | list[str] | None = INVALID_PASSWORD_HASH_ERROR,
     ) -> None:
         self.assertEqual(response.status_code, 400)
-        self.assertJSONEqual(
-            response.content,
-            {"password": [INVALID_PASSWORD_HASH_ERROR]},
-        )
+        if errors is not None:
+            if isinstance(errors, str):
+                errors = [errors]
+            self.assertJSONEqual(response.content, {"password": errors})
         user.refresh_from_db()
         self.assertEqual(user.password, original_password_hash)
 
@@ -91,6 +113,30 @@ class TestUsersAPI(APITestCase):
                     [user["pk"] for user in body["results"]], [user.pk for user in expected]
                 )
                 self.assertEqual(body["pagination"]["count"], len(expected))
+
+    def test_password_dates_do_not_add_queries_per_user(self):
+        """Listing more password dates does not query each user's device separately."""
+        self.client.force_login(self.admin)
+        path = generate_id()
+        url = reverse("authentik_api:user-list")
+        counts = []
+        for size in (1, 5):
+            for _ in range(size):
+                create_test_user(path=path)
+            self.client.get(url, data={"path": path})
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(url, data={"path": path})
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(
+                all(user["password_change_date"] for user in response.json()["results"])
+            )
+            counts.append(
+                sum(
+                    'FROM "authentik_stages_password_passworddevice"' in query["sql"]
+                    for query in queries
+                )
+            )
+        self.assertEqual(*counts)
 
     def test_filter_type_no_distinct(self):
         """Test that filtering by type doesn't make the list and count queries DISTINCT"""
@@ -275,7 +321,7 @@ class TestUsersAPI(APITestCase):
         self.assertJSONEqual(response.content, {"password": ["This field may not be blank."]})
 
     def test_set_password_hash(self):
-        """Test setting a user's password from a hash."""
+        """Test setting a user's password from a current hash."""
         self.client.force_login(self.admin)
         password = generate_key()
         password_hash = make_password(password)
@@ -286,21 +332,61 @@ class TestUsersAPI(APITestCase):
     def test_set_password_hash_invalid(self):
         """Test invalid password hashes are rejected."""
         self.client.force_login(self.admin)
-        original_password = self.user.password
-        for password_hash in (
-            INVALID_PASSWORD_HASH,
-            "pbkdf2_sha256$1000000/K4wGpWYKfJPSCcNM=",
-        ):
-            with self.subTest(password_hash=password_hash):
-                response = self._set_password_hash(self.user, password_hash)
+        response = self._set_password_hash(self.user, INVALID_PASSWORD_HASH)
 
-                self._assert_password_hash_rejected(self.user, original_password, response)
+        self._assert_password_hash_rejected(self.user, self.user.password, response)
+
+    def _noncurrent_pbkdf2_hash(self, password: str, salt: str | None = None) -> str:
+        hasher = PBKDF2PasswordHasher()
+        hasher.iterations -= 1
+        return hasher.encode(password, salt or hasher.salt())
+
+    def test_set_password_hash_override(self):
+        """Test override imports a non-current hash, but not an invalid one."""
+        self.client.force_login(self.admin)
+        original_password = self.user.password
+        password = generate_key()
+        password_hash = self._noncurrent_pbkdf2_hash(password, "salt")
+
+        response = self._set_password_hash(self.user, password_hash)
+        errors = response.json()["password"]
+        self._assert_password_hash_rejected(self.user, original_password, response, errors=errors)
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(all("override" in error for error in errors))
+
+        response = self._set_password_hash(self.user, password_hash, override=True)
+        self._assert_password_hash_set(self.user, password, password_hash, response)
+        self.assertTrue(
+            Event.objects.filter(
+                action=EventAction.PASSWORD_SET,
+                user__pk=self.user.pk,
+                context__hasher_defaults_overridden=True,
+            ).exists()
+        )
+
+        response = self._set_password_hash(self.user, INVALID_PASSWORD_HASH, override=True)
+        self._assert_password_hash_rejected(self.user, password_hash, response)
 
     def test_recovery(self):
         """Test user recovery link"""
         flow = create_test_flow(
             FlowDesignation.RECOVERY,
             authentication=FlowAuthenticationRequirement.REQUIRE_UNAUTHENTICATED,
+        )
+        brand: Brand = create_test_brand()
+        brand.flow_recovery = flow
+        brand.save()
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("authentik_api:user-recovery", kwargs={"pk": self.user.pk})
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_recovery_require_token(self):
+        """Test user recovery link for a flow that requires a flow token"""
+        flow = create_test_flow(
+            FlowDesignation.RECOVERY,
+            authentication=FlowAuthenticationRequirement.REQUIRE_TOKEN,
         )
         brand: Brand = create_test_brand()
         brand.flow_recovery = flow
@@ -1049,10 +1135,6 @@ class TestUsersAPI(APITestCase):
 
     def test_filter_last_login(self):
         """Test API filtering by last_login"""
-        from datetime import timedelta
-
-        from django.utils import timezone
-
         User.objects.all().delete()
         admin = create_test_admin_user()
         self.client.force_login(admin)
@@ -1094,10 +1176,6 @@ class TestUsersAPI(APITestCase):
 
     def test_sort_by_last_login(self):
         """Test API sorting by last_login"""
-        from datetime import timedelta
-
-        from django.utils import timezone
-
         User.objects.all().delete()
         admin = create_test_admin_user()
         self.client.force_login(admin)

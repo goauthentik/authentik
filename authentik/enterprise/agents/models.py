@@ -12,6 +12,7 @@ from authentik.core.models import (
     UserTypes,
 )
 from authentik.lib.generators import generate_id
+lazy from authentik.enterprise.agents.api import AgentSerializer
 
 USER_PATH_AGENTS = f"{USER_PATH_SYSTEM_PREFIX}/agents"
 
@@ -65,16 +66,12 @@ class Agent(Actor):
             expiring=expiring,
             expires=expires,
         )
-        agent.set_unusable_password()
-        agent.save()
         if policy_behavior == ActorPolicyInheritance.COPY:
             agent.copy_parent_policy_bindings()
         return agent
 
     @property
     def serializer(self):
-        from authentik.enterprise.agents.api import AgentSerializer
-
         return AgentSerializer
 
     def __str__(self):

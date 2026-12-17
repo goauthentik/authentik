@@ -20,7 +20,14 @@ from authentik.lib.sync.outgoing.models import OutgoingSyncProvider
 from authentik.lib.sync.outgoing.signals import sync_outgoing_inhibit_dispatch
 from authentik.lib.utils.reflection import class_to_path
 from authentik.lib.utils.time import timedelta_from_string
+from authentik.stages.password.models import PasswordDevice
 from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
+lazy from authentik.enterprise.providers.google_workspace.models import GoogleWorkspaceProvider
+lazy from authentik.enterprise.providers.google_workspace.tasks import google_workspace_sync_direct
+lazy from authentik.enterprise.providers.microsoft_entra.models import MicrosoftEntraProvider
+lazy from authentik.enterprise.providers.microsoft_entra.tasks import microsoft_entra_sync_direct
+lazy from authentik.providers.scim.models import SCIMProvider
+lazy from authentik.providers.scim.tasks import scim_sync_direct
 
 PLAN_CONTEXT_LOCKDOWN_REASON = "lockdown_reason"
 LOCKDOWN_EVENT_ACTION_ID = "account_lockdown"
@@ -49,13 +56,6 @@ def can_lock_user(actor, user: User) -> bool:
 
 def get_outgoing_sync_tasks() -> tuple[tuple[type[OutgoingSyncProvider], Actor], ...]:
     """Return outgoing sync provider types and their direct sync tasks."""
-    from authentik.enterprise.providers.google_workspace.models import GoogleWorkspaceProvider
-    from authentik.enterprise.providers.google_workspace.tasks import google_workspace_sync_direct
-    from authentik.enterprise.providers.microsoft_entra.models import MicrosoftEntraProvider
-    from authentik.enterprise.providers.microsoft_entra.tasks import microsoft_entra_sync_direct
-    from authentik.providers.scim.models import SCIMProvider
-    from authentik.providers.scim.tasks import scim_sync_direct
-
     return (
         (SCIMProvider, scim_sync_direct),
         (GoogleWorkspaceProvider, google_workspace_sync_direct),
@@ -85,20 +85,21 @@ class AccountLockdownStageView(StageView):
 
     def _apply_lockdown_actions(self, stage: AccountLockdownStage, user: User) -> None:
         """Apply the configured account changes to the target user."""
-        if stage.deactivate_user:
-            user.is_active = False
-        if stage.set_unusable_password:
-            user.set_unusable_password()
-        if stage.deactivate_user:
-            with (
-                sync_outgoing_inhibit_dispatch(),
-                deactivation_inhibit_cleanup(
-                    sessions=not stage.delete_sessions, tokens=not stage.revoke_tokens
-                ),
-            ):
-                user.save()
+        if not stage.deactivate_user:
+            if stage.set_unusable_password:
+                PasswordDevice.set_unusable_password(user)
             return
-        user.save()
+        # Removing the password saves the user too, so it also needs the inhibitors.
+        with (
+            sync_outgoing_inhibit_dispatch(),
+            deactivation_inhibit_cleanup(
+                sessions=not stage.delete_sessions, tokens=not stage.revoke_tokens
+            ),
+        ):
+            if stage.set_unusable_password:
+                PasswordDevice.set_unusable_password(user)
+            user.is_active = False
+            user.save()
 
     def _sync_deactivated_user_to_outgoing_providers(self, user: User) -> None:
         """Synchronize a deactivated user to outgoing sync providers."""

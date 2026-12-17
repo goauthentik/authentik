@@ -23,6 +23,13 @@ from authentik.lib.utils.time import fqdn_rand
 from authentik.stages.identification.stage import LoginChallengeMixin
 from authentik.tasks.schedules.common import ScheduleSpec
 from authentik.tasks.schedules.models import ScheduledModel
+lazy from authentik.sources.plex.api.property_mappings import PlexSourcePropertyMappingSerializer
+lazy from authentik.sources.plex.api.source import PlexSourceSerializer
+lazy from authentik.sources.plex.api.source_connection import (
+    GroupPlexSourceConnectionSerializer,
+    UserPlexSourceConnectionSerializer,
+)
+lazy from authentik.sources.plex.tasks import check_plex_token
 
 
 class PlexAuthenticationChallenge(LoginChallengeMixin, Challenge):
@@ -67,8 +74,6 @@ class PlexSource(ScheduledModel, Source):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.sources.plex.api.source import PlexSourceSerializer
-
         return PlexSourceSerializer
 
     @property
@@ -77,8 +82,6 @@ class PlexSource(ScheduledModel, Source):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.sources.plex.tasks import check_plex_token
-
         return [
             ScheduleSpec(
                 actor=check_plex_token,
@@ -104,7 +107,7 @@ class PlexSource(ScheduledModel, Source):
     def icon_url(self) -> str:
         icon = super().icon_url
         if not icon:
-            icon = static("authentik/sources/plex.svg")
+            icon = static("authentik/sources/plex/light.svg")
         return icon
 
     def ui_login_button(self, request: HttpRequest) -> UILoginButton:
@@ -117,6 +120,7 @@ class PlexSource(ScheduledModel, Source):
                 }
             ),
             icon_url=self.get_icon_url(request, use_cache=False) or self.icon_url,
+            icon_themed_urls=self.get_icon_themed_urls(request, use_cache=False),
             name=self.name,
             promoted=self.promoted,
         )
@@ -128,6 +132,7 @@ class PlexSource(ScheduledModel, Source):
                 "component": "ak-user-settings-source-plex",
                 "configure_url": self.client_id,
                 "icon_url": self.icon_url,
+                "icon_themed_urls": self.icon_themed_urls,
             }
         )
 
@@ -147,8 +152,6 @@ class PlexSourcePropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.plex.api.property_mappings import PlexSourcePropertyMappingSerializer
-
         return PlexSourcePropertyMappingSerializer
 
     class Meta:
@@ -163,8 +166,6 @@ class UserPlexSourceConnection(UserSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.plex.api.source_connection import UserPlexSourceConnectionSerializer
-
         return UserPlexSourceConnectionSerializer
 
     class Meta:
@@ -177,10 +178,6 @@ class GroupPlexSourceConnection(GroupSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.plex.api.source_connection import (
-            GroupPlexSourceConnectionSerializer,
-        )
-
         return GroupPlexSourceConnectionSerializer
 
     class Meta:

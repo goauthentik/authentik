@@ -2,13 +2,15 @@
  * @file Oxfmt configuration
  */
 
+import type { OxfmtConfig } from "@goauthentik/oxfmt-config";
+
 const { default: createOxfmtConfig } = await import("@goauthentik/oxfmt-config-dev").catch(() => {
     console.debug("Fallback to published @goauthentik/oxfmt-config");
 
     return import("@goauthentik/oxfmt-config");
 });
 
-export default createOxfmtConfig({
+const config: OxfmtConfig = createOxfmtConfig({
     // Carried over from the former .prettierignore.
     ignorePatterns: [
         "node_modules",
@@ -29,3 +31,5 @@ export default createOxfmtConfig({
         "src/styles/global/theme/generated/**",
     ],
 });
+
+export default config;

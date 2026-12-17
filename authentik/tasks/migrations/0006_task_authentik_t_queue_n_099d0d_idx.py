@@ -7,7 +7,6 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("authentik_tasks", "0005_tasklog"),
-        ("authentik_tenants", "0007_tenant_pagination_default_page_size_and_more"),
         ("contenttypes", "0002_remove_content_type_name"),
     ]
 

@@ -12,17 +12,18 @@ from channels.layers import get_channel_layer
 from django.apps import apps
 from django.db import models
 from django.db.models import Q
+from django.db.models.lookups import IsNull
 from django.http import HttpRequest
 from django.http.request import QueryDict
 from django.utils.timezone import now
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _
 from requests import RequestException
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
 
 from authentik import authentik_full_version
 from authentik.admin.models import SystemSettings
-from authentik.admin.utils import get_system_settings
+from authentik.admin.utils import apply_base_url, get_system_settings
 from authentik.brands.models import Brand
 from authentik.brands.utils import DEFAULT_BRAND
 from authentik.core.middleware import (
@@ -50,12 +51,20 @@ from authentik.lib.tracing.exceptions import TracingIgnoredException
 from authentik.lib.utils.errors import exception_to_dict
 from authentik.lib.utils.http import get_http_session
 from authentik.lib.utils.time import timedelta_from_string
-from authentik.outposts.docker_tls import DockerInlineTLS
 from authentik.policies.models import PolicyBindingModel
 from authentik.root.middleware import ClientIPMiddleware
 from authentik.stages.email.models import EmailTemplates
 from authentik.stages.email.utils import TemplateEmailMessage
 from authentik.tasks.models import TasksModel
+lazy from authentik.events.api.events import EventSerializer
+lazy from authentik.events.api.notification_mappings import NotificationWebhookMappingSerializer
+lazy from authentik.events.api.notification_rules import NotificationRuleSerializer
+lazy from authentik.events.api.notification_transports import NotificationTransportSerializer
+lazy from authentik.events.api.notifications import NotificationSerializer
+lazy from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
+lazy from authentik.flows.views.executor import QS_QUERY, SESSION_KEY_PLAN
+lazy from authentik.outposts.docker_tls import DockerInlineTLS
+lazy from authentik.stages.email.tasks import send_mail
 
 LOGGER = get_logger()
 DISCORD_FIELD_LIMIT = 25
@@ -106,8 +115,13 @@ class EventAction(models.TextChoices):
 
     USER_WRITE = "user_write"
     USER_OFFBOARDED = "user_offboarded"
+    USER_EXPIRATION_WARNING = "user_expiration_warning"
     SUSPICIOUS_REQUEST = "suspicious_request"
     PASSWORD_SET = "password_set"  # noqa # nosec
+    AUTHENTICATOR_LOCKED = "authenticator_locked"  # noqa # nosec
+    AUTHENTICATOR_UNLOCKED = "authenticator_unlocked"  # noqa # nosec
+
+    REQUIRED_ACTION_COMPLETED = "required_action_completed"
 
     SECRET_VIEW = "secret_view"  # noqa # nosec
     SECRET_ROTATE = "secret_rotate"  # noqa # nosec
@@ -214,8 +228,6 @@ class Event(SerializerModel, ExpiringModel):
         Events independently from requests.
         `user` arguments optionally overrides user from requests."""
         if request:
-            from authentik.flows.views.executor import QS_QUERY
-
             self.context["http_request"] = {
                 "path": request.path,
                 "method": request.method,
@@ -237,8 +249,6 @@ class Event(SerializerModel, ExpiringModel):
         elif hasattr(request, "user"):
             self.user = get_user(request.user)
         if hasattr(request, "session"):
-            from authentik.flows.views.executor import SESSION_KEY_PLAN
-
             # Check if we're currently impersonating, and add that user
             if SESSION_KEY_IMPERSONATE_ORIGINAL_USER in request.session:
                 self.user = get_user(request.session[SESSION_KEY_IMPERSONATE_ORIGINAL_USER])
@@ -246,8 +256,6 @@ class Event(SerializerModel, ExpiringModel):
             # Special case for events that happen during a flow, the user might not be authenticated
             # yet but is a pending user instead
             if SESSION_KEY_PLAN in request.session:
-                from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
-
                 plan: FlowPlan = request.session[SESSION_KEY_PLAN]
                 pending_user = plan.context.get(PLAN_CONTEXT_PENDING_USER, None)
                 # Only save `authenticated_as` if there's a different pending user in the flow
@@ -306,8 +314,6 @@ class Event(SerializerModel, ExpiringModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.events.api.events import EventSerializer
-
         return EventSerializer
 
     @property
@@ -333,18 +339,41 @@ class Event(SerializerModel, ExpiringModel):
         verbose_name_plural = _("Events")
         indexes = ExpiringModel.Meta.indexes + [
             models.Index(fields=["action"]),
-            models.Index(fields=["user"]),
             models.Index(fields=["app"]),
-            models.Index(fields=["created"]),
-            models.Index(fields=["client_ip"]),
+            # Event volume charts count events by time and action. Including the other columns
+            # they read lets Postgres count from the index without reading the events.
             models.Index(
-                models.F("context__authorized_application"),
-                name="authentik_e_ctx_app__idx",
+                fields=["created"],
+                include=["action", "expires", "expiring"],
+                name="authentik_e_created_cov_idx",
+            ),
+            models.Index(fields=["client_ip"]),
+            # The context keys the API filters by. Few events have them, so the indexes skip
+            # the others: Postgres cannot merge equal jsonb entries, so they would cost one
+            # entry per event. A filter on a key implies it is not null, so these still apply.
+            models.Index(
+                models.F("context__authorized_application__pk"),
+                "created",
+                condition=Q(IsNull(models.F("context__authorized_application__pk"), False)),
+                name="authentik_e_ctx_app_pk_idx",
+            ),
+            models.Index(
+                models.F("context__username"),
+                condition=Q(IsNull(models.F("context__username"), False)),
+                name="authentik_e_ctx_username_idx",
+            ),
+            # Object changelogs filter by model and action. Postgres assumes the two are unrelated
+            # and would combine an index on the model with the much larger action index, so this
+            # index has both. It is not partial: Postgres only keeps statistics for the
+            # expressions of indexes that cover every row.
+            models.Index(
+                models.F("context__model__pk"), "action", name="authentik_e_ctx_model_pk_idx"
             ),
             models.Index(
                 models.F("user__pk"),
                 name="authentik_e_user_pk__idx",
             ),
+            models.Index(models.F("user__username"), name="authentik_e_user_username_idx"),
         ]
 
 
@@ -475,6 +504,7 @@ class NotificationTransport(TasksModel, SerializerModel):
                     self.webhook_url,
                     json=default_body,
                     headers=headers,
+                    allow_redirects=False,
                     **kwargs,
                 )
                 response.raise_for_status()
@@ -484,7 +514,6 @@ class NotificationTransport(TasksModel, SerializerModel):
                 ) from exc
             return [
                 response.status_code,
-                response.text,
             ]
 
         if self.webhook_ca:
@@ -496,12 +525,12 @@ class NotificationTransport(TasksModel, SerializerModel):
         """Send notification to slack or slack-compatible endpoints"""
         fields = [
             {
-                "title": _("Severity"),
+                "title": str(_("Severity")),
                 "value": notification.severity,
                 "short": True,
             },
             {
-                "title": _("Dispatched for user"),
+                "title": str(_("Dispatched for user")),
                 "value": str(notification.user),
                 "short": True,
             },
@@ -510,7 +539,7 @@ class NotificationTransport(TasksModel, SerializerModel):
             if notification.event.user:
                 fields.append(
                     {
-                        "title": _("Event user"),
+                        "title": str(_("Event user")),
                         "value": str(notification.event.user.get("username")),
                         "short": True,
                     },
@@ -521,7 +550,10 @@ class NotificationTransport(TasksModel, SerializerModel):
                 # https://birdie0.github.io/discord-webhooks-guide/other/field_limits.html
                 if len(fields) >= DISCORD_FIELD_LIMIT:
                     continue
-                fields.append({"title": key[:256], "value": value[:1024]})
+                field = {"title": key[:256], "value": value[:1024]}
+                if key == "hyperlink":
+                    field["value"] = apply_base_url(value)[:1024]
+                fields.append(field)
         body = {
             "username": "authentik",
             "icon_url": "https://goauthentik.io/img/icon.png",
@@ -562,6 +594,7 @@ class NotificationTransport(TasksModel, SerializerModel):
                 self.webhook_url,
                 json=body,
                 headers=headers,
+                allow_redirects=False,
             )
             response.raise_for_status()
         except RequestException as exc:
@@ -569,13 +602,10 @@ class NotificationTransport(TasksModel, SerializerModel):
             raise NotificationTransportError(text) from exc
         return [
             response.status_code,
-            response.text,
         ]
 
     def send_email(self, notification: Notification) -> list[str]:
         """Send notification via global email configuration"""
-        from authentik.stages.email.tasks import send_mail
-
         if notification.user.email.strip() == "":
             LOGGER.info(
                 "Discarding notification as user has no email address",
@@ -598,7 +628,7 @@ class NotificationTransport(TasksModel, SerializerModel):
             )
         if notification.hyperlink:
             context["link"] = {
-                "target": notification.hyperlink,
+                "target": notification.hyperlink_absolute,
                 "label": notification.hyperlink_label,
             }
         if notification.event:
@@ -607,6 +637,8 @@ class NotificationTransport(TasksModel, SerializerModel):
                 if not isinstance(value, str):
                     continue
                 context["key_value"][key] = value
+                if key == "hyperlink":
+                    context["key_value"][key] = apply_base_url(value)
         else:
             context["title"] += notification.body[:NOTIFICATION_SUMMARY_LENGTH]
         # TODO: improve permission check
@@ -626,10 +658,6 @@ class NotificationTransport(TasksModel, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.events.api.notification_transports import (
-            NotificationTransportSerializer,
-        )
-
         return NotificationTransportSerializer
 
     def __str__(self) -> str:
@@ -662,9 +690,15 @@ class Notification(SerializerModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
     @property
-    def serializer(self) -> type[Serializer]:
-        from authentik.events.api.notifications import NotificationSerializer
+    def hyperlink_absolute(self) -> str | None:
+        """The hyperlink resolved against the configured base URL, for use
+        outside of the authentik UI where relative URLs do not resolve"""
+        if not self.hyperlink:
+            return None
+        return apply_base_url(self.hyperlink)
 
+    @property
+    def serializer(self) -> type[Serializer]:
         return NotificationSerializer
 
     def __str__(self) -> str:
@@ -678,6 +712,14 @@ class Notification(SerializerModel):
     class Meta:
         verbose_name = _("Notification")
         verbose_name_plural = _("Notifications")
+        indexes = [
+            # The notification drawer lists a user's unseen notifications, newest first
+            models.Index(
+                fields=["user", "created"],
+                condition=Q(seen=False),
+                name="authentik_e_notif_unseen_idx",
+            ),
+        ]
 
 
 class NotificationRule(TasksModel, SerializerModel, PolicyBindingModel):
@@ -687,8 +729,9 @@ class NotificationRule(TasksModel, SerializerModel, PolicyBindingModel):
     transports = models.ManyToManyField(
         NotificationTransport,
         help_text=_(
-            "Select which transports should be used to notify the user. If none are "
-            "selected, the notification will only be shown in the authentik UI."
+            "Select which transports should be used to notify the user. Select a transport "
+            "in Local mode to show the notification in the authentik UI. If none are selected, "
+            "no notification is created."
         ),
         blank=True,
         through="NotificationRuleNotificationTransport",
@@ -724,8 +767,6 @@ class NotificationRule(TasksModel, SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.events.api.notification_rules import NotificationRuleSerializer
-
         return NotificationRuleSerializer
 
     def __str__(self) -> str:
@@ -769,10 +810,6 @@ class NotificationWebhookMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[type[Serializer]]:
-        from authentik.events.api.notification_mappings import (
-            NotificationWebhookMappingSerializer,
-        )
-
         return NotificationWebhookMappingSerializer
 
     def __str__(self):

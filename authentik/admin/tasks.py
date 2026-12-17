@@ -69,13 +69,7 @@ class UpdateVersionInfo(BaseModel):
     def cache_invalid():
         cache.set(
             VERSION_CACHE_KEY,
-            UpdateVersionInfo(
-                version="0.0.0",
-                changelog="",
-                changelog_url="",
-                reason=UpdateVersionReason.other,
-                valid=False,
-            ),
+            UpdateVersionInfo.get_invalid(),
             VERSION_CACHE_TIMEOUT,
         )
 
@@ -106,8 +100,8 @@ def update_latest_version():
                 return
             Event.new(
                 EventAction.UPDATE_AVAILABLE,
-                message=_(
-                    "New version {version} available!".format(version=upstream_version.version)
+                message=_("New version {version} available!").format(
+                    version=upstream_version.version
                 ),
                 new_version=upstream_version.version,
                 changelog=upstream_version.changelog_url,

@@ -1,8 +1,9 @@
-import "#elements/Progress";
+import "#elements/ak-progress";
 import PFAbout from "@patternfly/patternfly/components/AboutModalBox/about-modal-box.css";
 
 import { aki } from "#common/api/client";
 import { globalAK } from "#common/global";
+import { staticURL } from "#common/urls";
 
 import { asInvoker } from "#elements/dialogs";
 import { AKModal } from "#elements/dialogs/ak-modal";
@@ -165,11 +166,9 @@ export class AboutModal extends WithLicenseSummary(WithBrandConfig(AKModal)) {
     protected renderLoadingBar(): SlottedTemplateResult {
         return until(
             this.refreshPromise?.then(() => null),
-            html`<ak-progress
-                part="loading"
-                variant="indeterminate"
-                label=${msg("Loading")}
-            ></ak-progress>`,
+            html`<ak-progress part="loading" variant="indeterminate">
+                <div slot="label">${msg("Loading")}</div>
+            </ak-progress>`,
         );
     }
 
@@ -184,7 +183,7 @@ export class AboutModal extends WithLicenseSummary(WithBrandConfig(AKModal)) {
             ${ref(this.scrollContainerRef)}
             class="pf-c-about-modal-box"
             style=${styleMap({
-                "--pf-c-about-modal-box__hero--sm--BackgroundImage": `url(${DefaultFlowBackground})`,
+                "--pf-c-about-modal-box__hero--sm--BackgroundImage": `url(${staticURL(DefaultFlowBackground)})`,
             })}
             part="box"
         >

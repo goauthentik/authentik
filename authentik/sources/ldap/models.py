@@ -9,11 +9,24 @@ from typing import Any
 from urllib.parse import urlparse
 
 import pglock
-from django.db import connection, models
+from django.db import connection, connections, models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
-from ldap3 import ALL, EXTERNAL, NONE, RANDOM, SASL, SIMPLE, Connection, Server, ServerPool, Tls
-from ldap3.core.exceptions import (
+from rest_framework.serializers import Serializer
+from structlog.stdlib import get_logger
+lazy from ldap3 import (
+    ALL,
+    EXTERNAL,
+    NONE,
+    RANDOM,
+    SASL,
+    SIMPLE,
+    Connection,
+    Server,
+    ServerPool,
+    Tls,
+)
+lazy from ldap3.core.exceptions import (
     LDAPAdminLimitExceededResult,
     LDAPAttributeError,
     LDAPConfigurationError,
@@ -21,8 +34,6 @@ from ldap3.core.exceptions import (
     LDAPInsufficientAccessRightsResult,
     LDAPSchemaError,
 )
-from rest_framework.serializers import Serializer
-from structlog.stdlib import get_logger
 
 from authentik.core.models import (
     Group,
@@ -36,6 +47,13 @@ from authentik.lib.models import DomainlessURLValidator
 from authentik.lib.sync.incoming.models import IncomingSyncSource
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.sources.ldap.api.connections import (
+    GroupLDAPSourceConnectionSerializer,
+    UserLDAPSourceConnectionSerializer,
+)
+lazy from authentik.sources.ldap.api.property_mappings import LDAPSourcePropertyMappingSerializer
+lazy from authentik.sources.ldap.api.sources import LDAPSourceSerializer
+lazy from authentik.sources.ldap.tasks import ldap_connectivity_check, ldap_sync
 
 LDAP_TIMEOUT = 15
 LDAP_UNIQUENESS = "ldap_uniq"
@@ -184,14 +202,10 @@ class LDAPSource(IncomingSyncSource):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.ldap.api.sources import LDAPSourceSerializer
-
         return LDAPSourceSerializer
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.sources.ldap.tasks import ldap_connectivity_check, ldap_sync
-
         return [
             ScheduleSpec(
                 actor=ldap_sync,
@@ -211,8 +225,6 @@ class LDAPSource(IncomingSyncSource):
 
     @property
     def property_mapping_type(self) -> type[PropertyMapping]:
-        from authentik.sources.ldap.models import LDAPSourcePropertyMapping
-
         return LDAPSourcePropertyMapping
 
     def update_properties_with_uniqueness_field(self, properties, dn, ldap, **kwargs):
@@ -237,7 +249,7 @@ class LDAPSource(IncomingSyncSource):
 
     @property
     def icon_url(self) -> str:
-        return static("authentik/sources/ldap.png")
+        return static("authentik/sources/ldap/light.svg")
 
     def server(self, **kwargs) -> ServerPool:
         """Get LDAP Server/ServerPool"""
@@ -368,14 +380,31 @@ class LDAPSource(IncomingSyncSource):
         raise LDAPException("Failed to bind")
 
     @property
+    def sync_lock_id(self) -> str:
+        return f"goauthentik.io/{connection.schema_name}/sources/ldap/sync/{self.slug}"
+
+    @property
     def sync_lock(self) -> pglock.advisory:
         """Postgres lock for syncing LDAP to prevent multiple parallel syncs happening"""
         return pglock.advisory(
-            lock_id=f"goauthentik.io/{connection.schema_name}/sources/ldap/sync/{self.slug}",
+            lock_id=self.sync_lock_id,
             timeout=0,
             side_effect=pglock.Return,
             using=advisory_lock_db_alias(),
         )
+
+    def is_sync_running(self) -> bool:
+        """Whether a sync holds the sync lock, checked without taking the lock"""
+        classid, objid = pglock.advisory_id(self.sync_lock_id)
+        with connections[advisory_lock_db_alias()].cursor() as cursor:
+            # A bigint advisory key shows up in pg_locks as two unsigned 32-bit halves
+            cursor.execute(
+                "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted"
+                " AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"
+                " AND classid = %s AND objid = %s AND objsubid = 1)",
+                [classid & 0xFFFFFFFF, objid],
+            )
+            return cursor.fetchone()[0]
 
     def get_ldap_server_info(self, srv: Server) -> dict[str, str]:
         info = {
@@ -433,8 +462,6 @@ class LDAPSourcePropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.ldap.api.property_mappings import LDAPSourcePropertyMappingSerializer
-
         return LDAPSourcePropertyMappingSerializer
 
     def __str__(self):
@@ -454,10 +481,6 @@ class UserLDAPSourceConnection(UserSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.ldap.api.connections import (
-            UserLDAPSourceConnectionSerializer,
-        )
-
         return UserLDAPSourceConnectionSerializer
 
     class Meta:
@@ -477,10 +500,6 @@ class GroupLDAPSourceConnection(GroupSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.ldap.api.connections import (
-            GroupLDAPSourceConnectionSerializer,
-        )
-
         return GroupLDAPSourceConnectionSerializer
 
     class Meta:

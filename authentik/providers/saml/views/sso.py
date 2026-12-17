@@ -14,9 +14,10 @@ from authentik.events.models import Event, EventAction
 from authentik.events.signals import get_login_event
 from authentik.flows.apps import ContinuousLogin
 from authentik.flows.exceptions import FlowNonApplicableException
-from authentik.flows.models import in_memory_stage
+from authentik.flows.models import FlowStageBinding, in_memory_stage
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_SSO, FlowPlanner
 from authentik.flows.views.executor import SESSION_KEY_POST
+from authentik.lib.utils.errors import exception_to_dict
 from authentik.lib.views import bad_request_message
 from authentik.policies.views import PolicyAccessView
 from authentik.providers.saml.models import SAMLBindings, SAMLProvider
@@ -56,9 +57,40 @@ class SAMLSSOView(PolicyAccessView):
             SAMLProvider, pk=self.application.provider_id
         )
 
+    def continuous_login_hold_required(self) -> bool:
+        """Conservatively hold tabs when authorization may require the flow executor.
+
+        Stage policies can depend on the user who is about to authenticate, so they cannot be
+        evaluated accurately here. An entirely empty flow is the only flow known to be safe.
+        """
+        # TODO: Revisit once #27280 lands, which holds tabs behind a single auto-redirecting source.
+        return FlowStageBinding.objects.filter(target=self.provider.authorization_flow).exists()
+
     def check_saml_request(self) -> HttpRequest | None:
         """Handler to verify the SAML Request. Must be implemented by a subclass"""
         raise NotImplementedError
+
+    def saml_request_error(self, exc: CannotHandleAssertion) -> HttpResponse:
+        """Record the full error for administrators and show the user only the safe message"""
+        message = str(exc)
+        context = {}
+        if isinstance(exc.detail, Exception):
+            context["exception"] = exception_to_dict(exc.detail)
+        elif exc.detail:
+            context["detail"] = str(exc.detail)
+        Event.new(
+            EventAction.CONFIGURATION_ERROR,
+            provider=self.provider,
+            message=message,
+            **context,
+        ).save()
+        LOGGER.info(
+            "Failed to process SAML request",
+            provider=self.provider.name,
+            message=message,
+            detail=exc.detail,
+        )
+        return bad_request_message(self.request, message)
 
     def get_resume_url(self) -> str | None:
         """URL to re-enter this SAML request after another tab authenticated."""
@@ -73,10 +105,12 @@ class SAMLSSOView(PolicyAccessView):
             return method_response
         # If the SP requested ForceAuthn, we must re-authenticate the user regardless of
         # any existing session, mirroring the OIDC provider's prompt=login handling.
+        # The provider can be configured to ignore the attribute, in which case the
+        # existing session is used as if ForceAuthn had not been set.
         auth_n_request: AuthNRequest | None = self.plan_context.get(
             PLAN_CONTEXT_SAML_AUTH_N_REQUEST
         )
-        if auth_n_request and auth_n_request.force_authn:
+        if auth_n_request and auth_n_request.force_authn and not self.provider.ignore_force_authn:
             reauth_response = self.check_force_authn(request)
             if reauth_response:
                 return reauth_response
@@ -104,7 +138,10 @@ class SAMLSSOView(PolicyAccessView):
             next=self.get_resume_url(),
             allowed_silent_types=(
                 [SAMLFlowFinalView]
-                if self.provider.sp_binding in [SAMLBindings.REDIRECT] and not ContinuousLogin.get()
+                if self.provider.sp_binding in [SAMLBindings.POST, SAMLBindings.REDIRECT]
+                # Under continuous login, other tabs hold whenever the authorization flow has
+                # bound stages, and only the flow interface tells them when this tab is done.
+                and (not ContinuousLogin.get() or not self.continuous_login_hold_required())
                 else []
             ),
         )
@@ -143,7 +180,7 @@ class SAMLSSOBindingRedirectView(SAMLSSOView):
         """Handle REDIRECT bindings"""
         if REQUEST_KEY_SAML_REQUEST not in self.request.GET:
             LOGGER.info("SAML payload missing")
-            return bad_request_message(self.request, "The SAML request payload is missing.")
+            return bad_request_message(self.request, _("The SAML request payload is missing."))
 
         try:
             auth_n_request = AuthNRequestParser(self.provider).parse_detached(
@@ -154,13 +191,7 @@ class SAMLSSOBindingRedirectView(SAMLSSOView):
             )
             self.plan_context[PLAN_CONTEXT_SAML_AUTH_N_REQUEST] = auth_n_request
         except CannotHandleAssertion as exc:
-            Event.new(
-                EventAction.CONFIGURATION_ERROR,
-                provider=self.provider,
-                message=str(exc),
-            ).save()
-            LOGGER.info(str(exc))
-            return bad_request_message(self.request, str(exc))
+            return self.saml_request_error(exc)
         return None
 
 
@@ -179,7 +210,7 @@ class SAMLSSOBindingPOSTView(SAMLSSOView):
             payload = self.request.session.pop(SESSION_KEY_POST)
         if REQUEST_KEY_SAML_REQUEST not in payload:
             LOGGER.info("SAML payload missing")
-            return bad_request_message(self.request, "The SAML request payload is missing.")
+            return bad_request_message(self.request, _("The SAML request payload is missing."))
 
         try:
             auth_n_request = AuthNRequestParser(self.provider).parse(
@@ -188,8 +219,7 @@ class SAMLSSOBindingPOSTView(SAMLSSOView):
             )
             self.plan_context[PLAN_CONTEXT_SAML_AUTH_N_REQUEST] = auth_n_request
         except CannotHandleAssertion as exc:
-            LOGGER.info(str(exc))
-            return bad_request_message(self.request, str(exc))
+            return self.saml_request_error(exc)
         return None
 
 

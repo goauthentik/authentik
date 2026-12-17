@@ -3,12 +3,22 @@
 from hashlib import sha512
 from pathlib import Path
 from tempfile import NamedTemporaryFile, mkdtemp
+from unittest.mock import patch
 
+from django.db import DEFAULT_DB_ALIAS, OperationalError, connection, connections
 from django.test import TransactionTestCase
+from django.utils.crypto import salted_hmac
+from watchdog.events import FileModifiedEvent
 from yaml import dump
 
 from authentik.blueprints.models import BlueprintInstance, BlueprintInstanceStatus
-from authentik.blueprints.v1.tasks import apply_blueprint, blueprints_discovery, blueprints_find
+from authentik.blueprints.v1.tasks import (
+    BlueprintEventHandler,
+    apply_blueprint,
+    blueprints_discovery,
+    blueprints_find,
+)
+from authentik.events.logs import capture_logs
 from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id
 
@@ -124,6 +134,49 @@ class TestBlueprintsV1Tasks(TransactionTestCase):
                     "labels": {"foo": "bar"},
                 },
             )
+
+    @CONFIG.patch("blueprints_dir", TMP)
+    def test_valid_updated_external_values(self):
+        """Test that changing only an `!Env` or `!File` value reapplies the blueprint"""
+        name = generate_id()
+        env_key = f"AUTHENTIK_TEST_{generate_id().upper()}"
+        with (
+            NamedTemporaryFile(mode="w+", suffix=".yaml", dir=TMP) as file,
+            NamedTemporaryFile(mode="w+") as value_file,
+            patch.dict("os.environ", {env_key: "foo"}),
+        ):
+            value_file.write("foo")
+            value_file.flush()
+            content = (
+                "version: 1\n"
+                f"metadata:\n  name: {name}\n"
+                f"context:\n  env: !Env {env_key}\n  file: !File {value_file.name}\n"
+                "entries: []\n"
+            )
+            file.write(content)
+            file.flush()
+            blueprints_discovery.send()
+            instance = BlueprintInstance.objects.get(name=name)
+            first_hash = instance.last_applied_hash
+            self.assertNotEqual(first_hash, sha512(content.encode()).hexdigest())
+
+            # Unchanged values don't reapply
+            blueprints_discovery.send()
+            instance.refresh_from_db()
+            self.assertEqual(instance.last_applied_hash, first_hash)
+
+            with patch.dict("os.environ", {env_key: "bar"}):
+                blueprints_discovery.send()
+            instance.refresh_from_db()
+            env_hash = instance.last_applied_hash
+            self.assertNotEqual(env_hash, first_hash)
+
+            value_file.seek(0)
+            value_file.write("bar")
+            value_file.flush()
+            blueprints_discovery.send()
+            instance.refresh_from_db()
+            self.assertNotIn(instance.last_applied_hash, [first_hash, env_hash])
 
     @CONFIG.patch("blueprints_dir", TMP)
     def test_valid_disabled(self):
@@ -290,8 +343,13 @@ class TestBlueprintsV1Tasks(TransactionTestCase):
                 ):
                     content = f"version: 1\nentries: []\ncontext:\n  secret: {reference}\n"
                     expected = sha512(content.encode())
-                    for _ in range(routes):
-                        expected.update(sha512(b"initial").digest())
+                    expected.update(
+                        salted_hmac(
+                            "goauthentik.io/blueprints/v1/external-values",
+                            sha512(b"initial").digest() * routes,
+                            algorithm="sha512",
+                        ).digest()
+                    )
                     self.assertEqual(self.write_blueprint(file, reference), expected.hexdigest())
 
     @CONFIG.patch("blueprints_dir", TMP)
@@ -332,6 +390,8 @@ class TestBlueprintsV1Tasks(TransactionTestCase):
             ("path from a mapping", f'!File {{path: "{TMP}/fallback"}}'),
             ("path no syscall can take", '!File "\\0"'),
             ("path outside the filesystem encoding", '!File "\\ud800"'),
+            ("env key with a null byte", '!Env "\\0"'),
+            ("env key outside the filesystem encoding", '!Env "\\ud800"'),
             ("sequence containing itself", "&anchor [*anchor]"),
             ("mapping containing itself", "&anchor {key: *anchor}"),
             ("two anchors containing each other", "&outer [{inner: &inner [*outer]}, *inner]"),
@@ -370,3 +430,57 @@ class TestBlueprintsV1Tasks(TransactionTestCase):
                 blueprints_discovery.send()
                 instance.refresh_from_db()
                 self.assertNotEqual(instance.last_applied_hash, before)
+
+    def _terminate_connection(self):
+        """Close the database connection server-side, like a pooler idle timeout or a failover
+        would, so the client only finds out on its next query"""
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_backend_pid()")
+            pid = cursor.fetchone()[0]
+        terminator = connections.create_connection(DEFAULT_DB_ALIAS)
+        try:
+            with terminator.cursor() as cursor:
+                # Wait for the backend to exit so the next query cannot race the termination
+                cursor.execute("SELECT pg_terminate_backend(%s, 5000)", [pid])
+        finally:
+            terminator.close()
+
+    @CONFIG.patch("blueprints_dir", TMP)
+    def test_watcher_dead_connection(self):
+        """Test the file watcher survives a persistent connection that died while idle"""
+        # A persistent connection without health checks, so nothing replaces it before the query
+        self.enterContext(
+            patch.dict(
+                connection.settings_dict, {"CONN_MAX_AGE": None, "CONN_HEALTH_CHECKS": False}
+            )
+        )
+        self.addCleanup(connection.close)
+        connection.close()
+        instance = BlueprintInstance.objects.create(
+            name=generate_id(),
+            path="watcher.yaml",
+            enabled=True,
+        )
+        self._terminate_connection()
+        handler = BlueprintEventHandler()
+        event = FileModifiedEvent(str(Path(TMP) / "watcher.yaml"))
+        with patch.object(apply_blueprint, "send_with_options") as send:
+            with capture_logs() as logs:
+                handler.on_modified(event)
+            send.assert_not_called()
+            self.assertTrue(any("Failed to process file event" in log.event for log in logs))
+            handler.on_modified(event)
+            send.assert_called_once_with(args=(instance.pk,), rel_obj=instance)
+
+    @CONFIG.patch("blueprints_dir", TMP)
+    def test_watcher_database_error(self):
+        """Test the file watcher drops its connection after a database error"""
+        handler = BlueprintEventHandler()
+        event = FileModifiedEvent(str(Path(TMP) / "watcher.yaml"))
+        with (
+            patch.object(BlueprintInstance.objects, "filter", side_effect=OperationalError("boom")),
+            capture_logs() as logs,
+        ):
+            handler.on_modified(event)
+        self.assertTrue(any("Failed to process file event" in log.event for log in logs))
+        self.assertIsNone(connection.connection)

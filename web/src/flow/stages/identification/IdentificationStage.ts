@@ -1,4 +1,4 @@
-import "#elements/Divider";
+import "#elements/ak-divider";
 import "#elements/EmptyState";
 import "#flow/components/ak-flow-card";
 import "#flow/components/ak-flow-password-input";
@@ -404,9 +404,9 @@ export class IdentificationStage extends BaseStage<
 
     //#region Render
     protected renderDefaultSource(source: LoginSource, showLabels: boolean) {
-        const { name, iconUrl, challenge } = source;
+        const { name, iconUrl, iconThemedUrls, challenge } = source;
 
-        const icon = renderSourceIcon(name, iconUrl);
+        const icon = renderSourceIcon(name, iconUrl, iconThemedUrls, this.activeTheme);
 
         return html`<button
             type="button"

@@ -5,7 +5,7 @@ from itertools import batched
 from typing import Any
 
 from django.db import transaction
-from django.utils.http import urlencode
+from django.db.models import QuerySet
 from pydantic import ValidationError
 
 from authentik.core.models import Group
@@ -17,6 +17,7 @@ from authentik.lib.sync.outgoing.exceptions import (
     ObjectExistsSyncException,
     StopSync,
 )
+from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.policies.utils import delete_none_values
 from authentik.providers.scim.clients.base import SCIMClient
 from authentik.providers.scim.clients.exceptions import SCIMRequestException
@@ -89,7 +90,8 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
     def delete(self, identifier: str):
         """Delete group"""
         SCIMProviderGroup.objects.filter(provider=self.provider, scim_id=identifier).delete()
-        return self._request("DELETE", f"/Groups/{identifier}")
+        if self.provider.group_delete_action == OutgoingSyncDeleteAction.DELETE:
+            return self._request("DELETE", f"/Groups/{identifier}")
 
     def create(self, group: Group):
         """Create group from scratch and create a connection object"""
@@ -100,22 +102,16 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
             try:
                 response = self._request("POST", "/Groups", json=payload)
             except ObjectExistsSyncException as exc:
-                if not self._config.filter.supported:
-                    raise exc
-                groups = self.lower_case_keys(
-                    self._request(
-                        "GET",
-                        f"/Groups?{urlencode({'filter': f'displayName eq "{group.name}"'})}",
-                    )
+                remote_group = self.find_conflicting(
+                    "/Groups", "displayName", scim_group.displayName
                 )
-                groups_res = groups.get("resources", [])
-                if len(groups_res) < 1:
+                if not remote_group:
                     raise exc
                 connection = SCIMProviderGroup.objects.create(
                     provider=self.provider,
                     group=group,
-                    scim_id=groups_res[0]["id"],
-                    attributes=groups_res[0],
+                    scim_id=remote_group["id"],
+                    attributes=remote_group,
                 )
             else:
                 scim_id = response.get("id")
@@ -385,17 +381,19 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
         )
 
     def discover(self):
+        groups = self.provider.get_object_qs(Group)
         for group in self.paginate_resources("/Groups"):
             try:
-                self._discover_group_single(group)
+                self._discover_group_single(group, groups)
             except ValidationError:
                 self.logger.warning("failed to discover group", scim_group=group.get("externalId"))
 
-    def _discover_group_single(self, group: dict):
+    def _discover_group_single(self, group: dict, groups: QuerySet[Group]):
         scim_group = SCIMGroupSchema.model_validate(group)
         if SCIMProviderGroup.objects.filter(scim_id=scim_group.id, provider=self.provider).exists():
             return
-        ak_group = Group.objects.filter(name=scim_group.displayName).first()
+        # Only adopt groups that this provider is configured to manage.
+        ak_group = groups.filter(name=scim_group.displayName).first()
         if not ak_group:
             return
         SCIMProviderGroup.objects.create(

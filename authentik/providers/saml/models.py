@@ -47,6 +47,9 @@ from authentik.lib.models import (
 )
 from authentik.lib.utils.time import timedelta_string_validator
 from authentik.sources.saml.models import SAMLNameIDPolicy
+lazy from authentik.providers.saml.api.property_mappings import SAMLPropertyMappingSerializer
+lazy from authentik.providers.saml.api.providers import SAMLProviderSerializer
+lazy from authentik.providers.saml.api.sessions import SAMLSessionSerializer
 
 LOGGER = get_logger()
 
@@ -266,6 +269,16 @@ class SAMLProvider(Provider):
     sign_logout_request = models.BooleanField(default=False)
     sign_logout_response = models.BooleanField(default=False)
 
+    ignore_force_authn = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text=_(
+            "When enabled, the ForceAuthn attribute set by the Service Provider on an "
+            "AuthnRequest is ignored and an existing session is used. When disabled, "
+            "ForceAuthn requires the user to re-authenticate."
+        ),
+    )
+
     jwt_federation_providers = models.ManyToManyField(
         "authentik_providers_oauth2.OAuth2Provider",
         blank=True,
@@ -291,12 +304,10 @@ class SAMLProvider(Provider):
 
     @property
     def icon_url(self) -> str | None:
-        return static("authentik/sources/saml.png")
+        return static("authentik/sources/saml/light.png")
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.saml.api.providers import SAMLProviderSerializer
-
         return SAMLProviderSerializer
 
     @property
@@ -341,8 +352,6 @@ class SAMLPropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.saml.api.property_mappings import SAMLPropertyMappingSerializer
-
         return SAMLPropertyMappingSerializer
 
     def __str__(self):
@@ -363,7 +372,7 @@ class SAMLProviderImportModel(CreatableType, Provider):
 
     @property
     def icon_url(self) -> str | None:
-        return static("authentik/sources/saml.png")
+        return static("authentik/sources/saml/light.png")
 
     class Meta:
         abstract = True
@@ -392,8 +401,6 @@ class SAMLSession(InternallyManagedMixin, SerializerModel, ExpiringModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.saml.api.sessions import SAMLSessionSerializer
-
         return SAMLSessionSerializer
 
     def __str__(self):
@@ -403,7 +410,7 @@ class SAMLSession(InternallyManagedMixin, SerializerModel, ExpiringModel):
         verbose_name = _("SAML Session")
         verbose_name_plural = _("SAML Sessions")
         unique_together = [("session_index", "provider")]
-        indexes = [
+        indexes = ExpiringModel.Meta.indexes + [
             models.Index(fields=["session_index"]),
             models.Index(fields=["provider", "user"]),
             models.Index(fields=["session"]),

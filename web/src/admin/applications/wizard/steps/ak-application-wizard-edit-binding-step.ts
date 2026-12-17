@@ -2,7 +2,7 @@ import "#components/ak-number-input";
 import "#components/ak-radio-input";
 import "#components/ak-switch-input";
 import "#components/ak-text-input";
-import "#elements/ToggleGroup";
+import "#elements/ak-toggle-group";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import PFAlignment from "@patternfly/patternfly/utilities/Alignment/alignment.css";
@@ -13,14 +13,15 @@ import {
     PolicyObjectKeys,
 } from "#common/policies/utils";
 
+import { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import type { SearchSelect } from "#elements/forms/SearchSelect/ak-search-select";
-import { ToggleGroupEvent } from "#elements/ToggleGroup";
 
 import { AKSearchSelect } from "#components/ak-search-select-field";
 import { type NavigableButton, type WizardButton } from "#components/ak-wizard/shared";
 
 import { ApplicationWizardStep } from "#admin/applications/wizard/ApplicationWizardStep";
 import { groupSource, policySource, userSource } from "#admin/common/search-sources";
+import { renderDryRunHelp } from "#admin/policies/renderDryRunHelp";
 
 import { Group, Policy, PolicyBinding, User } from "@goauthentik/api";
 
@@ -167,6 +168,12 @@ export class ApplicationWizardEditBindingStep extends ApplicationWizardStep<Poli
                     name="enabled"
                     ?checked=${instance?.enabled ?? true}
                     label=${msg("Enabled")}
+                ></ak-switch-input>
+                <ak-switch-input
+                    name="dryRun"
+                    ?checked=${instance?.dryRun ?? false}
+                    label=${msg("Dry-run", { id: "policies.bindings.dry-run.label" })}
+                    .help=${renderDryRunHelp()}
                 ></ak-switch-input>
                 <ak-switch-input
                     name="negate"

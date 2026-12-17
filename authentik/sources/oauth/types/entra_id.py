@@ -5,19 +5,19 @@ from dataclasses import asdict
 from typing import Any
 from urllib.parse import urlsplit
 
-from httpx import HTTPError
-from kiota_abstractions.api_error import APIError
-from kiota_abstractions.authentication.anonymous_authentication_provider import (
+from structlog.stdlib import get_logger
+lazy from httpx import HTTPError
+lazy from kiota_abstractions.api_error import APIError
+lazy from kiota_abstractions.authentication.anonymous_authentication_provider import (
     AnonymousAuthenticationProvider,
 )
-from kiota_abstractions.base_request_configuration import RequestConfiguration
-from kiota_abstractions.headers_collection import HeadersCollection
-from kiota_http.kiota_client_factory import KiotaClientFactory
-from msgraph.generated.models.entity import Entity
-from msgraph.graph_request_adapter import GraphRequestAdapter, options
-from msgraph.graph_service_client import GraphServiceClient
-from msgraph_core import GraphClientFactory
-from structlog.stdlib import get_logger
+lazy from kiota_abstractions.base_request_configuration import RequestConfiguration
+lazy from kiota_abstractions.headers_collection import HeadersCollection
+lazy from kiota_http.kiota_client_factory import KiotaClientFactory
+lazy from msgraph.generated.models.entity import Entity
+lazy from msgraph.graph_request_adapter import GraphRequestAdapter, options
+lazy from msgraph.graph_service_client import GraphServiceClient
+lazy from msgraph_core import GraphClientFactory
 
 from authentik.events.utils import sanitize_item
 from authentik.sources.oauth.clients.oauth2 import UserprofileHeaderAuthClient

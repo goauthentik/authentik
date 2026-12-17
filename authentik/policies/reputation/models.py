@@ -7,7 +7,7 @@ from django.db import models
 from django.db.models import Sum
 from django.db.models.query_utils import Q
 from django.utils.timezone import now
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer
 from structlog import get_logger
 
@@ -16,6 +16,7 @@ from authentik.lib.models import ExpiringModel, InternallyManagedMixin, Serializ
 from authentik.policies.models import Policy
 from authentik.policies.types import PolicyRequest, PolicyResult
 from authentik.root.middleware import ClientIPMiddleware
+lazy from authentik.policies.reputation.api import ReputationPolicySerializer, ReputationSerializer
 
 LOGGER = get_logger()
 
@@ -34,8 +35,6 @@ class ReputationPolicy(Policy):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.reputation.api import ReputationPolicySerializer
-
         return ReputationPolicySerializer
 
     @property
@@ -84,8 +83,6 @@ class Reputation(InternallyManagedMixin, ExpiringModel, SerializerModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.reputation.api import ReputationSerializer
-
         return ReputationSerializer
 
     def __str__(self) -> str:

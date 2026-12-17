@@ -4,8 +4,6 @@ sidebar_label: Planka
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../_redirect-uri-2026-5-note.mdx";
-
 ## What is Planka?
 
 > Planka is an open-source, Trello-like application with a Kanban board system, used for project management.
@@ -23,9 +21,11 @@ The following placeholders are used in this guide:
 This documentation lists only the settings that you need to change from their default values. Be aware that any changes other than those explicitly mentioned in this guide could cause issues accessing your application.
 :::
 
-## authentik configuration
+:::info PLANKA SSO requirements
+PLANKA [v2.2.0](https://github.com/plankanban/planka/releases/tag/v2.2.0), removed OIDC SSO from the Community edition. SSO now requires PLANKA Pro.
+:::
 
-<RedirectURI20265Note />
+## authentik configuration
 
 To support the integration of Planka with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 
@@ -33,6 +33,7 @@ To support the integration of Planka with authentik, you need to create an [appl
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to create an application and provider pair. (Alternatively you can first create a provider separately, then create the application and connect it with the provider.)
+
     - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, optional UI settings, and note the application **Slug** value because it will be required later.
     - **Choose a Provider type**: select **OAuth2/OpenID Connect** as the provider type.
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.

@@ -1,6 +1,6 @@
 """ASN Enricher"""
 
-from typing import TYPE_CHECKING, TypedDict
+from typing import TypedDict
 
 from django.http import HttpRequest
 from geoip2.errors import GeoIP2Error
@@ -10,10 +10,8 @@ from authentik.events.context_processors.mmdb import MMDBContextProcessor
 from authentik.lib.config import CONFIG
 from authentik.lib.tracing import active_tracer
 from authentik.root.middleware import ClientIPMiddleware
-
-if TYPE_CHECKING:
-    from authentik.api.v3.config import Capabilities
-    from authentik.events.models import Event
+lazy from authentik.api.v3.config import Capabilities
+lazy from authentik.events.models import Event
 
 
 class ASNDict(TypedDict):
@@ -27,9 +25,10 @@ class ASNDict(TypedDict):
 class ASNContextProcessor(MMDBContextProcessor):
     """ASN Database reader wrapper"""
 
-    def capability(self) -> Capabilities | None:
-        from authentik.api.v3.config import Capabilities
+    default_path = "/geoip/dbip-asn-lite.mmdb"
+    legacy_path = "/geoip/GeoLite2-ASN.mmdb"
 
+    def capability(self) -> Capabilities | None:
         return Capabilities.CAN_ASN
 
     def path(self) -> str | None:

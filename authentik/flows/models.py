@@ -2,7 +2,6 @@
 
 from base64 import b64decode, b64encode
 from pickle import dumps, loads  # nosec
-from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from django.conf import settings
@@ -24,10 +23,10 @@ from authentik.lib.config import CONFIG
 from authentik.lib.models import InheritanceForeignKey, InternallyManagedMixin, SerializerModel
 from authentik.lib.utils.reflection import class_to_path
 from authentik.policies.models import PolicyBindingModel
-
-if TYPE_CHECKING:
-    from authentik.flows.planner import FlowPlan
-    from authentik.flows.stage import StageView
+lazy from authentik.flows.api.bindings import FlowStageBindingSerializer
+lazy from authentik.flows.api.flows import FlowSerializer
+lazy from authentik.flows.planner import FlowPlan
+lazy from authentik.flows.stage import StageView
 
 LOGGER = get_logger()
 
@@ -128,7 +127,7 @@ def in_memory_stage(view: type[StageView], **kwargs) -> Stage:
     # we set the view as a separate property and reference a generic function
     # that returns that member
     setattr(stage, "__in_memory_type", view)
-    stage.name = _("Dynamic In-memory stage: {doc}".format_map({"doc": view.__doc__}))
+    stage.name = _("Dynamic In-memory stage: {doc}").format(doc=view.__doc__)
     stage._meta.verbose_name = class_to_path(view)
     for key, value in kwargs.items():
         setattr(stage, key, value)
@@ -233,8 +232,6 @@ class Flow(SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.flows.api.flows import FlowSerializer
-
         return FlowSerializer
 
     def inspector_accessible(self, request: HttpRequest) -> bool:
@@ -298,8 +295,6 @@ class FlowStageBinding(SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.flows.api.bindings import FlowStageBindingSerializer
-
         return FlowStageBindingSerializer
 
     def __str__(self) -> str:

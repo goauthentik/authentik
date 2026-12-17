@@ -41,10 +41,6 @@ export class ObjectAttributeForm extends ModelForm<ObjectAttribute, string> {
     }
 
     async send(data: ObjectAttribute): Promise<ObjectAttribute> {
-        if (data.regex === "") {
-            data.regex = undefined;
-        }
-
         if (this.instance?.pk) {
             return aki(CoreApi).coreObjectAttributesUpdate({
                 attributeId: this.instance.pk,

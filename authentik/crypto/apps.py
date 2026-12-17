@@ -1,13 +1,24 @@
 """authentik crypto app config"""
 
 from dramatiq.broker import get_broker
+from prometheus_client import Gauge
 
 from authentik.blueprints.apps import ManagedAppConfig
 from authentik.lib.generators import generate_id
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.crypto.builder import CertificateBuilder
+lazy from authentik.crypto.models import CertificateKeyPair
+lazy from authentik.crypto.tasks import CertificateWatcherMiddleware, certificate_discovery
 
 MANAGED_KEY = "goauthentik.io/crypto/jwt-managed"
+
+GAUGE_CERTIFICATE_EXPIRY = Gauge(
+    "authentik_crypto_certificate_expiry_timestamp_seconds",
+    "Certificate expiry of each certificate-key pair as a Unix timestamp, NaN once deleted.",
+    ["name", "kp_uuid"],
+    multiprocess_mode="livemostrecent",
+)
 
 
 class AuthentikCryptoConfig(ManagedAppConfig):
@@ -19,9 +30,6 @@ class AuthentikCryptoConfig(ManagedAppConfig):
     default = True
 
     def _create_update_cert(self):
-        from authentik.crypto.builder import CertificateBuilder
-        from authentik.crypto.models import CertificateKeyPair
-
         common_name = "authentik Internal JWT Certificate"
         builder = CertificateBuilder(common_name)
         builder.build(
@@ -40,8 +48,6 @@ class AuthentikCryptoConfig(ManagedAppConfig):
     @ManagedAppConfig.reconcile
     def managed_jwt_cert(self):
         """Ensure managed JWT certificate"""
-        from authentik.crypto.models import CertificateKeyPair
-
         cert: CertificateKeyPair | None = CertificateKeyPair.objects.filter(
             managed=MANAGED_KEY
         ).first()
@@ -51,9 +57,6 @@ class AuthentikCryptoConfig(ManagedAppConfig):
     @ManagedAppConfig.reconcile
     def self_signed(self):
         """Create self-signed keypair"""
-        from authentik.crypto.builder import CertificateBuilder
-        from authentik.crypto.models import CertificateKeyPair
-
         name = "authentik Self-signed Certificate"
         if CertificateKeyPair.objects.filter(name=name).exists():
             return
@@ -69,14 +72,10 @@ class AuthentikCryptoConfig(ManagedAppConfig):
 
     @ManagedAppConfig.reconcile
     def tasks_middlewares(self):
-        from authentik.crypto.tasks import CertificateWatcherMiddleware
-
         get_broker().add_middleware(CertificateWatcherMiddleware())
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.crypto.tasks import certificate_discovery
-
         return [
             ScheduleSpec(
                 actor=certificate_discovery,

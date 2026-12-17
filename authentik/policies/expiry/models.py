@@ -4,12 +4,14 @@ from datetime import timedelta
 
 from django.db import models
 from django.utils.timezone import now
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer
 from structlog.stdlib import get_logger
 
 from authentik.policies.models import Policy
 from authentik.policies.types import PolicyRequest, PolicyResult
+from authentik.stages.password.models import PasswordDevice
+lazy from authentik.policies.expiry.api import PasswordExpiryPolicySerializer
 
 LOGGER = get_logger()
 
@@ -23,8 +25,6 @@ class PasswordExpiryPolicy(Policy):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.expiry.api import PasswordExpiryPolicySerializer
-
         return PasswordExpiryPolicySerializer
 
     @property
@@ -40,15 +40,12 @@ class PasswordExpiryPolicy(Policy):
         ).days
         if actual_days >= self.days:
             if not self.deny_only:
-                request.user.set_unusable_password()
-                request.user.save()
+                PasswordDevice.set_unusable_password(request.user)
                 message = _(
-                    "Password expired {days} days ago. Please update your password.".format(
-                        days=days_since_expiry
-                    )
-                )
+                    "Password expired {days} days ago. Please update your password."
+                ).format(days=days_since_expiry)
                 return PolicyResult(False, message)
-            return PolicyResult(False, _("Password has expired."))
+            return PolicyResult(False, str(_("Password has expired.")))
         return PolicyResult(True)
 
     class Meta(Policy.PolicyMeta):

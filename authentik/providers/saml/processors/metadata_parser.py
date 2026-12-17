@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import xmlsec
 from cryptography.hazmat.backends import default_backend
 from cryptography.x509 import InvalidVersion, load_pem_x509_certificate
+from django.db import transaction
 from lxml import etree  # nosec
 from structlog.stdlib import get_logger
 
@@ -48,6 +49,7 @@ class ServiceProviderMetadata:
     sls_binding: str | None = None
     sls_location: str | None = None
 
+    @transaction.atomic
     def to_provider(
         self, name: str, authorization_flow: Flow, invalidation_flow: Flow
     ) -> SAMLProvider:

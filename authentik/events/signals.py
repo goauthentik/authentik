@@ -11,7 +11,7 @@ from django.http import HttpRequest
 from rest_framework.request import Request
 
 from authentik.admin.utils import get_system_settings
-from authentik.core.models import AuthenticatedSession, User
+from authentik.core.models import AuthenticatedSession, User, UserActivity
 from authentik.core.signals import login_failed, password_changed, password_hash_changed
 from authentik.events.models import Event, EventAction
 from authentik.flows.models import Stage
@@ -27,6 +27,7 @@ from authentik.stages.invitation.models import Invitation
 from authentik.stages.invitation.signals import invitation_used
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
 from authentik.stages.user_write.signals import user_write
+lazy from authentik.events.tasks import event_trigger_dispatch, gdpr_cleanup
 
 SESSION_LOGIN_EVENT = "login_event"
 _session_engine = import_module(settings.SESSION_ENGINE)
@@ -124,24 +125,37 @@ def on_password_changed(
     user: User,
     password: str | None = None,
     request: HttpRequest | None = None,
+    hasher_defaults_overridden: bool = False,
     **_,
 ):
     """Log password change"""
-    Event.new(EventAction.PASSWORD_SET).from_http(request, user=user)
+    context = {}
+    if hasher_defaults_overridden:
+        context["hasher_defaults_overridden"] = hasher_defaults_overridden
+    Event.new(EventAction.PASSWORD_SET, **context).from_http(request, user=user)
 
 
 @receiver(post_save, sender=Event)
 def event_post_save_notification(sender, instance: Event, **_):
     """Start task to check if any policies trigger an notification on this event"""
-    from authentik.events.tasks import event_trigger_dispatch
-
     event_trigger_dispatch.send(instance.event_uuid)
 
 
 @receiver(pre_delete, sender=User)
 def event_user_pre_delete_cleanup(sender, instance: User, **_):
     """If gdpr_compliance is enabled, remove all the user's events"""
-    from authentik.events.tasks import gdpr_cleanup
-
     if get_system_settings().gdpr_compliance:
         gdpr_cleanup.send(instance.pk)
+
+
+@receiver(post_save, sender=Event)
+def event_post_save_activity(sender, instance: Event, created: bool, raw: bool = False, **_):
+    """Credit the finalized event identity, never nested impersonation identities."""
+    if (
+        raw
+        or not created
+        or instance.action not in (EventAction.LOGIN, EventAction.AUTHORIZE_APPLICATION)
+    ):
+        return
+    if isinstance(instance.user, dict):
+        UserActivity.objects.record(instance.user.get("pk"), instance.created)
