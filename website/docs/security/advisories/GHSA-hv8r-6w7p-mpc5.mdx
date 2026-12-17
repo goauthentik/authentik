@@ -18,63 +18,11 @@ authentik 2022.11.4, 2022.10.4 and 2022.12.0 fix this issue.
 
 ### Impact
 
-This vulnerability could make it much easier for name and email collisions to occur, making it harder for user to log in. This also makes it more difficult for admins to properly administer users since more and more confusing users will exist. This paired with password reset flows if enabled would mean a circumvention of on-boarding policies. Say for instance a company wanted to invite a limited number of beta testers, those beta testers would be able to create an arbitrary number of accounts themselves.
+This vulnerability could make it much easier for name and email collisions to occur, making it harder for users to log in. This also makes it more difficult for admins to properly administer users because more confusing users will exist. This paired with password reset flows if enabled would mean a circumvention of on-boarding policies. Say for instance a company wanted to invite a limited number of beta testers, those beta testers would be able to create an arbitrary number of accounts themselves.
 
 ### Details
 
 This vulnerability has already been submitted over email, this security advisory serves as formalization towards broader information dissemination. This vulnerability pertains to the user context used in the default-user-settings-flow. /api/v3/flows/instances/default-user-settings-flow/execute/
-
-### PoC
-
-We conducted our testing in a kubernetes environment (Minikube and also verified in EKS).
-
-1. We applied the authentik helm chart as per the official instructions https://goauthentik.io/docs/installation/kubernetes/ barring the expected changes to secret keys and passwords this looks like:
-
-```
-authentik:
-    secret_key: "PleaseGenerateA50CharKey"
-    # This sends anonymous usage-data, stack traces on errors and
-    # performance data to sentry.beryju.org, and is fully opt-in
-    error_reporting:
-        enabled: true
-    postgresql:
-        password: "ThisIsNotASecurePassword"
-
-ingress:
-    enabled: true
-    hosts:
-        - host: authentik.domain.tld
-          paths:
-              - path: "/"
-                pathType: Prefix
-
-postgresql:
-    enabled: true
-    postgresqlPassword: "ThisIsNotASecurePassword"
-redis:
-    enabled: true
-```
-
-2. We further modified our values.yaml slightly to ensure we were using the specific version of authentik by adding the following:
-
-```
-image:
-    repository: ghcr.io/goauthentik/server
-    tag: 2022.11.3
-```
-
-3. We applied the helm chart to get a functioning authentik installation, which we can now use for verifying this issue.
-
-4. Create a standard non-admin user with no particular permissions, which can be done in any method you deem fit via your admin user.
-
-5. This non-admin user logs in.
-
-6. This non-admin user goes to the following url https://\<AUTHENTIK_FULL_DOMAIN>/if/flow/default-user-settings-flow/ or attempts to change their username any admin username like akadmin (which will take them to the previous url via dialogue box instead).
-   ![image](https://user-images.githubusercontent.com/10534713/209160748-e48cdb41-ca7b-4697-84a6-bf240af298b5.png)
-
-7. The non-admin user now can enter any details they like to create an arbitrary account, and repeat visits the the url will create an arbitrary number of accounts.
-
-It should be noted this only works for low privilege scenarios where a user already exists. This does not work when attempting to visit the url without being first logged in.
 
 ### For more information
 
