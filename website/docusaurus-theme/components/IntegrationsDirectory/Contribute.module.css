@@ -1,25 +1,24 @@
 .contribute {
-    --ak-surface: var(--ifm-background-surface-color);
-    --ak-radius-lg: 0.875rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 1.25rem;
     align-items: center;
     padding: 1.25rem 1.5rem;
     margin-block: 2.5rem;
-    background: color-mix(in srgb, var(--ifm-color-primary) 5%, var(--ak-surface));
+    background: color-mix(
+        in srgb,
+        var(--ifm-color-primary) 5%,
+        var(--ifm-background-surface-color)
+    );
     border: 1px solid color-mix(in srgb, var(--ifm-color-primary) 22%, transparent);
-    border-radius: var(--ak-radius-lg);
+    border-radius: var(--ifm-card-border-radius);
 }
 
 .contributeTitle {
-    margin-block-end: 0.25rem;
     font-family: var(--ifm-heading-font-family);
-    font-weight: var(--ifm-font-weight-bold);
 }
 
 .contributeText p:last-child {
-    margin: 0;
     color: var(--ifm-color-emphasis-700);
 }
 

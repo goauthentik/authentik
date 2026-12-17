@@ -198,7 +198,9 @@ export const Hub: React.FC<HubProps> = ({ integrations, matching, filterKey }) =
                 </span>
             </div>
 
-            <p className={styles.hubCaption}>{hovered?.label}</p>
+            <p className={clsx("margin--none text--semibold", styles.hubCaption)}>
+                {hovered?.label}
+            </p>
         </div>
     );
 };

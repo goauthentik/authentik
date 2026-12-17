@@ -8,6 +8,7 @@ import { IntegrationTile } from "./IntegrationTile.tsx";
 
 import { useHistory, useLocation } from "@docusaurus/router";
 import Heading from "@theme/Heading";
+import clsx from "clsx";
 import React, { useCallback, useDeferredValue, useMemo } from "react";
 import { flushSync } from "react-dom";
 
@@ -71,7 +72,7 @@ const Grid: React.FC<{ integrations: readonly Integration[]; scope: string }> = 
     integrations,
     scope,
 }) => (
-    <ul className={styles.grid}>
+    <ul className={clsx("clean-list margin--none", styles.grid)}>
         {integrations.map((integration) => (
             <IntegrationTile key={integration.href} integration={integration} scope={scope} />
         ))}
@@ -113,7 +114,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                     <Heading as="h1" className={styles.title}>
                         Integrations
                     </Heading>
-                    <p className={styles.lead}>
+                    <p className={clsx("margin--none", styles.lead)}>
                         Step-by-step guides for connecting {integrations.length} apps to authentik.
                     </p>
                     <FilterBar
@@ -145,7 +146,9 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                             style={{ viewTransitionName: `ak-heading-${category}` }}
                         >
                             {label}
-                            <span className={styles.count}>{inCategory.length}</span>
+                            <span className={clsx("text--semibold", styles.count)}>
+                                {inCategory.length}
+                            </span>
                         </Heading>
                         <Grid integrations={inCategory} scope={category} />
                     </section>

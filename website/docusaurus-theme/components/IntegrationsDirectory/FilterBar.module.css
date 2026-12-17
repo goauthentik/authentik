@@ -22,7 +22,7 @@
     /* Physical, not padding-inline: the prod build wraps logical properties in :lang()
        selectors whose specificity beats the phone override below. */
     padding: 0 0.5rem 0 1.125rem;
-    background: var(--ak-surface);
+    background: var(--ifm-background-surface-color);
     border: 1px solid var(--ifm-color-emphasis-300);
     border-radius: 999px;
     box-shadow: 0 12px 32px -20px rgb(0 0 0 / 35%);
@@ -83,12 +83,8 @@
     place-items: center;
     width: 1.75rem;
     height: 1.75rem;
-    padding: 0;
     color: var(--ifm-color-emphasis-700);
-    cursor: pointer;
-    background: transparent;
-    border: 0;
-    border-radius: 0.375rem;
+    border-radius: var(--ifm-global-radius);
 }
 
 .clearButton svg {
@@ -109,9 +105,7 @@
     padding: 0 2.25rem 0 1rem;
     font: inherit;
     font-size: 0.9375rem;
-    font-weight: var(--ifm-font-weight-semibold);
     color: var(--ifm-color-emphasis-800);
-    text-overflow: ellipsis;
     cursor: pointer;
     background: transparent
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%238a8a8e' stroke-width='1.5'/%3E%3C/svg%3E")
@@ -134,7 +128,7 @@
 
 .select option {
     color: var(--ifm-font-color-base);
-    background: var(--ak-surface);
+    background: var(--ifm-background-surface-color);
 }
 
 .select:focus-visible,
@@ -150,7 +144,7 @@
         row-gap: 0;
         height: auto;
         padding: 0;
-        border-radius: var(--ak-radius-lg);
+        border-radius: var(--ifm-card-border-radius);
     }
 
     .searchIcon {
@@ -171,7 +165,7 @@
         padding-inline-start: 1rem;
         border-block-start: 1px solid var(--ifm-color-emphasis-200);
         border-left: 0;
-        border-radius: 0 0 var(--ak-radius-lg) var(--ak-radius-lg);
+        border-radius: 0 0 var(--ifm-card-border-radius) var(--ifm-card-border-radius);
         background-position: right 1rem center;
     }
 }

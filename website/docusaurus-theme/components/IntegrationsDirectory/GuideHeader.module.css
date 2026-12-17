@@ -23,7 +23,6 @@
     align-items: center;
     margin-bottom: 0.875rem;
     font-size: 0.8125rem;
-    font-weight: var(--ifm-font-weight-semibold);
     line-height: 1.4;
 }
 
@@ -121,10 +120,6 @@
     color: var(--ifm-color-emphasis-600);
 }
 
-.guideProtocols {
-    font-weight: var(--ifm-font-weight-normal);
-}
-
 .guideSublineSep {
     width: 1px;
     height: 0.875rem;
@@ -135,7 +130,6 @@
     display: inline-flex;
     gap: 0.25rem;
     align-items: center;
-    font-weight: var(--ifm-font-weight-semibold);
     color: var(--ifm-color-emphasis-800);
     text-decoration: underline;
     text-decoration-color: var(--ifm-color-emphasis-400);

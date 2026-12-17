@@ -1,12 +1,7 @@
 .sources {
-    --ak-surface: var(--ifm-background-surface-color);
-    --ak-radius-lg: 0.875rem;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
     gap: 0.75rem;
-    padding: 0;
-    margin: 1.25rem 0 0;
-    list-style: none;
 }
 
 /* Doubled class beats Infima's `.markdown li + li` spacing. */
@@ -15,15 +10,12 @@
 }
 
 .source {
-    display: grid;
-    align-content: start;
     gap: 0.375rem;
     height: 100%;
     padding: 1.125rem 1.25rem 1.25rem;
     color: var(--ifm-font-color-base);
-    background: var(--ak-surface);
     border: 1px solid var(--ifm-color-emphasis-200);
-    border-radius: var(--ak-radius-lg);
+    box-shadow: none;
     transition:
         border-color var(--ifm-transition-fast),
         background-color var(--ifm-transition-fast);
@@ -47,7 +39,6 @@
     align-items: center;
     font-family: var(--ifm-heading-font-family);
     font-size: 1.125rem;
-    font-weight: var(--ifm-font-weight-bold);
 }
 
 .arrow {

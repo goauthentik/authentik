@@ -4,6 +4,7 @@ import styles from "./Sources.module.css";
 
 import Link from "@docusaurus/Link";
 import Heading from "@theme/Heading";
+import clsx from "clsx";
 import React from "react";
 
 const SOURCES_URL = `${DOCS_URL}/users-sources/sources`;
@@ -42,11 +43,11 @@ export const Sources: React.FC = () => (
             To let users sign in to authentik with an account they already have, set up a source
             instead.
         </p>
-        <ul className={styles.sources}>
+        <ul className={clsx("clean-list margin-top--md margin-bottom--none", styles.sources)}>
             {GROUPS.map(({ title, summary, href }) => (
                 <li key={title}>
-                    <Link className={styles.source} to={href}>
-                        <span className={styles.sourceTitle}>
+                    <Link className={clsx("card", styles.source)} to={href}>
+                        <span className={clsx("text--bold", styles.sourceTitle)}>
                             {title}
                             <svg className={styles.arrow} viewBox="0 0 16 16" aria-hidden="true">
                                 <path

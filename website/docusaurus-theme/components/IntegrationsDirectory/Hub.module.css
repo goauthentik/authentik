@@ -100,7 +100,7 @@
     place-items: center;
     width: 4.75rem;
     height: 4.75rem;
-    background: var(--ak-surface);
+    background: var(--ifm-background-surface-color);
     border: 1px solid var(--ifm-color-emphasis-200);
     border-radius: 50%;
     box-shadow: 0 8px 24px -12px rgb(0 0 0 / 30%);
@@ -122,9 +122,7 @@
     gap: 0.375rem;
     align-items: center;
     justify-content: center;
-    margin: 0;
     font-size: 0.875rem;
-    font-weight: var(--ifm-font-weight-semibold);
     pointer-events: none;
 }
 

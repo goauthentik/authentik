@@ -1,7 +1,4 @@
 .directory {
-    --ak-surface: var(--ifm-background-surface-color);
-    --ak-radius: 0.625rem;
-    --ak-radius-lg: 0.875rem;
     --ak-accent-soft: color-mix(in srgb, var(--ifm-color-primary) 12%, transparent);
     --ak-accent-line: color-mix(in srgb, var(--ifm-color-primary) 38%, transparent);
     --ak-accent-text: var(--ifm-color-primary-darker);
@@ -55,7 +52,6 @@
 
 .lead {
     max-width: 30rem;
-    margin: 0;
     font-size: 1.1875rem;
     line-height: 1.5;
     color: var(--ifm-color-emphasis-700);
@@ -97,7 +93,6 @@
     vertical-align: 0.2em;
     font-family: var(--ifm-font-family-base);
     font-size: 0.8125rem;
-    font-weight: var(--ifm-font-weight-semibold);
     font-variant-numeric: tabular-nums;
     color: var(--ifm-color-emphasis-700);
     background: var(--ifm-color-emphasis-100);
@@ -108,9 +103,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
     gap: 0.625rem;
-    padding: 0;
-    margin: 0;
-    list-style: none;
 }
 
 /* Doubled class beats Infima's `.markdown li + li` spacing. */

@@ -18,8 +18,10 @@ export interface ContributeProps {
 export const Contribute: React.FC<ContributeProps> = ({ stacked = false }) => (
     <aside className={clsx(styles.contribute, stacked && styles.stacked)}>
         <div className={styles.contributeText}>
-            <p className={styles.contributeTitle}>Contribute a guide</p>
-            <p>
+            <p className={clsx("text--bold margin-bottom--xs", styles.contributeTitle)}>
+                Contribute a guide
+            </p>
+            <p className="margin--none">
                 Most guides are written by people who set up the service themselves. Start from the
                 template, then open a pull request.
             </p>

@@ -53,7 +53,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                             {shownCount} {shownCount === 1 ? "result" : "results"}
                             <button
                                 type="button"
-                                className={styles.clearButton}
+                                className={clsx("clean-btn", styles.clearButton)}
                                 onClick={() => onChange(EMPTY_FILTERS)}
                                 aria-label="Clear filters"
                                 title="Clear filters"
@@ -74,7 +74,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 </label>
                 <select
                     id={categoryId}
-                    className={clsx(styles.select, filters.category && styles.selectActive)}
+                    className={clsx(
+                        "text--semibold text--truncate",
+                        styles.select,
+                        filters.category && styles.selectActive,
+                    )}
                     value={filters.category}
                     onChange={(event) => onChange({ category: event.target.value })}
                 >

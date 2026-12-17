@@ -4,6 +4,7 @@ import { IntegrationIcon } from "./IntegrationTile.tsx";
 
 import Link from "@docusaurus/Link";
 import Heading from "@theme/Heading";
+import clsx from "clsx";
 import React, { ReactNode } from "react";
 
 export interface GuideHeaderProps {
@@ -20,7 +21,10 @@ export const GuideHeader: React.FC<GuideHeaderProps> = ({ guide, title, badges, 
 
     return (
         <header className={styles.guideHeader}>
-            <nav className={styles.guideNav} aria-label="Integrations navigation">
+            <nav
+                className={clsx("text--semibold", styles.guideNav)}
+                aria-label="Integrations navigation"
+            >
                 <Link className={styles.guideBack} to="/">
                     <svg className={styles.guideBackIcon} viewBox="0 0 16 16" aria-hidden="true">
                         <path
@@ -66,7 +70,7 @@ export const GuideHeader: React.FC<GuideHeaderProps> = ({ guide, title, badges, 
                     {hasSubline ? (
                         <div className={styles.guideSubline}>
                             {hasProtocols ? (
-                                <span className={styles.guideProtocols}>
+                                <span className="text--normal">
                                     {guide.protocolLabels.join(" · ")}
                                 </span>
                             ) : null}
@@ -74,7 +78,10 @@ export const GuideHeader: React.FC<GuideHeaderProps> = ({ guide, title, badges, 
                                 <span className={styles.guideSublineSep} aria-hidden="true" />
                             ) : null}
                             {guide.website ? (
-                                <Link className={styles.guideWebsite} to={guide.website}>
+                                <Link
+                                    className={clsx("text--semibold", styles.guideWebsite)}
+                                    to={guide.website}
+                                >
                                     <span>
                                         {new URL(guide.website).hostname.replace(/^www\./, "")}
                                     </span>
