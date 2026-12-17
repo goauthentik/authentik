@@ -1,5 +1,5 @@
-import { Contribute } from "./Contribute.tsx";
-import styles from "./EmptyState.module.css";
+import { Contribute } from "../Contribute/index.tsx";
+import styles from "./styles.module.css";
 
 import Heading from "@theme/Heading";
 import clsx from "clsx";

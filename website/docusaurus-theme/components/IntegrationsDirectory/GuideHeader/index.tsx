@@ -1,6 +1,6 @@
-import { Guide } from "./data.ts";
-import styles from "./GuideHeader.module.css";
-import { IntegrationIcon } from "./IntegrationTile.tsx";
+import { Guide } from "../data.ts";
+import { IntegrationIcon } from "../IntegrationTile/index.tsx";
+import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
 import Heading from "@theme/Heading";

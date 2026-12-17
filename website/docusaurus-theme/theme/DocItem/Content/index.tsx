@@ -8,7 +8,7 @@
 
 import "./styles.css";
 import { useGuide } from "#components/IntegrationsDirectory/data.ts";
-import { GuideHeader } from "#components/IntegrationsDirectory/GuideHeader.tsx";
+import { GuideHeader } from "#components/IntegrationsDirectory/GuideHeader/index.tsx";
 import { MarkdownPageActions } from "#components/MarkdownPageActions.tsx";
 import { SupportBadge } from "#components/SupportBadge.tsx";
 import { VersionBadge } from "#components/VersionBadge.tsx";

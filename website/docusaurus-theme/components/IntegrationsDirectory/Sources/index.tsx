@@ -1,6 +1,6 @@
-import { DOCS_URL } from "./data.ts";
-import sectionStyles from "./IntegrationsDirectory.module.css";
-import styles from "./Sources.module.css";
+import { DOCS_URL } from "../data.ts";
+import sectionStyles from "../styles.module.css";
+import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
 import Heading from "@theme/Heading";

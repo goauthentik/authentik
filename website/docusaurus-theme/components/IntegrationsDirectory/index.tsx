@@ -1,10 +1,10 @@
-import { Contribute } from "./Contribute.tsx";
+import { Contribute } from "./Contribute/index.tsx";
 import { EMPTY_FILTERS, Filters, Integration, matches, useIntegrations } from "./data.ts";
-import { EmptyState } from "./EmptyState.tsx";
-import { FilterBar } from "./FilterBar.tsx";
-import { Hub } from "./Hub.tsx";
-import styles from "./IntegrationsDirectory.module.css";
-import { IntegrationTile } from "./IntegrationTile.tsx";
+import { EmptyState } from "./EmptyState/index.tsx";
+import { FilterBar } from "./FilterBar/index.tsx";
+import { Hub } from "./Hub/index.tsx";
+import { IntegrationTile } from "./IntegrationTile/index.tsx";
+import styles from "./styles.module.css";
 
 import { useHistory, useLocation } from "@docusaurus/router";
 import Heading from "@theme/Heading";

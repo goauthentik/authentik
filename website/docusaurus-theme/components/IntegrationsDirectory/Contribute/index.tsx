@@ -1,5 +1,5 @@
-import styles from "./Contribute.module.css";
-import { DOCS_URL } from "./data.ts";
+import { DOCS_URL } from "../data.ts";
+import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
 import clsx from "clsx";

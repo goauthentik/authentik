@@ -1,6 +1,6 @@
-import { Integration } from "./data.ts";
-import styles from "./Hub.module.css";
-import { IntegrationIcon } from "./IntegrationTile.tsx";
+import { Integration } from "../data.ts";
+import { IntegrationIcon } from "../IntegrationTile/index.tsx";
+import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
 import clsx from "clsx";
