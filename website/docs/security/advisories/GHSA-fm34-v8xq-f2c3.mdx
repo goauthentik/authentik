@@ -12,7 +12,7 @@ _Reported by [@Sapd](https://github.com/Sapd)_
 
 When initializing an OAuth2 flow with a `code_challenge` and `code_method` (thus requesting PKCE), the SSO provider (authentik) **must** check if there is a matching **and** existing `code_verifier` during the token step.
 
-authentik checks if the contents of cod&#x65;_&#x76;erifier is matching \*\*\_ONLY_\*\* when it is provided. When it is left out completely, authentik simply accepts the token request without it; even when the flow was started with a `code_challenge`.
+authentik checks if the contents of `code_verifier` is matching _**ONLY**_ when it is provided. When it is left out completely, authentik simply accepts the token request without it; even when the flow was started with a `code_challenge`.
 
 ### Patches
 
