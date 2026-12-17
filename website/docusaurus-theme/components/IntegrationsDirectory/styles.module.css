@@ -229,7 +229,9 @@
     gap: 0.625rem;
     align-items: center;
     height: 3.5rem;
-    padding-inline: 1.125rem 0.5rem;
+    /* Physical, not padding-inline: the prod build wraps logical properties in :lang()
+       selectors whose specificity beats the phone override below. */
+    padding: 0 0.5rem 0 1.125rem;
     background: var(--ak-surface);
     border: 1px solid var(--ifm-color-emphasis-300);
     border-radius: 999px;
@@ -325,7 +327,7 @@
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%238a8a8e' stroke-width='1.5'/%3E%3C/svg%3E")
         no-repeat right 0.875rem center / 0.75rem;
     border: 0;
-    border-inline-start: 1px solid var(--ifm-color-emphasis-300);
+    border-left: 1px solid var(--ifm-color-emphasis-300);
     border-radius: 0 999px 999px 0;
     appearance: none;
     transition: color var(--ifm-transition-fast);
@@ -361,18 +363,26 @@
         border-radius: var(--ak-radius-lg);
     }
 
+    .searchIcon {
+        margin-inline-start: 1rem;
+    }
+
     .searchInput {
         height: 3.25rem;
+    }
+
+    .resultCount {
+        margin-inline-end: 0.5rem;
     }
 
     .select {
         flex: 1 0 100%;
         max-width: none;
-        padding-inline: 0 1.25rem;
+        padding-inline-start: 1rem;
         border-block-start: 1px solid var(--ifm-color-emphasis-200);
-        border-inline-start: 0;
+        border-left: 0;
         border-radius: 0 0 var(--ak-radius-lg) var(--ak-radius-lg);
-        background-position: right center;
+        background-position: right 1rem center;
     }
 }
 
