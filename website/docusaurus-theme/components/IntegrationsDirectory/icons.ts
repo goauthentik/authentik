@@ -4,7 +4,8 @@
  * - `light`: for light backgrounds.
  * - `dark`: a real variant for dark backgrounds, when the brand has one.
  * - `invert`: mostly dark with no dark variant, so it is inverted (hue kept) on dark backgrounds.
- * Generated from the manifest.csv at https://integration-icons.goauthentik.io/. Don't edit by hand.
+ *   Generated from the manifest.csv at https://integration-icons.goauthentik.io/. Don't edit by
+ *   hand.
  */
 export interface IconFiles {
     light: string;
