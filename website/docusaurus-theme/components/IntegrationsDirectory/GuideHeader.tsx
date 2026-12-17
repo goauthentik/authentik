@@ -13,40 +13,100 @@ export interface GuideHeaderProps {
     actions: ReactNode;
 }
 
-/** An integration guide's header: the service icon, title, category, protocols and website. */
-export const GuideHeader: React.FC<GuideHeaderProps> = ({ guide, title, badges, actions }) => (
-    <header className={styles.guideHeader}>
-        <IntegrationIcon slug={guide.slug} label={guide.label} className={styles.guideIcon} />
+/** An integration guide's header: navigation trail, service identity, badges and page actions. */
+export const GuideHeader: React.FC<GuideHeaderProps> = ({ guide, title, badges, actions }) => {
+    const hasProtocols = guide.protocolLabels.length > 0;
+    const hasSubline = hasProtocols || Boolean(guide.website);
 
-        <div className={styles.guideHeading}>
-            <Link
-                className={styles.guideCategory}
-                to={`/?category=${encodeURIComponent(guide.category)}`}
-            >
-                {guide.categoryLabel}
-            </Link>
-
-            <Heading as="h1" className={styles.guideTitle}>
-                {title}
-            </Heading>
-        </div>
-
-        {actions ? <div className={styles.guideActions}>{actions}</div> : null}
-
-        <div className={styles.guideMeta}>
-            {guide.protocolLabels.map((protocol) => (
-                <span key={protocol} className={`badge ${styles.guideProtocol}`}>
-                    {protocol}
-                </span>
-            ))}
-            {badges}
-            {guide.website ? (
-                <Link className={styles.guideWebsite} to={guide.website}>
-                    {new URL(guide.website).hostname.replace(/^www\./, "")}
+    return (
+        <header className={styles.guideHeader}>
+            <nav className={styles.guideNav} aria-label="Integrations navigation">
+                <Link className={styles.guideBack} to="/">
+                    <svg className={styles.guideBackIcon} viewBox="0 0 16 16" aria-hidden="true">
+                        <path
+                            d="M12.5 8H3.5M7.5 4 3.5 8l4 4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </svg>
+                    <span>All integrations</span>
                 </Link>
+                <svg className={styles.guideNavSep} viewBox="0 0 16 16" aria-hidden="true">
+                    <path
+                        d="M6 3.5 10.5 8 6 12.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
+                </svg>
+                <Link
+                    className={styles.guideCategory}
+                    to={`/?category=${encodeURIComponent(guide.category)}`}
+                >
+                    {guide.categoryLabel}
+                </Link>
+            </nav>
+
+            <div className={styles.guideIdentity}>
+                <IntegrationIcon
+                    slug={guide.slug}
+                    label={guide.label}
+                    className={styles.guideIcon}
+                    loading="eager"
+                />
+                <div className={styles.guideHeading}>
+                    <Heading as="h1" className={styles.guideTitle}>
+                        {title}
+                    </Heading>
+                    {hasSubline ? (
+                        <div className={styles.guideSubline}>
+                            {hasProtocols ? (
+                                <span className={styles.guideProtocols}>
+                                    {guide.protocolLabels.join(" · ")}
+                                </span>
+                            ) : null}
+                            {hasProtocols && guide.website ? (
+                                <span className={styles.guideSublineSep} aria-hidden="true" />
+                            ) : null}
+                            {guide.website ? (
+                                <Link className={styles.guideWebsite} to={guide.website}>
+                                    <span>
+                                        {new URL(guide.website).hostname.replace(/^www\./, "")}
+                                    </span>
+                                    <svg
+                                        className={styles.guideExternalIcon}
+                                        viewBox="0 0 16 16"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M6 3.5h6.5V10M12.5 3.5 5 11"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="1.5"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
+                                </Link>
+                            ) : null}
+                        </div>
+                    ) : null}
+                </div>
+            </div>
+
+            {badges || actions ? (
+                <div className={styles.guideBar}>
+                    <div className={styles.guideMeta}>{badges}</div>
+                    {actions ? <div className={styles.guideActions}>{actions}</div> : null}
+                </div>
             ) : null}
-        </div>
-    </header>
-);
+        </header>
+    );
+};
 
 export default GuideHeader;

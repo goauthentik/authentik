@@ -31,7 +31,7 @@
 }
 
 .button:hover,
-.button:focus {
+.button:focus-visible {
     border-color: var(--ifm-color-primary-light);
     background: var(--ifm-color-emphasis-100);
     color: var(--ifm-color-primary-dark);

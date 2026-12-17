@@ -13,13 +13,19 @@ export interface IntegrationIconProps {
     slug: string;
     label: string;
     className?: string;
+    loading?: "eager" | "lazy";
 }
 
 /**
  * Brand icon that stays legible in both themes: the brand's own dark variant when
  * it has one, otherwise an inverted copy of a mostly-dark icon.
  */
-export const IntegrationIcon: React.FC<IntegrationIconProps> = ({ slug, label, className }) => {
+export const IntegrationIcon: React.FC<IntegrationIconProps> = ({
+    slug,
+    label,
+    className,
+    loading = "lazy",
+}) => {
     const files = iconFiles[slug];
 
     if (!files) {
@@ -36,7 +42,7 @@ export const IntegrationIcon: React.FC<IntegrationIconProps> = ({ slug, label, c
                 className={clsx(files.dark && styles.lightOnly, files.invert && styles.invert)}
                 src={`${ICON_BASE_URL}/${slug}/${files.light}`}
                 alt=""
-                loading="lazy"
+                loading={loading}
                 decoding="async"
             />
             {files.dark ? (
@@ -44,7 +50,7 @@ export const IntegrationIcon: React.FC<IntegrationIconProps> = ({ slug, label, c
                     className={styles.darkOnly}
                     src={`${ICON_BASE_URL}/${slug}/${files.dark}`}
                     alt=""
-                    loading="lazy"
+                    loading={loading}
                     decoding="async"
                 />
             ) : null}

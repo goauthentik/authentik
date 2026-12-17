@@ -1,7 +1,7 @@
 import styles from "./MarkdownPageActions.module.css";
 
 import Translate from "@docusaurus/Translate";
-import React, { type ReactNode, useState } from "react";
+import React, { type ReactNode, useEffect, useRef, useState } from "react";
 
 export function markdownUrlFromPermalink(permalink: string): string {
     try {
@@ -46,13 +46,22 @@ export function markdownUrlFromPermalink(permalink: string): string {
 
 export const MarkdownPageActions: React.FC = (): ReactNode => {
     const [copied, setCopied] = useState(false);
+    const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(
+        () => () => {
+            if (resetTimer.current !== null) clearTimeout(resetTimer.current);
+        },
+        [],
+    );
 
     const copyMarkdownUrl = async () => {
         try {
             const markdownUrl = markdownUrlFromPermalink(window.location.href);
             await navigator.clipboard.writeText(markdownUrl);
             setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
+            if (resetTimer.current !== null) clearTimeout(resetTimer.current);
+            resetTimer.current = setTimeout(() => setCopied(false), 1500);
         } catch (error) {
             console.error("Failed to copy Markdown page URL:", error);
         }
