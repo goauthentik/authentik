@@ -28,6 +28,17 @@ The vulnerability allows an attacker that knows different invitation flows names
 
 As a workaround, fixed data can be added to invitations which can be checked in the flow to deny requests. Alternatively, an identifier with high entropy (like a UUID) can be used as flow slug, mitigating the attack vector by exponentially decreasing the possibility of discovering other flows.
 
+### PoC
+
+1. Create two `enrollment flow` ( `enrollment-invitation-test` and `enrollment-invitation-admin`) in the admin interface (as you normally would)
+2. Make `enrollment-invitation-test` assign the `test` group to the user when signed up
+3. Make `enrollment-invitation-admin` assign the `admin` group to the user when signed up
+4. Generate an invitation URL via the admin interface
+5. Bind the `enrollment-invitation-test` to it
+6. Use the url to signup but change the `enrollment-invitation-test` part in the URL to `enrollment-invitation-admin`
+7. The URL is still valid (even though the admin interface has NOT chosen that flow to be bound to that invitation)
+8. Sign up, you're now an admin
+
 ### For more information
 
 If you have any questions or comments about this advisory:
