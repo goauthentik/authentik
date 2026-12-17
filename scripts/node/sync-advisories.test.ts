@@ -86,6 +86,39 @@ describe("renderAdvisory", () => {
         assert.doesNotMatch(output, /_Reported by/);
     });
 
+    it("includes accepted and pending credits from credits_detailed while excluding declined", () => {
+        const output = renderAdvisory(
+            makeAdvisory({
+                credits: [{ login: "should-be-ignored", type: "reporter" }],
+                credits_detailed: [
+                    { user: { login: "alice" }, type: "reporter", state: "accepted" },
+                    { user: { login: "bob" }, type: "finder", state: "pending" },
+                    { user: { login: "carol" }, type: "analyst", state: "declined" },
+                    { user: { login: "bob" }, type: "reporter", state: "pending" },
+                ],
+            }),
+        );
+
+        assert.match(
+            output,
+            /^_Reported by \[@alice]\(https:\/\/github\.com\/alice\), \[@bob]\(https:\/\/github\.com\/bob\)_$/m,
+        );
+        assert.doesNotMatch(output, /carol|should-be-ignored/);
+    });
+
+    it("omits credits when every credits_detailed entry is declined", () => {
+        const output = renderAdvisory(
+            makeAdvisory({
+                credits: [{ login: "carol", type: "reporter" }],
+                credits_detailed: [
+                    { user: { login: "carol" }, type: "reporter", state: "declined" },
+                ],
+            }),
+        );
+
+        assert.doesNotMatch(output, /_Reported by/);
+    });
+
     it("escapes JSX-unsafe HTML tags, braces, and comments while preserving code blocks", () => {
         const output = renderAdvisory(
             makeAdvisory({

@@ -51,9 +51,19 @@ const MARKDOWN_OPTIONS: ToMarkdownOptions = {
     extensions: [mdxToMarkdown()],
 };
 
+const VISIBLE_CREDIT_STATES = new Set(["accepted", "pending"]);
+
 export interface GitHubAdvisoryCredit {
     login?: string | null;
     type?: string | null;
+}
+
+export interface GitHubAdvisoryDetailedCredit {
+    user?: {
+        login?: string | null;
+    } | null;
+    type?: string | null;
+    state?: string | null;
 }
 
 export interface GitHubAdvisory {
@@ -65,6 +75,7 @@ export interface GitHubAdvisory {
     published_at: string | null;
     withdrawn_at: string | null;
     credits?: GitHubAdvisoryCredit[] | null;
+    credits_detailed?: GitHubAdvisoryDetailedCredit[] | null;
 }
 
 export interface SyncResult {
@@ -260,14 +271,26 @@ function renderDescription(description: string, summary: string): string {
     return toMarkdown(tree, MARKDOWN_OPTIONS).trim();
 }
 
-function formatCredits(credits: GitHubAdvisoryCredit[] | null | undefined): string | null {
-    if (!credits?.length) return null;
+function extractCreditLogins(advisory: GitHubAdvisory): Array<string | null | undefined> {
+    if (Array.isArray(advisory.credits_detailed)) {
+        return advisory.credits_detailed
+            .filter((credit) => Boolean(credit.state && VISIBLE_CREDIT_STATES.has(credit.state)))
+            .map((credit) => credit.user?.login);
+    }
+
+    return (advisory.credits ?? []).map((credit) => credit.login);
+}
+
+function formatCredits(advisory: GitHubAdvisory): string | null {
+    const rawLogins = extractCreditLogins(advisory);
+
+    if (!rawLogins.length) return null;
 
     const seen = new Set<string>();
     const logins: string[] = [];
 
-    for (const credit of credits) {
-        const login = credit.login?.trim();
+    for (const rawLogin of rawLogins) {
+        const login = rawLogin?.trim();
 
         if (!login || !GITHUB_LOGIN_PATTERN.test(login) || seen.has(login)) {
             continue;
@@ -318,7 +341,7 @@ export function renderAdvisory(advisory: GitHubAdvisory): string {
     }
 
     const title = cveId ? `# ${cveId} / ${advisory.ghsa_id}` : `# ${advisory.ghsa_id}`;
-    const credits = formatCredits(advisory.credits);
+    const credits = formatCredits(advisory);
     const summaryHeading = renderSummaryHeading(summary);
     const body = renderDescription(advisory.description ?? "", summary);
 

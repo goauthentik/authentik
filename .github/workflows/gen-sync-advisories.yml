@@ -38,10 +38,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Sync published security advisories
-        # Use the default GITHUB_TOKEN (contents: read) rather than the app token
-        # so this step can only read public, published advisories.
+        # Use the automation app token (with repository_advisories: read) so
+        # credits_detailed includes pending credits on published advisories.
+        # The script queries `?state=published` and filters out non-published
+        # and withdrawn advisories so drafts are never written.
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
         run: node ./scripts/node/sync-advisories.ts
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v7
         with:
