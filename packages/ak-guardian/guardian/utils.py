@@ -57,7 +57,7 @@ def _get_anonymous_user_cached() -> Any:
 
     # If not in cache, get from database and cache it
     user_model = get_user_model()
-    lookup = {user_model.USERNAME_FIELD: guardian_settings.ANONYMOUS_USER_NAME}  # type: ignore[attr-defined]
+    lookup = {user_model.USERNAME_FIELD: guardian_settings.ANONYMOUS_USER_NAME}
     user = user_model.objects.get(**lookup)
 
     # Cache with TTL from settings
@@ -74,7 +74,7 @@ def _get_anonymous_user_cached() -> Any:
 def _get_anonymous_user_uncached() -> Any:
     """Internal uncached version of get_anonymous_user."""
     user_model = get_user_model()
-    lookup = {user_model.USERNAME_FIELD: guardian_settings.ANONYMOUS_USER_NAME}  # type: ignore[attr-defined]
+    lookup = {user_model.USERNAME_FIELD: guardian_settings.ANONYMOUS_USER_NAME}
     return user_model.objects.get(**lookup)
 
 
