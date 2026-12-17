@@ -5684,9 +5684,9 @@ export class CoreApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates request options for coreUsersImpersonateEndRetrieve without sending the request
+     * Creates request options for coreUsersImpersonateEndCreate without sending the request
      */
-    async coreUsersImpersonateEndRetrieveRequestOpts(): Promise<runtime.RequestOpts> {
+    async coreUsersImpersonateEndCreateRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -5704,7 +5704,7 @@ export class CoreApi extends runtime.BaseAPI {
 
         return {
             path: urlPath,
-            method: "GET",
+            method: "POST",
             headers: headerParameters,
             query: queryParameters,
         };
@@ -5713,10 +5713,10 @@ export class CoreApi extends runtime.BaseAPI {
     /**
      * End Impersonation a user
      */
-    async coreUsersImpersonateEndRetrieveRaw(
+    async coreUsersImpersonateEndCreateRaw(
         initOverrides?: RequestInit | runtime.InitOverrideFunction,
     ): Promise<runtime.ApiResponse<void>> {
-        const requestOptions = await this.coreUsersImpersonateEndRetrieveRequestOpts();
+        const requestOptions = await this.coreUsersImpersonateEndCreateRequestOpts();
         const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.VoidApiResponse(response);
@@ -5725,10 +5725,10 @@ export class CoreApi extends runtime.BaseAPI {
     /**
      * End Impersonation a user
      */
-    async coreUsersImpersonateEndRetrieve(
+    async coreUsersImpersonateEndCreate(
         initOverrides?: RequestInit | runtime.InitOverrideFunction,
     ): Promise<void> {
-        await this.coreUsersImpersonateEndRetrieveRaw(initOverrides);
+        await this.coreUsersImpersonateEndCreateRaw(initOverrides);
     }
 
     /**

@@ -5319,8 +5319,8 @@ paths:
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
   /core/users/impersonate_end/:
-    get:
-      operationId: core_users_impersonate_end_retrieve
+    post:
+      operationId: core_users_impersonate_end_create
       description: End Impersonation a user
       tags:
       - core

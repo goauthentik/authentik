@@ -1094,7 +1094,7 @@ class UserViewSet(
             "204": OpenApiResponse(description="Successfully ended impersonation"),
         },
     )
-    @action(detail=False, methods=["GET"])
+    @action(detail=False, methods=["POST"], permission_classes=[IsAuthenticated])
     def impersonate_end(self, request: Request) -> Response:
         """End Impersonation a user"""
         if (
