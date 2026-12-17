@@ -1,5 +1,6 @@
 import "#admin/endpoints/connectors/ConnectorWizard";
 import "#admin/endpoints/connectors/agent/AgentConnectorForm";
+import "#admin/endpoints/connectors/applivery/AppliveryConnectorForm";
 import "#admin/endpoints/connectors/fleet/FleetConnectorForm";
 import "#admin/endpoints/connectors/gdtc/GoogleChromeConnectorForm";
 import "#admin/endpoints/connectors/microsoft_intune/MicrosoftIntuneConnectorForm";

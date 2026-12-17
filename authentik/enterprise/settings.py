@@ -4,6 +4,7 @@ INSTALLED_APPS = [
     "authentik.enterprise.agents.apps.AuthentikEnterpriseAgentsConfig",
     "authentik.enterprise.audit.apps.AuthentikEnterpriseAuditConfig",
     "authentik.enterprise.endpoints.connectors.agent.apps.AuthentikEnterpriseEndpointsConnectorAgentAppConfig",
+    "authentik.enterprise.endpoints.connectors.applivery.apps.AuthentikEnterpriseEndpointsConnectorAppliveryAppConfig",
     "authentik.enterprise.endpoints.connectors.fleet.apps.AuthentikEnterpriseEndpointsConnectorFleetAppConfig",
     "authentik.enterprise.endpoints.connectors.google_chrome.apps.AuthentikEndpointsConnectorGoogleChromeAppConfig",
     "authentik.enterprise.endpoints.connectors.microsoft_intune.apps.AuthentikEnterpriseEndpointsConnectorMicrosoftIntuneAppConfig",

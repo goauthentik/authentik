@@ -156,6 +156,8 @@ export const ModelEnum = {
     AuthentikBrandsBrand: "authentik_brands.brand",
     AuthentikBlueprintsBlueprintinstance: "authentik_blueprints.blueprintinstance",
     AuthentikAgentsAgent: "authentik_agents.agent",
+    AuthentikEndpointsConnectorsAppliveryAppliveryconnector:
+        "authentik_endpoints_connectors_applivery.appliveryconnector",
     AuthentikEndpointsConnectorsFleetFleetconnector:
         "authentik_endpoints_connectors_fleet.fleetconnector",
     AuthentikEndpointsConnectorsGoogleChromeGooglechromeconnector:

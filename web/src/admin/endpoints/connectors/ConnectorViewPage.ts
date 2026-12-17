@@ -1,4 +1,5 @@
 import "#admin/endpoints/connectors/agent/AgentConnectorViewPage";
+import "#admin/endpoints/connectors/applivery/AppliveryConnectorViewPage";
 import "#admin/endpoints/connectors/fleet/FleetConnectorViewPage";
 import "#admin/endpoints/connectors/gdtc/GoogleChromeConnectorViewPage";
 import "#admin/endpoints/connectors/microsoft_intune/MicrosoftIntuneConnectorViewPage";
@@ -43,6 +44,10 @@ export class ConnectorViewPage extends AKElement {
                 return html`<ak-endpoints-connector-agent-view
                     connectorID=${ifDefined(this.connector.connectorUuid)}
                 ></ak-endpoints-connector-agent-view>`;
+            case "ak-endpoints-connector-applivery-form":
+                return html`<ak-endpoints-connector-applivery-view
+                    connectorID=${ifDefined(this.connector.connectorUuid)}
+                ></ak-endpoints-connector-applivery-view>`;
             case "ak-endpoints-connector-fleet-form":
                 return html`<ak-endpoints-connector-fleet-view
                     connectorID=${ifDefined(this.connector.connectorUuid)}

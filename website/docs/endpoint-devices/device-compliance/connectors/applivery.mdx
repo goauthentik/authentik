@@ -1,0 +1,145 @@
+---
+title: Applivery connector
+sidebar_label: Applivery connector
+tags: [device compliance, compliance, connectors, applivery, mdm, uem]
+authentik_enterprise: true
+authentik_version: "2027.2"
+---
+
+[Applivery](https://docs.applivery.com/en/) is a Unified Endpoint Management (UEM) and Mobile Device Management (MDM) platform for Apple, Android, AOSP, and Windows devices.
+
+The Applivery connector polls the Applivery REST API every 15 minutes (and whenever the connector is saved) to import device inventory, policy-drift compliance checks, user assignments, and segment hierarchy into authentik. You can also use the [Endpoint stage](../../../add-secure-apps/flows-stages/stages/endpoint/index.mdx) to authenticate Apple devices with client certificates delivered through Applivery's SCEP Certificate Providers.
+
+:::warning Policy drift versus device security posture
+Applivery compliance checks measure **policy drift** (such as outdated configuration profiles or missing required apps), not device security posture. Applivery does not evaluate disk encryption (FileVault or BitLocker), passcode or screen lock status, firewall status, minimum OS version, or standalone jailbreak/root state.
+
+Android's Google Play Integrity posture (`At risk` or `Potentially compromised`) is the only tamper signal that Applivery reports. If your policies require disk encryption, firewall, or passcode checks, pair Applivery with the [authentik Agent](./authentik-agent.mdx), [Fleet](./fleetdm.mdx), [Microsoft Intune](./microsoft-intune.mdx), or [Google Chrome](./google-chrome.mdx) connector; authentik merges facts from all connectors on hardware serial number.
+:::
+
+## Prerequisites
+
+1. Log in to your Applivery workspace as an administrator.
+2. Navigate to **Workspace Settings** > **Service Accounts** and click **+ Create Service Account**.
+3. Enter a name and create the Service Account, then copy both values displayed:
+    - **Account** (`{service-account-id}@{organization-id}.iam.applivery.io`): you need the full Service Account address in Step 4 and either your workspace slug or the `{organization-id}` segment when configuring the connector.
+    - **Bearer token**: Applivery displays the token only once; rotating it requires deleting and recreating the Service Account.
+4. Grant the Service Account Device Management access through a Segment permission _(the role selected on the Service Account creation dialog only covers App Distribution, not Device Management)_:
+    - Navigate to **Settings** > **Segments & Permission** and select the **Global** segment.
+    - Create a new permission and add the Service Account's full email address (`{service-account-id}@{organization-id}.iam.applivery.io`).
+    - Assign the **Viewer** role for read-only device synchronization (`mdm.global.device.list`), or assign **Admin** (or a custom Collaborator role under **Settings** > **Directory** > **Roles** with `mdm.global.device.list` and `base.organization.segment.list`) if you plan to enable **Map segments to device access group**.
+    - Save the permission. Assigning it on the **Global** segment automatically inherits access to all child segments and enables workspace-level segment listing.
+
+## Configure the Applivery connector
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Endpoint Devices** > **Connectors** and click **New Endpoint Connector**.
+3. Select **Applivery Connector** as the connector type, click **Next**, and configure the following settings:
+    - **Connector name**: provide a descriptive name for the connector.
+    - **Enabled**: enable or disable the connector. Devices are not synchronized while the connector is disabled.
+    - **Applivery API URL**: base URL of the Applivery API (default: `https://api.applivery.io/v1`).
+    - **Organization ID**: enter your Applivery workspace slug or 24-character Organization ID.
+    - **Service Account token**: paste the bearer token for your Applivery Service Account.
+    - **Map users**: when enabled, users assigned to devices in Applivery are matched by email to authentik users and bound to the device. Reassigning or unassigning a device in Applivery updates or removes bindings created by this connector without affecting manual bindings or bindings from other connectors.
+    - **Map segments to device access group**: when enabled, Applivery segments are mapped to authentik device access groups using their full hierarchy path (for example, `Engineering / Mobile`). Devices that already belong to an access group are not reassigned.
+    - **Include raw platform payload**: when enabled, stores Applivery's raw `_base` platform object in device facts. This increases snapshot size significantly; enable only for debugging.
+    - **Certificate authorities** _(optional)_: select the issuing certificate authorities for SCEP device certificates used by the Endpoint stage.
+4. Click **Finish**.
+
+The first synchronization starts when the connector is created. After it completes, imported devices appear under **Endpoint Devices** > **Devices**.
+
+## Synchronized devices and facts
+
+### Device matching
+
+An Applivery device is identified by its hardware serial number, falling back to its UDID and then its Applivery device ID if the serial number is absent (common on Android and BYOD enrollments). Devices that share a serial number with another connector are merged into a single `Device` record with combined facts.
+
+If two different devices share the same display name (such as two devices named `iPhone`), authentik appends the device identifier to the second device's name so that they remain separate records.
+
+### Device facts
+
+| Device fact              | Applivery property                      | Notes                                              |
+| ------------------------ | --------------------------------------- | -------------------------------------------------- |
+| `os.family`              | Derived from `summary.os`               | `aosp` maps to `android`; `ipados` maps to `i_os`. |
+| `os.name`, `os.version`  | `summary.os`, `osVersion`               |                                                    |
+| `network.hostname`       | `hostname`, `name`, or display name     | Block omitted if none are present.                 |
+| `network.interfaces`     | `macAddress`, `ipAddress`               | Populated only when `macAddress` is reported.      |
+| `hardware.*`             | `serialNumber`, `model`, `manufacturer` | Block omitted when `serialNumber` is absent.       |
+| `vendor["applivery.io"]` | Applivery-specific fields               | See below.                                         |
+
+The following keys are available under `device.facts.data["vendor"]["applivery.io"]`:
+
+- `id`: lowercased Applivery device ID.
+- `type`: platform type (`apple`, `android`, `aosp`, or `windows`).
+- `udid`: lowercased device UDID, if reported.
+- `imei`: device IMEI, if reported.
+- `state`: device state string reported by Applivery, stored verbatim.
+- `is_compliant`: boolean derived from `summary.compliance.isCompliance`, when reported.
+- `compliance`: raw compliance object reported by Applivery (`{"isCompliance": bool, "details": [...], "security": str, "securityDetails": [...]}`). On Android Enterprise, `security` and `securityDetails` carry Google Play Integrity posture (`At risk` or `Potentially compromised`).
+- `supervised`, `management_mode`: management attributes reported in `summary`.
+- `tags`: list of Applivery tags assigned to the device.
+- `segment_id`: numeric Applivery segment ID.
+- `segment_name`, `segment_path`: leaf segment name and full hierarchy path. These keys are populated only when **Map segments to device access group** is enabled.
+- `policies`: assigned and applied platform policies (`field`, `id`, `name`, `version`).
+- `policy_pushed`: boolean status from `devicePolicyStatus.pushed`.
+- `last_status_report_time`, `enrolled_date`: timestamps reported by Applivery.
+- `raw`: raw `_base` payload (included only when **Include raw platform payload** is enabled).
+
+## Policy examples
+
+Applivery reports compliance in `summary.compliance` as an object containing `isCompliance` (boolean), `details` (list of open policy-drift items), `security` (Play Integrity posture on Android Enterprise, or `"Unknown"`), and `securityDetails`. authentik also exposes `is_compliant` directly under `vendor["applivery.io"]`.
+
+To deny access from devices that are not compliant in Applivery, add a [Deny stage](../../../add-secure-apps/flows-stages/stages/deny/index.mdx) after the Endpoint stage and bind an expression policy with the following expression:
+
+```python
+flow_plan = request.context.get("flow_plan")
+device = flow_plan.context.get("device") if flow_plan else None
+if device is None:
+    return True
+applivery = device.facts.data.get("vendor", {}).get("applivery.io", {})
+if applivery.get("is_compliant") is False:
+    ak_message("This device is not compliant in Applivery.")
+    return True
+return False
+```
+
+:::info Deny stage polarity
+Because this policy is bound to a Deny stage, it must return `True` to block access when a requirement is not met and `False` to allow access.
+:::
+
+Refer to [Device compliance policy](../device-compliance-policy.mdx) for more information on using device facts in flows.
+
+## Conditional access with mTLS
+
+You can authenticate devices in a flow using client certificates delivered through Applivery's SCEP Certificate Providers and validate them with an [Endpoint stage](../../../add-secure-apps/flows-stages/stages/endpoint/index.mdx).
+
+:::info Apple-first platform reach
+On Apple platforms (macOS, iOS, and iPadOS), Applivery installs a `com.apple.security.scep` keychain identity that browsers can present for TLS client authentication. On Android, Applivery delivers SCEP certificates inside a WPA-EAP Wi-Fi configuration rather than as a browser identity. For non-Apple fleets, pair Applivery with the [authentik Agent](./authentik-agent.mdx) or [Google Chrome](./google-chrome.mdx) connector for authentication while still evaluating Applivery facts.
+:::
+
+### Configure the Applivery certificate profile
+
+In Applivery, configure a SCEP Certificate Provider pointing to your private CA (such as ADCS/NDES) and create a Certificate Profile with the following settings:
+
+| Field                                | Value                                         |
+| ------------------------------------ | --------------------------------------------- |
+| **Subject**                          | `CN={{device.serialNumber}}`                  |
+| **URI** (Subject Alternative Name)   | `urn:device:applivery:id:{{device.id}}`       |
+| **Key size**                         | `2048` or `4096`                              |
+| **Key usage**                        | `signing` (or `both`)                         |
+| **Extended key usage** (CA template) | `Client Authentication` (`1.3.6.1.5.5.7.3.2`) |
+
+:::warning Interpolation tags and Subject Alternative Name
+
+- Use Applivery's `{{…}}` interpolation tag syntax (not the legacy `%…%` form). A misspelled tag can emit a literal `{{…}}` string in the certificate, which authentik rejects.
+- authentik's mTLS certificate verifier requires a **Subject Alternative Name (SAN)** extension on every client certificate. Always configure the SAN URI field in the profile.
+  :::
+
+### Upload the issuing CA and bind the Endpoint stage
+
+1. Export the certificate of the **direct issuing CA** in PEM format. In a two-tier PKI (Root CA and Issuing CA), uploading only the Root CA is not sufficient because authentik verifies the device certificate without an intermediate chain.
+2. In the authentik Admin interface, navigate to **System** > **Certificates**, click **Import Existing**, paste the CA certificate, leave the private key empty, and click **Import**.
+3. Edit your Applivery connector and select the imported CA under **Certificate authorities**.
+    - If no certificate authorities are selected on the connector, authentik falls back to the active [brand's](../../../customize/branding/index.mdx#client-certificates) **Client Certificates**.
+    - If authentik terminates TLS directly (rather than receiving client certificates from a reverse proxy), also add the CA to the brand's **Client Certificates** so that authentik requests a client certificate during the TLS handshake.
+4. In your authentication flow, create and bind an **Endpoint Stage** pointing to your Applivery connector with **Mode** set to `Device required` (or `Device optional`).
+5. Ensure that authentik receives client certificates from your reverse proxy or direct TLS listener. Refer to the [Mutual TLS stage documentation](../../../add-secure-apps/flows-stages/stages/mtls/index.mdx#reverse-proxy-configuration) for proxy header requirements.

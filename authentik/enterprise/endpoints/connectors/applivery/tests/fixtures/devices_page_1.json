@@ -1,0 +1,100 @@
+{
+    "status": true,
+    "data": {
+        "items": [
+            {
+                "id": "6601A1B2C3D4E5F600000001",
+                "type": "apple",
+                "subType": "device",
+                "displayName": "macbook-alice",
+                "state": "ACTIVE",
+                "segmentId": 101,
+                "tags": ["laptop", "corp"],
+                "mdmUser": {
+                    "id": "user-1",
+                    "email": "Alice@Example.com",
+                    "name": "Alice"
+                },
+                "admPolicy": {
+                    "id": "pol-adm-1",
+                    "name": "macOS Baseline",
+                    "version": 3
+                },
+                "deviceAdmPolicy": {
+                    "id": "pol-adm-1",
+                    "name": "macOS Baseline",
+                    "version": 3
+                },
+                "devicePolicyStatus": {
+                    "pushed": true
+                },
+                "lastStatusReportTime": "2026-12-17T10:00:00.000Z",
+                "enrolledDate": "2026-01-15T09:30:00.000Z",
+                "summary": {
+                    "name": "macbook-alice",
+                    "hostname": "macbook-alice.corp.local",
+                    "os": "macOS",
+                    "osVersion": "15.2",
+                    "serialNumber": "C02ZN123MD6R",
+                    "udid": "5A4A4D56-22B0-D77B-9BA5-0BDC8FF23B60",
+                    "model": "MacBookPro18,3",
+                    "manufacturer": "Apple Inc.",
+                    "macAddress": "aa:bb:cc:dd:ee:01",
+                    "ipAddress": "10.0.1.42",
+                    "supervised": true,
+                    "managementMode": "DEP",
+                    "compliance": {
+                        "details": [
+                            {
+                                "type": "app",
+                                "bundleId": "com.example.vpn",
+                                "reason": "outdated"
+                            }
+                        ],
+                        "isCompliance": false,
+                        "security": "Unknown",
+                        "securityDetails": []
+                    }
+                },
+                "_base": {
+                    "rawPlatformBlob": "large-apple-payload"
+                }
+            },
+            {
+                "id": "6601a1b2c3d4e5f600000002",
+                "subType": "device",
+                "displayName": "iPhone",
+                "state": "ACTIVE",
+                "segmentId": 201,
+                "tags": [],
+                "summary": {
+                    "name": "iPhone",
+                    "os": "iOS",
+                    "osVersion": "18.1",
+                    "serialNumber": "FVF11111AAAA",
+                    "udid": "11111111-2222-3333-4444-555555555555",
+                    "model": "iPhone16,1",
+                    "manufacturer": "Apple Inc.",
+                    "supervised": true
+                }
+            },
+            {
+                "id": "6601a1b2c3d4e5f600000099",
+                "subType": "enrollment",
+                "displayName": "Pending Enrollment Token",
+                "state": "PENDING",
+                "summary": {
+                    "serialNumber": "PENDING-NOT-A-DEVICE"
+                }
+            }
+        ],
+        "totalDocs": 6,
+        "limit": 100,
+        "page": 1,
+        "totalPages": 2,
+        "hasPrevPage": false,
+        "hasNextPage": true,
+        "prevPage": null,
+        "nextPage": 2
+    }
+}

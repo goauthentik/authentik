@@ -16,6 +16,7 @@
 export const VendorEnum = {
     GoauthentikIoMerged: "goauthentik.io/@merged",
     GoauthentikIoPlatform: "goauthentik.io/platform",
+    AppliveryIo: "applivery.io",
     FleetdmCom: "fleetdm.com",
     ChromeGoogleCom: "chrome.google.com",
     IntuneMicrosoftCom: "intune.microsoft.com",

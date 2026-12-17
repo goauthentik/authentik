@@ -79,6 +79,8 @@ export const AppEnum = {
     AuthentikEnterpriseAgents: "authentik.enterprise.agents",
     AuthentikEnterpriseAudit: "authentik.enterprise.audit",
     AuthentikEnterpriseEndpointsConnectorsAgent: "authentik.enterprise.endpoints.connectors.agent",
+    AuthentikEnterpriseEndpointsConnectorsApplivery:
+        "authentik.enterprise.endpoints.connectors.applivery",
     AuthentikEnterpriseEndpointsConnectorsFleet: "authentik.enterprise.endpoints.connectors.fleet",
     AuthentikEnterpriseEndpointsConnectorsGoogleChrome:
         "authentik.enterprise.endpoints.connectors.google_chrome",

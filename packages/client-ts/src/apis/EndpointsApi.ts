@@ -48,6 +48,14 @@ import {
     type AppleIndependentSecureEnclaveRequest,
     AppleIndependentSecureEnclaveRequestToJSON,
 } from "../models/AppleIndependentSecureEnclaveRequest.js";
+import {
+    type AppliveryConnector,
+    AppliveryConnectorFromJSON,
+} from "../models/AppliveryConnector.js";
+import {
+    type AppliveryConnectorRequest,
+    AppliveryConnectorRequestToJSON,
+} from "../models/AppliveryConnectorRequest.js";
 import { type Connector, ConnectorFromJSON } from "../models/Connector.js";
 import { type DeviceAccessGroup, DeviceAccessGroupFromJSON } from "../models/DeviceAccessGroup.js";
 import {
@@ -108,6 +116,10 @@ import {
     PaginatedAppleIndependentSecureEnclaveListFromJSON,
 } from "../models/PaginatedAppleIndependentSecureEnclaveList.js";
 import {
+    type PaginatedAppliveryConnectorList,
+    PaginatedAppliveryConnectorListFromJSON,
+} from "../models/PaginatedAppliveryConnectorList.js";
+import {
     type PaginatedConnectorList,
     PaginatedConnectorListFromJSON,
 } from "../models/PaginatedConnectorList.js";
@@ -147,6 +159,10 @@ import {
     type PatchedAppleIndependentSecureEnclaveRequest,
     PatchedAppleIndependentSecureEnclaveRequestToJSON,
 } from "../models/PatchedAppleIndependentSecureEnclaveRequest.js";
+import {
+    type PatchedAppliveryConnectorRequest,
+    PatchedAppliveryConnectorRequestToJSON,
+} from "../models/PatchedAppliveryConnectorRequest.js";
 import {
     type PatchedDeviceAccessGroupRequest,
     PatchedDeviceAccessGroupRequestToJSON,
@@ -404,6 +420,67 @@ export interface EndpointsAgentsPssoRegisterDeviceCreateRequest {
 
 export interface EndpointsAgentsPssoRegisterUserCreateRequest {
     agentPSSOUserRegistrationRequest: AgentPSSOUserRegistrationRequest;
+}
+
+export interface EndpointsAppliveryConnectorsCreateRequest {
+    appliveryConnectorRequest: AppliveryConnectorRequest;
+}
+
+export interface EndpointsAppliveryConnectorsDestroyRequest {
+    /**
+     * A UUID string identifying this Applivery Connector.
+     */
+    connectorUuid: string;
+}
+
+export interface EndpointsAppliveryConnectorsListRequest {
+    name?: string;
+    /**
+     * Which field to use when ordering the results.
+     */
+    ordering?: string;
+    /**
+     * A page number within the paginated result set.
+     */
+    page?: number;
+    /**
+     * Number of results to return per page.
+     */
+    pageSize?: number;
+    /**
+     * A search term.
+     */
+    search?: string;
+}
+
+export interface EndpointsAppliveryConnectorsPartialUpdateRequest {
+    /**
+     * A UUID string identifying this Applivery Connector.
+     */
+    connectorUuid: string;
+    patchedAppliveryConnectorRequest?: PatchedAppliveryConnectorRequest;
+}
+
+export interface EndpointsAppliveryConnectorsRetrieveRequest {
+    /**
+     * A UUID string identifying this Applivery Connector.
+     */
+    connectorUuid: string;
+}
+
+export interface EndpointsAppliveryConnectorsUpdateRequest {
+    /**
+     * A UUID string identifying this Applivery Connector.
+     */
+    connectorUuid: string;
+    appliveryConnectorRequest: AppliveryConnectorRequest;
+}
+
+export interface EndpointsAppliveryConnectorsUsedByListRequest {
+    /**
+     * A UUID string identifying this Applivery Connector.
+     */
+    connectorUuid: string;
 }
 
 export interface EndpointsConnectorsDestroyRequest {
@@ -2955,6 +3032,513 @@ export class EndpointsApi extends runtime.BaseAPI {
         initOverrides?: RequestInit | runtime.InitOverrideFunction,
     ): Promise<UserSelf> {
         const response = await this.endpointsAgentsPssoRegisterUserCreateRaw(
+            requestParameters,
+            initOverrides,
+        );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for endpointsAppliveryConnectorsCreate without sending the request
+     */
+    async endpointsAppliveryConnectorsCreateRequestOpts(
+        requestParameters: EndpointsAppliveryConnectorsCreateRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["appliveryConnectorRequest"] == null) {
+            throw new runtime.RequiredError(
+                "appliveryConnectorRequest",
+                'Required parameter "appliveryConnectorRequest" was null or undefined when calling endpointsAppliveryConnectorsCreate().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters["Content-Type"] = "application/json";
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        const urlPath = `/endpoints/applivery/connectors/`;
+
+        return {
+            path: urlPath,
+            method: "POST",
+            headers: headerParameters,
+            query: queryParameters,
+            body: AppliveryConnectorRequestToJSON(requestParameters["appliveryConnectorRequest"]),
+        };
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsCreateRaw(
+        requestParameters: EndpointsAppliveryConnectorsCreateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<AppliveryConnector>> {
+        const requestOptions =
+            await this.endpointsAppliveryConnectorsCreateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            AppliveryConnectorFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsCreate(
+        requestParameters: EndpointsAppliveryConnectorsCreateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<AppliveryConnector> {
+        const response = await this.endpointsAppliveryConnectorsCreateRaw(
+            requestParameters,
+            initOverrides,
+        );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for endpointsAppliveryConnectorsDestroy without sending the request
+     */
+    async endpointsAppliveryConnectorsDestroyRequestOpts(
+        requestParameters: EndpointsAppliveryConnectorsDestroyRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["connectorUuid"] == null) {
+            throw new runtime.RequiredError(
+                "connectorUuid",
+                'Required parameter "connectorUuid" was null or undefined when calling endpointsAppliveryConnectorsDestroy().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/endpoints/applivery/connectors/{connector_uuid}/`;
+        urlPath = urlPath.replace(
+            "{connector_uuid}",
+            encodeURIComponent(String(requestParameters["connectorUuid"])),
+        );
+
+        return {
+            path: urlPath,
+            method: "DELETE",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsDestroyRaw(
+        requestParameters: EndpointsAppliveryConnectorsDestroyRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<void>> {
+        const requestOptions =
+            await this.endpointsAppliveryConnectorsDestroyRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsDestroy(
+        requestParameters: EndpointsAppliveryConnectorsDestroyRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<void> {
+        await this.endpointsAppliveryConnectorsDestroyRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for endpointsAppliveryConnectorsList without sending the request
+     */
+    async endpointsAppliveryConnectorsListRequestOpts(
+        requestParameters: EndpointsAppliveryConnectorsListRequest,
+    ): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        if (requestParameters["name"] != null) {
+            queryParameters["name"] = requestParameters["name"];
+        }
+
+        if (requestParameters["ordering"] != null) {
+            queryParameters["ordering"] = requestParameters["ordering"];
+        }
+
+        if (requestParameters["page"] != null) {
+            queryParameters["page"] = requestParameters["page"];
+        }
+
+        if (requestParameters["pageSize"] != null) {
+            queryParameters["page_size"] = requestParameters["pageSize"];
+        }
+
+        if (requestParameters["search"] != null) {
+            queryParameters["search"] = requestParameters["search"];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        const urlPath = `/endpoints/applivery/connectors/`;
+
+        return {
+            path: urlPath,
+            method: "GET",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsListRaw(
+        requestParameters: EndpointsAppliveryConnectorsListRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<PaginatedAppliveryConnectorList>> {
+        const requestOptions =
+            await this.endpointsAppliveryConnectorsListRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            PaginatedAppliveryConnectorListFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsList(
+        requestParameters: EndpointsAppliveryConnectorsListRequest = {},
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<PaginatedAppliveryConnectorList> {
+        const response = await this.endpointsAppliveryConnectorsListRaw(
+            requestParameters,
+            initOverrides,
+        );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for endpointsAppliveryConnectorsPartialUpdate without sending the
+     * request
+     */
+    async endpointsAppliveryConnectorsPartialUpdateRequestOpts(
+        requestParameters: EndpointsAppliveryConnectorsPartialUpdateRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["connectorUuid"] == null) {
+            throw new runtime.RequiredError(
+                "connectorUuid",
+                'Required parameter "connectorUuid" was null or undefined when calling endpointsAppliveryConnectorsPartialUpdate().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters["Content-Type"] = "application/json";
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/endpoints/applivery/connectors/{connector_uuid}/`;
+        urlPath = urlPath.replace(
+            "{connector_uuid}",
+            encodeURIComponent(String(requestParameters["connectorUuid"])),
+        );
+
+        return {
+            path: urlPath,
+            method: "PATCH",
+            headers: headerParameters,
+            query: queryParameters,
+            body: PatchedAppliveryConnectorRequestToJSON(
+                requestParameters["patchedAppliveryConnectorRequest"],
+            ),
+        };
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsPartialUpdateRaw(
+        requestParameters: EndpointsAppliveryConnectorsPartialUpdateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<AppliveryConnector>> {
+        const requestOptions =
+            await this.endpointsAppliveryConnectorsPartialUpdateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            AppliveryConnectorFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsPartialUpdate(
+        requestParameters: EndpointsAppliveryConnectorsPartialUpdateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<AppliveryConnector> {
+        const response = await this.endpointsAppliveryConnectorsPartialUpdateRaw(
+            requestParameters,
+            initOverrides,
+        );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for endpointsAppliveryConnectorsRetrieve without sending the request
+     */
+    async endpointsAppliveryConnectorsRetrieveRequestOpts(
+        requestParameters: EndpointsAppliveryConnectorsRetrieveRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["connectorUuid"] == null) {
+            throw new runtime.RequiredError(
+                "connectorUuid",
+                'Required parameter "connectorUuid" was null or undefined when calling endpointsAppliveryConnectorsRetrieve().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/endpoints/applivery/connectors/{connector_uuid}/`;
+        urlPath = urlPath.replace(
+            "{connector_uuid}",
+            encodeURIComponent(String(requestParameters["connectorUuid"])),
+        );
+
+        return {
+            path: urlPath,
+            method: "GET",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsRetrieveRaw(
+        requestParameters: EndpointsAppliveryConnectorsRetrieveRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<AppliveryConnector>> {
+        const requestOptions =
+            await this.endpointsAppliveryConnectorsRetrieveRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            AppliveryConnectorFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsRetrieve(
+        requestParameters: EndpointsAppliveryConnectorsRetrieveRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<AppliveryConnector> {
+        const response = await this.endpointsAppliveryConnectorsRetrieveRaw(
+            requestParameters,
+            initOverrides,
+        );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for endpointsAppliveryConnectorsUpdate without sending the request
+     */
+    async endpointsAppliveryConnectorsUpdateRequestOpts(
+        requestParameters: EndpointsAppliveryConnectorsUpdateRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["connectorUuid"] == null) {
+            throw new runtime.RequiredError(
+                "connectorUuid",
+                'Required parameter "connectorUuid" was null or undefined when calling endpointsAppliveryConnectorsUpdate().',
+            );
+        }
+
+        if (requestParameters["appliveryConnectorRequest"] == null) {
+            throw new runtime.RequiredError(
+                "appliveryConnectorRequest",
+                'Required parameter "appliveryConnectorRequest" was null or undefined when calling endpointsAppliveryConnectorsUpdate().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters["Content-Type"] = "application/json";
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/endpoints/applivery/connectors/{connector_uuid}/`;
+        urlPath = urlPath.replace(
+            "{connector_uuid}",
+            encodeURIComponent(String(requestParameters["connectorUuid"])),
+        );
+
+        return {
+            path: urlPath,
+            method: "PUT",
+            headers: headerParameters,
+            query: queryParameters,
+            body: AppliveryConnectorRequestToJSON(requestParameters["appliveryConnectorRequest"]),
+        };
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsUpdateRaw(
+        requestParameters: EndpointsAppliveryConnectorsUpdateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<AppliveryConnector>> {
+        const requestOptions =
+            await this.endpointsAppliveryConnectorsUpdateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            AppliveryConnectorFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * AppliveryConnector Viewset
+     */
+    async endpointsAppliveryConnectorsUpdate(
+        requestParameters: EndpointsAppliveryConnectorsUpdateRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<AppliveryConnector> {
+        const response = await this.endpointsAppliveryConnectorsUpdateRaw(
+            requestParameters,
+            initOverrides,
+        );
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for endpointsAppliveryConnectorsUsedByList without sending the
+     * request
+     */
+    async endpointsAppliveryConnectorsUsedByListRequestOpts(
+        requestParameters: EndpointsAppliveryConnectorsUsedByListRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["connectorUuid"] == null) {
+            throw new runtime.RequiredError(
+                "connectorUuid",
+                'Required parameter "connectorUuid" was null or undefined when calling endpointsAppliveryConnectorsUsedByList().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/endpoints/applivery/connectors/{connector_uuid}/used_by/`;
+        urlPath = urlPath.replace(
+            "{connector_uuid}",
+            encodeURIComponent(String(requestParameters["connectorUuid"])),
+        );
+
+        return {
+            path: urlPath,
+            method: "GET",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Get a list of all objects that use this object
+     */
+    async endpointsAppliveryConnectorsUsedByListRaw(
+        requestParameters: EndpointsAppliveryConnectorsUsedByListRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<Array<UsedBy>>> {
+        const requestOptions =
+            await this.endpointsAppliveryConnectorsUsedByListRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(UsedByFromJSON));
+    }
+
+    /**
+     * Get a list of all objects that use this object
+     */
+    async endpointsAppliveryConnectorsUsedByList(
+        requestParameters: EndpointsAppliveryConnectorsUsedByListRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<Array<UsedBy>> {
+        const response = await this.endpointsAppliveryConnectorsUsedByListRaw(
             requestParameters,
             initOverrides,
         );

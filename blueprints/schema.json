@@ -784,6 +784,46 @@
                     ],
                     "properties": {
                         "model": {
+                            "const": "authentik_endpoints_connectors_applivery.appliveryconnector"
+                        },
+                        "id": {
+                            "type": "string"
+                        },
+                        "state": {
+                            "type": "string",
+                            "enum": [
+                                "absent",
+                                "created",
+                                "must_created",
+                                "present"
+                            ],
+                            "default": "present"
+                        },
+                        "conditions": {
+                            "type": "array",
+                            "items": {
+                                "type": "boolean"
+                            }
+                        },
+                        "permissions": {
+                            "$ref": "#/definitions/model_authentik_endpoints_connectors_applivery.appliveryconnector_permissions"
+                        },
+                        "attrs": {
+                            "$ref": "#/definitions/model_authentik_endpoints_connectors_applivery.appliveryconnector"
+                        },
+                        "identifiers": {
+                            "$ref": "#/definitions/model_authentik_endpoints_connectors_applivery.appliveryconnector"
+                        }
+                    }
+                },
+                {
+                    "type": "object",
+                    "required": [
+                        "model",
+                        "identifiers"
+                    ],
+                    "properties": {
+                        "model": {
                             "const": "authentik_endpoints_connectors_fleet.fleetconnector"
                         },
                         "id": {
@@ -6851,6 +6891,101 @@
                 }
             }
         },
+        "model_authentik_endpoints_connectors_applivery.appliveryconnector": {
+            "type": "object",
+            "properties": {
+                "connector_uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "title": "Connector uuid"
+                },
+                "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Name"
+                },
+                "enabled": {
+                    "type": "boolean",
+                    "title": "Enabled"
+                },
+                "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "title": "Url",
+                    "description": "Base URL of the Applivery API."
+                },
+                "organization_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Organization id",
+                    "description": "Applivery Organization ID to synchronize devices from."
+                },
+                "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Token",
+                    "description": "Applivery Service Account token."
+                },
+                "headers_mapping": {
+                    "type": "string",
+                    "format": "uuid",
+                    "title": "Headers mapping",
+                    "description": "Configure additional headers to be sent. Mapping should return a dictionary of key-value pairs."
+                },
+                "map_users": {
+                    "type": "boolean",
+                    "title": "Map users"
+                },
+                "map_segments_access_group": {
+                    "type": "boolean",
+                    "title": "Map segments access group"
+                },
+                "include_raw_payload": {
+                    "type": "boolean",
+                    "title": "Include raw payload",
+                    "description": "Store Applivery's raw platform payload in device facts. Increases snapshot size significantly; enable only for debugging."
+                },
+                "certificate_authorities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Certificate authorities which issue device certificates delivered by Applivery's SCEP Certificate Providers, used by the endpoint stage to validate certificates. This option has a higher priority than the `client_certificate` option on `Brand`."
+                    },
+                    "title": "Certificate authorities",
+                    "description": "Certificate authorities which issue device certificates delivered by Applivery's SCEP Certificate Providers, used by the endpoint stage to validate certificates. This option has a higher priority than the `client_certificate` option on `Brand`."
+                }
+            },
+            "required": []
+        },
+        "model_authentik_endpoints_connectors_applivery.appliveryconnector_permissions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "permission"
+                ],
+                "properties": {
+                    "permission": {
+                        "type": "string",
+                        "enum": [
+                            "add_appliveryconnector",
+                            "change_appliveryconnector",
+                            "delete_appliveryconnector",
+                            "view_appliveryconnector"
+                        ]
+                    },
+                    "user": {
+                        "type": "integer"
+                    },
+                    "role": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "model_authentik_endpoints_connectors_fleet.fleetconnector": {
             "type": "object",
             "properties": {
@@ -9689,6 +9824,7 @@
                         "authentik.enterprise.agents",
                         "authentik.enterprise.audit",
                         "authentik.enterprise.endpoints.connectors.agent",
+                        "authentik.enterprise.endpoints.connectors.applivery",
                         "authentik.enterprise.endpoints.connectors.fleet",
                         "authentik.enterprise.endpoints.connectors.google_chrome",
                         "authentik.enterprise.endpoints.connectors.microsoft_intune",
@@ -9826,6 +9962,7 @@
                         "authentik_brands.brand",
                         "authentik_blueprints.blueprintinstance",
                         "authentik_agents.agent",
+                        "authentik_endpoints_connectors_applivery.appliveryconnector",
                         "authentik_endpoints_connectors_fleet.fleetconnector",
                         "authentik_endpoints_connectors_google_chrome.googlechromeconnector",
                         "authentik_endpoints_connectors_microsoft_intune.microsoftintuneconnector",

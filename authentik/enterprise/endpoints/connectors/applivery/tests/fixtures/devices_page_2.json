@@ -1,0 +1,84 @@
+{
+    "status": true,
+    "data": {
+        "items": [
+            {
+                "id": "6601a1b2c3d4e5f600000003",
+                "subType": "device",
+                "displayName": "iPhone",
+                "state": "ACTIVE",
+                "segmentId": 101,
+                "tags": ["sales"],
+                "summary": {
+                    "name": "iPhone",
+                    "os": "iPadOS",
+                    "osVersion": "18.1",
+                    "serialNumber": "FVF22222BBBB",
+                    "model": "iPad14,1",
+                    "manufacturer": "Apple Inc."
+                }
+            },
+            {
+                "id": "6601a1b2c3d4e5f600000004",
+                "type": "aosp",
+                "subType": "device",
+                "displayName": "",
+                "state": "ACTIVE",
+                "segmentId": 201,
+                "tags": ["byod"],
+                "mdmUser": {
+                    "id": "user-missing",
+                    "email": "nobody@example.com"
+                },
+                "aosPolicy": {
+                    "id": "pol-aos-2",
+                    "name": "mobile",
+                    "version": "1"
+                },
+                "summary": {
+                    "name": "Google sdk_gphone64_arm64",
+                    "os": "aosp",
+                    "osVersion": "",
+                    "udid": "ABCDEF01-2345-6789-ABCD-EF0123456789",
+                    "imei": "867400022047199",
+                    "model": "sdk_gphone64_arm64",
+                    "manufacturer": "Google",
+                    "ipAddress": "",
+                    "macAddress": "",
+                    "managementMode": "DEVICE_OWNER",
+                    "compliance": {
+                        "details": [],
+                        "isCompliance": true,
+                        "security": "Unknown",
+                        "securityDetails": []
+                    }
+                }
+            },
+            {
+                "id": "6601a1b2c3d4e5f600000005",
+                "subType": "device",
+                "displayName": "win-kiosk",
+                "state": "ACTIVE",
+                "summary": {
+                    "os": "Windows",
+                    "osVersion": "11.0.26100"
+                }
+            },
+            {
+                "subType": "device",
+                "displayName": "orphan-no-ids",
+                "summary": {
+                    "os": "Linux"
+                }
+            }
+        ],
+        "totalDocs": 6,
+        "limit": 100,
+        "page": 2,
+        "totalPages": 2,
+        "hasPrevPage": true,
+        "hasNextPage": false,
+        "prevPage": 1,
+        "nextPage": null
+    }
+}

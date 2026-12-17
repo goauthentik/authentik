@@ -6623,6 +6623,196 @@ paths:
           $ref: '#/components/responses/ValidationErrorResponse'
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
+  /endpoints/applivery/connectors/:
+    get:
+      operationId: endpoints_applivery_connectors_list
+      description: AppliveryConnector Viewset
+      parameters:
+      - $ref: '#/components/parameters/QueryName'
+      - $ref: '#/components/parameters/QueryPaginationOrdering'
+      - $ref: '#/components/parameters/QueryPaginationPage'
+      - $ref: '#/components/parameters/QueryPaginationPageSize'
+      - $ref: '#/components/parameters/QuerySearch'
+      tags:
+      - endpoints
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAppliveryConnectorList'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    post:
+      operationId: endpoints_applivery_connectors_create
+      description: AppliveryConnector Viewset
+      tags:
+      - endpoints
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppliveryConnectorRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppliveryConnector'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /endpoints/applivery/connectors/{connector_uuid}/:
+    get:
+      operationId: endpoints_applivery_connectors_retrieve
+      description: AppliveryConnector Viewset
+      parameters:
+      - in: path
+        name: connector_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Applivery Connector.
+        required: true
+      tags:
+      - endpoints
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppliveryConnector'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    put:
+      operationId: endpoints_applivery_connectors_update
+      description: AppliveryConnector Viewset
+      parameters:
+      - in: path
+        name: connector_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Applivery Connector.
+        required: true
+      tags:
+      - endpoints
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppliveryConnectorRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppliveryConnector'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    patch:
+      operationId: endpoints_applivery_connectors_partial_update
+      description: AppliveryConnector Viewset
+      parameters:
+      - in: path
+        name: connector_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Applivery Connector.
+        required: true
+      tags:
+      - endpoints
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAppliveryConnectorRequest'
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppliveryConnector'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    delete:
+      operationId: endpoints_applivery_connectors_destroy
+      description: AppliveryConnector Viewset
+      parameters:
+      - in: path
+        name: connector_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Applivery Connector.
+        required: true
+      tags:
+      - endpoints
+      security:
+      - authentik: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /endpoints/applivery/connectors/{connector_uuid}/used_by/:
+    get:
+      operationId: endpoints_applivery_connectors_used_by_list
+      description: Get a list of all objects that use this object
+      parameters:
+      - in: path
+        name: connector_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Applivery Connector.
+        required: true
+      tags:
+      - endpoints
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsedBy'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
   /endpoints/connectors/:
     get:
       operationId: endpoints_connectors_list
@@ -36908,6 +37098,7 @@ components:
       - authentik.enterprise.agents
       - authentik.enterprise.audit
       - authentik.enterprise.endpoints.connectors.agent
+      - authentik.enterprise.endpoints.connectors.applivery
       - authentik.enterprise.endpoints.connectors.fleet
       - authentik.enterprise.endpoints.connectors.google_chrome
       - authentik.enterprise.endpoints.connectors.microsoft_intune
@@ -37177,6 +37368,125 @@ components:
       required:
       - name
       - slug
+    AppliveryConnector:
+      type: object
+      description: AppliveryConnector Serializer
+      properties:
+        connector_uuid:
+          type: string
+          format: uuid
+        name:
+          type: string
+        enabled:
+          type: boolean
+        component:
+          type: string
+          description: Get object component so that we know how to edit the object
+          readOnly: true
+        verbose_name:
+          type: string
+          description: Return object's verbose_name
+          readOnly: true
+        verbose_name_plural:
+          type: string
+          description: Return object's plural verbose_name
+          readOnly: true
+        meta_model_name:
+          type: string
+          description: Return internal model name
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          description: Base URL of the Applivery API.
+          maxLength: 200
+        organization_id:
+          type: string
+          description: Applivery Organization ID to synchronize devices from.
+        headers_mapping:
+          type: string
+          format: uuid
+          nullable: true
+          description: Configure additional headers to be sent. Mapping should return
+            a dictionary of key-value pairs.
+        map_users:
+          type: boolean
+        map_segments_access_group:
+          type: boolean
+        include_raw_payload:
+          type: boolean
+          description: Store Applivery's raw platform payload in device facts. Increases
+            snapshot size significantly; enable only for debugging.
+        certificate_authorities:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Certificate authorities which issue device certificates delivered
+            by Applivery's SCEP Certificate Providers, used by the endpoint stage
+            to validate certificates. This option has a higher priority than the `client_certificate`
+            option on `Brand`.
+      required:
+      - component
+      - meta_model_name
+      - name
+      - organization_id
+      - verbose_name
+      - verbose_name_plural
+    AppliveryConnectorRequest:
+      type: object
+      description: AppliveryConnector Serializer
+      properties:
+        connector_uuid:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          description: Base URL of the Applivery API.
+          maxLength: 200
+        organization_id:
+          type: string
+          minLength: 1
+          description: Applivery Organization ID to synchronize devices from.
+        token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          description: Applivery Service Account token.
+        headers_mapping:
+          type: string
+          format: uuid
+          nullable: true
+          description: Configure additional headers to be sent. Mapping should return
+            a dictionary of key-value pairs.
+        map_users:
+          type: boolean
+        map_segments_access_group:
+          type: boolean
+        include_raw_payload:
+          type: boolean
+          description: Store Applivery's raw platform payload in device facts. Increases
+            snapshot size significantly; enable only for debugging.
+        certificate_authorities:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Certificate authorities which issue device certificates delivered
+            by Applivery's SCEP Certificate Providers, used by the endpoint stage
+            to validate certificates. This option has a higher priority than the `client_certificate`
+            option on `Brand`.
+      required:
+      - name
+      - organization_id
+      - token
     AuthTypeEnum:
       enum:
       - basic
@@ -46527,6 +46837,7 @@ components:
       - authentik_brands.brand
       - authentik_blueprints.blueprintinstance
       - authentik_agents.agent
+      - authentik_endpoints_connectors_applivery.appliveryconnector
       - authentik_endpoints_connectors_fleet.fleetconnector
       - authentik_endpoints_connectors_google_chrome.googlechromeconnector
       - authentik_endpoints_connectors_microsoft_intune.microsoftintuneconnector
@@ -48301,6 +48612,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Application'
+        autocomplete:
+          $ref: '#/components/schemas/Autocomplete'
+      required:
+      - autocomplete
+      - pagination
+      - results
+    PaginatedAppliveryConnectorList:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppliveryConnector'
         autocomplete:
           $ref: '#/components/schemas/Autocomplete'
       required:
@@ -51410,6 +51736,56 @@ components:
         meta_hide:
           type: boolean
           description: Hide this application from the user's My applications page.
+    PatchedAppliveryConnectorRequest:
+      type: object
+      description: AppliveryConnector Serializer
+      properties:
+        connector_uuid:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          description: Base URL of the Applivery API.
+          maxLength: 200
+        organization_id:
+          type: string
+          minLength: 1
+          description: Applivery Organization ID to synchronize devices from.
+        token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          description: Applivery Service Account token.
+        headers_mapping:
+          type: string
+          format: uuid
+          nullable: true
+          description: Configure additional headers to be sent. Mapping should return
+            a dictionary of key-value pairs.
+        map_users:
+          type: boolean
+        map_segments_access_group:
+          type: boolean
+        include_raw_payload:
+          type: boolean
+          description: Store Applivery's raw platform payload in device facts. Increases
+            snapshot size significantly; enable only for debugging.
+        certificate_authorities:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Certificate authorities which issue device certificates delivered
+            by Applivery's SCEP Certificate Providers, used by the endpoint stage
+            to validate certificates. This option has a higher priority than the `client_certificate`
+            option on `Brand`.
     PatchedAuthenticatorDuoStageRequest:
       type: object
       description: AuthenticatorDuoStage Serializer
@@ -63503,6 +63879,7 @@ components:
       enum:
       - goauthentik.io/@merged
       - goauthentik.io/platform
+      - applivery.io
       - fleetdm.com
       - chrome.google.com
       - intune.microsoft.com
