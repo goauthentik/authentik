@@ -1,4 +1,4 @@
-.PHONY: gen dev-reset all test web docs core-install i18n-extract gen-locales locales-normalize install bump gen-changelog integrations
+.PHONY: gen dev-reset all test web docs core-install i18n-extract gen-locales locales-normalize install bump gen-changelog sync-advisories integrations
 
 SHELL := /usr/bin/env bash
 .SHELLFLAGS += ${SHELLFLAGS} -e -o pipefail
@@ -201,6 +201,9 @@ gen-changelog:  ## (Release) Write commits since the previous release into the r
 
 gen-diff:  ## (Release) Write the API schema diff against the previous release family into the release's API changes partial (`version=2026.11.0`, `review=1` prints instead)
 	node ./scripts/node/release-changelog.ts diff --version "$(version)" $(if $(review),--review)
+
+sync-advisories:  ## Sync published GitHub security advisories into website/docs/security/advisories/
+	node ./scripts/node/sync-advisories.ts
 
 gen-client-go:  ## Build and install the authentik API for Golang
 	$(UV) run make -C "${PWD}/packages/client-go" build
