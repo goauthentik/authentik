@@ -413,5 +413,41 @@ test.describe("Kerberos Provider Wizard", () => {
         const $provider = await test.step("Find provider via search", () => search(providerName));
 
         await expect($provider, "Provider is visible").toBeVisible();
+
+        await test.step("Open the provider", async () => {
+            await $provider.getByRole("link", { name: providerName }).click();
+
+            await expect(
+                page.getByText("Access policy"),
+                "The access policy card is shown on the overview",
+            ).toBeVisible();
+        });
+
+        await test.step("Register a service", async () => {
+            const serviceDialog = page.getByRole("dialog", { name: "New Kerberos Service" });
+
+            await page.getByRole("tab", { name: "Services" }).click();
+            await click("New Kerberos Service");
+
+            await expect(serviceDialog, "Service form opens").toBeVisible();
+
+            await series(
+                [fill, "Name", "NFS", serviceDialog],
+                [fill, "Service principal", "nfs/nfs.example.com", serviceDialog],
+                [click, "Create Kerberos Service", "button", serviceDialog],
+            );
+
+            await expect(serviceDialog, "Service form closes after creation").toBeHidden();
+
+            await expect(
+                page.getByText(`nfs/nfs.example.com@${realm}`),
+                "The service is listed with its full principal",
+            ).toBeVisible();
+
+            await expect(
+                page.getByText("None: denies everyone"),
+                "A service without bindings is flagged as denying everyone",
+            ).toBeVisible();
+        });
     });
 });

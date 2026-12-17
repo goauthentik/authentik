@@ -56,18 +56,19 @@ describe("Kerberos provider form", () => {
         expect(realmInput(form).value).toBe("EXAMPLE.COM");
     });
 
-    it("submits only the realm, name and lifetimes, never encryption types", async () => {
+    it("submits only the realm, name, lifetimes and decision age, never encryption types", async () => {
         const form = await mount({});
 
         expect(fieldNames(form)).toEqual([
             "maxRenewableLifetime",
             "maxTicketLifetime",
             "name",
+            "policyMaxAge",
             "realm",
         ]);
     });
 
-    it("defaults the lifetimes to the server defaults", async () => {
+    it("defaults the lifetimes and decision age to the server defaults", async () => {
         const form = await mount({});
 
         const value = (name: string) =>
@@ -75,6 +76,15 @@ describe("Kerberos provider form", () => {
 
         expect(value("maxTicketLifetime")).toBe("hours=10");
         expect(value("maxRenewableLifetime")).toBe("days=7");
+        expect(value("policyMaxAge")).toBe("minutes=30");
+    });
+
+    it("keeps an existing provider's decision age", async () => {
+        const form = await mount({ pk: 1, realm: "EXAMPLE.COM", policyMaxAge: "hours=1" });
+
+        const input = form.querySelector<AkTextInput>('ak-text-input[name="policyMaxAge"]')!;
+
+        expect(input.value).toBe("hours=1");
     });
 
     it("shows the fixed AES-SHA2 encryption types read-only", async () => {

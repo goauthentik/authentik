@@ -104,6 +104,24 @@ export function renderForm({ provider, errors }: KerberosProviderFormProps) {
                         <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
                 >
                 </ak-text-input>
+                <ak-text-input
+                    name="policyMaxAge"
+                    label=${msg("Maximum decision age", {
+                        id: "providers.kerberos.policy-max-age.label",
+                    })}
+                    input-hint="code"
+                    value=${provider.policyMaxAge ?? "minutes=30"}
+                    .errorMessages=${errors.policyMaxAge}
+                    required
+                    .bighelp=${html`<p class="pf-c-form__helper-text">
+                            ${msg(
+                                "authentik recomputes who may get tickets every few minutes and sends the decisions to the outpost. If the outpost's decisions are older than this, the KDC denies every ticket request until it gets fresh ones. Must be at least 10 minutes.",
+                                { id: "providers.kerberos.policy-max-age.description" },
+                            )}
+                        </p>
+                        <ak-utils-time-delta-help></ak-utils-time-delta-help>`}
+                >
+                </ak-text-input>
                 <ak-form-element-horizontal
                     label=${msg("Encryption types", { id: "providers.kerberos.enctypes.label" })}
                 >

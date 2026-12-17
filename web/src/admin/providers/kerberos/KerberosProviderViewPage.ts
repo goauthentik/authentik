@@ -1,16 +1,21 @@
+import "#admin/providers/kerberos/KerberosPolicyStatusCard";
 import "#admin/providers/kerberos/KerberosProviderForm";
+import "#admin/providers/kerberos/KerberosServiceList";
 import "#admin/rbac/ak-rbac-object-permission-page";
 import "#admin/events/ObjectChangelog";
+import "#elements/Alert";
 import "#elements/Tabs";
 import "#elements/forms/ModalForm";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
+import PFList from "@patternfly/patternfly/components/List/list.css";
 import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGallery from "@patternfly/patternfly/layouts/Gallery/gallery.css";
 import PFDisplay from "@patternfly/patternfly/utilities/Display/display.css";
 import PFSizing from "@patternfly/patternfly/utilities/Sizing/sizing.css";
+import PFSpacing from "@patternfly/patternfly/utilities/Spacing/spacing.css";
 
 import { aki } from "#common/api/client";
 import { EVENT_REFRESH } from "#common/constants";
@@ -20,7 +25,7 @@ import { SlottedTemplateResult } from "#elements/types";
 
 import { KerberosProvider, ModelEnum, ProvidersApi } from "@goauthentik/api";
 
-import { msg } from "@lit/localize";
+import { msg, str } from "@lit/localize";
 import { CSSResult, html, nothing, PropertyValues, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { map } from "lit/directives/map.js";
@@ -52,7 +57,9 @@ export class KerberosProviderViewPage extends AKElement {
         PFContent,
         PFCard,
         PFDescriptionList,
+        PFList,
         PFSizing,
+        PFSpacing,
     ];
 
     constructor() {
@@ -60,7 +67,9 @@ export class KerberosProviderViewPage extends AKElement {
 
         this.addEventListener(EVENT_REFRESH, () => {
             if (!this.provider?.pk) return;
-            this.providerID = this.provider?.pk;
+            // Setting providerID to the same value wouldn't trigger an update, so fetch directly.
+            // The new provider object also makes the access policy card reload.
+            this.fetchProvider(this.provider.pk);
         });
     }
 
@@ -74,6 +83,59 @@ export class KerberosProviderViewPage extends AKElement {
         if (changedProperties.has("providerID") && this.providerID) {
             this.fetchProvider(this.providerID);
         }
+    }
+
+    /**
+     * How ticket decisions differ from application access. Shown above the services so admins
+     * read it before binding anything.
+     */
+    renderServiceNotes(): SlottedTemplateResult {
+        const example = `alice@${this.provider?.realm ?? "REALM"}`;
+
+        return html`<ak-alert
+            level="info"
+            icon="fa-info-circle"
+            data-test-id="kerberos-service-notes"
+        >
+            <p>
+                ${msg(
+                    "Bindings on a service decide which users may get Kerberos tickets for it. They don't work quite like application bindings:",
+                    { id: "providers.kerberos.services.notes.title" },
+                )}
+            </p>
+            <ul class="pf-c-list">
+                <li>
+                    ${msg(
+                        "A service with no bindings denies everyone. Applications are the opposite: with no bindings, everyone may access them.",
+                        { id: "providers.kerberos.services.notes.no-bindings" },
+                    )}
+                </li>
+                <li>
+                    ${msg(
+                        "If a policy can't be evaluated, the ticket is denied, even when the binding's failure result is set to pass.",
+                        { id: "providers.kerberos.services.notes.evaluation-error" },
+                    )}
+                </li>
+                <li>
+                    ${msg(
+                        "Policies are evaluated ahead of time, without a request. Policies that need one, such as GeoIP, reputation, or checks on the HTTP request, deny.",
+                        { id: "providers.kerberos.services.notes.request-context" },
+                    )}
+                </li>
+                <li>
+                    ${msg(
+                        str`For now, a user's principal is their username and the realm, such as ${example}. This mapping is temporary and will change. Users whose username can't be a principal can't get tickets.`,
+                        { id: "providers.kerberos.services.notes.temporary-mapping" },
+                    )}
+                </li>
+                <li>
+                    ${msg(
+                        "Service principals have two or three components without the realm, such as nfs/host.example.com. A host that uses its own principal to get tickets, such as an NFS client's host/ principal, must also be registered here.",
+                        { id: "providers.kerberos.services.notes.principals" },
+                    )}
+                </li>
+            </ul>
+        </ak-alert>`;
     }
 
     render(): SlottedTemplateResult {
@@ -121,6 +183,12 @@ export class KerberosProviderViewPage extends AKElement {
                                             this.provider.maxRenewableLifetime,
                                         )}
                                         ${descriptionItem(
+                                            msg("Maximum decision age", {
+                                                id: "providers.kerberos.policy-max-age.label",
+                                            }),
+                                            this.provider.policyMaxAge,
+                                        )}
+                                        ${descriptionItem(
                                             msg("Encryption types", {
                                                 id: "providers.kerberos.enctypes.label",
                                             }),
@@ -153,7 +221,27 @@ export class KerberosProviderViewPage extends AKElement {
                                     </ak-forms-modal>
                                 </div>
                             </div>
+                            <ak-provider-kerberos-policy-status
+                                class="pf-u-mt-md"
+                                .provider=${this.provider}
+                            ></ak-provider-kerberos-policy-status>
                         </div>
+                    </div>
+                </div>
+                <div
+                    role="tabpanel"
+                    tabindex="0"
+                    slot="page-services"
+                    id="page-services"
+                    aria-label=${msg("Services", { id: "providers.kerberos.services.tab.label" })}
+                    class="pf-c-page__main-section pf-m-no-padding-mobile"
+                >
+                    ${this.renderServiceNotes()}
+                    <div class="pf-c-card pf-u-mt-md">
+                        <ak-provider-kerberos-service-list
+                            provider-pk=${this.provider.pk}
+                            realm=${this.provider.realm}
+                        ></ak-provider-kerberos-service-list>
                     </div>
                 </div>
                 <div
