@@ -109,12 +109,13 @@ async function main(): Promise<void> {
     });
 
     const repo = values.repo;
-    const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+    const publicToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+    const privilegedToken = process.env.ADVISORIES_CREDITS_TOKEN;
     const root = await resolveRepoRoot();
     const targetDir = join(root, ADVISORIES_DIR);
 
     logger.info(`Fetching published security advisories from ${repo}`);
-    const advisories = await fetchPublishedAdvisories(repo, token);
+    const advisories = await fetchPublishedAdvisories(repo, { publicToken, privilegedToken });
     const { added, updated, unchanged } = await syncAdvisories(advisories, targetDir, root);
 
     logger.info(

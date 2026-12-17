@@ -11,6 +11,7 @@ function makeAdvisory(overrides: Partial<GitHubAdvisory> = {}): GitHubAdvisory {
         summary: "Example vulnerability summary",
         description: "### Summary\n\nSomething went wrong.\n",
         state: "published",
+        publisher: { login: "octocat" },
         published_at: "2026-07-15T14:30:00Z",
         closed_at: null,
         withdrawn_at: null,

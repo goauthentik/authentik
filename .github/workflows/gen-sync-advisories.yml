@@ -39,7 +39,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Sync published security advisories
         env:
-          GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ADVISORIES_CREDITS_TOKEN: ${{ steps.generate_token.outputs.token }}
         run: node ./scripts/node/sync-advisories.ts
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v7
         with:

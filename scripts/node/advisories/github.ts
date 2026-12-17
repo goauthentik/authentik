@@ -21,12 +21,17 @@ export interface GitHubAdvisoryDetailedCredit {
     state?: string | null;
 }
 
+export interface GitHubAdvisoryUser {
+    login?: string | null;
+}
+
 export interface GitHubAdvisory {
     ghsa_id: string;
     cve_id: string | null;
     summary: string;
     description: string | null;
     state: string;
+    publisher?: GitHubAdvisoryUser | null;
     published_at: string | null;
     closed_at?: string | null;
     withdrawn_at: string | null;
@@ -36,22 +41,47 @@ export interface GitHubAdvisory {
 
 export interface PublishedAdvisory extends GitHubAdvisory {
     state: "published";
+    publisher: GitHubAdvisoryUser;
     published_at: string;
     closed_at?: null;
     withdrawn_at: null;
+}
+
+export interface FetchAdvisoriesOptions {
+    /**
+     * Unprivileged token (e.g. default `GITHUB_TOKEN` with `contents: read`) used to fetch the
+     * publicly visible advisory allowlist.
+     */
+    publicToken?: string;
+    /**
+     * Optional token with `repository_advisories: read` used to enrich publicly visible
+     * advisories with `credits_detailed` (including `pending` credits). Every advisory returned
+     * with this token is intersected with the unprivileged public allowlist.
+     */
+    privilegedToken?: string;
 }
 
 /**
  * Single source of truth deciding whether a GitHub advisory is publicly published
  * and eligible to be written into the docs.
  */
-export function isPublishedAdvisory(advisory: GitHubAdvisory): advisory is PublishedAdvisory {
-    return (
-        advisory.state === "published" &&
-        Boolean(advisory.published_at?.trim()) &&
-        !advisory.withdrawn_at &&
-        !advisory.closed_at
-    );
+export function isPublishedAdvisory(
+    advisory: GitHubAdvisory,
+    now = Date.now(),
+): advisory is PublishedAdvisory {
+    if (
+        advisory.state !== "published" ||
+        !advisory.published_at?.trim() ||
+        !advisory.publisher ||
+        advisory.withdrawn_at ||
+        advisory.closed_at
+    ) {
+        return false;
+    }
+
+    const publishedMs = Date.parse(advisory.published_at);
+
+    return Number.isFinite(publishedMs) && publishedMs <= now;
 }
 
 /**
@@ -77,18 +107,11 @@ export function parseNextLink(linkHeader: string | null): string | null {
     return parsed.toString();
 }
 
-/**
- * Fetches all published, non-withdrawn security advisories for a GitHub repository.
- */
-export async function fetchPublishedAdvisories(
+async function fetchAdvisoryPages(
     repo: string,
-    token?: string,
-    fetchImpl: typeof fetch = fetch,
+    token: string | undefined,
+    fetchImpl: typeof fetch,
 ): Promise<PublishedAdvisory[]> {
-    if (!REPO_PATTERN.test(repo)) {
-        throw new Error(`Invalid repository "${repo}": expected "<owner>/<name>"`);
-    }
-
     const headers: Record<string, string> = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": GITHUB_API_VERSION,
@@ -133,4 +156,42 @@ export async function fetchPublishedAdvisories(
     }
 
     return advisories;
+}
+
+/**
+ * Fetches all published, non-withdrawn security advisories for a GitHub repository.
+ * When `privilegedToken` is provided, results are intersected against the unprivileged public
+ * fetch so an embargoed or draft advisory can never be emitted even if the privileged API
+ * misreports its state.
+ */
+export async function fetchPublishedAdvisories(
+    repo: string,
+    options: FetchAdvisoriesOptions = {},
+    fetchImpl: typeof fetch = fetch,
+): Promise<PublishedAdvisory[]> {
+    if (!REPO_PATTERN.test(repo)) {
+        throw new Error(`Invalid repository "${repo}": expected "<owner>/<name>"`);
+    }
+
+    const { publicToken, privilegedToken } = options;
+
+    if (publicToken && privilegedToken && publicToken === privilegedToken) {
+        throw new Error("publicToken and privilegedToken must be distinct tokens");
+    }
+
+    const publicAdvisories = await fetchAdvisoryPages(repo, publicToken, fetchImpl);
+
+    if (!privilegedToken) {
+        return publicAdvisories;
+    }
+
+    const publicIds = new Set(publicAdvisories.map((advisory) => advisory.ghsa_id));
+    const privilegedAdvisories = await fetchAdvisoryPages(repo, privilegedToken, fetchImpl);
+    const verified = privilegedAdvisories.filter((advisory) => publicIds.has(advisory.ghsa_id));
+
+    if (verified.length === 0) {
+        throw new Error(`No privileged advisories matched the public allowlist for ${repo}`);
+    }
+
+    return verified;
 }
