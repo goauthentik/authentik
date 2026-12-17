@@ -2,7 +2,7 @@
 
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from django.http import HttpRequest
 from django.utils import timezone
@@ -20,9 +20,8 @@ from authentik.events.signals import get_login_event
 from authentik.lib.generators import generate_id
 from authentik.lib.tracing import active_tracer
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
-
-if TYPE_CHECKING:
-    from authentik.providers.oauth2.models import BaseGrantModel, OAuth2Provider
+lazy from authentik.providers.oauth2.models import BaseGrantModel, OAuth2Provider
+lazy from authentik.providers.oauth2.views.userinfo import UserInfoView
 
 
 def hash_session_key(session_key: str) -> str:
@@ -124,8 +123,6 @@ class IDToken:
 
         # Include (or not) user standard claims in the id_token.
         if provider.include_claims_in_id_token:
-            from authentik.providers.oauth2.views.userinfo import UserInfoView
-
             user_info = UserInfoView()
             user_info.request = request
             id_token.claims = user_info.get_claims(token.provider, token)
@@ -158,6 +155,11 @@ class IDToken:
         if provider.sub_mode == SubModes.USER_UPN:
             return user.attributes.get("upn", user.uid)
         raise ValueError(f"Provider {provider} has invalid sub_mode selected: {provider.sub_mode}")
+
+    @property
+    def effective_sub(self) -> str | None:
+        """The `sub` as issued to the RP, which a scope mapping might have overridden"""
+        return self.claims.get("sub", self.sub)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert dataclass to dict, and update with keys from `claims`"""

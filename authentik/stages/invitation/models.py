@@ -11,6 +11,8 @@ from rest_framework.serializers import BaseSerializer, Serializer
 from authentik.core.models import User
 from authentik.flows.models import Stage
 from authentik.lib.models import ExpiringModel, SerializerModel
+lazy from authentik.stages.invitation.api import InvitationSerializer, InvitationStageSerializer
+lazy from authentik.stages.invitation.stage import InvitationStageView
 
 
 class InvitationStage(Stage):
@@ -28,14 +30,10 @@ class InvitationStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.invitation.api import InvitationStageSerializer
-
         return InvitationStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.invitation.stage import InvitationStageView
-
         return InvitationStageView
 
     @property
@@ -75,8 +73,6 @@ class Invitation(SerializerModel, ExpiringModel):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.stages.invitation.api import InvitationSerializer
-
         return InvitationSerializer
 
     def __str__(self):

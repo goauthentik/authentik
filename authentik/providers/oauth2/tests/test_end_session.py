@@ -7,7 +7,12 @@ from django.urls import reverse
 from requests import Response
 
 from authentik.core.models import Application, AuthenticatedSession, Session
-from authentik.core.tests.utils import create_test_admin_user, create_test_brand, create_test_flow
+from authentik.core.tests.utils import (
+    create_test_admin_user,
+    create_test_brand,
+    create_test_cert,
+    create_test_flow,
+)
 from authentik.flows.models import FlowDesignation, FlowStageBinding, in_memory_stage
 from authentik.flows.planner import FlowPlan
 from authentik.flows.stage import SessionEndStage
@@ -406,6 +411,27 @@ class TestEndSessionView(OAuthTestCase):
         self.client.get(executor, follow=True)
         self.assertFalse(AuthenticatedSession.objects.filter(pk=auth_session.pk).exists())
         mock_session.post.assert_called_once()
+
+    def test_id_token_hint_does_not_load_private_key(self):
+        """Test id_token_hint verification does not load the provider's signing private key"""
+        self.provider.signing_key = create_test_cert()
+        self.provider.save()
+        hint = self._id_token_hint(self.brand.domain)
+
+        self.client.force_login(self.user)
+        with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
+            response = self.client.get(
+                reverse(
+                    "authentik_providers_oauth2:end-session",
+                    kwargs={"application_slug": self.app.slug},
+                ),
+                {
+                    "post_logout_redirect_uri": "http://testserver/logout",
+                    "id_token_hint": hint,
+                },
+                HTTP_HOST=self.brand.domain,
+            )
+        self.assertEqual(response.status_code, 302)
 
 
 class TestEndSessionAPI(OAuthTestCase):

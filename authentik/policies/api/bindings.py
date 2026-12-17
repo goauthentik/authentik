@@ -3,6 +3,9 @@
 from collections import OrderedDict
 
 from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import Prefetch, Subquery
+from django.db.models.constants import LOOKUP_SEP
+from django.db.models.functions import Coalesce
 from django_filters.filters import BooleanFilter, ModelMultipleChoiceFilter
 from django_filters.filterset import FilterSet
 from rest_framework.exceptions import ValidationError
@@ -27,18 +30,34 @@ class PolicyBindingModelForeignKey(PrimaryKeyRelatedField):
     def to_internal_value(self, data):
         if self.pk_field is not None:
             data = self.pk_field.to_internal_value(data)
+        queryset = self.get_queryset()
         try:
-            # pbm_uuid is shared across the inheritance chain, so filtering the base
-            # table by pk resolves straight to the concrete subclass row.
-            return self.get_queryset().get_subclass(pk=data)
+            # Some `PolicyBindingModel`s declare their own pk, others don't. This `Coalesce` makes
+            # sure we can deal with either, essentially by trying them all. Don't worry, it's fast.
+            pbm_uuid_lookups = [queryset.model._base_manager.filter(pk=data).values("pk")]
+            for path in queryset.select_subclasses().subclasses:
+                subclass = queryset.model
+                for accessor in path.split(LOOKUP_SEP):
+                    subclass = subclass._meta.get_field(accessor).related_model
+                remote_field = subclass._meta.pk.remote_field
+                if not (remote_field and remote_field.parent_link):
+                    pbm_uuid_lookups.append(
+                        subclass._base_manager.filter(pk=data).values("pbm_uuid")
+                    )
+            return queryset.get_subclass(
+                pk=Coalesce(*(Subquery(lookup.order_by()) for lookup in pbm_uuid_lookups))
+            )
         except ObjectDoesNotExist:
             self.fail("does_not_exist", pk_value=data)
         except TypeError, ValueError:
             self.fail("incorrect_type", data_type=type(data).__name__)
 
     def to_representation(self, value):
-        correct_model = PolicyBindingModel.objects.get_subclass(pbm_uuid=value.pbm_uuid)
-        return correct_model.pk
+        # Other callers can still supply a base object via select_related("target").
+        # Its primary key is not necessarily the concrete target's primary key.
+        if type(value) is PolicyBindingModel:
+            value = PolicyBindingModel.objects.get_subclass(pbm_uuid=value.pbm_uuid)
+        return value.pk
 
 
 class PolicyBindingSerializer(ModelSerializer):
@@ -117,12 +136,18 @@ class PolicyBindingViewSet(UsedByMixin, ModelViewSet):
     """PolicyBinding Viewset"""
 
     queryset = (
-        PolicyBinding.objects.all()
-        .select_related("target", "group", "user")
-        .prefetch_related("policy")
-    )  # prefetching policy so we resolve the subclass
+        PolicyBinding.objects.all().select_related("group", "user").prefetch_related("policy")
+    )  # Prefetch policy so we resolve its subclass.
     serializer_class = PolicyBindingSerializer
     search_fields = ["policy__name"]
     filterset_class = PolicyBindingFilter
     ordering = ["order", "pk"]
     ordering_fields = ["order", "target__uuid", "pk"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.action in ("list", "retrieve"):
+            return queryset.prefetch_related(
+                Prefetch("target", queryset=PolicyBindingModel.objects.select_subclasses()),
+            )
+        return queryset.select_related("target")

@@ -69,14 +69,10 @@ export class ApplicationWizardApplicationStep extends ApplicationWizardStep {
     get valid() {
         this.errors = new Map();
 
-        const values = trimMany(this.formValues, "metaLaunchUrl", "name", "slug");
+        const values = trimMany(this.formValues, "name", "slug");
 
         if (!values.name) {
             this.errors.set("name", msg("An application name is required"));
-        }
-
-        if (values.metaLaunchUrl && !URL.canParse(values.metaLaunchUrl)) {
-            this.errors.set("metaLaunchUrl", msg("Not a valid URL"));
         }
 
         if (!values.slug || !isSlug(values.slug)) {
@@ -170,7 +166,6 @@ export class ApplicationWizardApplicationStep extends ApplicationWizardStep {
                             label=${msg("Launch URL")}
                             placeholder=${msg("https://...")}
                             value=${ifDefined(app.metaLaunchUrl)}
-                            ?invalid=${this.errors.has("metaLaunchUrl")}
                             .errorMessages=${
                                 errors.metaLaunchUrl ?? this.errorMessages("metaLaunchUrl")
                             }

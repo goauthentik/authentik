@@ -2,11 +2,22 @@
 
 from django.core.checks import Warning
 from django.db.backends.base.validation import BaseDatabaseValidation
+from django.db.backends.postgresql.schema import DatabaseSchemaEditor as PostgresSchemaEditor
 from django_prometheus.db.backends.postgresql.base import DatabaseWrapper as BaseDatabaseWrapper
 
 from authentik.lib.config import CONFIG, DIRECT_DB_ALIAS
 
 ENCODING_DOCS_URL = "https://docs.goauthentik.io/install-config/configuration/#postgresql-settings"
+
+
+class DatabaseSchemaEditor(PostgresSchemaEditor):
+    # Workaround for https://github.com/AmbitionEng/django-pgtrigger/issues/222
+    def execute(self, sql, params=()):
+        schema = CONFIG.get("postgresql.default_schema")
+        pgtrigger_public_ignore_func = '"public"._pgtrigger_should_ignore'
+        if schema != "public" and isinstance(sql, str) and pgtrigger_public_ignore_func in sql:
+            sql = sql.replace(pgtrigger_public_ignore_func, f'"{schema}"._pgtrigger_should_ignore')
+        return super().execute(sql, params)
 
 
 class DatabaseValidation(BaseDatabaseValidation):
@@ -47,6 +58,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
     """database backend which supports rotating credentials"""
 
     validation_class = DatabaseValidation
+    SchemaEditorClass = DatabaseSchemaEditor
 
     @property
     def schema_name(self) -> str:

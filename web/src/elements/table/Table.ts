@@ -3,7 +3,7 @@ import "#elements/EmptyState";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/chips/Chip";
 import "#elements/chips/ChipGroup";
-import "#elements/Paginator";
+import "#elements/ak-paginator";
 import "#elements/table/TableSearch";
 import "#elements/timestamp/ak-timestamp";
 import { BaseTableListRequest, TableLike } from "./shared.js";
@@ -24,6 +24,7 @@ import { truncateWords } from "#common/strings";
 import { plural } from "#common/ui/locale/plurals";
 import { GroupResult } from "#common/utils";
 
+import { PageChangeEvent, toPaginator } from "#elements/ak-paginator";
 import { AKElement } from "#elements/Base";
 import { intersectionObserver } from "#elements/decorators/intersection-observer";
 import {
@@ -32,7 +33,6 @@ import {
     TransclusionChildSymbol,
 } from "#elements/dialogs/shared";
 import { WithSession } from "#elements/mixins/session";
-import { PageChangeEvent, toPaginator } from "#elements/Paginator";
 import { getSearchParam, updateSearchParams } from "#elements/router/core/search-params";
 import { AKTableRefreshEvent } from "#elements/table/events";
 import Styles from "#elements/table/Table.css";

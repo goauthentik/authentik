@@ -38,15 +38,23 @@ export class AKCommandPalette extends AKElement {
         this.dialog.appendChild(this.defaultSlot);
     }
 
+    protected isActivationKey({ key, metaKey, ctrlKey, altKey }: KeyboardEvent): boolean {
+        if (!(metaKey || ctrlKey) || altKey || !key) return false;
+
+        return this.activationKeys.has(key.toLowerCase());
+    }
+
     @listen("keydown", {
         target: window,
         passive: false,
         capture: true,
     })
     protected keydownListener = (event: KeyboardEvent) => {
-        if (!this.activationKeys.has(event.key) || (!event.metaKey && !event.ctrlKey)) {
+        if (!this.isActivationKey(event)) {
             return;
         }
+
+        const { key, shiftKey } = event;
 
         event.preventDefault();
 
@@ -55,9 +63,9 @@ export class AKCommandPalette extends AKElement {
         const open = this.modal.open;
 
         if (!open) {
-            if (event.shiftKey) {
+            if (shiftKey) {
                 this.modal.value = this.modal.actionNamespaceSymbol;
-            } else if (event.key === "/") {
+            } else if (key === "/") {
                 this.modal.value = this.modal.searchNamespaceSymbol;
             }
         }

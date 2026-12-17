@@ -12,6 +12,7 @@ from authentik.core.models import (
     UserTypes,
 )
 from authentik.lib.generators import generate_id
+lazy from authentik.enterprise.agents.api import AgentSerializer
 
 USER_PATH_AGENTS = f"{USER_PATH_SYSTEM_PREFIX}/agents"
 
@@ -71,8 +72,6 @@ class Agent(Actor):
 
     @property
     def serializer(self):
-        from authentik.enterprise.agents.api import AgentSerializer
-
         return AgentSerializer
 
     def __str__(self):

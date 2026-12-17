@@ -1,22 +1,17 @@
 """RBAC Permissions"""
 
-from typing import TYPE_CHECKING
-
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model
 from guardian.shortcuts import assign_perm
 from rest_framework.permissions import DjangoObjectPermissions
 from rest_framework.request import Request
 from structlog.stdlib import get_logger
+lazy from rest_framework.views import APIView
 
 from authentik.lib.tracing import active_tracer
 from authentik.rbac.endpoint_checks import EndpointChecks
 from authentik.rbac.models import InitialPermissions
-
-if TYPE_CHECKING:
-    from rest_framework.views import APIView
-
-    from authentik.core.models import User
+lazy from authentik.core.models import User
 
 LOGGER = get_logger()
 
@@ -77,7 +72,15 @@ class ObjectPermissions(DjangoObjectPermissions):
         if owner_field := getattr(view, "owner_field", None):
             if getattr(obj, owner_field) == request.user:
                 return True
-        return super().has_object_permission(request, view, obj)
+        return super().has_object_permission(request, view, self.as_model(obj, model_cls))
+
+    @staticmethod
+    def as_model(obj: Model, model: type[Model]) -> Model:
+        """Return a subclass instance as the view's model, for permission checks only"""
+        if type(obj) is model or not isinstance(obj, model):
+            return obj
+        # The primary key can differ, e.g. `Flow.flow_uuid` vs `PolicyBindingModel.pbm_uuid`
+        return model(pk=getattr(obj, model._meta.pk.attname))
 
     @staticmethod
     def is_detail_route(view: APIView) -> bool:

@@ -2,6 +2,7 @@
 
 from django.test import RequestFactory, TestCase
 
+from authentik.admin.models import SystemSettings
 from authentik.core.tests.utils import create_test_brand
 from authentik.core.views.error import (
     BadRequestView,
@@ -95,4 +96,54 @@ class TestErrorViewsThemedBackground(TestCase):
             content,
             r':root\[data-theme="dark"\] \{\s*--ak-global--background-image: '
             r'url\("/static/authentik/sources/kerberos/dark.png"\);',
+        )
+
+
+class TestErrorViewsFooterLinks(TestCase):
+    """The error page renders the footer links without the UI, so it gives the list the
+    attributes ak-brand-links sets on flow pages, which the flow links styles lay out."""
+
+    def setUp(self):
+        create_test_brand()
+
+    def test_footer_links(self):
+        """Each item has its index, kind and track, and a link without href is text"""
+        SystemSettings.objects.update(
+            footer_links=[
+                {"name": "This system is monitored."},
+                {"name": "Help", "href": "https://goauthentik.io/"},
+            ]
+        )
+        response = self.client.get("/this-path-does-not-exist/")
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('<ul class="pf-c-list pf-m-inline" part="list" data-count="3">', content)
+        self.assertInHTML(
+            '<li part="list-item" data-index="0" data-kind="text" data-track-name="start">'
+            "This system is monitored.</li>",
+            content,
+        )
+        self.assertInHTML(
+            '<li part="list-item" data-index="1" data-kind="link" data-track-name="1">'
+            '<a part="list-item-link" href="https://goauthentik.io/">Help</a></li>',
+            content,
+        )
+        self.assertInHTML(
+            '<li part="list-item" data-index="2" data-kind="text" data-track-name="end">'
+            "Powered by authentik</li>",
+            content,
+        )
+        self.assertNotIn('<a part="list-item-link" href="">', content)
+
+    def test_no_footer_links(self):
+        """Without footer links, "Powered by authentik" is the only item, and the first"""
+        SystemSettings.objects.update(footer_links=[])
+        response = self.client.get("/this-path-does-not-exist/")
+        self.assertEqual(response.status_code, 404)
+        content = response.content.decode()
+        self.assertIn('<ul class="pf-c-list pf-m-inline" part="list" data-count="1">', content)
+        self.assertInHTML(
+            '<li part="list-item" data-index="0" data-kind="text" data-track-name="start">'
+            "Powered by authentik</li>",
+            content,
         )

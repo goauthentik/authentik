@@ -4,8 +4,6 @@ sidebar_label: Amazon Web Services (Application Load Balancer)
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../_redirect-uri-2026-5-note.mdx";
-
 ## What is an AWS Application Load Balancer?
 
 > Application Load Balancer operates at the request level (layer 7), routing traffic to targets (EC2 instances, containers, IP addresses, and Lambda functions) based on the content of the request. Ideal for advanced load balancing of HTTP and HTTPS traffic, Application Load Balancer provides advanced request routing targeted at delivery of modern application architectures, including microservices and container-based applications.
@@ -37,8 +35,6 @@ This documentation lists only the settings that you need to change from their de
 - The certificate on the HTTPS listener must cover `app.company`. Clients that request a hostname that the certificate does not match fail the TLS handshake.
 
 ## authentik configuration
-
-<RedirectURI20265Note />
 
 To support the integration of the Application Load Balancer with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 
