@@ -18,10 +18,18 @@ from authentik.flows.stage import ChallengeStageView
 from authentik.flows.views.executor import (
     ToDefaultFlow,
 )
+from authentik.lib.models import DomainlessFormattedURLValidator
 from authentik.stages.consent.stage import (
     PLAN_CONTEXT_CONSENT_HEADER,
     PLAN_CONTEXT_CONSENT_PERMISSIONS,
 )
+
+
+class LaunchURLRedirect(HttpResponseRedirect):
+    """Redirect to a launch URL, which can use any scheme the launch URL validator accepts,
+    such as `ssh://`. Django only allows http, https and ftp by default."""
+
+    allowed_schemes = DomainlessFormattedURLValidator().schemes
 
 
 class RedirectToAppLaunch(View):
@@ -36,7 +44,7 @@ class RedirectToAppLaunch(View):
             raise Http404
         # Check if we're authenticated already, saves us the flow run
         if user is not None:
-            return HttpResponseRedirect(launch)
+            return LaunchURLRedirect(launch)
         # otherwise, do a custom flow plan that includes the application that's
         # being accessed, to improve usability
         if app and app.provider and app.provider.authentication_flow:

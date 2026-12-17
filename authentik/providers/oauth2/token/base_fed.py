@@ -118,22 +118,25 @@ class FederatedTokenRequest(TokenRequest):
         return None
 
     def validate_jwt_from_provider(self, assertion: str) -> FederatedParty | None:
-        token = provider = resolved_user = _key = None
+        token = provider = resolved_user = None
         providers = Q(provider__in=self.provider.jwt_federation_providers.all())
         if self.audience_provider or self.saml_provider:
             # For token exchange with actor, the given token may likely be a token
             # of the provider this request is for. A targeted provider has opted into
             # the requesting provider, so its own tokens are accepted too.
             providers |= Q(provider=self.provider)
-        federated_token = AccessToken.objects.filter(providers, token=assertion).first()
+        federated_token = (
+            AccessToken.objects.select_related("provider__signing_key", "user")
+            .filter(providers, token=assertion)
+            .first()
+        )
         if federated_token:
-            _key, _alg = federated_token.provider.jwt_key
             try:
-                verification_key = _key if isinstance(_key, str) else _key.public_key()
+                verification_key, alg = federated_token.provider.jwt_verification_key
                 token = decode(
                     assertion,
                     verification_key,
-                    algorithms=[_alg],
+                    algorithms=[alg],
                     options={
                         "verify_aud": False,
                     },

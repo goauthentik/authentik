@@ -80,7 +80,9 @@ class ImpersonateMiddleware:
         # SESSION_KEY_IMPERSONATE_USER is set.
         locale_to_set = None
         if request.user.is_authenticated:
-            locale = request.user.locale(request)
+            # Only the user's own locale, so the language cookie and brand locale
+            # applied by LocaleMiddleware and BrandMiddleware stay in effect otherwise
+            locale = request.user.locale()
             if locale != "":
                 locale_to_set = locale
 

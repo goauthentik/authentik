@@ -7,6 +7,8 @@ from rest_framework.serializers import BaseSerializer
 
 from authentik.core.models import Group, UserTypes
 from authentik.flows.models import Stage
+lazy from authentik.stages.user_write.api import UserWriteStageSerializer
+lazy from authentik.stages.user_write.stage import UserWriteStageView
 
 
 class UserCreationMode(models.TextChoices):
@@ -50,14 +52,10 @@ class UserWriteStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.user_write.api import UserWriteStageSerializer
-
         return UserWriteStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.user_write.stage import UserWriteStageView
-
         return UserWriteStageView
 
     @property

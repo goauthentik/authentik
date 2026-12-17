@@ -8852,7 +8852,7 @@ paths:
           items:
             type: string
             minLength: 1
-        description: Timedelta, format of 'weeks=3;days=2;hours=3,seconds=2'
+        description: Timedelta, format of 'weeks=3;days=2;hours=3;seconds=2'
         required: true
       - $ref: '#/components/parameters/QueryPaginationOrdering'
       - $ref: '#/components/parameters/QuerySearch'
@@ -27349,6 +27349,10 @@ paths:
         name: managed
         schema:
           type: string
+      - in: query
+        name: metadata_url
+        schema:
+          type: string
       - $ref: '#/components/parameters/QueryName'
       - in: query
         name: name_id_policy
@@ -36785,6 +36789,12 @@ components:
           type: integer
         auth_terminate_session_on_expiry:
           type: boolean
+        endpoint_flows:
+          type: array
+          items:
+            type: string
+          description: Slugs of flows with an endpoint stage bound to this connector
+          readOnly: true
         system_config:
           allOf:
           - $ref: '#/components/schemas/Config'
@@ -36798,6 +36808,7 @@ components:
       - auth_terminate_session_on_expiry
       - authorization_flow
       - device_id
+      - endpoint_flows
       - jwks_auth
       - jwks_challenge
       - license_status
@@ -37216,7 +37227,6 @@ components:
       - authentik.stages.user_logout
       - authentik.stages.user_write
       - authentik.tasks.schedules
-      - authentik.tenants
       - authentik.brands
       - authentik.blueprints
       - authentik.enterprise.agents
@@ -37928,7 +37938,7 @@ components:
           type: string
         token_expiry:
           type: string
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
       required:
@@ -37989,7 +37999,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
           minLength: 1
@@ -39917,6 +39927,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FlowMessage'
+        continuous_login_hold:
+          type: boolean
       required:
       - cancel_url
       - layout
@@ -41454,7 +41466,7 @@ components:
           maxLength: 254
         token_expiry:
           type: string
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
         template:
@@ -41518,7 +41530,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
           minLength: 1
@@ -47203,8 +47215,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -47243,8 +47255,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -47580,6 +47592,17 @@ components:
           description: 'When refreshing a token, if the refresh token is valid for
             less than this duration, it will be renewed. When set to seconds=0, token
             will always be renewed. (Format: hours=1;minutes=2;seconds=3).'
+        refresh_token_revoke_family_on_reuse:
+          type: boolean
+          description: When a refresh token which has already been rotated is used
+            again, revoke all refresh and access tokens issued from the same authorization.
+            Reuse indicates that the token may have been stolen.
+        refresh_token_reuse_grace_period:
+          type: string
+          description: 'Allow the most recently rotated refresh token to be used again
+            for this duration without revoking its family, for clients which retry
+            or send concurrent refresh requests. Only applies when revoking the family
+            on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -47710,6 +47733,18 @@ components:
           description: 'When refreshing a token, if the refresh token is valid for
             less than this duration, it will be renewed. When set to seconds=0, token
             will always be renewed. (Format: hours=1;minutes=2;seconds=3).'
+        refresh_token_revoke_family_on_reuse:
+          type: boolean
+          description: When a refresh token which has already been rotated is used
+            again, revoke all refresh and access tokens issued from the same authorization.
+            Reuse indicates that the token may have been stolen.
+        refresh_token_reuse_grace_period:
+          type: string
+          minLength: 1
+          description: 'Allow the most recently rotated refresh token to be used again
+            for this duration without revoking its family, for clients which retry
+            or send concurrent refresh requests. Only applies when revoking the family
+            on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -51849,7 +51884,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         template:
           type: string
           minLength: 1
@@ -52439,7 +52474,7 @@ components:
         token_expiry:
           type: string
           minLength: 1
-          description: 'Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).'
+          description: 'Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).'
         subject:
           type: string
           minLength: 1
@@ -53662,8 +53697,8 @@ components:
             type: string
             format: uuid
           description: Select which transports should be used to notify the user.
-            If none are selected, the notification will only be shown in the authentik
-            UI.
+            Select a transport in Local mode to show the notification in the authentik
+            UI. If none are selected, no notification is created.
         severity:
           allOf:
           - $ref: '#/components/schemas/SeverityEnum'
@@ -53833,6 +53868,18 @@ components:
           description: 'When refreshing a token, if the refresh token is valid for
             less than this duration, it will be renewed. When set to seconds=0, token
             will always be renewed. (Format: hours=1;minutes=2;seconds=3).'
+        refresh_token_revoke_family_on_reuse:
+          type: boolean
+          description: When a refresh token which has already been rotated is used
+            again, revoke all refresh and access tokens issued from the same authorization.
+            Reuse indicates that the token may have been stolen.
+        refresh_token_reuse_grace_period:
+          type: string
+          minLength: 1
+          description: 'Allow the most recently rotated refresh token to be used again
+            for this duration without revoking its family, for clients which retry
+            or send concurrent refresh requests. Only applies when revoking the family
+            on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -54937,7 +54984,7 @@ components:
           minLength: 1
     PatchedSAMLSourceRequest:
       type: object
-      description: SAMLSource Serializer
+      description: SAMLSource Serializer.
       properties:
         name:
           type: string
@@ -54998,9 +55045,13 @@ components:
         issuer_override:
           type: string
           description: Also known as Entity ID. Defaults to the Metadata URL.
+        metadata_url:
+          type: string
+          description: URL of the Identity Provider's metadata. When set, the source's
+            settings are periodically updated from this metadata.
+          format: uri
         sso_url:
           type: string
-          minLength: 1
           description: URL that the initial Login request is sent to.
           format: uri
         slo_url:
@@ -55137,6 +55188,10 @@ components:
           type: object
           additionalProperties: {}
           description: Additional OAuth parameters, such as grant_type
+        user_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
+        group_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         compatibility_mode:
           allOf:
           - $ref: '#/components/schemas/CompatibilityModeEnum'
@@ -55352,7 +55407,7 @@ components:
         event_retention:
           type: string
           minLength: 1
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
@@ -57987,6 +58042,8 @@ components:
         final_redirect:
           type: boolean
           default: false
+        continuous_login_hold:
+          type: boolean
       required:
       - to
     RedirectChallengeResponseRequest:
@@ -59256,7 +59313,7 @@ components:
       - name
     SAMLSource:
       type: object
-      description: SAMLSource Serializer
+      description: SAMLSource Serializer.
       properties:
         pk:
           type: string
@@ -59357,6 +59414,11 @@ components:
           description: Get the resolved Issuer, falling back to the metadata URL when
             unset
           readOnly: true
+        metadata_url:
+          type: string
+          description: URL of the Identity Provider's metadata. When set, the source's
+            settings are periodically updated from this metadata.
+          format: uri
         sso_url:
           type: string
           description: URL that the initial Login request is sent to.
@@ -59439,7 +59501,6 @@ components:
       - pk
       - pre_authentication_flow
       - slug
-      - sso_url
       - url_issuer
       - verbose_name
       - verbose_name_plural
@@ -59540,7 +59601,7 @@ components:
       - name
     SAMLSourceRequest:
       type: object
-      description: SAMLSource Serializer
+      description: SAMLSource Serializer.
       properties:
         name:
           type: string
@@ -59601,9 +59662,13 @@ components:
         issuer_override:
           type: string
           description: Also known as Entity ID. Defaults to the Metadata URL.
+        metadata_url:
+          type: string
+          description: URL of the Identity Provider's metadata. When set, the source's
+            settings are periodically updated from this metadata.
+          format: uri
         sso_url:
           type: string
-          minLength: 1
           description: URL that the initial Login request is sent to.
           format: uri
         slo_url:
@@ -59679,7 +59744,6 @@ components:
       - name
       - pre_authentication_flow
       - slug
-      - sso_url
     SCIMAuthenticationModeEnum:
       enum:
       - token
@@ -59838,6 +59902,10 @@ components:
           type: string
           nullable: true
           readOnly: true
+        user_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
+        group_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         compatibility_mode:
           allOf:
           - $ref: '#/components/schemas/CompatibilityModeEnum'
@@ -59977,6 +60045,10 @@ components:
           type: object
           additionalProperties: {}
           description: Additional OAuth parameters, such as grant_type
+        user_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
+        group_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         compatibility_mode:
           allOf:
           - $ref: '#/components/schemas/CompatibilityModeEnum'
@@ -60810,7 +60882,7 @@ components:
           description: Enable the ability for users to change their username.
         event_retention:
           type: string
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
@@ -60904,7 +60976,7 @@ components:
         event_retention:
           type: string
           minLength: 1
-          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3,seconds=2).'
+          description: 'Events will be deleted after this duration.(Format: weeks=3;days=2;hours=3;seconds=2).'
         reputation_lower_limit:
           type: integer
           maximum: 0
@@ -62667,6 +62739,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/UserExpirationRuleGroup'
           readOnly: true
+          nullable: true
         user_types:
           type: array
           items:
@@ -63296,6 +63369,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/PartialUser'
           readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -63314,6 +63388,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/PartialUserExpirationRule'
           readOnly: true
+          nullable: true
         generated:
           type: boolean
           readOnly: true

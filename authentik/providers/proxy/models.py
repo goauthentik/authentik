@@ -22,6 +22,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+lazy from authentik.providers.proxy.api import ProxyProviderSerializer
 
 SCOPE_AK_PROXY = "ak_proxy"
 OUTPOST_CALLBACK_SIGNATURE = "X-authentik-auth-callback"
@@ -150,8 +151,6 @@ class ProxyProvider(OutpostModel, OAuth2Provider):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.proxy.api import ProxyProviderSerializer
-
         return ProxyProviderSerializer
 
     @property

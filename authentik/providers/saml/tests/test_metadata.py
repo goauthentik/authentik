@@ -1,12 +1,14 @@
 """Test Service-Provider Metadata Parser"""
 
 from base64 import b64decode, b64encode
+from unittest.mock import patch
 
 import xmlsec
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import serialization
 from cryptography.x509 import load_der_x509_certificate, load_pem_x509_certificate
 from defusedxml.lxml import fromstring
+from django.db import IntegrityError
 from django.test import RequestFactory, TestCase
 from lxml import etree  # nosec
 
@@ -21,6 +23,7 @@ from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_cert, create_test_flow
 from authentik.crypto.builder import PrivateKeyAlg
 from authentik.crypto.keyring import pick_cert_pem
+from authentik.crypto.models import CertificateKeyPairRing
 from authentik.lib.generators import generate_id
 from authentik.lib.tests.utils import load_fixture
 from authentik.lib.xml import lxml_from_string
@@ -120,9 +123,7 @@ class TestServiceProviderMetadataParser(TestCase):
         metadata = lxml_from_string(MetadataProcessor(provider, request).build_entity_descriptor())
 
         schema = etree.XMLSchema(
-            etree.parse(
-                source="schemas/saml-schema-metadata-2.0.xsd", parser=etree.XMLParser()
-            )  # nosec
+            etree.parse(source="schemas/saml-schema-metadata-2.0.xsd", parser=etree.XMLParser())  # nosec
         )
         self.assertTrue(schema.validate(metadata))
 
@@ -438,3 +439,19 @@ class TestServiceProviderMetadataParserMultiCert(TestCase):
 
         self.assertEqual([b.order for b in v], list(range(len(v))))
         self.assertEqual([b.order for b in e], list(range(len(e))))
+
+    def test_to_provider_atomic(self):
+        """Test that a failure while attaching the certificates leaves no provider behind"""
+        name = generate_id()
+        flow = create_test_flow()
+        metadata = ServiceProviderMetadataParser().parse(load_fixture("fixtures/cert.xml"))
+        with (
+            patch.object(
+                CertificateKeyPairRing,
+                "sync_membership",
+                side_effect=IntegrityError("boom"),
+            ),
+            self.assertRaises(IntegrityError),
+        ):
+            metadata.to_provider(name, flow, flow)
+        self.assertFalse(SAMLProvider.objects.filter(name=name).exists())

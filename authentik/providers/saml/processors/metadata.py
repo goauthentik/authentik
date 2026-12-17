@@ -141,7 +141,7 @@ class MetadataProcessor:
             entity_descriptor, f"{{{NS_SAML_METADATA}}}IDPSSODescriptor"
         )
         idp_sso_descriptor.attrib["protocolSupportEnumeration"] = NS_SAML_PROTOCOL
-        if self.provider.verification_kp or getattr(self.provider, "verification_kp_ring", None):
+        if self.provider.verification_kp_id or getattr(self.provider, "verification_kp_ring", None):
             idp_sso_descriptor.attrib["WantAuthnRequestsSigned"] = "true"
 
         for kd in self.iter_signing_key_descriptors():

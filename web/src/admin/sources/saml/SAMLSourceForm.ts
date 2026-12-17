@@ -1,21 +1,18 @@
 import "#components/ak-file-search-input";
-import "#components/ak-radio-input";
 import "#components/ak-slug-input";
 import "#components/ak-text-input";
 import "#components/ak-switch-input";
 import "#elements/ak-dual-select/ak-dual-select-dynamic-selected-provider";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/forms/ModalForm";
 import "#elements/forms/Radio";
+import "#elements/ak-toggle-group";
 import "#elements/utils/TimeDeltaHelp";
-import "#admin/common/ak-crypto-keyring-manager-form";
 import { propertyMappingsProvider, propertyMappingsSelector } from "./SAMLSourceFormHelpers.js";
 
 import { aki } from "#common/api/client";
-import { PFSize } from "#common/enums";
 
-import { RadioOption } from "#elements/forms/Radio";
+import { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 
 import { AKCertificateSearch } from "#admin/common/AKCertificateSearch";
@@ -48,64 +45,11 @@ import { html, nothing, TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
-type KeyMode = "kp" | "ring";
-
-const keyModeOptions: RadioOption<KeyMode>[] = [
-    { label: msg("Single keypair"), value: "kp", default: true },
-    { label: msg("Key ring"), value: "ring" },
-];
-
-function renderKeyRingFixed(
-    fieldName: "verificationKpRing" | "encryptionKpRing" | "signingKpRing",
-    currentRingUuid: string | undefined | null,
-    label: string,
-): TemplateResult {
-    const hasRing = !!currentRingUuid;
-
-    return html`
-        <ak-form-element-horizontal label=${label}>
-            <div class="pf-c-input-group" style="width: 100%;">
-                ${
-                    hasRing
-                        ? html`
-                              <ak-forms-modal size=${PFSize.XLarge}>
-                                  <span slot="header">${msg("Manage key ring")}</span>
-                                  <span slot="submit">${msg("Save")}</span>
-
-                                  <ak-crypto-keyring-manager-form
-                                      slot="form"
-                                      ring-uuid=${currentRingUuid!}
-                                      ?require-key=${fieldName === "signingKpRing"}
-                                      .allowedKeyTypes=${XMLSigningKeyTypes}
-                                  ></ak-crypto-keyring-manager-form>
-
-                                  <button
-                                      slot="trigger"
-                                      class="pf-c-button pf-m-secondary"
-                                      type="button"
-                                  >
-                                      ${msg("Manage")}
-                                  </button>
-                              </ak-forms-modal>
-                          `
-                        : html`
-                              <button class="pf-c-button pf-m-secondary" type="button" disabled>
-                                  ${msg("Not created")}
-                              </button>
-                          `
-                }
-            </div>
-
-            <p class="pf-c-form__helper-text">
-                ${
-                    hasRing
-                        ? msg("This ring is bound to this source.")
-                        : msg("No ring is attached yet. Apply metadata to create.")
-                }
-            </p>
-        </ak-form-element-horizontal>
-    `;
+enum ConfigurationMode {
+    Manual = "manual",
+    Metadata = "metadata",
 }
+
 @customElement("ak-source-saml-form")
 export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
     protected endpoints = {
@@ -120,80 +64,37 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
     protected hasSigningCert = false;
 
     @state()
-    protected verificationKeyMode: "kp" | "ring" = "kp";
-
-    @state()
-    protected encryptionKeyMode: "kp" | "ring" = "kp";
-
-    @state()
-    protected signingKeyMode: "kp" | "ring" = "kp";
-
-    protected hasVerificationSource(): boolean {
-        if (this.verificationKeyMode === "kp") {
-            return this.hasSigningCert;
-        }
-
-        return !!this.instance?.verificationKpRing;
-    }
+    protected configurationMode: ConfigurationMode = ConfigurationMode.Manual;
 
     public override reset(): void {
         super.reset();
 
         this.hasSigningCert = false;
+        this.configurationMode = ConfigurationMode.Manual;
+    }
+
+    protected override assignInstance(instance: SAMLSource | null): void {
+        super.assignInstance(instance);
+
+        this.configurationMode = instance?.metadataUrl
+            ? ConfigurationMode.Metadata
+            : ConfigurationMode.Manual;
+    }
+
+    protected override send(data: SAMLSource) {
+        // Only the fields of the active mode are rendered, so the metadata URL has to be
+        // cleared explicitly, otherwise the manual settings would keep being overwritten.
+        if (this.configurationMode === ConfigurationMode.Manual) {
+            data.metadataUrl = "";
+        }
+
+        return super.send(data);
     }
 
     setHasSigningCert({ detail }: SearchSelectChangeEvent<CertificateKeyPair>): void {
         this.hasSigningCert = !!detail.value;
     }
 
-    protected override async loadInstance(pk: string): Promise<SAMLSource> {
-        const source = await aki(SourcesApi).sourcesSamlRetrieve({ slug: pk });
-
-        this.signingKeyMode = source.signingKp ? "kp" : source.signingKpRing ? "ring" : "kp";
-
-        this.verificationKeyMode = source.verificationKp
-            ? "kp"
-            : source.verificationKpRing
-              ? "ring"
-              : "kp";
-
-        this.encryptionKeyMode = source.encryptionKp
-            ? "kp"
-            : source.encryptionKpRing
-              ? "ring"
-              : "kp";
-
-        return source;
-    }
-
-    protected override send(data: SAMLSource): Promise<SAMLSource> {
-        if (this.signingKeyMode === "kp") {
-            data.signingKpRing = null;
-        } else {
-            data.signingKp = null;
-        }
-
-        if (this.verificationKeyMode === "kp") {
-            data.verificationKpRing = null;
-        } else {
-            data.verificationKp = null;
-        }
-
-        if (this.encryptionKeyMode === "kp") {
-            data.encryptionKpRing = null;
-        } else {
-            data.encryptionKp = null;
-        }
-
-        if (this.instancePk !== null) {
-            return aki(SourcesApi).sourcesSamlUpdate({
-                slug: this.instancePk,
-                sAMLSourceRequest: data,
-            });
-        }
-
-        return aki(SourcesApi).sourcesSamlCreate({ sAMLSourceRequest: data });
-    }
     renderHasSigningCert(): TemplateResult {
         return html`<ak-switch-input
                 name="signedAssertion"
@@ -213,22 +114,83 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
             ></ak-switch-input>`;
     }
 
+    protected renderManualSettings(): TemplateResult {
+        return html`<ak-form-element-horizontal label=${msg("SSO URL")} required name="ssoUrl">
+                <input
+                    type="text"
+                    value="${ifDefined(this.instance?.ssoUrl)}"
+                    class="pf-c-form-control"
+                    required
+                />
+                <p class="pf-c-form__helper-text">
+                    ${msg("URL that the initial Login request is sent to.")}
+                </p>
+            </ak-form-element-horizontal>
+            <ak-form-element-horizontal label=${msg("SLO URL")} name="sloUrl">
+                <input
+                    type="text"
+                    value="${ifDefined(this.instance?.sloUrl || "")}"
+                    class="pf-c-form-control"
+                />
+                <p class="pf-c-form__helper-text">
+                    ${msg("Optional URL if the IDP supports Single-Logout.")}
+                </p>
+            </ak-form-element-horizontal>
+            <ak-form-element-horizontal label=${msg("Binding Type")} required name="bindingType">
+                <ak-radio
+                    .options=${[
+                        {
+                            label: msg("Redirect binding"),
+                            value: BindingTypeEnum.Redirect,
+                            default: true,
+                        },
+                        {
+                            label: msg("Post-auto binding"),
+                            value: BindingTypeEnum.PostAuto,
+                            description: html`${msg(
+                                "Post binding but the request is automatically sent and the user doesn't have to confirm.",
+                            )}`,
+                        },
+                        {
+                            label: msg("Post binding"),
+                            value: BindingTypeEnum.Post,
+                        },
+                    ]}
+                    .value=${this.instance?.bindingType}
+                >
+                </ak-radio>
+            </ak-form-element-horizontal>
+            <ak-form-element-horizontal
+                label=${msg("Verification Certificate")}
+                name="verificationKp"
+            >
+                ${AKCertificateSearch({ name: "verificationKp", value: this.instance?.verificationKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: this.setHasSigningCert })}
+                <p class="pf-c-form__helper-text">
+                    ${msg(
+                        "When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default.",
+                    )}
+                </p>
+            </ak-form-element-horizontal>
+            ${this.hasSigningCert ? this.renderHasSigningCert() : nothing}`;
+    }
+
+    protected renderMetadataSettings(): TemplateResult {
+        return html`<ak-text-input
+                name="metadataUrl"
+                label=${msg("Metadata URL")}
+                placeholder=${msg("https://...")}
+                input-hint="code"
+                inputmode="url"
+                required
+                value="${ifDefined(this.instance?.metadataUrl)}"
+                help=${msg(
+                    "URL of the Identity Provider's metadata. The SSO URL, SLO URL, binding, NameID policy and verification certificate are filled in from it and periodically updated.",
+                )}
+            ></ak-text-input>
+            ${this.renderHasSigningCert()}`;
+    }
+
     protected override renderForm(): TemplateResult {
-        const setSigningKeyMode = (ev: Event) => {
-            const target = ev.target as HTMLInputElement;
-            this.signingKeyMode = target.value as "kp" | "ring";
-        };
-
-        const setVerificationKeyMode = (ev: Event) => {
-            const target = ev.target as HTMLInputElement;
-            this.verificationKeyMode = target.value as "kp" | "ring";
-        };
-
-        const setEncryptionKeyMode = (ev: Event) => {
-            const target = ev.target as HTMLInputElement;
-            this.encryptionKeyMode = target.value as "kp" | "ring";
-        };
-
         return html`<ak-text-input
                 label=${msg("Source Name")}
                 placeholder=${msg("Type a name for this source...")}
@@ -348,136 +310,40 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
 
             <ak-form-group open label="${msg("Protocol settings")}">
                 <div class="pf-c-form">
-                    <ak-form-element-horizontal label=${msg("SSO URL")} required name="ssoUrl">
-                        <input
-                            type="text"
-                            value="${ifDefined(this.instance?.ssoUrl)}"
-                            class="pf-c-form-control"
-                            required
-                        />
+                    <div class="pf-c-card pf-m-selectable pf-m-selected">
+                        <div class="pf-c-card__body">
+                            <ak-toggle-group
+                                value=${this.configurationMode}
+                                @ak-toggle=${(ev: ToggleGroupEvent<ConfigurationMode>) => {
+                                    this.configurationMode = ev.value;
+                                }}
+                            >
+                                <option value=${ConfigurationMode.Manual}>
+                                    ${msg("Manual configuration")}
+                                </option>
+                                <option value=${ConfigurationMode.Metadata}>
+                                    ${msg("Metadata URL")}
+                                </option>
+                            </ak-toggle-group>
+                        </div>
+                        <div class="pf-c-card__footer">
+                            <div class="pf-c-form">
+                                ${
+                                    this.configurationMode === ConfigurationMode.Metadata
+                                        ? this.renderMetadataSettings()
+                                        : this.renderManualSettings()
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <ak-form-element-horizontal label=${msg("Signing keypair")} name="signingKp">
+                        ${AKCertificateSearch({ name: "signingKp", value: this.instance?.signingKp, allowedKeyTypes: XMLSigningKeyTypes })}
                         <p class="pf-c-form__helper-text">
-                            ${msg("URL that the initial Login request is sent to.")}
+                            ${msg(
+                                "Keypair which is used to sign outgoing requests. Leave empty to disable signing.",
+                            )}
                         </p>
                     </ak-form-element-horizontal>
-                    <ak-form-element-horizontal label=${msg("SLO URL")} name="sloUrl">
-                        <input
-                            type="text"
-                            value="${ifDefined(this.instance?.sloUrl || "")}"
-                            class="pf-c-form-control"
-                        />
-                        <p class="pf-c-form__helper-text">
-                            ${msg("Optional URL if the IDP supports Single-Logout.")}
-                        </p>
-                    </ak-form-element-horizontal>
-                    <ak-form-element-horizontal
-                        label=${msg("Binding Type")}
-                        required
-                        name="bindingType"
-                    >
-                        <ak-radio
-                            .options=${[
-                                {
-                                    label: msg("Redirect binding"),
-                                    value: BindingTypeEnum.Redirect,
-                                    default: true,
-                                },
-                                {
-                                    label: msg("Post-auto binding"),
-                                    value: BindingTypeEnum.PostAuto,
-                                    description: html`${msg(
-                                        "Post binding but the request is automatically sent and the user doesn't have to confirm.",
-                                    )}`,
-                                },
-                                {
-                                    label: msg("Post binding"),
-                                    value: BindingTypeEnum.Post,
-                                },
-                            ]}
-                            .value=${this.instance?.bindingType}
-                        >
-                        </ak-radio>
-                    </ak-form-element-horizontal>
-
-                    <!-- Signing -->
-                    <ak-radio-input
-                        label=${msg("Signing key source")}
-                        name="signingKeyMode"
-                        .options=${keyModeOptions}
-                        .value=${this.signingKeyMode}
-                        help=${msg("Choose a single keypair or a key ring for signing.")}
-                        @change=${setSigningKeyMode}
-                    >
-                    </ak-radio-input>
-
-                    ${
-                        this.signingKeyMode === "kp"
-                            ? html`
-                                  <ak-form-element-horizontal
-                                      label=${msg("Signing keypair")}
-                                      name="signingKp"
-                                  >
-                                      ${AKCertificateSearch({ name: "signingKp", value: this.instance?.signingKp, allowedKeyTypes: XMLSigningKeyTypes })}
-                                      <p class="pf-c-form__helper-text">
-                                          ${msg(
-                                              "Keypair which is used to sign outgoing requests. Leave empty to disable signing.",
-                                          )}
-                                      </p>
-                                  </ak-form-element-horizontal>
-                              `
-                            : html`
-                                  ${renderKeyRingFixed(
-                                      "signingKpRing",
-                                      this.instance?.signingKpRing,
-                                      msg("Signing Key ring"),
-                                  )}
-                              `
-                    }
-
-                    <!-- Verification -->
-                    <ak-radio-input
-                        label=${msg("Verification key source")}
-                        name="verificationKeyMode"
-                        .options=${keyModeOptions}
-                        .value=${this.verificationKeyMode}
-                        help=${msg(
-                            "Choose a single certificate or a key ring for request/response verification.",
-                        )}
-                        @change=${setVerificationKeyMode}
-                    >
-                    </ak-radio-input>
-                    ${
-                        this.verificationKeyMode === "kp"
-                            ? html`
-                                  <ak-form-element-horizontal
-                                      label=${msg("Verification Certificate")}
-                                      name="verificationKp"
-                                  >
-                                      ${AKCertificateSearch({ name: "verificationKp", value: this.instance?.verificationKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: this.setHasSigningCert })}
-                                      <p class="pf-c-form__helper-text">
-                                          ${msg(
-                                              "When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default.",
-                                          )}
-                                      </p>
-                                  </ak-form-element-horizontal>
-                                  ${
-                                      this.hasVerificationSource()
-                                          ? this.renderHasSigningCert()
-                                          : nothing
-                                  }
-                              `
-                            : html`
-                                  ${renderKeyRingFixed(
-                                      "verificationKpRing",
-                                      this.instance?.verificationKpRing,
-                                      msg("Verification Key ring"),
-                                  )}
-                                  ${
-                                      this.hasVerificationSource()
-                                          ? this.renderHasSigningCert()
-                                          : nothing
-                                  }
-                              `
-                    }
                 </div>
             </ak-form-group>
             <ak-form-group label="${msg("Advanced protocol settings")}">
@@ -663,39 +529,17 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                         >
                         </ak-radio>
                     </ak-form-element-horizontal>
-
-                    <!-- Encryption -->
-                    <ak-radio-input
-                        label=${msg("Encryption key source")}
-                        name="encryptionKeyMode"
-                        .options=${keyModeOptions}
-                        .value=${this.encryptionKeyMode}
-                        help=${msg("Choose a single certificate or a key ring for encryption.")}
-                        @change=${setEncryptionKeyMode}
+                    <ak-form-element-horizontal
+                        label=${msg("Encryption Certificate")}
+                        name="encryptionKp"
                     >
-                    </ak-radio-input>
-
-                    ${
-                        this.encryptionKeyMode === "kp"
-                            ? html`
-                                  <ak-form-element-horizontal
-                                      label=${msg("Encryption Certificate")}
-                                      name="encryptionKp"
-                                  >
-                                      ${AKCertificateSearch({ name: "encryptionKp", value: this.instance?.encryptionKp, allowedKeyTypes: XMLSigningKeyTypes })}
-                                      <p class="pf-c-form__helper-text">
-                                          ${msg(
-                                              "When selected, encrypted assertions will be decrypted using this keypair.",
-                                          )}
-                                      </p>
-                                  </ak-form-element-horizontal>
-                              `
-                            : html`${renderKeyRingFixed(
-                                  "encryptionKpRing",
-                                  this.instance?.encryptionKpRing,
-                                  msg("Encryption Key ring"),
-                              )}`
-                    }
+                        ${AKCertificateSearch({ name: "encryptionKp", value: this.instance?.encryptionKp, allowedKeyTypes: XMLSigningKeyTypes })}
+                        <p class="pf-c-form__helper-text">
+                            ${msg(
+                                "When selected, encrypted assertions will be decrypted using this keypair.",
+                            )}
+                        </p>
+                    </ak-form-element-horizontal>
                 </div>
             </ak-form-group>
             <ak-form-group open label="${msg("SAML Attribute mapping")}">

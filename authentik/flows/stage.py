@@ -1,6 +1,5 @@
 """authentik stage Base view"""
 
-from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -30,13 +29,16 @@ from authentik.flows.challenge import (
 )
 from authentik.flows.exceptions import StageInvalidException
 from authentik.flows.models import Flow, InvalidResponseAction
-from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_PENDING_USER, FlowPlan
+from authentik.flows.planner import (
+    PLAN_CONTEXT_APPLICATION,
+    PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD,
+    PLAN_CONTEXT_PENDING_USER,
+    FlowPlan,
+)
 from authentik.lib.avatars import DEFAULT_AVATAR, get_avatar
 from authentik.lib.tracing import active_tracer
 from authentik.lib.utils.reflection import class_to_path
-
-if TYPE_CHECKING:
-    from authentik.flows.views.executor import FlowExecutorView
+lazy from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_GET, FlowExecutorView
 
 PLAN_CONTEXT_PENDING_USER_IDENTIFIER = "pending_user_identifier"
 HIST_FLOWS_STAGE_TIME = Histogram(
@@ -74,7 +76,10 @@ def format_flow_title(plan: FlowPlan | None, flow: Flow, request: HttpRequest) -
     }
     if plan:
         data["app"] = plan.context.get(PLAN_CONTEXT_APPLICATION, "")
-        data["user"] = _get_pending_user(plan, request, for_display=True)
+        user = _get_pending_user(plan, request, for_display=True)
+        # Before the user is identified this is the AnonymousUser, which has no name to show
+        if not user.is_anonymous:
+            data["user"] = user
     try:
         return flow.title % data
 
@@ -178,8 +183,6 @@ class ChallengeStageView(StageView):
 
     @property
     def cancel_url(self) -> str:
-        from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_GET
-
         next_param = self.request.session.get(SESSION_KEY_GET, {}).get(NEXT_ARG_NAME)
         url = reverse("authentik_flows:cancel")
         if next_param:
@@ -209,20 +212,24 @@ class ChallengeStageView(StageView):
                     messages = get_messages(self.request)
                 # Flow payloads can outlive the previous signed media JWT, so
                 # refreshes must mint fresh URLs instead of reusing cached ones.
-                flow_info = ContextualFlowInfo(
-                    data={
-                        "title": format_flow_title(
-                            self.executor.plan, self.executor.flow, self.request
-                        ),
-                        "background": self.executor.flow.background_url(use_cache=False),
-                        "background_themed_urls": self.executor.flow.background_themed_urls(
-                            use_cache=False,
-                        ),
-                        "cancel_url": self.cancel_url,
-                        "layout": self.executor.flow.layout,
-                        "messages": FlowMessageSerializer(messages, many=True).data,
-                    },
-                )
+                flow_info_data = {
+                    "title": format_flow_title(
+                        self.executor.plan, self.executor.flow, self.request
+                    ),
+                    "background": self.executor.flow.background_url(use_cache=False),
+                    "background_themed_urls": self.executor.flow.background_themed_urls(
+                        use_cache=False,
+                    ),
+                    "cancel_url": self.cancel_url,
+                    "layout": self.executor.flow.layout,
+                    "messages": FlowMessageSerializer(messages, many=True).data,
+                }
+                plan_context = getattr(self.executor.plan, "context", {})
+                if PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD in plan_context:
+                    flow_info_data["continuous_login_hold"] = plan_context[
+                        PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD
+                    ]
+                flow_info = ContextualFlowInfo(data=flow_info_data)
                 flow_info.is_valid()
                 challenge.initial_data["flow_info"] = flow_info.data
             if isinstance(challenge, WithUserInfoChallenge):

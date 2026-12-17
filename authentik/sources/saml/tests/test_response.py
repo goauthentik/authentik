@@ -499,7 +499,7 @@ class TestResponseProcessor(TestCase):
         full_name_id = "_ce3d2948b4cf20146dee0a0b3dd6f69b6cf86f62d7"
         # The text before the comment, which is what ``name_id.text`` returns.
         truncated_name_id = "_ce3d2948b4cf20146dee0a0b3dd6f"
-        commented_name_id = f"{truncated_name_id}<!--x-->{full_name_id[len(truncated_name_id):]}"
+        commented_name_id = f"{truncated_name_id}<!--x-->{full_name_id[len(truncated_name_id) :]}"
         fixture = load_fixture("fixtures/response_signed_assertion.xml").replace(
             full_name_id, commented_name_id
         )

@@ -1,4 +1,4 @@
-import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
+import "#elements/ak-tooltip";
 import type { NamedEntityElementConstructor } from "#common/api/entities";
 
 import { modalInvoker, ModelFormLikeConstructor } from "#elements/dialogs/directives";
@@ -50,14 +50,15 @@ export function IconEditButton<T extends NamedEntityElementConstructor>(
 
     const props: LitPropertyRecord<ModelFormLikeConstructor> = { ...modalProps, instancePk };
 
-    return html`<button
-        type="button"
-        aria-label=${ariaText}
-        class="pf-c-button pf-m-plain"
-        ${modalInvoker(factory, props as unknown as undefined, dialogOptions)}
-    >
-        <pf-tooltip position="top" content=${label}>
+    return html`<ak-tooltip placement="top">
+        <button
+            type="button"
+            aria-label=${ariaText}
+            class="pf-c-button pf-m-plain"
+            ${modalInvoker(factory, props as unknown as undefined, dialogOptions)}
+        >
             <i aria-hidden="true" class="fas ${iconName}"></i>
-        </pf-tooltip>
-    </button>`;
+        </button>
+        <span slot="tooltip">${label}</span>
+    </ak-tooltip>`;
 }

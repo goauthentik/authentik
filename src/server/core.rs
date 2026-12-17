@@ -368,17 +368,6 @@ async fn health_live(State(server): State<Arc<Server>>) -> Result<StatusCode> {
             return Ok(StatusCode::SERVICE_UNAVAILABLE);
         }
     }
-    match server.health_live().await {
-        Ok(true) => {}
-        Ok(false) => {
-            warn!("server responded not live");
-            return Ok(StatusCode::SERVICE_UNAVAILABLE);
-        }
-        Err(err) => {
-            warn!(?err, "failed to check server health liveness");
-            return Ok(StatusCode::SERVICE_UNAVAILABLE);
-        }
-    }
 
     if let Some(workers) = server.workers.load_full() {
         if !workers.are_alive().await {

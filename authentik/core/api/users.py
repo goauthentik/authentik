@@ -96,7 +96,11 @@ from authentik.endpoints.connectors.agent.auth import AgentAuth
 from authentik.events.models import Event, EventAction
 from authentik.flows.exceptions import FlowNonApplicableException
 from authentik.flows.models import FlowToken
-from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlanner
+from authentik.flows.planner import (
+    PLAN_CONTEXT_IS_RESTORED,
+    PLAN_CONTEXT_PENDING_USER,
+    FlowPlanner,
+)
 from authentik.flows.views.executor import QS_KEY_TOKEN
 from authentik.lib.avatars import get_avatar
 from authentik.lib.utils.reflection import ConditionalInheritance
@@ -753,6 +757,9 @@ class UserViewSet(
                 self.request._request,
                 {
                     PLAN_CONTEXT_PENDING_USER: user,
+                    # The plan only runs once restored from the token created below, which
+                    # replaces this marker with the token, so flows that require a token apply
+                    PLAN_CONTEXT_IS_RESTORED: True,
                 },
             )
         except FlowNonApplicableException:

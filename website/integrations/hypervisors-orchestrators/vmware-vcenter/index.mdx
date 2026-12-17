@@ -4,8 +4,6 @@ sidebar_label: VMware vCenter
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../\_redirect-uri-2026-5-note.mdx";
-
 ## What is VMware vCenter?
 
 > VMware vCenter Server provides centralized management for VMware vSphere infrastructure, including ESXi hosts, virtual machines, and dependent services.
@@ -30,8 +28,6 @@ This guide uses the VMware vCenter Okta identity provider flow with authentik as
 To support the integration of VMware vCenter with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik. After vCenter generates the SCIM details, you will also create a SCIM provider and attach it to the application.
 
 ### Create an application and provider
-
-<RedirectURI20265Note />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.

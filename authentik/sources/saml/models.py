@@ -50,6 +50,12 @@ from authentik.flows.models import Flow
 from authentik.lib.expression.evaluator import BaseEvaluator
 from authentik.lib.models import DomainlessURLValidator
 from authentik.lib.utils.time import timedelta_string_validator
+lazy from authentik.sources.saml.api.property_mappings import SAMLSourcePropertyMappingSerializer
+lazy from authentik.sources.saml.api.source import SAMLSourceSerializer
+lazy from authentik.sources.saml.api.source_connection import (
+    GroupSAMLSourceConnectionSerializer,
+    UserSAMLSourceConnectionSerializer,
+)
 
 
 class SAMLBindingTypes(models.TextChoices):
@@ -96,6 +102,17 @@ class SAMLSource(Source):
         help_text=_("Also known as Entity ID. Defaults to the Metadata URL."),
     )
 
+    metadata_url = models.TextField(
+        blank=True,
+        db_default="",
+        default="",
+        validators=[DomainlessURLValidator(schemes=("http", "https"))],
+        verbose_name=_("Metadata URL"),
+        help_text=_(
+            "URL of the Identity Provider's metadata. When set, the source's settings "
+            "are periodically updated from this metadata."
+        ),
+    )
     sso_url = models.TextField(
         validators=[DomainlessURLValidator(schemes=("http", "https"))],
         verbose_name=_("SSO URL"),
@@ -238,8 +255,6 @@ class SAMLSource(Source):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.saml.api.source import SAMLSourceSerializer
-
         return SAMLSourceSerializer
 
     @property
@@ -357,8 +372,6 @@ class SAMLSourcePropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.saml.api.property_mappings import SAMLSourcePropertyMappingSerializer
-
         return SAMLSourcePropertyMappingSerializer
 
     class Meta:
@@ -371,8 +384,6 @@ class UserSAMLSourceConnection(UserSourceConnection):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.sources.saml.api.source_connection import UserSAMLSourceConnectionSerializer
-
         return UserSAMLSourceConnectionSerializer
 
     class Meta:
@@ -385,10 +396,6 @@ class GroupSAMLSourceConnection(GroupSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.saml.api.source_connection import (
-            GroupSAMLSourceConnectionSerializer,
-        )
-
         return GroupSAMLSourceConnectionSerializer
 
     class Meta:
