@@ -19,11 +19,13 @@ use nix::sys::stat::{Mode, umask};
 use tokio::{sync::watch, time::Duration};
 use tracing::{debug, error, info, instrument, warn};
 
-use self::{config::RealmConfig, supervisor::RestartPolicy};
+use self::{config::RealmConfig, policy::Decisions, supervisor::RestartPolicy};
 use crate::outpost::{Outpost, OutpostController};
 
 mod config;
 mod database;
+mod policy;
+mod policy_socket;
 mod render;
 mod supervisor;
 
@@ -33,6 +35,9 @@ pub(crate) const KDC_PORT: u16 = 8888;
 
 /// Where the realm's principal database and stash file live: the outpost's persistent volume.
 const DATA_DIR: &str = "/data";
+
+/// The `kdcpolicy` plugin the image builds into the krb5 plugin directory.
+const KDCPOLICY_PLUGIN: &str = "/opt/krb5/lib/krb5/plugins/kdcpolicy/authentik.so";
 
 #[derive(Debug, Default, FromArgs, PartialEq, Eq)]
 /// Run the authentik Kerberos outpost.
@@ -54,6 +59,10 @@ pub(crate) struct Paths {
     pub(crate) kdc_profile: PathBuf,
     pub(crate) krb5kdc: PathBuf,
     pub(crate) kdb5_util: PathBuf,
+    /// The `kdcpolicy` plugin `kdc.conf` loads.
+    pub(crate) kdcpolicy_plugin: PathBuf,
+    /// Where the outpost answers the plugin.
+    pub(crate) kdcpolicy_socket: PathBuf,
 }
 
 impl Paths {
@@ -69,6 +78,8 @@ impl Paths {
                 .map_or_else(|| run_dir.join("kdc.conf"), PathBuf::from),
             krb5kdc: PathBuf::from("krb5kdc"),
             kdb5_util: PathBuf::from("kdb5_util"),
+            kdcpolicy_plugin: PathBuf::from(KDCPOLICY_PLUGIN),
+            kdcpolicy_socket: run_dir.join("kdcpolicy.sock"),
         }
     }
 
@@ -100,6 +111,8 @@ pub(crate) struct KerberosOutpost {
     controller: Arc<OutpostController>,
     config_tx: watch::Sender<Option<RealmConfig>>,
     paths: Paths,
+    /// authentik's ticket decisions, which the KDC enforces through the policy socket.
+    decisions: Arc<Decisions>,
 }
 
 impl Outpost for KerberosOutpost {
@@ -116,6 +129,7 @@ impl Outpost for KerberosOutpost {
             controller,
             config_tx: watch::channel(None).0,
             paths: Paths::from_env(),
+            decisions: Arc::new(Decisions::default()),
         })
     }
 
@@ -123,6 +137,7 @@ impl Outpost for KerberosOutpost {
         let arbiter = tasks.arbiter();
         let config_rx = self.config_tx.subscribe();
         let paths = self.paths.clone();
+        let decisions = Arc::clone(&self.decisions);
         tasks
             .build_task()
             .name(&format!("{}::supervise", module_path!()))
@@ -131,6 +146,7 @@ impl Outpost for KerberosOutpost {
                     config_rx,
                     paths,
                     RestartPolicy::default(),
+                    decisions,
                     arbiter.shutdown(),
                 )
                 .await;
@@ -178,6 +194,7 @@ impl Outpost for KerberosOutpost {
                  serves a single realm"
             ));
         }
+        let provider_pk = realm.pk;
         let config = RealmConfig::try_from(realm)?;
         let changed = self.config_tx.send_if_modified(|current| {
             if current.as_ref() == Some(&config) {
@@ -189,7 +206,16 @@ impl Outpost for KerberosOutpost {
         if changed {
             info!(realm = config.realm, "loaded realm configuration");
         }
+
+        // A failed fetch doesn't fail the refresh: the realm configuration above still applies,
+        // and the decisions the outpost has keep being used until they're too old.
+        let fetched = policy::fetch_policy(&self.controller.api_config, provider_pk).await;
+        self.decisions.apply_fetch(fetched, &config.realm);
         Ok(())
+    }
+
+    fn hello_args(&self) -> serde_json::Map<String, serde_json::Value> {
+        self.decisions.hello_args()
     }
 
     fn end_session(

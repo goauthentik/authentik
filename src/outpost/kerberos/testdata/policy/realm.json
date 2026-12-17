@@ -1,0 +1,20 @@
+{
+  "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "computed_at": "2026-12-17T10:00:00Z",
+  "max_age": 1800,
+  "principals": [
+    "alice@AUTHENTIK.TEST",
+    "bob@AUTHENTIK.TEST",
+    "carol@AUTHENTIK.TEST",
+    "erin@AUTHENTIK.TEST"
+  ],
+  "eligible": [0, 1, 3],
+  "machines": [
+    "host/client.authentik.test@AUTHENTIK.TEST",
+    "nfs/nfs.authentik.test@AUTHENTIK.TEST"
+  ],
+  "services": [
+    {"principal": "nfs/nfs.authentik.test@AUTHENTIK.TEST", "allowed": [0, 2]},
+    {"principal": "host/client.authentik.test@AUTHENTIK.TEST", "allowed": []}
+  ]
+}

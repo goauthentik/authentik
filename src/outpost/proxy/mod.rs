@@ -196,6 +196,10 @@ impl Outpost for ProxyOutpost {
         }
         Ok(())
     }
+
+    fn hello_args(&self) -> serde_json::Map<String, serde_json::Value> {
+        serde_json::Map::new()
+    }
 }
 
 impl ResolvesServerCert for ProxyOutpost {

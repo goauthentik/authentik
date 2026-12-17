@@ -88,12 +88,27 @@ RUN --mount=type=bind,target=/build/krb5-release-key.asc,src=lifecycle/container
     --without-keyutils \
     --without-tcl && \
     make -j"$(nproc)" && \
-    make install && \
+    make install
+
+# The authentik kdcpolicy plugin, compiled against the headers just installed. It's a separate
+# step so that changing the plugin doesn't rebuild krb5. krb5kdc looks up
+# kdcpolicy_authentik_initvt in it, and silently skips a module it can't load, so check that
+# the symbol is there.
+RUN --mount=type=bind,target=/build/kdcpolicy,src=src/outpost/kerberos/kdcpolicy \
+    mkdir -p /opt/krb5/lib/krb5/plugins/kdcpolicy && \
+    cc -shared -fPIC -O2 -g0 \
+    -std=gnu11 -Wall -Wextra -Werror \
+    -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fstack-clash-protection \
+    -fvisibility=hidden \
+    -I/opt/krb5/include \
+    -o /opt/krb5/lib/krb5/plugins/kdcpolicy/authentik.so \
+    /build/kdcpolicy/authentik.c \
+    -L/opt/krb5/lib -Wl,-rpath,/opt/krb5/lib -Wl,-z,relro,-z,now -Wl,-z,defs -lkrb5 && \
+    nm -D --defined-only /opt/krb5/lib/krb5/plugins/kdcpolicy/authentik.so | grep -qw kdcpolicy_authentik_initvt && \
     # Only the KDC, local administration and client tools are shipped. No kadmind, kpasswd,
     # kprop or remote admin: administration is kadmin.local inside the container.
-    # The headers are removed too: a future kdcpolicy plugin must be compiled against the
-    # krb5 headers BEFORE this removal (or in a separate stage), or the build will fail
-    # confusingly.
+    # The headers are removed too, so anything compiled against them (like the plugin above)
+    # must be built before this.
     rm -rf /opt/krb5/include /opt/krb5/share /opt/krb5/lib/pkgconfig \
     /opt/krb5/sbin/kadmind /opt/krb5/sbin/kprop /opt/krb5/sbin/kpropd /opt/krb5/sbin/kproplog \
     /opt/krb5/sbin/sserver /opt/krb5/sbin/sim_server /opt/krb5/sbin/gss-server /opt/krb5/sbin/uuserver \
@@ -131,7 +146,7 @@ COPY --from=builder /bin/authentik /
 
 # The krb5 binaries find their libraries in /opt/krb5/lib through their RPATH. Fail the build if
 # any of them can't resolve a shared library.
-RUN for binary in /opt/krb5/sbin/* /opt/krb5/bin/*; do \
+RUN for binary in /opt/krb5/sbin/* /opt/krb5/bin/* /opt/krb5/lib/krb5/plugins/kdcpolicy/authentik.so; do \
     if ldd "$binary" | grep "not found"; then echo "$binary: missing libraries" && exit 1; fi; \
     done
 

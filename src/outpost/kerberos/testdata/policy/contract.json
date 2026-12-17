@@ -1,0 +1,11 @@
+{
+  "version": "0000000000000000000000000000000000000000000000000000000000000000",
+  "computed_at": "2026-12-17T10:00:00+00:00",
+  "max_age": 1800,
+  "principals": ["alice@REALM", "bob@REALM"],
+  "eligible": [0, 1],
+  "machines": ["host/client.example@REALM"],
+  "services": [
+    {"principal": "nfs/nfs.example@REALM", "allowed": [0]}
+  ]
+}

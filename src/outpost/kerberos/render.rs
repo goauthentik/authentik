@@ -28,6 +28,11 @@ use super::{
         default_principal_flags = +preauth
     }
 
+[plugins]
+    kdcpolicy = {
+        module = authentik:{{ kdcpolicy_plugin }}
+    }
+
 [logging]
     kdc = STDERR
     default = STDERR
@@ -42,6 +47,7 @@ struct KdcConf<'a> {
     supported_enctypes: &'a str,
     max_life: u64,
     max_renewable_life: u64,
+    kdcpolicy_plugin: &'a str,
 }
 
 #[derive(Template)]
@@ -107,6 +113,7 @@ pub(crate) fn render(config: &RealmConfig, paths: &Paths) -> Result<Rendered> {
         supported_enctypes: &supported_enctypes,
         max_life: config.max_life,
         max_renewable_life: config.max_renewable_life,
+        kdcpolicy_plugin: path_str(&paths.kdcpolicy_plugin)?,
     }
     .render()?;
     let krb5_conf = Krb5Conf {
@@ -138,6 +145,8 @@ mod tests {
             kdc_profile: PathBuf::from("/dev/shm/kerberos/kdc.conf"),
             krb5kdc: PathBuf::from("krb5kdc"),
             kdb5_util: PathBuf::from("kdb5_util"),
+            kdcpolicy_plugin: PathBuf::from("/opt/krb5/lib/krb5/plugins/kdcpolicy/authentik.so"),
+            kdcpolicy_socket: PathBuf::from("/dev/shm/kerberos/kdcpolicy.sock"),
         }
     }
 
@@ -244,5 +253,23 @@ mod tests {
         paths.data_dir = PathBuf::from("/data dir\n[realms]");
         let _err =
             render(&config("EXAMPLE.COM", 1, 1), &paths).expect_err("rendered an unsafe path");
+
+        let mut paths = self::paths();
+        paths.kdcpolicy_plugin = PathBuf::from("/x.so\n    }\n[realms]");
+        let _err = render(&config("EXAMPLE.COM", 1, 1), &paths)
+            .expect_err("rendered an unsafe plugin path");
+    }
+
+    /// The KDC loads the authentik kdcpolicy module, by the name its `kdcpolicy_authentik_initvt`
+    /// symbol is looked up with, from an absolute path, and from `kdc.conf` only.
+    #[test]
+    fn loads_the_kdcpolicy_plugin() {
+        let rendered = render(&config("EXAMPLE.COM", 36000, 604_800), &paths()).expect("render");
+        assert!(rendered.kdc_conf.contains(
+            "[plugins]\n    kdcpolicy = {\n        module = \
+             authentik:/opt/krb5/lib/krb5/plugins/kdcpolicy/authentik.so\n    }\n"
+        ));
+        assert_eq!(rendered.kdc_conf.matches("module = ").count(), 1);
+        assert!(!rendered.krb5_conf.contains("[plugins]"));
     }
 }

@@ -77,17 +77,28 @@ fn build_ws_url(mut url: Url, outpost_pk: &str, instance_uuid: &str, attempt: u3
     Ok(url)
 }
 
-fn hello_args(instance_uuid: &str) -> serde_json::Value {
+/// The Hello heartbeat's arguments: the common keys, plus the outpost's own `extra` keys where
+/// they don't collide with a common one.
+fn hello_args(
+    instance_uuid: &str,
+    extra: serde_json::Map<String, serde_json::Value>,
+) -> serde_json::Value {
     let raw_hostname = gethostname().unwrap_or_default();
     let hostname = raw_hostname.to_string_lossy();
 
-    serde_json::json!({
+    let mut args = serde_json::json!({
         "version": VERSION,
         "buildHash": authentik_build_hash(None),
         "uuid": instance_uuid,
         // TODO: rust version and AWS-LC versions
         "hostname": hostname,
-    })
+    });
+    if let Some(common) = args.as_object_mut() {
+        for (key, value) in extra {
+            common.entry(key).or_insert(value);
+        }
+    }
+    args
 }
 
 #[instrument(skip_all)]
@@ -258,7 +269,7 @@ async fn watch_events_inner<O: Outpost>(
             _ = heartbeat_interval.tick() => {
                 let ping = Event {
                     instruction: EventKind::Hello,
-                    args: hello_args(&controller.instance_uuid.to_string()),
+                    args: hello_args(&controller.instance_uuid.to_string(), outpost.hello_args()),
                 };
                 ws_write.send(Message::text(serde_json::to_string(&ping)?)).await?;
                 trace!("sent websocket hello (heartbeat)");
@@ -370,4 +381,45 @@ pub(crate) fn start<O: Outpost + 'static>(
         .spawn(watch_events(arbiter, controller, outpost))?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hello_args;
+
+    #[test]
+    fn hello_args_without_extra_keys() {
+        let args = hello_args("uuid-1", serde_json::Map::new());
+        let keys: Vec<&str> = args
+            .as_object()
+            .expect("object")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(keys.len(), 4);
+        for key in ["version", "buildHash", "uuid", "hostname"] {
+            assert!(keys.contains(&key), "{key}");
+        }
+    }
+
+    #[test]
+    fn hello_args_with_extra_keys() {
+        let serde_json::Value::Object(extra) = serde_json::json!({
+            "kerberosPolicyVersion": "abc",
+            "kerberosPolicyComputedAt": null,
+            "uuid": "not-the-instance",
+        }) else {
+            panic!("object");
+        };
+        let args = hello_args("uuid-1", extra);
+        assert_eq!(args["kerberosPolicyVersion"], "abc");
+        assert_eq!(args["kerberosPolicyComputedAt"], serde_json::Value::Null);
+        assert!(
+            args.as_object()
+                .expect("object")
+                .contains_key("kerberosPolicyComputedAt")
+        );
+        // Common keys win
+        assert_eq!(args["uuid"], "uuid-1");
+    }
 }

@@ -4,8 +4,15 @@
 //! and runs `krb5kdc` in the foreground. It restarts the KDC when the configuration changes and
 //! when it exits unexpectedly, with exponential backoff. After too many consecutive failures it
 //! gives up and returns an error, so the container exits and Docker or Kubernetes restarts it.
+//!
+//! Before anything else it starts answering the `kdcpolicy` plugin on the policy socket, and
+//! keeps doing so across KDC restarts, so `krb5kdc` never runs without someone to ask.
 
-use std::process::{ExitStatus, Stdio};
+use std::{
+    path::PathBuf,
+    process::{ExitStatus, Stdio},
+    sync::Arc,
+};
 
 use eyre::{Result, WrapErr as _, eyre};
 use nix::{
@@ -15,12 +22,12 @@ use nix::{
 use tokio::{
     io::{AsyncBufReadExt as _, AsyncRead, BufReader},
     process::{Child, Command},
-    sync::watch,
+    sync::{oneshot, watch},
     time::{Duration, Instant, sleep, timeout},
 };
 use tracing::{info, warn};
 
-use super::{Paths, config::RealmConfig, database};
+use super::{Paths, config::RealmConfig, database, policy::Decisions, policy_socket};
 
 /// When and how often to restart `krb5kdc`.
 #[derive(Debug, Clone, Copy)]
@@ -64,13 +71,59 @@ fn forward_output<R: AsyncRead + Unpin + Send + 'static>(stream: R) {
     });
 }
 
+/// The policy socket, answered for as long as this lives. Dropping it stops the listener and
+/// removes the socket file.
+struct PolicySocket {
+    path: PathBuf,
+    _stop: oneshot::Sender<()>,
+}
+
+impl PolicySocket {
+    fn start(path: PathBuf, decisions: Arc<Decisions>) -> Result<Self> {
+        let listener = policy_socket::bind(&path)?;
+        let (stop, stopped) = oneshot::channel::<()>();
+        tokio::spawn(policy_socket::serve(listener, decisions, async move {
+            let _ = stopped.await;
+        }));
+        info!(path = %path.display(), "answering the KDC policy plugin");
+        Ok(Self { path, _stop: stop })
+    }
+}
+
+impl Drop for PolicySocket {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+/// krb5 skips a `[plugins]` module it can't load and runs without it, which would issue tickets
+/// without any authentik policy. Refuse to start the KDC if the plugin isn't there.
+fn check_plugin(paths: &Paths) -> Result<()> {
+    let plugin = &paths.kdcpolicy_plugin;
+    let metadata = std::fs::metadata(plugin).wrap_err_with(|| {
+        format!(
+            "the KDC policy plugin {} is missing, refusing to start krb5kdc without it",
+            plugin.display()
+        )
+    })?;
+    if !metadata.is_file() {
+        return Err(eyre!(
+            "the KDC policy plugin {} isn't a file, refusing to start krb5kdc without it",
+            plugin.display()
+        ));
+    }
+    Ok(())
+}
+
 fn spawn_kdc(config: &RealmConfig, paths: &Paths) -> Result<Child> {
+    check_plugin(paths)?;
     info!(realm = config.realm, "starting krb5kdc");
     let mut child = Command::new(&paths.krb5kdc)
         // -n: stay in the foreground
         .args(["-n", "-r", &config.realm])
         .env("KRB5_CONFIG", &paths.krb5_config)
         .env("KRB5_KDC_PROFILE", &paths.kdc_profile)
+        .env(policy_socket::SOCKET_ENV, &paths.kdcpolicy_socket)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -118,14 +171,17 @@ async fn next_config(
     }
 }
 
-/// Run and supervise `krb5kdc` until `shutdown` completes.
+/// Answer the policy plugin from `decisions`, and run and supervise `krb5kdc`, until `shutdown`
+/// completes.
 pub(crate) async fn supervise<S: Future<Output = ()>>(
     mut config_rx: watch::Receiver<Option<RealmConfig>>,
     paths: Paths,
     policy: RestartPolicy,
+    decisions: Arc<Decisions>,
     shutdown: S,
 ) -> Result<()> {
     tokio::pin!(shutdown);
+    let _policy_socket = PolicySocket::start(paths.kdcpolicy_socket.clone(), decisions)?;
 
     info!("waiting for the realm configuration");
     let mut current = loop {
@@ -202,7 +258,7 @@ pub(crate) async fn supervise<S: Future<Output = ()>>(
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
+    use std::{path::Path, sync::Arc};
 
     use tempfile::TempDir;
     use tokio::{
@@ -215,6 +271,11 @@ mod tests {
     use crate::outpost::kerberos::{
         config::RealmConfig,
         database::tests::{test_paths, wait_until_stopped, write_script},
+        policy::{
+            Decisions, Verdict,
+            tests::{COMPUTED_AT, REALM, fixture},
+        },
+        policy_socket::{RESPONSE_LEN, encode_request, encode_response},
     };
 
     fn policy() -> RestartPolicy {
@@ -273,9 +334,15 @@ mod tests {
         paths.krb5kdc = krb5kdc;
         let (config_tx, config_rx) = watch::channel(initial);
         let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
-        let handle = tokio::spawn(supervise(config_rx, paths, policy(), async move {
-            let _ = shutdown_rx.await;
-        }));
+        let handle = tokio::spawn(supervise(
+            config_rx,
+            paths,
+            policy(),
+            Arc::new(Decisions::default()),
+            async move {
+                let _ = shutdown_rx.await;
+            },
+        ));
         Harness {
             dir,
             config_tx,
@@ -428,9 +495,15 @@ mod tests {
         paths.krb5kdc = kdc;
         let (_config_tx, config_rx) = watch::channel(Some(config(36000)));
         let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
-        let handle = tokio::spawn(supervise(config_rx, paths, paths_policy, async move {
-            let _ = shutdown_rx.await;
-        }));
+        let handle = tokio::spawn(supervise(
+            config_rx,
+            paths,
+            paths_policy,
+            Arc::new(Decisions::default()),
+            async move {
+                let _ = shutdown_rx.await;
+            },
+        ));
         let starts = dir.path().join("starts");
         wait_for("krb5kdc to start", || lines(&starts).len() == 1).await;
         sleep(Duration::from_millis(200)).await;
@@ -457,9 +530,15 @@ mod tests {
         );
         let (_config_tx, config_rx) = watch::channel(Some(config(36000)));
         let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
-        let handle = tokio::spawn(supervise(config_rx, paths, policy(), async move {
-            let _ = shutdown_rx.await;
-        }));
+        let handle = tokio::spawn(supervise(
+            config_rx,
+            paths,
+            policy(),
+            Arc::new(Decisions::default()),
+            async move {
+                let _ = shutdown_rx.await;
+            },
+        ));
 
         wait_for("kdb5_util to start", || pid_file.exists()).await;
         // The preparation is interrupted, and with it the kdb5_util it spawned
@@ -496,9 +575,15 @@ mod tests {
         stop_policy.stop_timeout = Duration::from_millis(300);
         let (_config_tx, config_rx) = watch::channel(Some(config(36000)));
         let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
-        let handle = tokio::spawn(supervise(config_rx, paths, stop_policy, async move {
-            let _ = shutdown_rx.await;
-        }));
+        let handle = tokio::spawn(supervise(
+            config_rx,
+            paths,
+            stop_policy,
+            Arc::new(Decisions::default()),
+            async move {
+                let _ = shutdown_rx.await;
+            },
+        ));
 
         wait_for("krb5kdc to start", || lines(&starts).len() == 1).await;
         let pid = lines(&starts)[0]
@@ -514,5 +599,102 @@ mod tests {
             .expect("join")
             .expect("supervise");
         wait_until_stopped(pid).await;
+    }
+
+    /// The fake krb5kdc sees the socket in its environment, and the socket already answers when
+    /// it starts. The socket goes away with the supervisor.
+    #[tokio::test]
+    async fn kdc_gets_the_policy_socket() {
+        let dir = TempDir::new().expect("tempdir");
+        let env = dir.path().join("env");
+        let kdc = write_script(
+            dir.path(),
+            "krb5kdc",
+            &format!(
+                "echo \"socket=$AUTHENTIK_KDCPOLICY_SOCKET\" >> {env}\nif [ -S \
+                 \"$AUTHENTIK_KDCPOLICY_SOCKET\" ]; then echo listening >> {env}; fi\ntrap 'exit \
+                 0' TERM\nwhile :; do sleep 0.05; done",
+                env = env.display(),
+            ),
+        );
+        let mut paths = test_paths(dir.path());
+        paths.krb5kdc = kdc;
+        let socket = paths.kdcpolicy_socket.clone();
+        let decisions = Arc::new(Decisions::with_clock(Box::new(|| {
+            COMPUTED_AT + time::Duration::seconds(60)
+        })));
+        decisions.apply_fetch(Ok(Some(fixture("realm"))), REALM);
+        let (_config_tx, config_rx) = watch::channel(Some(config(36000)));
+        let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
+        let handle = tokio::spawn(supervise(
+            config_rx,
+            paths,
+            policy(),
+            Arc::clone(&decisions),
+            async move {
+                let _ = shutdown_rx.await;
+            },
+        ));
+
+        wait_for("krb5kdc to start", || lines(&env).len() == 2).await;
+        assert_eq!(
+            lines(&env),
+            vec![
+                format!("socket={}", socket.display()),
+                "listening".to_owned()
+            ]
+        );
+
+        // The supervisor's socket answers with the decisions it was given
+        let response = tokio::task::spawn_blocking({
+            let socket = socket.clone();
+            move || {
+                use std::io::{Read as _, Write as _};
+                let mut stream = std::os::unix::net::UnixStream::connect(&socket).expect("connect");
+                stream
+                    .write_all(&encode_request(
+                        crate::outpost::kerberos::policy::Kind::As,
+                        "alice@AUTHENTIK.TEST",
+                        "krbtgt/AUTHENTIK.TEST@AUTHENTIK.TEST",
+                    ))
+                    .expect("write");
+                let mut response = [0_u8; RESPONSE_LEN];
+                stream.read_exact(&mut response).expect("read");
+                response
+            }
+        })
+        .await
+        .expect("join");
+        assert_eq!(response, encode_response(Verdict::Allow));
+
+        shutdown_tx.send(()).expect("send");
+        handle.await.expect("join").expect("supervise");
+        assert!(!socket.exists(), "socket left behind");
+    }
+
+    /// krb5 would silently start without a plugin it can't load, so the supervisor doesn't
+    #[tokio::test]
+    async fn refuses_to_start_kdc_without_plugin() {
+        let dir = TempDir::new().expect("tempdir");
+        let kdc = long_running_kdc(dir.path());
+        let mut paths = test_paths(dir.path());
+        paths.krb5kdc = kdc;
+        std::fs::remove_file(&paths.kdcpolicy_plugin).expect("remove plugin");
+        let (_config_tx, config_rx) = watch::channel(Some(config(36000)));
+        let err = tokio::time::timeout(
+            Duration::from_secs(5),
+            supervise(
+                config_rx,
+                paths,
+                policy(),
+                Arc::new(Decisions::default()),
+                std::future::pending(),
+            ),
+        )
+        .await
+        .expect("supervisor returned")
+        .expect_err("started without the plugin");
+        assert!(err.to_string().contains("KDC policy plugin"), "{err}");
+        assert_eq!(lines(&dir.path().join("starts")), Vec::<String>::new());
     }
 }

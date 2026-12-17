@@ -272,12 +272,16 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn test_paths(dir: &Path) -> Paths {
+        let kdcpolicy_plugin = dir.join("authentik.so");
+        std::fs::write(&kdcpolicy_plugin, "").expect("write plugin");
         Paths {
             data_dir: dir.join("data"),
             krb5_config: dir.join("run/krb5.conf"),
             kdc_profile: dir.join("run/kdc.conf"),
             krb5kdc: dir.join("krb5kdc"),
             kdb5_util: fake_kdb5_util(dir),
+            kdcpolicy_plugin,
+            kdcpolicy_socket: dir.join("run/kdcpolicy.sock"),
         }
     }
 

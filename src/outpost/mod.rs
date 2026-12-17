@@ -30,6 +30,12 @@ pub(crate) trait Outpost: Send + Sync + Sized {
 
     fn end_session(&self, event: event::EventSessionEnd)
     -> impl Future<Output = Result<()>> + Send;
+
+    /// Extra keys for the websocket Hello heartbeat, for outpost-specific status. They never
+    /// replace the common keys.
+    fn hello_args(&self) -> serde_json::Map<String, serde_json::Value> {
+        serde_json::Map::new()
+    }
 }
 
 #[derive(Debug)]
