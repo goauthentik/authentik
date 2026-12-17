@@ -1,11 +1,7 @@
 """Kubernetes Traefik Middleware Reconciler"""
 
-from typing import TYPE_CHECKING
-
 from authentik.providers.proxy.controllers.k8s.traefik_3 import Traefik3MiddlewareReconciler
-
-if TYPE_CHECKING:
-    from authentik.outposts.controllers.kubernetes import KubernetesController
+lazy from authentik.outposts.controllers.kubernetes import KubernetesController
 
 
 class Traefik2MiddlewareReconciler(Traefik3MiddlewareReconciler):

@@ -1,6 +1,6 @@
 import PFAlignment from "@patternfly/patternfly/utilities/Alignment/alignment.css";
 
-import { ToggleGroupEvent } from "#elements/ToggleGroup";
+import { ToggleGroupEvent } from "#elements/ak-toggle-group";
 
 import { WizardUpdateEvent } from "#components/ak-wizard/events";
 

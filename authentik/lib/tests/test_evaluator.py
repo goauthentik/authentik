@@ -14,6 +14,7 @@ from authentik.events.models import Event
 from authentik.lib.expression.evaluator import BaseEvaluator
 from authentik.lib.generators import generate_id
 from authentik.providers.oauth2.models import OAuth2Provider, ScopeMapping
+lazy from authentik.stages.email.models import EmailStage
 
 
 class TestEvaluator(TestCase):
@@ -113,7 +114,7 @@ class TestEvaluator(TestCase):
         )
         self.assertEqual(decoded["foo"], "bar")
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_expr_send_email_with_body(self, mock_send_mails):
         """Test ak_send_email with body parameter"""
         user = create_test_user()
@@ -140,7 +141,7 @@ class TestEvaluator(TestCase):
         self.assertEqual(message.to, ["test@example.com"])
         self.assertEqual(message.body, "Test Body")
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_expr_send_email_with_named_recipients(self, mock_send_mails):
         """Test ak_send_email keeps recipient names"""
         evaluator = BaseEvaluator(generate_id())
@@ -158,7 +159,7 @@ class TestEvaluator(TestCase):
         self.assertEqual(message.to, ["John Doe <john@example.com>", "Jane Doe <jane@example.com>"])
         self.assertEqual(message.cc, ["Manager <manager@example.com>"])
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_expr_send_email_with_template(self, mock_send_mails):
         """Test ak_send_email with template parameter"""
         user = create_test_user()
@@ -191,11 +192,9 @@ class TestEvaluator(TestCase):
             evaluator.evaluate("return ak_send_email('test@example.com', 'Test')")
         self.assertIn("Either body or template parameter must be provided", str(cm.exception))
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_expr_send_email_with_custom_stage(self, mock_send_mails):
         """Test ak_send_email with custom EmailStage"""
-        from authentik.stages.email.models import EmailStage
-
         user = create_test_user()
         custom_stage = EmailStage(
             name="custom-stage", use_global_settings=False, from_address="custom@example.com"
@@ -220,7 +219,7 @@ class TestEvaluator(TestCase):
         self.assertEqual(stage, custom_stage)
         self.assertFalse(stage.use_global_settings)
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_expr_send_email_with_context(self, mock_send_mails):
         """Test ak_send_email with custom context parameter"""
         user = create_test_user()
@@ -253,7 +252,7 @@ class TestEvaluator(TestCase):
         self.assertIn("minutes", message.body)
         self.assertIn("http://localhost", message.body)
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_expr_send_email_multiple_addresses(self, mock_send_mails):
         """Test ak_send_email with multiple email addresses"""
         user = create_test_user()
@@ -295,7 +294,7 @@ class TestEvaluator(TestCase):
             evaluator.evaluate("return ak_send_email(123, 'Test', body='Body')")
         self.assertIn("Address must be a string", str(cm.exception))
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_expr_send_email_with_cc(self, mock_send_mails):
         """Test ak_send_email with CC parameter"""
         user = create_test_user()
@@ -318,7 +317,7 @@ class TestEvaluator(TestCase):
         self.assertEqual(message.cc, ["cc@example.com"])
         self.assertEqual(message.bcc, [])
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_expr_send_email_with_bcc(self, mock_send_mails):
         """Test ak_send_email with BCC parameter"""
         user = create_test_user()
@@ -341,7 +340,7 @@ class TestEvaluator(TestCase):
         self.assertEqual(message.cc, [])
         self.assertEqual(message.bcc, ["bcc@example.com"])
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_expr_send_email_with_cc_and_bcc(self, mock_send_mails):
         """Test ak_send_email with both CC and BCC parameters"""
         user = create_test_user()
@@ -364,7 +363,7 @@ class TestEvaluator(TestCase):
         self.assertEqual(message.cc, ["cc@example.com"])
         self.assertEqual(message.bcc, ["bcc@example.com"])
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_expr_send_email_with_multiple_cc_bcc(self, mock_send_mails):
         """Test ak_send_email with multiple CC and BCC addresses"""
         user = create_test_user()

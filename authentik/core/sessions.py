@@ -12,6 +12,7 @@ from structlog.stdlib import get_logger
 
 from authentik.core.user_switching import activate_session
 from authentik.root.middleware import ClientIPMiddleware
+lazy from authentik.core.models import Session
 
 LOGGER = get_logger()
 
@@ -52,8 +53,6 @@ class SessionStore(SessionBase):
 
     @classmethod
     def get_model_class(cls):
-        from authentik.core.models import Session
-
         return Session
 
     @cached_property
