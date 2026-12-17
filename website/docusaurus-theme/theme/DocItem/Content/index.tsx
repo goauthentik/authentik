@@ -7,6 +7,8 @@
  */
 
 import "./styles.css";
+import { useGuide } from "#components/IntegrationsDirectory/data.ts";
+import { GuideHeader } from "#components/IntegrationsDirectory/GuideHeader.tsx";
 import { MarkdownPageActions } from "#components/MarkdownPageActions.tsx";
 import { SupportBadge } from "#components/SupportBadge.tsx";
 import { VersionBadge } from "#components/VersionBadge.tsx";
@@ -91,6 +93,7 @@ const DocItemContent: React.FC<Props> = ({ children }) => {
     const preReleaseDoc = frontMatter.beta && metadata.id.startsWith("releases");
 
     useBadgeLinterEffect();
+    const guide = useGuide(id);
 
     const badges: JSX.Element[] = [];
 
@@ -126,7 +129,16 @@ const DocItemContent: React.FC<Props> = ({ children }) => {
 
     return (
         <div className={clsx(ThemeClassNames.docs.docMarkdown, "markdown")}>
-            {syntheticTitle || showPageActions ? (
+            {guide && syntheticTitle ? (
+                <GuideHeader
+                    guide={guide}
+                    title={syntheticTitle}
+                    badges={badges.map((badge, index) => (
+                        <React.Fragment key={index}>{badge}</React.Fragment>
+                    ))}
+                    actions={showPageActions ? <MarkdownPageActions /> : null}
+                />
+            ) : syntheticTitle || showPageActions ? (
                 <header>
                     <div className="authentik-doc-title-row">
                         {syntheticTitle ? (

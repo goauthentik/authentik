@@ -1,6 +1,7 @@
 .directory,
 .sources,
-.contribute {
+.contribute,
+.guideHeader {
     --ak-surface: var(--ifm-background-surface-color);
     --ak-radius: 0.625rem;
     --ak-radius-lg: 0.875rem;
@@ -11,7 +12,8 @@
 
 [data-theme="dark"] .directory,
 [data-theme="dark"] .sources,
-[data-theme="dark"] .contribute {
+[data-theme="dark"] .contribute,
+[data-theme="dark"] .guideHeader {
     --ak-accent-text: var(--ifm-color-primary-lighter);
 }
 
@@ -32,6 +34,11 @@
             100vw - var(--doc-sidebar-width) - var(--ifm-container-width-xl),
             var(--doc-sidebar-width)
         );
+    }
+
+    /* With no sidebar, Docusaurus still keeps room for its collapse button, off center. */
+    :global(main)[class*="docMainContainerEnhanced"]:has(.guideHeader) {
+        max-width: none;
     }
 }
 
@@ -83,6 +90,94 @@
     color: var(--ifm-color-emphasis-700);
     background: var(--ifm-color-emphasis-200);
     border-radius: 0.375rem;
+}
+
+/* #endregion */
+
+/* #region Guide header */
+
+.guideHeader {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: flex-start;
+    margin-block: 1rem 2rem;
+    padding: 1.75rem;
+    border: 1px solid var(--ifm-color-emphasis-200);
+    border-radius: var(--ak-radius-lg);
+    background: var(--ifm-color-emphasis-100);
+}
+
+.guideIconTile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    border: 1px solid var(--ifm-color-emphasis-200);
+    border-radius: 1.25rem;
+    background: var(--ifm-background-color);
+}
+
+.guideIcon.guideIcon {
+    width: 3.5rem;
+    height: 3.5rem;
+}
+
+.guideBody {
+    display: flex;
+    flex: 1 1 22rem;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-width: 0;
+}
+
+.guideCategory {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: var(--ifm-font-weight-bold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ifm-color-emphasis-700);
+}
+
+.guideCategory a {
+    color: inherit;
+}
+
+.guideTitle.guideTitle {
+    margin: 0;
+    font-size: clamp(2rem, 1.6rem + 1.2vw, 2.5rem);
+    line-height: 1.1;
+}
+
+.guideMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-block-start: 0.375rem;
+}
+
+.guideChip,
+.guideMeta :global(.badge) {
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+    border-radius: 999px;
+}
+
+.guideChip {
+    font-weight: 600;
+    color: var(--ak-accent-text);
+    background: var(--ak-accent-soft);
+}
+
+.guideActions {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: stretch;
 }
 
 /* #endregion */

@@ -25,9 +25,11 @@ interface DirectoryData {
     protocols: Protocol[];
     /** Protocol IDs per `<category>/<slug>`. */
     guides: Record<string, string[] | undefined>;
+    /** Service website per `<category>/<slug>`, when the guide names one. */
+    websites: Record<string, string | undefined>;
 }
 
-const NO_DATA: DirectoryData = { protocols: [], guides: {} };
+const NO_DATA: DirectoryData = { protocols: [], guides: {}, websites: {} };
 
 function useDirectoryData(): DirectoryData {
     return (usePluginData("ak-integrations-directory") as DirectoryData | undefined) ?? NO_DATA;
@@ -59,6 +61,57 @@ const SIDEBAR = "integrations";
 
 /** Matches `<category>/<slug>/index`, the doc ID of every integration guide. */
 const GUIDE_DOC_ID = /^([^/]+)\/([^/]+)\/index$/;
+
+export interface Guide {
+    slug: string;
+    /** Service name, from the sidebar. */
+    label: string;
+    /** Category folder name, as the landing page's category filter takes it. */
+    category: string;
+    categoryLabel: string;
+    /** Protocol labels, for display. */
+    protocolLabels: readonly string[];
+    website?: string;
+}
+
+/**
+ * The integration guide with this doc ID, or `null` for any other page. Only the integrations
+ * site has the directory plugin, so pages on the other sites always get `null`.
+ */
+export function useGuide(docId: string): Guide | null {
+    const data = useDirectoryData();
+    const sidebar = useDocsVersion().docsSidebars[SIDEBAR];
+    const [, category, slug] = GUIDE_DOC_ID.exec(docId) ?? [];
+    const key = `${category}/${slug}`;
+    const protocols = data.guides[key];
+
+    if (!category || !slug || !protocols) return null;
+
+    const labels = new Map(data.protocols.map(({ id, label }) => [id, label]));
+    const guide: Guide = {
+        slug,
+        label: slug,
+        category,
+        categoryLabel: category,
+        protocolLabels: protocols.map((id) => labels.get(id) ?? id),
+        website: data.websites[key],
+    };
+
+    // Guides hide the sidebar, so read the labels from the version's copy of it.
+    for (const item of sidebar ?? []) {
+        if (item.type !== "category") continue;
+
+        const link = item.items.find((child) => child.type === "link" && child.docId === docId);
+
+        if (link?.type === "link") {
+            guide.label = link.label;
+            guide.categoryLabel = item.label;
+            break;
+        }
+    }
+
+    return guide;
+}
 
 /**
  * Lists every integration guide in the integrations sidebar, with metadata from the guide source.

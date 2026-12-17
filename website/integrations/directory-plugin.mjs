@@ -20,6 +20,8 @@ import { join } from "node:path";
  * @typedef {object} DirectoryData
  * @property {ProtocolSummary[]} protocols Protocols used by at least one guide, most used first.
  * @property {Record<string, string[]>} guides Protocol IDs per `<category>/<slug>`.
+ * @property {Record<string, string>} websites Service website per `<category>/<slug>`, when the
+ *   guide names one.
  */
 
 /**
@@ -58,6 +60,9 @@ function toProtocols(names) {
 
     return PROTOCOLS.filter(([, , pattern]) => pattern.test(joined)).map(([id]) => id);
 }
+
+/** The source line under the "What is …?" quote: `> -- https://example.com`. */
+const WEBSITE = /^>\s*--\s*(https?:\/\/\S+)/m;
 
 /**
  * @param {string} source Guide MDX source.
@@ -99,13 +104,19 @@ export default function integrationsDirectoryPlugin(
         async loadContent() {
             /** @type {Record<string, string[]>} */
             const guides = {};
+            /** @type {Record<string, string>} */
+            const websites = {};
 
             for await (const file of glob(pattern, {
                 cwd: context.siteDir,
                 exclude: (name) => name === "node_modules" || name === "template",
             })) {
                 const source = await readFile(join(context.siteDir, file), "utf8");
-                guides[file.replace(/\/index\.mdx$/, "")] = parseGuide(source);
+                const guide = file.replace(/\/index\.mdx$/, "");
+                const website = WEBSITE.exec(source)?.[1];
+
+                guides[guide] = parseGuide(source);
+                if (website && URL.canParse(website)) websites[guide] = website;
             }
 
             const used = Object.values(guides).flat();
@@ -117,7 +128,7 @@ export default function integrationsDirectoryPlugin(
                 .filter(({ count }) => count > 0)
                 .sort((a, b) => b.count - a.count);
 
-            return { protocols, guides };
+            return { protocols, guides, websites };
         },
 
         async contentLoaded({ content, actions }) {
