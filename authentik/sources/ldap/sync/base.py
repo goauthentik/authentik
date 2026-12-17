@@ -1,9 +1,9 @@
 """Sync LDAP Users and groups into authentik"""
 
 from collections.abc import Generator
-from functools import cached_property
 
 from django.conf import settings
+from django.utils.functional import cached_property
 from ldap3 import DEREF_ALWAYS, SUBTREE, Connection
 from structlog.stdlib import BoundLogger, get_logger
 
