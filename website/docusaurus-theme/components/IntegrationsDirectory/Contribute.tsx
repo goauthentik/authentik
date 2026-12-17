@@ -1,16 +1,22 @@
+import styles from "./Contribute.module.css";
 import { DOCS_URL } from "./data.ts";
-import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
+import clsx from "clsx";
 import React from "react";
 
 const GUIDE_URL = `${DOCS_URL}/developer-docs/docs/writing-documentation/#write-or-modify-integration-guides`;
 const TEMPLATE_URL =
     "https://github.com/goauthentik/authentik/blob/main/website/integrations/template/service.mdx";
 
+export interface ContributeProps {
+    /** Stacks text and buttons vertically, for narrow containers like the empty state. */
+    stacked?: boolean;
+}
+
 /** Invitation to write a new integration guide. */
-export const Contribute: React.FC = () => (
-    <aside className={styles.contribute}>
+export const Contribute: React.FC<ContributeProps> = ({ stacked = false }) => (
+    <aside className={clsx(styles.contribute, stacked && styles.stacked)}>
         <div className={styles.contributeText}>
             <p className={styles.contributeTitle}>Contribute a guide</p>
             <p>

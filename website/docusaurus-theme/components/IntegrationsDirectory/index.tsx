@@ -3,8 +3,8 @@ import { EMPTY_FILTERS, Filters, Integration, matches, useIntegrations } from ".
 import { EmptyState } from "./EmptyState.tsx";
 import { FilterBar } from "./FilterBar.tsx";
 import { Hub } from "./Hub.tsx";
+import styles from "./IntegrationsDirectory.module.css";
 import { IntegrationTile } from "./IntegrationTile.tsx";
-import styles from "./styles.module.css";
 
 import { useHistory, useLocation } from "@docusaurus/router";
 import Heading from "@theme/Heading";

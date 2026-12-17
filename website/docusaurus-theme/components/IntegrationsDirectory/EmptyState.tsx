@@ -1,5 +1,5 @@
 import { Contribute } from "./Contribute.tsx";
-import styles from "./styles.module.css";
+import styles from "./EmptyState.module.css";
 
 import Heading from "@theme/Heading";
 import React from "react";
@@ -33,6 +33,6 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ query, onClear }) => (
             Clear filters
         </button>
 
-        <Contribute />
+        <Contribute stacked />
     </div>
 );

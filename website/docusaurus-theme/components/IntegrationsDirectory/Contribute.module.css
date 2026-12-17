@@ -1,0 +1,45 @@
+.contribute {
+    --ak-surface: var(--ifm-background-surface-color);
+    --ak-radius-lg: 0.875rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.25rem;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+    margin-block: 2.5rem;
+    background: color-mix(in srgb, var(--ifm-color-primary) 5%, var(--ak-surface));
+    border: 1px solid color-mix(in srgb, var(--ifm-color-primary) 22%, transparent);
+    border-radius: var(--ak-radius-lg);
+}
+
+.contributeTitle {
+    margin-block-end: 0.25rem;
+    font-family: var(--ifm-heading-font-family);
+    font-weight: var(--ifm-font-weight-bold);
+}
+
+.contributeText p:last-child {
+    margin: 0;
+    color: var(--ifm-color-emphasis-700);
+}
+
+.contributeActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* In the empty state the box stacks, so its text gets the full width. */
+.stacked {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 36rem;
+    margin-block: 2.5rem 0;
+    text-align: start;
+}
+
+@media (max-width: 760px) {
+    .contribute {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

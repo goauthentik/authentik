@@ -1,5 +1,6 @@
 import { DOCS_URL } from "./data.ts";
-import styles from "./styles.module.css";
+import sectionStyles from "./IntegrationsDirectory.module.css";
+import styles from "./Sources.module.css";
 
 import Link from "@docusaurus/Link";
 import Heading from "@theme/Heading";
@@ -33,11 +34,11 @@ const GROUPS: readonly SourceGroup[] = [
 
 /** Cards pointing at the source docs, for readers who want users to sign in _to_ authentik. */
 export const Sources: React.FC = () => (
-    <section className={styles.section}>
-        <Heading as="h2" id="sources-and-directories" className={styles.heading}>
+    <section className={sectionStyles.section}>
+        <Heading as="h2" id="sources-and-directories" className={sectionStyles.heading}>
             Sources and directories
         </Heading>
-        <p className={styles.sectionLead}>
+        <p className={sectionStyles.sectionLead}>
             To let users sign in to authentik with an account they already have, set up a source
             instead.
         </p>

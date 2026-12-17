@@ -1,6 +1,6 @@
 import { Integration } from "./data.ts";
+import styles from "./Hub.module.css";
 import { IntegrationIcon } from "./IntegrationTile.tsx";
-import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
 import clsx from "clsx";
@@ -185,6 +185,7 @@ export const Hub: React.FC<HubProps> = ({ integrations, matching, filterKey }) =
                                     <IntegrationIcon
                                         slug={integration.slug}
                                         label={integration.label}
+                                        className={styles.hubNodeIcon}
                                     />
                                 </span>
                             </Link>

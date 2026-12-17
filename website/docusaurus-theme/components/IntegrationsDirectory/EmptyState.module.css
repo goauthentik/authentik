@@ -1,0 +1,81 @@
+.empty {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    justify-items: center;
+    padding: 3rem 1.5rem 2rem;
+    text-align: center;
+}
+
+.empty::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: "";
+    background-image: radial-gradient(var(--ifm-color-emphasis-300) 1px, transparent 1.5px);
+    background-size: 16px 16px;
+    mask-image: radial-gradient(ellipse 30% 28% at 50% 18%, #000 20%, transparent 100%);
+}
+
+.emptyArt {
+    width: 12.5rem;
+    height: 4rem;
+    margin-block-end: 1.5rem;
+}
+
+.emptySpoke {
+    stroke: var(--ifm-color-emphasis-400);
+    stroke-dasharray: 4 5;
+    stroke-linecap: round;
+    stroke-width: 1.5;
+    animation: ak-march 1.4s linear infinite;
+}
+
+.emptyNode {
+    fill: var(--ifm-background-color);
+    stroke: var(--ifm-color-emphasis-400);
+    stroke-dasharray: 3 4;
+    stroke-width: 1.5;
+}
+
+.emptyMark {
+    font: 600 18px var(--ifm-font-family-base);
+    fill: var(--ifm-color-emphasis-600);
+}
+
+.emptyTitle {
+    margin-block-end: 0.5rem;
+    font-size: 1.5rem;
+}
+
+.emptyText {
+    max-width: 32rem;
+    margin-block-end: 1.25rem;
+    color: var(--ifm-color-emphasis-700);
+}
+
+.clear {
+    padding: 0;
+    font: inherit;
+    font-weight: var(--ifm-font-weight-semibold);
+    color: var(--ifm-link-color);
+    cursor: pointer;
+    background: none;
+    border: 0;
+}
+
+.clear:hover {
+    text-decoration: underline;
+}
+
+@keyframes ak-march {
+    to {
+        stroke-dashoffset: -18;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .emptySpoke {
+        animation: none;
+    }
+}

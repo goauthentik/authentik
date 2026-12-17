@@ -1,5 +1,5 @@
 import { EMPTY_FILTERS, Filters } from "./data.ts";
-import styles from "./styles.module.css";
+import styles from "./FilterBar.module.css";
 
 import clsx from "clsx";
 import React, { useId } from "react";
