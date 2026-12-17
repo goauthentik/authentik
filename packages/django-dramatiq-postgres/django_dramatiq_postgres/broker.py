@@ -101,8 +101,12 @@ def discard_interrupted_transactions() -> None:
         )
         try:
             conn.close()
-        except DATABASE_ERRORS:
-            pass
+        except DATABASE_ERRORS as exc:
+            logger.debug(
+                "Ignoring database error while closing discarded connection",
+                alias=conn.alias,
+                exc=exc,
+            )
         del connections[conn.alias]
         # django-tenants keeps the active tenant on the connection, and a new one starts on the
         # public schema. Keep the task's tenant for the hooks that run after this. This package
