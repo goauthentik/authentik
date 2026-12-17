@@ -25,6 +25,7 @@ from opentelemetry.sdk.trace.sampling import ParentBased, TraceIdRatioBased
 from opentelemetry.trace import Status, StatusCode
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 from structlog.stdlib import get_logger
+lazy from pyroscope.otel import PyroscopeSpanProcessor
 
 from authentik import authentik_build_hash, authentik_version
 from authentik.lib.config import CONFIG
@@ -95,8 +96,6 @@ class OpenTelemetryTracer(Tracer):
             else OTLPSpanExporter()
         )
         if environ.get("AUTHENTIK_PYROSCOPE_HOST"):
-            from pyroscope.otel import PyroscopeSpanProcessor
-
             provider.add_span_processor(PyroscopeSpanProcessor())
         provider.add_span_processor(BatchSpanProcessor(exporter))
         trace.set_tracer_provider(provider)

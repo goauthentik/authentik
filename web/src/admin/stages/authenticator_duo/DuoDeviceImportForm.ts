@@ -1,4 +1,4 @@
-import "#elements/Divider";
+import "#elements/ak-divider";
 import "#elements/buttons/ActionButton/index";
 import "#elements/forms/HorizontalFormElement";
 import "#components/ak-text-input";

@@ -1,0 +1,25 @@
+---
+published: "2026-05-12"
+---
+
+# CVE-2026-40172 / GHSA-h6x7-hjjc-wjc9
+
+_Reported by [@b-hermes](https://github.com/b-hermes), [@0x90sh](https://github.com/0x90sh), and [@Sn1r](https://github.com/Sn1r)_
+
+## Privilege Escalation via User PATCH: Superuser Group Assignment Bypasses enable_group_superuser
+
+### Summary
+
+`PATCH /api/v3/core/users/{pk}/` allows a caller with `change_user` on a target user to assign arbitrary `groups` through `UserSerializer`, including groups with `is_superuser=True`, without requiring `enable_group_superuser`.
+
+This bypasses the stricter permission model enforced in group-management paths and enables delegated user-management permissions to escalate target users to administrator-equivalent privilege.
+
+### Impact
+
+Users with permissions to update groups or permissions to update users are able to add themselves or other users they have permissions on to users which have superuser permissions.
+
+### For more information
+
+If you have any questions or comments about this advisory:
+
+- Email us at [security@goauthentik.io](mailto:security@goauthentik.io)

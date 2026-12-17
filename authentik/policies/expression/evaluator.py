@@ -1,7 +1,6 @@
 """authentik expression policy evaluator"""
 
 from ipaddress import ip_address
-from typing import TYPE_CHECKING
 
 from django.http import HttpRequest
 from structlog.stdlib import get_logger
@@ -12,10 +11,9 @@ from authentik.lib.expression.evaluator import BaseEvaluator
 from authentik.policies.exceptions import PolicyException
 from authentik.policies.types import PolicyRequest, PolicyResult
 from authentik.root.middleware import ClientIPMiddleware
+lazy from authentik.policies.expression.models import ExpressionPolicy
 
 LOGGER = get_logger()
-if TYPE_CHECKING:
-    from authentik.policies.expression.models import ExpressionPolicy
 
 
 class PolicyEvaluator(BaseEvaluator):

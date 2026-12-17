@@ -74,7 +74,6 @@ export const AppEnum = {
     AuthentikStagesUserLogout: "authentik.stages.user_logout",
     AuthentikStagesUserWrite: "authentik.stages.user_write",
     AuthentikTasksSchedules: "authentik.tasks.schedules",
-    AuthentikTenants: "authentik.tenants",
     AuthentikBrands: "authentik.brands",
     AuthentikBlueprints: "authentik.blueprints",
     AuthentikEnterpriseAgents: "authentik.enterprise.agents",

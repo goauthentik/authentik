@@ -44,7 +44,7 @@
         [toggle] var(--ak-c-sidebar--icon-size);
     align-items: baseline;
     width: 100%;
-    padding-inline: 0;
+    padding-inline-start: 0;
     font-size: var(--ak-c-sidebar--depth0--FontSize);
     white-space: nowrap;
     text-align: left;

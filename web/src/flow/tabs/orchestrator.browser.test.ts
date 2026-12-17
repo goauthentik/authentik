@@ -2,7 +2,7 @@ import { injectBrand } from "#common/brand";
 
 import { Broadcast } from "#flow/tabs/broadcast";
 import { BroadcastMessage, BroadcastMessageType } from "#flow/tabs/messages";
-import { multiTabOrchestrateResume } from "#flow/tabs/orchestrator";
+import { multiTabClaimSignIn, multiTabOrchestrateResume } from "#flow/tabs/orchestrator";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -101,5 +101,84 @@ describe("multiTabOrchestrateResume", () => {
         });
 
         expect(resumeTab).toHaveBeenCalledOnce();
+    });
+});
+
+describe("multiTabClaimSignIn", () => {
+    it("claims immediately and announces when no sign-in is pending", async () => {
+        const broadcast = new RespondingBroadcast(new Set());
+        const announceSignIn = vi.spyOn(broadcast, "announceSignIn");
+
+        await withSharedBroadcast(broadcast, async () => {
+            const wait = await multiTabClaimSignIn();
+
+            expect(wait).toBe(0);
+        });
+
+        expect(announceSignIn).toHaveBeenCalledOnce();
+    });
+
+    it("waits while another sign-in is active, then claims once it goes stale", async () => {
+        vi.useFakeTimers();
+
+        const broadcast = new RespondingBroadcast(new Set());
+        const announceSignIn = vi.spyOn(broadcast, "announceSignIn");
+
+        // Record an active sign-in from another tab on this broadcast instance.
+        broadcast.announceSignIn();
+        announceSignIn.mockClear();
+
+        await withSharedBroadcast(broadcast, async () => {
+            let firstWait: number | undefined;
+
+            const waitPromise = multiTabClaimSignIn().then((wait) => {
+                firstWait = wait;
+            });
+
+            // The lock is granted asynchronously, so advance until discovery settles.
+            await vi.waitFor(async () => {
+                await vi.advanceTimersByTimeAsync(20);
+
+                expect(firstWait).toBeDefined();
+            });
+
+            await waitPromise;
+
+            expect(firstWait).toBeGreaterThan(0);
+            expect(firstWait).toBeLessThanOrEqual(Broadcast.SignInWaitMS);
+            expect(announceSignIn).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(Broadcast.SignInWaitMS);
+
+            let retryWait: number | undefined;
+
+            const retryPromise = multiTabClaimSignIn().then((wait) => {
+                retryWait = wait;
+            });
+
+            await vi.waitFor(async () => {
+                await vi.advanceTimersByTimeAsync(20);
+
+                expect(retryWait).toBeDefined();
+            });
+
+            await retryPromise;
+
+            expect(retryWait).toBe(0);
+        });
+
+        expect(announceSignIn).toHaveBeenCalledOnce();
+    });
+
+    it("falls back to redirecting when navigator.locks.request rejects", async () => {
+        const broadcast = new RespondingBroadcast(new Set());
+
+        vi.spyOn(navigator.locks, "request").mockRejectedValue(
+            new DOMException("Access is denied for this document.", "SecurityError"),
+        );
+
+        await withSharedBroadcast(broadcast, async () => {
+            await expect(multiTabClaimSignIn()).resolves.toBe(0);
+        });
     });
 });

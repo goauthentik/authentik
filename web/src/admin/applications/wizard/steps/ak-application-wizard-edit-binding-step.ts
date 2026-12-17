@@ -2,7 +2,7 @@ import "#components/ak-number-input";
 import "#components/ak-radio-input";
 import "#components/ak-switch-input";
 import "#components/ak-text-input";
-import "#elements/ToggleGroup";
+import "#elements/ak-toggle-group";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import PFAlignment from "@patternfly/patternfly/utilities/Alignment/alignment.css";
@@ -13,8 +13,8 @@ import {
     PolicyObjectKeys,
 } from "#common/policies/utils";
 
+import { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import type { SearchSelect } from "#elements/forms/SearchSelect/ak-search-select";
-import { ToggleGroupEvent } from "#elements/ToggleGroup";
 
 import { AKSearchSelect } from "#components/ak-search-select-field";
 import { type NavigableButton, type WizardButton } from "#components/ak-wizard/shared";
