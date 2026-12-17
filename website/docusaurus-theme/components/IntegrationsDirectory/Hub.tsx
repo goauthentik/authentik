@@ -100,15 +100,20 @@ export interface HubProps {
 /**
  * authentik at the center of slowly turning rings of guide icons, joined by spokes.
  *
- * Spokes to guides that match the current filters light up, so filtering shows
- * which of these services match. The rings pause while hovered and stay
- * still under reduced motion. Decorative: every icon also appears, labeled and
- * reachable by keyboard, in the directory below.
+ * When a filter matches guides on the hub, those spokes light up and the rest dim.
+ * When a filter matches only guides outside the hub, the rings stay full brightness
+ * instead of fading out as if nothing matched; true zero-result filters still dim.
+ * The rings pause while hovered and stay still under reduced motion. Decorative:
+ * every icon also appears, labeled and reachable by keyboard, in the directory below.
  */
 export const Hub: React.FC<HubProps> = ({ integrations, matching, filterKey }) => {
     // Pointer events, not mouse events: Docusaurus' Link replaces onMouseEnter with its prefetch handler.
     const [hovered, setHovered] = useState<Integration | null>(null);
     const rings = layout(integrations);
+    const anyHubMatch =
+        matching !== null &&
+        rings.some((nodes) => nodes.some(({ integration }) => matching.has(integration.href)));
+    const dimUnmatched = matching !== null && (matching.size === 0 || anyHubMatch);
     const isLit = (integration: Integration) =>
         matching?.has(integration.href) || hovered?.slug === integration.slug;
 
@@ -166,7 +171,7 @@ export const Hub: React.FC<HubProps> = ({ integrations, matching, filterKey }) =
                                 tabIndex={-1}
                                 className={clsx(
                                     styles.hubNode,
-                                    matching &&
+                                    dimUnmatched &&
                                         !matching.has(integration.href) &&
                                         styles.hubNodeDim,
                                 )}
