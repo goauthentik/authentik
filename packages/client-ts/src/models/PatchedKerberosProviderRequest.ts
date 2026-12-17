@@ -30,6 +30,11 @@ export interface PatchedKerberosProviderRequest {
      * Maximum renewable lifetime of a ticket (Format: hours=1;minutes=2;seconds=3).
      */
     maxRenewableLifetime?: string;
+    /**
+     * How old the outpost's ticket decisions may get before it denies every ticket. At least 10
+     * minutes (Format: hours=1;minutes=2;seconds=3).
+     */
+    policyMaxAge?: string;
 }
 
 /**
@@ -59,6 +64,7 @@ export function PatchedKerberosProviderRequestFromJSONTyped(
             json["max_ticket_lifetime"] == null ? undefined : json["max_ticket_lifetime"],
         maxRenewableLifetime:
             json["max_renewable_lifetime"] == null ? undefined : json["max_renewable_lifetime"],
+        policyMaxAge: json["policy_max_age"] == null ? undefined : json["policy_max_age"],
     };
 }
 
@@ -79,5 +85,6 @@ export function PatchedKerberosProviderRequestToJSONTyped(
         realm: value["realm"],
         max_ticket_lifetime: value["maxTicketLifetime"],
         max_renewable_lifetime: value["maxRenewableLifetime"],
+        policy_max_age: value["policyMaxAge"],
     };
 }

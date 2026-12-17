@@ -174,6 +174,7 @@ export const ModelEnum = {
     AuthentikProvidersGoogleWorkspaceGoogleworkspaceprovidermapping:
         "authentik_providers_google_workspace.googleworkspaceprovidermapping",
     AuthentikProvidersKerberosKerberosprovider: "authentik_providers_kerberos.kerberosprovider",
+    AuthentikProvidersKerberosKerberosservice: "authentik_providers_kerberos.kerberosservice",
     AuthentikProvidersMicrosoftEntraMicrosoftentraprovider:
         "authentik_providers_microsoft_entra.microsoftentraprovider",
     AuthentikProvidersMicrosoftEntraMicrosoftentraprovidermapping:

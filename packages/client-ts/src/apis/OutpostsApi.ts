@@ -18,6 +18,7 @@ import {
     type DockerServiceConnectionRequest,
     DockerServiceConnectionRequestToJSON,
 } from "../models/DockerServiceConnectionRequest.js";
+import { type KerberosPolicy, KerberosPolicyFromJSON } from "../models/KerberosPolicy.js";
 import {
     type KubernetesServiceConnection,
     KubernetesServiceConnectionFromJSON,
@@ -204,6 +205,13 @@ export interface OutpostsKerberosListRequest {
      * A search term.
      */
     search?: string;
+}
+
+export interface OutpostsKerberosPolicyRetrieveRequest {
+    /**
+     * A unique integer value identifying this Kerberos Provider.
+     */
+    id: number;
 }
 
 export interface OutpostsLdapAccessCheckRequest {
@@ -1244,6 +1252,73 @@ export class OutpostsApi extends runtime.BaseAPI {
         initOverrides?: RequestInit | runtime.InitOverrideFunction,
     ): Promise<PaginatedKerberosOutpostConfigList> {
         const response = await this.outpostsKerberosListRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for outpostsKerberosPolicyRetrieve without sending the request
+     */
+    async outpostsKerberosPolicyRetrieveRequestOpts(
+        requestParameters: OutpostsKerberosPolicyRetrieveRequest,
+    ): Promise<runtime.RequestOpts> {
+        if (requestParameters["id"] == null) {
+            throw new runtime.RequiredError(
+                "id",
+                'Required parameter "id" was null or undefined when calling outpostsKerberosPolicyRetrieve().',
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("authentik", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/outposts/kerberos/{id}/policy/`;
+        urlPath = urlPath.replace("{id}", encodeURIComponent(String(requestParameters["id"])));
+
+        return {
+            path: urlPath,
+            method: "GET",
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Ticket decisions for the outpost\'s realm
+     */
+    async outpostsKerberosPolicyRetrieveRaw(
+        requestParameters: OutpostsKerberosPolicyRetrieveRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<runtime.ApiResponse<KerberosPolicy>> {
+        const requestOptions =
+            await this.outpostsKerberosPolicyRetrieveRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) =>
+            KerberosPolicyFromJSON(jsonValue),
+        );
+    }
+
+    /**
+     * Ticket decisions for the outpost\'s realm
+     */
+    async outpostsKerberosPolicyRetrieve(
+        requestParameters: OutpostsKerberosPolicyRetrieveRequest,
+        initOverrides?: RequestInit | runtime.InitOverrideFunction,
+    ): Promise<KerberosPolicy> {
+        const response = await this.outpostsKerberosPolicyRetrieveRaw(
+            requestParameters,
+            initOverrides,
+        );
         return await response.value();
     }
 

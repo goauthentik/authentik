@@ -11746,6 +11746,34 @@ paths:
           $ref: '#/components/responses/ValidationErrorResponse'
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
+  /outposts/kerberos/{id}/policy/:
+    get:
+      operationId: outposts_kerberos_policy_retrieve
+      description: Ticket decisions for the outpost's realm
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Kerberos Provider.
+        required: true
+      tags:
+      - outposts
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KerberosPolicy'
+          description: ''
+        '404':
+          description: No decisions have been computed yet
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
   /outposts/ldap/:
     get:
       operationId: outposts_ldap_list
@@ -18815,6 +18843,34 @@ paths:
           $ref: '#/components/responses/ValidationErrorResponse'
         '403':
           $ref: '#/components/responses/GenericErrorResponse'
+  /providers/kerberos/{id}/policy_status/:
+    get:
+      operationId: providers_kerberos_policy_status_retrieve
+      description: |-
+        Ticket decisions authentik computed for this realm, and the decisions each outpost
+        instance holds
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Kerberos Provider.
+        required: true
+      tags:
+      - providers
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KerberosPolicyStatus'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
   /providers/kerberos/{id}/used_by/:
     get:
       operationId: providers_kerberos_used_by_list
@@ -18825,6 +18881,209 @@ paths:
         schema:
           type: integer
         description: A unique integer value identifying this Kerberos Provider.
+        required: true
+      tags:
+      - providers
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsedBy'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /providers/kerberos_services/:
+    get:
+      operationId: providers_kerberos_services_list
+      description: KerberosService Viewset
+      parameters:
+      - $ref: '#/components/parameters/QueryName'
+      - $ref: '#/components/parameters/QueryPaginationOrdering'
+      - $ref: '#/components/parameters/QueryPaginationPage'
+      - $ref: '#/components/parameters/QueryPaginationPageSize'
+      - in: query
+        name: pbm_uuid
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: principal
+        schema:
+          type: string
+      - in: query
+        name: provider
+        schema:
+          type: integer
+      - $ref: '#/components/parameters/QuerySearch'
+      tags:
+      - providers
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKerberosServiceList'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    post:
+      operationId: providers_kerberos_services_create
+      description: KerberosService Viewset
+      tags:
+      - providers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KerberosServiceRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KerberosService'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /providers/kerberos_services/{pbm_uuid}/:
+    get:
+      operationId: providers_kerberos_services_retrieve
+      description: KerberosService Viewset
+      parameters:
+      - in: path
+        name: pbm_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Kerberos Service.
+        required: true
+      tags:
+      - providers
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KerberosService'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    put:
+      operationId: providers_kerberos_services_update
+      description: KerberosService Viewset
+      parameters:
+      - in: path
+        name: pbm_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Kerberos Service.
+        required: true
+      tags:
+      - providers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KerberosServiceRequest'
+        required: true
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KerberosService'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    patch:
+      operationId: providers_kerberos_services_partial_update
+      description: KerberosService Viewset
+      parameters:
+      - in: path
+        name: pbm_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Kerberos Service.
+        required: true
+      tags:
+      - providers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedKerberosServiceRequest'
+      security:
+      - authentik: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KerberosService'
+          description: ''
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+    delete:
+      operationId: providers_kerberos_services_destroy
+      description: KerberosService Viewset
+      parameters:
+      - in: path
+        name: pbm_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Kerberos Service.
+        required: true
+      tags:
+      - providers
+      security:
+      - authentik: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          $ref: '#/components/responses/ValidationErrorResponse'
+        '403':
+          $ref: '#/components/responses/GenericErrorResponse'
+  /providers/kerberos_services/{pbm_uuid}/used_by/:
+    get:
+      operationId: providers_kerberos_services_used_by_list
+      description: Get a list of all objects that use this object
+      parameters:
+      - in: path
+        name: pbm_uuid
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Kerberos Service.
         required: true
       tags:
       - providers
@@ -44593,6 +44852,158 @@ components:
       - name
       - pk
       - realm
+    KerberosPolicy:
+      type: object
+      description: Ticket decisions for a realm, as the outpost enforces them
+      properties:
+        version:
+          type: string
+          description: Lowercase hex sha256 of the decision content, without computed_at.
+        computed_at:
+          type: string
+          format: date-time
+          description: When the decisions were computed. They expire max_age seconds
+            later.
+        max_age:
+          type: integer
+          maximum: 2147483647
+          minimum: 600
+          description: Seconds after computed_at when the outpost must deny every
+            ticket.
+        principals:
+          type: array
+          items:
+            type: string
+          description: Client principals of users, with the realm.
+        eligible:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+          description: Indexes into principals of users who may get initial tickets
+            and renew.
+        machines:
+          type: array
+          items:
+            type: string
+          description: Every registered service principal, which may also act as a
+            client.
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/KerberosPolicyService'
+      required:
+      - computed_at
+      - eligible
+      - machines
+      - max_age
+      - principals
+      - services
+      - version
+    KerberosPolicyError:
+      type: object
+      description: A problem found while computing a realm's ticket decisions
+      properties:
+        service:
+          type: string
+          nullable: true
+          description: Service principal the error is about, without the realm, if
+            any.
+        message:
+          type: string
+      required:
+      - message
+      - service
+    KerberosPolicyInstanceStatus:
+      type: object
+      description: The decisions one outpost instance reported in its last heartbeat
+      properties:
+        outpost:
+          type: string
+          format: uuid
+        outpost_name:
+          type: string
+        uid:
+          type: string
+        hostname:
+          type: string
+        last_seen:
+          type: string
+          format: date-time
+          nullable: true
+        version:
+          type: string
+          nullable: true
+        computed_at:
+          type: string
+          format: date-time
+          nullable: true
+        in_sync:
+          type: boolean
+          description: The instance holds the decisions authentik computed last.
+        stale:
+          type: boolean
+          description: The instance has no decisions, or its decisions are older than
+            the maximum age, so it denies every ticket.
+      required:
+      - computed_at
+      - hostname
+      - in_sync
+      - last_seen
+      - outpost
+      - outpost_name
+      - stale
+      - uid
+      - version
+    KerberosPolicyService:
+      type: object
+      description: Users allowed to get tickets for one registered service
+      properties:
+        principal:
+          type: string
+          description: Service principal, with the realm.
+        allowed:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+          description: Indexes into principals.
+      required:
+      - allowed
+      - principal
+    KerberosPolicyStatus:
+      type: object
+      description: A realm's current ticket decisions, and whether its outposts hold
+        them
+      properties:
+        version:
+          type: string
+          nullable: true
+        computed_at:
+          type: string
+          format: date-time
+          nullable: true
+        max_age:
+          type: integer
+        stale:
+          type: boolean
+          description: authentik has no decisions for this realm, or hasn't been able
+            to compute them within the maximum age.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/KerberosPolicyError'
+        instances:
+          type: array
+          items:
+            $ref: '#/components/schemas/KerberosPolicyInstanceStatus'
+      required:
+      - computed_at
+      - errors
+      - instances
+      - max_age
+      - stale
+      - version
     KerberosProvider:
       type: object
       description: KerberosProvider Serializer
@@ -44639,6 +45050,10 @@ components:
         max_renewable_lifetime:
           type: string
           description: 'Maximum renewable lifetime of a ticket (Format: hours=1;minutes=2;seconds=3).'
+        policy_max_age:
+          type: string
+          description: 'How old the outpost''s ticket decisions may get before it
+            denies every ticket. At least 10 minutes (Format: hours=1;minutes=2;seconds=3).'
         enctypes:
           type: array
           items:
@@ -44685,9 +45100,75 @@ components:
           type: string
           minLength: 1
           description: 'Maximum renewable lifetime of a ticket (Format: hours=1;minutes=2;seconds=3).'
+        policy_max_age:
+          type: string
+          minLength: 1
+          description: 'How old the outpost''s ticket decisions may get before it
+            denies every ticket. At least 10 minutes (Format: hours=1;minutes=2;seconds=3).'
       required:
       - name
       - realm
+    KerberosService:
+      type: object
+      description: KerberosService Serializer
+      properties:
+        pk:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Pbm uuid
+        pbm_uuid:
+          type: string
+          format: uuid
+          readOnly: true
+        provider:
+          type: integer
+        name:
+          type: string
+          description: Display name.
+        principal:
+          type: string
+          description: Service principal without the realm, for example nfs/nfs.example.com.
+        full_principal:
+          type: string
+          description: The principal with the realm, as clients and the KDC see it
+          readOnly: true
+        policy_engine_mode:
+          $ref: '#/components/schemas/PolicyEngineMode'
+        binding_count:
+          type: integer
+          description: |-
+            Number of enabled policy, group and user bindings. With none, nobody can get
+            tickets for the service.
+          readOnly: true
+      required:
+      - binding_count
+      - full_principal
+      - name
+      - pbm_uuid
+      - pk
+      - principal
+      - provider
+    KerberosServiceRequest:
+      type: object
+      description: KerberosService Serializer
+      properties:
+        provider:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          description: Display name.
+        principal:
+          type: string
+          minLength: 1
+          description: Service principal without the realm, for example nfs/nfs.example.com.
+        policy_engine_mode:
+          $ref: '#/components/schemas/PolicyEngineMode'
+      required:
+      - name
+      - principal
+      - provider
     KerberosSource:
       type: object
       description: Kerberos Source Serializer
@@ -46879,6 +47360,7 @@ components:
       - authentik_providers_google_workspace.googleworkspaceprovider
       - authentik_providers_google_workspace.googleworkspaceprovidermapping
       - authentik_providers_kerberos.kerberosprovider
+      - authentik_providers_kerberos.kerberosservice
       - authentik_providers_microsoft_entra.microsoftentraprovider
       - authentik_providers_microsoft_entra.microsoftentraprovidermapping
       - authentik_providers_ssf.ssfprovider
@@ -49543,6 +50025,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/KerberosProvider'
+        autocomplete:
+          $ref: '#/components/schemas/Autocomplete'
+      required:
+      - autocomplete
+      - pagination
+      - results
+    PaginatedKerberosServiceList:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/KerberosService'
         autocomplete:
           $ref: '#/components/schemas/Autocomplete'
       required:
@@ -53103,6 +53600,27 @@ components:
           type: string
           minLength: 1
           description: 'Maximum renewable lifetime of a ticket (Format: hours=1;minutes=2;seconds=3).'
+        policy_max_age:
+          type: string
+          minLength: 1
+          description: 'How old the outpost''s ticket decisions may get before it
+            denies every ticket. At least 10 minutes (Format: hours=1;minutes=2;seconds=3).'
+    PatchedKerberosServiceRequest:
+      type: object
+      description: KerberosService Serializer
+      properties:
+        provider:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          description: Display name.
+        principal:
+          type: string
+          minLength: 1
+          description: Service principal without the realm, for example nfs/nfs.example.com.
+        policy_engine_mode:
+          $ref: '#/components/schemas/PolicyEngineMode'
     PatchedKerberosSourcePropertyMappingRequest:
       type: object
       description: Kerberos PropertyMapping Serializer
