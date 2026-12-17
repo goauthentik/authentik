@@ -106,6 +106,23 @@ class TestIdentificationStagePasskey(APIFlowTestCase):
         data = response.json()
         self.assertIsNotNone(data.get("passkey_challenge"))
 
+    def test_passkey_without_webauthn_stage(self):
+        """A posted passkey is rejected when no WebAuthn stage is configured"""
+        self.stage.webauthn_stage = None
+        self.stage.save()
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        self.client.get(url)
+        with patch(
+            "authentik.stages.identification.stage.validate_challenge_webauthn",
+            return_value=self.device,
+        ) as validate:
+            response = self.client.post(
+                url, {"passkey": {"id": "test"}}, content_type="application/json"
+            )
+        validate.assert_not_called()
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("response_errors", response.json())
+
     def test_passkey_no_uid_field_required(self):
         """Test that uid_field is not required when passkey is provided"""
         # Get the challenge first to set up the session
