@@ -1,7 +1,5 @@
 """OAuth Client models"""
 
-from typing import TYPE_CHECKING
-
 from django.db import models
 from django.http.request import HttpRequest
 from django.urls import reverse
@@ -17,9 +15,13 @@ from authentik.core.models import (
     UserSourceConnection,
 )
 from authentik.core.types import UILoginButton, UserSettingSerializer
-
-if TYPE_CHECKING:
-    from authentik.sources.oauth.types.registry import SourceType
+lazy from authentik.sources.oauth.api.property_mappings import OAuthSourcePropertyMappingSerializer
+lazy from authentik.sources.oauth.api.source import OAuthSourceSerializer
+lazy from authentik.sources.oauth.api.source_connection import (
+    GroupOAuthSourceConnectionSerializer,
+    UserOAuthSourceConnectionSerializer,
+)
+lazy from authentik.sources.oauth.types.registry import SourceType, registry
 
 
 class AuthorizationCodeAuthMethod(models.TextChoices):
@@ -83,8 +85,6 @@ class OAuthSource(NonCreatableType, Source):
     @property
     def source_type(self) -> type[SourceType]:
         """Return the provider instance for this source"""
-        from authentik.sources.oauth.types.registry import registry
-
         return registry.find_type(self.provider_type)
 
     @property
@@ -93,8 +93,6 @@ class OAuthSource(NonCreatableType, Source):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.oauth.api.source import OAuthSourceSerializer
-
         return OAuthSourceSerializer
 
     @property
@@ -113,8 +111,6 @@ class OAuthSource(NonCreatableType, Source):
         # model. In that case we can't check self.provider_type or self.icon_url
         # and as such we attempt to find the correct provider type based on the mode name
         if self.Meta.abstract:
-            from authentik.sources.oauth.types.registry import registry
-
             provider_type = registry.find_type(
                 self._meta.model_name.replace(OAuthSource._meta.model_name, "")
             )
@@ -314,10 +310,6 @@ class OAuthSourcePropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.oauth.api.property_mappings import (
-            OAuthSourcePropertyMappingSerializer,
-        )
-
         return OAuthSourcePropertyMappingSerializer
 
     class Meta:
@@ -338,10 +330,6 @@ class UserOAuthSourceConnection(UserSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.oauth.api.source_connection import (
-            UserOAuthSourceConnectionSerializer,
-        )
-
         return UserOAuthSourceConnectionSerializer
 
     class Meta:
@@ -354,10 +342,6 @@ class GroupOAuthSourceConnection(GroupSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.oauth.api.source_connection import (
-            GroupOAuthSourceConnectionSerializer,
-        )
-
         return GroupOAuthSourceConnectionSerializer
 
     class Meta:

@@ -12,6 +12,10 @@ from authentik.core.models import AuthenticatedSession, UserSwitchingSession, Us
 from authentik.lib.generators import generate_id
 from authentik.lib.utils.crypto import get_cookie_signing_key
 from authentik.policies.types import PolicyRequest
+lazy from authentik.flows.planner import (
+    PLAN_CONTEXT_PENDING_USER,
+    PLAN_CONTEXT_USER_SWITCH_TARGET_SESSION,
+)
 
 TOKEN_LENGTH = 32
 # Set while the browser runs "Add user", so a source login started from that flow adds a user.
@@ -118,11 +122,6 @@ def target_sessions(request: HttpRequest, user_id: int, session_key: str) -> Que
 
 def is_user_switch_target_recent(request: PolicyRequest, max_age: timedelta) -> bool:
     """Return whether a policy is evaluating a live, recently used switch target."""
-    from authentik.flows.planner import (
-        PLAN_CONTEXT_PENDING_USER,
-        PLAN_CONTEXT_USER_SWITCH_TARGET_SESSION,
-    )
-
     user = request.context.get(PLAN_CONTEXT_PENDING_USER)
     session_key = request.context.get(PLAN_CONTEXT_USER_SWITCH_TARGET_SESSION)
     if not request.http_request or not user or not session_key:

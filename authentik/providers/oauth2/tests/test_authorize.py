@@ -1,10 +1,11 @@
 """Test authorize view"""
 
 from datetime import timedelta
+from http import HTTPStatus
 from unittest.mock import MagicMock, patch
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
-from django.test import RequestFactory
+from django.test import Client, RequestFactory
 from django.urls import reverse
 from django.utils import translation
 from django.utils.timezone import now
@@ -21,7 +22,7 @@ from authentik.core.tests.utils import create_test_admin_user, create_test_brand
 from authentik.events.models import Event, EventAction
 from authentik.flows.models import FlowStageBinding
 from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.views.executor import SESSION_KEY_PLAN, SESSION_KEY_POST
 from authentik.lib.generators import generate_id
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.providers.oauth2.errors import AuthorizeError, ClientIdError, RedirectUriError
@@ -33,6 +34,7 @@ from authentik.providers.oauth2.models import (
     RedirectURI,
     RedirectURIMatchingMode,
     ResponseMode,
+    ResponseTypes,
     ScopeMapping,
 )
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
@@ -481,6 +483,58 @@ class TestAuthorize(OAuthTestCase):
             OAuthAuthorizationParams.from_request(request)
         self.assertEqual(cm.exception.error, "unsupported_response_type")
 
+    @apply_blueprint("system/providers-oauth2.yaml")
+    def test_response_type_order(self):
+        """test that the order of response_type values does not matter"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id="test",
+            authorization_flow=create_test_flow(),
+            grant_types=[GrantType.IMPLICIT, GrantType.HYBRID],
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid/Foo")],
+        )
+        provider.property_mappings.set(
+            ScopeMapping.objects.filter(
+                managed__in=[
+                    "goauthentik.io/providers/oauth2/scope-openid",
+                ]
+            )
+        )
+        for requested, expected_type, expected_grant in [
+            ("token id_token", ResponseTypes.ID_TOKEN_TOKEN, GrantType.IMPLICIT),
+            ("token code", ResponseTypes.CODE_TOKEN, GrantType.HYBRID),
+            ("id_token code", ResponseTypes.CODE_ID_TOKEN, GrantType.HYBRID),
+            ("token id_token code", ResponseTypes.CODE_ID_TOKEN_TOKEN, GrantType.HYBRID),
+            ("id_token code token", ResponseTypes.CODE_ID_TOKEN_TOKEN, GrantType.HYBRID),
+        ]:
+            request = self.factory.get(
+                "/",
+                data={
+                    "response_type": requested,
+                    "client_id": "test",
+                    "redirect_uri": "http://local.invalid/Foo",
+                    "scope": "openid",
+                    "state": "foo",
+                    "nonce": generate_id(),
+                },
+            )
+            params = OAuthAuthorizationParams.from_request(request)
+            self.assertEqual(params.grant_type, expected_grant)
+            self.assertEqual(params.response_type, expected_type)
+        with self.assertRaises(AuthorizeError) as cm:
+            request = self.factory.get(
+                "/",
+                data={
+                    "response_type": "token token",
+                    "client_id": "test",
+                    "redirect_uri": "http://local.invalid/Foo",
+                    "scope": "openid",
+                    "nonce": generate_id(),
+                },
+            )
+            OAuthAuthorizationParams.from_request(request)
+        self.assertEqual(cm.exception.error, "unsupported_response_type")
+
     def test_full_code(self):
         """Test full authorization"""
         flow = create_test_flow()
@@ -533,6 +587,89 @@ class TestAuthorize(OAuthTestCase):
         )
         Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
         return auth_flow.slug
+
+    def test_authorize_post_redirects_to_get(self):
+        """A form POST is answered with a 303 to the equivalent GET, without a CSRF check"""
+        url = reverse("authentik_providers_oauth2:authorize")
+        data = {
+            "client_id": "test",
+            "redirect_uri": "foo://localhost",
+            "response_type": "code",
+            "state": "post-state",
+        }
+        response = Client(enforce_csrf_checks=True).post(
+            url,
+            urlencode(data),
+            content_type="application/x-www-form-urlencoded",
+            HTTP_ORIGIN="https://client.example",
+        )
+        self.assertEqual(response.status_code, HTTPStatus.SEE_OTHER)
+        location = urlparse(response.url)
+        self.assertEqual(location.path, url)
+        self.assertEqual(parse_qs(location.query), {key: [value] for key, value in data.items()})
+
+    def test_authorize_post_body_overrides_query(self):
+        """Body parameters take precedence over query parameters, which are kept"""
+        url = reverse("authentik_providers_oauth2:authorize")
+        response = Client(enforce_csrf_checks=True).post(
+            f"{url}?state=query-state&ui_locales=de",
+            urlencode(
+                {
+                    "client_id": "test",
+                    "redirect_uri": "foo://localhost",
+                    "response_type": "code",
+                    "state": "body-state",
+                }
+            ),
+            content_type="application/x-www-form-urlencoded",
+            HTTP_ORIGIN="https://client.example",
+        )
+        self.assertEqual(response.status_code, HTTPStatus.SEE_OTHER)
+        query = parse_qs(urlparse(response.url).query)
+        self.assertEqual(query["state"], ["body-state"])
+        self.assertEqual(query["ui_locales"], ["de"])
+
+    def test_authorize_post_login_roundtrip(self):
+        """A POST from an unauthenticated user keeps its parameters across login"""
+        authentication_flow = create_test_flow()
+        FlowStageBinding.objects.create(
+            target=authentication_flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=10,
+        )
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id="test",
+            authorization_flow=create_test_flow(),
+            authentication_flow=authentication_flow,
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "foo://localhost")],
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+        )
+        Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
+        client = Client(enforce_csrf_checks=True)
+        response = client.post(
+            reverse("authentik_providers_oauth2:authorize"),
+            urlencode(
+                {
+                    "client_id": "test",
+                    "redirect_uri": "foo://localhost",
+                    "response_type": "code",
+                    "state": "post-state",
+                }
+            ),
+            content_type="application/x-www-form-urlencoded",
+            HTTP_ORIGIN="https://client.example",
+        )
+        response = client.get(response.url)
+        self.assertIn(authentication_flow.slug, response.url)
+        next_url = parse_qs(urlparse(response.url).query)["next"][0]
+        self.assertEqual(parse_qs(urlparse(next_url).query)["state"], ["post-state"])
+        self.assertNotIn(SESSION_KEY_POST, client.session)
+        user = create_test_admin_user()
+        client.force_login(user)
+        response = client.get(next_url)
+        code = AuthorizationCode.objects.get(user=user)
+        self.assertEqual(response.url, f"foo://localhost?code={code.code}&state=post-state")
 
     def _max_age_request(self, max_age: str):
         return self.client.get(

@@ -27,6 +27,12 @@ from authentik.sources.ldap.models import (
 )
 from authentik.sources.ldap.tasks import CACHE_KEY_STATUS, ldap_sync
 from authentik.tasks.models import Task
+lazy from authentik.sources.ldap.sync.groups import GroupLDAPSynchronizer
+lazy from authentik.sources.ldap.sync.membership import (
+    GroupHierarchyLDAPSynchronizer,
+    MembershipLDAPSynchronizer,
+)
+lazy from authentik.sources.ldap.sync.users import UserLDAPSynchronizer
 
 
 class LDAPSourceSerializer(SourceSerializer):
@@ -180,6 +186,11 @@ class LDAPSourceViewSet(SyncStatusMixin, UsedByMixin, ModelViewSet):
     ordering = ["name"]
     sync_task = ldap_sync
 
+    def is_sync_running(self, target: LDAPSource) -> bool:
+        # Checked without taking the lock: holding it, even briefly, would make a sync requested
+        # at the same moment look like a running one and skip
+        return target.is_sync_running()
+
     @extend_schema(
         responses={
             200: inline_serializer(
@@ -195,13 +206,6 @@ class LDAPSourceViewSet(SyncStatusMixin, UsedByMixin, ModelViewSet):
     @action(methods=["GET"], detail=True, pagination_class=None, filter_backends=[ObjectFilter])
     def debug(self, request: Request, slug: str) -> Response:
         """Get raw LDAP data to debug"""
-        from authentik.sources.ldap.sync.groups import GroupLDAPSynchronizer
-        from authentik.sources.ldap.sync.membership import (
-            GroupHierarchyLDAPSynchronizer,
-            MembershipLDAPSynchronizer,
-        )
-        from authentik.sources.ldap.sync.users import UserLDAPSynchronizer
-
         source = self.get_object()
         all_objects = {}
         for sync_class in (

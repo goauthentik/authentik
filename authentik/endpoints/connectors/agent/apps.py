@@ -1,6 +1,7 @@
 """authentik endpoints app config"""
 
 from authentik.blueprints.apps import ManagedAppConfig
+lazy from authentik.endpoints.connectors.agent.models import AgentConnector
 
 
 class AuthentikEndpointsConnectorAgentAppConfig(ManagedAppConfig):
@@ -12,8 +13,6 @@ class AuthentikEndpointsConnectorAgentAppConfig(ManagedAppConfig):
     default = True
 
     def import_related(self):
-        from authentik.endpoints.connectors.agent.models import AgentConnector
-
         _ = AgentConnector().stage
         self.import_module("authentik.endpoints.connectors.agent.schema")
         return super().import_related()
