@@ -41,7 +41,6 @@ export class SAMLSourceApplyMetadataForm extends Form<SAMLSource> {
             source: this.sourceId,
             name: this.sourceName,
             file,
-            createMissingRings: true,
         };
 
         if (signingCertificate && signingCertificate.trim() !== "") {

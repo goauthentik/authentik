@@ -59526,9 +59526,6 @@ components:
           type: string
           format: uuid
           nullable: true
-        create_missing_rings:
-          type: boolean
-          default: true
       required:
       - file
       - name

@@ -1124,7 +1124,6 @@ export interface SourcesSamlImportMetadataCreateRequest {
     source?: string | null;
     preAuthenticationFlow?: string | null;
     signingCertificate?: string | null;
-    createMissingRings?: boolean;
 }
 
 export interface SourcesSamlListRequest {
@@ -8347,13 +8346,6 @@ export class SourcesApi extends runtime.BaseAPI {
             formParams.append(
                 "signing_certificate",
                 requestParameters["signingCertificate"] as any,
-            );
-        }
-
-        if (requestParameters["createMissingRings"] != null) {
-            formParams.append(
-                "create_missing_rings",
-                requestParameters["createMissingRings"] as any,
             );
         }
 
