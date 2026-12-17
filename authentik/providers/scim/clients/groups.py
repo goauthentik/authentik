@@ -8,7 +8,7 @@ from django.db import transaction
 from django.db.models import QuerySet
 from pydantic import ValidationError
 
-from authentik.core.models import Group
+from authentik.core.models import Group, User
 from authentik.lib.merge import MERGE_LIST_UNIQUE
 from authentik.lib.sync.mapper import PropertyMappingManager
 from authentik.lib.sync.outgoing.base import Direction
@@ -16,6 +16,7 @@ from authentik.lib.sync.outgoing.exceptions import (
     NotFoundSyncException,
     ObjectExistsSyncException,
     StopSync,
+    TransientSyncException,
 )
 from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.policies.utils import delete_none_values
@@ -348,15 +349,49 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
             *[self._patch_remove_member(x) for x in users_to_remove],
         )
 
+    def _member_scim_ids(self, users_set: set[int]) -> tuple[list[str], set[int]]:
+        """Resolve authentik user PKs to SCIM IDs, also returning the PKs of
+        users who have not been provisioned to this provider yet"""
+        connections = SCIMProviderUser.objects.filter(
+            user__pk__in=users_set, provider=self.provider
+        ).values_list("user__pk", "scim_id")
+        user_ids = [scim_id for _, scim_id in connections]
+        provisioned = {user_pk for user_pk, _ in connections}
+        return user_ids, set(users_set) - provisioned
+
     def _patch_add_users(self, scim_group: SCIMProviderGroup, users_set: set[int]):
         """Add users in users_set to group"""
         if len(users_set) < 1:
             return
-        user_ids = list(
-            SCIMProviderUser.objects.filter(
-                user__pk__in=users_set, provider=self.provider
-            ).values_list("scim_id", flat=True)
-        )
+        user_ids, unprovisioned = self._member_scim_ids(users_set)
+        if unprovisioned:
+            # A user who is in scope for this provider but has no SCIM
+            # connection yet is usually being created by the direct sync
+            # dispatched for the same change, which may not have run yet.
+            # Fail as transient so the membership task is retried instead of
+            # silently dropping the membership until the next full sync.
+            # Users outside the provider's scope will never be provisioned,
+            # so they are skipped rather than retried.
+            pending = list(
+                self.provider.get_object_qs(User, pk__in=unprovisioned).values_list(
+                    "pk", flat=True
+                )
+            )
+            if pending:
+                self.logger.warning(
+                    "group members not provisioned to SCIM yet, retrying membership sync",
+                    group=scim_group.group,
+                    users=pending,
+                )
+                raise TransientSyncException(
+                    f"Group members {pending} have not been provisioned to the "
+                    "SCIM provider yet"
+                )
+            self.logger.warning(
+                "skipping group members outside the SCIM provider's scope",
+                group=scim_group.group,
+                users=sorted(unprovisioned),
+            )
         if len(user_ids) < 1:
             return
         self._patch_chunked(
@@ -368,11 +403,15 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
         """Remove users in users_set from group"""
         if len(users_set) < 1:
             return
-        user_ids = list(
-            SCIMProviderUser.objects.filter(
-                user__pk__in=users_set, provider=self.provider
-            ).values_list("scim_id", flat=True)
-        )
+        user_ids, unprovisioned = self._member_scim_ids(users_set)
+        if unprovisioned:
+            # A user who was never provisioned cannot be a member of the
+            # remote group, so there is nothing to remove for them.
+            self.logger.warning(
+                "skipping removal of group members not provisioned to SCIM",
+                group=scim_group.group,
+                users=sorted(unprovisioned),
+            )
         if len(user_ids) < 1:
             return
         self._patch_chunked(
