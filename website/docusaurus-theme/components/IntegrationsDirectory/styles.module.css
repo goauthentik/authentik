@@ -361,26 +361,18 @@
         border-radius: var(--ak-radius-lg);
     }
 
-    .searchIcon {
-        margin-inline-start: 1rem;
-    }
-
     .searchInput {
         height: 3.25rem;
-    }
-
-    .resultCount {
-        margin-inline-end: 0.5rem;
     }
 
     .select {
         flex: 1 0 100%;
         max-width: none;
-        padding-inline-start: 1rem;
+        padding-inline: 0 1.25rem;
         border-block-start: 1px solid var(--ifm-color-emphasis-200);
         border-inline-start: 0;
         border-radius: 0 0 var(--ak-radius-lg) var(--ak-radius-lg);
-        background-position: right 1rem center;
+        background-position: right center;
     }
 }
 
