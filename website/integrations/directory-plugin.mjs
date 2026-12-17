@@ -37,6 +37,7 @@ const PROTOCOLS = [
     ["scim", "SCIM", /scim/i],
     ["radius", "RADIUS", /radius/i],
     ["wsfed", "WS-Fed", /ws-fed/i],
+    ["webhook", "Webhook", /webhook/i],
 ];
 
 /**
@@ -48,7 +49,7 @@ const PROVIDER_TYPE =
 
 /** Fallback for guides that describe the provider without that phrase. */
 const PROVIDER_MENTION =
-    /\b(oauth2\/openid connect|oauth2|saml|ldap|proxy|scim|radius|ws-federation) provider\b/gi;
+    /\b(oauth2\/openid connect|oauth2|saml|ldap|proxy|scim|radius|ws-federation) provider\b|\b(webhook) notification transport\b/gi;
 
 /**
  * @param {Iterable<string>} names Provider names found in a guide.
@@ -75,7 +76,10 @@ function parseGuide(source) {
         source.matchAll(PROVIDER_TYPE),
         (match) => match[1] ?? match[2] ?? "",
     );
-    const mentioned = Array.from(source.matchAll(PROVIDER_MENTION), (match) => match[1] ?? "");
+    const mentioned = Array.from(
+        source.matchAll(PROVIDER_MENTION),
+        (match) => match[1] ?? match[2] ?? "",
+    );
 
     // SCIM is usually a second provider set up alongside the sign-in one, and is
     // rarely introduced with the "provider type" phrase.
