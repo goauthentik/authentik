@@ -12,7 +12,7 @@ _Reported by [@Sapd](https://github.com/Sapd)_
 
 When initializing an OAuth2 flow with a `code_challenge` and `code_method` (thus requesting PKCE), the SSO provider (authentik) **must** check if there is a matching **and** existing `code_verifier` during the token step.
 
-authentik checks if the contents of code*verifier is matching \*\*\_ONLY*\*\* when it is provided. When it is left out completely, authentik simply accepts the token request without it; even when the flow was started with a `code_challenge`.
+authentik checks if the contents of `code_verifier` is matching _**ONLY**_ when it is provided. When it is left out completely, authentik simply accepts the token request without it; even when the flow was started with a `code_challenge`.
 
 ### Patches
 
@@ -23,7 +23,7 @@ authentik 2023.8.5 and 2023.10.4 fix this issue.
 The `code_verifier` is only checked when the user provides it. Note that in line 209 there is a check if the code_parameter is left out. But there is no check if the PKCE parameter simply was omitted WHEN the request was started with a `code_challenge_method`.
 
 This oversight likely did not stem from a coding error but from a misinterpretation of the RFC, where the backward compatibility section may be somewhat confusing.
-https://datatracker.ietf.org/doc/html/rfc7636#section-4.5
+[https://datatracker.ietf.org/doc/html/rfc7636#section-4.5](https://datatracker.ietf.org/doc/html/rfc7636#section-4.5)
 RFC7636 explicitly says in Section 4.5:
 
 > The "code_challenge_method" is bound to the Authorization Code when
@@ -35,7 +35,7 @@ Section 5, Compatibility
 > Server implementations of this specification MAY accept OAuth2.0
 > clients that do not implement this extension. If the "code_verifier"
 > is not received from the client in the Authorization Request, servers
-> supporting backwards compatibility revert to the OAuth 2.0 [[RFC6749](https://datatracker.ietf.org/doc/html/rfc6749)]
+> supporting backwards compatibility revert to the OAuth 2.0 \[[RFC6749](https://datatracker.ietf.org/doc/html/rfc6749)]
 > protocol without this extension.
 
 Section 5, Compatibility, allows server implementations of this specification to accept OAuth 2.0 clients that do not implement this extension. However, if a `code_verifier` is not received from the client in the Authorization Request, servers that support backward compatibility should revert to the standard OAuth 2.0 protocol sans this extension (including all steps).
