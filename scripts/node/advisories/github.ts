@@ -3,7 +3,7 @@
  */
 
 const GITHUB_API_ORIGIN = "https://api.github.com";
-const GITHUB_API_VERSION = "2022-11-28";
+const GITHUB_API_VERSION = "2026-03-10";
 
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const NEXT_LINK_PATTERN = /<([^>]+)>;\s*rel="next"/;

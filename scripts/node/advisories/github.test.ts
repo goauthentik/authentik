@@ -71,6 +71,7 @@ describe("parseNextLink", () => {
 describe("fetchPublishedAdvisories", () => {
     it("paginates through Link headers and filters out non-published entries", async () => {
         const requests: string[] = [];
+        const apiVersions: Array<string | undefined> = [];
         const page1 = [
             makeAdvisory({ ghsa_id: "GHSA-1111-2222-3333" }),
             makeAdvisory({ ghsa_id: "GHSA-4444-5555-6666", state: "draft" }),
@@ -86,9 +87,12 @@ describe("fetchPublishedAdvisories", () => {
         ];
         const page2 = [makeAdvisory({ ghsa_id: "GHSA-aaaa-bbbb-cccc" })];
 
-        const fakeFetch: typeof fetch = async (input) => {
+        const fakeFetch: typeof fetch = async (input, init) => {
             const url = String(input);
             requests.push(url);
+            apiVersions.push(
+                (init?.headers as Record<string, string> | undefined)?.["X-GitHub-Api-Version"],
+            );
 
             if (requests.length === 1) {
                 return new Response(JSON.stringify(page1), {
@@ -113,6 +117,7 @@ describe("fetchPublishedAdvisories", () => {
         );
 
         assert.equal(requests.length, 2);
+        assert.deepEqual(apiVersions, ["2026-03-10", "2026-03-10"]);
         assert.deepEqual(
             advisories.map((a) => a.ghsa_id),
             ["GHSA-1111-2222-3333", "GHSA-aaaa-bbbb-cccc"],
