@@ -54,7 +54,7 @@ class Scheduler:
         count = 0
         for schedule in self.query_set.filter(next_run__lt=now()):
             if (
-                schedule.tasks.using(self.db_alias)  # type: ignore[attr-defined]
+                schedule.tasks.using(self.db_alias)  # ty: ignore[missing-attribute]
                 .exclude(state__in=(TaskState.DONE, TaskState.REJECTED))
                 .exists()
             ):
