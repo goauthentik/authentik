@@ -48,3 +48,16 @@
         margin-top: 0;
     }
 }
+
+.labels {
+    display: grid;
+}
+
+.label {
+    grid-area: 1 / 1;
+    text-align: center;
+}
+
+.label[aria-hidden="true"] {
+    visibility: hidden;
+}

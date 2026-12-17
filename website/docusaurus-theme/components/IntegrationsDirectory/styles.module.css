@@ -97,87 +97,89 @@
 /* #region Guide header */
 
 .guideHeader {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    align-items: flex-start;
-    margin-block: 1rem 2rem;
-    padding: 1.75rem;
-    border: 1px solid var(--ifm-color-emphasis-200);
-    border-radius: var(--ak-radius-lg);
-    background: var(--ifm-color-emphasis-100);
-}
-
-.guideIconTile {
     display: grid;
-    flex: none;
-    place-items: center;
-    width: 5.5rem;
-    height: 5.5rem;
-    border: 1px solid var(--ifm-color-emphasis-200);
-    border-radius: 1.25rem;
-    background: var(--ifm-background-color);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        "icon heading actions"
+        ". meta meta";
+    column-gap: 1rem;
+    row-gap: 0.75rem;
+    align-items: center;
+    margin-block-end: 2rem;
+    padding-block-end: 1.5rem;
+    border-block-end: 1px solid var(--ifm-toc-border-color);
 }
 
 .guideIcon.guideIcon {
+    grid-area: icon;
     width: 3.5rem;
     height: 3.5rem;
 }
 
-.guideBody {
-    display: flex;
-    flex: 1 1 22rem;
-    flex-direction: column;
-    gap: 0.625rem;
+.guideHeading {
+    grid-area: heading;
     min-width: 0;
 }
 
 .guideCategory {
-    margin: 0;
-    font-size: 0.8125rem;
-    font-weight: var(--ifm-font-weight-bold);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ifm-color-emphasis-700);
+    display: inline-block;
+    margin-block-end: 0.125rem;
+    font-size: 0.875rem;
+    color: var(--ifm-color-content-secondary);
 }
 
-.guideCategory a {
-    color: inherit;
+.guideCategory:hover {
+    color: var(--ifm-link-color);
 }
 
 .guideTitle.guideTitle {
     margin: 0;
-    font-size: clamp(2rem, 1.6rem + 1.2vw, 2.5rem);
-    line-height: 1.1;
-}
-
-.guideMeta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
-    margin-block-start: 0.375rem;
-}
-
-.guideChip,
-.guideMeta :global(.badge) {
-    padding: 0.25rem 0.75rem;
-    font-size: 0.8125rem;
-    border-radius: 999px;
-}
-
-.guideChip {
-    font-weight: 600;
-    color: var(--ak-accent-text);
-    background: var(--ak-accent-soft);
+    font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+    line-height: 1.15;
 }
 
 .guideActions {
+    grid-area: actions;
+    align-self: start;
+}
+
+.guideMeta {
+    grid-area: meta;
     display: flex;
-    flex: 0 1 auto;
-    flex-direction: column;
-    gap: 0.5rem;
-    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    align-items: center;
+}
+
+/* Sized like the support and version badges beside it, but neutral. */
+.guideProtocol {
+    --ifm-badge-background-color: transparent;
+    --ifm-badge-border-color: var(--ifm-color-emphasis-400);
+    --ifm-badge-color: var(--ifm-color-content-secondary);
+}
+
+.guideWebsite {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.guideWebsite::after {
+    content: " ↗";
+}
+
+@media (max-width: 576px) {
+    .guideHeader {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas:
+            "icon heading"
+            "meta meta"
+            "actions actions";
+    }
+
+    .guideIcon.guideIcon {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
 }
 
 /* #endregion */
