@@ -558,8 +558,8 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0
       '@styleframe/theme':
-        specifier: 3.11.0
-        version: 3.11.0(@styleframe/core@3.8.1(@styleframe/license@2.0.2))
+        specifier: 4.0.0
+        version: 4.0.0(@styleframe/core@3.8.1(@styleframe/license@2.0.2))
       '@styleframe/transpiler':
         specifier: 3.5.1
         version: 3.5.1(@styleframe/core@3.8.1(@styleframe/license@2.0.2))(@styleframe/license@2.0.2)
@@ -2944,8 +2944,8 @@ packages:
       '@styleframe/core': ^3.6.1
       '@styleframe/license': ^2.0.2
 
-  '@styleframe/theme@3.11.0':
-    resolution: {integrity: sha512-MZG7iCtwfS0fjK11+dM2oNNLd9mKH8FTT+nEsx03Kb3mB3jt1oeupzr3oDRbGWPKuY3ph3AYM67uINVpGRlkZw==}
+  '@styleframe/theme@4.0.0':
+    resolution: {integrity: sha512-2mWEX+MLNhUmKYP2XU01vwmKijuhNKH26ZhOKSag4ccWdliPa4DXe38sjiuk2k3a3QEMaMN5Lqv3AJx/kqFikg==}
     peerDependencies:
       '@styleframe/core': ^3.6.1
 
@@ -10671,7 +10671,7 @@ snapshots:
       fast-glob: 3.3.3
       importree: 2.0.1
 
-  '@styleframe/theme@3.11.0(@styleframe/core@3.8.1(@styleframe/license@2.0.2))':
+  '@styleframe/theme@4.0.0(@styleframe/core@3.8.1(@styleframe/license@2.0.2))':
     dependencies:
       '@styleframe/core': 3.8.1(@styleframe/license@2.0.2)
       culori: 4.0.2
