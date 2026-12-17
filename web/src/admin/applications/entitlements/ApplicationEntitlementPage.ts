@@ -106,6 +106,8 @@ export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
             target: item.pbmUuid,
             allowed: [PolicyBindingCheckTarget.Group, PolicyBindingCheckTarget.User],
             description: msg("These bindings control which users have access to this entitlement."),
+            // Entitlements are not evaluated by the policy engine, which records dry-run results.
+            hideDryRun: true,
         });
     }
 
