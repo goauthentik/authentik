@@ -1,4 +1,4 @@
-### authentik (v 2026.11.0)
+### authentik (v 2026.11.1)
 
 ---
 
@@ -2249,6 +2249,9 @@ Changed response : **200 OK**
 
     * Added property `generated` (boolean)
 
+    * Changed property `created_by_obj` (object)
+        > Partial User Serializer, does not include child relations.
+
 ##### `GET` /policies/all/
 
 ###### Return Type:
@@ -4376,6 +4379,9 @@ Changed response : **201 Created**
 
     * Added property `generated` (boolean)
 
+    * Changed property `created_by_obj` (object)
+        > Partial User Serializer, does not include child relations.
+
 ##### `GET` /lifecycle/user_offboarding/
 
 ###### Parameters:
@@ -4408,6 +4414,9 @@ Changed response : **200 OK**
         * Added property `rule_obj` (object)
 
         * Added property `generated` (boolean)
+
+        * Changed property `created_by_obj` (object)
+            > Partial User Serializer, does not include child relations.
 
 ##### `POST` /managed/blueprints/import/
 

@@ -3,6 +3,7 @@
 from authentik.blueprints.apps import ManagedAppConfig
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.stages.authenticator_webauthn.tasks import webauthn_mds_import
 
 
 class AuthentikStageAuthenticatorWebAuthnConfig(ManagedAppConfig):
@@ -15,8 +16,6 @@ class AuthentikStageAuthenticatorWebAuthnConfig(ManagedAppConfig):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.stages.authenticator_webauthn.tasks import webauthn_mds_import
-
         return [
             ScheduleSpec(
                 actor=webauthn_mds_import,

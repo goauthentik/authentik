@@ -1,0 +1,81 @@
+---
+title: Integrate with Dawarich
+sidebar_label: Dawarich
+support_level: community
+---
+
+## What is Dawarich?
+
+> Dawarich is a self-hostable alternative to Google Timeline (Google Location History).
+>
+> -- https://dawarich.app/
+
+## Preparation
+
+The following placeholders are used in this guide:
+
+- `dawarich.company` is the FQDN of the Dawarich installation.
+- `authentik.company` is the FQDN of the authentik installation.
+
+:::info
+This documentation lists only the settings that you need to change from their default values. Be aware that any changes other than those explicitly mentioned in this guide could cause issues accessing your application.
+:::
+
+:::info Self-hosted instances only
+OIDC authentication is only available for self-hosted Dawarich instances. Cloud-hosted instances use different authentication methods.
+:::
+
+## authentik configuration
+
+To support the integration of Dawarich with authentik, you need to create an optional email [scope mapping](/docs/add-secure-apps/providers/oauth2/#scope-mappings) and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
+
+### Create an email scope mapping _(optional)_
+
+Dawarich requires the `email_verified` claim to be `True` when linking an OIDC login to an existing Dawarich account with a matching email address, including pre-created accounts when `OIDC_AUTO_REGISTER` is set to `false`. Because the default authentik email scope mapping always returns `email_verified: False`, create a custom email scope mapping as described in [Email scope verification](/docs/add-secure-apps/providers/oauth2/#email-scope-verification) if you need to link existing accounts.
+
+### Create an application and provider
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
+    - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings. Note the **Slug** value because it is required later.
+    - **Choose a Provider type**: select **OAuth2/OpenID Connect** as the provider type.
+    - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
+        - Note the **Client ID** and **Client Secret** values because they are required later.
+        - Add a **Redirect URI** of type `Strict` `Authorization` as `https://dawarich.company/users/auth/openid_connect/callback`.
+        - Select any available **Signing Key**.
+        - **Advanced protocol settings** > **Scopes** _(optional, if you created a custom email scope mapping)_:
+            - Add the email scope mapping that you created to **Selected Scopes**.
+            - Remove `authentik default OAuth Mapping: OpenID 'email'` from **Selected Scopes**.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+
+3. Click **Submit** to save the new application and provider.
+
+## Dawarich configuration
+
+Add the following environment variables to your Dawarich deployment on the `dawarich_app` service (and on `dawarich_sidekiq` if you run a separate worker):
+
+```env title=".env"
+OIDC_CLIENT_ID=<Client ID from authentik>
+OIDC_CLIENT_SECRET=<Client Secret from authentik>
+OIDC_ISSUER=https://authentik.company/application/o/<application_slug>/
+OIDC_REDIRECT_URI=https://dawarich.company/users/auth/openid_connect/callback
+OIDC_PROVIDER_NAME=authentik
+```
+
+Recreate or restart Dawarich to apply the changes.
+
+### Registration and login options _(optional)_
+
+By default, Dawarich creates a new account the first time a user logs in with authentik, disables email and password registration, and keeps the email and password login form visible alongside OIDC. You can change this behavior with the following environment variables:
+
+- `OIDC_AUTO_REGISTER=false`: require administrators to pre-create user accounts instead of creating accounts automatically on first OIDC login.
+- `ALLOW_EMAIL_PASSWORD_REGISTRATION=true`: allow public email and password registration alongside OIDC.
+- `ALLOW_EMAIL_PASSWORD_LOGIN=false`: hide the email and password login form and require OIDC sign-in.
+
+## Configuration verification
+
+To confirm that authentik is properly configured with Dawarich, log out of Dawarich, open the Dawarich login page, and click **Sign in with authentik**. You should be redirected to authentik to log in, and then redirected back to Dawarich with a notification stating _Successfully authenticated from OpenID Connect account._
+
+## Resources
+
+- [Dawarich documentation - OIDC Authentication](https://dawarich.app/docs/self-hosting/configuration/oidc-authentication/)

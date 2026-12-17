@@ -1,7 +1,7 @@
 import "#elements/AppIcon";
 import "#user/LibraryApplication/RACLaunchDeviceModal";
 import "#elements/buttons/Dropdown";
-import "#elements/Divider";
+import "#elements/ak-divider";
 import { truncateWords } from "#common/strings";
 
 import { AnchorPositionSupported } from "#elements/dialogs/positioning";

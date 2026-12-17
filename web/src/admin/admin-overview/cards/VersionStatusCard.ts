@@ -16,12 +16,12 @@ export class VersionStatusCard extends AdminStatusCard<Version> {
     public override icon = "pf-icon pf-icon-bundle";
     public override label = msg("Version");
 
-    public getPrimaryValue(): Promise<Version> {
+    protected override getPrimaryValue(): Promise<Version> {
         // TODO: use WithVersion and maybe expose the promise so this all works correctly.
         return aki(AdminApi).adminVersionRetrieve();
     }
 
-    public async getStatus(value: Version): Promise<AdminStatus> {
+    protected override async getStatus(value: Version): Promise<AdminStatus> {
         if (value.buildHash) {
             return {
                 icon: "fa fa-check-circle pf-m-success",
@@ -72,7 +72,7 @@ export class VersionStatusCard extends AdminStatusCard<Version> {
         };
     }
 
-    protected renderValue(): SlottedTemplateResult {
+    protected override renderValue(): SlottedTemplateResult {
         let text = import.meta.env.AK_VERSION;
         let link = import.meta.env.AK_DOCS_RELEASE_NOTES_URL;
 

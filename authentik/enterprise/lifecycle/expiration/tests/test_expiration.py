@@ -29,10 +29,11 @@ from authentik.enterprise.lifecycle.offboarding.tasks import (
     execute_offboarding,
 )
 from authentik.enterprise.tests import enterprise_test
-from authentik.events.models import Event, EventAction, Notification
+from authentik.events.models import Event, EventAction, Notification, NotificationTransport
 from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.models import PolicyBinding
+lazy from authentik.tasks.schedules.models import Schedule
 
 SEND_NOTIFICATION = (
     "authentik.enterprise.lifecycle.review.tasks.send_notification.send_with_options"
@@ -278,14 +279,10 @@ class TestSelection(ExpirationTestCase):
         self.assertEqual(rule.apply(), 0)
 
     def test_rule_save_without_schedule_row_succeeds(self):
-        from authentik.tasks.schedules.models import Schedule
-
         Schedule.objects.filter(actor_name=apply_expiration_rules.actor_name).delete()
         self._rule()
 
     def test_notifications_sent_per_transport(self):
-        from authentik.events.models import NotificationTransport
-
         rule = self._rule(warn_before="days=7")
         rule.notification_transports.add(NotificationTransport.objects.create(name=generate_id()))
         _dormant_user()
@@ -1170,8 +1167,6 @@ class TestAPI(ExpirationTestCase):
         self.assertIn("warn_before", response.data)
 
     def test_notification_transports_require_warning_period(self):
-        from authentik.events.models import NotificationTransport
-
         transport = NotificationTransport.objects.create(name=generate_id())
         url = reverse("authentik_api:userexpirationrule-list")
         response = self.client.post(
@@ -1240,8 +1235,6 @@ class TestAPI(ExpirationTestCase):
                 self.assertIn("user_types", response.data)
 
     def test_save_queues_sweep_that_sees_transports(self):
-        from authentik.events.models import NotificationTransport
-
         transport = NotificationTransport.objects.create(name=generate_id())
         seen = []
 

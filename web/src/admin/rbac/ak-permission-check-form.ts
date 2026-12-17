@@ -2,7 +2,7 @@ import "#components/ak-text-input";
 import "#elements/CodeEditor";
 import "#elements/ak-dual-select/ak-dual-select-provider";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/Label";
+import "#elements/ak-label";
 import { aki } from "#common/api/client";
 import { PFSize } from "#common/enums";
 import { docLink } from "#common/global";
