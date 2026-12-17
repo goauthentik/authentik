@@ -1,7 +1,10 @@
 """Test Utils"""
 
 from typing import Any
+from unittest.mock import patch
 
+from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurve, generate_private_key
+from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages.middleware import MessageMiddleware
 from django.contrib.sessions.middleware import SessionMiddleware
@@ -97,6 +100,23 @@ def create_test_cert(alg=PrivateKeyAlg.RSA) -> CertificateKeyPair:
     )
     builder.common_name = generate_id()
     return builder.save()
+
+
+def create_cert_from_key(private_key: PrivateKeyTypes) -> CertificateKeyPair:
+    """Create a CertificateKeyPair for a given key, for curves the builder can't generate"""
+    with patch.object(CertificateBuilder, "generate_private_key", return_value=private_key):
+        return create_test_cert()
+
+
+def create_test_cert_ec_curve(curve: EllipticCurve) -> CertificateKeyPair:
+    """Generate a self-signed certificate for testing on an arbitrary EC curve.
+
+    CertificateBuilder only generates NIST P-256 EC keys, but keys on other curves can
+    reach authentik through import, so tests that need them reuse the builder with its
+    key-generation step patched. Note that the certificate self-signature requires the
+    curve to be available to OpenSSL: under FIPS mode only the NIST curves can sign, so
+    tests using other curves must skip when FIPS is enabled."""
+    return create_cert_from_key(generate_private_key(curve))
 
 
 def dummy_get_response(request: HttpRequest):  # pragma: no cover

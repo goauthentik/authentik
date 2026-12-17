@@ -2,15 +2,27 @@
 
 from json import loads
 from sys import version_info
-from unittest import skipUnless
+from unittest import skipIf, skipUnless
 
+from cryptography.hazmat.backends.openssl.backend import backend
+from cryptography.hazmat.primitives.asymmetric.ec import (
+    SECP256K1,
+    SECP384R1,
+    SECP521R1,
+    BrainpoolP256R1,
+)
 from django.urls import reverse
 from freezegun import freeze_time
 from rest_framework.test import APITestCase
 
 from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application
-from authentik.core.tests.utils import create_test_admin_user, create_test_cert, create_test_flow
+from authentik.core.tests.utils import (
+    create_test_admin_user,
+    create_test_cert,
+    create_test_cert_ec_curve,
+    create_test_flow,
+)
 from authentik.crypto.builder import PrivateKeyAlg
 from authentik.crypto.models import CertificateKeyPair, KeyType
 from authentik.lib.generators import generate_id
@@ -134,6 +146,26 @@ class TestAPI(APITestCase):
         ]:
             with self.subTest(alg):
                 response = self.set_signing_key(create_test_cert(alg))
+                self.assertEqual(response.status_code, 200)
+
+    @skipIf(
+        backend._fips_enabled,
+        "FIPS mode can't create certificates on non-NIST curves",
+    )
+    def test_validate_signing_key_unsupported_ec_curve(self):
+        """Test that an EC key on a curve JWTAlgorithms has no algorithm for is rejected at
+        configuration time, rather than 500ing discovery, JWKS and token signing later.
+
+        The certificate builder only generates P-256 keys, so all curves are built directly."""
+        for curve in (SECP256K1(), BrainpoolP256R1()):
+            with self.subTest(curve):
+                cert = create_test_cert_ec_curve(curve)
+                response = self.set_signing_key(cert)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(curve.name, loads(response.content)["signing_key"][0])
+        for curve in (SECP384R1(), SECP521R1()):
+            with self.subTest(curve):
+                response = self.set_signing_key(create_test_cert_ec_curve(curve))
                 self.assertEqual(response.status_code, 200)
 
     def test_list_application_details(self):
