@@ -26,6 +26,7 @@ AUTHENTIK_SOURCES_OAUTH_TYPES = [
     "authentik.sources.oauth.types.twitch",
     "authentik.sources.oauth.types.twitter",
     "authentik.sources.oauth.types.wechat",
+    "authentik.sources.oauth.types.wechat_service_account",
 ]
 
 
