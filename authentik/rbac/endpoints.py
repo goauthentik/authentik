@@ -3,13 +3,14 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cache
-from typing import TYPE_CHECKING
 
 from django.urls import URLPattern
 from rest_framework.request import Request
+lazy from rest_framework.viewsets import ViewSet
 
-if TYPE_CHECKING:
-    from rest_framework.viewsets import ViewSet
+lazy from authentik.api.v3.urls import _other_urls, router
+lazy from authentik.rbac.filters import ObjectFilter, SecretKeyFilter
+lazy from authentik.rbac.permissions import ObjectPermissions
 
 RBAC_FUNC_HAS_PERMISSION = "has_permission"
 RBAC_FUNC_HAS_OBJECT_PERMISSION = "has_object_permission"
@@ -40,16 +41,9 @@ class Endpoint:
 
 
 class Endpoints:
-    """
-    Technical note: many functions here have late imports to avoid circular dependencies, because
-    the API's URLs import this module through the views they route to.
-    """
-
     @staticmethod
     @cache
     def router_prefixes() -> dict[type, str]:
-        from authentik.api.v3.urls import router
-
         return {viewset: prefix for prefix, viewset, basename in router.registry}
 
     @classmethod
@@ -76,8 +70,6 @@ class Endpoints:
     @cache
     def hookable(cls) -> dict[str, Endpoint]:
         """Every endpoint to which permission checks can be bound, by id"""
-        from authentik.api.v3.urls import _other_urls, router
-
         routes = [pattern for pattern in router.urls if hasattr(pattern.callback, "actions")]
         endpoints = [endpoint for pattern in routes for endpoint in cls.from_route(pattern)]
         endpoints += [endpoint for pattern in _other_urls for endpoint in cls.from_view(pattern)]
@@ -122,8 +114,6 @@ class Endpoints:
 
     @staticmethod
     def is_hookable(permission_classes: list, handler) -> bool:
-        from authentik.rbac.permissions import ObjectPermissions
-
         return getattr(handler, "permission_requirements", None) is not None or any(
             isinstance(cls, type) and issubclass(cls, ObjectPermissions)
             for cls in permission_classes
@@ -132,6 +122,4 @@ class Endpoints:
     @staticmethod
     def list_filters() -> tuple[type, ...]:
         """The filters that run narrow_list and widen_list"""
-        from authentik.rbac.filters import ObjectFilter, SecretKeyFilter
-
         return ObjectFilter, SecretKeyFilter

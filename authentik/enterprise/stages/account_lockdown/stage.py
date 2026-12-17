@@ -22,6 +22,12 @@ from authentik.lib.utils.reflection import class_to_path
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.stages.password.models import PasswordDevice
 from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
+lazy from authentik.enterprise.providers.google_workspace.models import GoogleWorkspaceProvider
+lazy from authentik.enterprise.providers.google_workspace.tasks import google_workspace_sync_direct
+lazy from authentik.enterprise.providers.microsoft_entra.models import MicrosoftEntraProvider
+lazy from authentik.enterprise.providers.microsoft_entra.tasks import microsoft_entra_sync_direct
+lazy from authentik.providers.scim.models import SCIMProvider
+lazy from authentik.providers.scim.tasks import scim_sync_direct
 
 PLAN_CONTEXT_LOCKDOWN_REASON = "lockdown_reason"
 LOCKDOWN_EVENT_ACTION_ID = "account_lockdown"
@@ -50,13 +56,6 @@ def can_lock_user(actor, user: User) -> bool:
 
 def get_outgoing_sync_tasks() -> tuple[tuple[type[OutgoingSyncProvider], Actor], ...]:
     """Return outgoing sync provider types and their direct sync tasks."""
-    from authentik.enterprise.providers.google_workspace.models import GoogleWorkspaceProvider
-    from authentik.enterprise.providers.google_workspace.tasks import google_workspace_sync_direct
-    from authentik.enterprise.providers.microsoft_entra.models import MicrosoftEntraProvider
-    from authentik.enterprise.providers.microsoft_entra.tasks import microsoft_entra_sync_direct
-    from authentik.providers.scim.models import SCIMProvider
-    from authentik.providers.scim.tasks import scim_sync_direct
-
     return (
         (SCIMProvider, scim_sync_direct),
         (GoogleWorkspaceProvider, google_workspace_sync_direct),

@@ -1,5 +1,7 @@
 """Test RolePermissionViewSet api"""
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from guardian.models import RoleObjectPermission
 from rest_framework.test import APITestCase
@@ -74,3 +76,25 @@ class TestRBACPermissionRoles(APITestCase):
                 ],
             },
         )
+
+    def test_list_role_queries(self):
+        """Each extra row costs at most the object_description lookup"""
+        self.client.force_login(self.superuser)
+        url = reverse("authentik_api:permissions-roles-list") + f"?uuid={self.role.pk}"
+
+        def list_queries() -> int:
+            with CaptureQueriesContext(connection) as ctx:
+                self.assertEqual(self.client.get(url).status_code, 200)
+            return len(ctx.captured_queries)
+
+        invitations = [
+            Invitation.objects.create(name=generate_id(), created_by=self.superuser)
+            for _ in range(3)
+        ]
+        self.role.assign_perms("authentik_stages_invitation.view_invitation", obj=invitations[0])
+        # The first request also sets up the session
+        list_queries()
+        one = list_queries()
+        for inv in invitations[1:]:
+            self.role.assign_perms("authentik_stages_invitation.view_invitation", obj=inv)
+        self.assertLessEqual(list_queries() - one, 2)

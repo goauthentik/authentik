@@ -9,7 +9,8 @@
 import { sourceLocale, targetLocales } from "../../../locale-codes.js";
 
 import { globalAK } from "#common/global";
-import { LocaleLoaderRecord, TargetLanguageTag } from "#common/ui/locale/definitions";
+import { TargetLanguageTag } from "#common/ui/locale/definitions";
+import { LocaleLoaderRecord } from "#common/ui/locale/loaders";
 import { withPluralRedirect } from "#common/ui/locale/plural-category";
 import { isTargetLanguageTag } from "#common/ui/locale/utils";
 

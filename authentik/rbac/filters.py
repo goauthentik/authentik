@@ -10,6 +10,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.filters import BaseFilterBackend
 from rest_framework.request import Request
 from rest_framework.views import APIView
+lazy from guardian.shortcuts import get_objects_for_user
 
 from authentik.api.authentication import validate_auth
 from authentik.core.models import UserTypes
@@ -58,11 +59,6 @@ class ObjectPermissionsFilter(BaseFilterBackend):
 
     @active_tracer().instrument()
     def filter_queryset(self, request, queryset, view):
-        # We want to defer this import until runtime, rather than import-time.
-        # See https://github.com/encode/django-rest-framework/issues/4608
-        # (Also see #1624 for why we need to make this import explicitly)
-        from guardian.shortcuts import get_objects_for_user
-
         user = request.user
         permission = self.perm_format % {
             "app_label": queryset.model._meta.app_label,

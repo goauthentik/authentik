@@ -1,7 +1,7 @@
 import { HorizontalLightComponent } from "./HorizontalLightComponent.js";
 
-import { decodeCrontab } from "#elements/Crontab_impl/decode";
-import { loadCronstrueLocale } from "#elements/Crontab_impl/locale/definitions";
+import { decodeCrontab } from "#elements/Crontab/decode";
+import { loadCronstrueLocale } from "#elements/Crontab/locale/definitions";
 import { WithLocale } from "#elements/mixins/locale";
 import { SlottedTemplateResult } from "#elements/types";
 

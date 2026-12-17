@@ -38,14 +38,14 @@ export class EventVolumeChart extends EventChart {
         `,
     ];
 
-    apiRequest(): Promise<EventVolume[]> {
+    protected apiRequest(): Promise<EventVolume[]> {
         return aki(EventsApi).eventsEventsVolumeList({
             historyDays: 7,
             ...this._query,
         });
     }
 
-    getChartData(data: EventVolume[]): ChartData {
+    protected getChartData(data: EventVolume[]): ChartData {
         return this.eventVolume(data, {
             padToDays: 7,
         });

@@ -182,6 +182,7 @@ class OAuthAuthorizationParams:
 
     def resolve_grant_type(self) -> str | None:
         """Map the response_type to the grant_type/flow it implies, without validation."""
+        self.normalize_response_type()
         return {
             ResponseTypes.CODE: GrantType.AUTHORIZATION_CODE,
             ResponseTypes.ID_TOKEN: GrantType.IMPLICIT,
@@ -190,6 +191,18 @@ class OAuthAuthorizationParams:
             ResponseTypes.CODE_ID_TOKEN: GrantType.HYBRID,
             ResponseTypes.CODE_ID_TOKEN_TOKEN: GrantType.HYBRID,
         }.get(self.response_type)
+
+    def normalize_response_type(self):
+        """The order of space-delimited response_type values does not matter
+        (RFC 6749 Section 3.1.1), so replace the given value with the matching
+        canonical ResponseTypes value, if any."""
+        if not isinstance(self.response_type, str):
+            return
+        requested = sorted(self.response_type.split(" "))
+        for response_type in ResponseTypes.values:
+            if sorted(response_type.split(" ")) == requested:
+                self.response_type = response_type
+                return
 
     def set_default_response_mode(self):
         """Default the response mode based on the grant type when not explicitly requested."""

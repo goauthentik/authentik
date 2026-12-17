@@ -27,7 +27,7 @@ export class OutpostStatusCard extends StatusRollupCard<OutpostState> {
     public override label = msg("Outposts");
     public override headerLink = toAdminInterface("outpost/outposts");
 
-    protected kinds = {
+    protected override kinds = {
         healthy: {
             label: msg("Healthy", { id: "admin-overview.outposts.legend.healthy" }),
             color: "var(--pf-global--success-color--100)",
@@ -41,6 +41,7 @@ export class OutpostStatusCard extends StatusRollupCard<OutpostState> {
             color: "var(--pf-global--Color--200)",
         },
     };
+
     protected okKinds: OutpostState[] = ["healthy"];
     protected emptyMessage = msg("No outposts configured.");
 
@@ -57,7 +58,7 @@ export class OutpostStatusCard extends StatusRollupCard<OutpostState> {
         });
     }
 
-    async getPrimaryValue(): Promise<StatusGroup<OutpostState>[]> {
+    protected override async getPrimaryValue(): Promise<StatusGroup<OutpostState>[]> {
         const api = aki(OutpostsApi);
 
         const outposts = await api.outpostsInstancesList({ pageSize: 100 });

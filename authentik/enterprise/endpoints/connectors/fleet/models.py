@@ -1,14 +1,12 @@
-from typing import TYPE_CHECKING
-
 from django.db import models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import Serializer
 
 from authentik.endpoints.models import Connector
-
-if TYPE_CHECKING:
-    from authentik.enterprise.endpoints.connectors.fleet.controller import FleetController
+lazy from authentik.enterprise.endpoints.connectors.fleet.api import FleetConnectorSerializer
+lazy from authentik.enterprise.endpoints.connectors.fleet.controller import FleetController
+lazy from authentik.enterprise.endpoints.connectors.fleet.stage import FleetStageView
 
 
 class FleetConnector(Connector):
@@ -37,14 +35,10 @@ class FleetConnector(Connector):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.endpoints.connectors.fleet.api import FleetConnectorSerializer
-
         return FleetConnectorSerializer
 
     @property
     def controller(self) -> type[FleetController]:
-        from authentik.enterprise.endpoints.connectors.fleet.controller import FleetController
-
         return FleetController
 
     @property
@@ -53,8 +47,6 @@ class FleetConnector(Connector):
 
     @property
     def stage(self):
-        from authentik.enterprise.endpoints.connectors.fleet.stage import FleetStageView
-
         return FleetStageView
 
     class Meta:

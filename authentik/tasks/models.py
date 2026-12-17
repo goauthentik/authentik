@@ -16,6 +16,7 @@ from authentik.events.logs import LogEvent
 from authentik.events.utils import sanitize_item
 from authentik.lib.models import InternallyManagedMixin, SerializerModel
 from authentik.lib.utils.errors import exception_to_dict
+lazy from authentik.tasks.api.tasks import TaskSerializer
 
 LOGGER = get_logger()
 
@@ -111,8 +112,6 @@ class Task(InternallyManagedMixin, SerializerModel, TaskBase):
 
     @property
     def serializer(self):
-        from authentik.tasks.api.tasks import TaskSerializer
-
         return TaskSerializer
 
     def set_uid(self, uid: str | UUID, save: bool = False):
