@@ -5,6 +5,7 @@ from copy import copy
 from dataclasses import asdict, is_dataclass
 from datetime import date, datetime, time, timedelta
 from enum import Enum
+from functools import lru_cache
 from pathlib import Path
 from types import GeneratorType, NoneType
 from typing import Any
@@ -40,20 +41,27 @@ def cleanse_str(raw: Any) -> str:
     return str(raw).replace("\u0000", "")
 
 
+@lru_cache(maxsize=1024)
+def is_hidden_key(key: Any) -> bool:
+    """Check if a key holds a secret. Cached since the same keys repeat across events."""
+    try:
+        return bool(
+            SafeExceptionReporterFilter.hidden_settings.search(key)
+            and not ALLOWED_SPECIAL_KEYS.search(key)
+        )
+    except TypeError:  # pragma: no cover
+        return False
+
+
 def cleanse_item(key: str, value: Any) -> Any:
     """Cleanse a single item"""
     if isinstance(value, dict):
         return cleanse_dict(value)
     if isinstance(value, list | tuple | set):
         return type(value)(cleanse_item(key, item) for item in value)
-    try:
-        if not SafeExceptionReporterFilter.hidden_settings.search(key):
-            return value
-        if ALLOWED_SPECIAL_KEYS.search(key):
-            return value
+    if is_hidden_key(key):
         return SafeExceptionReporterFilter.cleansed_substitute
-    except TypeError:  # pragma: no cover
-        return value
+    return value
 
 
 def cleanse_dict(source: dict[Any, Any]) -> dict[Any, Any]:
@@ -105,6 +113,12 @@ def get_user(user: User | AnonymousUser) -> dict[str, Any]:
 
 def sanitize_item(value: Any) -> Any:  # noqa: PLR0911, PLR0912
     """Sanitize a single item, ensure it is JSON parsable"""
+    # Exact type checks so str/int subclasses like Enums still take their branch below
+    value_type = type(value)
+    if value_type is str:
+        return cleanse_str(value)
+    if value_type in (int, float, bool, NoneType):
+        return value
     if is_dataclass(value):
         # Because asdict calls `copy.deepcopy(obj)` on everything that's not tuple/dict,
         # and deepcopy doesn't work with HttpRequest (neither django nor rest_framework).

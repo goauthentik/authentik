@@ -4,8 +4,6 @@ sidebar_label: Proxmox VE
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../\_redirect-uri-2026-5-note.mdx";
-
 ## What is Proxmox VE?
 
 > Proxmox VE is an open-source virtualization platform for managing virtual machines, containers, storage, and networks from a web interface or CLI.
@@ -24,8 +22,6 @@ This documentation lists only the settings that you need to change from their de
 :::
 
 ## authentik configuration
-
-<RedirectURI20265Note />
 
 To support the integration of Proxmox VE with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik. If you want Proxmox VE to map permissions from OIDC group data, you can also create [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements).
 

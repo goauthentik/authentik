@@ -1,6 +1,7 @@
 """identification tests"""
 
 from json import loads
+from unittest.mock import patch
 
 from django.urls import reverse
 from requests_mock import Mocker
@@ -55,8 +56,6 @@ class TestIdentificationStagePasskey(APIFlowTestCase):
 
     def test_passkey_auth_success(self):
         """Test passkey sets device, user, backend and updates last_used"""
-        from unittest.mock import patch
-
         # Get challenge to initialize session
         url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
         self.client.get(url)
