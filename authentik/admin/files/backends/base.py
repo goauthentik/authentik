@@ -8,6 +8,7 @@ from django.http.request import HttpRequest
 from structlog.stdlib import get_logger
 
 from authentik.admin.files.usage import FileUsage
+lazy from authentik.brands.api import Themes
 
 CACHE_PREFIX = "goauthentik.io/admin/files"
 LOGGER = get_logger()
@@ -27,8 +28,6 @@ def get_content_type(name: str) -> str:
 
 def get_valid_themes() -> list[str]:
     """Get valid themes that can be substituted for %(theme)s."""
-    from authentik.brands.api import Themes
-
     return [t.value for t in Themes if t != Themes.AUTOMATIC]
 
 

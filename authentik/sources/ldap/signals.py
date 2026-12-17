@@ -6,6 +6,7 @@ from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import ValidationError
 from structlog.stdlib import get_logger
+lazy from ldap3.core.exceptions import LDAPException, LDAPOperationResult
 
 from authentik.core.models import User
 from authentik.core.signals import password_changed
@@ -46,7 +47,6 @@ def ldap_sync_password(sender, user: User, password: str, **_):
         return
     if not LDAPPasswordChanger.should_check_user(user):
         return
-    from ldap3.core.exceptions import LDAPException, LDAPOperationResult
 
     try:
         changer = LDAPPasswordChanger(source)

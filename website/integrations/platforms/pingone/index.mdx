@@ -4,8 +4,6 @@ sidebar_label: PingOne
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../_redirect-uri-2026-5-note.mdx";
-import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 
@@ -40,8 +38,6 @@ PingOne can delegate authentication to authentik using either SAML or OpenID Con
 To support the integration of PingOne with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 
 ### Create an application and provider
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
@@ -114,8 +110,6 @@ PingOne only presents external identity providers on the sign-on screen if the a
 To support the integration of PingOne with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 
 ### Create an application and provider {#create-an-application-and-provider-oidc}
-
-<RedirectURI20265Note />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.

@@ -24,8 +24,12 @@ from authentik.stages.authenticator_email.api import (
     EmailDeviceSerializer,
 )
 from authentik.stages.authenticator_email.models import AuthenticatorEmailStage, EmailDevice
-from authentik.stages.authenticator_email.stage import PLAN_CONTEXT_EMAIL_DEVICE
+from authentik.stages.authenticator_email.stage import (
+    PLAN_CONTEXT_EMAIL,
+    PLAN_CONTEXT_EMAIL_DEVICE,
+)
 from authentik.stages.email.utils import TemplateEmailMessage
+from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
 
 
 class TestAuthenticatorEmailStage(APIFlowTestCase):
@@ -201,6 +205,36 @@ class TestAuthenticatorEmailStage(APIFlowTestCase):
 
         device = self.get_flow_plan().context[PLAN_CONTEXT_EMAIL_DEVICE]
         self.assertEqual(device.email, self.user.email)
+
+    def test_profile_email_used_by_other_user(self):
+        """Profile address already used on this stage: deny instead of recursing"""
+        self.client.force_login(create_test_user(email=self.device.email))
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
+        )
+        self.assertStageResponse(
+            response,
+            component="ak-stage-access-denied",
+            error_message="This email address can't be used for MFA. Contact your administrator.",
+        )
+
+    def test_prompt_email_used_by_other_user(self):
+        """Prompt address already used on this stage: ask for another address"""
+        self.client.force_login(self.user_noemail)
+        self.client.get(
+            reverse("authentik_flows:configure", kwargs={"stage_uuid": self.stage.stage_uuid}),
+        )
+        plan = self.get_flow_plan()
+        plan.context[PLAN_CONTEXT_PROMPT] = {PLAN_CONTEXT_EMAIL: self.device.email}
+        self.set_flow_plan(plan)
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
+        )
+        self.assertStageResponse(
+            response,
+            component="ak-stage-authenticator-email",
+            email_required=True,
+        )
 
     def test_email_template(self):
         """Test email template rendering"""

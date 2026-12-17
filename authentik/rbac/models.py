@@ -1,6 +1,6 @@
 """RBAC models"""
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import uuid4
 
 from django.contrib.auth.models import Permission
@@ -15,9 +15,12 @@ from rest_framework.serializers import BaseSerializer
 
 from authentik.blueprints.models import ManagedModel
 from authentik.lib.models import SerializerModel, SimpleThroughModel
-
-if TYPE_CHECKING:
-    from authentik.core.models import User
+lazy from authentik.core.models import User
+lazy from authentik.rbac.api.custom_permissions import CustomPermissionSerializer
+lazy from authentik.rbac.api.initial_permissions import InitialPermissionsSerializer
+lazy from authentik.rbac.api.permission_checks import PermissionCheckSerializer
+lazy from authentik.rbac.api.roles import RoleSerializer
+lazy from authentik.rbac.evaluator import PermissionCheckEvaluator
 
 GRANTS_ATTRIBUTE = "object_grants"
 
@@ -31,8 +34,6 @@ class Role(SerializerModel, ManagedModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.rbac.api.roles import RoleSerializer
-
         return RoleSerializer
 
     def __str__(self) -> str:
@@ -86,8 +87,6 @@ class InitialPermissions(SerializerModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.rbac.api.initial_permissions import InitialPermissionsSerializer
-
         return InitialPermissionsSerializer
 
     def __str__(self) -> str:
@@ -154,8 +153,6 @@ class CustomPermission(SerializerModel, Permission):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.rbac.api.custom_permissions import CustomPermissionSerializer
-
         return CustomPermissionSerializer
 
     def __str__(self) -> str:
@@ -177,8 +174,6 @@ class PermissionCheck(SerializerModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.rbac.api.permission_checks import PermissionCheckSerializer
-
         return PermissionCheckSerializer
 
     def __str__(self) -> str:
@@ -190,13 +185,9 @@ class PermissionCheck(SerializerModel):
         return user.is_superuser
 
     def defines(self, function: str) -> bool:
-        from authentik.rbac.evaluator import PermissionCheckEvaluator
-
         return function in PermissionCheckEvaluator.defined_functions(self.expression)
 
     def run(self, function: str, request: HttpRequest, endpoint: str | None, *args) -> Any:
-        from authentik.rbac.evaluator import PermissionCheckEvaluator
-
         with object_grants_cache(request.__dict__.setdefault(GRANTS_ATTRIBUTE, {})):
             return PermissionCheckEvaluator(self, request, endpoint).run(function, *args)
 

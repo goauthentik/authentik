@@ -174,8 +174,7 @@ func TestNewSessionBinderDropsSessionsWhenBindSettingsChange(t *testing.T) {
 	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {
 			old := NewSessionBinder(newFakeInstance(), nil)
-			// A refusal is cached like a success, and must go the same way.
-			old.sessions.Set(testCredentials, ldap.LDAPResultInvalidCredentials, ttlcache.NoTTL)
+			old.sessions.Set(testCredentials, ldap.LDAPResultSuccess, ttlcache.NoTTL)
 
 			changed := newFakeInstance()
 			change(changed)
@@ -307,4 +306,89 @@ func TestSessionBinderCachesSessionWithPositiveExpiry(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, ldap.LDAPResultCode(ldap.LDAPResultSuccess), res)
 	assert.Equal(t, int32(1), flowCalls.Load())
+}
+
+// Regression test for the session-cache-poisoning bug: DirectBinder.Bind never
+// returns a non-nil error for a rejected bind (it encodes every outcome, success or
+// not, as an ldap.LDAPResultCode with a nil error). Before the fix, SessionBinder
+// cached on `err == nil` alone, so a single transient failure (e.g. the flow API
+// being unreachable, or the access-check/user-info calls that follow a passed flow)
+// got cached and replayed as that same failure for the whole session TTL, even once
+// the underlying cause was gone.
+func TestSessionBinderDoesNotCacheNonSuccess(t *testing.T) {
+	cases := []struct {
+		name    string
+		result  ldap.LDAPResultCode
+		handler func(w http.ResponseWriter, r *http.Request)
+	}{
+		{
+			// DirectBinder.Bind: fe.Execute() itself errors (flow API unreachable).
+			name:   "flow execution error",
+			result: ldap.LDAPResultInvalidCredentials,
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(http.StatusInternalServerError)
+			},
+		},
+		{
+			// DirectBinder.Bind: flow passes (redirect challenge), but the access
+			// check comes back with Passing == false.
+			name:   "access denied",
+			result: ldap.LDAPResultInsufficientAccessRights,
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case strings.Contains(r.URL.Path, "/flows/executor/"):
+					writeJSON(w, `{"component":"xak-flow-redirect","to":"/"}`)
+				case strings.Contains(r.URL.Path, "/check_access/"):
+					writeJSON(w, `{"access":{"passing":false,"messages":[],"log_messages":[]}}`)
+				default:
+					w.WriteHeader(http.StatusInternalServerError)
+				}
+			},
+		},
+		{
+			// DirectBinder.Bind: flow passes, access check passes, but fetching the
+			// user info afterwards fails - this is the transient failure that
+			// motivated the fix: correct credentials, momentary API blip.
+			name:   "user info fetch fails after access granted",
+			result: ldap.LDAPResultOperationsError,
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case strings.Contains(r.URL.Path, "/flows/executor/"):
+					writeJSON(w, `{"component":"xak-flow-redirect","to":"/"}`)
+				case strings.Contains(r.URL.Path, "/check_access/"):
+					writeJSON(w, `{"access":{"passing":true,"messages":[],"log_messages":[]}}`)
+				default: // /core/users/me/
+					w.WriteHeader(http.StatusInternalServerError)
+				}
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls atomic.Int32
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				tc.handler(w, r)
+			}))
+			defer ts.Close()
+
+			sb := NewSessionBinder(newFakeInstanceWithServer(t, ts.URL), nil)
+			t.Cleanup(sb.sessions.Stop)
+
+			result, err := sb.Bind("alice", newBindRequest(t, testCredentials))
+			require.NoError(t, err)
+			assert.Equal(t, tc.result, result)
+			assert.Equal(t, 0, sb.sessions.Len(), "a non-success bind result must not be cached")
+
+			// Retrying with the same (correct) credentials must execute the flow
+			// again, not be served the stale rejection from the cache.
+			before := calls.Load()
+			result, err = sb.Bind("alice", newBindRequest(t, testCredentials))
+			require.NoError(t, err)
+			assert.Equal(t, tc.result, result)
+			assert.Equal(t, 0, sb.sessions.Len())
+			assert.Greater(t, calls.Load(), before, "the flow must be re-executed instead of served from cache")
+		})
+	}
 }

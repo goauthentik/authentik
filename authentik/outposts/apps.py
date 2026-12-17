@@ -9,6 +9,14 @@ from authentik.blueprints.apps import ManagedAppConfig
 from authentik.lib.config import CONFIG
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.admin.utils import get_system_settings
+lazy from authentik.outposts.models import (
+    DockerServiceConnection,
+    KubernetesServiceConnection,
+    Outpost,
+    OutpostType,
+)
+lazy from authentik.outposts.tasks import outpost_connection_discovery, outpost_token_ensurer
 
 LOGGER = get_logger()
 
@@ -30,8 +38,6 @@ MANAGED_OUTPOST_NAME = "authentik Embedded Outpost"
 
 def set_outpost_host(base_url: str):
     """Set the outpost's authentik_host from base_url"""
-    from authentik.outposts.models import Outpost
-
     if not base_url:
         return
 
@@ -60,14 +66,6 @@ class AuthentikOutpostConfig(ManagedAppConfig):
     @ManagedAppConfig.reconcile
     def embedded_outpost(self):
         """Ensure embedded outpost"""
-        from authentik.admin.utils import get_system_settings
-        from authentik.outposts.models import (
-            DockerServiceConnection,
-            KubernetesServiceConnection,
-            Outpost,
-            OutpostType,
-        )
-
         if not CONFIG.get_bool("outposts.disable_embedded_outpost", False):
             if outpost := Outpost.objects.filter(name=MANAGED_OUTPOST_NAME, managed="").first():
                 outpost.managed = MANAGED_OUTPOST
@@ -95,8 +93,6 @@ class AuthentikOutpostConfig(ManagedAppConfig):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.outposts.tasks import outpost_connection_discovery, outpost_token_ensurer
-
         return [
             ScheduleSpec(
                 actor=outpost_token_ensurer,

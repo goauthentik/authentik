@@ -1,6 +1,6 @@
 module goauthentik.io
 
-go 1.27.3
+go 1.27.5
 
 godebug multipathtcp=0
 
@@ -8,7 +8,7 @@ require (
 	beryju.io/ldap v0.2.2
 	beryju.io/radius-eap v0.2.0
 	github.com/avast/retry-go/v4 v4.7.0
-	github.com/getsentry/sentry-go v0.50.0
+	github.com/getsentry/sentry-go v0.50.1
 	github.com/go-ldap/ldap/v3 v3.4.15
 	github.com/go-openapi/runtime v0.33.6
 	github.com/golang-jwt/jwt/v5 v5.4.0
@@ -26,8 +26,8 @@ require (
 	github.com/sirupsen/logrus v1.10.2
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
-	github.com/wwt/guac v1.3.2
-	golang.org/x/crypto v0.61.0
+	github.com/wwt/guac v1.4.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/sync v0.25.0
 	gopkg.in/validator.v2 v2.0.1
 	gopkg.in/yaml.v2 v2.4.0
@@ -75,7 +75,7 @@ require (
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect

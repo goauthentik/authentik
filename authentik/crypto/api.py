@@ -38,7 +38,6 @@ from authentik.core.models import UserTypes
 from authentik.crypto.apps import MANAGED_KEY
 from authentik.crypto.builder import (
     CertificateBuilder,
-    KeyAlgorithmUnavailableError,
     PrivateKeyAlg,
 )
 from authentik.crypto.models import CertificateKeyPair, KeyType
@@ -110,13 +109,12 @@ class CertificateKeyPairSerializer(ModelSerializer):
                 LOGGER.warning("Failed to load private key", exc=exc)
                 raise ValidationError("Unable to load private key (possibly encrypted?).") from None
             except (InternalError, UnsupportedAlgorithm) as exc:
-                # TODO: Remove when OpenSSL/FIPS is updated
                 # OpenSSL has no implementation for this key type in the current configuration,
-                # for example an ML-DSA key with a FIPS provider that predates ML-DSA
+                # for example a key type that is not approved while FIPS mode is enabled
                 LOGGER.warning("Private key algorithm not available", exc=exc)
                 raise ValidationError(
                     "The private key's algorithm is not available in the current OpenSSL "
-                    "configuration (for example ML-DSA in FIPS mode)."
+                    "configuration."
                 ) from None
         return value
 
@@ -250,23 +248,10 @@ class CertificateKeyPairViewSet(UsedByMixin, ModelViewSet):
         sans = raw_san.split(",") if raw_san != "" else []
         builder = CertificateBuilder(body.validated_data["name"])
         builder.alg = body.validated_data["alg"]
-        try:
-            builder.build(
-                subject_alt_names=sans,
-                validity_days=int(body.validated_data["validity_days"]),
-            )
-        except KeyAlgorithmUnavailableError as exc:
-            # TODO: Remove when OpenSSL/FIPS is updated
-            # Raised when the selected algorithm cannot be generated in the current OpenSSL
-            # configuration, for example ML-DSA under the validated FIPS provider.
-            LOGGER.warning("Failed to generate certificate keypair", error=str(exc))
-            raise ValidationError(
-                {
-                    "alg": [
-                        _("The selected algorithm is not supported in the current configuration.")
-                    ]
-                }
-            ) from exc
+        builder.build(
+            subject_alt_names=sans,
+            validity_days=int(body.validated_data["validity_days"]),
+        )
         instance = builder.save()
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
