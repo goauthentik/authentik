@@ -50,6 +50,7 @@ class SCIMProviderSerializer(
             "user_delete_action",
             "group_delete_action",
             "compatibility_mode",
+            "flatten_nested_groups",
             "service_provider_config_cache_timeout",
             "exclude_users_service_account",
             "sync_page_size",
