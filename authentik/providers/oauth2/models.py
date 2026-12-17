@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from functools import cached_property
 from hashlib import sha256, sha384, sha512, shake_256
-from typing import TYPE_CHECKING, Any, cast  # noqa: TID251
+from typing import Any, cast
 from urllib.parse import urlparse, urlunparse
 from uuid import UUID, uuid4
 
@@ -79,10 +79,6 @@ lazy from authentik.providers.oauth2.api.tokens import (
     TokenModelSerializer,
 )
 lazy from authentik.providers.oauth2.id_token import IDToken
-
-# `RelatedManager` only exists in django-types, so a lazy import of it can never resolve.
-if TYPE_CHECKING:
-    from django.db.models.manager import RelatedManager
 
 LOGGER = get_logger()
 
@@ -256,7 +252,7 @@ class ScopeMapping(PropertyMapping):
     """Map an OAuth Scope to users properties"""
 
     # Reverse relation of Provider.property_mappings
-    provider_set: RelatedManager[Provider]
+    provider_set: models.Manager[Provider]
 
     expression_allowed_types = [dict]
 
