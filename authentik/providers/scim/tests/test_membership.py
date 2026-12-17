@@ -9,6 +9,8 @@ from authentik.admin.models import SystemSettings
 from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application, Group, User
 from authentik.lib.generators import generate_id
+from authentik.lib.sync.outgoing.exceptions import TransientSyncException
+from authentik.providers.scim.clients.groups import SCIMGroupClient
 from authentik.providers.scim.clients.schema import ServiceProviderConfiguration
 from authentik.providers.scim.models import (
     SCIMCompatibilityMode,
@@ -139,6 +141,40 @@ class SCIMMembershipTests(TestCase):
                         }
                     ],
                 },
+            )
+
+    def test_member_add_unprovisioned_user_retries(self):
+        """Adding a member who has not been provisioned to the provider yet
+        (e.g. their direct sync has not run) must fail as transient so the
+        membership task is retried, instead of silently dropping the
+        membership until the next full sync"""
+        config = ServiceProviderConfiguration.default()
+        config.patch.supported = True
+        group = Group.objects.create(name=generate_id())
+        user = User.objects.create(username=generate_id())
+        self.configure()
+        scim_group = SCIMProviderGroup.objects.create(
+            provider=self.provider,
+            group=group,
+            scim_id=generate_id(),
+        )
+
+        with Mocker() as mocker:
+            mocker.get(
+                "https://localhost/ServiceProviderConfig",
+                json=config.model_dump(),
+            )
+            mocker.patch(
+                f"https://localhost/Groups/{scim_group.scim_id}",
+                json={},
+            )
+            client = SCIMGroupClient(self.provider)
+            with self.assertRaises(TransientSyncException):
+                client._patch_add_users(scim_group, {user.pk})
+            # No membership PATCH may be sent for the unprovisioned user
+            self.assertEqual(
+                [r.method for r in mocker.request_history if r.method == "PATCH"],
+                [],
             )
 
     def test_member_remove(self):
