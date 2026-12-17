@@ -100,8 +100,8 @@ export interface HubProps {
 /**
  * authentik at the center of slowly turning rings of guide icons, joined by spokes.
  *
- * Spokes to guides that match the current filters light up, so picking a protocol
- * shows which of these services support it. The rings pause while hovered and stay
+ * Spokes to guides that match the current filters light up, so filtering shows
+ * which of these services match. The rings pause while hovered and stay
  * still under reduced motion. Decorative: every icon also appears, labeled and
  * reachable by keyboard, in the directory below.
  */

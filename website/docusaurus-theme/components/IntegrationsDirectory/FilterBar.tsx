@@ -1,4 +1,4 @@
-import { EMPTY_FILTERS, Filters, Protocol } from "./data.ts";
+import { EMPTY_FILTERS, Filters } from "./data.ts";
 import styles from "./styles.module.css";
 
 import clsx from "clsx";
@@ -8,37 +8,22 @@ export interface FilterBarProps {
     filters: Filters;
     onChange: (next: Partial<Filters>) => void;
     categories: ReadonlyArray<readonly [string, string]>;
-    /** Protocols offered as filters. */
-    protocols: readonly Protocol[];
     /** Guides in the whole directory. */
     guideCount: number;
     /** Guides matching every filter, or `null` when nothing is filtered. */
     shownCount: number | null;
 }
 
-/** A search field with the category picker built in, and a protocol switch below it. */
+/** A search field with the category picker built in. */
 export const FilterBar: React.FC<FilterBarProps> = ({
     filters,
     onChange,
     categories,
-    protocols,
     guideCount,
     shownCount,
 }) => {
     const searchId = useId();
     const categoryId = useId();
-
-    const segment = (id: string, label: string) => (
-        <button
-            key={id || "any"}
-            type="button"
-            className={clsx(styles.segment, filters.protocol === id && styles.segmentActive)}
-            aria-pressed={filters.protocol === id}
-            onClick={() => onChange({ protocol: filters.protocol === id ? "" : id })}
-        >
-            {label}
-        </button>
-    );
 
     return (
         <div className={styles.filters}>
@@ -100,11 +85,6 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                         </option>
                     ))}
                 </select>
-            </div>
-
-            <div className={styles.segments} role="group" aria-label="Filter by protocol">
-                {segment("", "All protocols")}
-                {protocols.map(({ id, label }) => segment(id, label))}
             </div>
         </div>
     );

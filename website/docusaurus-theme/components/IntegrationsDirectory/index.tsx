@@ -1,12 +1,5 @@
 import { Contribute } from "./Contribute.tsx";
-import {
-    EMPTY_FILTERS,
-    Filters,
-    Integration,
-    matches,
-    useIntegrations,
-    useProtocols,
-} from "./data.ts";
+import { EMPTY_FILTERS, Filters, Integration, matches, useIntegrations } from "./data.ts";
 import { EmptyState } from "./EmptyState.tsx";
 import { FilterBar } from "./FilterBar.tsx";
 import { Hub } from "./Hub.tsx";
@@ -18,10 +11,7 @@ import Heading from "@theme/Heading";
 import React, { useCallback, useDeferredValue, useMemo } from "react";
 import { flushSync } from "react-dom";
 
-const PARAMS = { query: "q", protocol: "protocol", category: "category" } as const;
-
-/** Protocols with fewer guides than this are tagged on tiles but not offered as filters. */
-const MIN_FILTER_GUIDES = 3;
+const PARAMS = { query: "q", category: "category" } as const;
 
 /**
  * Runs a DOM update inside a view transition, so tiles glide to their new places.
@@ -48,7 +38,6 @@ function useFilters(): [Filters, (next: Partial<Filters>) => void] {
 
         return {
             query: params.get(PARAMS.query) ?? "",
-            protocol: params.get(PARAMS.protocol) ?? "",
             category: params.get(PARAMS.category) ?? "",
         };
     }, [location.search]);
@@ -101,15 +90,6 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
     const active = useMemo(() => ({ ...filters, query }), [filters, query]);
     const labels = useMemo(() => new Map(categories), [categories]);
 
-    const protocols = useProtocols();
-    const filterProtocols = useMemo(
-        () =>
-            protocols.filter(
-                ({ id, count }) => count >= MIN_FILTER_GUIDES || active.protocol === id,
-            ),
-        [protocols, active.protocol],
-    );
-
     const shown = useMemo(
         () =>
             integrations.filter((integration) =>
@@ -118,7 +98,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
         [integrations, active, labels],
     );
 
-    const filtered = Boolean(active.query || active.protocol || active.category);
+    const filtered = Boolean(active.query || active.category);
     const matching = useMemo(
         () => (filtered ? new Set(shown.map((integration) => integration.href)) : null),
         [filtered, shown],
@@ -140,7 +120,6 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                         filters={filters}
                         onChange={setFilters}
                         categories={categories}
-                        protocols={filterProtocols}
                         guideCount={integrations.length}
                         shownCount={filtered ? shown.length : null}
                     />
@@ -148,7 +127,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                 <Hub
                     integrations={integrations}
                     matching={matching}
-                    filterKey={`${active.protocol}|${active.category}|${active.query}`}
+                    filterKey={`${active.category}|${active.query}`}
                 />
             </header>
 

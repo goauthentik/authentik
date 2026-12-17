@@ -35,11 +35,6 @@ function useDirectoryData(): DirectoryData {
     return (usePluginData("ak-integrations-directory") as DirectoryData | undefined) ?? NO_DATA;
 }
 
-/** Protocols the guides configure, most used first, as found by the directory plugin. */
-export function useProtocols(): readonly Protocol[] {
-    return useDirectoryData().protocols;
-}
-
 //#endregion
 
 //#region Guides
@@ -164,11 +159,10 @@ export function useIntegrations(): readonly Integration[] {
 
 export interface Filters {
     query: string;
-    protocol: string;
     category: string;
 }
 
-export const EMPTY_FILTERS: Filters = { query: "", protocol: "", category: "" };
+export const EMPTY_FILTERS: Filters = { query: "", category: "" };
 
 export function normalize(value: string): string {
     return value.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -176,10 +170,9 @@ export function normalize(value: string): string {
 
 export function matches(
     integration: Integration,
-    { query, protocol, category }: Filters,
+    { query, category }: Filters,
     categoryLabel: string,
 ): boolean {
-    if (protocol && !integration.protocols.includes(protocol)) return false;
     if (category && integration.category !== category) return false;
 
     const needle = normalize(query);
