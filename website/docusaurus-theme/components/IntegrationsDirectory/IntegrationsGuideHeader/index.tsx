@@ -1,5 +1,5 @@
 import { Guide } from "../data.ts";
-import { IntegrationIcon } from "../IntegrationTile/index.tsx";
+import { IntegrationsIcon } from "../IntegrationsTile/index.tsx";
 import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
@@ -7,7 +7,7 @@ import Heading from "@theme/Heading";
 import clsx from "clsx";
 import React, { ReactNode } from "react";
 
-export interface GuideHeaderProps {
+export interface IntegrationsGuideHeaderProps {
     guide: Guide;
     title: string;
     badges: ReactNode;
@@ -15,7 +15,12 @@ export interface GuideHeaderProps {
 }
 
 /** An integration guide's header: navigation trail, service identity, badges and page actions. */
-export const GuideHeader: React.FC<GuideHeaderProps> = ({ guide, title, badges, actions }) => {
+export const IntegrationsGuideHeader: React.FC<IntegrationsGuideHeaderProps> = ({
+    guide,
+    title,
+    badges,
+    actions,
+}) => {
     const hasProtocols = guide.protocolLabels.length > 0;
     const hasSubline = hasProtocols || Boolean(guide.website);
 
@@ -57,7 +62,7 @@ export const GuideHeader: React.FC<GuideHeaderProps> = ({ guide, title, badges, 
             </nav>
 
             <div className={styles.guideIdentity}>
-                <IntegrationIcon
+                <IntegrationsIcon
                     slug={guide.slug}
                     label={guide.label}
                     className={styles.guideIcon}
@@ -116,4 +121,4 @@ export const GuideHeader: React.FC<GuideHeaderProps> = ({ guide, title, badges, 
     );
 };
 
-export default GuideHeader;
+export default IntegrationsGuideHeader;

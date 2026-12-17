@@ -9,13 +9,15 @@ const GUIDE_URL = `${DOCS_URL}/developer-docs/docs/writing-documentation/#write-
 const TEMPLATE_URL =
     "https://github.com/goauthentik/authentik/blob/main/website/integrations/template/service.mdx";
 
-export interface ContributeProps {
+export interface IntegrationsContributeProps {
     /** Stacks text and buttons vertically, for narrow containers like the empty state. */
     stacked?: boolean;
 }
 
 /** Invitation to write a new integration guide. */
-export const Contribute: React.FC<ContributeProps> = ({ stacked = false }) => (
+export const IntegrationsContribute: React.FC<IntegrationsContributeProps> = ({
+    stacked = false,
+}) => (
     <aside className={clsx(styles.contribute, stacked && styles.stacked)}>
         <div className={styles.contributeText}>
             <p className={clsx("text--bold margin-bottom--xs", styles.contributeTitle)}>
@@ -37,4 +39,4 @@ export const Contribute: React.FC<ContributeProps> = ({ stacked = false }) => (
     </aside>
 );
 
-export default Contribute;
+export default IntegrationsContribute;

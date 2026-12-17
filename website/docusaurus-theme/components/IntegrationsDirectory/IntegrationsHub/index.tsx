@@ -1,5 +1,5 @@
 import { Integration } from "../data.ts";
-import { IntegrationIcon } from "../IntegrationTile/index.tsx";
+import { IntegrationsIcon } from "../IntegrationsTile/index.tsx";
 import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
@@ -89,7 +89,7 @@ function layout(integrations: readonly Integration[]): Node[][] {
     });
 }
 
-export interface HubProps {
+export interface IntegrationsHubProps {
     integrations: readonly Integration[];
     /** Hrefs of guides matching the current filters, or `null` when nothing is filtered. */
     matching: ReadonlySet<string> | null;
@@ -106,7 +106,11 @@ export interface HubProps {
  * The rings pause while hovered and stay still under reduced motion. Decorative:
  * every icon also appears, labeled and reachable by keyboard, in the directory below.
  */
-export const Hub: React.FC<HubProps> = ({ integrations, matching, filterKey }) => {
+export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
+    integrations,
+    matching,
+    filterKey,
+}) => {
     // Pointer events, not mouse events: Docusaurus' Link replaces onMouseEnter with its prefetch handler.
     const [hovered, setHovered] = useState<Integration | null>(null);
     const rings = layout(integrations);
@@ -182,7 +186,7 @@ export const Hub: React.FC<HubProps> = ({ integrations, matching, filterKey }) =
                                 onPointerLeave={() => setHovered(null)}
                             >
                                 <span className={styles.hubNodeUpright}>
-                                    <IntegrationIcon
+                                    <IntegrationsIcon
                                         slug={integration.slug}
                                         label={integration.label}
                                         className={styles.hubNodeIcon}

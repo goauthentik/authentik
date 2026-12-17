@@ -34,7 +34,7 @@ const GROUPS: readonly SourceGroup[] = [
 ];
 
 /** Cards pointing at the source docs, for readers who want users to sign in _to_ authentik. */
-export const Sources: React.FC = () => (
+export const IntegrationsSources: React.FC = () => (
     <section className={sectionStyles.section}>
         <Heading as="h2" id="sources-and-directories" className={sectionStyles.heading}>
             Sources and directories
@@ -68,4 +68,4 @@ export const Sources: React.FC = () => (
     </section>
 );
 
-export default Sources;
+export default IntegrationsSources;

@@ -1,9 +1,9 @@
-import { Contribute } from "./Contribute/index.tsx";
 import { EMPTY_FILTERS, Filters, Integration, matches, useIntegrations } from "./data.ts";
-import { EmptyState } from "./EmptyState/index.tsx";
-import { FilterBar } from "./FilterBar/index.tsx";
-import { Hub } from "./Hub/index.tsx";
-import { IntegrationTile } from "./IntegrationTile/index.tsx";
+import { IntegrationsContribute } from "./IntegrationsContribute/index.tsx";
+import { IntegrationsEmptyState } from "./IntegrationsEmptyState/index.tsx";
+import { IntegrationsFilterBar } from "./IntegrationsFilterBar/index.tsx";
+import { IntegrationsHub } from "./IntegrationsHub/index.tsx";
+import { IntegrationsTile } from "./IntegrationsTile/index.tsx";
 import styles from "./styles.module.css";
 
 import { useHistory, useLocation } from "@docusaurus/router";
@@ -74,7 +74,7 @@ const Grid: React.FC<{ integrations: readonly Integration[]; scope: string }> = 
 }) => (
     <ul className={clsx("clean-list margin--none", styles.grid)}>
         {integrations.map((integration) => (
-            <IntegrationTile key={integration.href} integration={integration} scope={scope} />
+            <IntegrationsTile key={integration.href} integration={integration} scope={scope} />
         ))}
     </ul>
 );
@@ -117,7 +117,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                     <p className={clsx("margin--none", styles.lead)}>
                         Step-by-step guides for connecting {integrations.length} apps to authentik.
                     </p>
-                    <FilterBar
+                    <IntegrationsFilterBar
                         filters={filters}
                         onChange={setFilters}
                         categories={categories}
@@ -125,7 +125,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                         shownCount={filtered ? shown.length : null}
                     />
                 </div>
-                <Hub
+                <IntegrationsHub
                     integrations={integrations}
                     matching={matching}
                     filterKey={`${active.category}|${active.query}`}
@@ -156,9 +156,12 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
             })}
 
             {empty ? (
-                <EmptyState query={active.query} onClear={() => setFilters(EMPTY_FILTERS)} />
+                <IntegrationsEmptyState
+                    query={active.query}
+                    onClear={() => setFilters(EMPTY_FILTERS)}
+                />
             ) : (
-                <Contribute />
+                <IntegrationsContribute />
             )}
         </div>
     );

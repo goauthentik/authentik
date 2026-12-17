@@ -9,7 +9,7 @@ import React from "react";
 // Laid out as icons/<slug>/{icon,logo}_{light,dark}.<svg|png>.
 const ICON_BASE_URL = "https://integration-icons.goauthentik.io/icons";
 
-export interface IntegrationIconProps {
+export interface IntegrationsIconProps {
     slug: string;
     label: string;
     className?: string;
@@ -20,7 +20,7 @@ export interface IntegrationIconProps {
  * Brand icon that stays legible in both themes: the brand's own dark variant when
  * it has one, otherwise an inverted copy of a mostly-dark icon.
  */
-export const IntegrationIcon: React.FC<IntegrationIconProps> = ({
+export const IntegrationsIcon: React.FC<IntegrationsIconProps> = ({
     slug,
     label,
     className,
@@ -66,16 +66,16 @@ function transitionName(scope: string, slug: string): string {
     return `ak-${scope}-${slug}`.replace(/[^a-z0-9-]/gi, "-");
 }
 
-export interface IntegrationTileProps {
+export interface IntegrationsTileProps {
     integration: Integration;
     /** Section the tile is rendered in, to keep its transition name unique. */
     scope: string;
 }
 
-export const IntegrationTile: React.FC<IntegrationTileProps> = ({ integration, scope }) => (
+export const IntegrationsTile: React.FC<IntegrationsTileProps> = ({ integration, scope }) => (
     <li style={{ viewTransitionName: transitionName(scope, integration.slug) }}>
         <Link className={styles.tile} to={integration.href}>
-            <IntegrationIcon slug={integration.slug} label={integration.label} />
+            <IntegrationsIcon slug={integration.slug} label={integration.label} />
             <span className={styles.tileBody}>
                 <span className={clsx("text--semibold", styles.label)}>{integration.label}</span>
                 {integration.protocolLabels.length ? (

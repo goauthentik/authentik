@@ -8,7 +8,7 @@
 
 import "./styles.css";
 import { useGuide } from "#components/IntegrationsDirectory/data.ts";
-import { GuideHeader } from "#components/IntegrationsDirectory/GuideHeader/index.tsx";
+import { IntegrationsGuideHeader } from "#components/IntegrationsDirectory/IntegrationsGuideHeader/index.tsx";
 import { MarkdownPageActions } from "#components/MarkdownPageActions.tsx";
 import { SupportBadge } from "#components/SupportBadge.tsx";
 import { VersionBadge } from "#components/VersionBadge.tsx";
@@ -130,7 +130,7 @@ const DocItemContent: React.FC<Props> = ({ children }) => {
     return (
         <div className={clsx(ThemeClassNames.docs.docMarkdown, "markdown")}>
             {guide && syntheticTitle ? (
-                <GuideHeader
+                <IntegrationsGuideHeader
                     guide={guide}
                     title={syntheticTitle}
                     badges={badges.map((badge, index) => (

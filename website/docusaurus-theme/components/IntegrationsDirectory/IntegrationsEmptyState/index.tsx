@@ -1,11 +1,11 @@
-import { Contribute } from "../Contribute/index.tsx";
+import { IntegrationsContribute } from "../IntegrationsContribute/index.tsx";
 import styles from "./styles.module.css";
 
 import Heading from "@theme/Heading";
 import clsx from "clsx";
 import React from "react";
 
-export interface EmptyStateProps {
+export interface IntegrationsEmptyStateProps {
     query: string;
     onClear: () => void;
 }
@@ -14,7 +14,10 @@ export interface EmptyStateProps {
  * Shown when no guide matches: the hub's spoke, leading nowhere yet, and an invitation to write the
  * guide.
  */
-export const EmptyState: React.FC<EmptyStateProps> = ({ query, onClear }) => (
+export const IntegrationsEmptyState: React.FC<IntegrationsEmptyStateProps> = ({
+    query,
+    onClear,
+}) => (
     <div className={clsx("text--center", styles.empty)}>
         <svg className={styles.emptyArt} viewBox="0 0 200 64" aria-hidden="true">
             <image href="https://goauthentik.io/img/icon.svg" x="8" y="8" width="48" height="48" />
@@ -40,6 +43,6 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ query, onClear }) => (
             Clear filters
         </button>
 
-        <Contribute stacked />
+        <IntegrationsContribute stacked />
     </div>
 );

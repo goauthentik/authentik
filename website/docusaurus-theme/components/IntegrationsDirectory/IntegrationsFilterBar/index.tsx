@@ -4,7 +4,7 @@ import styles from "./styles.module.css";
 import clsx from "clsx";
 import React, { useId } from "react";
 
-export interface FilterBarProps {
+export interface IntegrationsFilterBarProps {
     filters: Filters;
     onChange: (next: Partial<Filters>) => void;
     categories: ReadonlyArray<readonly [string, string]>;
@@ -15,7 +15,7 @@ export interface FilterBarProps {
 }
 
 /** A search field with the category picker built in. */
-export const FilterBar: React.FC<FilterBarProps> = ({
+export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
     filters,
     onChange,
     categories,
