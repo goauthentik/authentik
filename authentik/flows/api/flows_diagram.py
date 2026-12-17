@@ -108,7 +108,7 @@ class FlowDiagram:
         for s_index, stage_binding in enumerate(
             get_objects_for_user(self.user, "authentik_flows.view_flowstagebinding")
             .filter(target=self.flow)
-            .order_by("order")
+            .order_by("order", "pk")
         ):
             stage_policies = self.get_stage_policies(s_index, stage_binding, parent_elements)
             elements.extend(stage_policies)

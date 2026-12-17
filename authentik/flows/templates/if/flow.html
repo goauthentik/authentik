@@ -24,9 +24,9 @@
     "use strict";
 
     window.authentik.flow = {
-        "layout": "{{ flow.layout }}",
-        "background": "{{ flow.background }}",
-        "title": "{{ flow_title }}",
+        "layout": "{{ flow.layout|escapejs }}",
+        "background": "{{ flow.background|escapejs }}",
+        "title": "{{ flow_title|escapejs }}",
     };
 </script>
 {% endblock %}

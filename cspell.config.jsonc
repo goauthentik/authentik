@@ -176,6 +176,8 @@
         "/G-[0-9A-Z]+/",
         // Github Usernames
         "@[a-zA-Z0-9_-]+",
+        // GitHub security advisory IDs, e.g. GHSA-xp7f-xjjx-gwm8
+        "GHSA(-[0-9a-z]{4}){3}",
         // GitHub repositories
         "github\\.com/[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+",
         // Docker images

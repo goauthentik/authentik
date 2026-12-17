@@ -1,6 +1,6 @@
 [project]
 name = "authentik"
-version = "2026.8.5"
+version = "2026.8.7"
 description = ""
 authors = [{ name = "authentik Team", email = "hello@goauthentik.io" }]
 requires-python = "==3.14.*"
@@ -26,7 +26,7 @@ dependencies = [
   "django-prometheus==2.5.0",
   "django-storages[s3]==1.14.6",
   "django-tenants==3.10.2",
-  "django==5.2.19",
+  "django==5.2.20",
   "djangoql==0.19.1",
   "djangorestframework==3.18.3",
   "docker==7.2.0",
@@ -43,7 +43,7 @@ dependencies = [
   "jwcrypto==1.5.8",
   "kubernetes==36.0.3",
   "ldap3==2.9.1",
-  "lxml==6.1.1",
+  "lxml==6.2.1",
   "msgraph-sdk==1.60.0",
   "msgspec==0.21.1",
   "opencontainers==0.0.15",
