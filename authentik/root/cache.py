@@ -72,5 +72,5 @@ class in_memory_cache:
                 self._executor.submit(refresh, key, args, kwargs)
             return cast(R, value)
 
-        wrapper.cache_clear = self._values.clear  # type: ignore[attr-defined]
+        wrapper.cache_clear = self._values.clear  # ty: ignore[missing-attribute]
         return cast(CachedFunction[P, R], wrapper)

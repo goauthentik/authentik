@@ -7,6 +7,9 @@ For more information on this file, see
 https://docs.djangoproject.com/en/3.0/howto/deployment/asgi/
 """
 
+from collections.abc import Awaitable, Callable
+from typing import Any, cast
+
 import django
 from channels.routing import ProtocolTypeRouter, URLRouter
 from django.core.asgi import get_asgi_application
@@ -63,12 +66,18 @@ class RouteNotFoundMiddleware:
                 raise exc
 
 
+ASGIApp = Callable[[Any, Any, Any], Awaitable[Any]]
+
+
 class AuthentikAsgi:
     """Root ASGI App wrapper"""
 
-    def __init__(self, app):
+    app: ASGIApp
+
+    def __init__(self, app: ASGIApp):
         if sentry_enabled():
-            app = SentryAsgiMiddleware(app)
+            # SentryAsgiMiddleware picks its ASGI 2/3 `__call__` at runtime
+            app = cast(ASGIApp, SentryAsgiMiddleware(app))
         self.app = app
 
     async def __call__(self, scope, receive, send):

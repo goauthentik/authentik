@@ -1,5 +1,6 @@
 """TOTP Setup stage"""
 
+from typing import cast
 from urllib.parse import quote
 
 from django.http import HttpRequest, HttpResponse
@@ -30,7 +31,7 @@ class AuthenticatorTOTPChallenge(WithUserInfoChallenge):
 class AuthenticatorTOTPChallengeResponse(ChallengeResponse):
     """TOTP Challenge response, device is set by get_response_instance"""
 
-    device: TOTPDevice
+    device: TOTPDevice | None
 
     code = CharField()
     component = CharField(default="ak-stage-authenticator-totp")
@@ -55,13 +56,15 @@ class AuthenticatorTOTPStageView(ChallengeStageView):
         return AuthenticatorTOTPChallenge(
             data={
                 "config_url": device.config_url.replace(
-                    OTP_TOTP_ISSUER, quote(self.request.brand.branding_title)
+                    # `brand` is set by BrandMiddleware
+                    OTP_TOTP_ISSUER,
+                    quote(self.request.brand.branding_title),  # ty: ignore[missing-attribute]
                 ),
             }
         )
 
     def get_response_instance(self, data: QueryDict) -> ChallengeResponse:
-        response = super().get_response_instance(data)
+        response = cast(AuthenticatorTOTPChallengeResponse, super().get_response_instance(data))
         response.device = self.request.session.get(SESSION_TOTP_DEVICE)
         return response
 
@@ -71,7 +74,7 @@ class AuthenticatorTOTPStageView(ChallengeStageView):
             self.logger.debug("No pending user, continuing")
             return self.executor.stage_ok()
 
-        stage: AuthenticatorTOTPStage = self.executor.current_stage
+        stage = cast(AuthenticatorTOTPStage, self.executor.current_stage)
 
         if SESSION_TOTP_DEVICE not in self.request.session:
             device = TOTPDevice(

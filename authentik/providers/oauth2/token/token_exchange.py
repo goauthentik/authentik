@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from django.db.models import Q
@@ -11,7 +11,7 @@ from authentik.common.oauth.constants import (
     TOKEN_TYPE_URI_AUTHENTIK_TOKEN,
     TOKEN_TYPE_URI_SAML2,
 )
-from authentik.core.models import Actor, Application, Token, TokenIntents
+from authentik.core.models import Actor, Application, Token, TokenIntents, User
 from authentik.events.models import Event, EventAction
 from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
 from authentik.providers.oauth2.errors import TokenExchangeError
@@ -161,14 +161,14 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
         # A delegated exchange is performed by the actor, so attribute the event to it; the
         # audit log then records it as an agent acting on behalf of the verified subject,
         # matching how direct API calls by an actor are attributed.
-        Event.new(
-            action=EventAction.LOGIN,
-            **{
-                PLAN_CONTEXT_METHOD: "token_exchange",
-                PLAN_CONTEXT_METHOD_ARGS: method_args,
-                PLAN_CONTEXT_APPLICATION: app,
-            },
-        ).from_http(request, user=self.actor or self.user)
+        context: dict[str, Any] = {
+            PLAN_CONTEXT_METHOD: "token_exchange",
+            PLAN_CONTEXT_METHOD_ARGS: method_args,
+            PLAN_CONTEXT_APPLICATION: app,
+        }
+        Event.new(action=EventAction.LOGIN, **context).from_http(
+            request, user=self.actor or self.user
+        )
 
     def validate_prior_act(self, act: Any, depth: int = 0) -> dict | None:
         """RFC 8693 §4.1: validate the delegation chain the verified subject_token carries
@@ -204,6 +204,8 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
         actor_token_type = request.POST.get("actor_token_type", "")
         if not actor_token and not actor_token_type:
             return
+        # Set by parse() before the actor token is validated
+        user = cast(User, self.user)
         if not actor_token or not actor_token_type:
             self.logger.warning("Missing actor_token or actor_token_type")
             raise TokenExchangeError("invalid_request").with_cause("missing_actor_token")
@@ -224,7 +226,7 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
             # Actor.objects excludes expired actors by default (ExpiringManager), so an
             # expired actor_token's user simply won't resolve here.
             actor = Actor.objects.filter(pk=key_token.user_id).first()
-            if not actor or actor.parent_id != self.user.pk:
+            if not actor or actor.parent_id != user.pk:
                 self.logger.warning("Actor is not controlled by the verified subject")
                 raise TokenExchangeError("invalid_grant").with_cause("actor_not_controlled")
         else:
@@ -237,13 +239,15 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
             if not federated_party:
                 self.logger.warning("Actor token not found")
                 raise TokenExchangeError("invalid_grant").with_cause("actor_token_not_verified")
-            actor = Actor.objects.filter(pk=federated_party.user.pk).first()
+            # Parties verified by a provider always carry the token's user
+            actor_user = cast(User, federated_party.user)
+            actor = Actor.objects.filter(pk=actor_user.pk).first()
             if not actor:
                 self.logger.warning("Actor is not controlled by the verified subject")
                 raise TokenExchangeError("invalid_grant").with_cause("actor_not_controlled")
             # Ownerless actors (parent=None) are allowed via JWT with no ownership check;
             # owned actors must still belong to the verified subject.
-            if actor.parent_id is not None and actor.parent_id != self.user.pk:
+            if actor.parent_id is not None and actor.parent_id != user.pk:
                 self.logger.warning("Actor is not controlled by the verified subject")
                 raise TokenExchangeError("invalid_grant").with_cause("actor_not_controlled")
 

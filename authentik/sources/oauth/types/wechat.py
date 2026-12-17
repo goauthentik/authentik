@@ -1,6 +1,6 @@
 """WeChat (Weixin) OAuth Views"""
 
-from typing import Any
+from typing import Any, cast
 
 from requests.exceptions import RequestException
 
@@ -34,7 +34,8 @@ class WeChatOAuth2Client(OAuth2Client):
         if not code:
             return None
 
-        token_url = self.source.source_type.access_token_url
+        # WeChatType always sets access_token_url
+        token_url = cast(str, self.source.source_type.access_token_url)
         params = {
             "appid": self.get_client_id(),
             "secret": self.get_client_secret(),
@@ -70,7 +71,8 @@ class WeChatOAuth2Client(OAuth2Client):
         This API call requires both the 'access_token' and the 'openid'
         (which was returned during the token exchange).
         """
-        profile_url = self.source.source_type.profile_url
+        # WeChatType always sets profile_url
+        profile_url = cast(str, self.source.source_type.profile_url)
         params = {
             "access_token": token.get("access_token"),
             "openid": token.get("openid"),

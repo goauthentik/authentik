@@ -69,20 +69,20 @@ class LogoutRequestProcessor:
             return self.provider.issuer_override
         return DEFAULT_ISSUER
 
-    def get_issuer(self) -> Element:
+    def get_issuer(self) -> _Element:
         """Get Issuer element"""
         issuer = Element(f"{{{NS_SAML_ASSERTION}}}Issuer")
         issuer.text = self._get_issuer_value()
         return issuer
 
-    def get_name_id(self) -> Element:
+    def get_name_id(self) -> _Element:
         """Get NameID element"""
         name_id = Element(f"{{{NS_SAML_ASSERTION}}}NameID")
         name_id.attrib["Format"] = self.name_id_format
         name_id.text = self.name_id
         return name_id
 
-    def build(self) -> Element:
+    def build(self) -> _Element:
         """Build a SAML LogoutRequest as etree Element"""
         logout_request = Element(f"{{{NS_SAML_PROTOCOL}}}LogoutRequest", nsmap=NS_MAP)
         logout_request.attrib["ID"] = self._request_id
@@ -189,8 +189,11 @@ class LogoutRequestProcessor:
             self.provider.signature_algorithm, xmlsec.constants.TransformRsaSha256
         )
 
+        signing_kp = self.provider.signing_kp
+        if signing_kp is None:
+            raise ValueError("Cannot sign without a signing keypair.")
         key = xmlsec.Key.from_memory(
-            self.provider.signing_kp.key_data,
+            signing_kp.key_data,
             xmlsec.constants.KeyDataFormatPem,
             None,
         )
