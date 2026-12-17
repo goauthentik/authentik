@@ -272,7 +272,7 @@ export function pluckErrorDetail(errorLike: unknown, fallback?: string): string 
                 (item): item is string => typeof item === "string" && !!item,
             );
 
-            if (messages.length > 1) {
+            if (messages.length) {
                 return messages.join(", ");
             }
         }
