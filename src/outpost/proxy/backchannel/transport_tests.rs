@@ -139,10 +139,13 @@ impl TestServer {
                 .tls_certs_only([reqwest::Certificate::from_der(cert.cert.der())
                     .expect("trust test certificate")]);
             let key = PrivatePkcs8KeyDer::from(cert.signing_key.serialize_der());
-            let mut config = rustls::ServerConfig::builder()
-                .with_no_client_auth()
-                .with_single_cert(vec![cert.cert.der().clone()], key.into())
-                .expect("server TLS config");
+            let mut config =
+                rustls::ServerConfig::builder_with_provider(ak_common::tls::provider())
+                    .with_safe_default_protocol_versions()
+                    .expect("TLS protocol versions")
+                    .with_no_client_auth()
+                    .with_single_cert(vec![cert.cert.der().clone()], key.into())
+                    .expect("server TLS config");
             // Prefer h2: a missing HTTP/1-only restriction must fail the tests.
             config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
             let server =

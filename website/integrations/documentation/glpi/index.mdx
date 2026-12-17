@@ -4,8 +4,6 @@ sidebar_label: GLPI
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
-
 ## What is GLPI?
 
 > GLPI is a free and open-source IT asset management and service desk application. It helps organizations manage hardware, software, tickets, users, and IT services in one central system.
@@ -81,8 +79,6 @@ GLPI uses the SAML `givenname` and `surname` claims when creating users through 
 6. Click **Finish**.
 
 ### Create an application and provider
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to create an application and provider pair. Alternatively, you can first create a provider separately, then create the application and connect it with the provider.

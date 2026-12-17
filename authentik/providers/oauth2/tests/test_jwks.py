@@ -2,11 +2,9 @@
 
 import base64
 import json
-from unittest import skipIf
 from unittest.mock import patch
 
 from cryptography.hazmat.backends import default_backend
-from cryptography.hazmat.backends.openssl.backend import backend
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateNumbers
 from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
 from cryptography.x509 import load_der_x509_certificate
@@ -166,7 +164,6 @@ class TestJWKS(OAuthTestCase):
         self.assertEqual(len(body["keys"]), 1)
         PyJWKSet.from_dict(body)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no EdDSA")
     def test_eddsa(self):
         """Test JWKS request with EdDSA, for both Edwards curves"""
         for alg, crv in [(PrivateKeyAlg.ED25519, "Ed25519"), (PrivateKeyAlg.ED448, "Ed448")]:
@@ -197,7 +194,6 @@ class TestJWKS(OAuthTestCase):
                 # key is actually usable by a relying party rather than merely well-shaped.
                 PyJWKSet.from_dict(body)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
     def test_eddsa_sign_verify(self):
         """Test a token signed with EdDSA verifies against the published JWKS"""
         provider = OAuth2Provider.objects.create(
@@ -263,7 +259,6 @@ class TestJWKS(OAuthTestCase):
         self.assertEqual(len(body["keys"]), 1)
         PyJWKSet.from_dict(body)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa(self):
         """Test JWKS request with ML-DSA (RFC 9964 AKP keys), for all parameter sets"""
         for alg, jose_alg in [
@@ -303,7 +298,6 @@ class TestJWKS(OAuthTestCase):
                     provider.signing_key.private_key.public_key().public_bytes_raw(),
                 )
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa_sign_verify(self):
         """Test a token signed with ML-DSA verifies against the published JWKS"""
         provider = OAuth2Provider.objects.create(

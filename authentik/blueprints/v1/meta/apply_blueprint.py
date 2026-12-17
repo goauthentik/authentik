@@ -1,16 +1,13 @@
 """Apply Blueprint meta model"""
 
-from typing import TYPE_CHECKING
-
 from rest_framework.exceptions import ValidationError
 from rest_framework.fields import BooleanField
 from structlog.stdlib import get_logger
 
 from authentik.blueprints.v1.meta.registry import BaseMetaModel, MetaResult, registry
 from authentik.core.api.utils import JSONDictField, PassiveSerializer
-
-if TYPE_CHECKING:
-    from authentik.blueprints.models import BlueprintInstance
+lazy from authentik.blueprints.models import BlueprintInstance
+lazy from authentik.blueprints.v1.importer import Importer
 
 LOGGER = get_logger()
 
@@ -26,8 +23,6 @@ class ApplyBlueprintMetaSerializer(PassiveSerializer):
     blueprint_instance: BlueprintInstance
 
     def validate(self, attrs):
-        from authentik.blueprints.models import BlueprintInstance
-
         identifiers = attrs["identifiers"]
         required = attrs["required"]
         instance = BlueprintInstance.objects.filter(**identifiers).first()
@@ -37,8 +32,6 @@ class ApplyBlueprintMetaSerializer(PassiveSerializer):
         return super().validate(attrs)
 
     def create(self, validated_data: dict) -> MetaResult:
-        from authentik.blueprints.v1.importer import Importer
-
         if not self.blueprint_instance:
             LOGGER.info("Blueprint does not exist, but not required")
             return MetaResult()

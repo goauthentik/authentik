@@ -195,7 +195,7 @@ class SyncTasks:
             provider.sync_page_size,
         )
         self.logger.debug("starting sync for page", page=page)
-        task.info(f"Syncing page {page} or {_object_type._meta.verbose_name_plural}")
+        task.info(f"Syncing page {page} of {_object_type._meta.verbose_name_plural}")
         for obj in paginator.page(page).object_list:
             obj: Model
             try:

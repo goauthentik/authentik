@@ -388,7 +388,7 @@ pub(crate) async fn start(_cli: Cli, tasks: &mut Tasks) -> Result<Arc<Server>> {
         ak_axum::server::start_plain(tasks, "server", router.clone(), addr)?;
     }
 
-    let tls_config = tls::make_initial_tls_config(Arc::clone(&server));
+    let tls_config = tls::make_initial_tls_config(Arc::clone(&server))?;
     for addr in config::get().listen.https.iter().copied() {
         ak_axum::server::start_tls(tasks, "server", router.clone(), addr, tls_config.clone())?;
     }

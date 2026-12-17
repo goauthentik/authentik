@@ -3,7 +3,6 @@
 from base64 import b64encode
 from functools import cache as funccache
 from hashlib import md5, sha256
-from typing import TYPE_CHECKING
 from urllib.parse import urlencode, urlparse
 
 from django.core.cache import cache
@@ -16,9 +15,7 @@ from requests.exceptions import ConnectionError, HTTPError, RequestException, Ti
 from authentik.admin.utils import get_system_settings
 from authentik.lib.utils.dict import get_path_from_dict
 from authentik.lib.utils.http import get_http_session
-
-if TYPE_CHECKING:
-    from authentik.core.models import User
+lazy from authentik.core.models import User
 
 GRAVATAR_URL = "https://www.gravatar.com"
 DEFAULT_AVATAR = static("dist/assets/images/user_default.png")
@@ -176,15 +173,16 @@ def avatar_mode_url(user: User, mode: str) -> str | None:
 
     hostname = urlparse(formatted_url).hostname
     cache_key_hostname_available = f"goauthentik.io/lib/avatars/{hostname}/available"
-
-    if not cache.get(cache_key_hostname_available, True):
-        return None
-
     cache_key_image_url = f"goauthentik.io/lib/avatars/{hostname}/{mail_hash}"
 
-    if cache.has_key(cache_key_image_url):
+    # One query for both keys; get_many also returns keys whose cached value is None
+    cached = cache.get_many([cache_key_hostname_available, cache_key_image_url])
+    if not cached.get(cache_key_hostname_available, True):
+        return None
+
+    if cache_key_image_url in cached:
         cache.touch(cache_key_image_url, AVATAR_STATUS_TTL_SECONDS)
-        return cache.get(cache_key_image_url)
+        return cached[cache_key_image_url]
 
     try:
         res = get_http_session().head(formatted_url, timeout=5, allow_redirects=True)
