@@ -385,7 +385,25 @@ export class IdentificationStage extends BaseStage<
                     ${primaryAction}
                 </button>
             </div>
-            ${passwordlessUrl ? html`<ak-divider>${msg("Or")}</ak-divider>` : nothing}`;
+            ${passwordlessUrl || this.#offersPasskey ? html`<ak-divider>${msg("Or")}</ak-divider>` : nothing}`;
+    }
+
+    get #offersPasskey() {
+        return this.#webauthn.live && this.#webauthn.supported;
+    }
+
+    protected renderPasskeyButton() {
+        return html`<div class="pf-c-form__group">
+            <button
+                type="button"
+                class="pf-c-button pf-m-secondary pf-m-block"
+                data-ouia-component-id="passkey"
+                @click=${() => this.#webauthn.authenticate()}
+            >
+                ${msg("Log in with a passkey", { id: "flow.identification.passkey.label" })}
+            </button>
+            ${AKFormErrors({ errors: this.#webauthn.error ? [this.#webauthn.error] : null })}
+        </div>`;
     }
 
     protected renderPrelude(prelude: string) {
@@ -465,6 +483,7 @@ export class IdentificationStage extends BaseStage<
             <form class="pf-c-form" @submit=${this.submitForm}>
                 ${applicationPre ? this.renderPrelude(applicationPre) : nothing}
                 ${this.renderInput(challenge)}
+                ${this.#offersPasskey ? this.renderPasskeyButton() : nothing}
                 ${passwordlessUrl ? this.renderPasswordlessUrl(passwordlessUrl) : nothing}
             </form>
             ${sources.length ? this.renderLoginSources(sources, showSourceLabels) : nothing}
