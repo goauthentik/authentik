@@ -79,7 +79,11 @@ class EndSessionView(PolicyAccessView):
                 "signing_key", "secondary_signing_key"
             ).get(pk=self.provider.pk)
             verified = False
-            for key, alg in provider.jwt_verification_keys:
+            try:
+                verification_keys = provider.jwt_verification_keys
+            except ValueError, TypeError, AttributeError:
+                verification_keys = []
+            for key, alg in verification_keys:
                 try:
                     jwt_decode(
                         id_token_hint,

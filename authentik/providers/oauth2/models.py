@@ -468,12 +468,25 @@ class OAuth2Provider(WebfingerProvider, Provider):
         """Get all signing/verification algorithms advertised in discovery without loading
         private keys"""
         algs = [self.jwt_alg]
-        if self.secondary_signing_key and self.secondary_signing_key_id != self.signing_key_id:
+        if (
+            self.signing_key_id
+            and self.secondary_signing_key
+            and self.secondary_signing_key_id != self.signing_key_id
+        ):
             public_key = self.secondary_signing_key.public_key
             if public_key is not None:
-                secondary_alg = JWTAlgorithms.from_public_key(public_key)
-                if secondary_alg not in algs:
-                    algs.append(secondary_alg)
+                try:
+                    secondary_alg = JWTAlgorithms.from_public_key(public_key)
+                except ValueError:
+                    LOGGER.warning(
+                        "Skipping secondary signing key with unsupported key type",
+                        provider=self.name,
+                        key_pair=self.secondary_signing_key.name,
+                        key_type=self.secondary_signing_key.key_type,
+                    )
+                else:
+                    if secondary_alg not in algs:
+                        algs.append(secondary_alg)
         return algs
 
     def token_hash(self, value: str) -> str:
@@ -496,10 +509,24 @@ class OAuth2Provider(WebfingerProvider, Provider):
     def jwt_verification_keys(self) -> list[tuple[str | PublicKeyTypes, str]]:
         """Get all keys and algorithms accepted for verifying JWTs without loading private keys"""
         keys: list[tuple[str | PublicKeyTypes, str]] = [self.jwt_verification_key]
-        if self.secondary_signing_key and self.secondary_signing_key_id != self.signing_key_id:
+        if (
+            self.signing_key_id
+            and self.secondary_signing_key
+            and self.secondary_signing_key_id != self.signing_key_id
+        ):
             public_key = self.secondary_signing_key.public_key
             if public_key is not None:
-                keys.append((public_key, JWTAlgorithms.from_public_key(public_key)))
+                try:
+                    secondary_alg = JWTAlgorithms.from_public_key(public_key)
+                except ValueError:
+                    LOGGER.warning(
+                        "Skipping secondary signing key with unsupported key type",
+                        provider=self.name,
+                        key_pair=self.secondary_signing_key.name,
+                        key_type=self.secondary_signing_key.key_type,
+                    )
+                else:
+                    keys.append((public_key, secondary_alg))
         return keys
 
     def get_issuer(self, request: HttpRequest) -> str | None:

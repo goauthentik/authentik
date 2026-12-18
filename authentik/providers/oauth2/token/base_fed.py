@@ -134,7 +134,12 @@ class FederatedTokenRequest(TokenRequest):
         )
         if federated_token:
             last_exc: Exception | None = None
-            for verification_key, alg in federated_token.provider.jwt_verification_keys:
+            try:
+                verification_keys = federated_token.provider.jwt_verification_keys
+            except (ValueError, TypeError, AttributeError) as exc:
+                last_exc = exc
+                verification_keys = []
+            for verification_key, alg in verification_keys:
                 try:
                     token = decode(
                         assertion,
