@@ -16,6 +16,8 @@
         "lint": "oxlint --fix",
         "lint:check": "oxlint --max-warnings=0",
         "start": "pnpm --filter \"./docs\" run start",
+        "start:api": "pnpm --filter \"./api\" run generate && pnpm --filter \"./api\" run start",
+        "start:integrations": "pnpm --filter \"./integrations\" run start",
         "test": "node --test"
     },
     "dependencies": {
