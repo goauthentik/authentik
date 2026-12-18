@@ -17,7 +17,7 @@ import { ifDefined } from "lit-html/directives/if-defined.js";
 import YAML from "yaml";
 
 import { msg } from "@lit/localize";
-import { html } from "lit-html";
+import { html, nothing } from "lit-html";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-user-access-request-fulfill-form")
@@ -43,6 +43,16 @@ export class AccessRequestFulfillForm extends Form<PatchedGrantRequestFulfillReq
                 readonly
                 value="${ifDefined(this.request?.createdBy.username)}"
             ></ak-text-input>
+            ${
+                this.request?.requestedNonExpiring
+                    ? html`<ak-text-input
+                          label=${msg("Access duration")}
+                          readonly
+                          value=${msg("Does not expire")}
+                          help=${msg("If approved, this access lasts until it is revoked.")}
+                      ></ak-text-input>`
+                    : nothing
+            }
             <ak-radio-input
                 label=${msg("Status")}
                 required
