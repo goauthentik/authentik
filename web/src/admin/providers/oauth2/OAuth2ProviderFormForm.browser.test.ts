@@ -28,8 +28,9 @@ const certificate: CertificateKeyPair = {
 
 const mounted = new Set<HTMLElement>();
 
-async function mountSigningKey(
+async function mountKeyField(
     provider: Partial<OAuth2Provider>,
+    name: "signingKey" | "secondarySigningKey" = "signingKey",
 ): Promise<SearchSelect<CertificateKeyPair>> {
     const container = document.createElement("div");
 
@@ -43,12 +44,12 @@ async function mountSigningKey(
     );
 
     const element = container.querySelector<SearchSelect<CertificateKeyPair>>(
-        'ak-search-select[name="signingKey"]',
+        `ak-search-select[name="${name}"]`,
     )!;
 
     vi.spyOn(element.source!, "fetchObjects").mockResolvedValue([certificate]);
 
-    // Connect only the signing field so unrelated form fields do not fetch data.
+    // Connect only the target field so unrelated form fields do not fetch data.
     const form = document.body.appendChild(document.createElement("form"));
     mounted.add(form);
     form.appendChild(element);
@@ -56,6 +57,9 @@ async function mountSigningKey(
 
     return element;
 }
+
+const mountSigningKey = (provider: Partial<OAuth2Provider>) =>
+    mountKeyField(provider, "signingKey");
 
 function inputValue(element: SearchSelect<CertificateKeyPair>): string {
     return element.renderRoot.querySelector<HTMLInputElement>("input")!.value;
@@ -122,5 +126,35 @@ describe("OAuth2 provider signing key", () => {
         expect(inputValue(element)).toBe(certificate.name);
         expect(element.toJSON()).toBe(certificate.pk);
         expect(new FormData(element.closest("form")!).get("signingKey")).toBe(certificate.pk);
+    });
+});
+
+describe("OAuth2 provider secondary signing key", () => {
+    it("does not preselect a certificate for a new provider", async () => {
+        const element = await mountKeyField({}, "secondarySigningKey");
+
+        expect(element.value).toBe("");
+        expect(element.selectedObject).toBeNull();
+        expect(inputValue(element)).toBe("");
+        expect(element.toJSON()).toBeNull();
+    });
+
+    it("loads and clears an existing secondary signing key", async () => {
+        const element = await mountKeyField(
+            { pk: 1, secondarySigningKey: certificate.pk },
+            "secondarySigningKey",
+        );
+
+        expect(inputValue(element)).toBe(certificate.name);
+        expect(element.toJSON()).toBe(certificate.pk);
+
+        element.select(null);
+        await element.refresh();
+        await element.settled;
+
+        expect(element.value).toBe("");
+        expect(element.selectedObject).toBeNull();
+        expect(inputValue(element)).toBe("");
+        expect(element.toJSON()).toBeNull();
     });
 });
