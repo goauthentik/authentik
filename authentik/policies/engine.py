@@ -185,31 +185,41 @@ class _PolicyEngineBase:
                     )
                 continue
             self.logger.debug("P_ENG: Evaluating policy", binding=binding, request=request)
+            if not CURRENT_PROCESS._config.get("daemon"):
+                # Evaluate inline without a pipe: nothing reads one until the policy is done,
+                # so a result bigger than the pipe's buffer would block forever
+                task = PolicyProcess(binding, request, None, use_cache=self.use_cache)
+                results[idx] = self._observe_execution(binding, request, task.evaluate())
+                continue
             our_end, task_end = Pipe(False)
             task = PolicyProcess(binding, request, task_end, use_cache=self.use_cache)
             task.daemon = False
             self.logger.debug("P_ENG: Starting Process", binding=binding, request=request)
-            if not CURRENT_PROCESS._config.get("daemon"):
-                task.run()
-            else:
-                task.start()
+            task.start()
             pending.append(
                 (idx, PolicyProcessInfo(process=task, connection=our_end, binding=binding))
             )
         for idx, proc_info in pending:
             if proc_info.process.is_alive():
                 proc_info.process.join(proc_info.binding.timeout)
-            result = proc_info.connection.recv()
-            if result is not None and result._exec_time:
-                HIST_POLICIES_EXECUTION_TIME.labels(
-                    binding_order=proc_info.binding.order,
-                    binding_target_type=proc_info.binding.target_type,
-                    binding_target_name=proc_info.binding.target_name,
-                    object_type=class_to_path(request.obj.__class__) if request.obj else "",
-                    mode="execute_process",
-                ).observe(result._exec_time)
-            results[idx] = result
+            results[idx] = self._observe_execution(
+                proc_info.binding, request, proc_info.connection.recv()
+            )
         return results
+
+    @staticmethod
+    def _observe_execution(
+        binding: PolicyBinding, request: PolicyRequest, result: PolicyResult | None
+    ) -> PolicyResult | None:
+        if result is not None and result._exec_time:
+            HIST_POLICIES_EXECUTION_TIME.labels(
+                binding_order=binding.order,
+                binding_target_type=binding.target_type,
+                binding_target_name=binding.target_name,
+                object_type=class_to_path(request.obj.__class__) if request.obj else "",
+                mode="execute_process",
+            ).observe(result._exec_time)
+        return result
 
     @staticmethod
     def _report_static_dry_run(
