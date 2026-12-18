@@ -71,7 +71,7 @@ nix = { version = "= 0.32.0", features = [
   "user",
 ] }
 notify = "= 8.2.2"
-pem = "= 4.0.0"
+pem = "= 4.0.1"
 percent-encoding = "= 2.3.2"
 pin-project-lite = "= 0.2.19"
 pyo3 = "= 0.30.1"
@@ -144,7 +144,7 @@ tower-http = { version = "= 0.7.1", features = [
 ] }
 tracing = "= 0.1.44"
 tracing-error = "= 0.2.1"
-tracing-subscriber = { version = "= 0.3.23", features = [
+tracing-subscriber = { version = "= 0.3.24", features = [
   "env-filter",
   "json",
   "local-time",
