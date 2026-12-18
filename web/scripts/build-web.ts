@@ -6,7 +6,7 @@ import "@goauthentik/core/environment/load/node";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { copyAssets } from "./build-assets.ts";
+import { copyAssets, isErrnoException } from "./build-assets.ts";
 
 import { localeManifestPlugin } from "#bundler/locale-manifest-plugin/node";
 import { mdxPlugin } from "#bundler/mdx-plugin/node";
@@ -156,9 +156,7 @@ async function cleanDistDirectory() {
         await fs.rename(DistDirectory, staleDirectory);
         movedAside = true;
     } catch (error) {
-        const code = error instanceof Error && "code" in error ? error.code : undefined;
-
-        if (code !== "ENOENT") {
+        if (!isErrnoException(error) || error.code !== "ENOENT") {
             await fs.rm(DistDirectory, {
                 recursive: true,
                 force: true,

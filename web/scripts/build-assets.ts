@@ -63,13 +63,12 @@ const HEXWORLD_DEST = resolve(DistDirectory, "assets", "maps");
 
 const RETRYABLE_COPY_ERRORS = new Set(["ENOENT", "EEXIST", "EBUSY"]);
 
-function isRetryableCopyError(error: unknown): boolean {
-    return (
-        error instanceof Error &&
-        "code" in error &&
-        typeof error.code === "string" &&
-        RETRYABLE_COPY_ERRORS.has(error.code)
-    );
+export function isErrnoException(error: unknown): error is NodeJS.ErrnoException {
+    return Error.isError(error) && "code" in error && typeof error.code === "string";
+}
+
+function isRetryableCopyError(error: unknown): error is NodeJS.ErrnoException {
+    return isErrnoException(error) && !!error.code && RETRYABLE_COPY_ERRORS.has(error.code);
 }
 
 /**
@@ -105,16 +104,15 @@ async function copyIfChanged(
 ): Promise<void> {
     await mkdir(dirname(to), { recursive: true });
 
-    const runCopy = () =>
-        cp(from, to, {
+    const runCopy = () => {
+        return cp(from, to, {
             recursive,
             force: true,
             filter: shouldCopyPath,
         });
+    };
 
-    try {
-        await runCopy();
-    } catch (error) {
+    return runCopy().catch(async (error: unknown) => {
         if (!isRetryableCopyError(error)) {
             throw error;
         }
@@ -122,7 +120,7 @@ async function copyIfChanged(
         // Another build may have cleaned or replaced the destination mid-copy; retry once.
         await mkdir(dirname(to), { recursive: true });
         await runCopy();
-    }
+    });
 }
 
 async function copyHexworld() {
