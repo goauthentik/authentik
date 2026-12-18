@@ -34,6 +34,9 @@ from authentik.policies.types import PolicyRequest, PolicyResult
 LOGGER = get_logger()
 
 SESSION_KEY_FORCED_LOGIN = "authentik/policies/forced_login"
+# A browser rarely has more than a couple of pending logins at once; cap the number
+# of records so that abandoned requests cannot grow the session without bound.
+MAX_PENDING_FORCED_LOGINS = 5
 
 
 class RequestValidationError(TracingIgnoredException):
@@ -168,8 +171,9 @@ class PolicyAccessView(AccessMixin, View):
 
 class ForcedLoginAccessView(PolicyAccessView):
     """Access view for requests that can require a new login regardless of an existing
-    session, such as OAuth2 `prompt=login` and SAML `ForceAuthn`. One new login completes
-    a request, and cannot complete any other request."""
+    session, such as OAuth2 `prompt=login` and SAML `ForceAuthn`. Each request records
+    its own pending login, so a login for one request cannot complete another, and
+    concurrent requests cannot overwrite each other's record."""
 
     def get_forced_login_key(self) -> str:
         """Identify this request, so that a login for one request cannot complete another."""
@@ -183,25 +187,35 @@ class ForcedLoginAccessView(PolicyAccessView):
         # initial redirect for an anonymous user in dispatch().
         login_event = get_login_event(self.request)
         response = super().handle_no_permission()
-        self.request.session[SESSION_KEY_FORCED_LOGIN] = {
-            "request": self._forced_login_key_digest(),
-            "login_uid": str(login_event.pk) if login_event else None,
-        }
+        pending = self.request.session.get(SESSION_KEY_FORCED_LOGIN, {})
+        pending[self._forced_login_key_digest()] = str(login_event.pk) if login_event else None
+        while len(pending) > MAX_PENDING_FORCED_LOGINS:
+            pending.pop(next(iter(pending)))
+        self.request.session[SESSION_KEY_FORCED_LOGIN] = pending
         return response
 
     def check_forced_login(self, required: bool) -> HttpResponse | None:
         """Redirect to authentication if `required` and the user hasn't logged in again for
         this request yet, otherwise return None to let the request proceed."""
+        pending = self.request.session.get(SESSION_KEY_FORCED_LOGIN, {})
+        digest = self._forced_login_key_digest()
+        if digest not in pending:
+            if required:
+                # No login started for this request.
+                return self.handle_no_permission()
+            return None
+        # This request was recorded before it was redirected to log in. The login for
+        # it happened when the current login event differs from the recorded one.
+        # Consume the record either way: a completed login must not satisfy later
+        # requests, and a request that does not need a login should not leave a stale
+        # record behind.
+        recorded_login_uid = pending[digest]
+        del pending[digest]
+        self.request.session[SESSION_KEY_FORCED_LOGIN] = pending
         if required:
-            pending = self.request.session.get(SESSION_KEY_FORCED_LOGIN, {})
             login_event = get_login_event(self.request)
             login_uid = str(login_event.pk) if login_event else None
-            # No login started for this request, or no new login happened since.
-            same_request = pending.get("request") == self._forced_login_key_digest()
-            if not same_request or login_uid == pending.get("login_uid"):
+            if login_uid == recorded_login_uid:
+                # No new login happened since the redirect.
                 return self.handle_no_permission()
-            # Consume the record now that it was used: a completed login must not
-            # satisfy later requests. Requests that do not require a login leave the
-            # record alone, so they cannot clear a pending login.
-            self.request.session.pop(SESSION_KEY_FORCED_LOGIN, None)
         return None
