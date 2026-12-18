@@ -75,22 +75,27 @@ class SourceMatcher:
         connection_type = None
         matching_mode = None
         identifier_matching_mode = None
+        attr = None
         if object_type == User:
             connection_type = self.user_connection_type
             matching_mode = self.source.user_matching_mode
             identifier_matching_mode = SourceUserMatchingModes.IDENTIFIER
+            attr = "user"
         if object_type == Group:
             connection_type = self.group_connection_type
             matching_mode = self.source.group_matching_mode
             identifier_matching_mode = SourceGroupMatchingModes.IDENTIFIER
+            attr = "group"
         if not connection_type or not matching_mode or not identifier_matching_mode:
             return Action.DENY, None
 
-        existing_connections = connection_type.objects.filter(
-            source=self.source, identifier=identifier
+        existing_connection = (
+            connection_type.objects.select_related(attr)
+            .filter(source=self.source, identifier=identifier)
+            .first()
         )
-        if existing_connections.exists():
-            return Action.AUTH, existing_connections.first()
+        if existing_connection:
+            return Action.AUTH, existing_connection
         new_connection = connection_type(source=self.source, identifier=identifier)
         # No connection exists, but we match on identifier, so enroll
         if matching_mode == identifier_matching_mode:
@@ -119,19 +124,13 @@ class SourceMatcher:
         self._logger.debug(
             "Trying to link with existing object", query=query, identifier=identifier
         )
-        matching_objects = object_type.objects.filter(query)
+        obj = object_type.objects.filter(query).first()
         # Not matching objects, always enroll
-        if not matching_objects.exists():
+        if not obj:
             self._logger.debug("No matching objects found, enrolling")
             return Action.ENROLL, new_connection
 
-        obj = matching_objects.first()
         if matching_mode in [mp.link_mode for mp in matchable_properties]:
-            attr = None
-            if object_type == User:
-                attr = "user"
-            if object_type == Group:
-                attr = "group"
             setattr(new_connection, attr, obj)
             return Action.LINK, new_connection
         if matching_mode in [mp.deny_mode for mp in matchable_properties]:
