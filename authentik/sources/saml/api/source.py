@@ -93,7 +93,7 @@ class SAMLSourceSerializer(SourceSerializer):
     ) -> SAMLSource:
         return self._apply_metadata(super().update(instance, validated_data))
 
-    class Meta:
+    class Meta(SourceSerializer.Meta):
         model = SAMLSource
         fields = SourceSerializer.Meta.fields + [
             "group_matching_mode",

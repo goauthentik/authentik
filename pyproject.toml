@@ -291,9 +291,19 @@ include = [
 all = "ignore"
 
 [[tool.ty.overrides]]
-# DRF serializers declare their own nested `class Meta` rather than subclassing the parent
-# serializer's (or the stubs' `ModelSerializer.Meta`), which ty reports as an incompatible override
-include = ["authentik/**/api/**", "authentik/**/api.py"]
+# DRF's `ModelSerializer` has no `Meta` attribute at runtime, so a serializer that
+# subclasses it directly cannot write `class Meta(ModelSerializer.Meta)`. These declare a
+# bare `class Meta`, which ty reports as an incompatible attribute override. Every other
+# API serializer subclasses its own parent's `Meta` instead.
+include = [
+  "authentik/crypto/api.py",
+  "authentik/providers/oauth2/api/dcr.py",
+  "authentik/providers/oauth2/api/tokens.py",
+  "authentik/providers/saml/api/sessions.py",
+  "authentik/stages/authenticator_static/api.py",
+  "authentik/stages/authenticator_totp/api.py",
+  "authentik/stages/authenticator_webauthn/api/devices.py",
+]
 
 [tool.ty.overrides.rules]
 incompatible-attribute-override = "ignore"

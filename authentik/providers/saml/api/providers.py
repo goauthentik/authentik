@@ -316,7 +316,7 @@ class SAMLProviderSerializer(ProviderSerializer):
 
         return super().validate(attrs)
 
-    class Meta:
+    class Meta(ProviderSerializer.Meta):
         model = SAMLProvider
         fields = ProviderSerializer.Meta.fields + [
             "acs_url",
