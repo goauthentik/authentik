@@ -200,6 +200,8 @@ class ForcedLoginAccessView(PolicyAccessView):
             same_request = pending.get("request") == self._forced_login_key_digest()
             if not same_request or login_uid == pending.get("login_uid"):
                 return self.handle_no_permission()
-        # A completed login must not satisfy later requests.
-        self.request.session.pop(SESSION_KEY_FORCED_LOGIN, None)
+            # Consume the record now that it was used: a completed login must not
+            # satisfy later requests. Requests that do not require a login leave the
+            # record alone, so they cannot clear a pending login.
+            self.request.session.pop(SESSION_KEY_FORCED_LOGIN, None)
         return None
