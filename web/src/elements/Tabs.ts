@@ -1,4 +1,4 @@
-import { CURRENT_CLASS, EVENT_REFRESH } from "#common/constants";
+import { CURRENT_CLASS } from "#common/constants";
 
 import { AKElement } from "#elements/Base";
 import {
@@ -224,6 +224,15 @@ export class Tabs extends AKElement {
         return pluckPathSegments(this.#effectiveBase, window.location.pathname).length === 0;
     }
 
+    /**
+     * The location `#onNavigate` last announced, held for the rest of that task.
+     *
+     * The outlet's anchor interceptor navigates a tab link on the capture phase,
+     * before this element's own click handler runs; this is how that handler
+     * tells an already-handled click from one it has to activate itself.
+     */
+    #navigatedHref: string | null = null;
+
     #onNavigate = (): void => {
         if (!this.#pathMode) return;
 
@@ -237,6 +246,13 @@ export class Tabs extends AKElement {
 
         this.activeTabName = nextSlot;
         this.#publishChildBase();
+
+        // Claimed so the click handler can tell this navigation already happened.
+        this.#navigatedHref = window.location.href;
+
+        setTimeout(() => {
+            this.#navigatedHref = null;
+        });
 
         this.dispatchActivateEvent();
     };
@@ -365,7 +381,6 @@ export class Tabs extends AKElement {
             return;
         }
 
-        tabPanel.dispatchEvent(new CustomEvent(EVENT_REFRESH));
         tabPanel.dispatchEvent(new CustomEvent("activate"));
     }
 
@@ -395,6 +410,18 @@ export class Tabs extends AKElement {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
         event.preventDefault();
+
+        if (this.#pathMode) {
+            const href = new URL(this.#hrefForSlot(slotName), window.location.origin).href;
+
+            // The interceptor claimed this click and `#onNavigate` has announced
+            // it; activating again would announce the same tab twice.
+            if (this.#navigatedHref === href) {
+                this.#navigatedHref = null;
+
+                return;
+            }
+        }
 
         this.activateTab(slotName);
     }
