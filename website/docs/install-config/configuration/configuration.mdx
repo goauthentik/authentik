@@ -848,6 +848,29 @@ Allows configuration of TLS Ciphers for LDAP connections used by LDAP sources. S
 
 Defaults to `null`.
 
+### `AUTHENTIK_PASSWORD_HASHING__ALGORITHM`:ak-version[2027.2]
+
+The hash for new passwords. Existing passwords are rehashed with it the next time the user logs in. See [Password hashes](../../core/password-hashes.mdx#default-hash).
+
+- `argon2id`: Argon2id. authentik doesn't start if FIPS compliance mode is also turned on, because Argon2 isn't FIPS-approved.
+- `pbkdf2`: PBKDF2-SHA256 (default).
+
+See [Enable Argon2id](../../core/password-hashes.mdx#enable-argon2id) for setup and capacity testing.
+
+### `AUTHENTIK_PASSWORD_HASHING__ARGON2__MEMORY_MIB`:ak-version[2027.2]
+
+Working memory in MiB for each new Argon2id hash. When verifying an existing hash, authentik uses the memory cost stored in that hash. Multiple hashes can run at once in each server process. See [Autoscaling](../../sys-mgmt/ops/autoscaling/hpa.mdx) for memory sizing.
+
+authentik doesn't start with less than OWASP's minimum for the configured `AUTHENTIK_PASSWORD_HASHING__ARGON2__TIME_COST`: 46 MiB for 1 pass, 19 for 2, 12 for 3, 9 for 4, and 7 for 5 or more.
+
+Defaults to `64`.
+
+### `AUTHENTIK_PASSWORD_HASHING__ARGON2__TIME_COST`:ak-version[2027.2]
+
+Number of passes Argon2id makes over its memory for each password hash. Each pass adds about the same CPU time.
+
+Defaults to `2`.
+
 ### `AUTHENTIK_REPUTATION__EXPIRY`
 
 Configure how long reputation scores should be saved for in seconds.
@@ -882,7 +905,7 @@ Defaults to 2. A value below 2 workers is not recommended. In environments where
 
 ### `AUTHENTIK_WEB__THREADS`
 
-Configure how many gunicorn threads a worker processes should have (see https://docs.gunicorn.org/en/stable/design.html).
+Sets Gunicorn's [threads setting](https://gunicorn.org/reference/settings/#threads) for its gthread worker. authentik uses a Uvicorn worker, so this setting does not limit concurrent password hashes.
 
 Defaults to 4.
 
