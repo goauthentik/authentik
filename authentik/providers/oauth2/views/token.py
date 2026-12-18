@@ -67,7 +67,6 @@ class TokenView(View):
     """Generate tokens for clients"""
 
     provider: OAuth2Provider | None = None
-    params: TokenRequest | None = None
     provider_class = OAuth2Provider
 
     def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
@@ -89,50 +88,53 @@ class TokenView(View):
                 if not self.provider:
                     LOGGER.warning("OAuth2Provider does not exist", client_id=client_id)
                     raise TokenError("invalid_client")
-                self.params = parse_token_request(request, self.provider, client_id, client_secret)
+                provider = self.provider
+                params = parse_token_request(request, provider, client_id, client_secret)
                 CTX_AUTH_VIA.set("oauth_client_secret")
 
             with active_tracer().start_span(
                 op="authentik.providers.oauth2.post.response",
             ):
-                if self.params.grant_type == GRANT_TYPE_AUTHORIZATION_CODE:
+                if params.grant_type == GRANT_TYPE_AUTHORIZATION_CODE:
                     LOGGER.debug("Converting authorization code to access token")
-                    return TokenResponse(self.create_code_response())
-                if self.params.grant_type == GRANT_TYPE_REFRESH_TOKEN:
+                    return TokenResponse(self.create_code_response(provider, params))
+                if params.grant_type == GRANT_TYPE_REFRESH_TOKEN:
                     LOGGER.debug("Refreshing refresh token")
-                    return TokenResponse(self.create_refresh_response())
-                if self.params.grant_type in [GRANT_TYPE_CLIENT_CREDENTIALS, GRANT_TYPE_PASSWORD]:
+                    return TokenResponse(self.create_refresh_response(provider, params))
+                if params.grant_type in [GRANT_TYPE_CLIENT_CREDENTIALS, GRANT_TYPE_PASSWORD]:
                     LOGGER.debug("Client credentials/password grant")
-                    return TokenResponse(self.create_client_credentials_response())
-                if self.params.grant_type == GRANT_TYPE_DEVICE_CODE:
+                    return TokenResponse(self.create_client_credentials_response(provider, params))
+                if params.grant_type == GRANT_TYPE_DEVICE_CODE:
                     LOGGER.debug("Device code grant")
-                    return TokenResponse(self.create_device_code_response())
-                if self.params.grant_type == GRANT_TYPE_TOKEN_EXCHANGE:
+                    return TokenResponse(self.create_device_code_response(provider, params))
+                if params.grant_type == GRANT_TYPE_TOKEN_EXCHANGE:
                     LOGGER.debug("Token exchange grant")
-                    return TokenResponse(self.create_token_exchange_response())
+                    return TokenResponse(self.create_token_exchange_response(provider, params))
                 raise TokenError("unsupported_grant_type")
         except TokenError as error:
             return TokenResponse(error.create_dict(request), status=400)
         except UserAuthError as error:
             return TokenResponse(error.create_dict(request), status=403)
 
-    def _get_id_token_jwt_type(self) -> str | None:
+    def _get_id_token_jwt_type(self, params: TokenRequest) -> str | None:
         """Return dpop+id_token if key binding is active, else None"""
-        if cast(TokenRequest, self.params).dpop_jwk is not None:
+        if params.dpop_jwk is not None:
             return JWT_TYPE_DPOP_ID_TOKEN
         return None
 
-    def _add_cnf_to_id_token(self, id_token: IDToken) -> None:
+    def _add_cnf_to_id_token(self, id_token: IDToken, params: TokenRequest) -> None:
         """Add cnf claim to ID Token when key binding is active"""
-        params = cast(TokenRequest, self.params)
         if params.dpop_jwk is not None:
             id_token.cnf = {"jwk": params.dpop_jwk}
 
-    def create_code_response(self) -> dict[str, Any]:
+    def create_code_response(
+        self,
+        provider: OAuth2Provider,
+        params: TokenRequest,
+    ) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc6749#section-4.1"""
-        # Set by post() before dispatching to this grant
-        provider = cast(OAuth2Provider, self.provider)
-        params = cast(AuthorizationCodeTokenRequest, self.params)
+        # `route_token_request` picked this class from params.grant_type
+        assert isinstance(params, AuthorizationCodeTokenRequest)
         code = params.authorization_code
         now = timezone.now()
         access_token_expiry = now + timedelta_from_string(provider.access_token_validity)
@@ -154,12 +156,12 @@ class TokenView(View):
             self.request,
         )
         access_id_token.nonce = code.nonce
-        self._add_cnf_to_id_token(access_id_token)
+        self._add_cnf_to_id_token(access_id_token, params)
         access_token.id_token = access_id_token
         access_token.save()
         OAuth2SessionLogin.record(access_token, access_id_token)
 
-        id_token_jwt_type = self._get_id_token_jwt_type()
+        id_token_jwt_type = self._get_id_token_jwt_type(params)
         response = {
             "access_token": access_token.token,
             "token_type": TOKEN_TYPE,
@@ -189,7 +191,7 @@ class TokenView(View):
             )
             id_token.nonce = code.nonce
             id_token.at_hash = access_token.at_hash
-            self._add_cnf_to_id_token(id_token)
+            self._add_cnf_to_id_token(id_token, params)
             refresh_token.id_token = id_token
             refresh_token.save()
             response["refresh_token"] = refresh_token.token
@@ -198,11 +200,14 @@ class TokenView(View):
         code.delete()
         return response
 
-    def create_refresh_response(self) -> dict[str, Any]:
+    def create_refresh_response(
+        self,
+        provider: OAuth2Provider,
+        params: TokenRequest,
+    ) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc6749#section-6"""
-        # Set by post() before dispatching to this grant
-        provider = cast(OAuth2Provider, self.provider)
-        params = cast(RefreshTokenTokenRequest, self.params)
+        # `route_token_request` picked this class from params.grant_type
+        assert isinstance(params, RefreshTokenTokenRequest)
         unauthorized_scopes = set(params.scope) - set(params.refresh_token.scope)
         if unauthorized_scopes:
             raise TokenError("invalid_scope")
@@ -221,16 +226,20 @@ class TokenView(View):
         # waits for this one to commit and then sees the tokens it issued
         with transaction.atomic():
             if params.claim(now, rotate):
-                return self._issue_refresh_response(old_token, now, rotate)
+                return self._issue_refresh_response(provider, params, old_token, now, rotate)
         # Outside of the transaction, so that the family revocation is kept
         params.reject_reuse(self.request)
 
     def _issue_refresh_response(
-        self, old_token: RefreshToken, now: datetime, rotate: bool
+        self,
+        provider: OAuth2Provider,
+        params: RefreshTokenTokenRequest,
+        old_token: RefreshToken,
+        now: datetime,
+        rotate: bool,
     ) -> dict[str, Any]:
         """Issue a new access token, and a new refresh token if `rotate` is set, for a refresh
         token which has been claimed"""
-        provider = cast(OAuth2Provider, self.provider)
         access_token_expiry = now + timedelta_from_string(provider.access_token_validity)
         access_token = AccessToken(
             provider=provider,
@@ -247,12 +256,12 @@ class TokenView(View):
             access_token,
             self.request,
         )
-        self._add_cnf_to_id_token(access_id_token)
+        self._add_cnf_to_id_token(access_id_token, params)
         access_token.id_token = access_id_token
         access_token.save()
         OAuth2SessionLogin.record(access_token, access_id_token)
 
-        id_token_jwt_type = self._get_id_token_jwt_type()
+        id_token_jwt_type = self._get_id_token_jwt_type(params)
         response = {
             "access_token": access_token.token,
             "token_type": TOKEN_TYPE,
@@ -282,7 +291,7 @@ class TokenView(View):
             )
             id_token.nonce = old_token.id_token.nonce
             id_token.at_hash = access_token.at_hash
-            self._add_cnf_to_id_token(id_token)
+            self._add_cnf_to_id_token(id_token, params)
             refresh_token.id_token = id_token
             refresh_token.save()
             # The old token was already marked as rotated by `claim`
@@ -290,17 +299,20 @@ class TokenView(View):
 
         # Refreshes come from the client without a browser session, so check the session
         # the token was issued from. During impersonation it belongs to the admin.
-        token = cast(RefreshTokenTokenRequest, self.params).refresh_token
+        token = params.refresh_token
         if token.session is None or token.session.user_id == token.user_id:
             UserActivity.objects.record(token.user_id, now)
 
         return response
 
-    def create_client_credentials_response(self) -> dict[str, Any]:
+    def create_client_credentials_response(
+        self,
+        provider: OAuth2Provider,
+        params: TokenRequest,
+    ) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc6749#section-4.4"""
-        # Set by post() before dispatching to this grant
-        provider = cast(OAuth2Provider, self.provider)
-        params = cast(FederatedTokenRequest, self.params)
+        # `route_token_request` picked this class from params.grant_type
+        assert isinstance(params, FederatedTokenRequest)
         now = timezone.now()
         access_token_expiry = now + timedelta_from_string(provider.access_token_validity)
         access_token = AccessToken(
@@ -326,11 +338,14 @@ class TokenView(View):
             "id_token": access_token.id_token.to_jwt(provider),
         }
 
-    def create_device_code_response(self) -> dict[str, Any]:
+    def create_device_code_response(
+        self,
+        provider: OAuth2Provider,
+        params: TokenRequest,
+    ) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc8628"""
-        # Set by post() before dispatching to this grant
-        provider = cast(OAuth2Provider, self.provider)
-        params = cast(DeviceCodeTokenRequest, self.params)
+        # `route_token_request` picked this class from params.grant_type
+        assert isinstance(params, DeviceCodeTokenRequest)
         device_code = params.device_code
         if not device_code.user:
             raise DeviceCodeError("authorization_pending")
@@ -353,12 +368,12 @@ class TokenView(View):
             access_token,
             self.request,
         )
-        self._add_cnf_to_id_token(access_id_token)
+        self._add_cnf_to_id_token(access_id_token, params)
         access_token.id_token = access_id_token
         access_token.save()
         OAuth2SessionLogin.record(access_token, access_id_token)
 
-        id_token_jwt_type = self._get_id_token_jwt_type()
+        id_token_jwt_type = self._get_id_token_jwt_type(params)
         response = {
             "access_token": access_token.token,
             "token_type": TOKEN_TYPE,
@@ -386,7 +401,7 @@ class TokenView(View):
                 self.request,
             )
             id_token.at_hash = access_token.at_hash
-            self._add_cnf_to_id_token(id_token)
+            self._add_cnf_to_id_token(id_token, params)
             refresh_token.id_token = id_token
             refresh_token.save()
             response["refresh_token"] = refresh_token.token
@@ -395,14 +410,15 @@ class TokenView(View):
         device_code.delete()
         return response
 
-    def create_saml_token_exchange_response(self) -> dict[str, Any]:
+    def create_saml_token_exchange_response(
+        self, params: TokenExchangeTokenRequest
+    ) -> dict[str, Any]:
         """IdP-initiated SAML Response for the federated SAML provider, base64-encoded
         like the SAMLResponse form field, so it can be passed on as-is
         (e.g. to AWS STS AssumeRoleWithSAML)."""
-        # Set by post() before dispatching to this grant, and checked by
-        # create_token_exchange_response()
-        params = cast(TokenExchangeTokenRequest, self.params)
-        provider = cast(SAMLProvider, params.saml_provider)
+        # Checked by create_token_exchange_response()
+        assert isinstance(params.saml_provider, SAMLProvider)
+        provider = params.saml_provider
         request = copy(self.request)
         request.user = cast(User, params.user)
         response = AssertionProcessor(provider, request, AuthNRequest()).build_response()
@@ -416,12 +432,16 @@ class TokenView(View):
             ),
         }
 
-    def create_token_exchange_response(self) -> dict[str, Any]:
+    def create_token_exchange_response(
+        self,
+        provider: OAuth2Provider,
+        params: TokenRequest,
+    ) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc8693#section-2.2.1"""
-        # Set by post() before dispatching to this grant
-        params = cast(TokenExchangeTokenRequest, self.params)
+        # `route_token_request` picked this class from params.grant_type
+        assert isinstance(params, TokenExchangeTokenRequest)
         if params.saml_provider:
-            return self.create_saml_token_exchange_response()
+            return self.create_saml_token_exchange_response(params)
         # Issued on the `audience` target, else on the client's own provider
         provider = params.token_provider
         now = timezone.now()
