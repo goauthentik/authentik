@@ -41,6 +41,14 @@ urlpatterns = [
         ),
         name="device-login",
     ),
+    # RFC 8414 section 3.1 removes the issuer's terminating "/" before inserting the well-known
+    # path, so the metadata of the issuer ".../application/o/<slug>/" is served without a
+    # trailing slash. The trailing-slash form, the only one served before, keeps working.
+    path(
+        ".well-known/oauth-authorization-server/application/o/<slug:application_slug>",
+        ProviderInfoView.as_view(),
+        name="providers-oauth2-authorization-server-metadata-rfc8414",
+    ),
     path(
         ".well-known/oauth-authorization-server/application/o/<slug:application_slug>/",
         ProviderInfoView.as_view(),
