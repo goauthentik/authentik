@@ -728,12 +728,11 @@ test.describe("User offboarding", () => {
             .locator("ak-user-info-card")
             .locator("dt", { hasText: /^Active$/ })
             .locator("xpath=following-sibling::dd")
-            .getByRole("status");
+            .locator("ak-status-label");
 
-        await expect(
-            activeStatus,
-            "Executed deactivation marks the user inactive",
-        ).toHaveAccessibleName("No");
+        await expect(activeStatus, "Executed deactivation marks the user inactive").toHaveText(
+            "No",
+        );
 
         await expect(
             page.getByRole("button", { name: "Schedule Offboarding" }),

@@ -1,18 +1,21 @@
-import "#elements/messages/MessageContainer";
-import "../ak-status-label.js";
-import AkStatusLabel from "../ak-status-label.js";
+/**
+ * @file Storybook stories for the default StatusLabel component implementation
+ */
+
+import "../ak-status-label";
+import type { StatusLabel } from "../ak-status-label";
 
 import { Meta } from "@storybook/web-components";
 
 import { html, TemplateResult } from "lit";
 
-const metadata: Meta<AkStatusLabel> = {
-    title: "Components / App Status Label",
+const metadata: Meta<StatusLabel> = {
+    title: "Elements / <ak-status-label>",
     component: "ak-status-label",
     parameters: {
         docs: {
             description: {
-                component: "A status label display",
+                component: "A boolean status indicator built on ak-label",
             },
         },
     },
@@ -73,6 +76,16 @@ export const AppIcon = () => {
             <dt>Bad Info</dt><dd>
 
                 <ak-status-label type="info"></ak-status-label>
+
+           </dd>
+            <dt>Bad Danger</dt><dd>
+
+                <ak-status-label type="danger"></ak-status-label>
+
+           </dd>
+            <dt>Bad Neutral</dt><dd>
+
+                <ak-status-label type="neutral"></ak-status-label>
 
            </dd>
             <dt>Good With Alternative Message</dt><dd>

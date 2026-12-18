@@ -1,4 +1,4 @@
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#elements/forms/ConfirmationForm";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 import PFList from "@patternfly/patternfly/components/List/list.css";

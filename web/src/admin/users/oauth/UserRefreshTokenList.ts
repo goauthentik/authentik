@@ -1,4 +1,4 @@
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#elements/chips/Chip";
 import "#elements/chips/ChipGroup";
 import "#elements/forms/DeleteBulkForm";
