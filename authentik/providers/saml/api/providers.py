@@ -40,7 +40,7 @@ from authentik.core.api.providers import ProviderSerializer
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import PassiveSerializer, PropertyMappingPreviewSerializer
 from authentik.core.models import Provider
-from authentik.crypto.models import CertificateKeyPair
+from authentik.crypto.models import CertificateKeyPair, delete_rings, detached_ring_pks
 from authentik.crypto.validators import XML_SIGNING_KEY_TYPES, KeyTypeValidator
 from authentik.flows.models import Flow, FlowDesignation
 from authentik.providers.saml.models import SAMLLogoutMethods, SAMLProvider
@@ -133,6 +133,9 @@ class RawXMLDataRenderer(BaseRenderer):
 
     def render(self, data, accepted_media_type=None, renderer_context=None):
         return data
+
+
+KEYRING_FIELDS = ["verification_kp_ring", "signing_kp_ring", "encryption_kp_ring"]
 
 
 class SAMLProviderSerializer(ProviderSerializer):
@@ -317,6 +320,14 @@ class SAMLProviderSerializer(ProviderSerializer):
             attrs["logout_method"] = SAMLLogoutMethods.FRONTCHANNEL_IFRAME
 
         return super().validate(attrs)
+
+    def update(self, instance: SAMLProvider, validated_data: dict) -> SAMLProvider:
+        # A ring unlinked by the update (switching a usage to a single keypair) is deleted;
+        # its keys stay in the certificate list.
+        detached = detached_ring_pks(instance, validated_data, KEYRING_FIELDS)
+        result = super().update(instance, validated_data)
+        delete_rings(detached)
+        return result
 
     class Meta:
         model = SAMLProvider

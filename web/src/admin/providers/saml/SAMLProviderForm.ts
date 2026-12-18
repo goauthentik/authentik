@@ -2,6 +2,7 @@ import { renderForm } from "./SAMLProviderFormForm.js";
 
 import { aki } from "#common/api/client";
 
+import type { RadioChangeEventDetail } from "#elements/forms/Radio";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 
 import { BaseProviderForm } from "#admin/providers/BaseProviderForm";
@@ -15,6 +16,7 @@ import {
     CertificateKeyPair,
 } from "@goauthentik/api";
 
+import { msg } from "@lit/localize";
 import { customElement, state } from "lit/decorators.js";
 
 @customElement("ak-provider-saml-form")
@@ -24,6 +26,10 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
 
     @state()
     protected hasEncryptionKp = false;
+
+    /** Bumped to re-create the key mode radios, so they go back to the current mode. */
+    @state()
+    protected keyModeRevision = 0;
 
     @state()
     protected verificationKeyMode: "kp" | "ring" = "kp";
@@ -82,6 +88,67 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
               : "kp";
 
         return provider;
+    }
+
+    protected keyModeOf(usage: KeyUsage): KeyMode {
+        switch (usage) {
+            case "signing":
+                return this.signingKeyMode;
+            case "verification":
+                return this.verificationKeyMode;
+            case "encryption":
+                return this.encryptionKeyMode;
+        }
+    }
+
+    protected setKeyModeOf(usage: KeyUsage, mode: KeyMode): void {
+        switch (usage) {
+            case "signing":
+                this.signingKeyMode = mode;
+                this.hasSigningKp = mode === "kp" && !!this.instance?.signingKp;
+                break;
+            case "verification":
+                this.verificationKeyMode = mode;
+                break;
+            case "encryption":
+                this.encryptionKeyMode = mode;
+                break;
+        }
+    }
+
+    protected boundRingOf(usage: KeyUsage): string | null | undefined {
+        switch (usage) {
+            case "signing":
+                return this.instance?.signingKpRing;
+            case "verification":
+                return this.instance?.verificationKpRing;
+            case "encryption":
+                return this.instance?.encryptionKpRing;
+        }
+    }
+
+    /**
+     * Switching a usage from its key ring to a single keypair unlinks the ring, and saving
+     * deletes it (its keys stay). Ask first when a ring is actually bound.
+     */
+    protected keyModeChanged(usage: KeyUsage, next: KeyMode): void {
+        const unlinksRing =
+            next === "kp" && this.keyModeOf(usage) === "ring" && !!this.boundRingOf(usage);
+
+        const confirmed =
+            !unlinksRing ||
+            window.confirm(
+                msg(
+                    "Switching to a single keypair removes this provider's key ring when you save. The keys stay in the certificate list. Continue?",
+                ),
+            );
+
+        if (confirmed) {
+            this.setKeyModeOf(usage, next);
+        } else {
+            // The radio already shows the clicked option. Re-create it on the current mode.
+            this.keyModeRevision += 1;
+        }
     }
 
     async send(data: SAMLProvider): Promise<SAMLProvider> {
@@ -160,21 +227,15 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
             this.logoutMethod = target.value as SAMLLogoutMethods;
         };
 
-        const setSigningKeyMode = (ev: Event) => {
-            const target = ev.target as HTMLInputElement;
-            this.signingKeyMode = target.value as "kp" | "ring";
-            this.hasSigningKp = this.signingKeyMode === "kp" && !!this.instance?.signingKp;
-        };
+        const modeFrom = (ev: Event) =>
+            (ev as CustomEvent<RadioChangeEventDetail<KeyMode>>).detail.value;
 
-        const setVerificationKeyMode = (ev: Event) => {
-            const target = ev.target as HTMLInputElement;
-            this.verificationKeyMode = target.value as "kp" | "ring";
-        };
+        const setSigningKeyMode = (ev: Event) => this.keyModeChanged("signing", modeFrom(ev));
 
-        const setEncryptionKeyMode = (ev: Event) => {
-            const target = ev.target as HTMLInputElement;
-            this.encryptionKeyMode = target.value as "kp" | "ring";
-        };
+        const setVerificationKeyMode = (ev: Event) =>
+            this.keyModeChanged("verification", modeFrom(ev));
+
+        const setEncryptionKeyMode = (ev: Event) => this.keyModeChanged("encryption", modeFrom(ev));
 
         return renderForm({
             provider: this.instance,
@@ -196,9 +257,14 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
             setVerificationKeyMode,
             encryptionKeyMode: this.encryptionKeyMode,
             setEncryptionKeyMode,
+            keyModeRevision: this.keyModeRevision,
         });
     }
 }
+
+type KeyMode = "kp" | "ring";
+
+type KeyUsage = "signing" | "verification" | "encryption";
 
 declare global {
     interface HTMLElementTagNameMap {

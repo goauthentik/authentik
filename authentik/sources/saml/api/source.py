@@ -26,7 +26,7 @@ from authentik.common.saml.metadata import MetadataFetchError, fetch_metadata
 from authentik.core.api.sources import SourceSerializer
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import PassiveSerializer
-from authentik.crypto.models import CertificateKeyPair
+from authentik.crypto.models import CertificateKeyPair, delete_rings, detached_ring_pks
 from authentik.crypto.validators import XML_SIGNING_KEY_TYPES, KeyTypeValidator
 from authentik.flows.models import Flow
 from authentik.providers.saml.api.providers import SAMLMetadataSerializer
@@ -39,6 +39,9 @@ from authentik.sources.saml.processors.metadata_parser import (
 )
 
 LOGGER = get_logger()
+
+
+KEYRING_FIELDS = ["verification_kp_ring", "signing_kp_ring", "encryption_kp_ring"]
 
 
 class SAMLSourceSerializer(SourceSerializer):
@@ -101,7 +104,12 @@ class SAMLSourceSerializer(SourceSerializer):
         return self._apply_metadata(super().create(validated_data))
 
     def update(self, instance: SAMLSource, validated_data: dict) -> SAMLSource:
-        return self._apply_metadata(super().update(instance, validated_data))
+        # A ring unlinked by the update (switching a usage to a single keypair) is deleted;
+        # its keys stay in the certificate list.
+        detached = detached_ring_pks(instance, validated_data, KEYRING_FIELDS)
+        result = self._apply_metadata(super().update(instance, validated_data))
+        delete_rings(detached)
+        return result
 
     class Meta:
         model = SAMLSource

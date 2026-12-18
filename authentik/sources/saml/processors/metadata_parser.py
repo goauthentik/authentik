@@ -100,7 +100,10 @@ class IdentityProviderMetadata:
             current = [b.keypair.certificate_data.strip() for b in ring.ordered_bindings()]
             wanted = [pem.strip() for pem in self.signing_cert_pems]
             if current != wanted:
-                ring.sync_membership(list(enumerate(self.signing_cert_pems)))
+                ring.sync_membership(
+                    list(enumerate(self.signing_cert_pems)),
+                    key_name_prefix=f"Source {source.name} - SAML Verification Key",
+                )
                 changed = True
         elif self.signing_keypair:
             existing: CertificateKeyPair | None = source.verification_kp

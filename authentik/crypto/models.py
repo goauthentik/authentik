@@ -268,8 +268,14 @@ class CertificateKeyPairRing(SerializerModel, ManagedModel, CreatedUpdatedModel)
         return self.bindings.select_related("keypair").order_by("order", "keypair__kp_uuid")
 
     @transaction.atomic
-    def sync_membership(self, items: list[tuple[int, str]]) -> None:
-        """Replace membership with provided ordered PEM cert list."""
+    def sync_membership(
+        self, items: list[tuple[int, str]], *, key_name_prefix: str | None = None
+    ) -> None:
+        """Replace membership with provided ordered PEM cert list.
+
+        New keys are named `<key_name_prefix> <fingerprint>` when a prefix is given, so the
+        key list shows which provider or source imported it. Without a prefix they are named
+        `Imported <fingerprint> (<uuid>)`."""
         norm_in = [(int(o), (pem or "").strip()) for (o, pem) in items]
         norm_in.sort(key=lambda x: x[0])
 
@@ -299,7 +305,11 @@ class CertificateKeyPairRing(SerializerModel, ManagedModel, CreatedUpdatedModel)
             kp = CertificateKeyPair.objects.filter(fingerprint_sha256=fp).first()
             if kp is None:
                 kp = CertificateKeyPair.objects.create(
-                    name=f"Imported {fp} ({uuid4()})",
+                    name=(
+                        f"{key_name_prefix} {fp}"
+                        if key_name_prefix
+                        else f"Imported {fp} ({uuid4()})"
+                    ),
                     certificate_data=pem,
                     key_data="",
                     fingerprint_sha256=fp,
@@ -364,3 +374,24 @@ class CertificateKeyPairRingBinding(models.Model):
 
     def __str__(self) -> str:
         return f"KeyPairRingBinding({self.ring_id} -> {self.keypair_id}, order:{self.order})"
+
+
+def detached_ring_pks(instance: models.Model, validated_data: dict, fields: list[str]) -> list:
+    """Primary keys of the key rings that an update unlinks from `instance`.
+
+    Call before the update is saved. A ring is unlinked when its field is in the payload
+    and set to None. Delete the returned rings after the update, see `delete_rings`.
+    The keys inside the rings are never deleted."""
+    return [
+        getattr(instance, f"{field}_id")
+        for field in fields
+        if field in validated_data
+        and validated_data[field] is None
+        and getattr(instance, f"{field}_id", None)
+    ]
+
+
+def delete_rings(pks: list) -> None:
+    """Delete key rings and their bindings. The keypairs are kept."""
+    if pks:
+        CertificateKeyPairRing.objects.filter(pk__in=pks).delete()

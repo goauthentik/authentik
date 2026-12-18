@@ -89,7 +89,8 @@ class ServiceProviderMetadata:
                 )
             if provider.verification_kp_ring is not None:
                 provider.verification_kp_ring.sync_membership(
-                    [(i, pem) for i, pem in enumerate(self.signing_cert_pems)]
+                    [(i, pem) for i, pem in enumerate(self.signing_cert_pems)],
+                    key_name_prefix=f"Provider {provider.name} - SAML Verification Key",
                 )
 
         # --- encryption (remote SP encryption certs) ---
@@ -100,7 +101,8 @@ class ServiceProviderMetadata:
                 )
             if provider.encryption_kp_ring is not None:
                 provider.encryption_kp_ring.sync_membership(
-                    [(i, pem) for i, pem in enumerate(self.encryption_cert_pems)]
+                    [(i, pem) for i, pem in enumerate(self.encryption_cert_pems)],
+                    key_name_prefix=f"Provider {provider.name} - SAML Encryption Key",
                 )
         if self.encryption_cert_pems and self.encryption_algorithm:
             provider.encryption_algorithm = self.encryption_algorithm

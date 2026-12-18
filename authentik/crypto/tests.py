@@ -921,6 +921,17 @@ class TestCertificateKeyPairRing(TestCase):
         self.assertEqual(second.key_data, "")
         self.assertTrue(second.name.startswith(f"Imported {second.fingerprint_sha256} "))
 
+    def test_sync_membership_key_name_prefix(self):
+        """Test imported keys are named after their owner when a prefix is given"""
+        new = certificate_pem()
+
+        self.ring.sync_membership(
+            [(0, new)], key_name_prefix="Provider demo - SAML Verification Key"
+        )
+
+        (kp,) = self.keypairs()
+        self.assertEqual(kp.name, f"Provider demo - SAML Verification Key {kp.fingerprint_sha256}")
+
     def test_sync_membership_invalid(self):
         """Test invalid memberships are rejected and leave the ring unchanged"""
         current = create_test_cert()

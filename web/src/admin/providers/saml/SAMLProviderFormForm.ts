@@ -52,6 +52,7 @@ import {
 import { msg } from "@lit/localize";
 import { html, nothing, TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { keyed } from "lit/directives/keyed.js";
 
 const serviceProviderBindingOptions: RadioOption<SAMLBindingsEnum>[] = [
     {
@@ -152,6 +153,8 @@ export interface SAMLProviderFormProps {
     setVerificationKeyMode?: (ev: Event) => void;
     encryptionKeyMode?: "kp" | "ring";
     setEncryptionKeyMode?: (ev: Event) => void;
+    /** Bumped to re-create the key mode radios, so they go back to the current mode. */
+    keyModeRevision?: number;
 }
 
 function renderKeyRingFixed(
@@ -226,6 +229,7 @@ export function renderForm({
     setVerificationKeyMode,
     encryptionKeyMode,
     setEncryptionKeyMode,
+    keyModeRevision,
 }: SAMLProviderFormProps) {
     provider ||= {};
     errors ||= {};
@@ -303,16 +307,18 @@ export function renderForm({
         <ak-form-group label="${msg("Advanced protocol settings")}">
             <div class="pf-c-form">
                 <!-- Signing -->
-                <ak-radio-input
-                    label=${msg("Signing key source")}
-                    name="signingKeyMode"
-                    .options=${keyModeOptions}
-                    .value=${signingKeyMode}
-                    help=${msg("Choose a single keypair or a key ring for signing.")}
-                    @change=${setSigningKeyMode}
-                >
-                </ak-radio-input>
-
+                ${keyed(
+                    keyModeRevision ?? 0,
+                    html`<ak-radio-input
+                        label=${msg("Signing key source")}
+                        name="signingKeyMode"
+                        .options=${keyModeOptions}
+                        .value=${signingKeyMode}
+                        help=${msg("Choose a single keypair or a key ring for signing.")}
+                        @change=${setSigningKeyMode}
+                    >
+                    </ak-radio-input>`,
+                )}
                 ${
                     signingKeyMode === "kp"
                         ? html`
@@ -340,18 +346,20 @@ export function renderForm({
                 }
 
                 <!-- Verification -->
-                <ak-radio-input
-                    label=${msg("Verification key source")}
-                    name="verificationKeyMode"
-                    .options=${keyModeOptions}
-                    .value=${verificationKeyMode}
-                    help=${msg(
-                        "Choose a single certificate or a key ring for request/response verification.",
-                    )}
-                    @change=${setVerificationKeyMode}
-                >
-                </ak-radio-input>
-
+                ${keyed(
+                    keyModeRevision ?? 0,
+                    html`<ak-radio-input
+                        label=${msg("Verification key source")}
+                        name="verificationKeyMode"
+                        .options=${keyModeOptions}
+                        .value=${verificationKeyMode}
+                        help=${msg(
+                            "Choose a single certificate or a key ring for request/response verification.",
+                        )}
+                        @change=${setVerificationKeyMode}
+                    >
+                    </ak-radio-input>`,
+                )}
                 ${
                     verificationKeyMode === "kp"
                         ? html`
@@ -375,16 +383,18 @@ export function renderForm({
                 }
 
                 <!-- Encryption -->
-                <ak-radio-input
-                    label=${msg("Encryption key source")}
-                    name="encryptionKeyMode"
-                    .options=${keyModeOptions}
-                    .value=${encryptionKeyMode}
-                    help=${msg("Choose a single certificate or a key ring for encryption.")}
-                    @change=${setEncryptionKeyMode}
-                >
-                </ak-radio-input>
-
+                ${keyed(
+                    keyModeRevision ?? 0,
+                    html`<ak-radio-input
+                        label=${msg("Encryption key source")}
+                        name="encryptionKeyMode"
+                        .options=${keyModeOptions}
+                        .value=${encryptionKeyMode}
+                        help=${msg("Choose a single certificate or a key ring for encryption.")}
+                        @change=${setEncryptionKeyMode}
+                    >
+                    </ak-radio-input>`,
+                )}
                 ${
                     encryptionKeyMode === "kp"
                         ? html`
