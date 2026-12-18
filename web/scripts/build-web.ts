@@ -149,14 +149,37 @@ export function createESBuildOptions(
 async function cleanDistDirectory() {
     logger.info(`♻️ Cleaning previous builds...`);
 
-    await fs.rm(DistDirectory, {
-        recursive: true,
-        force: true,
-    });
+    const staleDirectory = `${DistDirectory}.stale-${process.pid}-${Date.now()}`;
+    let movedAside = false;
+
+    try {
+        await fs.rename(DistDirectory, staleDirectory);
+        movedAside = true;
+    } catch (error) {
+        const code = error instanceof Error && "code" in error ? error.code : undefined;
+
+        if (code !== "ENOENT") {
+            await fs.rm(DistDirectory, {
+                recursive: true,
+                force: true,
+                maxRetries: 5,
+                retryDelay: 100,
+            });
+        }
+    }
 
     await fs.mkdir(DistDirectory, {
         recursive: true,
     });
+
+    if (movedAside) {
+        await fs.rm(staleDirectory, {
+            recursive: true,
+            force: true,
+            maxRetries: 5,
+            retryDelay: 100,
+        });
+    }
 
     logger.info(`♻️ Done!`);
 }
