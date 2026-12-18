@@ -25,7 +25,7 @@ jobs:
   changes:
     runs-on: ubuntu-26.04
     outputs:
-      code: ${{ fromJSON(steps.changes.outputs.matches).code }}
+      web: ${{ fromJSON(steps.changes.outputs.matches).web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
         with:
@@ -36,11 +36,10 @@ jobs:
         uses: ./.github/actions/changes
         with:
           filters: |
-            # Everything except PRs that only touch the docs sites.
-            code: * !website/* !.github/workflows/ci-docs.yml !.github/workflows/ci-api-docs.yml
+            web: web/* packages/client-ts/* packages/fonts/* packages/theme/* packages/tsconfig/* packages/oxfmt-config/* packages/oxlint-config/* packages/eslint-config/* packages/geo/* packages/logger-js/* packages/esbuild-plugin-live-reload/* package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc scripts/node/* locales.yaml .github/workflows/ci-web.yml .github/actions/setup/* .github/actions/changes/* Makefile
   lint:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -72,7 +71,7 @@ jobs:
 
   build:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -111,7 +110,7 @@ jobs:
           allowed-skips: lint, build
           jobs: ${{ toJSON(needs) }}
   test:
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.web == 'true'
     needs:
       - changes
       - ci-web-mark
