@@ -33,7 +33,7 @@ const ConfigLogLevel = "log_level"
 
 // The generated client returns a nil result and no error for a 2xx response
 // with an empty body.
-var errEmptyResponse = errors.New("received a response without content, ensure AUTHENTIK_HOST is set to the URL of the authentik server")
+var errEmptyResponse = errors.New("empty response from AUTHENTIK_HOST, make sure it's set to the URL of the authentik server")
 
 // Delay between attempts to fetch the outpost configuration on startup
 var fetchRetryDelay = 3 * time.Second
