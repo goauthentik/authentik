@@ -11,13 +11,14 @@ import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 import { PFSize } from "#common/enums";
 
 import { AKElement } from "#elements/Base";
-import { DialogInit, renderDialog } from "#elements/dialogs";
 import {
+    DialogInit,
     isTransclusionElement,
     TransclusionChildElement,
     TransclusionParentElement,
     TransclusionParentSymbol,
 } from "#elements/dialogs/shared";
+import { renderDialog } from "#elements/dialogs/utils";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { ConsoleLogger, Logger } from "#logger/browser";

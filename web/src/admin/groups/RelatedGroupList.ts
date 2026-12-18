@@ -88,7 +88,7 @@ export class RelatedGroupAdd extends Form<{ groups: string[] }> {
                     class="pf-c-button pf-m-control"
                     type="button"
                     aria-haspopup="dialog"
-                    aria-label=${msg("Select groups", { id: "groups.select.aria-label" })}
+                    aria-label=${msg("Add group")}
                     ${modalInvoker(TableSelectModal, selectModalProps)}
                 >
                     <pf-tooltip position="top" content=${msg("Add group")}>
