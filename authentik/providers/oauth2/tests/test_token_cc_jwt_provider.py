@@ -230,6 +230,27 @@ class TestTokenClientCredentialsJWTProvider(OAuthTestCase):
         self.assertEqual(jwt["given_name"], user.name)
         self.assertEqual(jwt["preferred_username"], user.username)
 
+    def test_successful_rotated_secondary_signing_key(self):
+        """test federated JWT signed with previous key verifies via secondary_signing_key"""
+        user = create_test_user()
+        token = self._federated_assertion(user)
+
+        self.other_provider.signing_key = create_test_cert()
+        self.other_provider.secondary_signing_key = self.other_cert
+        self.other_provider.save()
+
+        response = self.client.post(
+            reverse("authentik_providers_oauth2:token"),
+            {
+                "grant_type": GRANT_TYPE_CLIENT_CREDENTIALS,
+                "scope": f"{SCOPE_OPENID} {SCOPE_OPENID_EMAIL} {SCOPE_OPENID_PROFILE}",
+                "client_id": self.provider.client_id,
+                "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+                "client_assertion": token,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+
     def _federated_assertion(self, user) -> str:
         """Issue an access token from the federated provider, usable as a client assertion"""
         token = self.other_provider.encode(

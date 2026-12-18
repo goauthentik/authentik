@@ -130,30 +130,38 @@ class DeviceAuthFedAuthentication(BaseAuthentication):
         connector = connectors_for_device.first()
         providers = OAuth2Provider.objects.filter(agentconnector__in=connectors_for_device)
         federated_token = (
-            AccessToken.objects.select_related("provider__signing_key", "user")
+            AccessToken.objects.select_related(
+                "provider__signing_key", "provider__secondary_signing_key", "user"
+            )
             .filter(token=raw_token, provider__in=providers)
             .first()
         )
         if not federated_token:
             LOGGER.warning("Couldn't lookup provider")
             return None
-        try:
-            verification_key, alg = federated_token.provider.jwt_verification_key
-            decode(
-                raw_token,
-                verification_key,
-                algorithms=[alg],
-                options={
-                    "verify_aud": False,
-                },
+        last_exc: Exception | None = None
+        for verification_key, alg in federated_token.provider.jwt_verification_keys:
+            try:
+                decode(
+                    raw_token,
+                    verification_key,
+                    algorithms=[alg],
+                    options={
+                        "verify_aud": False,
+                    },
+                )
+                LOGGER.info(
+                    "successfully verified JWT with provider",
+                    provider=federated_token.provider.name,
+                )
+                return (federated_token.user, (federated_token, device, connector))
+            except (PyJWTError, ValueError, TypeError, AttributeError) as exc:
+                last_exc = exc
+        if last_exc is not None:
+            LOGGER.warning(
+                "failed to verify JWT", exc=last_exc, provider=federated_token.provider.name
             )
-            LOGGER.info(
-                "successfully verified JWT with provider", provider=federated_token.provider.name
-            )
-            return (federated_token.user, (federated_token, device, connector))
-        except (PyJWTError, ValueError, TypeError, AttributeError) as exc:
-            LOGGER.warning("failed to verify JWT", exc=exc, provider=federated_token.provider.name)
-            return None
+        return None
 
 
 def check_device_policies(device: Device, user: User, request: HttpRequest):

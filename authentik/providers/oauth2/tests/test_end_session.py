@@ -433,6 +433,33 @@ class TestEndSessionView(OAuthTestCase):
             )
         self.assertEqual(response.status_code, 302)
 
+    def test_id_token_hint_secondary_signing_key(self):
+        """Test id_token_hint signed by the previous key verifies via secondary_signing_key"""
+        old_key = create_test_cert()
+        new_key = create_test_cert()
+        self.provider.signing_key = old_key
+        self.provider.save()
+        hint = self._id_token_hint(self.brand.domain)
+
+        self.provider.signing_key = new_key
+        self.provider.secondary_signing_key = old_key
+        self.provider.save()
+
+        self.client.force_login(self.user)
+        with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
+            response = self.client.get(
+                reverse(
+                    "authentik_providers_oauth2:end-session",
+                    kwargs={"application_slug": self.app.slug},
+                ),
+                {
+                    "post_logout_redirect_uri": "http://testserver/logout",
+                    "id_token_hint": hint,
+                },
+                HTTP_HOST=self.brand.domain,
+            )
+        self.assertEqual(response.status_code, 302)
+
 
 class TestEndSessionAPI(OAuthTestCase):
     """Test End Session API functionality"""

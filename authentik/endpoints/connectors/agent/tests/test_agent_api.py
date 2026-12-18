@@ -312,6 +312,48 @@ class TestAgentAPI(APITestCase):
         self.assertIn("token", response.json())
 
     @reconcile_app("authentik_crypto")
+    def test_auth_fed_secondary_signing_key(self):
+        """Test federated agent auth verifies rotated tokens via secondary_signing_key"""
+        user = create_test_user()
+        old_cert = create_test_cert()
+        new_cert = create_test_cert()
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            signing_key=old_cert,
+        )
+        self.connector.jwt_federation_providers.add(provider)
+        self.device.name = generate_id()
+        self.device.save()
+        PolicyBinding.objects.create(target=self.device, user=user, order=0)
+        token = provider.encode(
+            {
+                "sub": str(user.pk),
+                "exp": int((now() + timedelta(hours=1)).timestamp()),
+            }
+        )
+        AccessToken.objects.create(provider=provider, token=token, user=user, auth_time=now())
+
+        provider.signing_key = new_cert
+        provider.secondary_signing_key = old_cert
+        provider.save()
+
+        real_load_private_key = _load_private_key
+
+        def forbid_provider_keys(key_data: str):
+            if key_data in {old_cert.key_data, new_cert.key_data}:
+                raise AssertionError("provider private key loaded during verification")
+            return real_load_private_key(key_data)
+
+        with patch("authentik.crypto.models._load_private_key", side_effect=forbid_provider_keys):
+            response = self.client.post(
+                f"{reverse('authentik_api:agentconnector-auth-fed')}?device={self.device.name}",
+                HTTP_AUTHORIZATION=f"Bearer {token}",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("token", response.json())
+
+    @reconcile_app("authentik_crypto")
     def test_auth_fed_hs256(self):
         """Test federated agent auth supports HS256 providers with no signing key"""
         user = create_test_user()

@@ -126,26 +126,32 @@ class FederatedTokenRequest(TokenRequest):
             # the requesting provider, so its own tokens are accepted too.
             providers |= Q(provider=self.provider)
         federated_token = (
-            AccessToken.objects.select_related("provider__signing_key", "user")
+            AccessToken.objects.select_related(
+                "provider__signing_key", "provider__secondary_signing_key", "user"
+            )
             .filter(providers, token=assertion)
             .first()
         )
         if federated_token:
-            try:
-                verification_key, alg = federated_token.provider.jwt_verification_key
-                token = decode(
-                    assertion,
-                    verification_key,
-                    algorithms=[alg],
-                    options={
-                        "verify_aud": False,
-                    },
-                )
-                provider = federated_token.provider
-                resolved_user = federated_token.user
-            except (PyJWTError, ValueError, TypeError, AttributeError) as exc:
+            last_exc: Exception | None = None
+            for verification_key, alg in federated_token.provider.jwt_verification_keys:
+                try:
+                    token = decode(
+                        assertion,
+                        verification_key,
+                        algorithms=[alg],
+                        options={
+                            "verify_aud": False,
+                        },
+                    )
+                    provider = federated_token.provider
+                    resolved_user = federated_token.user
+                    break
+                except (PyJWTError, ValueError, TypeError, AttributeError) as exc:
+                    last_exc = exc
+            if not token and last_exc is not None:
                 self.logger.warning(
-                    "failed to verify JWT", exc=exc, provider=federated_token.provider.name
+                    "failed to verify JWT", exc=last_exc, provider=federated_token.provider.name
                 )
 
         if not token:
