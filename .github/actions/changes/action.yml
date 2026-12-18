@@ -1,0 +1,68 @@
+---
+name: Detect changed paths
+description: >-
+  Report which named path filters a pull request touches. Every filter matches on other events.
+  Check out with `fetch-depth: 2` first, so the merge commit's base parent is available.
+
+inputs:
+  filters:
+    description: |
+      One filter per line, as `name: pattern pattern ...`. Patterns are fnmatch globs
+      relative to the repository root, where `*` also matches `/`. A `!` prefix excludes.
+      The last pattern a file matches decides, as in .gitignore.
+    required: true
+outputs:
+  matches:
+    description: 'JSON object mapping each filter name to true or false, for example {"docs": true}'
+    value: "${{ steps.match.outputs.matches }}"
+
+runs:
+  using: "composite"
+  steps:
+    - id: match
+      shell: python
+      env:
+        FILTERS: ${{ inputs.filters }}
+        EVENT_NAME: ${{ github.event_name }}
+      run: |
+        import json
+        import os
+        import subprocess
+        from fnmatch import fnmatchcase
+
+        filters = {}
+        for line in os.environ["FILTERS"].splitlines():
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            name, _, patterns = line.partition(":")
+            filters[name.strip()] = patterns.split()
+
+        if os.environ["EVENT_NAME"] == "pull_request":
+            files = subprocess.run(
+                ["git", "diff", "--name-only", "HEAD^1", "HEAD"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.splitlines()
+        else:
+            files = None
+
+        def matches(path, patterns):
+            included = False
+            for pattern in patterns:
+                negated = pattern.startswith("!")
+                if fnmatchcase(path, pattern.removeprefix("!")):
+                    included = not negated
+            return included
+
+        result = {
+            name: files is None or any(matches(path, patterns) for path in files)
+            for name, patterns in filters.items()
+        }
+
+        print(f"Changed files: {'all (not a pull request)' if files is None else len(files)}")
+        for name, value in result.items():
+            print(f"  {name}: {value}")
+
+        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            output.write(f"matches={json.dumps(result)}\n")

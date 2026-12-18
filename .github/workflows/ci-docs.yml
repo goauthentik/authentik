@@ -17,7 +17,26 @@ concurrency:
   cancel-in-progress: "${{ !startsWith(github.ref, 'refs/heads/version-') && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/next' }}"
 
 jobs:
+  changes:
+    runs-on: ubuntu-26.04
+    outputs:
+      website: ${{ fromJSON(steps.changes.outputs.matches).website }}
+      docs: ${{ fromJSON(steps.changes.outputs.matches).docs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+      - id: changes
+        uses: ./.github/actions/changes
+        with:
+          filters: |
+            website: website/* package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc scripts/node/* packages/docusaurus-config/* packages/tsconfig/* packages/fonts/* packages/logger-js/* packages/oxlint-config/* packages/oxfmt-config/* packages/esbuild-plugin-live-reload/package.json lifecycle/aws/package.json .github/workflows/ci-docs.yml
+            docs: website/* !website/api/* blueprints/* lifecycle/container/compose.yml SECURITY.md package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc scripts/node/* packages/docusaurus-config/* packages/tsconfig/* packages/fonts/* packages/logger-js/* packages/oxlint-config/* packages/oxfmt-config/* packages/esbuild-plugin-live-reload/package.json lifecycle/aws/package.json .github/workflows/ci-docs.yml
   lint:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
     runs-on: ubuntu-26.04
     env:
       NODE_ENV: production
@@ -47,6 +66,8 @@ jobs:
       - name: Lint
         run: pnpm --dir website run ${{ matrix.command }}
   build-docs:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-26.04
     env:
       NODE_ENV: production
@@ -72,6 +93,8 @@ jobs:
       - name: Build Documentation via Docusaurus
         run: pnpm --dir website run build
   build-integrations:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-26.04
     env:
       NODE_ENV: production
@@ -96,6 +119,8 @@ jobs:
       - name: Build Integrations via Docusaurus
         run: pnpm --dir website run build:integrations
   build-container:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-26.04
     permissions:
       # Needed to upload container images to ghcr.io
@@ -137,6 +162,7 @@ jobs:
   ci-website-mark:
     if: always()
     needs:
+      - changes
       - lint
       - build-docs
       - build-integrations
@@ -145,4 +171,5 @@ jobs:
     steps:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
         with:
+          allowed-skips: lint, build-docs, build-integrations, build-container
           jobs: ${{ toJSON(needs) }}

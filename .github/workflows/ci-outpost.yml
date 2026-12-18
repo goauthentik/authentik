@@ -22,7 +22,25 @@ env:
   POSTGRES_PASSWORD: "EK-5jnKfjrGRm<77"
 
 jobs:
+  changes:
+    runs-on: ubuntu-26.04
+    outputs:
+      code: ${{ fromJSON(steps.changes.outputs.matches).code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+      - id: changes
+        uses: ./.github/actions/changes
+        with:
+          filters: |
+            # Everything except PRs that only touch the docs sites.
+            code: * !website/* !.github/workflows/ci-docs.yml !.github/workflows/ci-api-docs.yml
   lint-golint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -41,6 +59,8 @@ jobs:
           args: --timeout 5000s --verbose --config .github/golangci.yml
           skip-cache: true
   test-unittest:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -58,16 +78,20 @@ jobs:
   ci-outpost-mark:
     if: always()
     needs:
+      - changes
       - lint-golint
       - test-unittest
     runs-on: ubuntu-26.04
     steps:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
         with:
+          allowed-skips: lint-golint, test-unittest
           jobs: ${{ toJSON(needs) }}
   build-binary:
     timeout-minutes: 120
+    if: needs.changes.outputs.code == 'true'
     needs:
+      - changes
       - ci-outpost-mark
     runs-on: ubuntu-26.04
     strategy:
