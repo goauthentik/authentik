@@ -37,3 +37,50 @@ it("preserves and disables the current stage during autosubmit navigation", asyn
     expect(executor.challenge).toBe(currentChallenge);
     expect(executor.inert).toBe(true);
 });
+
+it("shares one in-flight submission across repeated submits", async () => {
+    let resolve!: (challenge: ChallengeTypes) => void;
+
+    const solve = vi
+        .spyOn(FlowsApi.prototype, "flowsExecutorSolve")
+        .mockReturnValue(new Promise((r) => (resolve = r)));
+
+    const executor = new FlowExecutor();
+
+    executor.flowSlug = "test-flow";
+    executor.challenge = { component: "ak-stage-dummy" } as ChallengeTypes;
+
+    const first = executor.submit({ component: "ak-stage-dummy" }, { invisible: true });
+    const second = executor.submit({ component: "ak-stage-dummy" }, { invisible: true });
+
+    expect(solve).toHaveBeenCalledOnce();
+
+    resolve({ component: "ak-stage-dummy" } as ChallengeTypes);
+    await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+
+    // Settled, so the next submit makes a new request.
+    await executor.submit({ component: "ak-stage-dummy" }, { invisible: true });
+    expect(solve).toHaveBeenCalledTimes(2);
+});
+
+it("shows a timeout error when the submission is aborted", async () => {
+    vi.spyOn(FlowsApi.prototype, "flowsExecutorSolve").mockRejectedValue(
+        new Error("Request failed", {
+            cause: new DOMException("signal timed out", "TimeoutError"),
+        }),
+    );
+
+    const executor = new FlowExecutor();
+
+    executor.flowSlug = "test-flow";
+    executor.challenge = { component: "ak-stage-dummy" } as ChallengeTypes;
+
+    await expect(
+        executor.submit({ component: "ak-stage-dummy" }, { invisible: true }),
+    ).resolves.toBe(false);
+
+    expect(executor.challenge).toMatchObject({
+        component: "ak-stage-flow-error",
+        error: "The request timed out. Please try again.",
+    });
+});

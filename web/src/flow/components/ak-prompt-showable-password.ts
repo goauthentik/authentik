@@ -3,7 +3,7 @@ import { MessageFormatter } from "#common/ui/locale/format";
 import { AKElement } from "#elements/Base";
 
 import { msg } from "@lit/localize";
-import { css, html } from "lit";
+import { html } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 /**
@@ -31,24 +31,6 @@ const Visibility = {
         label: () => msg("Hide password", { id: "showable-password.hide-password" }),
     },
 } as const satisfies Record<string, VisibilityProps>;
-
-export const ShowablePasswordStyles = css`
-    ak-prompt-showable-password {
-        border-bottom-width: 0px !important;
-        display: inline-block;
-        width: 100%;
-    }
-    .ak-c-visible-password {
-        display: grid;
-        gap: 0;
-        grid-template-columns: [input] 1fr [icon] 1.25em;
-    }
-    .ak-c-visible-password button {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-`;
 
 /**
  * @element ShowablePassword

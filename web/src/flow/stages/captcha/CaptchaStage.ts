@@ -1,10 +1,5 @@
 import "#flow/FormStatic";
 import "#flow/components/ak-flow-card";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { pluckErrorDetail } from "#common/errors/network";
 
 import { akEmptyState } from "#elements/EmptyState";
@@ -13,7 +8,6 @@ import { AKFormErrors, ErrorProp } from "#components/ak-field-errors";
 
 import { FlowUserDetails } from "#flow/FormStatic";
 import { BaseStage } from "#flow/stages/base";
-import Styles from "#flow/stages/captcha/CaptchaStage.css";
 import { CapController } from "#flow/stages/captcha/controllers/cap";
 import {
     CaptchaController,
@@ -24,37 +18,18 @@ import { GReCaptchaController } from "#flow/stages/captcha/controllers/grecaptch
 import { HCaptchaController } from "#flow/stages/captcha/controllers/hcaptcha";
 import { TurnstileController } from "#flow/stages/captcha/controllers/turnstile";
 import { loadCaptchaScript } from "#flow/stages/captcha/script-loader";
-import { CAPTCHA_SLOT } from "#flow/stages/captcha/shared";
 
 import { ConsoleLogger } from "#logger/browser";
 
 import { CaptchaChallenge, CaptchaChallengeResponseRequest } from "@goauthentik/api";
 
+import { createRef, ref } from "lit-html/directives/ref.js";
+
 import { msg } from "@lit/localize";
-import { CSSResult, html, nothing, PropertyValues } from "lit";
+import { html, nothing, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 export type TokenListener = (token: string) => void;
-
-/**
- * The nearest ancestor that sits in the document tree rather than in a shadow root.
- *
- * Returns `null` while the node is detached, when there is no document-tree host to speak
- * of yet.
- */
-function documentTreeHost(node: Node): Element | null {
-    let current: Node = node;
-
-    for (;;) {
-        const root = current.getRootNode();
-
-        if (!(root instanceof ShadowRoot)) {
-            return current.isConnected && current instanceof Element ? current : null;
-        }
-
-        current = root.host;
-    }
-}
 
 /**
  * Pin a vendor frame to the size it declared.
@@ -123,15 +98,6 @@ export class CaptchaStage
     extends BaseStage<CaptchaChallenge, CaptchaChallengeResponseRequest>
     implements CaptchaHandlerHost
 {
-    public static readonly styles: CSSResult[] = [
-        // ---
-        PFLogin,
-        PFForm,
-        PFFormControl,
-        PFTitle,
-        Styles,
-    ];
-
     /**
      * Set of Captcha provider controllers.
      *
@@ -201,6 +167,7 @@ export class CaptchaStage
     @state()
     protected activeController: CaptchaController | null = null;
 
+    #mountRef = createRef<HTMLDivElement>();
     #container?: HTMLDivElement;
     #frameObserver?: MutationObserver;
 
@@ -226,18 +193,14 @@ export class CaptchaStage
     /**
      * The element a provider renders its widget into.
      *
-     * This container is attached to the flow executor (in the document tree), then shown
-     * inside the card through {@linkcode CAPTCHA_SLOT}. reCAPTCHA and hCaptcha look up
-     * elements through `document`; if the container lives inside a `ShadowRoot`, the
-     * widget may render but never complete verification. Slotting keeps the container in
-     * the document tree while displaying it in the card.
+     * Because flow stages render in the light DOM, this container sits directly in the
+     * document tree so reCAPTCHA and hCaptcha can resolve it through `document`.
      */
     protected get container(): HTMLDivElement {
         if (this.#container) return this.#container;
 
         const container = document.createElement("div");
 
-        container.slot = CAPTCHA_SLOT;
         container.className = "ak-captcha-container";
 
         this.#container = container;
@@ -260,18 +223,17 @@ export class CaptchaStage
         if (this.challenge?.interactive) {
             return html`
                 <div
+                    ${ref(this.#mountRef)}
                     role="group"
                     aria-label=${msg("CAPTCHA challenge")}
                     class="ak-interactive-challenge"
                     data-ready=${this.widgetLoaded ? "ready" : "loading"}
-                >
-                    <slot name=${CAPTCHA_SLOT}></slot>
-                </div>
+                ></div>
             `;
         }
 
         return html`${akEmptyState({ loading: true }, { heading: msg("Verifying...") })}
-            <slot name=${CAPTCHA_SLOT} class="ak-invisible-challenge"></slot>`;
+            <div ${ref(this.#mountRef)} class="ak-invisible-challenge"></div>`;
     }
 
     protected renderMain() {
@@ -432,17 +394,27 @@ export class CaptchaStage
                 return;
             }
 
-            const host = documentTreeHost(this);
+            await this.updateComplete;
 
-            if (!host) {
-                this.#logger.debug("No document-tree host, skipping.");
+            if (generation !== this.#loadGeneration) {
+                this.#logger.debug("Stale load, discarding.");
+                this.removeController(controller);
+
+                return;
+            }
+
+            const mount = this.#mountRef.value;
+
+            if (!mount?.isConnected) {
+                this.#logger.debug("No mount container, skipping.");
+                this.removeController(controller);
 
                 return;
             }
 
             // The container has to be attached before a provider renders into it — several
             // of them measure it on the spot.
-            host.appendChild(this.container);
+            mount.appendChild(this.container);
 
             // Frames are decorated by the controller that is about to mount, which is not
             // `activeController` yet — that is only assigned once mounting succeeds.

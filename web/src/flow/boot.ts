@@ -1,7 +1,7 @@
 import "#common/sentry/apply";
 import "#elements/messages/MessageContainer";
 import "#elements/ak-drawer/ak-drawer";
-import "#flow/FlowExecutor";
+import "#flow/Flow";
 // Statically import some stages to speed up load speed
 import "#flow/stages/access_denied/AccessDeniedStage";
 // Import webauthn-related stages to prevent issues on safari
