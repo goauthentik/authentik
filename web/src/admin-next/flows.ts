@@ -70,17 +70,18 @@ export class Flows extends View<Flow[]> {
                         ${
                             inLane.length
                                 ? inLane.map(
-                                      (f) => html`<a class="card" href=${href(`flows/${f.slug}`)}>
-                                          <div><b>${f.name}</b></div>
-                                          <div class="muted mono" style="font-size:12px">
-                                              ${f.slug}
-                                          </div>
-                                          <div class="row" style="margin-top:8px;gap:4px">
-                                              <span class="chip">${f.stages.length} steps</span>
-                                              ${f.policies.length ? html`<span class="chip warn">${f.policies.length} gates</span>` : nothing}
-                                              ${f.authentication !== "none" ? html`<span class="chip info">${humanize(f.authentication ?? "")}</span>` : nothing}
-                                          </div>
-                                      </a>`,
+                                      (f) =>
+                                          html`<a class="card" href=${href(`flows/${f.slug}`)}>
+                                              <div><b>${f.name}</b></div>
+                                              <div class="muted mono" style="font-size:12px">
+                                                  ${f.slug}
+                                              </div>
+                                              <div class="row" style="margin-top:8px;gap:4px">
+                                                  <span class="chip">${f.stages.length} steps</span>
+                                                  ${f.policies.length ? html`<span class="chip warn">${f.policies.length} gates</span>` : nothing}
+                                                  ${f.authentication !== "none" ? html`<span class="chip info">${humanize(f.authentication ?? "")}</span>` : nothing}
+                                              </div>
+                                          </a>`,
                                   )
                                 : html`<p class="muted" style="margin:0">None</p>`
                         }
@@ -274,85 +275,92 @@ export class FlowPage extends View<{ flow: Flow; bindings: FlowStageBinding[] }>
                         </div>
                         ${bindings.length ? nothing : html`<div class="step"><span></span>${empty("This flow has no steps.", addButton(-1))}</div>`}
                         ${bindings.map(
-                            (b, i) => html`<div class="step">
-                                    <div class="rail-line">
-                                        <span class="num">${i + 1}</span><span class="line"></span>
-                                    </div>
-                                    <div class="card">
-                                        <header>
-                                            <a
-                                                href=${objectHref("stages/all", b.stage, b.stageObj.metaModelName)}
-                                            >
-                                                <b>${b.stageObj.name}</b>
-                                                <span class="chip">${b.stageObj.verboseName}</span>
-                                            </a>
-                                            <span class="row" style="gap:2px">
-                                                <button
-                                                    class="ghost"
-                                                    aria-label="Move up"
-                                                    ?disabled=${i === 0}
-                                                    @click=${() => this.move(i, -1)}
+                            (b, i) =>
+                                html`<div class="step">
+                                        <div class="rail-line">
+                                            <span class="num">${i + 1}</span
+                                            ><span class="line"></span>
+                                        </div>
+                                        <div class="card">
+                                            <header>
+                                                <a
+                                                    href=${objectHref("stages/all", b.stage, b.stageObj.metaModelName)}
                                                 >
-                                                    ↑
-                                                </button>
+                                                    <b>${b.stageObj.name}</b>
+                                                    <span class="chip"
+                                                        >${b.stageObj.verboseName}</span
+                                                    >
+                                                </a>
+                                                <span class="row" style="gap:2px">
+                                                    <button
+                                                        class="ghost"
+                                                        aria-label="Move up"
+                                                        ?disabled=${i === 0}
+                                                        @click=${() => this.move(i, -1)}
+                                                    >
+                                                        ↑
+                                                    </button>
+                                                    <button
+                                                        class="ghost"
+                                                        aria-label="Move down"
+                                                        ?disabled=${i === bindings.length - 1}
+                                                        @click=${() => this.move(i, 1)}
+                                                    >
+                                                        ↓
+                                                    </button>
+                                                    <button
+                                                        class="ghost danger"
+                                                        aria-label="Remove step"
+                                                        @click=${() => this.removeStep(b)}
+                                                    >
+                                                        ×
+                                                    </button>
+                                                </span>
+                                            </header>
+                                            <div class="row" style="gap:4px">
+                                                ${b.evaluateOnPlan ? html`<span class="chip">Checked when planned</span>` : nothing}
+                                                ${b.reEvaluatePolicies ? html`<span class="chip">Re-checked when reached</span>` : nothing}
+                                                ${
+                                                    b.invalidResponseAction !== "retry"
+                                                        ? html`<span class="chip warn"
+                                                              >On invalid input:
+                                                              ${humanize(b.invalidResponseAction ?? "")}</span
+                                                          >`
+                                                        : nothing
+                                                }
                                                 <button
-                                                    class="ghost"
-                                                    aria-label="Move down"
-                                                    ?disabled=${i === bindings.length - 1}
-                                                    @click=${() => this.move(i, 1)}
+                                                    class="chip"
+                                                    aria-pressed=${this.openGates.has(b.pk)}
+                                                    @click=${() => this.toggleGates(b.pk)}
                                                 >
-                                                    ↓
+                                                    Gates & options
                                                 </button>
-                                                <button
-                                                    class="ghost danger"
-                                                    aria-label="Remove step"
-                                                    @click=${() => this.removeStep(b)}
-                                                >
-                                                    ×
-                                                </button>
-                                            </span>
-                                        </header>
-                                        <div class="row" style="gap:4px">
-                                            ${b.evaluateOnPlan ? html`<span class="chip">Checked when planned</span>` : nothing}
-                                            ${b.reEvaluatePolicies ? html`<span class="chip">Re-checked when reached</span>` : nothing}
+                                            </div>
                                             ${
-                                                b.invalidResponseAction !== "retry"
-                                                    ? html`<span class="chip warn"
-                                                          >On invalid input:
-                                                          ${humanize(b.invalidResponseAction ?? "")}</span
-                                                      >`
+                                                this.openGates.has(b.pk)
+                                                    ? html`<div
+                                                          class="stack"
+                                                          style="margin-top:12px"
+                                                      >
+                                                          <ak-next-gates
+                                                              target=${b.policybindingmodelPtrId}
+                                                              mode=${b.policyEngineMode ?? "any"}
+                                                          ></ak-next-gates>
+                                                          <ak-next-properties
+                                                              .kind=${bindingKind}
+                                                              .object=${b}
+                                                              .only=${["evaluate_on_plan", "re_evaluate_policies", "invalid_response_action", "policy_engine_mode", "order"]}
+                                                              @updated=${() => this.reload()}
+                                                          ></ak-next-properties>
+                                                      </div>`
                                                     : nothing
                                             }
-                                            <button
-                                                class="chip"
-                                                aria-pressed=${this.openGates.has(b.pk)}
-                                                @click=${() => this.toggleGates(b.pk)}
-                                            >
-                                                Gates & options
-                                            </button>
                                         </div>
-                                        ${
-                                            this.openGates.has(b.pk)
-                                                ? html`<div class="stack" style="margin-top:12px">
-                                                      <ak-next-gates
-                                                          target=${b.policybindingmodelPtrId}
-                                                          mode=${b.policyEngineMode ?? "any"}
-                                                      ></ak-next-gates>
-                                                      <ak-next-properties
-                                                          .kind=${bindingKind}
-                                                          .object=${b}
-                                                          .only=${["evaluate_on_plan", "re_evaluate_policies", "invalid_response_action", "policy_engine_mode", "order"]}
-                                                          @updated=${() => this.reload()}
-                                                      ></ak-next-properties>
-                                                  </div>`
-                                                : nothing
-                                        }
                                     </div>
-                                </div>
-                                <div class="step">
-                                    <span></span>
-                                    <div style="margin:-10px 0 4px">${addButton(i)}</div>
-                                </div>`,
+                                    <div class="step">
+                                        <span></span>
+                                        <div style="margin:-10px 0 4px">${addButton(i)}</div>
+                                    </div>`,
                         )}
                         <div class="step">
                             <div class="rail-line">

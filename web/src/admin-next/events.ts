@@ -114,13 +114,14 @@ export class Events extends View<{ list: AkEvent[]; next: boolean }> {
             </div>
             <div class="row" style="margin-bottom:16px">
                 ${Object.keys(lenses).map(
-                    (l) => html`<button
-                        class="chip"
-                        aria-pressed=${this.lens === l}
-                        @click=${() => (this.lens = this.lens === l ? undefined : l)}
-                    >
-                        ${l}
-                    </button>`,
+                    (l) =>
+                        html`<button
+                            class="chip"
+                            aria-pressed=${this.lens === l}
+                            @click=${() => (this.lens = this.lens === l ? undefined : l)}
+                        >
+                            ${l}
+                        </button>`,
                 )}
                 ${
                     this.action && !this.lens

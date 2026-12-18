@@ -483,16 +483,17 @@ export class CreateForm extends LitElement {
 
         const required = new Set(schema?.required ?? []);
 
-        const row = ([n, p]: [string, SchemaProp]) => html`<div class="field">
-            <div class="label">
-                ${humanize(n)}${required.has(n) ? html` <span style="color:var(--accent)">*</span>` : nothing}
-                ${p.description ? html`<small>${p.description}</small>` : nothing}
-            </div>
-            <div class="value">
-                ${input(n, p, this.values[n] ?? p.default, (v) => (this.values = { ...this.values, [n]: v }))}
-                ${this.errors[n] ? html`<div class="field-error">${this.errors[n]}</div>` : nothing}
-            </div>
-        </div>`;
+        const row = ([n, p]: [string, SchemaProp]) =>
+            html`<div class="field">
+                <div class="label">
+                    ${humanize(n)}${required.has(n) ? html` <span style="color:var(--accent)">*</span>` : nothing}
+                    ${p.description ? html`<small>${p.description}</small>` : nothing}
+                </div>
+                <div class="value">
+                    ${input(n, p, this.values[n] ?? p.default, (v) => (this.values = { ...this.values, [n]: v }))}
+                    ${this.errors[n] ? html`<div class="field-error">${this.errors[n]}</div>` : nothing}
+                </div>
+            </div>`;
 
         const optional = props.filter(([n]) => !required.has(n));
 
@@ -789,10 +790,13 @@ export class Connections extends View<UsedBy[]> {
                 ${
                     outgoing.length
                         ? outgoing.map(
-                              ([n, p]) => html`<div>
-                                  <div class="muted" style="font-size:12.5px">${humanize(n)}</div>
-                                  ${display(n, p, this.object[camel(n)], this.object)}
-                              </div>`,
+                              ([n, p]) =>
+                                  html`<div>
+                                      <div class="muted" style="font-size:12.5px">
+                                          ${humanize(n)}
+                                      </div>
+                                      ${display(n, p, this.object[camel(n)], this.object)}
+                                  </div>`,
                           )
                         : html`<span class="muted">Nothing.</span>`
                 }
@@ -803,12 +807,13 @@ export class Connections extends View<UsedBy[]> {
                     usedBy.length
                         ? html`<div class="row">
                               ${usedBy.map(
-                                  (u) => html`<a
-                                      class="chip ${u.action === "cascade" ? "bad" : u.action === "set_null" ? "warn" : ""}"
-                                      href=${objectHref(kindForModel(u.modelName), u.pk)}
-                                      title="On delete: ${humanize(u.action)}"
-                                      >${humanize(u.modelName)}: ${u.name}</a
-                                  >`,
+                                  (u) =>
+                                      html`<a
+                                          class="chip ${u.action === "cascade" ? "bad" : u.action === "set_null" ? "warn" : ""}"
+                                          href=${objectHref(kindForModel(u.modelName), u.pk)}
+                                          title="On delete: ${humanize(u.action)}"
+                                          >${humanize(u.modelName)}: ${u.name}</a
+                                      >`,
                               )}
                           </div>`
                         : html`<span class="muted">Nothing depends on this.</span>`

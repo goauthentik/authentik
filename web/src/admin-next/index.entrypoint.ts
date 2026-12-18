@@ -325,23 +325,24 @@ export class Shell extends LitElement {
                 />
                 <ul role="listbox">
                     ${this.hits.map(
-                        (h, i) => html`<li>
-                            <a
-                                href="#"
-                                data-i=${i}
-                                role="option"
-                                aria-selected=${i === this.cursor}
-                                @mouseenter=${() => (this.cursor = i)}
-                                @click=${(e: Event) => {
-                                    e.preventDefault();
-                                    this.palette.close();
-                                    h.run();
-                                }}
-                            >
-                                <span class="row grow" style="flex:1">${h.label}</span>
-                                ${h.sub ? html`<span class="muted" style="font-size:12px">${h.sub}</span>` : nothing}
-                            </a>
-                        </li>`,
+                        (h, i) =>
+                            html`<li>
+                                <a
+                                    href="#"
+                                    data-i=${i}
+                                    role="option"
+                                    aria-selected=${i === this.cursor}
+                                    @mouseenter=${() => (this.cursor = i)}
+                                    @click=${(e: Event) => {
+                                        e.preventDefault();
+                                        this.palette.close();
+                                        h.run();
+                                    }}
+                                >
+                                    <span class="row grow" style="flex:1">${h.label}</span>
+                                    ${h.sub ? html`<span class="muted" style="font-size:12px">${h.sub}</span>` : nothing}
+                                </a>
+                            </li>`,
                     )}
                 </ul>
             </dialog>`;

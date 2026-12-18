@@ -121,19 +121,20 @@ export class Library extends View<Kind[]> {
             </div>
             <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
                 ${[...byTag].map(
-                    ([tag, list]) => html`<section class="card">
-                        <h2>${tagLabels[tag] ?? humanize(tag)}</h2>
-                        <div class="stack" style="gap:2px">
-                            ${list.map(
-                                (k) =>
-                                    html`<a
-                                        class="row link"
-                                        href=${href("library", { kind: k.key })}
-                                        >${k.polymorphic ? html`<b>All ${k.label.replace(/^All /, "")}s</b>` : k.label}</a
-                                    >`,
-                            )}
-                        </div>
-                    </section>`,
+                    ([tag, list]) =>
+                        html`<section class="card">
+                            <h2>${tagLabels[tag] ?? humanize(tag)}</h2>
+                            <div class="stack" style="gap:2px">
+                                ${list.map(
+                                    (k) =>
+                                        html`<a
+                                            class="row link"
+                                            href=${href("library", { kind: k.key })}
+                                            >${k.polymorphic ? html`<b>All ${k.label.replace(/^All /, "")}s</b>` : k.label}</a
+                                        >`,
+                                )}
+                            </div>
+                        </section>`,
                 )}
             </div>`;
     }

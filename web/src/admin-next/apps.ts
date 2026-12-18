@@ -76,32 +76,35 @@ export class Apps extends View<Application[]> {
             ${
                 shown.length
                     ? [...groups].map(
-                          ([group, list]) => html`<section class="section">
-                              ${group ? html`<h2>${group}</h2>` : nothing}
-                              <div class="grid">
-                                  ${list.map(
-                                      (a) => html`<a
-                                          class="card row"
-                                          style="flex-wrap:nowrap"
-                                          href=${href(`apps/${a.slug}`)}
-                                      >
-                                          ${icon(a.name, a.metaIconUrl)}
-                                          <div style="min-width:0">
-                                              <div><b>${a.name}</b></div>
-                                              <div class="muted" style="font-size:12.5px">
-                                                  ${
-                                                      a.providerObj
-                                                          ? a.providerObj.verboseName
-                                                          : html`<span style="color:var(--warn)"
-                                                                >No provider</span
-                                                            >`
-                                                  }${a.metaPublisher ? ` · ${a.metaPublisher}` : ""}
-                                              </div>
-                                          </div>
-                                      </a>`,
-                                  )}
-                              </div>
-                          </section>`,
+                          ([group, list]) =>
+                              html`<section class="section">
+                                  ${group ? html`<h2>${group}</h2>` : nothing}
+                                  <div class="grid">
+                                      ${list.map(
+                                          (a) =>
+                                              html`<a
+                                                  class="card row"
+                                                  style="flex-wrap:nowrap"
+                                                  href=${href(`apps/${a.slug}`)}
+                                              >
+                                                  ${icon(a.name, a.metaIconUrl)}
+                                                  <div style="min-width:0">
+                                                      <div><b>${a.name}</b></div>
+                                                      <div class="muted" style="font-size:12.5px">
+                                                          ${
+                                                              a.providerObj
+                                                                  ? a.providerObj.verboseName
+                                                                  : html`<span
+                                                                        style="color:var(--warn)"
+                                                                        >No provider</span
+                                                                    >`
+                                                          }${a.metaPublisher ? ` · ${a.metaPublisher}` : ""}
+                                                      </div>
+                                                  </div>
+                                              </a>`,
+                                      )}
+                                  </div>
+                              </section>`,
                       )
                     : empty(this.q ? "No app matches." : "No applications yet.")
             }`;
@@ -274,11 +277,12 @@ export class AppPage extends View<AppData> {
                                 flows.length
                                     ? html`<div class="stack" style="gap:6px">
                                           ${flows.map(
-                                              (f) => html`<a
-                                                  class="chip"
-                                                  href=${href(`flows/${f.slug}`)}
-                                                  >${humanize(f.designation)}: ${f.name}</a
-                                              >`,
+                                              (f) =>
+                                                  html`<a
+                                                      class="chip"
+                                                      href=${href(`flows/${f.slug}`)}
+                                                      >${humanize(f.designation)}: ${f.name}</a
+                                                  >`,
                                           )}
                                       </div>`
                                     : html`<p class="muted">The brand's default flows.</p>`
@@ -309,11 +313,12 @@ export class AppPage extends View<AppData> {
                                   <div class="card">
                                       <div class="eyebrow">4 · Served by</div>
                                       ${ops.map(
-                                          (o) => html`<a
-                                              class="chip"
-                                              href=${objectHref("outposts/instances", o.pk)}
-                                              >${o.name} (${o.type})</a
-                                          >`,
+                                          (o) =>
+                                              html`<a
+                                                  class="chip"
+                                                  href=${objectHref("outposts/instances", o.pk)}
+                                                  >${o.name} (${o.type})</a
+                                              >`,
                                       )}
                                   </div>
                               </div>`

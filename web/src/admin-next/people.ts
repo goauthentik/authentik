@@ -163,38 +163,44 @@ export class People extends View<{ users: User[]; count: number; next: boolean }
                 users.length
                     ? html`<div class="grid">
                           ${users.map(
-                              (u) => html`<a
-                                  class="card stack"
-                                  style="gap:8px"
-                                  href=${href(`people/users/${u.pk}`)}
-                              >
-                                  <div class="row" style="flex-wrap:nowrap">
-                                      <img class="avatar" src=${u.avatar} alt="" loading="lazy" />
-                                      <div style="min-width:0">
-                                          <div
-                                              style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
-                                          >
-                                              <b>${u.name || u.username}</b>
-                                          </div>
-                                          <div
-                                              class="muted"
-                                              style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis"
-                                          >
-                                              ${u.email || u.username}
+                              (u) =>
+                                  html`<a
+                                      class="card stack"
+                                      style="gap:8px"
+                                      href=${href(`people/users/${u.pk}`)}
+                                  >
+                                      <div class="row" style="flex-wrap:nowrap">
+                                          <img
+                                              class="avatar"
+                                              src=${u.avatar}
+                                              alt=""
+                                              loading="lazy"
+                                          />
+                                          <div style="min-width:0">
+                                              <div
+                                                  style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                                              >
+                                                  <b>${u.name || u.username}</b>
+                                              </div>
+                                              <div
+                                                  class="muted"
+                                                  style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis"
+                                              >
+                                                  ${u.email || u.username}
+                                              </div>
                                           </div>
                                       </div>
-                                  </div>
-                                  <div class="row" style="gap:4px">
-                                      ${u.isActive ? nothing : html`<span class="chip">Deactivated</span>`}
-                                      ${u.isSuperuser ? html`<span class="chip warn">Superuser</span>` : nothing}
-                                      ${u.type !== "internal" ? html`<span class="chip info">${typeLabel[u.type!]}</span>` : nothing}
-                                      ${(u.groupsObj ?? []).slice(0, 3).map((g) => html`<span class="chip">${g.name}</span>`)}
-                                      ${(u.groupsObj?.length ?? 0) > 3 ? html`<span class="muted">+${u.groupsObj!.length - 3}</span>` : nothing}
-                                  </div>
-                                  <div class="muted" style="font-size:12px">
-                                      Last seen ${ago(u.lastLogin)}
-                                  </div>
-                              </a>`,
+                                      <div class="row" style="gap:4px">
+                                          ${u.isActive ? nothing : html`<span class="chip">Deactivated</span>`}
+                                          ${u.isSuperuser ? html`<span class="chip warn">Superuser</span>` : nothing}
+                                          ${u.type !== "internal" ? html`<span class="chip info">${typeLabel[u.type!]}</span>` : nothing}
+                                          ${(u.groupsObj ?? []).slice(0, 3).map((g) => html`<span class="chip">${g.name}</span>`)}
+                                          ${(u.groupsObj?.length ?? 0) > 3 ? html`<span class="muted">+${u.groupsObj!.length - 3}</span>` : nothing}
+                                      </div>
+                                      <div class="muted" style="font-size:12px">
+                                          Last seen ${ago(u.lastLogin)}
+                                      </div>
+                                  </a>`,
                           )}
                       </div>`
                     : empty("Nobody matches these filters.")
@@ -479,13 +485,16 @@ export class Person extends View<PersonData> {
                                       style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))"
                                   >
                                       ${apps.map(
-                                          (a) => html`<a
-                                              class="row"
-                                              style="flex-wrap:nowrap"
-                                              href=${href(`apps/${a.slug}`)}
-                                          >
-                                              ${icon(a.name, a.metaIconUrl)}<span>${a.name}</span>
-                                          </a>`,
+                                          (a) =>
+                                              html`<a
+                                                  class="row"
+                                                  style="flex-wrap:nowrap"
+                                                  href=${href(`apps/${a.slug}`)}
+                                              >
+                                                  ${icon(a.name, a.metaIconUrl)}<span
+                                                      >${a.name}</span
+                                                  >
+                                              </a>`,
                                       )}
                                   </div>`
                                 : html`<p class="muted">No applications.</p>`
@@ -496,17 +505,18 @@ export class Person extends View<PersonData> {
                         <h2>Belongs to</h2>
                         <div class="row" style="margin-bottom:10px">
                             ${(u.groupsObj ?? []).map(
-                                (g) => html`<span class="chip"
-                                    ><a href=${href(`people/groups/${g.pk}`)}>${g.name}</a>
-                                    <button
-                                        class="ghost"
-                                        style="padding:0"
-                                        aria-label="Remove from ${g.name}"
-                                        @click=${() => this.leaveGroup(u, g)}
-                                    >
-                                        ×
-                                    </button></span
-                                >`,
+                                (g) =>
+                                    html`<span class="chip"
+                                        ><a href=${href(`people/groups/${g.pk}`)}>${g.name}</a>
+                                        <button
+                                            class="ghost"
+                                            style="padding:0"
+                                            aria-label="Remove from ${g.name}"
+                                            @click=${() => this.leaveGroup(u, g)}
+                                        >
+                                            ×
+                                        </button></span
+                                    >`,
                             )}
                             ${(u.rolesObj ?? []).map((r) => html`<span class="chip info">Role: ${r.name}</span>`)}
                             ${!u.groupsObj?.length && !u.rolesObj?.length ? html`<span class="muted">No groups.</span>` : nothing}
@@ -575,33 +585,36 @@ export class Person extends View<PersonData> {
                             sessions.length
                                 ? html`<div class="stack">
                                       ${sessions.map(
-                                          (s) => html`<div
-                                              class="row"
-                                              style="justify-content:space-between;flex-wrap:nowrap"
-                                          >
-                                              <div>
-                                                  <div>
-                                                      ${s.userAgent.userAgent.family} on
-                                                      ${s.userAgent.os.family}
-                                                      ${s.current ? html`<span class="chip good">This session</span>` : nothing}
-                                                  </div>
-                                                  <div class="muted" style="font-size:12.5px">
-                                                      ${s.lastIp}${s.geoIp?.city ? ` · ${s.geoIp.city}, ${s.geoIp.country}` : ""}
-                                                      · ${ago(s.lastUsed)}
-                                                  </div>
-                                              </div>
-                                              <button
-                                                  class="ghost"
-                                                  @click=${() =>
-                                                      attempt("Session ended", () =>
-                                                          core.coreAuthenticatedSessionsDestroy({
-                                                              uuid: s.uuid!,
-                                                          }),
-                                                      ).then(() => this.reload())}
+                                          (s) =>
+                                              html`<div
+                                                  class="row"
+                                                  style="justify-content:space-between;flex-wrap:nowrap"
                                               >
-                                                  End
-                                              </button>
-                                          </div>`,
+                                                  <div>
+                                                      <div>
+                                                          ${s.userAgent.userAgent.family} on
+                                                          ${s.userAgent.os.family}
+                                                          ${s.current ? html`<span class="chip good">This session</span>` : nothing}
+                                                      </div>
+                                                      <div class="muted" style="font-size:12.5px">
+                                                          ${s.lastIp}${s.geoIp?.city ? ` · ${s.geoIp.city}, ${s.geoIp.country}` : ""}
+                                                          · ${ago(s.lastUsed)}
+                                                      </div>
+                                                  </div>
+                                                  <button
+                                                      class="ghost"
+                                                      @click=${() =>
+                                                          attempt("Session ended", () =>
+                                                              core.coreAuthenticatedSessionsDestroy(
+                                                                  {
+                                                                      uuid: s.uuid!,
+                                                                  },
+                                                              ),
+                                                          ).then(() => this.reload())}
+                                                  >
+                                                      End
+                                                  </button>
+                                              </div>`,
                                       )}
                                   </div>`
                                 : html`<p class="muted">Not signed in anywhere.</p>`
@@ -614,16 +627,17 @@ export class Person extends View<PersonData> {
                             devices.length
                                 ? html`<div class="stack">
                                       ${devices.map(
-                                          (d) => html`<div>
-                                              <div>
-                                                  ${d.name}
-                                                  <span class="chip">${d.verboseName}</span>
-                                              </div>
-                                              <div class="muted" style="font-size:12.5px">
-                                                  ${d.confirmed ? "Confirmed" : "Unconfirmed"} ·
-                                                  last used ${ago(d.lastUsed)}
-                                              </div>
-                                          </div>`,
+                                          (d) =>
+                                              html`<div>
+                                                  <div>
+                                                      ${d.name}
+                                                      <span class="chip">${d.verboseName}</span>
+                                                  </div>
+                                                  <div class="muted" style="font-size:12.5px">
+                                                      ${d.confirmed ? "Confirmed" : "Unconfirmed"} ·
+                                                      last used ${ago(d.lastUsed)}
+                                                  </div>
+                                              </div>`,
                                       )}
                                   </div>`
                                 : html`<p class="muted">Password only.</p>`
@@ -636,15 +650,16 @@ export class Person extends View<PersonData> {
                             tokens.length
                                 ? html`<div class="stack">
                                       ${tokens.map(
-                                          (t) => html`<a
-                                              href=${`${href("object", { kind: "core/tokens", id: t.identifier })}`}
-                                          >
-                                              <div class="mono">${t.identifier}</div>
-                                              <div class="muted" style="font-size:12.5px">
-                                                  ${humanize(t.intent ?? "")} ·
-                                                  ${t.expiring ? `expires ${ago(t.expires)}` : "never expires"}
-                                              </div>
-                                          </a>`,
+                                          (t) =>
+                                              html`<a
+                                                  href=${`${href("object", { kind: "core/tokens", id: t.identifier })}`}
+                                              >
+                                                  <div class="mono">${t.identifier}</div>
+                                                  <div class="muted" style="font-size:12.5px">
+                                                      ${humanize(t.intent ?? "")} ·
+                                                      ${t.expiring ? `expires ${ago(t.expires)}` : "never expires"}
+                                                  </div>
+                                              </a>`,
                                       )}
                                   </div>`
                                 : html`<p class="muted">None.</p>`
@@ -730,35 +745,40 @@ export class GroupPage extends View<{ group: Group; members: User[]; count: numb
                             members.length
                                 ? html`<div class="entities" style="margin-top:12px">
                                       ${members.map(
-                                          (u) => html`<div>
-                                              <img
-                                                  class="avatar"
-                                                  src=${u.avatar}
-                                                  alt=""
-                                                  loading="lazy"
-                                              />
-                                              <a class="grow" href=${href(`people/users/${u.pk}`)}>
-                                                  <div>${u.name || u.username}</div>
-                                                  <div class="sub">
-                                                      ${u.username} · last seen ${ago(u.lastLogin)}
-                                                  </div>
-                                              </a>
-                                              <button
-                                                  class="ghost"
-                                                  @click=${async () => {
-                                                      await attempt("Member removed", () =>
-                                                          core.coreGroupsRemoveUserCreate({
-                                                              groupUuid: g.pk,
-                                                              userAccountRequest: { pk: u.pk },
-                                                          }),
-                                                      );
+                                          (u) =>
+                                              html`<div>
+                                                  <img
+                                                      class="avatar"
+                                                      src=${u.avatar}
+                                                      alt=""
+                                                      loading="lazy"
+                                                  />
+                                                  <a
+                                                      class="grow"
+                                                      href=${href(`people/users/${u.pk}`)}
+                                                  >
+                                                      <div>${u.name || u.username}</div>
+                                                      <div class="sub">
+                                                          ${u.username} · last seen
+                                                          ${ago(u.lastLogin)}
+                                                      </div>
+                                                  </a>
+                                                  <button
+                                                      class="ghost"
+                                                      @click=${async () => {
+                                                          await attempt("Member removed", () =>
+                                                              core.coreGroupsRemoveUserCreate({
+                                                                  groupUuid: g.pk,
+                                                                  userAccountRequest: { pk: u.pk },
+                                                              }),
+                                                          );
 
-                                                      this.reload();
-                                                  }}
-                                              >
-                                                  Remove
-                                              </button>
-                                          </div>`,
+                                                          this.reload();
+                                                      }}
+                                                  >
+                                                      Remove
+                                                  </button>
+                                              </div>`,
                                       )}
                                   </div>`
                                 : html`<p class="muted">No direct members.</p>`

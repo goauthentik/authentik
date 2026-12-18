@@ -227,17 +227,18 @@ export class Pulse extends View<PulseData> {
                 d.attention.length
                     ? html`<section class="entities attention" style="margin-bottom:28px">
                           ${d.attention.map(
-                              (a) => html`<a
-                                  href=${a.link ?? "#"}
-                                  @click=${(e: MouseEvent) => !a.link && e.preventDefault()}
-                              >
-                                  <span class="sev ${a.severity}"></span>
-                                  <div class="grow">
-                                      <div><b>${a.title}</b></div>
-                                      ${a.detail ? html`<div class="muted">${a.detail}</div>` : nothing}
-                                  </div>
-                                  ${a.link ? html`<span class="muted">→</span>` : nothing}
-                              </a>`,
+                              (a) =>
+                                  html`<a
+                                      href=${a.link ?? "#"}
+                                      @click=${(e: MouseEvent) => !a.link && e.preventDefault()}
+                                  >
+                                      <span class="sev ${a.severity}"></span>
+                                      <div class="grow">
+                                          <div><b>${a.title}</b></div>
+                                          ${a.detail ? html`<div class="muted">${a.detail}</div>` : nothing}
+                                      </div>
+                                      ${a.link ? html`<span class="muted">→</span>` : nothing}
+                                  </a>`,
                           )}
                       </section>`
                     : nothing
