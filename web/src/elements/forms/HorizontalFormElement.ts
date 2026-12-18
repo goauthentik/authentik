@@ -33,13 +33,17 @@ export class HorizontalFormElement extends AKElement {
         PFForm,
         PFFormControl,
         css`
-            .pf-c-form__group {
-                display: grid;
-                grid-template-columns:
-                    [label]
-                    var(--pf-c-form--m-horizontal__group-label--md--GridColumnWidth)
-                    [control]
-                    var(--pf-c-form--m-horizontal__group-control--md--GridColumnWidth);
+            /* PatternFly gates its own horizontal form grid on this breakpoint; below it
+               the group stacks. */
+            @media screen and (min-width: 768px) {
+                .pf-c-form__group {
+                    display: grid;
+                    grid-template-columns:
+                        [label]
+                        var(--pf-c-form--m-horizontal__group-label--md--GridColumnWidth)
+                        [control]
+                        var(--pf-c-form--m-horizontal__group-control--md--GridColumnWidth);
+                }
             }
         `,
     ];
