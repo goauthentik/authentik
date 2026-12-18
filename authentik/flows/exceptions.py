@@ -27,10 +27,6 @@ class EmptyFlowException(TracingIgnoredException):
     """Flow has no stages."""
 
 
-class FlowSkipStageException(TracingIgnoredException):
-    """Exception to skip a stage"""
-
-
 class StageInvalidException(TracingIgnoredException):
     """Exception can be thrown in a `Challenge` or `ChallengeResponse` serializer's
     validation to trigger a `executor.stage_invalid()` response"""
