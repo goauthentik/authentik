@@ -136,6 +136,47 @@ class TestAPI(APITestCase):
                 response = self.set_signing_key(create_test_cert(alg))
                 self.assertEqual(response.status_code, 200)
 
+    @freeze_time("2022-10-14T14:15:00Z")
+    def test_validate_secondary_signing_key_unsupported_type(self):
+        """Test that an unsupported key type is rejected for secondary_signing_key"""
+        cert = CertificateKeyPair.objects.create(
+            name=generate_id(),
+            certificate_data=TEST_DSA_CERT,
+            key_data=TEST_DSA_KEY,
+        )
+        self.assertEqual(cert.key_type, KeyType.DSA)
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"secondary_signing_key": str(cert.pk)},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("secondary_signing_key", loads(response.content))
+
+    def test_validate_secondary_signing_key_supported_types(self):
+        """Test that supported key types and null are accepted for secondary_signing_key"""
+        for alg in [
+            PrivateKeyAlg.RSA,
+            PrivateKeyAlg.ECDSA,
+            PrivateKeyAlg.ED25519,
+            PrivateKeyAlg.ED448,
+        ]:
+            with self.subTest(alg):
+                cert = create_test_cert(alg)
+                response = self.client.patch(
+                    reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+                    data={"secondary_signing_key": str(cert.pk)},
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(loads(response.content)["secondary_signing_key"], str(cert.pk))
+
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"secondary_signing_key": None},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(loads(response.content)["secondary_signing_key"])
+
     def test_list_application_details(self):
         """Listing retains mappings and providers without an application."""
         unassigned = OAuth2Provider.objects.create(

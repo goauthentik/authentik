@@ -318,3 +318,86 @@ class TestJWKS(OAuthTestCase):
         public_key, alg = key_from_jwk(json.loads(response.content.decode())["keys"][0])
         decoded = decode(token, public_key, algorithms=[alg], options={"verify_aud": False})
         self.assertEqual(decoded["sub"], "test")
+
+    def test_secondary_signing_key(self):
+        """Test JWKS publishes both signing_key and secondary_signing_key for key rotation"""
+        old_key = create_test_cert()
+        new_key = create_test_cert()
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id=generate_id(),
+            authorization_flow=create_test_flow(),
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid")],
+            signing_key=old_key,
+            secondary_signing_key=new_key,
+        )
+        slug = generate_id()
+        app = Application.objects.create(name=slug, slug=slug, provider=provider)
+        old_token = provider.encode({"sub": "before-rotation"})
+
+        # Rotate: promote new_key to signing_key and keep old_key as secondary_signing_key
+        provider.signing_key = new_key
+        provider.secondary_signing_key = old_key
+        provider.save()
+        provider = OAuth2Provider.objects.get(pk=provider.pk)
+        new_token = provider.encode({"sub": "after-rotation"})
+
+        response = self.client.get(
+            reverse("authentik_providers_oauth2:jwks", kwargs={"application_slug": app.slug})
+        )
+        body = json.loads(response.content.decode())
+        self.assertEqual(len(body["keys"]), 2)
+        self.assertEqual([k["kid"] for k in body["keys"]], [new_key.kid, old_key.kid])
+        self.assertEqual([k["use"] for k in body["keys"]], ["sig", "sig"])
+        jwk_set = PyJWKSet.from_dict(body)
+        for token, expected_sub, expected_kid in [
+            (new_token, "after-rotation", new_key.kid),
+            (old_token, "before-rotation", old_key.kid),
+        ]:
+            key = jwk_set[expected_kid]
+            decoded = decode(token, key.key, algorithms=["RS256"], options={"verify_aud": False})
+            self.assertEqual(decoded["sub"], expected_sub)
+
+    def test_secondary_signing_key_deduplicated(self):
+        """Test JWKS does not duplicate a key when signing_key and secondary_signing_key match"""
+        cert = create_test_cert()
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id=generate_id(),
+            authorization_flow=create_test_flow(),
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid")],
+            signing_key=cert,
+            secondary_signing_key=cert,
+        )
+        slug = generate_id()
+        app = Application.objects.create(name=slug, slug=slug, provider=provider)
+        response = self.client.get(
+            reverse("authentik_providers_oauth2:jwks", kwargs={"application_slug": app.slug})
+        )
+        body = json.loads(response.content.decode())
+        self.assertEqual(len(body["keys"]), 1)
+        self.assertEqual(body["keys"][0]["kid"], cert.kid)
+
+    def test_secondary_signing_key_mixed_algorithms(self):
+        """Test JWKS publishes mixed RSA and ML-DSA keys when rotating across algorithms"""
+        rsa_key = create_test_cert(PrivateKeyAlg.RSA)
+        mldsa_key = create_test_cert(PrivateKeyAlg.MLDSA44)
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id=generate_id(),
+            authorization_flow=create_test_flow(),
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid")],
+            signing_key=mldsa_key,
+            secondary_signing_key=rsa_key,
+        )
+        slug = generate_id()
+        app = Application.objects.create(name=slug, slug=slug, provider=provider)
+        response = self.client.get(
+            reverse("authentik_providers_oauth2:jwks", kwargs={"application_slug": app.slug})
+        )
+        body = json.loads(response.content.decode())
+        self.assertEqual(len(body["keys"]), 2)
+        self.assertEqual(
+            [(k["kty"], k["alg"], k["use"]) for k in body["keys"]],
+            [("AKP", "ML-DSA-44", "sig"), ("RSA", "RS256", "sig")],
+        )

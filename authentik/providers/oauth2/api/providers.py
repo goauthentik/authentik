@@ -92,6 +92,7 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             "refresh_token_reuse_grace_period",
             "include_claims_in_id_token",
             "signing_key",
+            "secondary_signing_key",
             "encryption_key",
             "redirect_uris",
             "logout_uri",
@@ -106,6 +107,7 @@ class OAuth2ProviderSerializer(ProviderSerializer):
         extra_kwargs = {
             **ProviderSerializer.Meta.extra_write_kwargs,
             "signing_key": {"validators": [KeyTypeValidator(*JWT_SIGNING_KEY_TYPES)]},
+            "secondary_signing_key": {"validators": [KeyTypeValidator(*JWT_SIGNING_KEY_TYPES)]},
             "encryption_key": {"validators": [KeyTypeValidator(*JWE_ENCRYPTION_KEY_TYPES)]},
         }
 
@@ -143,6 +145,7 @@ class OAuth2ProviderViewSet(UsedByMixin, ModelViewSet):
         "refresh_token_validity",
         "include_claims_in_id_token",
         "signing_key",
+        "secondary_signing_key",
         "sub_mode",
         "property_mappings",
         "issuer_mode",

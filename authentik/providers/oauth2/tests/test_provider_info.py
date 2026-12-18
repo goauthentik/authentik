@@ -9,7 +9,8 @@ from django.urls import reverse
 
 from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application
-from authentik.core.tests.utils import RequestFactory, create_test_flow
+from authentik.core.tests.utils import RequestFactory, create_test_cert, create_test_flow
+from authentik.crypto.builder import PrivateKeyAlg
 from authentik.lib.generators import generate_id
 from authentik.providers.oauth2.models import (
     OAuth2Provider,
@@ -108,6 +109,20 @@ class TestProviderInfo(OAuthTestCase):
         with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
             body = self.get_info()
         self.assertEqual(body["id_token_signing_alg_values_supported"], ["RS256"])
+
+    def test_secondary_signing_key_algs(self):
+        """Test discovery advertises secondary signing key algorithms without duplicating"""
+        self.provider.secondary_signing_key = create_test_cert(PrivateKeyAlg.RSA)
+        self.provider.save()
+        with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
+            body = self.get_info()
+        self.assertEqual(body["id_token_signing_alg_values_supported"], ["RS256"])
+
+        self.provider.secondary_signing_key = create_test_cert(PrivateKeyAlg.MLDSA44)
+        self.provider.save()
+        with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
+            body = self.get_info()
+        self.assertEqual(body["id_token_signing_alg_values_supported"], ["RS256", "ML-DSA-44"])
 
     def test_queries(self):
         """Test a request with cached claims loads the application, provider and keys in one

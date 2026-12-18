@@ -408,6 +408,18 @@ class OAuth2Provider(WebfingerProvider, Provider):
         help_text=_("Key used to sign the tokens."),
         related_name="oauth2provider_signing_key_set",
     )
+    secondary_signing_key = models.ForeignKey(
+        CertificateKeyPair,
+        verbose_name=_("Secondary Signing Key"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        help_text=_(
+            "Additional key published in JWKS and accepted for verification during key rotation. "
+            "New tokens are still signed exclusively with the signing key."
+        ),
+        related_name="oauth2provider_secondary_signing_key_set",
+    )
     encryption_key = models.ForeignKey(
         CertificateKeyPair,
         verbose_name=_("Encryption Key"),
@@ -451,6 +463,19 @@ class OAuth2Provider(WebfingerProvider, Provider):
             return JWTAlgorithms.HS256
         return JWTAlgorithms.from_public_key(self.signing_key.public_key)
 
+    @cached_property
+    def jwt_algs(self) -> list[str]:
+        """Get all signing/verification algorithms advertised in discovery without loading
+        private keys"""
+        algs = [self.jwt_alg]
+        if self.secondary_signing_key and self.secondary_signing_key_id != self.signing_key_id:
+            public_key = self.secondary_signing_key.public_key
+            if public_key is not None:
+                secondary_alg = JWTAlgorithms.from_public_key(public_key)
+                if secondary_alg not in algs:
+                    algs.append(secondary_alg)
+        return algs
+
     def token_hash(self, value: str) -> str:
         """at_hash or c_hash claim for `value` in an ID token signed by this provider"""
         if not self.signing_key:
@@ -466,6 +491,16 @@ class OAuth2Provider(WebfingerProvider, Provider):
         if public_key is None:
             raise ValueError("Invalid key type: <class 'NoneType'>")
         return public_key, JWTAlgorithms.from_public_key(public_key)
+
+    @cached_property
+    def jwt_verification_keys(self) -> list[tuple[str | PublicKeyTypes, str]]:
+        """Get all keys and algorithms accepted for verifying JWTs without loading private keys"""
+        keys: list[tuple[str | PublicKeyTypes, str]] = [self.jwt_verification_key]
+        if self.secondary_signing_key and self.secondary_signing_key_id != self.signing_key_id:
+            public_key = self.secondary_signing_key.public_key
+            if public_key is not None:
+                keys.append((public_key, JWTAlgorithms.from_public_key(public_key)))
+        return keys
 
     def get_issuer(self, request: HttpRequest) -> str | None:
         """Get issuer, based on request"""
