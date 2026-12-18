@@ -239,6 +239,9 @@ class PromptStageView(ChallengeStageView):
                 data["choices"] = list(self.clean_choices(choices))
             else:
                 data["choices"] = None
+            data["label"] = str(
+                field.get_label(context, self.get_pending_user(), self.request, dry_run)
+            )
             data["placeholder"] = str(
                 field.get_placeholder(context, self.get_pending_user(), self.request, dry_run)
             )

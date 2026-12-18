@@ -67,6 +67,7 @@ class PromptSerializer(ModelSerializer):
             "sub_text",
             "placeholder_expression",
             "initial_value_expression",
+            "label_expression",
         ]
 
 

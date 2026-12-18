@@ -15984,6 +15984,10 @@
                 "initial_value_expression": {
                     "type": "boolean",
                     "title": "Initial value expression"
+                },
+                "label_expression": {
+                    "type": "boolean",
+                    "title": "Label expression"
                 }
             },
             "required": []

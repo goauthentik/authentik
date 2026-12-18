@@ -256,6 +256,16 @@ export class PromptForm extends ModelForm<Prompt, string> {
                     )}
                 </p>
             </ak-form-element-horizontal>
+            <ak-switch-input
+                name="labelExpression"
+                ?checked=${this.instance?.labelExpression ?? false}
+                @change=${() => {
+                    this._shouldRefresh = true;
+                }}
+                label=${msg("Interpret label as expression")}
+                help=${msg(`When checked, the label will be evaluated in the same way a property mapping is.
+            If the evaluation fails, the label itself is returned.`)}
+            ></ak-switch-input>
             <ak-form-element-horizontal label=${msg("Label")} required name="label">
                 <input
                     type="text"

@@ -54020,6 +54020,8 @@ components:
           type: boolean
         initial_value_expression:
           type: boolean
+        label_expression:
+          type: boolean
     PatchedPromptStageRequest:
       type: object
       description: PromptStage Serializer
@@ -56279,6 +56281,8 @@ components:
           type: boolean
         initial_value_expression:
           type: boolean
+        label_expression:
+          type: boolean
       required:
       - field_key
       - label
@@ -56366,6 +56370,8 @@ components:
         placeholder_expression:
           type: boolean
         initial_value_expression:
+          type: boolean
+        label_expression:
           type: boolean
       required:
       - field_key
