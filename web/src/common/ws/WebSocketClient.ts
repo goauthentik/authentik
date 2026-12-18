@@ -30,15 +30,7 @@ export class WebsocketClient extends WebSocket implements Disposable {
     }
 
     public static close(): void {
-        if (!WebsocketClient.#connection) {
-            return;
-        }
-
-        if (WebsocketClient.#connection.readyState === WebSocket.CLOSED) {
-            return;
-        }
-
-        return WebsocketClient.#connection.close();
+        WebsocketClient.#connection?.[Symbol.dispose]();
     }
 
     public static [Symbol.dispose]() {
@@ -47,6 +39,7 @@ export class WebsocketClient extends WebSocket implements Disposable {
 
     #retryDelay = 200;
     #connectionTimeoutID = -1;
+    #closed = false;
 
     //#endregion
 
@@ -64,7 +57,15 @@ export class WebsocketClient extends WebSocket implements Disposable {
     public [Symbol.dispose]() {
         this.close();
 
-        WebsocketClient.#connection = null;
+        if (WebsocketClient.#connection === this) {
+            WebsocketClient.#connection = null;
+        }
+    }
+
+    public override close(code?: number, reason?: string): void {
+        this.#closed = true;
+        clearTimeout(this.#connectionTimeoutID);
+        super.close(code, reason);
     }
 
     public static connect(): WebsocketClient | null {
@@ -72,12 +73,18 @@ export class WebsocketClient extends WebSocket implements Disposable {
             return null;
         }
 
-        WebsocketClient.#connection?.close();
+        if (WebsocketClient.connected || WebsocketClient.connecting) {
+            return WebsocketClient.#connection;
+        }
+
+        WebsocketClient.close();
 
         const wsURL = websocketURL("ws/client/");
 
         try {
-            return new WebsocketClient(wsURL);
+            WebsocketClient.#connection = new WebsocketClient(wsURL);
+
+            return WebsocketClient.#connection;
         } catch (error) {
             console.warn(`authentik/ws: failed to connect to ws ${error}`);
 
@@ -106,6 +113,10 @@ export class WebsocketClient extends WebSocket implements Disposable {
     #openListener = () => {
         clearTimeout(this.#connectionTimeoutID);
 
+        if (this.#closed) {
+            return;
+        }
+
         WebsocketClient.#logger.debug(`Connected to ${this.url}`);
 
         WebsocketClient.#connection = this;
@@ -116,9 +127,11 @@ export class WebsocketClient extends WebSocket implements Disposable {
     #closeListener = (event: CloseEvent) => {
         clearTimeout(this.#connectionTimeoutID);
 
-        WebsocketClient.#logger.warn("Connection closed", event);
+        if (this.#closed) {
+            return;
+        }
 
-        WebsocketClient.#connection = null;
+        WebsocketClient.#logger.warn("Connection closed", event);
 
         if (this.#retryDelay > 6000) {
             showMessage(
