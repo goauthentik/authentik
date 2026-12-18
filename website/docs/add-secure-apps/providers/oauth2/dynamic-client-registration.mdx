@@ -133,6 +133,10 @@ The `token_endpoint_auth_method` value determines the client type:
 
 If the request contains an unsupported authentication-method value, authentik uses `client_secret_basic`.
 
+### PKCE
+
+Dynamically created providers copy the parent provider's [PKCE settings](./index.mdx#pkce). Public clients must always use PKCE: if the parent provider's **PKCE** setting is **Optional**, the dynamically created provider uses **Required for public clients** instead. **Allow plain PKCE** is copied unchanged, so that the methods a client must use match the parent provider's discovery document.
+
 ### Registration request example
 
 The following example registers a confidential authorization-code client:
