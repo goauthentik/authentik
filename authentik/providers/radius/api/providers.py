@@ -17,7 +17,7 @@ from rest_framework.viewsets import GenericViewSet, ModelViewSet
 lazy from pyrad.dictionary import Attribute, Dictionary
 lazy from pyrad.packet import AuthPacket
 
-from authentik.core.api.providers import ProviderSerializer
+from authentik.core.api.providers import ProviderSerializer, ProviderUniqueSaveMixin
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import ModelSerializer, PassiveSerializer
 from authentik.core.apps import AppAccessWithoutBindings
@@ -71,7 +71,7 @@ class RadiusProviderSerializer(
         }
 
 
-class RadiusProviderViewSet(UsedByMixin, ModelViewSet):
+class RadiusProviderViewSet(ProviderUniqueSaveMixin, UsedByMixin, ModelViewSet):
     """RadiusProvider Viewset"""
 
     queryset = RadiusProvider.objects.all()
