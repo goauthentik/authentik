@@ -7,8 +7,8 @@ import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-gro
 import PFLogin from "@patternfly/patternfly/components/Login/login.css";
 import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
-import { AKFormErrors } from "#components/ak-field-errors";
-import { AKLabel } from "#components/ak-label";
+import { renderFormErrors } from "#elements/forms/renderFormErrors";
+import { renderLabel } from "#elements/renderLabel";
 
 import { BaseStage } from "#flow/stages/base";
 
@@ -34,7 +34,7 @@ export class OAuth2DeviceCode extends BaseStage<
         return html`<ak-flow-card .challenge=${this.challenge}>
             <form class="pf-c-form" @submit=${this.submitForm}>
                 <div class="pf-c-form__group">
-                    ${AKLabel({ required: true, htmlFor: "device-code-input" }, msg("Device Code"))}
+                    ${renderLabel({ required: true, htmlFor: "device-code-input" }, msg("Device Code"))}
 
                     <input
                         ${this.primaryFocusTarget.toRef()}
@@ -50,7 +50,7 @@ export class OAuth2DeviceCode extends BaseStage<
                         value=""
                         required
                     />
-                    ${AKFormErrors({ errors: this.challenge?.responseErrors?.code })}
+                    ${renderFormErrors({ errors: this.challenge?.responseErrors?.code })}
                 </div>
 
                 <div class="pf-c-form__group pf-m-action">

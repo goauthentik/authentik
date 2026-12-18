@@ -8,9 +8,8 @@ import { dateTimeLocal } from "#common/temporal";
 
 import { Form } from "#elements/forms/Form";
 import { ModalForm } from "#elements/forms/ModalForm";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { AKLabel } from "#components/ak-label";
 
 import {
     CoreApi,
@@ -150,7 +149,7 @@ export class ServiceAccountForm extends Form<UserServiceAccountRequest> {
             ></ak-switch-input>
 
             <ak-form-element-horizontal name="expires">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",

@@ -1,6 +1,5 @@
 import { HorizontalFormElement } from "#elements/forms/HorizontalFormElement";
-
-import { ErrorProp } from "#components/ak-field-errors";
+import { ErrorProp } from "#elements/forms/renderFormErrors";
 
 import { ValidationError } from "@goauthentik/api";
 

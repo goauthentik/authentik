@@ -25,13 +25,12 @@ import { IconEditButton, renderModal } from "#elements/dialogs";
 import { AKFormSubmitEvent, Form } from "#elements/forms/Form";
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
+import { renderLabel } from "#elements/renderLabel";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { getSearchParam, updateSearchParams } from "#elements/router/core/search-params";
 import { FilterOption } from "#elements/table/ak-table-filter-select";
 import { PaginatedResponse, Table, TableColumn, Timestamp } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { AKLabel } from "#components/ak-label";
 
 import { RecoveryButtons } from "#admin/users/recovery";
 import { ToggleUserActivationButton } from "#admin/users/UserActiveForm";
@@ -145,7 +144,7 @@ export class AddRelatedUserForm extends Form<{ users: number[] }> {
         // This should be fixed by moving the `@container` query off `:host`.
 
         return html`<ak-form-element-horizontal name="users">
-            ${AKLabel(
+            ${renderLabel(
                 {
                     slot: "label",
                     className: "pf-c-form__group-label",

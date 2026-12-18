@@ -1,8 +1,8 @@
 import "#flow/components/ak-flow-card";
 import { formatDeviceChallengeMessage } from "#common/labels";
 
-import { AKFormErrors } from "#components/ak-field-errors";
-import { AKLabel } from "#components/ak-label";
+import { renderFormErrors } from "#elements/forms/renderFormErrors";
+import { renderLabel } from "#elements/renderLabel";
 
 import { BaseDeviceStage } from "#flow/stages/authenticator_validate/base";
 import { PasswordManagerPrefill } from "#flow/stages/identification/IdentificationStage";
@@ -31,7 +31,7 @@ export class AuthenticatorValidateStageWebCode extends BaseDeviceStage<
             ${this.renderUserInfo()}
             <fieldset class="ak-c-fieldset pf-c-form__group">
                 <legend class="sr-only">${msg("Authentication code")}</legend>
-                ${AKLabel(
+                ${renderLabel(
                     {
                         required: true,
                         htmlFor: "validation-code-input",
@@ -58,7 +58,7 @@ export class AuthenticatorValidateStageWebCode extends BaseDeviceStage<
                     ${formatDeviceChallengeMessage(this.deviceChallenge)}
                 </div>
 
-                ${AKFormErrors({ errors: this.challenge?.responseErrors?.code })}
+                ${renderFormErrors({ errors: this.challenge?.responseErrors?.code })}
             </fieldset>
 
             <fieldset class="ak-c-fieldset pf-c-form__group pf-m-action">

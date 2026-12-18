@@ -4,9 +4,9 @@ import { aki } from "#common/api/client";
 import { PFSize } from "#common/enums";
 
 import { Form } from "#elements/forms/Form";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { groupSource, userSource } from "#admin/common/search-sources";
@@ -78,7 +78,7 @@ export class PropertyMappingTestForm extends Form<PropertyMappingTestRequest> {
 
     protected renderResult(): SlottedTemplateResult {
         return html`<ak-form-element-horizontal>
-            ${AKLabel(
+            ${renderLabel(
                 {
                     slot: "label",
                     className: "pf-c-form__group-label",
@@ -114,7 +114,7 @@ export class PropertyMappingTestForm extends Form<PropertyMappingTestRequest> {
         }
 
         return html`<div class="pf-c-form__group">
-            ${AKLabel(
+            ${renderLabel(
                 {
                     slot: "label",
                     className: "pf-c-form__group-label",
@@ -196,7 +196,7 @@ export class PropertyMappingTestForm extends Form<PropertyMappingTestRequest> {
             ${this.renderExampleButtons()}
 
             <ak-form-element-horizontal name="context">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",

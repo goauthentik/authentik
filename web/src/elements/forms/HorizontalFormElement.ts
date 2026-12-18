@@ -4,10 +4,9 @@ import PFFormControl from "@patternfly/patternfly/components/FormControl/form-co
 import { AKElement } from "#elements/Base";
 import { isControlElement } from "#elements/ControlElement";
 import { FormField, isFormField } from "#elements/forms/form-associated-element";
+import { renderFormErrors, ErrorProp } from "#elements/forms/renderFormErrors";
+import { renderLabel } from "#elements/renderLabel";
 import { isNameableElement, NamedElement } from "#elements/utils/inputs";
-
-import { AKFormErrors, ErrorProp } from "#components/ak-field-errors";
-import { AKLabel } from "#components/ak-label";
 
 import { css, CSSResult, html, PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
@@ -138,7 +137,7 @@ export class HorizontalFormElement extends AKElement {
         const { label, required, fieldID } = this;
 
         const labelTemplate = label
-            ? AKLabel(
+            ? renderLabel(
                   {
                       className: "pf-c-form__group-label",
                       htmlFor: fieldID,
@@ -157,7 +156,7 @@ export class HorizontalFormElement extends AKElement {
             <div class="pf-c-form__group-control" part="group-control">
                 <slot class="pf-c-form__horizontal-group" part="content"></slot>
                 <div class="pf-c-form__horizontal-group" part="errors">
-                    ${AKFormErrors({ errors: this.errorMessages })}
+                    ${renderFormErrors({ errors: this.errorMessages })}
                 </div>
             </div>
         </div>`;

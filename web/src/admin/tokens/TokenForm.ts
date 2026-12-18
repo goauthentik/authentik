@@ -7,8 +7,8 @@ import { aki } from "#common/api/client";
 import { dateTimeLocal } from "#common/temporal";
 
 import { ModelForm } from "#elements/forms/ModelForm";
+import { renderLabel } from "#elements/renderLabel";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { userSource } from "#admin/common/search-sources";
@@ -161,7 +161,7 @@ export class TokenForm extends ModelForm<Token, string> {
             ></ak-switch-input>
 
             <ak-form-element-horizontal name="expires">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",

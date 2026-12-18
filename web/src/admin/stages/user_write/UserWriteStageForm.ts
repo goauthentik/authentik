@@ -7,8 +7,8 @@ import "#components/ak-radio-input";
 import { aki } from "#common/api/client";
 
 import { RadioOption } from "#elements/forms/Radio";
+import { renderLabel } from "#elements/renderLabel";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { groupSource } from "#admin/common/search-sources";
@@ -52,7 +52,7 @@ export class UserWriteStageForm extends BaseStageForm<UserWriteStage> {
             <ak-form-group open label=${msg("Stage-specific settings")}>
                 <div class="pf-c-form">
                     <ak-form-element-horizontal name="userCreationMode">
-                        ${AKLabel(
+                        ${renderLabel(
                             {
                                 slot: "label",
                                 className: "pf-c-form__group-label",

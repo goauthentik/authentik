@@ -1,11 +1,11 @@
-import { AKFormErrors, AKFormErrorsProps } from "#components/ak-field-errors";
+import { renderFormErrors, FormErrorsProps } from "#elements/forms/renderFormErrors";
 
 import type { Meta, StoryObj } from "@storybook/web-components";
 
 import { html } from "lit";
 
-const metadata: Meta<AKFormErrorsProps> = {
-    title: "Components / Field Errors",
+const metadata: Meta<FormErrorsProps> = {
+    title: "Elements / Form Error Renderer",
     parameters: {
         docs: {
             description: {
@@ -18,12 +18,12 @@ Handles both flat and nested error lists.
             },
         },
     },
-    render: (args) => html`<div class="pf-c-form__group">${AKFormErrors(args)}</div>`,
+    render: (args) => html`<div class="pf-c-form__group">${renderFormErrors(args)}</div>`,
 };
 
 export default metadata;
 
-type Story = StoryObj<AKFormErrorsProps>;
+type Story = StoryObj<FormErrorsProps>;
 
 export const SingleString: Story = {
     args: { errors: ["This field is required."] },
