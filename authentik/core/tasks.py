@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 
+from django.db.models import Exists, OuterRef
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
 from django_channels_postgres.models import GroupChannel, Message
@@ -13,7 +14,9 @@ from structlog.stdlib import get_logger
 from authentik.core.models import (
     USER_ATTRIBUTE_EXPIRES,
     USER_ATTRIBUTE_GENERATED,
+    AuthenticatedSession,
     User,
+    UserSwitchingSession,
 )
 from authentik.lib.models import ExpiringModel
 from authentik.lib.sync.models import Sync
@@ -54,6 +57,15 @@ def clean_expired_models():
                         obj.expire_action()
             LOGGER.debug("Expired models", model=cls, amount=amount)
             self.info(f"Expired {amount} {cls._meta.verbose_name_plural}")
+    with isolated(UserSwitchingSession._meta.verbose_name_plural):
+        # A browser's switching session is only useful while one of its logins is left
+        amount = delete_in_batches(
+            UserSwitchingSession.objects.filter(
+                ~Exists(AuthenticatedSession.objects.filter(user_switching_session=OuterRef("pk")))
+            )
+        )
+        LOGGER.debug("Expired models", model=UserSwitchingSession, amount=amount)
+        self.info(f"Expired {amount} {UserSwitchingSession._meta.verbose_name_plural}")
     with isolated("cache entries"):
         clear_expired_cache()
     for cls in [Message, GroupChannel]:
