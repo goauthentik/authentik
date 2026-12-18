@@ -1,6 +1,7 @@
 import { injectBrand } from "#common/brand";
 
 import { Broadcast } from "#flow/tabs/broadcast";
+import { AKMultiTabExitEvent } from "#flow/tabs/events";
 import { BroadcastMessage, BroadcastMessageType } from "#flow/tabs/messages";
 import { multiTabClaimSignIn, multiTabOrchestrateResume } from "#flow/tabs/orchestrator";
 
@@ -63,31 +64,6 @@ afterEach(() => {
 });
 
 describe("multiTabOrchestrateResume", () => {
-    it("resumes followers discovered in later rounds without resuming duplicates", async () => {
-        vi.useFakeTimers();
-        const broadcast = new RespondingBroadcast(new Set());
-        const discover = vi.spyOn(broadcast, "discoverTabs")
-            .mockResolvedValueOnce(new Set())
-            .mockResolvedValueOnce(new Set(["late-follower"]))
-            .mockResolvedValue(new Set(["late-follower"]));
-        const resume = vi.spyOn(broadcast, "resumeTab").mockImplementation(() => {});
-
-        await withSharedBroadcast(broadcast, async () => {
-            let settled = false;
-            const orchestration = multiTabOrchestrateResume().then(() => {
-                settled = true;
-            });
-            await vi.waitFor(async () => {
-                await vi.advanceTimersByTimeAsync(EVENTUALLY_MS);
-                expect(settled).toBe(true);
-            });
-            await orchestration;
-        });
-
-        expect(discover.mock.calls.length).toBeGreaterThanOrEqual(3);
-        expect(resume).toHaveBeenCalledExactlyOnceWith("late-follower", expect.any(String));
-    });
-
     it("bows out while another tab holds the lock", async () => {
         const broadcast = new RespondingBroadcast(new Set(["leader", "follower"]));
         const resumeTab = vi.spyOn(broadcast, "resumeTab");
@@ -99,6 +75,85 @@ describe("multiTabOrchestrateResume", () => {
 
         expect(resumeTab).not.toHaveBeenCalled();
         expect(suppressNextExit).toHaveBeenCalledOnce();
+    });
+
+    it("retries an empty discovery result before redirecting the leader", async () => {
+        vi.useFakeTimers();
+
+        const broadcast = new RespondingBroadcast(new Set());
+
+        const discover = vi
+            .spyOn(broadcast, "discoverTabs")
+            .mockResolvedValueOnce(new Set())
+            .mockResolvedValueOnce(new Set(["late-follower"]))
+            .mockResolvedValue(new Set(["late-follower"]));
+
+        const resume = vi.spyOn(broadcast, "resumeTab").mockImplementation(() => {});
+
+        await withSharedBroadcast(broadcast, async () => {
+            let settled = false;
+
+            const orchestration = multiTabOrchestrateResume().then(() => {
+                settled = true;
+            });
+
+            await vi.waitFor(async () => {
+                await vi.advanceTimersByTimeAsync(EVENTUALLY_MS);
+                expect(settled).toBe(true);
+            });
+
+            await orchestration;
+        });
+
+        expect(discover.mock.calls.length).toBeGreaterThanOrEqual(3);
+        expect(resume).toHaveBeenCalledExactlyOnceWith("late-follower", expect.any(String));
+    });
+
+    it("resumes late discovery replies during a follower's resume, once per tab", async () => {
+        const channelName = `authentik-test-${crypto.randomUUID()}`;
+        const broadcast = new Broadcast(channelName);
+        const peer = new BroadcastChannel(channelName);
+        const timers: ReturnType<typeof setTimeout>[] = [];
+
+        const reply = (sender: string) => {
+            peer.postMessage({
+                type: BroadcastMessageType.DiscoverReply,
+                sender,
+                signInStartedAt: null,
+            } satisfies BroadcastMessage);
+        };
+
+        peer.addEventListener("message", (event: MessageEvent<BroadcastMessage>) => {
+            if (event.data.type !== BroadcastMessageType.Discover) return;
+            reply("first");
+            reply("first");
+
+            timers.push(
+                setTimeout(() => {
+                    reply("late");
+                    reply("late");
+                }, 750),
+            );
+        });
+
+        const resumeTab = vi.spyOn(broadcast, "resumeTab").mockImplementation((tab, resumeID) => {
+            timers.push(
+                setTimeout(
+                    () => {
+                        window.dispatchEvent(new AKMultiTabExitEvent(tab, resumeID));
+                    },
+                    tab === "first" ? 1000 : 0,
+                ),
+            );
+        });
+
+        try {
+            await withSharedBroadcast(broadcast, () => multiTabOrchestrateResume());
+            expect(resumeTab.mock.calls.map(([tab]) => tab)).toEqual(["first", "late"]);
+        } finally {
+            timers.forEach(clearTimeout);
+            peer.close();
+        }
     });
 
     it("resumes a follower that never exits only once", async () => {
@@ -162,7 +217,7 @@ describe("multiTabClaimSignIn", () => {
 
             // The lock is granted asynchronously, so advance until discovery settles.
             await vi.waitFor(async () => {
-                await vi.advanceTimersByTimeAsync(20);
+                await vi.advanceTimersByTimeAsync(Broadcast.DiscoveryWaitMS);
 
                 expect(firstWait).toBeDefined();
             });
@@ -182,7 +237,7 @@ describe("multiTabClaimSignIn", () => {
             });
 
             await vi.waitFor(async () => {
-                await vi.advanceTimersByTimeAsync(20);
+                await vi.advanceTimersByTimeAsync(Broadcast.DiscoveryWaitMS);
 
                 expect(retryWait).toBeDefined();
             });

@@ -4,6 +4,7 @@ import { ascii_letters, digits, randomString } from "#common/utils";
 
 import { Broadcast } from "#flow/tabs/broadcast";
 import { AKMultiTabExitEvent } from "#flow/tabs/events";
+import { BroadcastMessage, BroadcastMessageType } from "#flow/tabs/messages";
 import { TabID } from "#flow/tabs/TabID";
 
 import { ConsoleLogger } from "#logger/browser";
@@ -47,6 +48,8 @@ const TAB_EXIT_TIMEOUT_MS = 3000;
 const TAB_EXIT_MAX_WAIT_MS = 15000;
 // Grace period after an exit event before resolving, to let the follower's navigation settle.
 const TAB_EXIT_SETTLE_MS = 100;
+// A final short discovery round when the initial response window found no followers.
+const TAB_DISCOVERY_RETRY_MS = 250;
 
 export function multiTabOrchestrateLeave() {
     Broadcast.shared.dispatchExit();
@@ -124,6 +127,10 @@ function waitForTabExit(tabID: string, resumeID: string): Promise<void> {
             return;
         }
 
+        if (finished) {
+            return;
+        }
+
         if (!tabs.has(tabID)) {
             logger.warn("Timed out waiting for tab exit event, tab is gone", tabID);
             cleanup();
@@ -161,21 +168,56 @@ export async function multiTabOrchestrateResume() {
 
         logger.debug("Acquired tab lock, orchestrating resume");
 
-        const resumed = new Set<string>();
-        // Bound discovery retries so slow followers cannot block the final redirect.
-        for (let round = 0; round < 3; round++) {
-            const tabs = await Broadcast.shared.discoverTabs(250);
-            for (const tab of tabs) {
-                if (resumed.has(tab)) {
-                    continue;
+        const broadcast = Broadcast.shared;
+        const tabs = new Set<string>();
+        const discoveryDeadline = Date.now() + TAB_EXIT_MAX_WAIT_MS;
+        const abort = new AbortController();
+
+        // Capture replies even after the first discovery snapshot, while a follower is resuming.
+        // This separate set is never cleared by the exit polling, and a tab is resumed only once.
+        // Bound the time in which new followers may join so the leader can still redirect.
+        broadcast.addEventListener(
+            "message",
+            (event: MessageEvent<BroadcastMessage>) => {
+                if (
+                    event.data.type === BroadcastMessageType.DiscoverReply &&
+                    Date.now() < discoveryDeadline
+                ) {
+                    tabs.add(event.data.sender);
                 }
-                resumed.add(tab);
+            },
+            { signal: abort.signal },
+        );
+
+        try {
+            for (const tab of await broadcast.discoverTabs()) {
+                tabs.add(tab);
+            }
+
+            // Even when the initial snapshot is empty, give slower tabs one bounded retry.
+            if (tabs.size === 0) {
+                for (const tab of await broadcast.discoverTabs(TAB_DISCOVERY_RETRY_MS)) {
+                    tabs.add(tab);
+                }
+            }
+
+            logger.debug("Got list of tabs", tabs);
+
+            for (const tab of tabs) {
                 const resumeID = randomString(32, ascii_letters + digits);
                 const done = waitForTabExit(tab, resumeID);
-                Broadcast.shared.resumeTab(tab, resumeID);
+
+                logger.debug("Telling tab to continue", tab);
+                broadcast.resumeTab(tab, resumeID);
+
                 await done;
+
+                logger.debug("Tab done, continuing", tab);
             }
+        } finally {
+            abort.abort();
         }
+
         logger.debug("All tabs done.");
     });
 }
