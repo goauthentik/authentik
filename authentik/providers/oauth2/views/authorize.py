@@ -619,8 +619,10 @@ class AuthorizationFlowInitView(PolicyAccessView):
             same_request = pending_auth.get("request") == request.get_full_path()
             if not same_request or login_uid == pending_auth.get("login_uid"):
                 return self.handle_no_permission()
-        # A completed login must not satisfy subsequent forced-login requests.
-        self.request.session.pop(SESSION_KEY_REAUTHENTICATION, None)
+            # Consume the record now that it was used: a completed login must not
+            # satisfy subsequent forced-login requests. Requests that do not force a
+            # login leave the record alone, so they cannot clear a pending login.
+            self.request.session.pop(SESSION_KEY_REAUTHENTICATION, None)
         scope_descriptions = UserInfoView().get_scope_descriptions(
             self.params.scope, self.params.provider
         )
