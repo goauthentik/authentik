@@ -3,7 +3,7 @@ use std::sync::Arc;
 use ak_axum::{error::Result, extract::host::Host};
 use axum::{
     extract::{Request, State},
-    http::{Method, StatusCode, header::CONTENT_TYPE},
+    http::{HeaderMap, Method, StatusCode, header::CONTENT_TYPE},
     response::{IntoResponse as _, Response},
 };
 use metrics::histogram;
@@ -31,6 +31,27 @@ pub(crate) async fn handle_ping(
     StatusCode::NO_CONTENT.into_response()
 }
 
+/// The response to a request whose host matches no proxy provider on this
+/// outpost, so a misconfigured provider or reverse proxy shows up in the logs
+/// and in the response instead of as a bare 404.
+pub(super) fn no_app_for_host(host: &str, headers: &HeaderMap) -> Response {
+    trace!(?headers, "tracing headers for no hostname match");
+    warn!(host, "no app for hostname");
+    Response::builder()
+        .status(StatusCode::BAD_REQUEST)
+        .header(CONTENT_TYPE, "application/json")
+        .body(
+            json!({
+                "message": "no app for hostname",
+                "host": host,
+                "detail": format!("check the outpost settings and make sure '{host}' is included."),
+            })
+            .to_string()
+            .into(),
+        )
+        .expect("infallible")
+}
+
 #[instrument(skip_all)]
 pub(super) async fn default(
     method: Method,
@@ -52,21 +73,7 @@ pub(super) async fn default(
         None
     });
     let Some(app) = app else {
-        trace!(headers = ?request.headers(), "tracing headers for no hostname match");
-        warn!("no app for hostname");
-        return Ok(Response::builder()
-            .status(StatusCode::BAD_REQUEST)
-            .header(CONTENT_TYPE, "application/json")
-            .body(
-                json!({
-                    "message": "no app for hostname",
-                    "host": host,
-                    "detail": format!("check the outpost settings and make sure '{host}' is included."),
-                })
-                .to_string()
-                .into(),
-            )
-            .expect("infallible"));
+        return Ok(no_app_for_host(&host, request.headers()));
     };
 
     trace!("passing to application");
