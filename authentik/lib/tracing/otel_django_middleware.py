@@ -32,5 +32,5 @@ class TracedMiddleware:
 
         if iscoroutinefunction(call):
             traced_call = acall
-        traced_call._traced = True  # type: ignore[attr-defined]
-        cls.__call__ = traced_call  # type: ignore[method-assign]
+        traced_call._traced = True
+        cls.__call__ = traced_call
