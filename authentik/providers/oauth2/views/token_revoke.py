@@ -37,6 +37,10 @@ class TokenRevocationParams:
             provider = authenticate_provider(request)
         if not provider:
             raise TokenRevocationError("invalid_client")
+        if not raw_token:
+            # The token is required (RFC 7009 Section 2.1). Never look it up without one:
+            # `token=None` would match every row with no plaintext token
+            raise TokenRevocationError("invalid_request")
         # By default clients can only revoke their own tokens
         provider_query = Q(provider=provider)
         if provider.client_type == ClientType.CONFIDENTIAL:
@@ -82,7 +86,8 @@ class TokenRevokeView(View):
 
             return TokenResponse(data={}, status=200)
         except TokenRevocationError as exc:
-            return TokenResponse(exc.create_dict(request), status=401)
+            status = 400 if exc.error == "invalid_request" else 401
+            return TokenResponse(exc.create_dict(request), status=status)
         except Http404:
             # Token not found should return a HTTP 200
             # https://datatracker.ietf.org/doc/html/rfc7009#section-2.2
