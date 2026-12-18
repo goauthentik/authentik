@@ -36,7 +36,6 @@ from authentik.common.saml.constants import (
     SHA512,
 )
 from authentik.common.saml.utils import get_element_text
-from authentik.core.api.object_types import CreatableType
 from authentik.core.models import (
     GroupSourceConnection,
     PropertyMapping,
@@ -111,6 +110,36 @@ class SAMLSource(Source):
         help_text=_(
             "URL of the Identity Provider's metadata. When set, the source's settings "
             "are periodically updated from this metadata."
+        ),
+    )
+    metadata_periodic_update = models.BooleanField(
+        default=True,
+        verbose_name=_("Update from metadata periodically"),
+        help_text=_(
+            "When turned off, the metadata URL is not checked again. The current settings stay "
+            "as they are."
+        ),
+    )
+    metadata_trust_kp = models.ForeignKey(
+        CertificateKeyPair,
+        default=None,
+        null=True,
+        blank=True,
+        help_text=_(
+            "Optional. When set, the metadata must be signed by this certificate, also on periodic "
+            "updates."
+        ),
+        on_delete=models.SET_NULL,
+        verbose_name=_("Trust certificate"),
+        related_name="+",
+    )
+    metadata_accept_published_certs = models.BooleanField(
+        default=True,
+        verbose_name=_("Accept certificates in the metadata"),
+        help_text=_(
+            "If no trust certificate is set, check the signature against the certificates in "
+            "the metadata itself. When turned off, the metadata is accepted only with a trust "
+            "certificate."
         ),
     )
     sso_url = models.TextField(
@@ -342,23 +371,6 @@ class SAMLSource(Source):
     class Meta:
         verbose_name = _("SAML Source")
         verbose_name_plural = _("SAML Sources")
-
-
-class SAMLSourceImportModel(CreatableType, Source):
-    """Create a SAML Source by importing its Metadata."""
-
-    @property
-    def component(self):
-        return "ak-source-saml-import-form"
-
-    @property
-    def icon_url(self) -> str | None:
-        return static("authentik/sources/saml.png")
-
-    class Meta:
-        abstract = True
-        verbose_name = _("SAML Source from Metadata")
-        verbose_name_plural = _("SAML Sources from Metadata")
 
 
 class SAMLSourcePropertyMapping(PropertyMapping):

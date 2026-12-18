@@ -2,6 +2,7 @@ import { renderForm } from "./SAMLProviderFormForm.js";
 
 import { aki } from "#common/api/client";
 
+import type { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import type { RadioChangeEventDetail } from "#elements/forms/Radio";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 
@@ -30,6 +31,9 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
     /** Bumped to re-create the key mode radios, so they go back to the current mode. */
     @state()
     protected keyModeRevision = 0;
+
+    @state()
+    protected configurationMode: ProviderConfigurationMode = "manual";
 
     @state()
     protected verificationKeyMode: "kp" | "ring" = "kp";
@@ -70,6 +74,7 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
         this.hasSigningKp = !!provider.signingKp;
         this.hasEncryptionKp = !!provider.encryptionKp;
         this.hasSlsUrl = !!provider.slsUrl;
+        this.configurationMode = provider.metadataUrl ? "metadata" : "manual";
         this.hasPostBinding = provider.slsBinding === SAMLBindingsEnum.Post;
         this.logoutMethod = provider.logoutMethod ?? SAMLLogoutMethods.FrontchannelIframe;
 
@@ -178,16 +183,37 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
             data.encryptionKp = null;
         }
 
-        if (this.instance) {
-            return aki(ProvidersApi).providersSamlUpdate({
-                id: this.instance.pk,
-                sAMLProviderRequest: data,
+        // Only the fields of the active mode are rendered, so the metadata URL is cleared
+        // explicitly in manual mode, otherwise it would keep updating the provider.
+        if (this.configurationMode !== "metadata") {
+            data.metadataUrl = "";
+        }
+
+        const metadataFile =
+            this.renderRoot
+                .querySelector<HTMLInputElement>('input[type="file"][name="metadataFile"]')
+                ?.files?.item(0) ?? null;
+
+        const saved = this.instance
+            ? await aki(ProvidersApi).providersSamlUpdate({
+                  id: this.instance.pk,
+                  sAMLProviderRequest: data,
+              })
+            : await aki(ProvidersApi).providersSamlCreate({
+                  sAMLProviderRequest: data,
+              });
+
+        // A metadata file is applied once, after the settings are saved.
+        if (metadataFile) {
+            await aki(ProvidersApi).providersSamlImportMetadataCreate({
+                provider: saved.pk,
+                name: saved.name,
+                file: metadataFile,
+                signingCertificate: data.metadataTrustKp || undefined,
             });
         }
 
-        return aki(ProvidersApi).providersSamlCreate({
-            sAMLProviderRequest: data,
-        });
+        return saved;
     }
 
     renderForm() {
@@ -258,6 +284,10 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
             encryptionKeyMode: this.encryptionKeyMode,
             setEncryptionKeyMode,
             keyModeRevision: this.keyModeRevision,
+            configurationMode: this.configurationMode,
+            setConfigurationMode: (ev: Event) => {
+                this.configurationMode = (ev as ToggleGroupEvent<ProviderConfigurationMode>).value;
+            },
         });
     }
 }
@@ -265,6 +295,8 @@ export class SAMLProviderFormPage extends BaseProviderForm<SAMLProvider> {
 type KeyMode = "kp" | "ring";
 
 type KeyUsage = "signing" | "verification" | "encryption";
+
+type ProviderConfigurationMode = "manual" | "metadata" | "file";
 
 declare global {
     interface HTMLElementTagNameMap {

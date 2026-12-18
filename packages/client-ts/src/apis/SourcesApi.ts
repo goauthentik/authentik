@@ -1138,6 +1138,9 @@ export interface SourcesSamlListRequest {
     forceAuthn?: boolean;
     issuerOverride?: string;
     managed?: string;
+    metadataAcceptPublishedCerts?: boolean;
+    metadataPeriodicUpdate?: boolean;
+    metadataTrustKp?: string;
     metadataUrl?: string;
     name?: string;
     nameIdPolicy?: SAMLNameIDPolicyEnum;
@@ -8438,6 +8441,20 @@ export class SourcesApi extends runtime.BaseAPI {
 
         if (requestParameters["managed"] != null) {
             queryParameters["managed"] = requestParameters["managed"];
+        }
+
+        if (requestParameters["metadataAcceptPublishedCerts"] != null) {
+            queryParameters["metadata_accept_published_certs"] =
+                requestParameters["metadataAcceptPublishedCerts"];
+        }
+
+        if (requestParameters["metadataPeriodicUpdate"] != null) {
+            queryParameters["metadata_periodic_update"] =
+                requestParameters["metadataPeriodicUpdate"];
+        }
+
+        if (requestParameters["metadataTrustKp"] != null) {
+            queryParameters["metadata_trust_kp"] = requestParameters["metadataTrustKp"];
         }
 
         if (requestParameters["metadataUrl"] != null) {

@@ -1115,6 +1115,10 @@ export interface ProvidersSamlListRequest {
     issuerOverride?: string;
     jwtFederationProviders?: Array<number>;
     logoutMethod?: SAMLLogoutMethods;
+    metadataAcceptPublishedCerts?: boolean;
+    metadataPeriodicUpdate?: boolean;
+    metadataTrustKp?: string;
+    metadataUrl?: string;
     name?: string;
     nameIdMapping?: string;
     /**
@@ -1463,6 +1467,10 @@ export interface ProvidersWsfedListRequest {
     issuerOverride?: string;
     jwtFederationProviders?: Array<number>;
     logoutMethod?: SAMLLogoutMethods;
+    metadataAcceptPublishedCerts?: boolean;
+    metadataPeriodicUpdate?: boolean;
+    metadataTrustKp?: string;
+    metadataUrl?: string;
     name?: string;
     nameIdMapping?: string;
     /**
@@ -7954,6 +7962,24 @@ export class ProvidersApi extends runtime.BaseAPI {
             queryParameters["logout_method"] = requestParameters["logoutMethod"];
         }
 
+        if (requestParameters["metadataAcceptPublishedCerts"] != null) {
+            queryParameters["metadata_accept_published_certs"] =
+                requestParameters["metadataAcceptPublishedCerts"];
+        }
+
+        if (requestParameters["metadataPeriodicUpdate"] != null) {
+            queryParameters["metadata_periodic_update"] =
+                requestParameters["metadataPeriodicUpdate"];
+        }
+
+        if (requestParameters["metadataTrustKp"] != null) {
+            queryParameters["metadata_trust_kp"] = requestParameters["metadataTrustKp"];
+        }
+
+        if (requestParameters["metadataUrl"] != null) {
+            queryParameters["metadata_url"] = requestParameters["metadataUrl"];
+        }
+
         if (requestParameters["name"] != null) {
             queryParameters["name"] = requestParameters["name"];
         }
@@ -10461,6 +10487,24 @@ export class ProvidersApi extends runtime.BaseAPI {
 
         if (requestParameters["logoutMethod"] != null) {
             queryParameters["logout_method"] = requestParameters["logoutMethod"];
+        }
+
+        if (requestParameters["metadataAcceptPublishedCerts"] != null) {
+            queryParameters["metadata_accept_published_certs"] =
+                requestParameters["metadataAcceptPublishedCerts"];
+        }
+
+        if (requestParameters["metadataPeriodicUpdate"] != null) {
+            queryParameters["metadata_periodic_update"] =
+                requestParameters["metadataPeriodicUpdate"];
+        }
+
+        if (requestParameters["metadataTrustKp"] != null) {
+            queryParameters["metadata_trust_kp"] = requestParameters["metadataTrustKp"];
+        }
+
+        if (requestParameters["metadataUrl"] != null) {
+            queryParameters["metadata_url"] = requestParameters["metadataUrl"];
         }
 
         if (requestParameters["name"] != null) {

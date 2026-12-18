@@ -54,6 +54,7 @@ import { keyed } from "lit/directives/keyed.js";
 enum ConfigurationMode {
     Manual = "manual",
     Metadata = "metadata",
+    File = "file",
 }
 
 type KeyMode = "kp" | "ring";
@@ -237,7 +238,7 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
     }
 
     protected hasVerificationSource(): boolean {
-        if (this.configurationMode === ConfigurationMode.Metadata) {
+        if (this.configurationMode !== ConfigurationMode.Manual) {
             return true;
         }
 
@@ -248,10 +249,10 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
         return !!this.instance?.verificationKpRing;
     }
 
-    protected override send(data: SAMLSource) {
+    protected override async send(data: SAMLSource): Promise<SAMLSource> {
         // Only the fields of the active mode are rendered, so the metadata URL has to be
         // cleared explicitly, otherwise the manual settings would keep being overwritten.
-        if (this.configurationMode === ConfigurationMode.Manual) {
+        if (this.configurationMode !== ConfigurationMode.Metadata) {
             data.metadataUrl = "";
         }
 
@@ -279,7 +280,24 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
             }
         }
 
-        return super.send(data);
+        const metadataFile =
+            this.renderRoot
+                .querySelector<HTMLInputElement>('input[type="file"][name="metadataFile"]')
+                ?.files?.item(0) ?? null;
+
+        const saved = (await super.send(data)) as SAMLSource;
+
+        // A metadata file is applied once, after the settings are saved.
+        if (metadataFile) {
+            await aki(SourcesApi).sourcesSamlImportMetadataCreate({
+                source: saved.pk,
+                name: saved.name,
+                file: metadataFile,
+                signingCertificate: data.metadataTrustKp || undefined,
+            });
+        }
+
+        return saved;
     }
 
     setHasSigningCert({ detail }: SearchSelectChangeEvent<CertificateKeyPair>): void {
@@ -398,6 +416,14 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                     "URL of the Identity Provider's metadata. The SSO URL, SLO URL, binding, NameID policy and verification certificate are filled in from it and periodically updated.",
                 )}
             ></ak-text-input>
+            <ak-switch-input
+                name="metadataPeriodicUpdate"
+                label=${msg("Update from metadata periodically")}
+                ?checked=${this.instance?.metadataPeriodicUpdate ?? true}
+                help=${msg(
+                    "When turned off, the metadata URL is not checked again. The current settings stay as they are.",
+                )}
+            ></ak-switch-input>
             ${
                 this.instance?.verificationKpRing
                     ? renderKeyRingFixed(
@@ -407,6 +433,44 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                       )
                     : nothing
             }
+            <ak-form-element-horizontal label=${msg("Trust certificate")} name="metadataTrustKp">
+                ${AKCertificateSearch({ name: "metadataTrustKp", value: this.instance?.metadataTrustKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes })}
+                <p class="pf-c-form__helper-text">
+                    ${msg("When set, the metadata must be signed by this certificate, also on periodic updates.")}
+                </p>
+            </ak-form-element-horizontal>
+            <ak-switch-input
+                name="metadataAcceptPublishedCerts"
+                label=${msg("Accept certificates in the metadata")}
+                ?checked=${this.instance?.metadataAcceptPublishedCerts ?? true}
+                help=${msg(
+                    "If no trust certificate is set, check the signature against the certificates in the metadata itself. When turned off, the metadata is accepted only with a trust certificate.",
+                )}
+            ></ak-switch-input>
+            ${this.renderHasSigningCert()}`;
+    }
+
+    protected renderFileSettings(): TemplateResult {
+        return html`<ak-form-element-horizontal label=${msg("Metadata file")} name="metadataFile">
+                <input type="file" class="pf-c-form-control" accept=".xml" required />
+                <p class="pf-c-form__helper-text">
+                    ${msg("The selected XML file is applied once when you save. It is not updated periodically.")}
+                </p>
+            </ak-form-element-horizontal>
+            <ak-form-element-horizontal label=${msg("Trust certificate")} name="metadataTrustKp">
+                ${AKCertificateSearch({ name: "metadataTrustKp", value: this.instance?.metadataTrustKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes })}
+                <p class="pf-c-form__helper-text">
+                    ${msg("When set, the metadata must be signed by this certificate.")}
+                </p>
+            </ak-form-element-horizontal>
+            <ak-switch-input
+                name="metadataAcceptPublishedCerts"
+                label=${msg("Accept certificates in the metadata")}
+                ?checked=${this.instance?.metadataAcceptPublishedCerts ?? true}
+                help=${msg(
+                    "If no trust certificate is set, check the signature against the certificates in the metadata itself. When turned off, the metadata is accepted only with a trust certificate.",
+                )}
+            ></ak-switch-input>
             ${this.renderHasSigningCert()}`;
     }
 
@@ -544,6 +608,9 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                                 <option value=${ConfigurationMode.Metadata}>
                                     ${msg("Metadata URL")}
                                 </option>
+                                <option value=${ConfigurationMode.File}>
+                                    ${msg("Metadata file")}
+                                </option>
                             </ak-toggle-group>
                         </div>
                         <div class="pf-c-card__footer">
@@ -551,7 +618,9 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                                 ${
                                     this.configurationMode === ConfigurationMode.Metadata
                                         ? this.renderMetadataSettings()
-                                        : this.renderManualSettings()
+                                        : this.configurationMode === ConfigurationMode.File
+                                          ? this.renderFileSettings()
+                                          : this.renderManualSettings()
                                 }
                             </div>
                         </div>

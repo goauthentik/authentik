@@ -6,6 +6,7 @@ import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/ModalForm";
 import "#elements/forms/Radio";
+import "#elements/ak-toggle-group";
 import "#elements/forms/SearchSelect/index";
 import "#elements/utils/TimeDeltaHelp";
 import "#admin/common/ak-crypto-keyring-manager-form";
@@ -155,6 +156,10 @@ export interface SAMLProviderFormProps {
     setEncryptionKeyMode?: (ev: Event) => void;
     /** Bumped to re-create the key mode radios, so they go back to the current mode. */
     keyModeRevision?: number;
+    configurationMode?: "manual" | "metadata" | "file";
+    setConfigurationMode?: (ev: Event) => void;
+    /** Modes offered in the toggle. The application wizard has no way to submit a file. */
+    allowedModes?: ("manual" | "metadata" | "file")[];
 }
 
 function renderKeyRingFixed(
@@ -230,9 +235,23 @@ export function renderForm({
     encryptionKeyMode,
     setEncryptionKeyMode,
     keyModeRevision,
+    configurationMode,
+    setConfigurationMode,
+    allowedModes = ["manual", "metadata", "file"],
 }: SAMLProviderFormProps) {
     provider ||= {};
     errors ||= {};
+    const isMetadata = configurationMode === "metadata";
+    const isFile = configurationMode === "file";
+    // ACS URL and audience come from the metadata in both metadata modes
+    const fromMetadata = isMetadata || isFile;
+
+    // Says which settings the chosen block takes, so the block is clear at a glance.
+    const paneHelp = isMetadata
+        ? msg("The settings are read from the metadata URL and updated periodically.")
+        : isFile
+          ? msg("The settings are read from the selected metadata file once, when you save.")
+          : msg("The settings below are entered by hand.");
 
     // Get available hash algorithms for the selected key type
     const keyType = signingKeyType ?? KeyTypeEnum.Rsa;
@@ -251,6 +270,103 @@ export function renderForm({
 
         <ak-form-group open label="${msg("Protocol settings")}">
             <div class="pf-c-form">
+                <div class="pf-c-card pf-m-selectable pf-m-selected">
+                    <div class="pf-c-card__body">
+                        <ak-toggle-group
+                            value=${configurationMode ?? "manual"}
+                            @ak-toggle=${setConfigurationMode}
+                        >
+                            ${allowedModes.includes("manual") ? html`<option value="manual">${msg("Manual configuration")}</option>` : nothing}
+                            ${allowedModes.includes("metadata") ? html`<option value="metadata">${msg("Metadata URL")}</option>` : nothing}
+                            ${allowedModes.includes("file") ? html`<option value="file">${msg("Metadata file")}</option>` : nothing}
+                        </ak-toggle-group>
+                    </div>
+                    <div class="pf-c-card__footer">
+                        <div class="pf-c-form">
+                            <p class="pf-c-form__helper-text">${paneHelp}</p>
+
+                            ${
+                                isMetadata
+                                    ? html`
+                                          <ak-text-input
+                                              name="metadataUrl"
+                                              label=${msg("Metadata URL")}
+                                              placeholder=${msg("https://...")}
+                                              input-hint="code"
+                                              inputmode="url"
+                                              value="${ifDefined(provider.metadataUrl)}"
+                                              required
+                                              .errorMessages=${errors.metadataUrl}
+                                              help=${msg(
+                                                  "URL of the Service Provider's metadata. The ACS URL, audience, bindings and certificates are updated from it periodically.",
+                                              )}
+                                          ></ak-text-input>
+                                          <ak-switch-input
+                                              name="metadataPeriodicUpdate"
+                                              label=${msg("Update from metadata periodically")}
+                                              ?checked=${provider.metadataPeriodicUpdate ?? true}
+                                              help=${msg(
+                                                  "When turned off, the metadata URL is not checked again. The current settings stay as they are.",
+                                              )}
+                                          ></ak-switch-input>
+                                          <ak-form-element-horizontal
+                                              label=${msg("Trust certificate")}
+                                              name="metadataTrustKp"
+                                          >
+                                              ${AKCertificateSearch({ name: "metadataTrustKp", value: provider.metadataTrustKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes })}
+                                              <p class="pf-c-form__helper-text">
+                                                  ${msg("Optional. When set, the metadata must be signed by this certificate.")}
+                                              </p>
+                                          </ak-form-element-horizontal>
+                                          <ak-switch-input
+                                              name="metadataAcceptPublishedCerts"
+                                              label=${msg("Accept certificates in the metadata")}
+                                              ?checked=${provider.metadataAcceptPublishedCerts ?? true}
+                                              help=${msg(
+                                                  "If no trust certificate is set, check the signature against the certificates in the metadata itself. When turned off, the metadata is accepted only with a trust certificate.",
+                                              )}
+                                          ></ak-switch-input>
+                                      `
+                                    : isFile
+                                      ? html`
+                                            <ak-form-element-horizontal
+                                                label=${msg("Metadata file")}
+                                                name="metadataFile"
+                                            >
+                                                <input
+                                                    type="file"
+                                                    class="pf-c-form-control"
+                                                    accept=".xml"
+                                                    required
+                                                />
+                                                <p class="pf-c-form__helper-text">
+                                                    ${msg("The selected XML file is applied once when you save. It is not updated periodically.")}
+                                                </p>
+                                            </ak-form-element-horizontal>
+                                            <ak-form-element-horizontal
+                                                label=${msg("Trust certificate")}
+                                                name="metadataTrustKp"
+                                            >
+                                                ${AKCertificateSearch({ name: "metadataTrustKp", value: provider.metadataTrustKp, noKey: true, allowedKeyTypes: XMLSigningKeyTypes })}
+                                                <p class="pf-c-form__helper-text">
+                                                    ${msg("Optional. When set, the metadata must be signed by this certificate.")}
+                                                </p>
+                                            </ak-form-element-horizontal>
+                                            <ak-switch-input
+                                                name="metadataAcceptPublishedCerts"
+                                                label=${msg("Accept certificates in the metadata")}
+                                                ?checked=${provider.metadataAcceptPublishedCerts ?? true}
+                                                help=${msg(
+                                                    "If no trust certificate is set, check the signature against the certificates in the metadata itself. When turned off, the metadata is accepted only with a trust certificate.",
+                                                )}
+                                            ></ak-switch-input>
+                                        `
+                                      : nothing
+                            }
+                        </div>
+                    </div>
+                </div>
+
                 <ak-text-input
                     name="acsUrl"
                     label=${msg("ACS URL")}
@@ -259,7 +375,9 @@ export function renderForm({
                     inputmode="url"
                     value="${ifDefined(provider.acsUrl)}"
                     required
+                    ?readonly=${fromMetadata}
                     .errorMessages=${errors.acsUrl}
+                    help=${fromMetadata ? msg("Filled in from the metadata.") : ""}
                 ></ak-text-input>
                 <ak-text-input
                     name="audience"
@@ -268,7 +386,9 @@ export function renderForm({
                     input-hint="code"
                     inputmode="url"
                     value="${ifDefined(provider.audience)}"
+                    ?readonly=${fromMetadata}
                     .errorMessages=${errors.audience}
+                    help=${fromMetadata ? msg("Filled in from the metadata.") : ""}
                 ></ak-text-input>
                 <ak-text-input
                     name="slsUrl"

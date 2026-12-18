@@ -120,9 +120,17 @@ class ServiceProviderMetadata:
 class ServiceProviderMetadataParser:
     """Service-Provider Metadata Parser"""
 
-    def __init__(self, signing_certificate: CertificateKeyPair | None = None):
-        """Optionally use an external certificate to verify metadata signatures."""
+    def __init__(
+        self,
+        signing_certificate: CertificateKeyPair | None = None,
+        *,
+        accept_published_certs: bool = True,
+    ):
+        """Optionally use an external certificate to verify metadata signatures. Without one,
+        signatures are checked against the certificate the metadata publishes, unless
+        `accept_published_certs` is False: then the metadata is refused."""
         self.signing_certificate = signing_certificate
+        self.accept_published_certs = accept_published_certs
 
     def get_signing_cert(self, root: etree.Element) -> CertificateKeyPair | None:
         """Extract signing X509Certificate from metadata, when given."""
@@ -259,6 +267,11 @@ class ServiceProviderMetadataParser:
 
     def parse(self, raw_xml: str) -> ServiceProviderMetadata:
         """Parse raw XML to ServiceProviderMetadata"""
+        if self.signing_certificate is None and not self.accept_published_certs:
+            raise ValueError(
+                "Metadata needs a trust certificate, the certificates in the metadata are not "
+                "accepted"
+            )
 
         def _dedupe_keep_order(items: list[str]) -> list[str]:
             seen: set[str] = set()
@@ -309,10 +322,16 @@ class ServiceProviderMetadataParser:
             self.get_keydescriptor_cert_pems(root, use="encryption")
         )
 
-        # Verify the metadata signature, if present, against the advertised signing cert.
-        signing_keypair = self.get_signing_cert(root)
-        if signing_keypair:
-            self.check_signature(root, signing_keypair)
+        # With a trust certificate the metadata must be signed by it. Without one, a signature
+        # that is present is checked against the certificate the metadata advertises .
+        if self.signing_certificate is not None:
+            if not root.xpath("/md:EntityDescriptor/ds:Signature", namespaces=NS_MAP):
+                raise ValueError("Metadata is not signed, but a trust certificate is required")
+            self.check_signature(root, self.signing_certificate)
+        else:
+            signing_keypair = self.get_signing_cert(root)
+            if signing_keypair:
+                self.check_signature(root, signing_keypair)
         encryption_algorithm = self.get_encryption_algorithm(root)
 
         # Use the first NameIDFormat we support, formats we don't know are skipped

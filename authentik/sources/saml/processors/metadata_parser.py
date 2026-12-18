@@ -144,11 +144,17 @@ class IdentityProviderMetadata:
 class IdentityProviderMetadataParser:
     """Identity-Provider Metadata Parser"""
 
-    def __init__(self, signing_certificate: CertificateKeyPair | None = None):
-        """`signing_certificate` is an optional trust anchor, entered by the administrator. When
-        given, the metadata must be signed by it. Without it, a signature is checked against the
-        certificates the metadata publishes itself."""
+    def __init__(
+        self,
+        signing_certificate: CertificateKeyPair | None = None,
+        *,
+        accept_published_certs: bool = True,
+    ):
+        """`signing_certificate` is an optional trust certificate. When given, the metadata must be
+        signed by it. Without it, a signature is checked against the certificates the metadata
+        publishes, unless `accept_published_certs` is False: then the metadata is refused."""
         self.signing_certificate = signing_certificate
+        self.accept_published_certs = accept_published_certs
 
     def get_signing_certs(self, descriptor: etree.Element) -> list[str]:
         """Every signing X509Certificate of the IDPSSODescriptor, as PEM, in metadata order.
@@ -227,8 +233,8 @@ class IdentityProviderMetadataParser:
         raise ValueError("Failed to verify Metadata signature") from last_exc
 
     def check_metadata_signature(self, root: etree.Element, descriptor: etree.Element) -> None:
-        """With a trust anchor the metadata must be signed by it. Without one, a signature that is
-        present must verify against the certificates the metadata publishes (trust on first use)."""
+        """With a trust certificate the metadata must be signed by it. Without one, a signature that
+        is present must verify against the certificates the metadata publishes."""
         has_signature = bool(
             root.xpath(
                 "/md:EntityDescriptor/ds:Signature | /md:EntitiesDescriptor/ds:Signature",
@@ -268,6 +274,11 @@ class IdentityProviderMetadataParser:
 
     def parse(self, raw_xml: str) -> IdentityProviderMetadata:
         """Parse raw XML to IdentityProviderMetadata"""
+        if self.signing_certificate is None and not self.accept_published_certs:
+            raise ValueError(
+                "Metadata needs a trust certificate, the certificates in the metadata are not "
+                "accepted"
+            )
         root = lxml_from_string(raw_xml.encode())
 
         entity_id = root.attrib["entityID"]

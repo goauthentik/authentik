@@ -20850,6 +20850,23 @@ paths:
           description: |+
             Method to use for logout. Front-channel iframe loads all logout URLs simultaneously in hidden iframes. Front-channel native uses your active browser tab to send post requests and redirect to providers. Back-channel sends logout requests directly from the server without user interaction (requires POST SLS binding).
 
+      - in: query
+        name: metadata_accept_published_certs
+        schema:
+          type: boolean
+      - in: query
+        name: metadata_periodic_update
+        schema:
+          type: boolean
+      - in: query
+        name: metadata_trust_kp
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: metadata_url
+        schema:
+          type: string
       - $ref: '#/components/parameters/QueryName'
       - in: query
         name: name_id_mapping
@@ -22044,6 +22061,23 @@ paths:
           description: |+
             Method to use for logout. Front-channel iframe loads all logout URLs simultaneously in hidden iframes. Front-channel native uses your active browser tab to send post requests and redirect to providers. Back-channel sends logout requests directly from the server without user interaction (requires POST SLS binding).
 
+      - in: query
+        name: metadata_accept_published_certs
+        schema:
+          type: boolean
+      - in: query
+        name: metadata_periodic_update
+        schema:
+          type: boolean
+      - in: query
+        name: metadata_trust_kp
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: metadata_url
+        schema:
+          type: string
       - $ref: '#/components/parameters/QueryName'
       - in: query
         name: name_id_mapping
@@ -27349,6 +27383,19 @@ paths:
         name: managed
         schema:
           type: string
+      - in: query
+        name: metadata_accept_published_certs
+        schema:
+          type: boolean
+      - in: query
+        name: metadata_periodic_update
+        schema:
+          type: boolean
+      - in: query
+        name: metadata_trust_kp
+        schema:
+          type: string
+          format: uuid
       - in: query
         name: metadata_url
         schema:
@@ -54833,13 +54880,36 @@ components:
             format: uuid
         acs_url:
           type: string
-          minLength: 1
           format: uri
         sls_url:
           type: string
           description: Single Logout Service URL where the logout response should
             be sent.
           format: uri
+        metadata_url:
+          type: string
+          description: URL of the Service Provider's metadata. When set, the ACS URL,
+            audience, bindings and the certificates are periodically updated from
+            this metadata.
+          format: uri
+        metadata_trust_kp:
+          type: string
+          format: uuid
+          nullable: true
+          title: Trust certificate
+          description: Optional. When set, the metadata must be signed by this certificate,
+            also on periodic updates.
+        metadata_periodic_update:
+          type: boolean
+          title: Update from metadata periodically
+          description: When turned off, the metadata URL is not checked again. The
+            current settings stay as they are.
+        metadata_accept_published_certs:
+          type: boolean
+          title: Accept certificates in the metadata
+          description: If no trust certificate is set, check the signature against
+            the certificates in the metadata itself. When turned off, the metadata
+            is accepted only with a trust certificate.
         audience:
           type: string
           description: Value of the audience restriction field of the assertion. When
@@ -55050,6 +55120,24 @@ components:
           description: URL of the Identity Provider's metadata. When set, the source's
             settings are periodically updated from this metadata.
           format: uri
+        metadata_trust_kp:
+          type: string
+          format: uuid
+          nullable: true
+          title: Trust certificate
+          description: Optional. When set, the metadata must be signed by this certificate,
+            also on periodic updates.
+        metadata_periodic_update:
+          type: boolean
+          title: Update from metadata periodically
+          description: When turned off, the metadata URL is not checked again. The
+            current settings stay as they are.
+        metadata_accept_published_certs:
+          type: boolean
+          title: Accept certificates in the metadata
+          description: If no trust certificate is set, check the signature against
+            the certificates in the metadata itself. When turned off, the metadata
+            is accepted only with a trust certificate.
         sso_url:
           type: string
           description: URL that the initial Login request is sent to.
@@ -58938,6 +59026,30 @@ components:
           description: Single Logout Service URL where the logout response should
             be sent.
           format: uri
+        metadata_url:
+          type: string
+          description: URL of the Service Provider's metadata. When set, the ACS URL,
+            audience, bindings and the certificates are periodically updated from
+            this metadata.
+          format: uri
+        metadata_trust_kp:
+          type: string
+          format: uuid
+          nullable: true
+          title: Trust certificate
+          description: Optional. When set, the metadata must be signed by this certificate,
+            also on periodic updates.
+        metadata_periodic_update:
+          type: boolean
+          title: Update from metadata periodically
+          description: When turned off, the metadata URL is not checked again. The
+            current settings stay as they are.
+        metadata_accept_published_certs:
+          type: boolean
+          title: Accept certificates in the metadata
+          description: If no trust certificate is set, check the signature against
+            the certificates in the metadata itself. When turned off, the metadata
+            is accepted only with a trust certificate.
         audience:
           type: string
           description: Value of the audience restriction field of the assertion. When
@@ -59095,7 +59207,6 @@ components:
           description: Get SLO redirect URL
           readOnly: true
       required:
-      - acs_url
       - assigned_application_name
       - assigned_application_slug
       - assigned_backchannel_application_name
@@ -59176,13 +59287,36 @@ components:
             format: uuid
         acs_url:
           type: string
-          minLength: 1
           format: uri
         sls_url:
           type: string
           description: Single Logout Service URL where the logout response should
             be sent.
           format: uri
+        metadata_url:
+          type: string
+          description: URL of the Service Provider's metadata. When set, the ACS URL,
+            audience, bindings and the certificates are periodically updated from
+            this metadata.
+          format: uri
+        metadata_trust_kp:
+          type: string
+          format: uuid
+          nullable: true
+          title: Trust certificate
+          description: Optional. When set, the metadata must be signed by this certificate,
+            also on periodic updates.
+        metadata_periodic_update:
+          type: boolean
+          title: Update from metadata periodically
+          description: When turned off, the metadata URL is not checked again. The
+            current settings stay as they are.
+        metadata_accept_published_certs:
+          type: boolean
+          title: Accept certificates in the metadata
+          description: If no trust certificate is set, check the signature against
+            the certificates in the metadata itself. When turned off, the metadata
+            is accepted only with a trust certificate.
         audience:
           type: string
           description: Value of the audience restriction field of the assertion. When
@@ -59307,7 +59441,6 @@ components:
           description: OAuth2 providers which can exchange their JWTs for a SAML Response
             of this provider via token exchange.
       required:
-      - acs_url
       - authorization_flow
       - invalidation_flow
       - name
@@ -59419,6 +59552,24 @@ components:
           description: URL of the Identity Provider's metadata. When set, the source's
             settings are periodically updated from this metadata.
           format: uri
+        metadata_trust_kp:
+          type: string
+          format: uuid
+          nullable: true
+          title: Trust certificate
+          description: Optional. When set, the metadata must be signed by this certificate,
+            also on periodic updates.
+        metadata_periodic_update:
+          type: boolean
+          title: Update from metadata periodically
+          description: When turned off, the metadata URL is not checked again. The
+            current settings stay as they are.
+        metadata_accept_published_certs:
+          type: boolean
+          title: Accept certificates in the metadata
+          description: If no trust certificate is set, check the signature against
+            the certificates in the metadata itself. When turned off, the metadata
+            is accepted only with a trust certificate.
         sso_url:
           type: string
           description: URL that the initial Login request is sent to.
@@ -59664,6 +59815,24 @@ components:
           description: URL of the Identity Provider's metadata. When set, the source's
             settings are periodically updated from this metadata.
           format: uri
+        metadata_trust_kp:
+          type: string
+          format: uuid
+          nullable: true
+          title: Trust certificate
+          description: Optional. When set, the metadata must be signed by this certificate,
+            also on periodic updates.
+        metadata_periodic_update:
+          type: boolean
+          title: Update from metadata periodically
+          description: When turned off, the metadata URL is not checked again. The
+            current settings stay as they are.
+        metadata_accept_published_certs:
+          type: boolean
+          title: Accept certificates in the metadata
+          description: If no trust certificate is set, check the signature against
+            the certificates in the metadata itself. When turned off, the metadata
+            is accepted only with a trust certificate.
         sso_url:
           type: string
           description: URL that the initial Login request is sent to.

@@ -23,11 +23,15 @@ export class SAMLProviderImportForm extends Form<SAMLProvider> {
             throw new SentryIgnoredError("No form data");
         }
 
+        const signingCertificate = (data as { signingCertificate?: string | null })
+            .signingCertificate;
+
         return aki(ProvidersApi).providersSamlImportMetadataCreate({
             file,
             name: data.name,
             authorizationFlow: data.authorizationFlow || "",
             invalidationFlow: data.invalidationFlow || "",
+            signingCertificate: signingCertificate || undefined,
         });
     }
 

@@ -57,8 +57,11 @@ class SAMLSourceSerializer(SourceSerializer):
             return instance.issuer_override or ""
         return instance.get_issuer(self._context["request"]._request)
 
-    def _fetch_and_parse_metadata(self, url: str) -> IdentityProviderMetadata:
-        """Download and parse IdP metadata from `url`, converting errors to validation errors"""
+    def _fetch_and_parse_metadata(
+        self, url: str, trust_kp: CertificateKeyPair | None, accept_published_certs: bool
+    ) -> IdentityProviderMetadata:
+        """Download and parse IdP metadata from `url`, converting errors to validation errors.
+        With a trust certificate, the metadata must be signed by it."""
         try:
             raw_metadata = fetch_metadata(url)
         except MetadataFetchError as exc:
@@ -69,7 +72,9 @@ class SAMLSourceSerializer(SourceSerializer):
         except ParseError:
             raise ValidationError({"metadata_url": _("Invalid XML Syntax")}) from None
         try:
-            return IdentityProviderMetadataParser().parse(raw_metadata)
+            return IdentityProviderMetadataParser(
+                signing_certificate=trust_kp, accept_published_certs=accept_published_certs
+            ).parse(raw_metadata)
         except (ValueError, KeyError) as exc:
             LOGGER.warning("Failed to parse SAML metadata", url=url, exc=exc)
             raise ValidationError({"metadata_url": _("Failed to parse metadata.")}) from None
@@ -86,8 +91,23 @@ class SAMLSourceSerializer(SourceSerializer):
                 )
         metadata_url = attrs.get("metadata_url", "")
         previous_url = self.instance.metadata_url if self.instance else ""
-        if metadata_url and metadata_url != previous_url:
-            self._metadata = self._fetch_and_parse_metadata(metadata_url)
+        trust_kp = attrs.get(
+            "metadata_trust_kp", self.instance.metadata_trust_kp if self.instance else None
+        )
+        accept_published_certs = attrs.get(
+            "metadata_accept_published_certs",
+            self.instance.metadata_accept_published_certs if self.instance else True,
+        )
+        # Fetch only when a setting that the metadata depends on actually changed, the form
+        # sends every field on each save.
+        previous_trust = self.instance.metadata_trust_kp_id if self.instance else None
+        previous_accept = self.instance.metadata_accept_published_certs if self.instance else True
+        trust_changed = getattr(trust_kp, "pk", None) != previous_trust
+        accept_changed = accept_published_certs != previous_accept
+        if metadata_url and (metadata_url != previous_url or trust_changed or accept_changed):
+            self._metadata = self._fetch_and_parse_metadata(
+                metadata_url, trust_kp, accept_published_certs
+            )
         has_sso_url = bool(attrs.get("sso_url") or (self.instance and self.instance.sso_url))
         if not has_sso_url and not metadata_url:
             raise ValidationError(
@@ -119,6 +139,9 @@ class SAMLSourceSerializer(SourceSerializer):
             "issuer_override",
             "url_issuer",
             "metadata_url",
+            "metadata_trust_kp",
+            "metadata_periodic_update",
+            "metadata_accept_published_certs",
             "sso_url",
             "slo_url",
             "allow_idp_initiated",
@@ -202,6 +225,9 @@ class SAMLSourceViewSet(UsedByMixin, ModelViewSet):
         "pre_authentication_flow",
         "issuer_override",
         "metadata_url",
+        "metadata_trust_kp",
+        "metadata_periodic_update",
+        "metadata_accept_published_certs",
         "sso_url",
         "slo_url",
         "allow_idp_initiated",
@@ -271,11 +297,13 @@ class SAMLSourceViewSet(UsedByMixin, ModelViewSet):
 
         try:
             sig_cert = body.validated_data.get("signing_certificate")
-            metadata = IdentityProviderMetadataParser(signing_certificate=sig_cert).parse(
-                file.read().decode()
-            )
-
             target: SAMLSource | None = body.validated_data.get("source")
+            # Applying to an existing source follows that source's setting; a new source
+            # accepts the certificates in the metadata.
+            accept = target.metadata_accept_published_certs if target is not None else True
+            metadata = IdentityProviderMetadataParser(
+                signing_certificate=sig_cert, accept_published_certs=accept
+            ).parse(file.read().decode())
             name: str = body.validated_data["name"]
 
             if target is not None:

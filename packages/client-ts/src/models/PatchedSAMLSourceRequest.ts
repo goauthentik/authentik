@@ -93,6 +93,21 @@ export interface PatchedSAMLSourceRequest {
      */
     metadataUrl?: string;
     /**
+     * Optional. When set, the metadata must be signed by this certificate, also on periodic
+     * updates.
+     */
+    metadataTrustKp?: string | null;
+    /**
+     * When turned off, the metadata URL is not checked again. The current settings stay as they
+     * are.
+     */
+    metadataPeriodicUpdate?: boolean;
+    /**
+     * If no trust certificate is set, check the signature against the certificates in the metadata
+     * itself. When turned off, the metadata is accepted only with a trust certificate.
+     */
+    metadataAcceptPublishedCerts?: boolean;
+    /**
      * URL that the initial Login request is sent to.
      */
     ssoUrl?: string;
@@ -204,6 +219,18 @@ export function PatchedSAMLSourceRequestFromJSONTyped(
             json["pre_authentication_flow"] == null ? undefined : json["pre_authentication_flow"],
         issuerOverride: json["issuer_override"] == null ? undefined : json["issuer_override"],
         metadataUrl: json["metadata_url"] == null ? undefined : json["metadata_url"],
+        metadataTrustKp:
+            json["metadata_trust_kp"] === undefined
+                ? undefined
+                : json["metadata_trust_kp"] === null
+                  ? null
+                  : json["metadata_trust_kp"],
+        metadataPeriodicUpdate:
+            json["metadata_periodic_update"] == null ? undefined : json["metadata_periodic_update"],
+        metadataAcceptPublishedCerts:
+            json["metadata_accept_published_certs"] == null
+                ? undefined
+                : json["metadata_accept_published_certs"],
         ssoUrl: json["sso_url"] == null ? undefined : json["sso_url"],
         sloUrl:
             json["slo_url"] === undefined
@@ -304,6 +331,9 @@ export function PatchedSAMLSourceRequestToJSONTyped(
         pre_authentication_flow: value["preAuthenticationFlow"],
         issuer_override: value["issuerOverride"],
         metadata_url: value["metadataUrl"],
+        metadata_trust_kp: value["metadataTrustKp"],
+        metadata_periodic_update: value["metadataPeriodicUpdate"],
+        metadata_accept_published_certs: value["metadataAcceptPublishedCerts"],
         sso_url: value["ssoUrl"],
         slo_url: value["sloUrl"],
         allow_idp_initiated: value["allowIdpInitiated"],
