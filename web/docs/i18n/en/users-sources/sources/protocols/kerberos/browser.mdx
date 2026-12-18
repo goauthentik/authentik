@@ -1,0 +1,41 @@
+---
+title: Browser configuration for SPNEGO
+---
+
+Browsers require explicit domain trust before sending Kerberos (SPNEGO) tickets. See the [Kerberos source documentation](./index.mdx) for full setup details.
+
+## Firefox
+
+1. Open `about:config` and filter for `negotiate`.
+2. Edit `network.negotiate-auth.trusted-uris` and enter your domain (for example, `.example.com`).
+
+Automate deployment with [Group Policy](https://support.mozilla.org/en-US/kb/customizing-firefox-using-group-policy-windows) on Windows or [`policies.json`](https://support.mozilla.org/en-US/kb/customizing-firefox-using-policiesjson) on Linux and macOS.
+
+## Chrome and Chromium (macOS and Linux)
+
+1. Create the managed policies directory:
+
+    ```shell
+    mkdir -p /etc/opt/chrome/policies/managed/
+    ```
+
+    For Chromium, use `/etc/chromium/policies/managed/`.
+
+2. Create `/etc/opt/chrome/policies/managed/mydomain.json`, writable only by root or a system administrator:
+
+    ```json
+    {
+        "AuthServerAllowlist": "*.example.com"
+    }
+    ```
+
+Automate deployment with [Chrome enterprise policies](https://support.google.com/chrome/a/answer/187202).
+
+## Windows (Edge and Chrome)
+
+Log in with an account in your Kerberos realm, then open **Internet Options** from Windows Search or Control Panel:
+
+1. Go to **Security** → **Local intranet** → **Sites** → **Advanced** and add your domain.
+2. Under **Security** → **Local intranet** → **Custom Level**, select **Automatic login only in Intranet zone**.
+
+Automate deployment with [Group Policy](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/administration/how-to-configure-group-policy-preference-settings).

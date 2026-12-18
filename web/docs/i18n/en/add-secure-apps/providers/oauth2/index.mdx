@@ -1,0 +1,69 @@
+---
+title: OAuth 2.0 provider
+---
+
+This provider lets authentik act as an OAuth 2.0 and OpenID Connect (OIDC) identity provider for an application. To let users log in to authentik with an external provider, use an [OAuth source](../../../users-sources/sources/protocols/oauth/index.mdx) instead. For full protocol details, see the [OAuth 2.0 provider documentation](./index.mdx).
+
+## Additional endpoints
+
+In addition to the provider URLs shown above, authentik exposes these global OAuth 2.0 endpoints:
+
+| Endpoint             | Path                         |
+| -------------------- | ---------------------------- |
+| Token revocation     | `/application/o/revoke/`     |
+| Token introspection  | `/application/o/introspect/` |
+| Device authorization | `/application/o/device/`     |
+
+:::caution Reserved application slugs
+Do not use `authorize`, `token`, `device`, `userinfo`, `introspect`, or `revoke` as an application slug. They conflict with the global OAuth 2.0 endpoints.
+:::
+
+- **Reverse proxies and firewalls**: Clients fetch discovery and JWKS endpoints server-to-server. Ensure that reverse proxies, CDNs, and bot protection allow these requests without interactive challenges. The JWKS endpoint publishes public keys only.
+- **Cross-provider introspection and revocation**: Providers can introspect and revoke their own tokens (confidential clients for introspection; both client types for revocation). To allow another confidential provider to introspect or revoke tokens issued here, add it under **Federated OAuth2/OpenID Providers**.
+
+## Redirect URIs
+
+Leave **Redirect URIs/Origins (RegEx)** empty on initial setup to save the first redirect URI that the application sends. When writing regular expressions, escape literal periods as `\.`.
+
+## Issuer mode
+
+**Issuer mode** (under **Advanced protocol settings**) sets the `iss` claim in signed tokens and the `issuer` field in the discovery document:
+
+- **Each provider has a different issuer, based on the application slug** (default): `https://authentik.company/application/o/<application_slug>/`
+- **Same identifier is used for all providers** (global): `https://authentik.company/`
+
+Even in global mode, the discovery document stays at `/application/o/<application_slug>/.well-known/openid-configuration`.
+
+## Grant types and flows
+
+Configure allowed grants in **Grant Types** (all are enabled by default):
+
+- **Authorization code**: Recommended for web and native apps; use PKCE for public clients. Request the `offline_access` scope (and include the `offline_access` scope mapping) to receive refresh tokens.
+- **Implicit** (legacy): Avoid for new applications; use Authorization code with PKCE instead.
+- **Hybrid**: Returns an ID token from the authorization endpoint alongside an authorization code for the token endpoint.
+- **Client credentials**: Server-to-server authentication. See [Machine-to-machine authentication](./machine_to_machine.mdx).
+- **Device code**: Input-constrained devices without a browser. See [Device code flow](./device_code.mdx).
+- **Token exchange**: RFC 8693 impersonation and on-behalf-of (OBO) delegation. See [Token exchange](./token_exchange.mdx).
+
+For front-channel and back-channel logout, see [OAuth 2.0 and OpenID Connect logout](./frontchannel_and_backchannel_logout.mdx).
+
+## Scopes
+
+When an authorization request omits `scope`, authentik treats it as requesting all scopes configured on the provider (this does not apply to special scopes or token exchange).
+
+- **Default scopes**: `openid`, `profile`, `email` (`email_verified` defaults to `False`; see [Verify email addresses](./verify-email-address.mdx)), `entitlements`, `offline_access`, and `bound_key` (binds the ID token to a client key; see [OpenID Connect key binding](./key-binding.mdx)).
+- **authentik scopes**: `goauthentik.io/api` (API access on behalf of the user) and `goauthentik.io/oidc/dcr` ([Dynamic Client Registration](./dynamic-client-registration.mdx)).
+- **GitHub compatibility**: `user`, `read:user`, `user:email`, and `read:org`. See [GitHub compatibility](./github-compatibility.mdx).
+
+Customize token claims with [scope mappings](../property-mappings/index.mdx#scope-mappings-with-oauth2). To restrict specific scopes per user, bind an expression policy to the application and inspect `request.context["oauth_scopes"]`:
+
+```python
+if "my-admin-scope" in request.context["oauth_scopes"]:
+    return ak_is_group_member(request.user, name="my-admin-group")
+return True
+```
+
+## Signing and encryption
+
+- **Signing**: With a **Signing Key** selected, authentik signs JWTs asymmetrically and publishes the public key through the JWKS URL. Without one, it signs with `HS256` using the **Client Secret** and publishes no JWKS key.
+- **Encryption**: Select an **Encryption Key** to issue JWE tokens using `RSA-OAEP-256` with `A256CBC-HS512`.
