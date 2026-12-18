@@ -4,9 +4,9 @@
 
 import Styles from "./Alert.styles";
 
-import { AKElement } from "#elements/Base";
+import FAIcons from "#elements/Icons_impl/Icons.styles";
 
-import { html, PropertyValues } from "lit";
+import { html, LitElement, PropertyValues } from "lit";
 import { property } from "lit/decorators.js";
 
 export enum Level {
@@ -43,8 +43,8 @@ export type Levels = (typeof levelNames)[number];
  * See the `Alert.root.css` file in this folder for the CSS Custom Properties that
  * control the appearance of this component.
  */
-export class Alert extends AKElement {
-    static readonly styles = [Styles];
+export class Alert extends LitElement {
+    static readonly styles = [Styles, FAIcons];
 
     @property({ type: Boolean, reflect: true })
     public inline?: boolean;

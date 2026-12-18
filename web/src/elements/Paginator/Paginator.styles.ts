@@ -37,6 +37,7 @@ export const styles = css`
         background-color: inherit;
         padding-inline-start: 0;
         padding-inline-end: 0;
+        cursor: pointer;
     }
 
     [part~="paginator-button"]:hover {
@@ -56,6 +57,7 @@ export const styles = css`
 
     [part~="paginator-button"]:disabled {
         border: none;
+        cursor: default;
         --ak-c-pagination--indicator--Color: var(--ak-c-pagination--indicator--disabled--Color);
     }
 
