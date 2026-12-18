@@ -771,6 +771,36 @@ class TestAuthorize(OAuthTestCase):
             self._reauth_request(prompt="login", state="second").url, r"^foo://localhost\?code="
         )
 
+    def test_reauth_silent_request_mid_login(self):
+        """A silent authorization does not consume a pending forced login."""
+        auth_flow_slug = self._create_reauth_provider()
+        user = create_test_admin_user()
+        self.client.force_login(user)
+        self.assertIn(auth_flow_slug, self._reauth_request(prompt="login", state="first").url)
+        # Another tab silently authorizes while the first request waits for a login.
+        silent = self._reauth_request(prompt="none", state="other")
+        self.assertRegex(silent.url, r"^foo://localhost\?code=")
+        self.client.force_login(user)
+        self.assertRegex(
+            self._reauth_request(prompt="login", state="first").url, r"^foo://localhost\?code="
+        )
+
+    def test_reauth_second_request_mid_login(self):
+        """Starting another authorization mid-login keeps the first request's login."""
+        auth_flow_slug = self._create_reauth_provider()
+        user = create_test_admin_user()
+        self.client.logout()
+        self.assertIn(auth_flow_slug, self._reauth_request(prompt="login", state="first").url)
+        # Before the first callback returns, another request starts in a different tab.
+        self.assertIn(auth_flow_slug, self._reauth_request(state="second").url)
+        self.client.force_login(user)
+        # The single login completes the forced request...
+        self.assertRegex(
+            self._reauth_request(prompt="login", state="first").url, r"^foo://localhost\?code="
+        )
+        # ...and the other request proceeds with the session it started in.
+        self.assertRegex(self._reauth_request(state="second").url, r"^foo://localhost\?code=")
+
     @apply_blueprint("default/flow-default-authentication-flow.yaml")
     def test_reauth_default_flow(self):
         """Complete the real login stages once per authorization, including session rotation."""
