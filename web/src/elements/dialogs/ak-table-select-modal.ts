@@ -1,0 +1,103 @@
+import { AKModal } from "#elements/dialogs/ak-modal";
+import { isFormField } from "#elements/forms/form-associated-element";
+import { SlottedTemplateResult } from "#elements/types";
+
+import { msg } from "@lit/localize";
+import { html, nothing, PropertyValues } from "lit";
+import { customElement, property } from "lit/decorators.js";
+import { createRef, ref } from "lit/directives/ref.js";
+
+export type TableSelectConfirmHandler<T = unknown> = {
+    (items: T[]): void | Promise<void>;
+};
+
+type BivariantConfirmHandler<T> = {
+    bivarianceHack(items: T[]): void | Promise<void>;
+}["bivarianceHack"];
+
+/**
+ * A modal dialog that hosts a selectable table and invokes {@linkcode onConfirm}
+ * with the table's selected items when confirmed.
+ *
+ * @template T The type of items returned by the hosted table's `toJSON()`.
+ */
+@customElement("ak-table-select-modal")
+export class TableSelectModal<T = unknown> extends AKModal {
+    @property({ type: String, attribute: "submit-label", useDefault: true })
+    public submitLabel: string = msg("Confirm", { id: "table-select-modal.confirm" });
+
+    @property({ type: String })
+    public help: string | null = null;
+
+    /**
+     * Renders the selectable table element inside the modal body.
+     */
+    @property({ attribute: false })
+    public renderTable?: () => SlottedTemplateResult;
+
+    /**
+     * Called with the selected items when the user confirms the selection.
+     */
+    @property({ attribute: false })
+    public onConfirm?: BivariantConfirmHandler<T>;
+
+    #bodyRef = createRef<HTMLDivElement>();
+
+    public override updated(changedProperties: PropertyValues<this>): void {
+        super.updated(changedProperties);
+
+        const table = Array.from(this.#bodyRef.value?.children ?? []).find(isFormField);
+
+        if (table && "visible" in table && !table.visible) {
+            table.visible = true;
+        }
+    }
+
+    #confirmListener = async (): Promise<void> => {
+        const table = Array.from(this.#bodyRef.value?.children ?? []).find(isFormField);
+        const items = (table?.toJSON() as T[] | undefined) ?? [];
+
+        await this.onConfirm?.(items);
+
+        this.close("confirm");
+    };
+
+    protected override renderActions(): SlottedTemplateResult {
+        return html`<footer
+            aria-label=${msg("Dialog actions", { id: "table-select-modal.actions.aria-label" })}
+            class="ak-c-dialog__footer"
+            part="actions"
+        >
+            <button @click=${this.closeListener} class="pf-c-button pf-m-link" type="button">
+                ${this.cancelButtonLabel ?? msg("Cancel", { id: "table-select-modal.cancel" })}
+            </button>
+            <button
+                @click=${this.#confirmListener}
+                class="pf-c-button pf-m-primary"
+                type="button"
+                part="submit-button"
+            >
+                ${this.submitLabel}
+            </button>
+        </footer>`;
+    }
+
+    protected override render(): SlottedTemplateResult {
+        return html`<div
+            ${ref(this.#bodyRef)}
+            class="ak-c-dialog__body ak-m-thin-scrollbar ak-m-scroll-shadows"
+            part="body"
+            role="region"
+            aria-label=${msg("Dialog content")}
+        >
+            ${this.help ? html`<p class="pf-c-form__helper-text">${this.help}</p>` : nothing}
+            ${this.renderTable?.() ?? nothing}
+        </div>`;
+    }
+}
+
+declare global {
+    interface HTMLElementTagNameMap {
+        "ak-table-select-modal": TableSelectModal;
+    }
+}
