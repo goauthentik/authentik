@@ -10,8 +10,8 @@ import { aki } from "#common/api/client";
 import { APIMessage, MessageLevel } from "#common/messages";
 import { plural } from "#common/ui/locale/plurals";
 
-import { renderModal } from "#elements/dialogs";
-import { AKFormSubmitEvent, Form } from "#elements/forms/Form";
+import { modalInvoker, renderModal, TableSelectModal } from "#elements/dialogs";
+import { Form } from "#elements/forms/Form";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
@@ -75,26 +75,27 @@ export class AddRelatedRoleForm extends Form<{ roles: string[] }> {
         return data;
     }
 
-    protected openRolesSelectionModal = () => {
-        return renderModal(html`
-            <ak-form
-                headline=${msg("Assign Additional Roles")}
-                submit-label=${msg("Confirm")}
-                @submit=${(event: AKFormSubmitEvent<Role[]>) => {
-                    this.rolesToAdd = event.target.toJSON();
-                }}
-                ><ak-user-role-table></ak-user-role-table>
-            </ak-form>
-        `);
+    #renderRoleTable = () => html`<ak-user-role-table></ak-user-role-table>`;
+
+    #confirmRoles = (roles: Role[]) => {
+        this.rolesToAdd = roles;
     };
 
     protected override renderForm(): TemplateResult {
+        const selectModalProps = {
+            headline: msg("Assign Additional Roles"),
+            renderTable: this.#renderRoleTable,
+            onConfirm: this.#confirmRoles,
+        };
+
         return html`<ak-form-element-horizontal label=${msg("Roles to add")} name="roles">
             <div class="pf-c-input-group">
                 <button
                     class="pf-c-button pf-m-control"
                     type="button"
-                    @click=${this.openRolesSelectionModal}
+                    aria-haspopup="dialog"
+                    aria-label=${msg("Select roles", { id: "roles.select.aria-label" })}
+                    ${modalInvoker(TableSelectModal, selectModalProps)}
                 >
                     <pf-tooltip position="top" content=${msg("Add role")}>
                         <i class="fas fa-plus" aria-hidden="true"></i>
@@ -102,7 +103,7 @@ export class AddRelatedRoleForm extends Form<{ roles: string[] }> {
                 </button>
                 <div class="pf-c-form-control">
                     <ak-chip-group
-                        @click=${this.openRolesSelectionModal}
+                        ${modalInvoker(TableSelectModal, selectModalProps)}
                         placeholder=${msg("Select one or more roles...")}
                     >
                         ${this.rolesToAdd.map((role) => {
