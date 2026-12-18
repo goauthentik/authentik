@@ -147,7 +147,7 @@ class OAuthSourceSerializer(SourceSerializer):
             raise ValidationError({"pkce": "PKCE is required when no consumer secret is used."})
         return attrs
 
-    class Meta:
+    class Meta(SourceSerializer.Meta):
         model = OAuthSource
         fields = SourceSerializer.Meta.fields + [
             "group_matching_mode",
