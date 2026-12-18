@@ -325,4 +325,107 @@ test.describe("Applications", () => {
             ).toBeVisible();
         });
     });
+
+    test("Attach a backchannel provider to an application", async ({
+        session,
+        navigator,
+        form,
+        pointer,
+        page,
+    }, testInfo) => {
+        const providerName = providerNames.get(testInfo.testId)!;
+        const appName = `${providerName} App`;
+
+        const { fill, search } = form;
+        const { click } = pointer;
+
+        await test.step("Authenticate", async () => {
+            await session.login({ to: "/if/admin/core/providers" });
+        });
+
+        await test.step("Create a SCIM backchannel provider", async () => {
+            const providerDialog = page.getByRole("dialog", { name: "New Provider Wizard" });
+
+            await page
+                .locator('[part="toolbar-secondary"]')
+                .getByRole("button", { name: "New Provider" })
+                .click();
+
+            await expect(providerDialog, "Provider wizard opens").toBeVisible();
+
+            await series(
+                [click, "SCIM Provider", "option", providerDialog],
+                [fill, "Provider Name", providerName, providerDialog],
+                [fill, /^URL/, "https://scim.example.com/v2", providerDialog],
+                [fill, /^Token/, "test-scim-token", providerDialog],
+                [click, "Create", "button", providerDialog],
+            );
+
+            await expect(providerDialog, "Provider wizard closes after creation").toBeHidden();
+        });
+
+        await test.step("Create application with the backchannel provider", async () => {
+            await navigator.navigate("/if/admin/core/applications");
+
+            const appDialog = page.getByRole("dialog", { name: "New Application" });
+
+            const selectProvidersDialog = page.getByRole("dialog", {
+                name: "Backchannel Providers",
+            });
+
+            await click("New Application options", "button");
+            await click("With Existing Provider...", "menuitem");
+            await expect(appDialog, "Application dialog opens").toBeVisible();
+
+            await fill(/^Application Name/, appName, appDialog);
+
+            await appDialog
+                .getByRole("button", { name: "Select backchannel providers", exact: true })
+                .click();
+
+            await expect(
+                selectProvidersDialog,
+                "Backchannel provider selection modal opens",
+            ).toBeVisible();
+
+            const providerRow = await search(providerName, selectProvidersDialog);
+
+            await expect(
+                providerRow,
+                "SCIM provider is listed in backchannel selection table",
+            ).toBeVisible();
+
+            await providerRow.getByRole("checkbox").check();
+            await selectProvidersDialog.getByRole("button", { name: "Confirm" }).click();
+
+            await expect(
+                selectProvidersDialog,
+                "Backchannel provider selection modal closes",
+            ).toBeHidden();
+
+            await expect(
+                appDialog.getByText(providerName),
+                "Selected backchannel provider chip is shown on the form",
+            ).toBeVisible();
+
+            await appDialog.getByRole("button", { name: "Create Application" }).click();
+            await expect(appDialog, "Application dialog closes after creation").toBeHidden();
+        });
+
+        await test.step("Verify backchannel provider persisted on edit", async () => {
+            const $app = await search(appName);
+
+            await expect($app, "Application is visible in the table").toBeVisible();
+            await $app.getByRole("button", { name: /^Edit/ }).click();
+
+            const editDialog = page.getByRole("dialog", { name: "Edit Application" });
+
+            await expect(editDialog, "Edit application dialog opens").toBeVisible();
+
+            await expect(
+                editDialog.getByText(providerName),
+                "Backchannel provider chip persists when editing the application",
+            ).toBeVisible();
+        });
+    });
 });
