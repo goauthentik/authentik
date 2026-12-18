@@ -1,4 +1,4 @@
-import "#elements/Alert";
+import "#elements/ak-alert";
 import "#elements/Diagram/ak-diagram";
 import "#elements/ak-mdx/components/ak-md-a";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";

@@ -2,7 +2,7 @@ import { BookmarkChangeEvent } from "./bookmarkChangeEvent";
 import { BookmarkContext } from "./BookmarkController";
 import { Bookmark } from "./bookmarkState";
 
-import { Bookmark as BookmarkComponent } from "#elements/Bookmark";
+import { Bookmark as BookmarkComponent } from "#elements/ak-bookmark";
 
 import { BreadcrumbContext, BreadcrumbEntries } from "#admin/sidebar/BreadcrumbController";
 
