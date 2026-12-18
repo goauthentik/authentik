@@ -212,14 +212,24 @@ class ChallengeStageView(StageView):
                     messages = get_messages(self.request)
                 # Flow payloads can outlive the previous signed media JWT, so
                 # refreshes must mint fresh URLs instead of reusing cached ones.
+                # Keep URLs app-relative (no request) while still falling back to
+                # the brand's default flow background when the flow has none.
+                flow = self.executor.flow
+                brand = getattr(self.request, "brand", None)
+                if flow.background or brand is None:
+                    background = flow.background_url(use_cache=False)
+                    background_themed_urls = flow.background_themed_urls(use_cache=False)
+                else:
+                    background = brand.branding_default_flow_background_url(use_cache=False)
+                    background_themed_urls = brand.branding_default_flow_background_themed_urls(
+                        use_cache=False,
+                    )
                 flow_info_data = {
                     "title": format_flow_title(
                         self.executor.plan, self.executor.flow, self.request
                     ),
-                    "background": self.executor.flow.background_url(use_cache=False),
-                    "background_themed_urls": self.executor.flow.background_themed_urls(
-                        use_cache=False,
-                    ),
+                    "background": background,
+                    "background_themed_urls": background_themed_urls,
                     "cancel_url": self.cancel_url,
                     "layout": self.executor.flow.layout,
                     "messages": FlowMessageSerializer(messages, many=True).data,
