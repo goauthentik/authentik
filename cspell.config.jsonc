@@ -176,6 +176,7 @@
         "./locale", // Locale files (Django, CSpell)
         "web/xliff", // XLIFF translation files
         "web/src/locales", // Generated TypeScript locale
+        "web/docs/i18n/!(en)", // Non-English embedded docs translations
         //#endregion
         //#region Monorepo
         "CODEOWNERS", // GitHub code owners file

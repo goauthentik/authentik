@@ -1,0 +1,33 @@
+---
+title: SCIM プロバイダー
+---
+
+SCIM プロバイダーは、authentik から外部の SCIM 2.0 エンドポイント（通常は `/v2` で終わる URL）へユーザーとグループをプロビジョニングします。アプリケーションに[バックチャネルプロバイダー](../../applications/manage_apps.mdx#backchannel-providers)として関連付けて使用します。外部システムから authentik へユーザーをプロビジョニングする場合は、代わりに [SCIM ソース](../../../users-sources/sources/protocols/scim/index.mdx)を使用してください。詳細については、[SCIM プロバイダーのドキュメント](./index.mdx)を参照してください。
+
+## 認証モード
+
+- **静的トークン（Static token）**（デフォルト）：対象アプリケーションから提供された静的な Bearer トークンを送信します。
+- **Basic**：Bearer トークンを受け付けないエンドポイント向けに、HTTP Basic の `Authorization` ヘッダーを送信します。
+- **OAuth トークン（OAuth token）**（Enterprise）：接続済みの [OAuth ソース](../../../users-sources/sources/protocols/oauth/index.mdx)から有効期間の短いトークンを取得します。**Silent OAuth**（自動）または **Interactive OAuth**（初回のみ管理者が承認）を利用できます。
+
+## 同期の動作とフィルタリング
+
+ユーザーとグループの変更は発生時に即時同期され、さらに毎時間ワーカーで 100 件ずつのバッチによる完全同期が実行されます。
+
+- **ユーザーのフィルタリング**：関連付けたアプリケーションにバインドされたポリシーによって制御されます。ポリシーがバインドされていない場合はすべてのユーザーが同期されます。アプリケーションへのアクセス権を失ったユーザーは、次回の同期でデプロビジョニングされます。サービスアカウントを除外するには、**サービスアカウントを除外（Exclude service accounts）**を有効にします。
+- **同期するグループ（Synced groups）**：同期されるユーザーを制限することなく、同期対象のグループのみを絞り込みます。空のままにするとすべてのグループが同期されます。**同期するグループ**を変更しても、以前に同期されたグループやメンバーシップは削除されません。
+- **既存のリモートオブジェクト（`409 Conflict`）**：リモートシステムがフィルタリングをサポートしている場合、authentik は大文字と小文字を区別せずにユーザーを `userName`、グループを `displayName` で既存のオブジェクトにリンクします。リンクできない場合は競合したオブジェクトをスキップし、上の同期タスクに警告を記録します。
+
+## プロパティマッピング
+
+選択されたマッピングは名前のアルファベット順に実行され、SCIM スキーマ検証の前に送信ペイロードへディープマージされます。マージのルールやカスタムスキーマ拡張については、[同期プロパティマッピング](../property-mappings/index.mdx#synchronization-property-mappings)を参照してください。特定のユーザーやグループを除外するには、マッピング内で `SkipObject` を発生させます（[同期中にオブジェクトをスキップする](../property-mappings/index.mdx#skip-objects-during-synchronization)）。
+
+:::warning プロパティマッピングのエラー
+プロパティマッピングの評価に失敗した場合、authentik は同期を停止し、残りのマッピングを評価しません。
+:::
+
+## 互換性とリモート機能
+
+- **互換モード（Compatibility Mode）**：ベンダー固有の実装に合わせて動作を調整します（**Default**、**AWS**、**Slack**、**Salesforce**、**GitLab**、**Webex**、**vCenter**）。
+- **リモート機能**：authentik は `ServiceProviderConfig` を照会して、フィルタリング、一括処理（`maxOperations`）、およびグループの `PATCH` サポートを検出します。結果は 1 時間キャッシュされ、プロバイダーを更新すると自動的にクリアされます。
+- **SSO ユーザーの照合**：デフォルトでは、`externalId` は OAuth/OIDC の**ユーザーのハッシュ化 ID に基づく（Based on the User's hashed ID）**サブジェクトモードおよび SAML の `persistent` NameID 形式と一致するため、対象アプリケーションはプロビジョニングされたユーザーと SSO ログインを関連付けられます。

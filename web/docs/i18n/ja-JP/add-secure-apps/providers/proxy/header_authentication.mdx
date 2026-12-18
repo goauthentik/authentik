@@ -1,0 +1,41 @@
+---
+title: ヘッダー認証
+---
+
+プロキシプロバイダーは、アップストリームアプリケーションへ HTTP Basic 資格情報を送信したり、受信リクエストの HTTP Basic または Bearer 資格情報を受け付けたりできます。詳細については、[ヘッダー認証のドキュメント](./header_authentication.mdx)を参照してください。
+
+## HTTP Basic 認証の送信
+
+プロキシプロバイダーで **Send HTTP-Basic Authentication** を有効にし、**HTTP-Basic Username Key** と **HTTP-Basic Password Key**（たとえば `app_username` と `app_password`）を設定したうえで、ユーザーまたは所属グループにそれらの属性を設定します。
+
+```yaml
+app_username: admin
+app_password: admin-password
+```
+
+authentik は、ユーザーがプロキシに対して認証するときにこれらの属性を読み取ります。ユーザー名属性がない場合はユーザーのメールアドレスにフォールバックし、パスワード属性がない場合は空になります。
+
+## 認証情報の受信
+
+アクセス制御には、アプリケーションにバインドされたポリシーが使用されます。資格情報が有効な場合、authentik はアップストリームアプリケーションに転送する前に `Authorization` ヘッダーを削除します。
+
+**Intercept header authentication** が有効な場合（デフォルト）、無効な `Authorization` ヘッダーに対して HTTP `401` を返し、ヘッダーのないリクエストは通常のログインフローに進みます。アップストリームアプリケーションが独自の `Authorization` ヘッダーを必要とする場合は無効にしてください（その場合でも authentik は有効な資格情報の解釈を試み、解釈できない場合にフォールバックします）。
+
+### HTTP Basic
+
+authentik のユーザー名と[アプリパスワード](../../../users-sources/user/user-interface.mdx#tokens-and-app-passwords)を使用します（**Send HTTP-Basic Authentication** やユーザー属性の設定は不要です）。
+
+```shell
+curl --user '<username>' https://app.company/api
+```
+
+- フォワード認証を使用する場合は、リバースプロキシが `Authorization` ヘッダーをアウトポストへ転送するように設定してください。
+- Basic 認証のみをサポートするクライアントでは、予約済みのユーザー名 `goauthentik.io/token` とパスワードに Bearer トークンを指定してログインできます。
+
+### HTTP Bearer
+
+[OAuth2 マシン間認証フロー](../oauth2/machine_to_machine.mdx)（静的認証または JWT 認証）を通じて、上に表示されているこのプロバイダーの **Client ID** 向けに発行された OAuth 2.0 JWT を送信します。アプリパスワードや authentik API トークンを Bearer トークンとして直接送信することはできません。
+
+:::danger アウトポストの Cookie を保持する
+HTTP Basic または Bearer 認証を使用するクライアントは、アウトポストが返す Cookie を保持してください。Cookie を保持しないと、リクエストごとに authentik への再認証が発生し、サーバー負荷が増加します（特に HTTP Basic で顕著です）。
+:::

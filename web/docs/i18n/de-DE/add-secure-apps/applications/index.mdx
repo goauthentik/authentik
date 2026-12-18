@@ -1,0 +1,22 @@
+---
+title: Anwendungen
+---
+
+Anwendungen definieren die Zugriffskontrolle und die Darstellung einer Software in der **Anwendungsübersicht** von authentik. Benutzer sehen jede Anwendung, auf die sie Zugriff haben.
+
+Eine Anwendung wird in der Regel im Verhältnis 1:1 mit einem Haupt-Provider verknüpft und kann zusätzlich [Backchannel-Provider](./manage_apps.mdx#backchannel-providers) (wie SCIM) für Verzeichnissynchronisierung oder Backend-Authentifizierung einbinden. [RAC (Remote Access Control)](../providers/rac/index.mdx) verwendet eine einzelne Anwendung und einen einzelnen Provider mit mehreren entfernten Endpunkten.
+
+## Sichtbarkeit in der Übersicht
+
+Eine Anwendung erscheint in der **Anwendungsübersicht**, wenn der Benutzer Zugriff hat (Standard, wenn keine Richtlinien gebunden sind), eine unterstützte **Start URL** festgelegt oder vom Provider abgeleitet wurde und **In der Anwendungsübersicht ausblenden** deaktiviert ist. Unter [Anwendungen ausblenden](./manage_apps.mdx#hide-applications) erfahren Sie, wie Sie einen Eintrag ausblenden, ohne den Zugriff zu ändern.
+
+## UI-Einstellungen
+
+- **Anwendungsname**: Name, der auf der Anwendungskachel angezeigt wird.
+- **Start URL**: Ziel, das geöffnet wird, wenn ein Benutzer auf die Kachel klickt. Leer lassen, um die URL vom Provider abzuleiten. Akzeptiert eine absolute `https://`- oder `http://`-URL oder einen Pfad auf demselben Origin, der mit `/` beginnt (z. B. `/grafana/`). Unterstützt Benutzerplatzhalter wie `%(username)s` (siehe [User-API-Schema](https://api.goauthentik.io/reference/core-users-retrieve/)); relative URLs müssen nach der Ersetzung auf demselben Origin bleiben.
+- **Symbol**: Optionales Kachelsymbol aus der [Dateien](../../customize/files.mdx)-Bibliothek oder über eine absolute URL.
+- **Herausgeber** und **Beschreibung**: Werden im Kebab-Menü (⋮) der Anwendungskachel angezeigt.
+
+:::info
+Schritt-für-Schritt-Anleitungen finden Sie unter [Anwendungen verwalten](./manage_apps.mdx) und in der [Anwendungsdokumentation](./index.mdx).
+:::

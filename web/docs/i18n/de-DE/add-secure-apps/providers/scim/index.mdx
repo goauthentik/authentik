@@ -1,0 +1,33 @@
+---
+title: SCIM-Provider
+---
+
+Der SCIM-Provider provisioniert Benutzer und Gruppen aus authentik an einen externen SCIM-2.0-Endpunkt (endet üblicherweise auf `/v2`). Binden Sie ihn als [Backchannel-Provider](../../applications/manage_apps.mdx#backchannel-providers) an eine Anwendung. Um Benutzer aus einem externen System in authentik zu provisionieren, verwenden Sie stattdessen eine [SCIM-Quelle](../../../users-sources/sources/protocols/scim/index.mdx). Alle Details finden Sie in der [SCIM-Provider-Dokumentation](./index.mdx).
+
+## Authentifizierungsmodi
+
+- **Statisches Token** (Standard): Sendet ein statisches Bearer-Token der Zielanwendung.
+- **Basic**: Sendet einen HTTP-Basic-`Authorization`-Header für Endpunkte, die keine Bearer-Token akzeptieren.
+- **OAuth-Token** (Enterprise): Bezieht kurzlebige Token über eine verbundene [OAuth-Quelle](../../../users-sources/sources/protocols/oauth/index.mdx) per **Silent OAuth** (automatisch) oder **Interactive OAuth** (erstmalige Autorisierung durch einen Administrator).
+
+## Synchronisierungsverhalten und Filterung
+
+Änderungen an Benutzern und Gruppen werden sofort synchronisiert; zusätzlich läuft stündlich eine vollständige Synchronisierung in Worker-Batches zu je 100 Objekten.
+
+- **Benutzerfilterung**: Wird über die Richtlinien gesteuert, die an die zugeordnete Anwendung gebunden sind. Ohne gebundene Richtlinien werden alle Benutzer synchronisiert. Benutzer, die den Zugriff auf die Anwendung verlieren, werden bei der nächsten Synchronisierung deprovisioniert. Aktivieren Sie **Dienstkonten ausschließen**, um Dienstkonten auszuschließen.
+- **Synced groups**: Begrenzt die synchronisierten Gruppen, ohne die Benutzer einzuschränken. Leer lassen, um alle Gruppen zu synchronisieren. Das Ändern von **Synced groups** löscht keine zuvor synchronisierten Gruppen oder Mitgliedschaften.
+- **Bereits vorhandene entfernte Objekte (`409 Conflict`)**: Wenn das entfernte System Filterung unterstützt, verknüpft authentik vorhandene Benutzer anhand von `userName` und Gruppen anhand von `displayName` (ohne Beachtung der Groß-/Kleinschreibung). Andernfalls wird das Objekt übersprungen und eine Warnung in den Synchronisierungs-Tasks oben protokolliert.
+
+## Eigenschaftszuordnungen
+
+Ausgewählte Zuordnungen werden alphabetisch nach Namen ausgeführt und vor der SCIM-Schemavalidierung tief in die ausgehende Nutzlast zusammengeführt. Regeln für das Zusammenführen und benutzerdefinierte Schema-Erweiterungen finden Sie unter [Synchronisierungs-Eigenschaftszuordnungen](../property-mappings/index.mdx#synchronization-property-mappings). Lösen Sie `SkipObject` in einer Zuordnung aus, um bestimmte Benutzer oder Gruppen auszuschließen ([Objekte bei der Synchronisierung überspringen](../property-mappings/index.mdx#skip-objects-during-synchronization)).
+
+:::warning Fehler in Eigenschaftszuordnungen
+Wenn eine Eigenschaftszuordnung nicht ausgewertet werden kann, stoppt authentik die Synchronisierung und wertet die übrigen Zuordnungen nicht mehr aus.
+:::
+
+## Kompatibilität und Fähigkeiten
+
+- **Compatibility Mode**: Passt das Verhalten an herstellerspezifische Implementierungen an (**Default**, **AWS**, **Slack**, **Salesforce**, **GitLab**, **Webex**, **vCenter**).
+- **Fähigkeiten des entfernten Dienstes**: authentik fragt `ServiceProviderConfig` ab, um Unterstützung für Filterung, Bulk-Anfragen (`maxOperations`) und Gruppen-`PATCH` zu erkennen. Ergebnisse werden 1 Stunde zwischengespeichert und beim Aktualisieren des Providers automatisch geleert.
+- **SSO-Benutzerabgleich**: Standardmäßig entspricht `externalId` dem OAuth/OIDC-Subject-Mode **Based on the User's hashed ID** sowie dem SAML-NameID-Format `persistent`, sodass Zielanwendungen provisionierte Benutzer mit SSO-Anmeldungen verknüpfen können.

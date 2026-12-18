@@ -113,7 +113,15 @@ export function remarkHeadings({ slugger }: RemarkHeadingsOptions) {
 
     return (tree: Root) => {
         visit(tree, "heading", (node) => {
-            const id = slugger.slug(flatten(node));
+            // Docusaurus `## Heading {#custom-id}`, which keeps translated headings' anchors stable.
+            const last = node.children.at(-1);
+            const custom = last?.type === "text" ? /\s*\{#([\w-]+)\}\s*$/.exec(last.value) : null;
+
+            if (last?.type === "text" && custom) {
+                last.value = last.value.slice(0, custom.index);
+            }
+
+            const id = custom ? custom[1] : slugger.slug(flatten(node));
             const data = node.data || (node.data = {});
             data.hProperties = { ...data.hProperties, id };
         });
