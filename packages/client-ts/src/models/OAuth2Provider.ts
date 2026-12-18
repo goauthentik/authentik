@@ -130,6 +130,11 @@ export interface OAuth2Provider {
      */
     signingKey?: string | null;
     /**
+     * Additional key published in JWKS and accepted for verification during key rotation. New
+     * tokens are still signed exclusively with the signing key.
+     */
+    secondarySigningKey?: string | null;
+    /**
      * Key used to encrypt the tokens. When set, tokens will be encrypted and returned as JWEs.
      */
     encryptionKey?: string | null;
@@ -297,6 +302,12 @@ export function OAuth2ProviderFromJSONTyped(
                 : json["signing_key"] === null
                   ? null
                   : json["signing_key"],
+        secondarySigningKey:
+            json["secondary_signing_key"] === undefined
+                ? undefined
+                : json["secondary_signing_key"] === null
+                  ? null
+                  : json["secondary_signing_key"],
         encryptionKey:
             json["encryption_key"] === undefined
                 ? undefined
@@ -363,6 +374,7 @@ export function OAuth2ProviderToJSONTyped(
         refresh_token_reuse_grace_period: value["refreshTokenReuseGracePeriod"],
         include_claims_in_id_token: value["includeClaimsInIdToken"],
         signing_key: value["signingKey"],
+        secondary_signing_key: value["secondarySigningKey"],
         encryption_key: value["encryptionKey"],
         redirect_uris: (value["redirectUris"] as Array<any>).map(RedirectURIToJSON),
         logout_uri: value["logoutUri"],
