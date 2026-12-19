@@ -12,7 +12,6 @@ from cryptography.hazmat.backends.openssl.backend import backend
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed448 import Ed448PrivateKey
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -21,8 +20,13 @@ from jwt import decode
 from authentik.blueprints.tests import apply_blueprint
 from authentik.common.oauth.constants import GRANT_TYPE_AUTHORIZATION_CODE, GRANT_TYPE_REFRESH_TOKEN
 from authentik.core.models import Application
-from authentik.core.tests.utils import create_test_admin_user, create_test_cert, create_test_flow
-from authentik.crypto.builder import CertificateBuilder, PrivateKeyAlg
+from authentik.core.tests.utils import (
+    create_cert_from_key,
+    create_test_admin_user,
+    create_test_cert,
+    create_test_flow,
+)
+from authentik.crypto.builder import PrivateKeyAlg
 from authentik.crypto.models import CertificateKeyPair
 from authentik.events.models import Event, EventAction
 from authentik.lib.generators import generate_id
@@ -99,12 +103,6 @@ class TestTokenHashClaim(TestCase):
         for alg in JWTAlgorithms:
             with self.subTest(alg):
                 self.assertTrue(alg in TOKEN_HASH_DIGESTS or alg == JWTAlgorithms.EDDSA)
-
-
-def create_cert_from_key(private_key: PrivateKeyTypes) -> CertificateKeyPair:
-    """Create a CertificateKeyPair for a given key, for curves the builder can't generate"""
-    with patch.object(CertificateBuilder, "generate_private_key", return_value=private_key):
-        return create_test_cert()
 
 
 @dataclass

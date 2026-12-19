@@ -5,9 +5,18 @@ from math import isnan
 from os import makedirs
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import skipIf
 from unittest.mock import patch
 
 from cryptography.exceptions import InternalError
+from cryptography.hazmat.backends.openssl.backend import backend
+from cryptography.hazmat.primitives.asymmetric.ec import (
+    SECP256K1,
+    SECP256R1,
+    SECP384R1,
+    SECP521R1,
+    BrainpoolP256R1,
+)
 from cryptography.hazmat.primitives.serialization import (
     load_pem_private_key as cryptography_load_pem_private_key,
 )
@@ -36,6 +45,7 @@ from authentik.core.api.used_by import DeleteAction
 from authentik.core.tests.utils import (
     create_test_admin_user,
     create_test_cert,
+    create_test_cert_ec_curve,
     create_test_flow,
     create_test_user,
 )
@@ -55,7 +65,13 @@ from authentik.crypto.tasks import (
     CertificateEventHandler,
     certificate_discovery,
 )
-from authentik.crypto.validators import TLS_KEY_TYPES, XML_SIGNING_KEY_TYPES, KeyTypeValidator
+from authentik.crypto.validators import (
+    JWT_EC_CURVES,
+    JWT_SIGNING_KEY_TYPES,
+    TLS_KEY_TYPES,
+    XML_SIGNING_KEY_TYPES,
+    KeyTypeValidator,
+)
 from authentik.events.logs import capture_logs
 from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id, generate_key
@@ -319,6 +335,26 @@ class TestCrypto(APITestCase):
         KeyTypeValidator(*TLS_KEY_TYPES)(keypair)
         with self.assertRaises(ValidationError):
             KeyTypeValidator(*XML_SIGNING_KEY_TYPES)(keypair)
+
+    @skipIf(
+        backend._fips_enabled,
+        "FIPS mode can't create certificates on non-NIST curves",
+    )
+    def test_jwt_ec_curve_validation(self):
+        """JOSE defines ECDSA algorithms only for the NIST P-256, P-384 and P-521 curves
+        (RFC 7518 section 3.4). A signing key on any other curve must be a validation error
+        at configuration time, rather than a server error when a token is signed"""
+        validator = KeyTypeValidator(*JWT_SIGNING_KEY_TYPES, ec_curves=JWT_EC_CURVES)
+        for curve in (SECP256R1(), SECP384R1(), SECP521R1()):
+            with self.subTest(curve):
+                validator(create_test_cert_ec_curve(curve))
+        for curve in (SECP256K1(), BrainpoolP256R1()):
+            with self.subTest(curve):
+                with self.assertRaises(ValidationError) as cm:
+                    validator(create_test_cert_ec_curve(curve))
+                self.assertIn("curve", str(cm.exception).lower())
+        # The curve bound is JOSE-specific: TLS certificates are not restricted this way
+        KeyTypeValidator(*TLS_KEY_TYPES)(create_test_cert_ec_curve(SECP256K1()))
 
     def test_list(self):
         """Test API List"""

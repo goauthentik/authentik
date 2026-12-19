@@ -20,11 +20,14 @@ from cryptography.x509 import Certificate
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.views import View
 from jwt.utils import base64url_encode
+from structlog.stdlib import get_logger
 
 from authentik.core.models import Application
 from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.jwt_mldsa import MLDSAKey
 from authentik.providers.oauth2.models import JWTAlgorithms, OAuth2Provider
+
+LOGGER = get_logger()
 
 # See https://notes.salrahman.com/generate-es256-es384-es512-private-keys/
 # and _CURVE_TYPES in the same file as the below curve files
@@ -32,11 +35,6 @@ ec_crv_map = {
     SECP256R1: "P-256",
     SECP384R1: "P-384",
     SECP521R1: "P-521",
-}
-min_length_map = {
-    SECP256R1: 32,
-    SECP384R1: 48,
-    SECP521R1: 66,
 }
 
 
@@ -79,11 +77,13 @@ def _jwks_from_public_key(public_key: PublicKeyTypes, cert: Certificate, kid: st
     elif isinstance(public_key, EllipticCurvePublicKey):
         public_numbers = public_key.public_numbers()
         curve_type = type(public_key.curve)
+        # Zero-pad coordinates to the curve's byte size, whatever the curve: see pyjwt#709
+        min_length = (public_key.curve.key_size + 7) // 8
         key_data["kid"] = kid
         key_data["kty"] = "EC"
         key_data["use"] = use
-        key_data["x"] = to_base64url_uint(public_numbers.x, min_length_map[curve_type]).decode()
-        key_data["y"] = to_base64url_uint(public_numbers.y, min_length_map[curve_type]).decode()
+        key_data["x"] = to_base64url_uint(public_numbers.x, min_length).decode()
+        key_data["y"] = to_base64url_uint(public_numbers.y, min_length).decode()
         key_data["crv"] = ec_crv_map.get(curve_type, public_key.curve.name)
     elif isinstance(public_key, Ed25519PublicKey | Ed448PublicKey):
         key_data["kid"] = kid
@@ -124,7 +124,19 @@ class JWKSView(View):
         key_data = _jwks_from_public_key(public_key, cert, key.kid, use)
 
         if use == "sig":
-            key_data["alg"] = JWTAlgorithms.from_public_key(public_key)
+            try:
+                key_data["alg"] = JWTAlgorithms.from_public_key(public_key)
+            except ValueError:
+                # A signing key whose key material has no JOSE algorithm (e.g. an EC key on a
+                # curve outside JWT_EC_CURVES, set before signing-key validators bounded EC
+                # curves) cannot sign anything: skip it instead of failing the whole endpoint,
+                # so any remaining keys stay available.
+                LOGGER.warning(
+                    "Skipping signing key with unsupported key type",
+                    key_pair=key.name,
+                    key_type=key.key_type,
+                )
+                return None
         elif use == "enc":
             key_data["alg"] = "RSA-OAEP-256"
             key_data["enc"] = "A256CBC-HS512"

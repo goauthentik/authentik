@@ -8,7 +8,7 @@ from rest_framework.viewsets import ModelViewSet
 from authentik.core.api.providers import ProviderSerializer
 from authentik.core.api.tokens import TokenSerializer
 from authentik.core.api.used_by import UsedByMixin
-from authentik.crypto.validators import JWT_SIGNING_KEY_TYPES, KeyTypeValidator
+from authentik.crypto.validators import JWT_EC_CURVES, JWT_SIGNING_KEY_TYPES, KeyTypeValidator
 from authentik.enterprise.api import EnterpriseRequiredMixin
 from authentik.enterprise.providers.ssf.models import SSFProvider
 
@@ -56,7 +56,9 @@ class SSFProviderSerializer(EnterpriseRequiredMixin, ProviderSerializer):
             "push_verify_certificates",
         ]
         extra_kwargs = {
-            "signing_key": {"validators": [KeyTypeValidator(*JWT_SIGNING_KEY_TYPES)]},
+            "signing_key": {
+                "validators": [KeyTypeValidator(*JWT_SIGNING_KEY_TYPES, ec_curves=JWT_EC_CURVES)]
+            },
         }
 
 
