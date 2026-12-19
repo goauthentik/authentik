@@ -3,6 +3,7 @@ from rest_framework.fields import (
     BooleanField,
     CharField,
     IntegerField,
+    ListField,
     SerializerMethodField,
 )
 
@@ -24,6 +25,22 @@ except ImportError:
     class LicenseUsageStatus(models.TextChoices): ...
 
 
+class EndpointFlowsField(ListField):
+    """Slugs of flows with an endpoint stage bound to this connector.
+
+    Not read-only so drf-spectacular doesn't force it into `required`: servers before
+    2027.2 don't send it, and generated clients must still deserialize their responses."""
+
+    child = CharField()
+
+    def to_representation(self, instance: AgentConnector) -> list[str]:
+        return list(
+            Flow.objects.filter(stages__endpointstage__connector=instance)
+            .distinct()
+            .values_list("slug", flat=True)
+        )
+
+
 class AgentConfigSerializer(PassiveSerializer):
 
     device_id = SerializerMethodField()
@@ -37,7 +54,11 @@ class AgentConfigSerializer(PassiveSerializer):
     nss_gid_offset = IntegerField()
     auth_terminate_session_on_expiry = BooleanField()
 
-    endpoint_flows = SerializerMethodField()
+    endpoint_flows = EndpointFlowsField(
+        required=False,
+        source="*",
+        help_text="Slugs of flows with an endpoint stage bound to this connector",
+    )
 
     system_config = SerializerMethodField()
     license_status = SerializerMethodField(required=False, allow_null=True)
@@ -62,14 +83,6 @@ class AgentConfigSerializer(PassiveSerializer):
         if not instance.challenge_key:
             return None
         return {"keys": [JWKSView.get_jwk_for_key(instance.challenge_key, "sig")]}
-
-    def get_endpoint_flows(self, instance: AgentConnector) -> list[str]:
-        """Slugs of flows with an endpoint stage bound to this connector"""
-        return list(
-            Flow.objects.filter(stages__endpointstage__connector=instance)
-            .distinct()
-            .values_list("slug", flat=True)
-        )
 
     def get_system_config(self, instance: AgentConnector) -> ConfigSerializer:
         return ConfigView.get_config(self.context["request"]).data
