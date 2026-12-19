@@ -22,8 +22,8 @@ export class RecentEventsCard extends SimpleEventTable {
     public override label = msg("Events");
 
     public override expandable = false;
-    // Rough approximate based on admin overview card height
     public override pageSize = 8;
+    public override fitRows = true;
 
     @property()
     order = "-created";
