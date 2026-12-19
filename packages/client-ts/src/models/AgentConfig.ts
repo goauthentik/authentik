@@ -33,7 +33,7 @@ export interface AgentConfig {
     /**
      * Slugs of flows with an endpoint stage bound to this connector
      */
-    readonly endpointFlows: Array<string>;
+    endpointFlows?: Array<string>;
     readonly systemConfig: Config;
     readonly licenseStatus: LicenseStatusEnum | null;
 }
@@ -99,13 +99,6 @@ export function instanceOfAgentConfig(value: object): value is AgentConfig {
     )
         return false;
     if (
-        (!("endpointFlows" in (value as Record<string, any>)) &&
-            !("endpoint_flows" in (value as Record<string, any>))) ||
-        ((value as Record<string, any>)["endpointFlows"] === undefined &&
-            (value as Record<string, any>)["endpoint_flows"] === undefined)
-    )
-        return false;
-    if (
         (!("systemConfig" in (value as Record<string, any>)) &&
             !("system_config" in (value as Record<string, any>))) ||
         ((value as Record<string, any>)["systemConfig"] === undefined &&
@@ -139,7 +132,7 @@ export function AgentConfigFromJSONTyped(json: any, ignoreDiscriminator: boolean
         nssUidOffset: json["nss_uid_offset"],
         nssGidOffset: json["nss_gid_offset"],
         authTerminateSessionOnExpiry: json["auth_terminate_session_on_expiry"],
-        endpointFlows: json["endpoint_flows"],
+        endpointFlows: json["endpoint_flows"] == null ? undefined : json["endpoint_flows"],
         systemConfig: ConfigFromJSON(json["system_config"]),
         licenseStatus: LicenseStatusEnumFromJSON(json["license_status"]),
     };
@@ -157,7 +150,6 @@ export function AgentConfigToJSONTyped(
         | "authorizationFlow"
         | "jwksAuth"
         | "jwksChallenge"
-        | "endpointFlows"
         | "systemConfig"
         | "licenseStatus"
     > | null,
@@ -171,5 +163,6 @@ export function AgentConfigToJSONTyped(
         nss_uid_offset: value["nssUidOffset"],
         nss_gid_offset: value["nssGidOffset"],
         auth_terminate_session_on_expiry: value["authTerminateSessionOnExpiry"],
+        endpoint_flows: value["endpointFlows"],
     };
 }
