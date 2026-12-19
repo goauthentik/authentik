@@ -1,4 +1,4 @@
-import { CURRENT_CLASS, EVENT_REFRESH } from "#common/constants";
+import { CURRENT_CLASS } from "#common/constants";
 
 import { AKElement } from "#elements/Base";
 import {
@@ -12,7 +12,8 @@ import { getSearchParams, updateSearchParams } from "#elements/router/core/searc
 import Styles from "#elements/Tabs.css" with { type: "bundled-text" };
 import { routedTabBaseContext } from "#elements/tabs/tab-context";
 import { ActiveTabChangeEvent } from "#elements/tabs/tab-events";
-import { activeSlotForPath, tabHref } from "#elements/tabs/tab-path";
+import { activeSlotForPath, pluckPathSegments, tabHref } from "#elements/tabs/tab-path";
+import { SlottedTemplateResult } from "#elements/types";
 import { ifPresent } from "#elements/utils/attributes";
 import { isFocusable } from "#elements/utils/focus";
 
@@ -20,17 +21,18 @@ import { capitalCase } from "change-case";
 
 import { ContextConsumer, ContextProvider } from "@lit/context";
 import { msg, str } from "@lit/localize";
-import { CSSResult, html, LitElement, PropertyValues, TemplateResult } from "lit";
+import { CSSResult, html, LitElement, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { createRef, ref } from "lit/directives/ref.js";
 
 @customElement("ak-tabs")
 export class Tabs extends AKElement {
-    static shadowRootOptions = {
+    public static shadowRootOptions = {
         ...LitElement.shadowRootOptions,
         delegatesFocus: true,
     };
-    static styles: CSSResult[] = [Styles];
+
+    public static styles: CSSResult[] = [Styles];
 
     /**
      * Opt into path routing: the active tab becomes a path segment
@@ -64,6 +66,17 @@ export class Tabs extends AKElement {
     @state()
     protected activeTabName: string | null = null;
 
+    /**
+     * Whether the location names the bare base rather than a tab.
+     *
+     * Desktop renders the first tab either way. A narrow viewport uses this to
+     * show the tab list as an index instead, with each tab a page you open from
+     * it — the browser's back button returns to the index, since it is a real
+     * location. Reflected as `at-index` for {@linkcode Styles} to key on.
+     */
+    @state()
+    protected atIndex = false;
+
     @state()
     protected tabs: ReadonlyMap<string, Element> = new Map();
     /**
@@ -90,6 +103,7 @@ export class Tabs extends AKElement {
             if (!this.#pathMode) return;
 
             this.activeTabName = this.#slotFromLocation();
+            this.atIndex = this.#atIndexForLocation();
             this.#publishChildBase();
         },
     });
@@ -200,11 +214,31 @@ export class Tabs extends AKElement {
     }
 
     #hrefForSlot(slotName: string): string {
-        return tabHref(this.#effectiveBase, slotName, this.tabs.keys().next().value ?? null);
+        return tabHref(this.#effectiveBase, slotName);
     }
+
+    /**
+     * Whether the current location stops at this group's base.
+     */
+    #atIndexForLocation(): boolean {
+        return pluckPathSegments(this.#effectiveBase, window.location.pathname).length === 0;
+    }
+
+    /**
+     * The location `#onNavigate` last announced, held for the rest of that task.
+     *
+     * The outlet's anchor interceptor navigates a tab link on the capture phase,
+     * before this element's own click handler runs; this is how that handler
+     * tells an already-handled click from one it has to activate itself.
+     */
+    #navigatedHref: string | null = null;
 
     #onNavigate = (): void => {
         if (!this.#pathMode) return;
+
+        // Tracked separately from the active tab: moving between the bare base
+        // and the first tab leaves the tab unchanged but switches the index.
+        this.atIndex = this.#atIndexForLocation();
 
         const nextSlot = this.#slotFromLocation();
 
@@ -212,6 +246,14 @@ export class Tabs extends AKElement {
 
         this.activeTabName = nextSlot;
         this.#publishChildBase();
+
+        // Claimed so the click handler can tell this navigation already happened.
+        this.#navigatedHref = window.location.href;
+
+        setTimeout(() => {
+            this.#navigatedHref = null;
+        });
+
         this.dispatchActivateEvent();
     };
 
@@ -233,6 +275,7 @@ export class Tabs extends AKElement {
 
         if (this.#pathMode) {
             this.activeTabName = this.#slotFromLocation();
+            this.atIndex = this.#atIndexForLocation();
             this.#publishChildBase();
 
             return;
@@ -279,6 +322,12 @@ export class Tabs extends AKElement {
             this.#updateCommands();
         }
 
+        // Only a path-routed group can drill down: the index needs a location of
+        // its own to return to, which the legacy `?page=` mode cannot express
+        // (it omits the parameter for the first tab, so the two would collide).
+        this.toggleAttribute("index-mode", this.#pathMode);
+        this.toggleAttribute("at-index", this.atIndex);
+
         if (this.#pathMode) {
             this.#dispatchActiveTab();
         }
@@ -303,6 +352,7 @@ export class Tabs extends AKElement {
 
         if (this.#pathMode) {
             navigate(this.#hrefForSlot(nextTabName));
+            this.atIndex = false;
         } else {
             const firstTab = this.tabs.keys().next().value || null;
 
@@ -331,7 +381,6 @@ export class Tabs extends AKElement {
             return;
         }
 
-        tabPanel.dispatchEvent(new CustomEvent(EVENT_REFRESH));
         tabPanel.dispatchEvent(new CustomEvent("activate"));
     }
 
@@ -361,12 +410,30 @@ export class Tabs extends AKElement {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
         event.preventDefault();
+
+        if (this.#pathMode) {
+            const href = new URL(this.#hrefForSlot(slotName), window.location.origin).href;
+
+            // The interceptor claimed this click and `#onNavigate` has announced
+            // it; activating again would announce the same tab twice.
+            if (this.#navigatedHref === href) {
+                this.#navigatedHref = null;
+
+                return;
+            }
+        }
+
         this.activateTab(slotName);
     }
 
-    renderTab(slotName: string, tabPanel: Element): TemplateResult {
+    protected renderTab(slotName: string, tabPanel: Element): SlottedTemplateResult {
         const current = slotName === this.activeTabName;
         const label = tabPanel.getAttribute("aria-label");
+
+        const chevron =
+            this.vertical && this.#pathMode
+                ? html`<span class="ak-tabs__chevron" aria-hidden="true"></span>`
+                : null;
 
         // Path mode renders a real in-interface link (accessible, middle-click
         // opens the tab's URL); legacy mode keeps the button-driven behavior.
@@ -381,7 +448,7 @@ export class Tabs extends AKElement {
                   class="pf-c-tabs__link"
                   @click=${(event: MouseEvent) => this.#onTabClick(event, slotName)}
               >
-                  <span class="pf-c-tabs__item-text">${label}</span>
+                  <span class="pf-c-tabs__item-text">${label}</span>${chevron}
               </a>`
             : html`<button
                   type="button"
@@ -394,7 +461,7 @@ export class Tabs extends AKElement {
                   class="pf-c-tabs__link"
                   @click=${() => this.activateTab(slotName)}
               >
-                  <span class="pf-c-tabs__item-text">${label}</span>
+                  <span class="pf-c-tabs__item-text">${label}</span>${chevron}
               </button>`;
 
         return html` <li part="tab-item" class="pf-c-tabs__item ${current ? CURRENT_CLASS : ""}">
@@ -402,7 +469,34 @@ export class Tabs extends AKElement {
         </li>`;
     }
 
-    render(): TemplateResult {
+    #onBackClick(event: MouseEvent): void {
+        if (event.button !== 0) return;
+
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        event.preventDefault();
+        navigate(this.#effectiveBase);
+        this.atIndex = true;
+    }
+
+    /**
+     * The control that returns a narrow viewport from an open tab to the index.
+     * Always rendered in path mode; {@linkcode Styles} reveals it only where the
+     * group behaves as an index.
+     */
+    protected renderBackControl(): SlottedTemplateResult {
+        if (!this.#pathMode) return null;
+
+        return html`<a
+            href=${this.#effectiveBase}
+            part="back-button"
+            class="ak-tabs__back"
+            @click=${this.#onBackClick}
+            >${this.ariaLabel || msg("Back", { id: "tabs.back.label" })}</a
+        >`;
+    }
+
+    protected override render(): SlottedTemplateResult {
         if (!this.tabs.size) {
             return html`<h1>${msg("no tabs defined")}</h1>`;
         }
@@ -422,8 +516,11 @@ export class Tabs extends AKElement {
                     )}
                 </ul>
             </div>
-            <slot name="header"></slot>
-            <slot ${ref(this.#focusTargetRef)} name=${ifPresent(this.activeTabName)}></slot>`;
+            <div class="ak-tabs__panel" part="panel">
+                ${this.renderBackControl()}
+                <slot name="header"></slot>
+                <slot ${ref(this.#focusTargetRef)} name=${ifPresent(this.activeTabName)}></slot>
+            </div>`;
     }
 }
 

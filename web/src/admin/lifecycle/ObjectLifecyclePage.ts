@@ -58,7 +58,13 @@ export class ObjectLifecyclePage extends WithLicenseSummary(WithSession(AKElemen
 
     public override connectedCallback(): void {
         super.connectedCallback();
+
+        // Refreshes bubble up from the reviews this page renders.
         this.addEventListener(EVENT_REFRESH, this.#refreshListener);
+
+        // `<ak-tabs>` fires this on the panel when its tab opens, which is what
+        // loads the iterations the first time.
+        this.addEventListener("activate", this.#refreshListener);
     }
 
     public async fetch(): Promise<void> {
