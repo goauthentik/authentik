@@ -85,6 +85,83 @@ class TestApplicationEntitlements(APITestCase):
         self.assertEqual(len(ents), 1)
         self.assertEqual(ents[0].name, ent.name)
 
+    def test_dry_run(self):
+        """Test that a dry-run binding which passes does not grant the entitlement"""
+        group = Group.objects.create(name=generate_id())
+        self.user.groups.add(group)
+        other_group = Group.objects.create(name=generate_id())
+        for name, binding in {
+            "user": {"user": self.user},
+            "group": {"group": group},
+            "negated user": {"user": self.other_user, "negate": True},
+            "negated group": {"group": other_group, "negate": True},
+        }.items():
+            with self.subTest(binding=name):
+                app = Application.objects.create(name=generate_id(), slug=generate_id())
+                ent = ApplicationEntitlement.objects.create(
+                    app=app, name=generate_id(), attributes={"granted": name}
+                )
+                live = PolicyBinding.objects.create(target=ent, order=0, **binding)
+                self.assertIn(ent, self.user.all_app_entitlements())
+                live.dry_run = True
+                live.save()
+                self.assertNotIn(ent, self.user.all_app_entitlements())
+                self.assertNotIn(ent, self.user.app_entitlements(app))
+                self.assertEqual(self.user.app_entitlements_attributes(app), {})
+
+    def test_dry_run_does_not_revoke(self):
+        """Test that a dry-run binding doesn't affect an entitlement granted by another binding"""
+        group = Group.objects.create(name=generate_id())
+        self.user.groups.add(group)
+        other_group = Group.objects.create(name=generate_id())
+        enforced = {
+            "user": {"user": self.user},
+            "group": {"group": group},
+            "negated user": {"user": self.other_user, "negate": True},
+            "negated group": {"group": other_group, "negate": True},
+        }
+        # Dry-run bindings matching the user are the ones the negated branch must not see
+        dry_run = {"user": {"user": self.user}, "group": {"group": group}}
+        for enforced_name, enforced_binding in enforced.items():
+            for dry_run_name, dry_run_binding in dry_run.items():
+                for negate in (False, True):
+                    with self.subTest(enforced=enforced_name, dry_run=dry_run_name, negate=negate):
+                        ent = ApplicationEntitlement.objects.create(
+                            app=self.app, name=generate_id()
+                        )
+                        PolicyBinding.objects.create(target=ent, order=0, **enforced_binding)
+                        PolicyBinding.objects.create(
+                            target=ent, order=1, dry_run=True, negate=negate, **dry_run_binding
+                        )
+                        self.assertIn(ent, self.user.app_entitlements(self.app))
+
+    def test_dry_run_does_not_grant_with_enforced(self):
+        """Test that a passing dry-run binding doesn't grant next to a failing enforced binding"""
+        group = Group.objects.create(name=generate_id())
+        self.user.groups.add(group)
+        other_group = Group.objects.create(name=generate_id())
+        enforced = {
+            "user": {"user": self.other_user},
+            "group": {"group": other_group},
+            "negated user": {"user": self.user, "negate": True},
+            "negated group": {"group": group, "negate": True},
+        }
+        dry_run = {
+            "user": {"user": self.user},
+            "group": {"group": group},
+            "negated user": {"user": self.other_user, "negate": True},
+            "negated group": {"group": other_group, "negate": True},
+        }
+        for enforced_name, enforced_binding in enforced.items():
+            for dry_run_name, dry_run_binding in dry_run.items():
+                with self.subTest(enforced=enforced_name, dry_run=dry_run_name):
+                    ent = ApplicationEntitlement.objects.create(app=self.app, name=generate_id())
+                    PolicyBinding.objects.create(target=ent, order=0, **enforced_binding)
+                    PolicyBinding.objects.create(
+                        target=ent, order=1, dry_run=True, **dry_run_binding
+                    )
+                    self.assertNotIn(ent, self.user.app_entitlements(self.app))
+
     def test_api_perms_global(self):
         """Test API creation with global permissions"""
         self.user.assign_perms_to_managed_role("authentik_core.add_applicationentitlement")
@@ -292,3 +369,21 @@ class TestApplicationEntitlements(APITestCase):
             sorted(x["name"] for x in res.json()["results"]),
             sorted([direct.name, via_group.name]),
         )
+
+    def test_api_for_user_dry_run(self):
+        """Test that for_user doesn't list entitlements only matched by a dry-run binding"""
+        enforced = ApplicationEntitlement.objects.create(app=self.app, name=generate_id())
+        PolicyBinding.objects.create(target=enforced, user=self.user, order=0)
+        dry_run = ApplicationEntitlement.objects.create(app=self.app, name=generate_id())
+        PolicyBinding.objects.create(target=dry_run, user=self.user, order=0, dry_run=True)
+        negated = ApplicationEntitlement.objects.create(app=self.app, name=generate_id())
+        PolicyBinding.objects.create(
+            target=negated, user=self.other_user, order=0, negate=True, dry_run=True
+        )
+        self.client.force_login(create_test_admin_user())
+        res = self.client.get(
+            reverse("authentik_api:applicationentitlement-list"),
+            {"for_user": self.user.pk},
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual([ent["name"] for ent in res.json()["results"]], [enforced.name])
