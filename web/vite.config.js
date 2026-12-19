@@ -76,8 +76,12 @@ export default defineConfig({
                 test: {
                     setupFiles: ["./test/lit/setup.js"],
 
-                    include: ["./browser/**/*.{test,spec}.ts", "**/*.browser.{test,spec}.ts"],
-                    name: "Browser Tests",
+                    // Co-located component tests only. `test/browser` holds the
+                    // end-to-end suite, which `playwright.config.js` owns via its
+                    // own `testDir`; listing it here would run those specs under
+                    // Vitest's browser runner, where the `#e2e` fixtures don't exist.
+                    include: ["**/*.browser.{test,spec}.ts"],
+                    name: "Component Tests",
                     browser: {
                         enabled: true,
                         headless: true,

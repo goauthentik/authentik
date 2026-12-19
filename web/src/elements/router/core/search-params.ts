@@ -1,8 +1,6 @@
 /**
  * @file Search-parameter accessors for path-based routing.
- *   Drop-in replacements for the legacy hash-suffix `getURLParams`/`getURLParam`/
- *   `updateURLParams` (`#elements/router/RouteMatch`), reading and writing real
- *   `?` search parameters instead of the `#;{json}` suffix.
+ *   Read and write the current URL's `?` search parameters.
  */
 
 import { navigate } from "#elements/router/core/navigation";
