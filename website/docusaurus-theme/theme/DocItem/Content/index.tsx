@@ -7,6 +7,8 @@
  */
 
 import "./styles.css";
+import { useGuide } from "#components/IntegrationsDirectory/data.ts";
+import { IntegrationsGuideHeader } from "#components/IntegrationsDirectory/IntegrationsGuideHeader/index.tsx";
 import { MarkdownPageActions } from "#components/MarkdownPageActions.tsx";
 import { SupportBadge } from "#components/SupportBadge.tsx";
 import { VersionBadge } from "#components/VersionBadge.tsx";
@@ -91,6 +93,7 @@ const DocItemContent: React.FC<Props> = ({ children }) => {
     const preReleaseDoc = frontMatter.beta && metadata.id.startsWith("releases");
 
     useBadgeLinterEffect();
+    const guide = useGuide(id);
 
     const badges: JSX.Element[] = [];
 
@@ -122,21 +125,34 @@ const DocItemContent: React.FC<Props> = ({ children }) => {
         );
     }
 
+    const showPageActions = !frontMatter.hide_page_actions;
+
     return (
         <div className={clsx(ThemeClassNames.docs.docMarkdown, "markdown")}>
-            <header>
-                <div className="authentik-doc-title-row">
-                    {syntheticTitle ? (
-                        <Heading as="h1">{syntheticTitle}</Heading>
-                    ) : (
-                        <span className="authentik-doc-title-spacer" />
-                    )}
+            {guide && syntheticTitle ? (
+                <IntegrationsGuideHeader
+                    guide={guide}
+                    title={syntheticTitle}
+                    badges={badges.map((badge, index) => (
+                        <React.Fragment key={index}>{badge}</React.Fragment>
+                    ))}
+                    actions={showPageActions ? <MarkdownPageActions /> : null}
+                />
+            ) : syntheticTitle || showPageActions ? (
+                <header>
+                    <div className="authentik-doc-title-row">
+                        {syntheticTitle ? (
+                            <Heading as="h1">{syntheticTitle}</Heading>
+                        ) : (
+                            <span className="authentik-doc-title-spacer" />
+                        )}
 
-                    <MarkdownPageActions />
-                </div>
+                        {showPageActions ? <MarkdownPageActions /> : null}
+                    </div>
 
-                {syntheticTitle ? <BadgeGroup badges={badges} /> : null}
-            </header>
+                    {syntheticTitle ? <BadgeGroup badges={badges} /> : null}
+                </header>
+            ) : null}
 
             {preReleaseDoc ? <PreReleaseAdmonition /> : null}
 

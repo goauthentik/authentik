@@ -1,0 +1,87 @@
+.icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+}
+
+.icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.darkOnly,
+[data-theme="dark"] .lightOnly {
+    display: none;
+}
+
+[data-theme="dark"] .darkOnly {
+    display: block;
+}
+
+/* Mostly-dark marks with no dark variant: flip lightness, keep hue. */
+[data-theme="dark"] .invert {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+.monogram {
+    color: var(--ifm-color-emphasis-700);
+    background: var(--ifm-color-emphasis-200);
+    border-radius: var(--ifm-global-radius);
+}
+
+.tile {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    height: 100%;
+    padding: 0.75rem 0.875rem;
+    color: var(--ifm-font-color-base);
+    border: 1px solid var(--ifm-color-emphasis-200);
+    border-radius: var(--ifm-card-border-radius);
+    transition:
+        border-color var(--ifm-transition-fast),
+        background-color var(--ifm-transition-fast);
+}
+
+.tile:hover {
+    color: var(--ifm-font-color-base);
+    text-decoration: none;
+    background: var(--ifm-color-emphasis-100);
+    border-color: var(--ifm-color-emphasis-400);
+}
+
+.tile:focus-visible {
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: 2px;
+}
+
+.tileBody {
+    display: grid;
+    gap: 0.3125rem;
+    min-width: 0;
+}
+
+.label {
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+/* Protocols as one quiet line of text, not a row of chips. */
+.protocols {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--ifm-color-emphasis-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tile {
+        transition: none;
+    }
+}

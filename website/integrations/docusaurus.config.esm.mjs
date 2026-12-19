@@ -3,10 +3,11 @@
  * @file Docusaurus Integrations config.
  */
 
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import categories from "./categories.mjs";
+import integrationsDirectoryPlugin from "./directory-plugin.mjs";
 import { legacyRedirects } from "./legacy-redirects.mjs";
 
 import { createDocusaurusConfig, DocusaurusURL } from "@goauthentik/docusaurus-config";
@@ -37,6 +38,24 @@ export default /** @type {import("@docusaurus/types").Config} */ (
             },
 
             url: DocusaurusURL.Integrations,
+
+            markdown: {
+                /**
+                 * Guides (`<category>/<slug>/index.mdx`) open with their own header and
+                 * hide the sidebar, without each file having to say so.
+                 *
+                 * @type {import("@docusaurus/types").ParseFrontMatter}
+                 */
+                async parseFrontMatter(params) {
+                    const result = await params.defaultParseFrontMatter(params);
+
+                    if (/^[^/]+\/[^/]+\/index\.mdx$/.test(relative(__dirname, params.filePath))) {
+                        result.frontMatter.displayed_sidebar ??= null;
+                    }
+
+                    return result;
+                },
+            },
 
             //#region Preset
 
@@ -80,6 +99,8 @@ export default /** @type {import("@docusaurus/types").Config} */ (
                         },
                     ],
                 }),
+
+                integrationsDirectoryPlugin,
 
                 ...redirectPlugins,
             ],
