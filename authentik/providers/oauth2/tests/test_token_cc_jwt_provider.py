@@ -19,6 +19,7 @@ from authentik.common.oauth.constants import (
 )
 from authentik.core.models import Application, Group
 from authentik.core.tests.utils import create_test_cert, create_test_flow, create_test_user
+from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.generators import generate_id
 from authentik.policies.models import PolicyBinding
 from authentik.providers.oauth2.models import (
@@ -29,6 +30,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+from authentik.providers.oauth2.tests.test_api import TEST_DSA_CERT, TEST_DSA_KEY
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 
 
@@ -229,6 +231,68 @@ class TestTokenClientCredentialsJWTProvider(OAuthTestCase):
         )
         self.assertEqual(jwt["given_name"], user.name)
         self.assertEqual(jwt["preferred_username"], user.username)
+
+    def test_successful_rotated_secondary_signing_key(self):
+        """test federated JWT signed with previous key verifies via secondary_signing_key"""
+        user = create_test_user()
+        token = self._federated_assertion(user)
+
+        self.other_provider.signing_key = create_test_cert()
+        self.other_provider.secondary_signing_key = self.other_cert
+        self.other_provider.save()
+
+        response = self.client.post(
+            reverse("authentik_providers_oauth2:token"),
+            {
+                "grant_type": GRANT_TYPE_CLIENT_CREDENTIALS,
+                "scope": f"{SCOPE_OPENID} {SCOPE_OPENID_EMAIL} {SCOPE_OPENID_PROFILE}",
+                "client_id": self.provider.client_id,
+                "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+                "client_assertion": token,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_bad_secondary_and_primary_keys(self):
+        """test bad secondary key doesn't break primary verification and bad primary returns 400"""
+        user = create_test_user()
+        token = self._federated_assertion(user)
+        dsa_key = CertificateKeyPair.objects.create(
+            name=generate_id(),
+            certificate_data=TEST_DSA_CERT,
+            key_data=TEST_DSA_KEY,
+        )
+
+        # Bad secondary key must not break verification of valid primary key
+        self.other_provider.secondary_signing_key = dsa_key
+        self.other_provider.save()
+        response = self.client.post(
+            reverse("authentik_providers_oauth2:token"),
+            {
+                "grant_type": GRANT_TYPE_CLIENT_CREDENTIALS,
+                "scope": f"{SCOPE_OPENID} {SCOPE_OPENID_EMAIL} {SCOPE_OPENID_PROFILE}",
+                "client_id": self.provider.client_id,
+                "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+                "client_assertion": token,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+
+        # Bad primary key must fail quietly with 400, not 500
+        self.other_provider.signing_key = dsa_key
+        self.other_provider.secondary_signing_key = None
+        self.other_provider.save()
+        response = self.client.post(
+            reverse("authentik_providers_oauth2:token"),
+            {
+                "grant_type": GRANT_TYPE_CLIENT_CREDENTIALS,
+                "scope": f"{SCOPE_OPENID} {SCOPE_OPENID_EMAIL} {SCOPE_OPENID_PROFILE}",
+                "client_id": self.provider.client_id,
+                "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+                "client_assertion": token,
+            },
+        )
+        self.assertEqual(response.status_code, 400)
 
     def _federated_assertion(self, user) -> str:
         """Issue an access token from the federated provider, usable as a client assertion"""

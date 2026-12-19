@@ -401,6 +401,17 @@ export function renderForm({
                         )}
                     </p>
                 </ak-form-element-horizontal>
+                <ak-form-element-horizontal
+                    label=${msg("Secondary Signing Key")}
+                    name="secondarySigningKey"
+                >
+                    ${AKCertificateSearch({ name: "secondarySigningKey", label: msg("Secondary Signing Key"), placeholder: msg("Select a secondary signing key..."), value: provider.secondarySigningKey, allowedKeyTypes: JWTSigningKeyTypes })}
+                    <p class="pf-c-form__helper-text">
+                        ${msg(
+                            "Additional key published in JWKS and accepted for verification during key rotation. New tokens are still signed exclusively with the signing key.",
+                        )}
+                    </p>
+                </ak-form-element-horizontal>
                 <ak-form-element-horizontal label=${msg("Encryption Key")} name="encryptionKey">
                     <!-- NOTE: 'null' cast to 'undefined' on encryptionKey to satisfy Lit requirements -->
                     ${AKCertificateSearch({ name: "encryptionKey", label: msg("Encryption Key"), placeholder: msg("Select an encryption key..."), value: provider.encryptionKey, allowedKeyTypes: JWEEncryptionKeyTypes })}

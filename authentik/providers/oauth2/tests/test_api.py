@@ -136,6 +136,142 @@ class TestAPI(APITestCase):
                 response = self.set_signing_key(create_test_cert(alg))
                 self.assertEqual(response.status_code, 200)
 
+    @freeze_time("2022-10-14T14:15:00Z")
+    def test_validate_secondary_signing_key_unsupported_type(self):
+        """Test that an unsupported key type is rejected for secondary_signing_key"""
+        cert = CertificateKeyPair.objects.create(
+            name=generate_id(),
+            certificate_data=TEST_DSA_CERT,
+            key_data=TEST_DSA_KEY,
+        )
+        self.assertEqual(cert.key_type, KeyType.DSA)
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"secondary_signing_key": str(cert.pk)},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("secondary_signing_key", loads(response.content))
+
+    def test_validate_secondary_signing_key_supported_types(self):
+        """Test that supported key types and null are accepted for secondary_signing_key"""
+        primary_cert = create_test_cert(PrivateKeyAlg.RSA)
+        self.provider.signing_key = primary_cert
+        self.provider.save()
+
+        for alg in [
+            PrivateKeyAlg.RSA,
+            PrivateKeyAlg.ECDSA,
+            PrivateKeyAlg.ED25519,
+            PrivateKeyAlg.ED448,
+            PrivateKeyAlg.MLDSA44,
+        ]:
+            with self.subTest(alg):
+                cert = create_test_cert(alg)
+                response = self.client.patch(
+                    reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+                    data={"secondary_signing_key": str(cert.pk)},
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(loads(response.content)["secondary_signing_key"], str(cert.pk))
+
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"secondary_signing_key": None},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(loads(response.content)["secondary_signing_key"])
+
+    def test_validate_secondary_signing_key_requires_signing_key(self):
+        """Test that secondary_signing_key cannot be set without signing_key (HS256)"""
+        cert = create_test_cert()
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"secondary_signing_key": str(cert.pk)},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("secondary_signing_key", loads(response.content))
+
+        # Clearing signing_key while secondary_signing_key is set must also be rejected
+        primary = create_test_cert()
+        self.provider.signing_key = primary
+        self.provider.secondary_signing_key = cert
+        self.provider.save()
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"signing_key": None},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("secondary_signing_key", loads(response.content))
+
+    def test_validate_secondary_signing_key_distinct_from_signing_key(self):
+        """Test that secondary_signing_key cannot equal signing_key, while atomic swap succeeds"""
+        old_key = create_test_cert()
+        new_key = create_test_cert()
+        self.provider.signing_key = old_key
+        self.provider.save()
+
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"secondary_signing_key": str(old_key.pk)},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("secondary_signing_key", loads(response.content))
+
+        # Set secondary, then perform an atomic rotation swap
+        self.provider.secondary_signing_key = new_key
+        self.provider.save()
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"signing_key": str(new_key.pk), "secondary_signing_key": str(old_key.pk)},
+        )
+        self.assertEqual(response.status_code, 200)
+        body = loads(response.content)
+        self.assertEqual(body["signing_key"], str(new_key.pk))
+        self.assertEqual(body["secondary_signing_key"], str(old_key.pk))
+
+    def test_validate_keys_distinct_from_encryption_key(self):
+        """Test that signing_key and secondary_signing_key cannot equal encryption_key"""
+        signing_key = create_test_cert()
+        encryption_key = create_test_cert()
+        self.provider.signing_key = signing_key
+        self.provider.encryption_key = encryption_key
+        self.provider.save()
+
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"secondary_signing_key": str(encryption_key.pk)},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("secondary_signing_key", loads(response.content))
+
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"encryption_key": str(signing_key.pk)},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("encryption_key", loads(response.content))
+
+    def test_validate_secondary_signing_key_requires_private_key(self):
+        """Test that a public-only certificate (no key_data / kid) is rejected"""
+        self.provider.signing_key = create_test_cert()
+        self.provider.save()
+
+        full_cert = create_test_cert()
+        public_only = CertificateKeyPair.objects.create(
+            name=generate_id(),
+            certificate_data=full_cert.certificate_data,
+            key_data="",
+        )
+        self.assertIsNone(public_only.kid)
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+            data={"secondary_signing_key": str(public_only.pk)},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("secondary_signing_key", loads(response.content))
+
     def test_list_application_details(self):
         """Listing retains mappings and providers without an application."""
         unassigned = OAuth2Provider.objects.create(

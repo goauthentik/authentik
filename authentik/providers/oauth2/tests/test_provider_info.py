@@ -9,7 +9,9 @@ from django.urls import reverse
 
 from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application
-from authentik.core.tests.utils import RequestFactory, create_test_flow
+from authentik.core.tests.utils import RequestFactory, create_test_cert, create_test_flow
+from authentik.crypto.builder import PrivateKeyAlg
+from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.generators import generate_id
 from authentik.providers.oauth2.models import (
     OAuth2Provider,
@@ -17,6 +19,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+from authentik.providers.oauth2.tests.test_api import TEST_DSA_CERT, TEST_DSA_KEY
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 from authentik.providers.oauth2.views.provider import ProviderInfoView, claims_cache_key
 
@@ -108,6 +111,38 @@ class TestProviderInfo(OAuthTestCase):
         with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
             body = self.get_info()
         self.assertEqual(body["id_token_signing_alg_values_supported"], ["RS256"])
+
+    def test_secondary_signing_key_algs(self):
+        """Test discovery advertises secondary signing key algorithms without duplicating"""
+        self.provider.secondary_signing_key = create_test_cert(PrivateKeyAlg.RSA)
+        self.provider.save()
+        with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
+            body = self.get_info()
+        self.assertEqual(body["id_token_signing_alg_values_supported"], ["RS256"])
+
+        self.provider.secondary_signing_key = create_test_cert(PrivateKeyAlg.MLDSA44)
+        self.provider.save()
+        with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
+            body = self.get_info()
+        self.assertEqual(body["id_token_signing_alg_values_supported"], ["RS256", "ML-DSA-44"])
+
+    def test_secondary_signing_key_algs_ignores_bad_key_and_hs256(self):
+        """Test discovery skips an unsupported secondary key and ignores secondary for HS256"""
+        dsa_key = CertificateKeyPair.objects.create(
+            name=generate_id(),
+            certificate_data=TEST_DSA_CERT,
+            key_data=TEST_DSA_KEY,
+        )
+        self.provider.secondary_signing_key = dsa_key
+        self.provider.save()
+        body = self.get_info()
+        self.assertEqual(body["id_token_signing_alg_values_supported"], ["RS256"])
+
+        self.provider.signing_key = None
+        self.provider.secondary_signing_key = create_test_cert(PrivateKeyAlg.MLDSA44)
+        self.provider.save()
+        body = self.get_info()
+        self.assertEqual(body["id_token_signing_alg_values_supported"], ["HS256"])
 
     def test_queries(self):
         """Test a request with cached claims loads the application, provider and keys in one

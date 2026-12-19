@@ -75,20 +75,31 @@ class EndSessionView(PolicyAccessView):
         if id_token_hint:
             # Load a fresh provider instance that's not part of the flow
             # since it'll have the cryptography Certificate that can't be pickled
-            provider = OAuth2Provider.objects.select_related("signing_key").get(pk=self.provider.pk)
-            key, alg = provider.jwt_verification_key
+            provider = OAuth2Provider.objects.select_related(
+                "signing_key", "secondary_signing_key"
+            ).get(pk=self.provider.pk)
+            verified = False
             try:
-                jwt_decode(
-                    id_token_hint,
-                    key,
-                    algorithms=[alg],
-                    audience=provider.client_id,
-                    issuer=provider.get_issuer(self.request),
-                    # ID Tokens are short-lived; a logout request arriving
-                    # after expiry is still legitimate and must succeed.
-                    options={"verify_exp": False},
-                )
-            except PyJWTError:
+                verification_keys = provider.jwt_verification_keys
+            except ValueError, TypeError, AttributeError:
+                verification_keys = []
+            for key, alg in verification_keys:
+                try:
+                    jwt_decode(
+                        id_token_hint,
+                        key,
+                        algorithms=[alg],
+                        audience=provider.client_id,
+                        issuer=provider.get_issuer(self.request),
+                        # ID Tokens are short-lived; a logout request arriving
+                        # after expiry is still legitimate and must succeed.
+                        options={"verify_exp": False},
+                    )
+                    verified = True
+                    break
+                except PyJWTError:
+                    continue
+            if not verified:
                 raise TokenError("invalid_request").with_cause(
                     "id_token_hint_decode_failed"
                 ) from None

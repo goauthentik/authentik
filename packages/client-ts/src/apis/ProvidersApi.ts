@@ -823,6 +823,7 @@ export interface ProvidersOauth2ListRequest {
      * A search term.
      */
     search?: string;
+    secondarySigningKey?: string;
     signingKey?: string;
     subMode?: SubModeEnum;
 }
@@ -5669,6 +5670,10 @@ export class ProvidersApi extends runtime.BaseAPI {
 
         if (requestParameters["search"] != null) {
             queryParameters["search"] = requestParameters["search"];
+        }
+
+        if (requestParameters["secondarySigningKey"] != null) {
+            queryParameters["secondary_signing_key"] = requestParameters["secondarySigningKey"];
         }
 
         if (requestParameters["signingKey"] != null) {
