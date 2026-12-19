@@ -1,5 +1,4 @@
 import "#admin/rbac/ObjectPermissionModal";
-import "#admin/stages/invitation/InvitationForm";
 import "#admin/stages/invitation/InvitationListLink";
 import "#elements/buttons/SpinnerButton/ak-spinner-button";
 import "#elements/forms/DeleteBulkForm";
@@ -8,14 +7,14 @@ import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 
 import { aki } from "#common/api/client";
 
-import { IconEditButton } from "#elements/dialogs";
+import { IconEditLink } from "#elements/buttons/IconEditLink";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { setPageDetails } from "#elements/router/meta";
 import { PaginatedResponse, TableColumn } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
 import { SlottedTemplateResult } from "#elements/types";
 
-import { InvitationForm } from "#admin/stages/invitation/InvitationForm";
+import { InvitationRoutes } from "#admin/stages/invitation/invitation.routes";
 
 import { FlowDesignationEnum, Invitation, ModelEnum, StagesApi } from "@goauthentik/api";
 
@@ -133,7 +132,11 @@ export class InvitationListPage extends TablePage<Invitation> {
                 </div>
                 <small>${item.createdBy.name}</small>`,
             item.expires?.toLocaleString() || msg("-"),
-            html`${IconEditButton(InvitationForm, item.pk)}
+            html`${IconEditLink(
+                    InvitationRoutes.edit.href({ pk: item.pk }),
+                    InvitationListPage.verboseName,
+                    item.name,
+                )}
 
                 <ak-rbac-object-permission-modal
                     model=${ModelEnum.AuthentikStagesInvitationInvitation}
@@ -150,13 +153,9 @@ export class InvitationListPage extends TablePage<Invitation> {
     }
 
     protected override renderObjectCreate(): SlottedTemplateResult {
-        return html`<button
-            class="pf-c-button pf-m-primary"
-            type="button"
-            ${InvitationForm.asModalInvoker()}
-        >
+        return html`<a class="pf-c-button pf-m-primary" href=${InvitationRoutes.create.href()}>
             ${msg("New Invitation")}
-        </button>`;
+        </a>`;
     }
 
     protected override render(): SlottedTemplateResult {

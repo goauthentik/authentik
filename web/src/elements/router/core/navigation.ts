@@ -9,12 +9,23 @@
  *   touching route tables or outlets.
  */
 
+import { mayNavigate } from "#elements/router/core/guards";
 import { formatInterfacePrefix } from "#elements/router/core/interfaces";
 
 export type NavigationMode = "push" | "replace" | "assign";
 
 export interface NavigateOptions {
     mode?: NavigationMode;
+
+    /**
+     * Proceed without consulting the registered navigation guards.
+     *
+     * For the guard itself to use once it has asked the user and been told to
+     * go ahead.
+     *
+     * @see {@linkcode registerNavigationGuard}
+     */
+    force?: boolean;
 }
 
 /**
@@ -61,19 +72,29 @@ export function resolveNavigationMode(
  * @param to An absolute or relative URL. Relative URLs resolve against the
  *   current origin.
  * @param options `mode` selects `pushState` (default), `replaceState`, or a
- *   full-page `location.assign`.
+ *   full-page `location.assign`. `force` skips the navigation guards.
+ *
+ * @returns Whether the navigation happened. A guard refusing it, or a
+ *   destination equal to the current URL, yields `false`.
  */
-export function navigate(to: string | URL, { mode = "push" }: NavigateOptions = {}): void {
+export function navigate(
+    to: string | URL,
+    { mode = "push", force = false }: NavigateOptions = {},
+): boolean {
     const url = to instanceof URL ? to : new URL(to, window.location.origin);
     const effectiveMode = resolveNavigationMode(mode, url.origin, window.location.origin);
+
+    // A replace is the router correcting the URL it is already on — a default-path
+    // redirect, a search-param write — not a departure a guard should see.
+    if (!force && effectiveMode !== "replace" && !mayNavigate(url)) return false;
 
     if (effectiveMode === "assign") {
         window.location.assign(url.href);
 
-        return;
+        return true;
     }
 
-    if (url.href === window.location.href) return;
+    if (url.href === window.location.href) return false;
 
     if (effectiveMode === "replace") {
         history.replaceState(null, "", url.href);
@@ -82,6 +103,8 @@ export function navigate(to: string | URL, { mode = "push" }: NavigateOptions = 
     }
 
     window.dispatchEvent(new RouterNavigateEvent());
+
+    return true;
 }
 
 //#region Click interception

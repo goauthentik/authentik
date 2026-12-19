@@ -106,7 +106,8 @@ export class TypeCreateWizardPage extends WithLicenseSummary(WizardPage) {
     protected override updated(changedProperties: PropertyValues<this>): void {
         if (changedProperties.has("selectedType")) {
             this.#selectDispatch(this.selectedType);
-            this.host?.requestUpdate();
+            // Optional: this page is also used outside a legacy wizard parent.
+            this.host?.requestUpdate?.();
         }
     }
 
