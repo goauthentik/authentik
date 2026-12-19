@@ -92,11 +92,11 @@ describe("findBreadcrumbEntries", () => {
             path: "/if/admin/administration/system-tasks/schedules",
             objectPath: null,
             crumbs: [
-                { label: "Dashboards", path: null },
+                { label: "System", path: null },
                 { label: "System Tasks", path: "/if/admin/administration/system-tasks" },
             ],
             fullCrumbs: [
-                { label: "Dashboards", path: null },
+                { label: "System", path: null },
                 { label: "System Tasks", path: "/if/admin/administration/system-tasks" },
                 { label: "Schedules", path: null },
             ],

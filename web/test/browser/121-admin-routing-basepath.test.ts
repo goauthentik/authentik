@@ -37,6 +37,7 @@ test.describe("Admin interface routing under a deployment base path", () => {
     test("In-app navigation keeps the deployment prefix", async ({ session, navigator, page }) => {
         await session.login({ to: `${BASE_PATH}if/admin/administration/overview` });
 
+        await page.getByRole("button", { name: "System", exact: true }).click();
         await page.getByRole("link", { name: "System Tasks", exact: true }).click();
         await navigator.waitForPathname("/auth/if/admin/administration/system-tasks");
 
