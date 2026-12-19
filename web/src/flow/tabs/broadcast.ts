@@ -14,6 +14,9 @@ export class Broadcast extends BroadcastChannel implements Disposable {
 
     public static readonly shared = new Broadcast();
 
+    // Give busy/background tabs a reasonable chance to answer a discovery request.
+    public static readonly DiscoveryWaitMS = 500;
+
     protected discoveredTabIDs = new Set<string>();
     protected shouldSuppressExit = false;
 
@@ -123,9 +126,11 @@ export class Broadcast extends BroadcastChannel implements Disposable {
     /**
      * Sends a message to all other tabs to discover their tab IDs.
      *
+     * @param waitMS How long to collect discovery replies.
+     *
      * @returns A promise that resolves with a snapshot of the discovered tab IDs.
      */
-    public async discoverTabs(): Promise<Set<string>> {
+    public async discoverTabs(waitMS = Broadcast.DiscoveryWaitMS): Promise<Set<string>> {
         this.discoveredTabIDs.clear();
 
         this.dispatchMessage({
@@ -134,7 +139,7 @@ export class Broadcast extends BroadcastChannel implements Disposable {
         });
 
         await new Promise<void>((r) => {
-            setTimeout(r, 20);
+            setTimeout(r, waitMS);
         });
 
         // Return a copy. The leader iterates an earlier result while `waitForTabExit` discovers
