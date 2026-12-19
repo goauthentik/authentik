@@ -144,6 +144,12 @@ An optional list of all permissions that will be given to the application by gra
 
 Optionally overwrite the deny message shown, has a higher priority than the message configured in the stage.
 
+#### User Delete stage
+
+##### `user_delete_skip_confirmation` (boolean):ak-version[2027.2]
+
+When set to `True`, the stage deletes the user without showing its own confirmation prompt. See [Skip the confirmation prompt](../../stages/user_delete/index.mdx#skip-the-confirmation-prompt).
+
 #### User write stage
 
 ##### `groups` (List of [Group objects](../../../../users-sources/groups/index.mdx))
