@@ -3,6 +3,8 @@ import "../ak-slug-input.js";
 import "../ak-text-input.js";
 import AkSlugInput from "../ak-slug-input.js";
 
+import { inForm } from "#stories/form-host";
+
 import { Meta } from "@storybook/web-components";
 
 import { html, TemplateResult } from "lit";
@@ -10,6 +12,7 @@ import { html, TemplateResult } from "lit";
 const metadata: Meta<AkSlugInput> = {
     title: "Components / Slug Input",
     component: "ak-slug-input",
+    decorators: [inForm],
     parameters: {
         docs: {
             description: {
@@ -40,7 +43,9 @@ const container = (testItem: TemplateResult) =>
 export const SlugInput = () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const displayChange = (ev: any) => {
-        document.getElementById("text-message-pad")!.innerText =
+        const root = ev.currentTarget.getRootNode() as ShadowRoot;
+
+        root.getElementById("text-message-pad")!.innerText =
             `Value selected: ${JSON.stringify(ev.target.value, null, 2)}`;
     };
 

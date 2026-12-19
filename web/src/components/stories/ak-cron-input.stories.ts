@@ -3,6 +3,8 @@
  */
 
 import "../ak-cron-input.js";
+import { inForm } from "#stories/form-host";
+
 import { Meta, StoryObj } from "@storybook/web-components";
 
 import { html, TemplateResult } from "lit";
@@ -14,6 +16,7 @@ interface CronInputProps {
 const meta: Meta<CronInputProps> = {
     title: "Components / Cron Input",
     component: "ak-cron-input",
+    decorators: [inForm],
     tags: ["autodocs"],
     parameters: {
         docs: {

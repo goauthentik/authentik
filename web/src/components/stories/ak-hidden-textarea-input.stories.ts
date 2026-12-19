@@ -6,6 +6,8 @@ import {
 
 import { ifPresent } from "#elements/utils/attributes";
 
+import { inForm } from "#stories/form-host";
+
 import type { Meta, StoryObj } from "@storybook/web-components";
 
 import { html } from "lit";
@@ -13,6 +15,7 @@ import { html } from "lit";
 const metadata: Meta<AkHiddenTextAreaInputProps> = {
     title: "Components / <ak-hidden-textarea-input>",
     component: "ak-hidden-textarea-input",
+    decorators: [inForm],
     tags: ["autodocs"],
     parameters: {
         docs: {
