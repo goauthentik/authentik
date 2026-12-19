@@ -192,7 +192,7 @@ export class SessionContextController extends ReactiveContextController<APIResul
                 group,
                 weight,
                 action: async () => {
-                    await aki(CoreApi).coreUsersImpersonateEndRetrieve();
+                    await aki(CoreApi).coreUsersImpersonateEndCreate();
                     window.location.reload();
                 },
             });
