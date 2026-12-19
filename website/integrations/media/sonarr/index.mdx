@@ -43,7 +43,7 @@ To support the integration of Sonarr with authentik, you need to create an [appl
         - Set **Internal host** to the URL that the authentik proxy outpost uses to reach Sonarr.
             - If Sonarr and the authentik proxy outpost are both running in the same Docker deployment, set the value to `http://<sonarr_container_name>:8989`.
             - If Sonarr runs on a different server than the authentik proxy outpost, set the value to `http://sonarr.company:8989`.
-    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 
