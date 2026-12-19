@@ -112,6 +112,36 @@ class SAMLSource(Source):
             "are periodically updated from this metadata."
         ),
     )
+    metadata_periodic_update = models.BooleanField(
+        default=True,
+        verbose_name=_("Update from metadata periodically"),
+        help_text=_(
+            "When turned off, the metadata URL is not checked again. The current settings stay "
+            "as they are."
+        ),
+    )
+    metadata_trust_kp = models.ForeignKey(
+        CertificateKeyPair,
+        default=None,
+        null=True,
+        blank=True,
+        help_text=_(
+            "Optional. When set, the metadata must be signed by this certificate, also on periodic "
+            "updates."
+        ),
+        on_delete=models.SET_NULL,
+        verbose_name=_("Trust certificate"),
+        related_name="+",
+    )
+    metadata_accept_published_certs = models.BooleanField(
+        default=True,
+        verbose_name=_("Accept certificates in the metadata"),
+        help_text=_(
+            "If no trust certificate is set, check the signature against the certificates in "
+            "the metadata itself. When turned off, the metadata is accepted only with a trust "
+            "certificate."
+        ),
+    )
     sso_url = models.TextField(
         validators=[DomainlessURLValidator(schemes=("http", "https"))],
         verbose_name=_("SSO URL"),
@@ -150,7 +180,7 @@ class SAMLSource(Source):
     binding_type = models.CharField(
         max_length=100,
         choices=SAMLBindingTypes.choices,
-        default=SAMLBindingTypes.REDIRECT,
+        default=SAMLBindingTypes.POST,
     )
 
     temporary_user_delete_after = models.TextField(
@@ -200,7 +230,27 @@ class SAMLSource(Source):
         verbose_name=_("Encryption Keypair"),
         related_name="+",
     )
-
+    verification_kp_ring = models.OneToOneField(
+        "authentik_crypto.CertificateKeyPairRing",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    signing_kp_ring = models.OneToOneField(
+        "authentik_crypto.CertificateKeyPairRing",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    encryption_kp_ring = models.OneToOneField(
+        "authentik_crypto.CertificateKeyPairRing",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
     digest_algorithm = models.TextField(
         choices=(
             (SHA1, _("SHA1")),

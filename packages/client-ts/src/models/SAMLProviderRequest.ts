@@ -54,11 +54,31 @@ export interface SAMLProviderRequest {
      */
     invalidationFlow: string;
     propertyMappings?: Array<string>;
-    acsUrl: string;
+    acsUrl?: string;
     /**
      * Single Logout Service URL where the logout response should be sent.
      */
     slsUrl?: string;
+    /**
+     * URL of the Service Provider's metadata. When set, the ACS URL, audience, bindings and the
+     * certificates are periodically updated from this metadata.
+     */
+    metadataUrl?: string;
+    /**
+     * Optional. When set, the metadata must be signed by this certificate, also on periodic
+     * updates.
+     */
+    metadataTrustKp?: string | null;
+    /**
+     * When turned off, the metadata URL is not checked again. The current settings stay as they
+     * are.
+     */
+    metadataPeriodicUpdate?: boolean;
+    /**
+     * If no trust certificate is set, check the signature against the certificates in the metadata
+     * itself. When turned off, the metadata is accepted only with a trust certificate.
+     */
+    metadataAcceptPublishedCerts?: boolean;
     /**
      * Value of the audience restriction field of the assertion. When left empty, no audience
      * restriction will be added.
@@ -115,6 +135,9 @@ export interface SAMLProviderRequest {
      * Block cipher used to encrypt the assertion.
      */
     encryptionAlgorithm?: EncryptionAlgorithmEnum;
+    signingKpRing?: string | null;
+    verificationKpRing?: string | null;
+    encryptionKpRing?: string | null;
     signAssertion?: boolean;
     signResponse?: boolean;
     signLogoutRequest?: boolean;
@@ -171,13 +194,6 @@ export function instanceOfSAMLProviderRequest(value: object): value is SAMLProvi
             (value as Record<string, any>)["invalidation_flow"] === undefined)
     )
         return false;
-    if (
-        (!("acsUrl" in (value as Record<string, any>)) &&
-            !("acs_url" in (value as Record<string, any>))) ||
-        ((value as Record<string, any>)["acsUrl"] === undefined &&
-            (value as Record<string, any>)["acs_url"] === undefined)
-    )
-        return false;
     return true;
 }
 
@@ -203,8 +219,21 @@ export function SAMLProviderRequestFromJSONTyped(
         authorizationFlow: json["authorization_flow"],
         invalidationFlow: json["invalidation_flow"],
         propertyMappings: json["property_mappings"] == null ? undefined : json["property_mappings"],
-        acsUrl: json["acs_url"],
+        acsUrl: json["acs_url"] == null ? undefined : json["acs_url"],
         slsUrl: json["sls_url"] == null ? undefined : json["sls_url"],
+        metadataUrl: json["metadata_url"] == null ? undefined : json["metadata_url"],
+        metadataTrustKp:
+            json["metadata_trust_kp"] === undefined
+                ? undefined
+                : json["metadata_trust_kp"] === null
+                  ? null
+                  : json["metadata_trust_kp"],
+        metadataPeriodicUpdate:
+            json["metadata_periodic_update"] == null ? undefined : json["metadata_periodic_update"],
+        metadataAcceptPublishedCerts:
+            json["metadata_accept_published_certs"] == null
+                ? undefined
+                : json["metadata_accept_published_certs"],
         audience: json["audience"] == null ? undefined : json["audience"],
         issuerOverride: json["issuer_override"] == null ? undefined : json["issuer_override"],
         assertionValidNotBefore:
@@ -261,6 +290,24 @@ export function SAMLProviderRequestFromJSONTyped(
             json["encryption_algorithm"] == null
                 ? undefined
                 : EncryptionAlgorithmEnumFromJSON(json["encryption_algorithm"]),
+        signingKpRing:
+            json["signing_kp_ring"] === undefined
+                ? undefined
+                : json["signing_kp_ring"] === null
+                  ? null
+                  : json["signing_kp_ring"],
+        verificationKpRing:
+            json["verification_kp_ring"] === undefined
+                ? undefined
+                : json["verification_kp_ring"] === null
+                  ? null
+                  : json["verification_kp_ring"],
+        encryptionKpRing:
+            json["encryption_kp_ring"] === undefined
+                ? undefined
+                : json["encryption_kp_ring"] === null
+                  ? null
+                  : json["encryption_kp_ring"],
         signAssertion: json["sign_assertion"] == null ? undefined : json["sign_assertion"],
         signResponse: json["sign_response"] == null ? undefined : json["sign_response"],
         signLogoutRequest:
@@ -308,6 +355,10 @@ export function SAMLProviderRequestToJSONTyped(
         property_mappings: value["propertyMappings"],
         acs_url: value["acsUrl"],
         sls_url: value["slsUrl"],
+        metadata_url: value["metadataUrl"],
+        metadata_trust_kp: value["metadataTrustKp"],
+        metadata_periodic_update: value["metadataPeriodicUpdate"],
+        metadata_accept_published_certs: value["metadataAcceptPublishedCerts"],
         audience: value["audience"],
         issuer_override: value["issuerOverride"],
         assertion_valid_not_before: value["assertionValidNotBefore"],
@@ -321,6 +372,9 @@ export function SAMLProviderRequestToJSONTyped(
         verification_kp: value["verificationKp"],
         encryption_kp: value["encryptionKp"],
         encryption_algorithm: EncryptionAlgorithmEnumToJSON(value["encryptionAlgorithm"]),
+        signing_kp_ring: value["signingKpRing"],
+        verification_kp_ring: value["verificationKpRing"],
+        encryption_kp_ring: value["encryptionKpRing"],
         sign_assertion: value["signAssertion"],
         sign_response: value["signResponse"],
         sign_logout_request: value["signLogoutRequest"],

@@ -2,14 +2,19 @@
 
 import requests
 from django.contrib.auth import get_user_model
+from django.utils.translation import gettext_lazy as _
 from dramatiq.actor import actor
+from lxml.etree import XMLSyntaxError  # nosec
 from structlog.stdlib import get_logger
 
+from authentik.common.saml.metadata import MetadataFetchError, fetch_metadata
 from authentik.common.saml.parsers.logout_request import LogoutRequest
 from authentik.events.models import Event, EventAction
 from authentik.providers.saml.models import SAMLProvider
 from authentik.providers.saml.processors.logout_request import LogoutRequestProcessor
 from authentik.providers.saml.processors.logout_response_processor import LogoutResponseProcessor
+from authentik.providers.saml.processors.metadata_parser import ServiceProviderMetadataParser
+from authentik.tasks.middleware import CurrentTask
 
 LOGGER = get_logger()
 User = get_user_model()
@@ -168,3 +173,61 @@ def send_saml_logout_response(
             message=f"Backchannel logout response failed: {str(exc)}",
         ).save()
         return False
+
+
+def _provider_state(provider: SAMLProvider) -> tuple:
+    """Everything a metadata update can change, so an unchanged update is not saved."""
+    rings = tuple(
+        None
+        if ring is None
+        else tuple(b.keypair.certificate_data.strip() for b in ring.ordered_bindings())
+        for ring in (provider.verification_kp_ring, provider.encryption_kp_ring)
+    )
+    return (
+        provider.acs_url,
+        provider.sls_url,
+        provider.audience,
+        provider.sp_binding,
+        provider.sls_binding,
+        provider.encryption_algorithm,
+        provider.default_name_id_policy,
+        provider.verification_kp_ring_id,
+        provider.encryption_kp_ring_id,
+        rings,
+    )
+
+
+@actor(description=_("Update SAML providers' settings from their metadata URL."))
+def update_saml_provider_metadata(provider_pk: str | None = None):
+    """Re-fetch the Service Provider metadata of providers with a metadata URL and apply any
+    changes. Updates a single provider when `provider_pk` is given, otherwise all."""
+    self = CurrentTask.get_task()
+    providers = SAMLProvider.objects.filter(metadata_periodic_update=True).exclude(metadata_url="")
+    if provider_pk is not None:
+        providers = providers.filter(pk=provider_pk)
+        if not providers.exists():
+            self.info(f"Provider {provider_pk} not found or has no metadata URL, skipping.")
+            return
+    for provider in providers:
+        try:
+            raw_metadata = fetch_metadata(provider.metadata_url)
+            metadata = ServiceProviderMetadataParser(
+                signing_certificate=provider.metadata_trust_kp,
+                accept_published_certs=provider.metadata_accept_published_certs,
+            ).parse(raw_metadata)
+        except (MetadataFetchError, ValueError, KeyError, XMLSyntaxError) as exc:
+            LOGGER.warning("Failed to update provider from metadata", provider=provider, exc=exc)
+            self.warning(f"Failed to update provider {provider.name} from metadata: {exc}")
+            Event.new(
+                EventAction.CONFIGURATION_ERROR,
+                provider=provider,
+                message=f"Failed to update SAML provider from metadata URL: {exc}",
+            ).save()
+            continue
+        before = _provider_state(provider)
+        metadata.apply_to_provider(provider, create_missing_rings=True)
+        if _provider_state(provider) == before:
+            self.info(f"Metadata for provider {provider.name} is unchanged.")
+            continue
+        provider.save()
+        self.info(f"Updated provider {provider.name} from metadata.")

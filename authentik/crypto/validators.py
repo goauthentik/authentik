@@ -54,8 +54,7 @@ class KeyTypeValidator:
     allowed: list[KeyType]
     message = _("Key type {key_type} is not supported. Supported key types are: {allowed}.")
     unknown_message = _(
-        "Unable to determine the key type of this certificate. "
-        "Supported key types are: {allowed}."
+        "Unable to determine the key type of this certificate. Supported key types are: {allowed}."
     )
 
     def __init__(self, *allowed: KeyType, message: str | None = None) -> None:
