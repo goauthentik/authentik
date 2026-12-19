@@ -39,6 +39,8 @@ The blueprint creates:
 | 10    | Account Lockdown Stage    | Executes lockdown actions        |
 | 20    | Prompt Stage (admin only) | Shows a confirmation message     |
 
+The Prompt Stage already warns the user, so the blueprint also binds a policy to the Account Lockdown Stage that [skips its own confirmation prompt](../add-secure-apps/flows-stages/stages/account_lockdown/index.mdx#skip-the-confirmation-prompt).
+
 A separate completion flow (`default-account-lockdown-complete`) displays a message after self-service lockdowns.
 
 ### Step 1. Download the blueprint
@@ -68,7 +70,7 @@ Alternatively, use this <DownloadLink to="/blueprints/example/flow-default-accou
     - **Designation**: Stage Configuration
     - **Authentication**: Require authenticated user
 2. Add a Prompt Stage for warnings and reason collection
-3. Add an Account Lockdown Stage
+3. Add an Account Lockdown Stage. It asks the user to confirm before it runs. If your Prompt Stage already asks, [skip the stage's own prompt](../add-secure-apps/flows-stages/stages/account_lockdown/index.mdx#skip-the-confirmation-prompt).
 4. Optionally add an administrator-only completion Prompt Stage
 5. Set this flow as **Lockdown flow** on your Brand
 
