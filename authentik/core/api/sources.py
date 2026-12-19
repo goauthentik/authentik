@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 
+from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins
 from rest_framework.decorators import action
@@ -15,7 +16,7 @@ from structlog.stdlib import get_logger
 from authentik.core.api.object_types import TypesMixin
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import MetaNameSerializer, ModelSerializer, ThemedUrlsSerializer
-from authentik.core.models import GroupSourceConnection, Source, UserSourceConnection
+from authentik.core.models import Group, GroupSourceConnection, Source, User, UserSourceConnection
 from authentik.core.types import UserSettingSerializer
 from authentik.policies.engine import PolicyEngine
 
@@ -121,6 +122,21 @@ class UserSourceConnectionSerializer(SourceSerializer):
 
     source_obj = SourceSerializer(read_only=True, source="source")
 
+    def validate_user(self, user: User) -> User:
+        """User cannot be changed, and linking requires permission to set the user's
+        credentials (GHSA-wr38-7xg8-fqxr)"""
+        if self.instance:
+            if user != self.instance.user:
+                raise ValidationError(_("User cannot be changed."))
+            return user
+        request: Request = self.context.get("request")
+        perm = "authentik_core.reset_user_password"
+        if request and not (request.user.has_perm(perm) or request.user.has_perm(perm, user)):
+            raise ValidationError(
+                _("User does not have permission to connect sources to this user.")
+            )
+        return user
+
     class Meta:
         model = UserSourceConnection
         fields = [
@@ -133,7 +149,6 @@ class UserSourceConnectionSerializer(SourceSerializer):
             "last_updated",
         ]
         extra_kwargs = {
-            "user": {"read_only": True},
             "created": {"read_only": True},
             "last_updated": {"read_only": True},
         }
@@ -162,6 +177,30 @@ class GroupSourceConnectionSerializer(SourceSerializer):
 
     source_obj = SourceSerializer(read_only=True, source="source")
 
+    def validate_group(self, group: Group) -> Group:
+        """Group cannot be changed, and linking requires the same permissions as adding
+        members to the group (GHSA-wr38-7xg8-fqxr)"""
+        if self.instance:
+            if group != self.instance.group:
+                raise ValidationError(_("Group cannot be changed."))
+            return group
+        request: Request = self.context.get("request")
+        if not request:
+            return group
+        perm = "authentik_core.add_user_to_group"
+        if not (request.user.has_perm(perm) or request.user.has_perm(perm, group)):
+            raise ValidationError(
+                _("User does not have permission to connect sources to this group.")
+            )
+        ancestry = Group.objects.filter(pk=group.pk).with_ancestors()
+        if ancestry.filter(is_superuser=True).exists() and not request.user.has_perm(
+            "authentik_core.enable_group_superuser", group
+        ):
+            raise ValidationError(
+                _("User does not have permission to connect sources to a superuser group.")
+            )
+        return group
+
     class Meta:
         model = GroupSourceConnection
         fields = [
@@ -174,7 +213,6 @@ class GroupSourceConnectionSerializer(SourceSerializer):
             "last_updated",
         ]
         extra_kwargs = {
-            "group": {"read_only": True},
             "created": {"read_only": True},
             "last_updated": {"read_only": True},
         }
