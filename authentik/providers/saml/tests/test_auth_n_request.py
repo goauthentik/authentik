@@ -48,6 +48,7 @@ from authentik.lib.generators import generate_id
 from authentik.lib.xml import lxml_from_string
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.models import PolicyBinding
+from authentik.policies.views import SESSION_KEY_FORCED_LOGIN
 from authentik.providers.saml.models import (
     SAMLBindings,
     SAMLPropertyMapping,
@@ -57,7 +58,6 @@ from authentik.providers.saml.models import (
 from authentik.providers.saml.processors.assertion import AssertionProcessor
 from authentik.providers.saml.processors.authn_request_parser import AuthNRequestParser
 from authentik.providers.saml.utils.encoding import deflate_and_base64_encode
-from authentik.providers.saml.views.sso import SESSION_KEY_LAST_LOGIN_UID
 from authentik.sources.saml.exceptions import MismatchedRequestID, SAMLException
 from authentik.sources.saml.models import SAMLBindingTypes, SAMLSource
 from authentik.sources.saml.processors.request import SESSION_KEY_REQUEST_ID, RequestProcessor
@@ -1095,7 +1095,7 @@ class TestAuthNRequest(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertIn(self.provider.authentication_flow.slug, response["Location"])
-        self.assertIn(SESSION_KEY_LAST_LOGIN_UID, self.client.session)
+        self.assertIn(SESSION_KEY_FORCED_LOGIN, self.client.session)
 
     def test_force_authn_ignored(self):
         """Test that ForceAuthn is ignored when the provider is configured to do so"""
@@ -1106,7 +1106,7 @@ class TestAuthNRequest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn(self.provider.authorization_flow.slug, response["Location"])
         self.assertNotIn(self.provider.authentication_flow.slug, response["Location"])
-        self.assertNotIn(SESSION_KEY_LAST_LOGIN_UID, self.client.session)
+        self.assertNotIn(SESSION_KEY_FORCED_LOGIN, self.client.session)
 
     def test_doctype(self):
         """Test that a request with a document type declaration is refused"""
