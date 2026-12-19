@@ -126,17 +126,12 @@ impl Outpost for ProxyOutpost {
             "requesting providers for outpost"
         );
 
+        if self.controller.reload_trust {
+            self.backchannel_client.reload_trust().await?;
+        }
+        let api_config = self.controller.api_config.load_full();
         let providers = fetch_all(
-            |page| {
-                outposts_proxy_list(
-                    &self.controller.api_config,
-                    None,
-                    None,
-                    Some(page),
-                    Some(100_i32),
-                    None,
-                )
-            },
+            |page| outposts_proxy_list(&api_config, None, None, Some(page), Some(100_i32), None),
             |r| &r.pagination,
             |r| r.results,
         )
@@ -311,7 +306,10 @@ impl ProxyOutpost {
     pub(crate) async fn with_app(host: &str) -> Self {
         let outpost = Self {
             controller: Arc::new(OutpostController {
-                api_config: ak_client::apis::configuration::Configuration::default(),
+                api_config: Arc::new(ArcSwap::from_pointee(
+                    ak_client::apis::configuration::Configuration::default(),
+                )),
+                reload_trust: false,
                 outpost: ArcSwap::from_pointee(ak_client::models::Outpost::default()),
                 instance_uuid: uuid::Uuid::nil(),
                 reload_offset: std::time::Duration::ZERO,

@@ -11,6 +11,7 @@ use axum::http::{HeaderValue, header::AUTHORIZATION};
 use eyre::{Result, eyre};
 use futures::{Sink, SinkExt as _, Stream, StreamExt as _};
 use nix::unistd::gethostname;
+use rustls_platform_verifier::BuilderVerifierExt as _;
 use serde::{Deserialize, Serialize};
 use serde_repr::{Deserialize_repr, Serialize_repr};
 use time::UtcDateTime;
@@ -134,6 +135,44 @@ async fn handle_event<O: Outpost>(
     Ok(())
 }
 
+pub(super) const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(10);
+
+type WsWriter = Box<dyn Sink<Message, Error = WsError> + Unpin + Send>;
+type WsReader = Box<dyn Stream<Item = Result<Message, WsError>> + Unpin + Send>;
+
+async fn connect_events(
+    request: tokio_tungstenite::tungstenite::handshake::client::Request,
+    embedded_stream: Option<UnixStream>,
+    insecure: bool,
+) -> Result<(WsWriter, WsReader)> {
+    if let Some(stream) = embedded_stream {
+        let (ws_stream, _response) = tokio_tungstenite::client_async(request, stream).await?;
+        let (write, read) = ws_stream.split();
+        Ok((Box::new(write), Box::new(read)))
+    } else {
+        let connector = if request.uri().scheme_str() != Some("wss") {
+            None
+        } else if insecure {
+            Some(Connector::Rustls(Arc::new(tls::client::insecure_config()?)))
+        } else {
+            // Reload the platform trust store on reconnect, off the async runtime.
+            let config = tokio::task::spawn_blocking(|| {
+                rustls::ClientConfig::builder_with_provider(tls::provider())
+                    .with_safe_default_protocol_versions()?
+                    .with_platform_verifier()
+                    .map(|builder| builder.with_no_client_auth())
+            })
+            .await??;
+            Some(Connector::Rustls(Arc::new(config)))
+        };
+        let (ws_stream, _response) =
+            tokio_tungstenite::connect_async_tls_with_config(request, None, false, connector)
+                .await?;
+        let (write, read) = ws_stream.split();
+        Ok((Box::new(write), Box::new(read)))
+    }
+}
+
 async fn watch_events_inner<O: Outpost>(
     arbiter: Arbiter,
     controller: Arc<OutpostController>,
@@ -141,9 +180,6 @@ async fn watch_events_inner<O: Outpost>(
     attempt: u32,
     connected: &AtomicBool,
 ) -> Result<()> {
-    type WsWriter = Box<dyn Sink<Message, Error = WsError> + Unpin + Send>;
-    type WsReader = Box<dyn Stream<Item = Result<Message, WsError>> + Unpin + Send>;
-
     info!("refreshing outpost forcefully");
     if let Err(err) = handle_event(
         Arc::clone(&controller),
@@ -178,15 +214,12 @@ async fn watch_events_inner<O: Outpost>(
 
     debug!(url = %ws_url, insecure, "connecting to websocket");
     let mut request = ws_url.into_client_request()?;
-    let token = controller
-        .api_config
-        .bearer_access_token
-        .as_deref()
-        .unwrap_or("");
-    request.headers_mut().insert(
-        AUTHORIZATION,
-        HeaderValue::from_str(&format!("Bearer {token}"))?,
-    );
+    let authorization = {
+        let config = controller.api_config.load();
+        let token = config.bearer_access_token.as_deref().unwrap_or("");
+        HeaderValue::from_str(&format!("Bearer {token}"))?
+    };
+    request.headers_mut().insert(AUTHORIZATION, authorization);
 
     // Embedded outposts run inside the core server and reach it over its unix socket,
     // which only exists when built with the `core` feature.
@@ -203,22 +236,7 @@ async fn watch_events_inner<O: Outpost>(
         None
     };
 
-    let (mut ws_write, mut ws_read): (WsWriter, WsReader) = if let Some(stream) = embedded_stream {
-        let (ws_stream, _response) = tokio_tungstenite::client_async(request, stream).await?;
-        let (write, read) = ws_stream.split();
-        (Box::new(write), Box::new(read))
-    } else {
-        let connector = if insecure {
-            Some(Connector::Rustls(Arc::new(tls::client::insecure_config()?)))
-        } else {
-            None
-        };
-        let (ws_stream, _response) =
-            tokio_tungstenite::connect_async_tls_with_config(request, None, false, connector)
-                .await?;
-        let (write, read) = ws_stream.split();
-        (Box::new(write), Box::new(read))
-    };
+    let (mut ws_write, mut ws_read) = connect_events(request, embedded_stream, insecure).await?;
 
     info!(
         outpost = %controller.outpost.load().pk,
@@ -241,7 +259,7 @@ async fn watch_events_inner<O: Outpost>(
         Duration::from_secs(interval.try_into().expect("infallible"))
     };
     let mut refresh_interval = interval(get_refresh_interval());
-    let mut heartbeat_interval = interval(Duration::from_secs(10));
+    let mut heartbeat_interval = interval(HEARTBEAT_INTERVAL);
 
     let mut events_rx = arbiter.events_subscribe();
     let mut answered = false;
@@ -396,3 +414,7 @@ pub(crate) fn start<O: Outpost + 'static>(
 
     Ok(())
 }
+
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+mod tests;
