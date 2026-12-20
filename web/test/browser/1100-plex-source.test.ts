@@ -57,8 +57,12 @@ test.describe("Plex source", { tag: "@plex" }, () => {
                 "forwardUrl",
             );
 
-            expect(forwardUrl, "Plex is told to return to the flow, keeping next").toBe(
-                new URL(`/if/flow/${flowSlug}/?next=%2Fif%2Fuser%2F`, baseURL).href,
+            // The marker is how the page Plex sends back to tells a return from a fresh visit.
+            expect(
+                forwardUrl,
+                "Plex is told to return to the flow, keeping next and marking the return",
+            ).toBe(
+                new URL(`/if/flow/${flowSlug}/?next=%2Fif%2Fuser%2F&plex_return=1`, baseURL).href,
             );
 
             expect(popups, "No popup is opened").toHaveLength(0);
