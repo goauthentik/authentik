@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 00:11+0000\n"
+"POT-Creation-Date: 2026-12-17 00:10+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/authentik/teams/119923/sv_SE/)\n"
@@ -386,6 +386,15 @@ msgid ""
 msgstr ""
 "ACS-URL:en i begäran stämmer inte överens med den ACS-URL som har "
 "konfigurerats hos leverantören."
+
+#: authentik/common/saml/metadata.py
+msgid "Metadata exceeds the maximum size."
+msgstr "Metadata överskrider den största tillåtna storleken."
+
+#: authentik/common/saml/metadata.py
+#, python-brace-format
+msgid "Failed to download metadata: {message}"
+msgstr "Det gick inte att hämta metadata: {message}"
 
 #: authentik/common/saml/parsers/logout_response.py
 msgid "Cannot decode SAML response."
@@ -3884,6 +3893,7 @@ msgstr ""
 "”Signera intyg” och ”Signera svar” vara valt."
 
 #: authentik/providers/saml/api/providers.py
+#: authentik/sources/saml/api/source.py
 msgid "Invalid XML Syntax"
 msgstr "Ogiltig XML-syntax"
 
@@ -5162,12 +5172,24 @@ msgid "Check the validity of a Plex source."
 msgstr "Kontrollera giltigheten för en Plex-källa."
 
 #: authentik/sources/saml/api/source.py
+msgid "Failed to download metadata."
+msgstr "Det gick inte att hämta metadata."
+
+#: authentik/sources/saml/api/source.py
+msgid "Failed to parse metadata."
+msgstr "Det gick inte att tolka metadata."
+
+#: authentik/sources/saml/api/source.py
 msgid ""
 "With a Verification Certificate selected, at least one of 'Verify Assertion "
 "Signature' or 'Verify Response Signature' must be selected."
 msgstr ""
 "Om ett verifieringscertifikat har valts måste minst ett av alternativen "
 "”Verifiera intygets signatur” och ”Verifiera svarets signatur” vara valt."
+
+#: authentik/sources/saml/api/source.py
+msgid "Either an SSO URL or a metadata URL is required."
+msgstr "Antingen en SSO-webbadress eller en metadatawebbadress krävs."
 
 #: authentik/sources/saml/models.py
 msgid "Redirect Binding"
@@ -5188,6 +5210,18 @@ msgstr "Flöde som används före autentisering."
 #: authentik/sources/saml/models.py
 msgid "Also known as Entity ID. Defaults to the Metadata URL."
 msgstr "Kallas även Entity ID. Standardvärdet är metadata-URL:en."
+
+#: authentik/sources/saml/models.py
+msgid "Metadata URL"
+msgstr "Metadatawebbadress"
+
+#: authentik/sources/saml/models.py
+msgid ""
+"URL of the Identity Provider's metadata. When set, the source's settings are"
+" periodically updated from this metadata."
+msgstr ""
+"Webbadressen till identitetsleverantörens metadata. När den anges uppdateras"
+" källans inställningar regelbundet från dessa metadata."
 
 #: authentik/sources/saml/models.py
 msgid "SSO URL"
@@ -5281,6 +5315,11 @@ msgstr "Gruppanslutning för SAML-källa"
 #: authentik/sources/saml/models.py
 msgid "Group SAML Source Connections"
 msgstr "Gruppanslutningar för SAML-källa"
+
+#: authentik/sources/saml/tasks.py
+msgid "Update SAML sources' settings from their metadata URL."
+msgstr ""
+"Uppdatera SAML-källornas inställningar från deras metadatawebbadresser."
 
 #: authentik/sources/saml/views.py
 msgid "Failed to build the SAML request."
