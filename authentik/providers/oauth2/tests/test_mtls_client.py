@@ -244,6 +244,26 @@ class TestMutualTLSClient(OAuthTestCase):
             refresh = response.json()["refresh_token"]
             token = RefreshToken.objects.get(RefreshToken.token_query(refresh))
             self.assertTrue(token.certificate_thumbprint)
+        # A bound refresh token must expose cnf through introspection, so resources
+        # that cannot verify the binding themselves, like the proxy outpost, can
+        # reject it instead of accepting it as a bearer token.
+        introspector = OAuth2Provider.objects.create(
+            name="introspector",
+            authorization_flow=create_test_flow(),
+            signing_key=self.keypair,
+            client_type=ClientType.CONFIDENTIAL,
+        )
+        self.provider.jwt_federation_providers.add(introspector)
+        info = self.client.post(
+            reverse("authentik_providers_oauth2:token-introspection"),
+            {
+                "client_id": introspector.client_id,
+                "client_secret": introspector.client_secret,
+                "token": refresh,
+            },
+        )
+        self.assertTrue(info.json()["active"])
+        self.assertEqual(info.json()["cnf"], {"x5t#S256": token.certificate_thumbprint})
 
     def test_new_certificate_on_confidential_refresh(self):
         """§7.1: a confidential client authenticates again with its renewed certificate."""

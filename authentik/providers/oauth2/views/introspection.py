@@ -80,11 +80,11 @@ class TokenIntrospectionView(View):
             if self.params.id_token:
                 response.update(self.params.id_token.to_dict())
                 response.pop("cnf", None)
-            if (
-                isinstance(self.params.token, AccessToken)
-                and self.params.token.certificate_thumbprint
-            ):
-                response["cnf"] = {"x5t#S256": self.params.token.certificate_thumbprint}
+            # Bound tokens of either type must expose cnf (RFC 8705 §3.2): a resource
+            # that cannot verify the certificate binding itself, like the proxy outpost,
+            # relies on this to reject tokens it must not accept as bearer tokens.
+            if thumbprint := self.params.token.certificate_thumbprint:
+                response["cnf"] = {"x5t#S256": thumbprint}
             response["active"] = not self.params.token.is_expired and not self.params.token.revoked
             response["scope"] = " ".join(self.params.token.scope)
             response["client_id"] = self.params.provider.client_id
