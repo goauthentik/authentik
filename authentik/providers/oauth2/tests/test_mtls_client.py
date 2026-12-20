@@ -1,5 +1,6 @@
 """RFC 8705 client authentication, binding, and refresh through the OAuth endpoints."""
 
+from datetime import timedelta
 from ipaddress import ip_address
 
 from cryptography import x509
@@ -140,6 +141,77 @@ class TestMutualTLSClient(OAuthTestCase):
         self.provider.save()
         self.assertEqual(self.issue(other).status_code, 200)
         self.assertEqual(self.issue(leaf).json()["error"], "invalid_client")
+
+    def test_self_signed_validity(self):
+        """§6.3: a certificate outside its validity period does not authenticate."""
+        self.enterContext(CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER))
+        now = timezone.now()
+        _, expired = issue_certificate("client", not_valid_after=now - timedelta(hours=1))
+        _, future = issue_certificate("client", not_valid_before=now + timedelta(hours=1))
+        _, valid = issue_certificate("client")
+        source = OAuthSource.objects.create(
+            name="keys",
+            slug="keys",
+            oidc_jwks_url="https://example.org/jwks",
+            oidc_jwks=as_jwks(expired),
+        )
+        self.provider.mtls_client_metadata = {
+            "token_endpoint_auth_method": "self_signed_tls_client_auth",
+            "jwks": as_jwks(valid),
+        }
+        self.provider.save()
+        self.assertEqual(self.issue(valid).status_code, 200)
+        # The presented certificate decides, whether or not it is the registered one,
+        # and a jwks_uri source is checked the same way.
+        for cert, registered in (
+            (expired, {"jwks": as_jwks(expired)}),
+            (future, {"jwks": as_jwks(future)}),
+            (expired, {"jwks_uri": source.oidc_jwks_url}),
+            (valid, {"jwks": as_jwks(valid)}),
+        ):
+            with self.subTest(registered=registered):
+                self.provider.mtls_client_metadata = {
+                    "token_endpoint_auth_method": "self_signed_tls_client_auth",
+                    **registered,
+                }
+                self.provider.save()
+                response = self.issue(cert)
+                if cert is valid:
+                    self.assertEqual(response.status_code, 200, response.content)
+                else:
+                    self.assertEqual(response.json()["error"], "invalid_client")
+
+    def test_self_signed_registration_rejects_expired(self):
+        """A certificate that has already expired cannot be registered."""
+        now = timezone.now()
+        _, expired = issue_certificate("client", not_valid_after=now - timedelta(hours=1))
+        self.client.force_login(create_test_admin_user())
+        url = reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk})
+        response = self.client.patch(
+            url,
+            {
+                "mtls_client_metadata": {
+                    "token_endpoint_auth_method": "self_signed_tls_client_auth",
+                    "jwks": as_jwks(expired),
+                }
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn("expired", response.content.decode())
+
+    def test_pki_expired_certificate_rejected(self):
+        """Chain verification rejects a certificate outside its validity period."""
+        root = issue_certificate("root", authority=True)
+        now = timezone.now()
+        _, expired = issue_certificate("app", root, not_valid_after=now - timedelta(hours=1))
+        self.trust(root)
+        self.provider.mtls_client_metadata = {
+            "token_endpoint_auth_method": "tls_client_auth",
+            "tls_client_auth_subject_dn": "CN=app",
+        }
+        self.provider.save()
+        self.assertEqual(self.issue(expired).json()["error"], "invalid_client")
 
     def test_public_refresh_rotation(self):
         """§4: preserve a public client's binding through code redemption and refresh rotation."""

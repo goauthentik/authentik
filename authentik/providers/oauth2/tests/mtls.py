@@ -15,7 +15,15 @@ from authentik.lib.config import CONFIG
 from authentik.providers.oauth2.mtls import SOURCE_HEADER
 
 
-def issue_certificate(name, issuer=None, *, authority=False, names=()):
+def issue_certificate(
+    name,
+    issuer=None,
+    *,
+    authority=False,
+    names=(),
+    not_valid_before=None,
+    not_valid_after=None,
+):
     key = ec.generate_private_key(ec.SECP256R1())
     subject = x509.Name.from_rfc4514_string(f"CN={name}")
     issuer_key, issuer_name = (issuer[0], issuer[1].subject) if issuer else (key, subject)
@@ -26,8 +34,8 @@ def issue_certificate(name, issuer=None, *, authority=False, names=()):
         .issuer_name(issuer_name)
         .public_key(key.public_key())
         .serial_number(x509.random_serial_number())
-        .not_valid_before(now - timedelta(days=1))
-        .not_valid_after(now + timedelta(days=2))
+        .not_valid_before(not_valid_before or now - timedelta(days=1))
+        .not_valid_after(not_valid_after or now + timedelta(days=2))
         .add_extension(x509.BasicConstraints(ca=authority, path_length=None), critical=True)
         .add_extension(
             x509.KeyUsage(True, False, False, False, False, authority, authority, False, False),

@@ -16,10 +16,12 @@ from cryptography.x509.verification import (
     VerificationError,
 )
 from django.http import HttpRequest
+from django.utils import timezone
 from jwt import PyJWTError
 
 from authentik.lib.config import CONFIG
 from authentik.lib.jwt_mldsa import key_from_jwk
+from authentik.sources.oauth.models import OAuthSource
 
 # Where client certificates come from (`oauth2.mtls_certificate_source`).
 SOURCE_TLS = "tls"
@@ -133,11 +135,20 @@ def registered_certificates(jwks: dict) -> list[x509.Certificate]:
 
 def jwks_source(uri):
     """Use the admin-approved HTTPS sources and their regularly refreshed JWKS cache."""
-    from authentik.sources.oauth.models import OAuthSource
-
     if not isinstance(uri, str) or not uri.startswith("https://"):
         return None
     return OAuthSource.objects.filter(enabled=True, oidc_jwks_url=uri).order_by("pk").first()
+
+
+def certificate_is_current(cert: x509.Certificate) -> bool:
+    """Whether `cert` is within its validity period right now.
+
+    Chain verification checks this for the PKI method. The self-signed method verifies
+    nothing, so it has to check the validity the certificate carries itself; without
+    this, a decommissioned certificate would keep authenticating forever.
+    """
+    now = timezone.now()
+    return cert.not_valid_before_utc <= now <= cert.not_valid_after_utc
 
 
 def validate_client_metadata(metadata: dict) -> None:
@@ -158,7 +169,11 @@ def validate_client_metadata(metadata: dict) -> None:
             ip_address(value)
         return
     if method == SELF_SIGNED and keys == {"jwks"}:
-        registered_certificates(metadata["jwks"])
+        certificates = registered_certificates(metadata["jwks"])
+        # A not-yet-valid certificate may be registered ahead of a rotation, but an
+        # expired one is dead on arrival. Authentication re-checks the whole window.
+        if any(cert.not_valid_after_utc <= timezone.now() for cert in certificates):
+            raise ValueError("The registered certificate has expired.")
         return
     if method == SELF_SIGNED and keys == {"jwks_uri"} and jwks_source(metadata["jwks_uri"]):
         return
@@ -185,7 +200,7 @@ def authenticate_certificate(request: HttpRequest, provider) -> bool:
             if "jwks_uri" in metadata:
                 source = jwks_source(metadata["jwks_uri"])
                 jwks = source.oidc_jwks if source else None
-            return leaf in registered_certificates(jwks)
+            return certificate_is_current(leaf) and leaf in registered_certificates(jwks)
         if method != PKI:
             return False
         roots = [pair.certificate for pair in provider.mtls_trusted_cas.all()]
