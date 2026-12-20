@@ -44,6 +44,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+from authentik.providers.oauth2.tests.mtls import issue_certificate, thumbprint, tls_peer_headers
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 from authentik.providers.oauth2.token.token_exchange import MAX_ACT_DEPTH
 
@@ -108,6 +109,7 @@ class TestTokenExchange(OAuthTestCase):
         user: User,
         expires_in: timedelta = timedelta(hours=2),
         provider: OAuth2Provider | None = None,
+        certificate_thumbprint: str | None = None,
         **claims,
     ) -> str:
         """Issue an access token from the federated provider, usable as a subject token"""
@@ -124,6 +126,7 @@ class TestTokenExchange(OAuthTestCase):
             token=token,
             user=user,
             auth_time=now(),
+            certificate_thumbprint=certificate_thumbprint,
         )
         return token
 
@@ -242,6 +245,33 @@ class TestTokenExchange(OAuthTestCase):
             algorithms=[alg],
             audience=provider.client_id,
         )
+
+    def test_subject_token_certificate_bound(self):
+        """A certificate-bound subject token can only be exchanged with its certificate."""
+        _, cert = issue_certificate("mesh")
+        # A distinct sub: two identically-claimed JWTs minted in the same second are
+        # byte-identical, and the lookup must not find setUp's unbound token instead.
+        subject = self.create_subject_token(
+            self.user, certificate_thumbprint=thumbprint(cert), sub="bound"
+        )
+        params = {
+            "grant_type": GRANT_TYPE_TOKEN_EXCHANGE,
+            "scope": SCOPES,
+            "client_id": self.provider.client_id,
+            "client_secret": self.provider.client_secret,
+            "subject_token": subject,
+            "subject_token_type": TOKEN_TYPE_URI_ACCESS_TOKEN,
+        }
+        url = reverse("authentik_providers_oauth2:token")
+        self.assertEqual(self.client.post(url, params).json()["error"], "invalid_grant")
+        self.assertEqual(
+            self.client.post(
+                url, params, headers=tls_peer_headers(create_test_cert().certificate)
+            ).json()["error"],
+            "invalid_grant",
+        )
+        response = self.client.post(url, params, headers=tls_peer_headers(cert))
+        self.assertEqual(response.status_code, 200, response.content)
 
     def test_audience_client_id(self):
         """test that an audience naming a provider's client_id issues on that provider"""

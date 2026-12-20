@@ -1,9 +1,11 @@
 """Published RFC 8705 test vectors and the client certificate source."""
 
-from unittest import TestCase
+from datetime import timedelta
 from urllib.parse import quote_plus
 
-from django.test import RequestFactory
+from django.test import RequestFactory, TestCase
+from django.utils import timezone
+from jwt.algorithms import ECAlgorithm
 
 from authentik.lib.config import CONFIG
 from authentik.providers.oauth2.mtls import (
@@ -12,13 +14,18 @@ from authentik.providers.oauth2.mtls import (
     SOURCE_HEADER,
     SOURCE_TLS,
     client_certificate_thumbprint,
+    jwks_source,
+    registered_certificates,
     supported_auth_methods,
+    validate_client_metadata,
 )
 from authentik.providers.oauth2.tests.mtls import (
+    as_jwks,
     issue_certificate,
     proxy_headers,
     tls_peer_headers,
 )
+from authentik.sources.oauth.models import OAuthSource
 
 
 class TestCertificateThumbprint(TestCase):
@@ -84,3 +91,99 @@ class TestCertificateSource(TestCase):
         self.assertEqual(supported_auth_methods(), [PKI])
         with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
             self.assertEqual(supported_auth_methods(), [PKI, SELF_SIGNED])
+
+
+class TestSelfSignedRegistration(TestCase):
+    """The §2.2.2 registration rules: public JWKs whose x5c matches the key."""
+
+    def test_registered_certificates_parses_the_registered_certificate(self):
+        _, cert = issue_certificate("client")
+        self.assertEqual(registered_certificates(as_jwks(cert)), [cert])
+
+    def test_registered_certificates_rejects_private_material(self):
+        _, cert = issue_certificate("client")
+        jwk = as_jwks(cert)["keys"][0]
+        for param in ("d", "k", "p", "q", "dp", "dq", "qi", "oth", "priv"):
+            with self.subTest(param=param):
+                with self.assertRaises(ValueError):
+                    registered_certificates({"keys": [{**jwk, param: "x"}]})
+
+    def test_registered_certificates_rejects_key_mismatch(self):
+        """RFC 7517 §4.7: the x5c leaf must carry the JWK's public key."""
+        _, cert = issue_certificate("client")
+        other_key, _ = issue_certificate("other")
+        jwk = ECAlgorithm.to_jwk(other_key.public_key(), as_dict=True)
+        jwk["x5c"] = as_jwks(cert)["keys"][0]["x5c"]
+        with self.assertRaises(ValueError):
+            registered_certificates({"keys": [jwk]})
+
+    def test_registered_certificates_rejects_malformed_sets(self):
+        for jwks in (
+            {},
+            {"keys": "not-a-list"},
+            {"keys": [{}]},
+            {"keys": [{"kty": "EC", "crv": "P-256", "x": "x", "y": "y"}]},
+            "not-a-dict",
+        ):
+            with self.subTest(jwks=jwks):
+                with self.assertRaises(ValueError):
+                    registered_certificates(jwks)
+
+    def test_validate_client_metadata_identity_rules(self):
+        validate_client_metadata(
+            {"token_endpoint_auth_method": PKI, "tls_client_auth_subject_dn": "CN=client"}
+        )
+        validate_client_metadata(
+            {"token_endpoint_auth_method": PKI, "tls_client_auth_san_dns": "client.example"}
+        )
+        validate_client_metadata(
+            {
+                "token_endpoint_auth_method": SELF_SIGNED,
+                "jwks": as_jwks(issue_certificate("c")[1]),
+            }
+        )
+        # Exactly one PKI identity field, well-formed; self-signed needs exactly
+        # a jwks or an approved jwks_uri, never both and never a PKI subject too.
+        for metadata in (
+            "not-a-dict",
+            {"token_endpoint_auth_method": PKI},
+            {
+                "token_endpoint_auth_method": PKI,
+                "tls_client_auth_subject_dn": "CN=client",
+                "tls_client_auth_san_dns": "client.example",
+            },
+            {"token_endpoint_auth_method": PKI, "tls_client_auth_subject_dn": ""},
+            {"token_endpoint_auth_method": PKI, "tls_client_auth_san_ip": "not-an-ip"},
+            {"token_endpoint_auth_method": SELF_SIGNED},
+            {
+                "token_endpoint_auth_method": SELF_SIGNED,
+                "jwks": as_jwks(issue_certificate("c")[1]),
+                "tls_client_auth_subject_dn": "CN=c",
+            },
+        ):
+            with self.subTest(metadata=metadata):
+                with self.assertRaises(ValueError):
+                    validate_client_metadata(metadata)
+
+    def test_validate_client_metadata_rejects_expired_registration(self):
+        now = timezone.now()
+        _, expired = issue_certificate("client", not_valid_after=now - timedelta(hours=1))
+        with self.assertRaises(ValueError):
+            validate_client_metadata(
+                {
+                    "token_endpoint_auth_method": SELF_SIGNED,
+                    "jwks": as_jwks(expired),
+                }
+            )
+
+    def test_jwks_source_requires_an_approved_https_source(self):
+        self.assertIsNone(jwks_source("http://example.org/jwks"))
+        self.assertIsNone(jwks_source("https://example.org/jwks"))
+        self.assertIsNone(jwks_source(None))
+        source = OAuthSource.objects.create(
+            name="keys", slug="keys", oidc_jwks_url="https://example.org/jwks"
+        )
+        self.assertEqual(jwks_source("https://example.org/jwks"), source)
+        source.enabled = False
+        source.save()
+        self.assertIsNone(jwks_source("https://example.org/jwks"))

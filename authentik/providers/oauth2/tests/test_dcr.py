@@ -28,7 +28,12 @@ from authentik.providers.oauth2.models import (
     ScopeMapping,
 )
 from authentik.providers.oauth2.mtls import SOURCE_HEADER
-from authentik.providers.oauth2.tests.mtls import as_jwks, issue_certificate
+from authentik.providers.oauth2.tests.mtls import (
+    as_jwks,
+    issue_certificate,
+    thumbprint,
+    tls_peer_headers,
+)
 
 
 class TestDynamicClientRegistration(TestCase):
@@ -78,11 +83,27 @@ class TestDynamicClientRegistration(TestCase):
             )
         )
 
-    def _post(self, body: dict, token: str | None = None) -> object:
+    def _post(self, body: dict, token: str | None = None, **extra_headers) -> object:
         headers = {"content_type": "application/json"}
         if token:
             headers["HTTP_AUTHORIZATION"] = f"Bearer {token}"
+        headers.update(extra_headers)
         return self.client.post(self.register_url, json.dumps(body), **headers)
+
+    def test_bound_management_token_requires_certificate(self):
+        """A DCR management token bound to a certificate is only usable with that certificate."""
+        _, cert = issue_certificate("dcr-admin")
+        token = self._access_token(certificate_thumbprint=thumbprint(cert))
+        body = {"redirect_uris": ["https://example.com/callback"]}
+        response = self._post(body, token=token.token)
+        self.assertEqual(response.status_code, 401)
+        self.assertIn('error="invalid_token"', response.headers["WWW-Authenticate"])
+        client_headers = {
+            f"HTTP_{name.replace('-', '_').upper()}": value
+            for name, value in tls_peer_headers(cert).items()
+        }
+        response = self._post(body, token=token.token, **client_headers)
+        self.assertEqual(response.status_code, 201, response.content)
 
     def test_registration_success(self):
         """Basic registration creates a new OAuth2Provider and Application."""

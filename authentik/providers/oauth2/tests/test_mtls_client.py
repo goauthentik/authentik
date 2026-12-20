@@ -200,6 +200,23 @@ class TestMutualTLSClient(OAuthTestCase):
         self.assertEqual(response.status_code, 400, response.content)
         self.assertIn("expired", response.content.decode())
 
+    def test_device_flow_requires_certificate(self):
+        """mTLS clients must present their certificate to start the device flow."""
+        _, leaf = issue_certificate("device")
+        self.provider.grant_types = [GrantType.DEVICE_CODE]
+        self.provider.mtls_client_metadata = {
+            "token_endpoint_auth_method": "self_signed_tls_client_auth",
+            "jwks": as_jwks(leaf),
+        }
+        self.provider.save()
+        url = reverse("authentik_providers_oauth2:device")
+        params = {"client_id": self.provider.client_id}
+        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+            self.assertEqual(self.client.post(url, params).json()["error"], "invalid_client")
+            response = self.client.post(url, params, headers=proxy_headers(leaf))
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIn("device_code", response.json())
+
     def test_pki_expired_certificate_rejected(self):
         """Chain verification rejects a certificate outside its validity period."""
         root = issue_certificate("root", authority=True)
