@@ -1,8 +1,8 @@
 from asyncio import run
 from typing import Any
 
-from msgraph.generated.models.managed_device import ManagedDevice
-from msgraph.graph_service_client import GraphServiceClient
+lazy from msgraph.generated.models.managed_device import ManagedDevice
+lazy from msgraph.graph_service_client import GraphServiceClient
 
 from authentik.endpoints.controller import BaseController, Capabilities
 from authentik.endpoints.facts import OSFamily
@@ -10,8 +10,8 @@ from authentik.endpoints.models import Device, DeviceConnection
 from authentik.enterprise.endpoints.connectors.microsoft_intune.models import (
     MicrosoftIntuneConnector,
 )
-from authentik.enterprise.providers.microsoft_entra.clients.base import entity_as_dict
 from authentik.policies.utils import delete_none_values
+lazy from authentik.enterprise.providers.microsoft_entra.clients.base import entity_as_dict
 
 _OS_FAMILY_MAP: dict[str, OSFamily] = {
     "windows": OSFamily.windows,
@@ -35,7 +35,7 @@ class MicrosoftIntuneController(BaseController):
         return "intune.microsoft.com"
 
     def capabilities(self) -> list[Capabilities]:
-        return [Capabilities.ENROLL_AUTOMATIC_API]
+        return [Capabilities.ENROLL_AUTOMATIC_API, Capabilities.STAGE_ENDPOINTS]
 
     def client(self):
         return GraphServiceClient(**self.credentials)
@@ -47,8 +47,8 @@ class MicrosoftIntuneController(BaseController):
         while next_link:
             for dev in devices.value:
                 serial = dev.serial_number or dev.id
-                device, _ = Device.objects.get_or_create(
-                    identifier=serial, defaults={"name": dev.device_name, "expiring": False}
+                device = Device.get_or_create(
+                    identifier=serial, name=dev.device_name, defaults={"expiring": False}
                 )
                 connection, _ = DeviceConnection.objects.update_or_create(
                     device=device,

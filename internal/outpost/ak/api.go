@@ -31,6 +31,13 @@ import (
 
 const ConfigLogLevel = "log_level"
 
+// The generated client returns a nil result and no error for a 2xx response
+// with an empty body.
+var errEmptyResponse = errors.New("empty response from AUTHENTIK_HOST, make sure it's set to the URL of the authentik server")
+
+// Delay between attempts to fetch the outpost configuration on startup
+var fetchRetryDelay = 3 * time.Second
+
 // APIController main controller which connects to the authentik api via http and ws
 type APIController struct {
 	akURL        url.URL
@@ -108,19 +115,33 @@ func NewAPIController(akURL url.URL, token string) *APIController {
 	// create the API client, with the transport
 	apiClient := api.NewAPIClient(apiConfig)
 
+	// Stop retrying when the outpost is asked to shut down
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	// Because we don't know the outpost UUID, we simply do a list and pick the first
 	// The service account this token belongs to should only have access to a single outpost
-	outposts, _ := retry.DoWithData[*api.PaginatedOutpostList](
+	outposts, err := retry.DoWithData[*api.PaginatedOutpostList](
 		func() (*api.PaginatedOutpostList, error) {
-			outposts, _, err := apiClient.OutpostsAPI.OutpostsInstancesList(context.Background()).Execute()
+			outposts, _, err := apiClient.OutpostsAPI.OutpostsInstancesList(ctx).Execute()
+			if err == nil && outposts == nil {
+				err = errEmptyResponse
+			}
 			return outposts, err
 		},
+		retry.Context(ctx),
+		retry.RetryIf(func(error) bool { return ctx.Err() == nil }),
 		retry.Attempts(0),
-		retry.Delay(time.Second*3),
+		retry.Delay(fetchRetryDelay),
+		retry.DelayType(retry.FixedDelay),
 		retry.OnRetry(func(attempt uint, err error) {
-			log.WithError(err).Error("Failed to fetch outpost configuration, retrying in 3 seconds")
+			log.WithError(err).Errorf("Failed to fetch outpost configuration, retrying in %s", fetchRetryDelay)
 		}),
 	)
+	if err != nil {
+		log.WithError(err).Info("Stopped fetching outpost configuration")
+		return nil
+	}
 	if len(outposts.Results) < 1 {
 		log.Panic("No outposts found with given token, ensure the given token corresponds to an authentik Outpost")
 	}
@@ -128,7 +149,10 @@ func NewAPIController(akURL url.URL, token string) *APIController {
 
 	log.WithField("name", outpost.Name).Debug("Fetched outpost configuration")
 
-	akConfig, _, err := apiClient.RootAPI.RootConfigRetrieve(context.Background()).Execute()
+	akConfig, _, err := apiClient.RootAPI.RootConfigRetrieve(ctx).Execute()
+	if err == nil && akConfig == nil {
+		err = errEmptyResponse
+	}
 	if err != nil {
 		log.WithError(err).Error("Failed to fetch global configuration")
 		return nil
@@ -215,11 +239,14 @@ func (a *APIController) OnRefresh() error {
 	// Because we don't know the outpost UUID, we simply do a list and pick the first
 	// The service account this token belongs to should only have access to a single outpost
 	outposts, _, err := a.Client.OutpostsAPI.OutpostsInstancesList(context.Background()).Execute()
+	if err == nil && outposts == nil {
+		err = errEmptyResponse
+	}
 	if err != nil {
 		log.WithError(err).Error("Failed to fetch outpost configuration")
 		return err
 	}
-	if outposts == nil || len(outposts.Results) < 1 {
+	if len(outposts.Results) < 1 {
 		return errors.New("no outposts found")
 	}
 	a.Outpost = outposts.Results[0]

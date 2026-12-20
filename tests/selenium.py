@@ -2,13 +2,10 @@
 
 from functools import cached_property
 from json import JSONDecodeError, dumps, loads
-from pathlib import Path
-from tempfile import gettempdir
 from time import sleep
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from docker.models.containers import Container
-from requests import RequestException
 from selenium import webdriver
 from selenium.common.exceptions import (
     DetachedShadowRootException,
@@ -28,8 +25,7 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 from authentik.core.api.users import UserSerializer
 from authentik.core.models import User
-from authentik.lib.utils.http import get_http_session
-from tests.decorators import IS_CI, RETRIES, SHADOW_ROOT_RETRIES, JSONType
+from tests.decorators import IS_CI, RETRIES, JSONType
 from tests.live import ChannelsE2ETestCase, E2ETestMixin
 
 
@@ -49,7 +45,6 @@ class SeleniumTestMixin(E2ETestMixin):
         opts = webdriver.ChromeOptions()
         opts.accept_insecure_certs = True
         opts.add_argument("--disable-search-engine-choice-screen")
-        opts.add_extension(self._get_chrome_extension())
         # This breaks selenium when running remotely...?
         # opts.set_capability("goog:loggingPrefs", {"browser": "ALL"})
         opts.add_experimental_option(
@@ -67,30 +62,11 @@ class SeleniumTestMixin(E2ETestMixin):
                 driver.maximize_window()
                 return driver
             except WebDriverException as exc:
-                self.logger.warning("Failed to setup webdriver", exc=exc)
+                self.logger.warning("Failed to setup webdriver", exc=str(exc))
                 count += 1
+                # Grid may still be releasing the previous session's slot
+                sleep(2 * count)
         raise ValueError(f"Webdriver failed after {RETRIES}.")
-
-    def _get_chrome_extension(self):
-        path = Path(gettempdir()) / "ak-chrome.crx"
-        try:
-            self.logger.info("Downloading chrome extension...", path=path)
-            res = get_http_session().get(
-                "https://pkg.goauthentik.io/packages/authentik_browser-ext/browser-ext/authentik_chrome.zip",
-                stream=True,
-            )
-            with open(path, "w+b") as _ext:
-                for chunk in res.iter_content(chunk_size=1024):
-                    if chunk:
-                        _ext.write(chunk)
-        except RequestException as exc:
-            if path.exists() and not IS_CI:
-                self.logger.info(
-                    "Failed to download chrome extension, using cached copy", path=path
-                )
-                return path
-            raise exc
-        return path
 
     @cached_property
     def driver_container(self) -> Container:
@@ -237,38 +213,34 @@ class SeleniumTestMixin(E2ETestMixin):
         """Get the shadow root of a web component specified by `selector`."""
         if not container:
             container = self.driver
-        wait = WebDriverWait(container, timeout)
-        host: WebElement | None = None
-
-        try:
-            host = wait.until(lambda c: c.find_element(By.CSS_SELECTOR, selector))
-        except TimeoutException:
-            self.fail(f"Timed out waiting for shadow host {selector} to appear")
-
-        attempts = 0
-
-        while attempts < SHADOW_ROOT_RETRIES:
-            try:
-                host = container.find_element(By.CSS_SELECTOR, selector)
-                return host.shadow_root
-            except (
+        # The host is often server-rendered and present immediately, but its shadow root only
+        # exists once the custom element is defined, which can wait on lazily-loaded chunks.
+        wait = WebDriverWait(
+            container,
+            timeout,
+            ignored_exceptions=(
                 NoSuchElementException,
                 NoSuchShadowRootException,
                 DetachedShadowRootException,
                 StaleElementReferenceException,
-            ):
-                attempts += 1
-                sleep(0.2)
+            ),
+        )
+        try:
+            return wait.until(lambda c: c.find_element(By.CSS_SELECTOR, selector).shadow_root)
+        except TimeoutException:
+            pass
 
-        inner_html = "<no host>"
-        if host is not None:
-            try:
-                inner_html = host.get_attribute("innerHTML") or "<no host>"
-            except DetachedShadowRootException, StaleElementReferenceException:
-                inner_html = "<stale host>"
+        try:
+            inner_html = container.find_element(By.CSS_SELECTOR, selector).get_attribute(
+                "innerHTML"
+            )
+        except NoSuchElementException:
+            inner_html = "<no host>"
+        except DetachedShadowRootException, StaleElementReferenceException:
+            inner_html = "<stale host>"
 
         raise RuntimeError(
-            f"Failed to obtain shadow root for {selector} after {attempts} attempts. "
+            f"Failed to obtain shadow root for {selector} after {timeout}s. "
             f"Host innerHTML: {inner_html}"
         )
 

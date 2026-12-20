@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema",
     "$id": "https://goauthentik.io/blueprints/schema.json",
     "type": "object",
-    "title": "authentik 2026.11.0-rc1 Blueprint schema",
+    "title": "authentik 2027.2.0-rc1 Blueprint schema",
     "required": [
         "version",
         "entries"
@@ -7559,10 +7559,15 @@
                     "type": "boolean",
                     "title": "Exclude users service account"
                 },
-                "filter_group": {
-                    "type": "string",
-                    "format": "uuid",
-                    "title": "Filter group"
+                "group_filters": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Group filters used to define sync-scope for groups."
+                    },
+                    "title": "Group filters",
+                    "description": "Group filters used to define sync-scope for groups."
                 },
                 "user_delete_action": {
                     "type": "string",
@@ -7735,10 +7740,15 @@
                     "type": "boolean",
                     "title": "Exclude users service account"
                 },
-                "filter_group": {
-                    "type": "string",
-                    "format": "uuid",
-                    "title": "Filter group"
+                "group_filters": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Group filters used to define sync-scope for groups."
+                    },
+                    "title": "Group filters",
+                    "description": "Group filters used to define sync-scope for groups."
                 },
                 "user_delete_action": {
                     "type": "string",
@@ -8909,10 +8919,10 @@
                     "items": {
                         "type": "string",
                         "format": "uuid",
-                        "description": "Select which transports should be used to notify the user. If none are selected, the notification will only be shown in the authentik UI."
+                        "description": "Select which transports should be used to notify the user. Select a transport in Local mode to show the notification in the authentik UI. If none are selected, no notification is created."
                     },
                     "title": "Transports",
-                    "description": "Select which transports should be used to notify the user. If none are selected, the notification will only be shown in the authentik UI."
+                    "description": "Select which transports should be used to notify the user. Select a transport in Local mode to show the notification in the authentik UI. If none are selected, no notification is created."
                 },
                 "severity": {
                     "type": "string",
@@ -9674,7 +9684,6 @@
                         "authentik.stages.user_logout",
                         "authentik.stages.user_write",
                         "authentik.tasks.schedules",
-                        "authentik.tenants",
                         "authentik.brands",
                         "authentik.blueprints",
                         "authentik.enterprise.agents",
@@ -10888,6 +10897,17 @@
                     "title": "Refresh token threshold",
                     "description": "When refreshing a token, if the refresh token is valid for less than this duration, it will be renewed. When set to seconds=0, token will always be renewed. (Format: hours=1;minutes=2;seconds=3)."
                 },
+                "refresh_token_revoke_family_on_reuse": {
+                    "type": "boolean",
+                    "title": "Refresh token revoke family on reuse",
+                    "description": "When a refresh token which has already been rotated is used again, revoke all refresh and access tokens issued from the same authorization. Reuse indicates that the token may have been stolen."
+                },
+                "refresh_token_reuse_grace_period": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Refresh token reuse grace period",
+                    "description": "Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3)."
+                },
                 "include_claims_in_id_token": {
                     "type": "boolean",
                     "title": "Include claims in id_token",
@@ -11940,6 +11960,24 @@
                     "additionalProperties": true,
                     "title": "Auth oauth params",
                     "description": "Additional OAuth parameters, such as grant_type"
+                },
+                "user_delete_action": {
+                    "type": "string",
+                    "enum": [
+                        "do_nothing",
+                        "delete",
+                        "suspend"
+                    ],
+                    "title": "User delete action"
+                },
+                "group_delete_action": {
+                    "type": "string",
+                    "enum": [
+                        "do_nothing",
+                        "delete",
+                        "suspend"
+                    ],
+                    "title": "Group delete action"
                 },
                 "compatibility_mode": {
                     "type": "string",
@@ -13735,9 +13773,13 @@
                     "title": "Issuer override",
                     "description": "Also known as Entity ID. Defaults to the Metadata URL."
                 },
+                "metadata_url": {
+                    "type": "string",
+                    "title": "Metadata URL",
+                    "description": "URL of the Identity Provider's metadata. When set, the source's settings are periodically updated from this metadata."
+                },
                 "sso_url": {
                     "type": "string",
-                    "minLength": 1,
                     "title": "SSO URL",
                     "description": "URL that the initial Login request is sent to."
                 },
@@ -14529,7 +14571,7 @@
                     "type": "string",
                     "minLength": 1,
                     "title": "Token expiry",
-                    "description": "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+                    "description": "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
                 },
                 "template": {
                     "type": "string",
@@ -15491,7 +15533,7 @@
                     "type": "string",
                     "minLength": 1,
                     "title": "Token expiry",
-                    "description": "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+                    "description": "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
                 },
                 "subject": {
                     "type": "string",
@@ -15893,6 +15935,7 @@
                         "username",
                         "email",
                         "password",
+                        "password_viewable",
                         "number",
                         "checkbox",
                         "radio-button-group",

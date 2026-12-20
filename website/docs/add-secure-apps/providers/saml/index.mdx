@@ -6,6 +6,10 @@ sidebar_label: "SAML Provider"
 
 The SAML provider allows you to integrate with Service Providers using the SAML2 protocol. It supports [importing and exporting SAML metadata](#saml-metadata), [signed requests](#certificates) and uses [property mappings](../property-mappings/index.mdx#saml-property-mappings) to align, or "map", Service Provider and authentik attributes.
 
+:::info SAML provider or SAML source?
+This page covers the **SAML provider**, where authentik is the SAML identity provider (IdP) for an application. To let users log in to authentik with an external SAML IdP, use the [SAML source](../../../users-sources/sources/protocols/saml/index.mdx) instead.
+:::
+
 Refer to our documentation to learn how to [create a SAML provider](./create-saml-provider.mdx).
 
 ## SAML bindings and endpoints
@@ -183,7 +187,7 @@ By default, authentik honors this attribute. When an incoming `AuthnRequest` set
 
 This requires no configuration on the provider, and it applies to any SP that sets the attribute. If users of an existing application are prompted to sign in again more often after upgrading to 2026.8, check whether that SP sets `ForceAuthn`.
 
-### Ignoring ForceAuthn :ak-version[2026.11]
+### Ignoring ForceAuthn :ak-version[2026.11] {#ignoring-forceauthn}
 
 For SPs that always set `ForceAuthn="true"` and provide no way to disable it, enable **Ignore ForceAuthn** under the SAML provider's **Advanced protocol settings**. This allows reuse of a valid authentik session by handling requests as if `ForceAuthn` were absent.
 

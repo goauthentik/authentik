@@ -15,6 +15,7 @@ from django.urls.base import reverse
 from django.utils.module_loading import import_string
 from django.utils.timezone import now
 from rest_framework.test import APITestCase
+lazy from django.utils import timezone
 
 from authentik.brands.models import Brand
 from authentik.core.models import (
@@ -371,6 +372,21 @@ class TestUsersAPI(APITestCase):
         flow = create_test_flow(
             FlowDesignation.RECOVERY,
             authentication=FlowAuthenticationRequirement.REQUIRE_UNAUTHENTICATED,
+        )
+        brand: Brand = create_test_brand()
+        brand.flow_recovery = flow
+        brand.save()
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("authentik_api:user-recovery", kwargs={"pk": self.user.pk})
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_recovery_require_token(self):
+        """Test user recovery link for a flow that requires a flow token"""
+        flow = create_test_flow(
+            FlowDesignation.RECOVERY,
+            authentication=FlowAuthenticationRequirement.REQUIRE_TOKEN,
         )
         brand: Brand = create_test_brand()
         brand.flow_recovery = flow
@@ -1119,10 +1135,6 @@ class TestUsersAPI(APITestCase):
 
     def test_filter_last_login(self):
         """Test API filtering by last_login"""
-        from datetime import timedelta
-
-        from django.utils import timezone
-
         User.objects.all().delete()
         admin = create_test_admin_user()
         self.client.force_login(admin)
@@ -1164,10 +1176,6 @@ class TestUsersAPI(APITestCase):
 
     def test_sort_by_last_login(self):
         """Test API sorting by last_login"""
-        from datetime import timedelta
-
-        from django.utils import timezone
-
         User.objects.all().delete()
         admin = create_test_admin_user()
         self.client.force_login(admin)

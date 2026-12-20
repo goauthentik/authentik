@@ -21,6 +21,7 @@ from authentik.lib.models import (
 from authentik.lib.utils.time import timedelta_from_string, timedelta_string_validator
 from authentik.providers.oauth2.models import JWTAlgorithms, OAuth2Provider
 from authentik.tasks.models import TasksModel
+lazy from authentik.enterprise.providers.ssf.api.providers import SSFProviderSerializer
 
 
 class EventTypes(models.TextChoices):
@@ -117,8 +118,6 @@ class SSFProvider(TasksModel, BackchannelProvider):
 
     @property
     def serializer(self):
-        from authentik.enterprise.providers.ssf.api.providers import SSFProviderSerializer
-
         return SSFProviderSerializer
 
     @property
@@ -237,7 +236,7 @@ class StreamEvent(InternallyManagedMixin, CreatedUpdatedModel, ExpiringModel):
     def __str__(self):
         return f"Stream event {self.type}"
 
-    class Meta:
+    class Meta(ExpiringModel.Meta):
         verbose_name = _("SSF Stream Event")
         verbose_name_plural = _("SSF Stream Events")
         ordering = ("-created",)

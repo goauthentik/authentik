@@ -1,10 +1,8 @@
 """Test validator stage"""
 
 from time import sleep
-from unittest import skipIf
 from unittest.mock import patch
 
-from cryptography.hazmat.backends.openssl.backend import backend
 from django.urls.base import reverse
 from rest_framework.serializers import ValidationError
 from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
@@ -524,6 +522,86 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             },
         )
 
+    def test_validate_challenge_malformed(self):
+        """Test that an assertion whose fields can't be decoded is rejected as an invalid
+        device"""
+        flow = create_test_flow()
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            not_configured_action=NotConfiguredAction.CONFIGURE,
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        plan = FlowPlan(flow.pk.hex)
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = b"\x01" * 64
+        stage_view = AuthenticatorValidateStageView(
+            FlowExecutorView(flow=flow, current_stage=stage, plan=plan),
+            request=self.request_factory.get("/"),
+        )
+        for field, value in (
+            ("rawId", "a"),
+            ("clientDataJSON", "a"),
+            ("authenticatorData", "a"),
+            ("signature", "\u00e9"),
+            ("userHandle", "a"),
+            ("userHandle", "\u00e9"),
+        ):
+            assertion = {
+                "id": "QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+                "rawId": "QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+                "type": "public-key",
+                "response": {
+                    "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+                    "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAABQ",
+                    "signature": "MEQCIFNlrHf9ablJAalXLWkrqvHB8oIu8kwvRpH3X3rbJVpI",
+                    "userHandle": None,
+                },
+            }
+            if field == "rawId":
+                assertion[field] = value
+            else:
+                assertion["response"][field] = value
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ValidationError) as cm:
+                    validate_challenge_webauthn(assertion, stage_view, self.user)
+                self.assertEqual(str(cm.exception.detail[0]), "Invalid device")
+                self.assertEqual(cm.exception.detail[0].code, "invalid")
+
+    def test_validate_challenge_malformed_userless(self):
+        """Test that a malformed assertion in a passwordless flow gets a validation error"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            not_configured_action=NotConfiguredAction.DENY,
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        FlowStageBinding.objects.create(target=flow, stage=stage, order=0)
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        response = self.client.get(url)
+        self.assertStageResponse(response, flow, component="ak-stage-authenticator-validate")
+
+        response = self.client.post(
+            url,
+            data={
+                "webauthn": {
+                    "id": "QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+                    "rawId": "a",
+                    "type": "public-key",
+                    "response": {
+                        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+                        "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAABQ",
+                        "signature": "MEQCIFNlrHf9ablJAalXLWkrqvHB8oIu8kwvRpH3X3rbJVpI",
+                        "userHandle": None,
+                    },
+                },
+            },
+        )
+        self.assertStageResponse(
+            response,
+            flow,
+            component="ak-stage-authenticator-validate",
+            response_errors={"webauthn": [{"string": "Invalid device", "code": "invalid"}]},
+        )
+
     def test_validate_challenge_userless(self):
         """Test webauthn"""
         device = WebAuthnDevice.objects.create(
@@ -706,10 +784,10 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             )
 
     def _validate_unavailable_algorithm(
-        self, alg: COSEAlgorithmIdentifier, public_key_class: str, fips_enabled: bool
+        self, alg: COSEAlgorithmIdentifier, public_key_class: str
     ) -> str:
         """Authenticate with a credential whose public key cryptography refuses to load, as it
-        does for Ed25519 and ML-DSA under the validated OpenSSL FIPS provider"""
+        does when OpenSSL has no implementation for the key's algorithm"""
         credential = SoftwareCredential(rp_id="localhost", origin="http://localhost:9000", alg=alg)
         device = WebAuthnDevice.objects.create(
             user=self.user,
@@ -739,10 +817,6 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
                 "from_public_bytes",
                 side_effect=ValueError(f"An {public_key_class} is 32 bytes long"),
             ),
-            patch(
-                "authentik.stages.authenticator_validate.challenge.backend._fips_enabled",
-                fips_enabled,
-            ),
             self.assertRaises(ValidationError) as cm,
         ):
             validate_challenge_webauthn(
@@ -757,29 +831,28 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             action=EventAction.LOGIN_FAILED, context__stage__pk=stage.pk.hex
         ).first()
         self.assertIsNotNone(event)
-        self.assertEqual(event.context["fips_enabled"], fips_enabled)
         self.assertIn(event.context["algorithm"], ("EdDSA (Ed25519)", "ML-DSA-44"))
         device.refresh_from_db()
         self.assertEqual(device.sign_count, 0)
         return event.context["message"]
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
     def test_validate_challenge_unavailable_algorithm_eddsa(self):
         """cryptography raises its misleading key-length ValueError directly for Ed25519;
-        with FIPS enabled the event names the key type and FIPS"""
+        the event names the key type"""
         detail = self._validate_unavailable_algorithm(
-            COSEAlgorithmIdentifier.EDDSA, "Ed25519PublicKey", fips_enabled=True
+            COSEAlgorithmIdentifier.EDDSA, "Ed25519PublicKey"
         )
         self.assertEqual(
-            detail, "Cannot log in with EdDSA (Ed25519) security key while FIPS mode is enabled"
+            detail,
+            "Cannot log in with EdDSA (Ed25519) security key: the key type is not available in "
+            "the current OpenSSL configuration",
         )
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_validate_challenge_unavailable_algorithm_mldsa(self):
-        """py_webauthn wraps the ML-DSA failure in its own UnsupportedPublicKey; without FIPS
-        the event still names the key type"""
+        """py_webauthn wraps the ML-DSA failure in its own UnsupportedPublicKey; the event
+        still names the key type"""
         detail = self._validate_unavailable_algorithm(
-            COSEAlgorithmIdentifier.ML_DSA_44, "MLDSA44PublicKey", fips_enabled=False
+            COSEAlgorithmIdentifier.ML_DSA_44, "MLDSA44PublicKey"
         )
         self.assertEqual(
             detail,
@@ -787,7 +860,6 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             "current OpenSSL configuration",
         )
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_validate_challenge_mldsa(self):
         """Test webauthn authentication with an ML-DSA-44 (FIPS 204) credential"""
         credential = SoftwareCredential(rp_id="localhost", origin="http://localhost:9000")

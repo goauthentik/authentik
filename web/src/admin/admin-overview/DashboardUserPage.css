@@ -1,0 +1,9 @@
+.hero-chart-container {
+    height: 35em;
+}
+.hero-chart-container > ak-aggregate-card {
+    height: 100%;
+}
+.card-container {
+    max-height: 10em;
+}

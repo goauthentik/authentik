@@ -1,5 +1,5 @@
 import "#elements/EmptyState";
-import "#elements/Expand";
+import "#elements/ak-expand";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";

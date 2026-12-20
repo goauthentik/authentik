@@ -28,6 +28,8 @@ from authentik.core.models import User
 from authentik.flows.models import Stage
 from authentik.lib.models import SerializerModel, SimpleThroughModel
 from authentik.policies.models import Policy
+lazy from authentik.stages.prompt.api import PromptSerializer, PromptStageSerializer
+lazy from authentik.stages.prompt.stage import PromptStageView
 
 CHOICES_CONTEXT_SUFFIX = "__choices"
 
@@ -63,6 +65,13 @@ class FieldTypes(models.TextChoices):
         _(
             "Password: Masked input, multiple inputs of this type on the same prompt "
             "need to be identical."
+        ),
+    )
+    PASSWORD_VIEWABLE = (
+        "password_viewable",
+        _(
+            "Password with show button: Masked input w/show button, multiple inputs of this type"
+            " on the same prompt need to be identical."
         ),
     )
     NUMBER = "number"
@@ -148,7 +157,6 @@ class Prompt(SerializerModel):
 
     @property
     def serializer(self) -> Type[BaseSerializer]:  # noqa: UP006
-        from authentik.stages.prompt.api import PromptSerializer
 
         return PromptSerializer
 
@@ -356,14 +364,10 @@ class PromptStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.prompt.api import PromptStageSerializer
-
         return PromptStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.prompt.stage import PromptStageView
-
         return PromptStageView
 
     @property
