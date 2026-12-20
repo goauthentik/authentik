@@ -1,6 +1,9 @@
 import "#flow/stages/identification/IdentificationStage";
+import { injectBrand } from "#common/brand";
+
 import { AKFlowUpdateChallengeRequest } from "#flow/events";
 import { writePendingSignIn } from "#flow/sources/plex/storage";
+import { Broadcast } from "#flow/tabs/broadcast";
 import { StageHost } from "#flow/types";
 
 import {
@@ -38,6 +41,8 @@ const originalURL = window.location.href;
 let challengeRequests: ReturnType<typeof vi.fn<(event: AKFlowUpdateChallengeRequest) => void>>;
 
 beforeEach(() => {
+    // The sole-source redirect asks the brand whether tabs coordinate sign-ins.
+    injectBrand();
     sessionStorage.clear();
 
     challengeRequests = vi.fn<(event: AKFlowUpdateChallengeRequest) => void>();
@@ -45,6 +50,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.restoreAllMocks();
     document.body.removeEventListener(AKFlowUpdateChallengeRequest.eventName, challengeRequests);
     sessionStorage.clear();
     history.replaceState(null, "", originalURL);
@@ -102,6 +108,26 @@ describe("IdentificationStage", () => {
 
             expect(requestedChallenges()).toHaveLength(1);
             expect(requestedChallenges()[0].slug).toBe("plex-family");
+        });
+
+        it("hands a returning sign-in back without waiting for another tab's sign-in", async () => {
+            // With continuous login a sole source waits while another tab is
+            // signing in. The tab coming back from Plex is the one that left to
+            // sign in, so it must not queue behind its own announcement.
+            injectBrand({ flags: { flowsContinuousLogin: true } });
+
+            const signInWaitRemaining = vi
+                .spyOn(Broadcast.shared, "signInWaitRemaining")
+                .mockReturnValue(60_000);
+
+            writePendingSignIn({ slug: "plex", pin: 42 });
+            history.replaceState(null, "", "?plex_return=1");
+
+            await createStage(challengeOf({ userFields: [] }));
+
+            expect(requestedChallenges()).toHaveLength(1);
+            expect(requestedChallenges()[0].slug).toBe("plex");
+            expect(signInWaitRemaining).not.toHaveBeenCalled();
         });
 
         it("stays on identification when the pending source is not offered here", async () => {
