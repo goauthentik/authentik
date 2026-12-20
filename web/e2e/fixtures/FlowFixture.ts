@@ -109,8 +109,14 @@ export class FlowFixture extends PageFixture {
         await pointer.click("Create or bind...", "button", page.getByRole("toolbar"));
         await expect(wizard, "Bind wizard opens").toBeVisible({ timeout: 10_000 });
 
+        // Choosing a type advances the wizard to that type's form on its own. A click on
+        // "Next" here would land on the form's step and submit it before it is filled in.
         await wizard.getByRole("radio", { name: stageType }).check();
-        await page.getByTestId("wizard-navigation-next").click();
+
+        await expect(
+            wizard.getByRole("textbox", { name: "Stage Name" }),
+            "Wizard shows the new stage's form",
+        ).toBeVisible({ timeout: 10_000 });
 
         return wizard;
     };

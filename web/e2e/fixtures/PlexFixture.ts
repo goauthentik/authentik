@@ -117,9 +117,27 @@ export class PlexFixture extends PageFixture {
             dialog,
         );
 
-        await pointer.click("Create", "button", dialog);
+        // Saving the form creates the source and moves on to a step that offers to show it
+        // on the login page.
+        await pointer.click("Next", "button", dialog);
 
-        await expect(dialog, "Source wizard closes after save").toBeHidden({ timeout: 30_000 });
+        await expect(
+            dialog.getByText(/Add this source to an Identification stage/),
+            "Source is created and the login page step opens",
+        ).toBeVisible({ timeout: 30_000 });
+
+        // That step preselects the identification stage of every authentication flow, the
+        // one the whole suite logs in through included. Leave those alone: the test offers
+        // the source on a stage of its own.
+        const preselected = dialog.getByRole("checkbox", { checked: true });
+
+        while (await preselected.count()) {
+            await preselected.first().uncheck();
+        }
+
+        await pointer.click("Finish", "button", dialog);
+
+        await expect(dialog, "Source wizard closes").toBeHidden({ timeout: 30_000 });
 
         logger.info(`Created Plex source ${slug}`);
     };
