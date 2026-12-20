@@ -1052,6 +1052,22 @@ class TestAuthNRequest(TestCase):
         self.assertEqual(request.relay_state, self.provider.default_relay_state)
         self.assertFalse(request.force_authn)
 
+    def test_idp_initiated_relay_state(self):
+        """Test that a RelayState given to the IdP-initiated URL is sent to the SP"""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.default_relay_state = generate_id()
+        self.provider.save()
+        self.client.force_login(create_test_admin_user())
+        relay_state = generate_id()
+
+        response = self.client.get(
+            reverse("authentik_providers_saml:init", kwargs={"application_slug": "test-app"}),
+            {"RelayState": relay_state},
+        )
+
+        self.assertTemplateUsed(response, "if/saml_form_post.html")
+        self.assertEqual(response.context_data["attrs"]["RelayState"], relay_state)
+
     def test_force_authn(self):
         """Test that ForceAuthn from the SP is parsed from the AuthNRequest"""
         self.source.force_authn = True
