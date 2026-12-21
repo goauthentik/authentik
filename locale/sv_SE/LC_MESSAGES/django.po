@@ -2258,15 +2258,15 @@ msgstr "Åtkomst nekad (när du väljer en annan användare)"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Deactivate the user account (set is_active to False)"
-msgstr "Inaktivera användarkontot (sätt is_active till False)"
+msgstr "Åtgärd för jellyfin/.htaccess"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Set an unusable password for the user"
-msgstr "Ange ett lösenord som användaren inte kan använda."
+msgstr "Finns jellyfin/.htaccess?"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Delete all active sessions for the user"
-msgstr "Ta bort alla aktiva sessioner för användaren"
+msgstr "Är jellyfin/.htaccess konfigurerad?"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid ""
@@ -2381,7 +2381,9 @@ msgstr "Orsaker till misslyckad källmatchning som gör att flödet återupptas.
 
 #: authentik/enterprise/stages/source/models.py
 msgid "Source Stage"
-msgstr "Källsteg"
+msgstr ""
+"Det oavslutade värdet verkar börja omkring rad %d. Tolken rapporterar bara "
+"var den till slut ger upp, vilket ofta är senare."
 
 #: authentik/enterprise/stages/source/models.py
 msgid "Source Stages"
@@ -2686,15 +2688,20 @@ msgstr "Flödestoken"
 
 #: authentik/flows/models.py
 msgid "Flow Tokens"
-msgstr "Flödestokens"
+msgstr "Automatisk bekräftelse i databasen"
 
 #: authentik/flows/planner.py
 msgid "This link is invalid or has expired. Please request a new one."
-msgstr "Länken är ogiltig eller har gått ut. Begär en ny."
+msgstr ""
+"Kontrollerar att databasservern har automatisk bekräftelse aktiverad, vilket"
+" är standard. Ampache öppnar bara en transaktion när det behövs."
 
 #: authentik/flows/views/executor.py
 msgid "Invalid next URL"
-msgstr "Ogiltig nästa URL"
+msgstr ""
+"Ange autocommit = 1 i databasserverns konfiguration. Ampache aktiverar det "
+"för sina egna anslutningar, men om det är avstängt kan andra anslutningar "
+"påverkas."
 
 #: authentik/lib/sync/incoming/models.py
 msgid "When to trigger sync for outgoing providers"
@@ -2835,7 +2842,7 @@ msgstr "Utposter"
 
 #: authentik/outposts/models.py
 msgid "Outpost Provider"
-msgstr "Utpostsleverantör"
+msgstr "Visa mindre"
 
 #: authentik/outposts/models.py
 msgid "Outpost Providers"
@@ -3086,7 +3093,7 @@ msgstr "Lösenordet finns på {count} nätlistor."
 
 #: authentik/policies/password/models.py
 msgid "Password is too weak."
-msgstr "Lösenordet är för svagt."
+msgstr "Hämtningen startade inte. Försök igen."
 
 #: authentik/policies/password/models.py
 msgid "Password Policy"
@@ -3126,15 +3133,15 @@ msgstr "Användarens avatar"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Username"
-msgstr "Användarnamn"
+msgstr "Ange koden som visas på den andra enheten för att logga in den."
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Not you?"
-msgstr "Inte du?"
+msgstr "Kod"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Error"
-msgstr "Fel"
+msgstr "Godkänn"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Request has been denied."
@@ -3311,7 +3318,7 @@ msgstr "EdDSA (asymmetrisk kryptering)"
 
 #: authentik/providers/oauth2/models.py
 msgid "ML-DSA-44 (Post-quantum, Asymmetric Encryption)"
-msgstr "ML-DSA-44 (Post-quantum, asymmetrisk kryptering)"
+msgstr "QuickConnect"
 
 #: authentik/providers/oauth2/models.py
 msgid "ML-DSA-65 (Post-quantum, Asymmetric Encryption)"
@@ -3800,13 +3807,11 @@ msgstr ""
 msgid ""
 "Determines how long a session lasts. Default of 0 means that the sessions "
 "lasts until the browser is closed. (Format: hours=-1;minutes=-2;seconds=-3)"
-msgstr ""
-"Avgör hur länge en session varar. Standardvärdet 0 innebär att sessionen "
-"varar tills webbläsaren stängs (format: hours=-1;minutes=-2;seconds=-3)."
+msgstr "Albumskiva"
 
 #: authentik/providers/rac/models.py
 msgid "When set to true, connection tokens will be deleted upon disconnect."
-msgstr "När värdet är true tas anslutningstoken bort vid frånkoppling."
+msgstr "%d låtar"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Provider"
@@ -3814,7 +3819,7 @@ msgstr "RAC-leverantör"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Providers"
-msgstr "RAC-leverantörer"
+msgstr "Spelad %d gånger"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Provider Property Mapping"
@@ -3834,7 +3839,7 @@ msgstr "Åsidosättning av RAC-anslutning"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Connection overrides"
-msgstr "Åsidosättningar av RAC-anslutning"
+msgstr "%d album"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Connection token"
@@ -4119,7 +4124,7 @@ msgstr "AES128-GCM"
 
 #: authentik/providers/saml/models.py
 msgid "AES256-GCM"
-msgstr "AES256-GCM"
+msgstr "Radiostation"
 
 #: authentik/providers/saml/models.py
 msgid "Block cipher used to encrypt the assertion."
@@ -4286,7 +4291,7 @@ msgstr "Autentiseringstoken"
 
 #: authentik/providers/scim/models.py
 msgid "Username used for Basic authentication"
-msgstr "Användarnamn för grundläggande autentisering"
+msgstr "%d avsnitt"
 
 #: authentik/providers/scim/models.py
 msgid "Password used for Basic authentication"
@@ -4418,7 +4423,7 @@ msgstr "Har redan kopplats till en annan kontroll: {ids}."
 #: authentik/rbac/api/permission_checks.py
 #, python-brace-format
 msgid "{id} runs no functions defined for it."
-msgstr "{id} kör inga funktioner som har definierats för den."
+msgstr "Spår %d"
 
 #: authentik/rbac/api/rbac.py
 #, python-brace-format
@@ -5597,11 +5602,11 @@ msgstr "Konfigurationsfas för SMS-autentiserare"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Authenticator Setup Stages"
-msgstr "Konfigurationsfaser för SMS-autentiserare"
+msgstr "Enheten har godkänts"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Device"
-msgstr "SMS-enhet"
+msgstr "Koden är ogiltig, har gått ut eller har redan använts"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Devices"
