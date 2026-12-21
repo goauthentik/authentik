@@ -2,7 +2,7 @@
  * Utility functions for working with npm packages and versions.
  */
 
-import * as fs from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { $ } from "./commands.ts";
@@ -24,7 +24,7 @@ export async function findNPMPackage(
         const packageLockPath = join(currentDir, "pnpm-lock.yaml");
 
         try {
-            await Promise.all([fs.access(packageJSONPath), fs.access(packageLockPath)]);
+            await Promise.all([access(packageJSONPath), access(packageLockPath)]);
             return {
                 packageJSONPath,
                 packageLockPath,
@@ -53,8 +53,7 @@ export interface PackageJSON {
 }
 
 export function loadJSON<T = unknown>(jsonPath: string): Promise<T> {
-    return fs
-        .readFile(jsonPath, "utf-8")
+    return readFile(jsonPath, "utf-8")
         .then(JSON.parse)
         .catch((cause) => {
             throw new Error(`Failed to load JSON file at ${jsonPath}`, { cause });
@@ -90,6 +89,23 @@ export function pluckDependencyFields(
 }
 
 //#region Versioning
+
+/**
+ * Read the semantic version from an .nvmrc file.
+ */
+export function readNVMRC(nvmrcPath: string): Promise<string> {
+    return readFile(nvmrcPath, "utf-8").then((content) => {
+        const version = content.trim();
+
+        if (!/^\d+\.\d+\.\d+$/.test(version)) {
+            throw new Error(
+                `${nvmrcPath} must pin an exact version to synchronize, but reads "${version}"`,
+            );
+        }
+
+        return version;
+    });
+}
 
 /**
  * Compares two semantic version strings (e.g., "14.17.0").

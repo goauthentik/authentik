@@ -209,6 +209,9 @@ gen-diff:  ## (Release) Write the API schema diff against the previous release f
 sync-advisories:  ## Sync published GitHub security advisories into website/docs/security/advisories/
 	node ./scripts/node/sync-advisories.ts
 
+sync-netlify-node-version:  ## Bump NODE_VERSION on every Netlify project that pins it to match .nvmrc (`dry_run=1` previews)
+	node ./scripts/node/sync-netlify-node-version.ts $(if $(dry_run),--dry-run)
+
 gen-client-go:  ## Build and install the authentik API for Golang
 	$(UV) run make -C "${PWD}/packages/client-go" build
 
