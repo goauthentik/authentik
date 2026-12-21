@@ -74,8 +74,6 @@ When configured, the Identification stage can offer passkey login directly from 
 
 authentik automatically falls back to the normal identification flow when passkey autofill is not available.
 
-The stage also shows a **Log in with a passkey** button below the form. It opens the browser's passkey prompt on the same page, for users whose browser or password manager does not offer the passkey in autofill. If the user cancels the prompt, the form stays as it was and they can log in with their password.
-
 ### CAPTCHA and passkey authentication
 
 When a user authenticates with a passkey through the Identification stage's WebAuthn configuration, authentik completes the stage immediately after the WebAuthn check. It does not run a CAPTCHA that is configured on the Identification stage, including an interactive CAPTCHA. This is intentional: CAPTCHA protects primarily against bots that guess, reuse, or vary credentials, while WebAuthn uses a cryptographic challenge and does not expose those attack paths. Skipping the CAPTCHA does not reduce protection against credential-guessing attacks and avoids an unnecessary challenge for passkey users.
