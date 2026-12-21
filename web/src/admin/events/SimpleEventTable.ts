@@ -29,7 +29,7 @@ export abstract class SimpleEventTable extends Table<Event> {
     async apiEndpoint(): Promise<PaginatedResponse<Event>> {
         return aki(EventsApi).eventsEventsList({
             ...(await this.defaultEndpointConfig()),
-            pageSize: this.pageSize,
+            pageSize: this.fittedPageSize ?? this.pageSize,
             ...(await this.apiParameters()),
         });
     }
