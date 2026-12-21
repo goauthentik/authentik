@@ -389,7 +389,7 @@ msgstr ""
 
 #: authentik/common/saml/metadata.py
 msgid "Metadata exceeds the maximum size."
-msgstr "Metadata överskrider den största tillåtna storleken."
+msgstr "Metadata överskrider den högsta tillåtna storleken."
 
 #: authentik/common/saml/metadata.py
 #, python-brace-format
@@ -5189,7 +5189,7 @@ msgstr ""
 
 #: authentik/sources/saml/api/source.py
 msgid "Either an SSO URL or a metadata URL is required."
-msgstr "Antingen en SSO-webbadress eller en metadatawebbadress krävs."
+msgstr "Antingen en SSO-URL eller en metadata-URL krävs."
 
 #: authentik/sources/saml/models.py
 msgid "Redirect Binding"
@@ -5213,15 +5213,15 @@ msgstr "Kallas även Entity ID. Standardvärdet är metadata-URL:en."
 
 #: authentik/sources/saml/models.py
 msgid "Metadata URL"
-msgstr "Metadatawebbadress"
+msgstr "Metadata-URL"
 
 #: authentik/sources/saml/models.py
 msgid ""
 "URL of the Identity Provider's metadata. When set, the source's settings are"
 " periodically updated from this metadata."
 msgstr ""
-"Webbadressen till identitetsleverantörens metadata. När den anges uppdateras"
-" källans inställningar regelbundet från dessa metadata."
+"URL till identitetsutfärdarens metadata. När den anges uppdateras källans "
+"inställningar regelbundet från dessa metadata."
 
 #: authentik/sources/saml/models.py
 msgid "SSO URL"
@@ -5318,8 +5318,7 @@ msgstr "Gruppanslutningar för SAML-källa"
 
 #: authentik/sources/saml/tasks.py
 msgid "Update SAML sources' settings from their metadata URL."
-msgstr ""
-"Uppdatera SAML-källornas inställningar från deras metadatawebbadresser."
+msgstr "Uppdatera SAML-källornas inställningar från deras metadata-URL."
 
 #: authentik/sources/saml/views.py
 msgid "Failed to build the SAML request."
