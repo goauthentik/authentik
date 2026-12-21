@@ -31,6 +31,35 @@ afterEach(() => {
 });
 
 describe("Broadcast.discoverTabs", () => {
+    it("includes a follower whose response takes longer than 20 ms", async () => {
+        const channelName = `authentik-test-${crypto.randomUUID()}`;
+        const leader = new Broadcast(channelName);
+        const peer = new BroadcastChannel(channelName);
+
+        let replyTimer: ReturnType<typeof setTimeout> | undefined;
+
+        try {
+            peer.addEventListener("message", (event: MessageEvent<BroadcastMessage>) => {
+                if (event.data.type === BroadcastMessageType.Discover) {
+                    replyTimer = setTimeout(() => {
+                        peer.postMessage({
+                            type: BroadcastMessageType.DiscoverReply,
+                            sender: "busy-follower",
+                            signInStartedAt: null,
+                        } satisfies BroadcastMessage);
+                    }, 75);
+                }
+            });
+
+            expect(await leader.discoverTabs()).toContain("busy-follower");
+        } finally {
+            leader[Symbol.dispose]();
+            leader.close();
+            clearTimeout(replyTimer);
+            peer.close();
+        }
+    });
+
     it("returns a snapshot that later discovery rounds don't change", async () => {
         const broadcast = new RespondingBroadcast(new Set(["follower"]));
 
