@@ -2316,7 +2316,7 @@ wheels = [
 
 [[package]]
 name = "microsoft-kiota-abstractions"
-version = "1.16.0"
+version = "1.19.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "opentelemetry-api" },
@@ -2324,9 +2324,9 @@ dependencies = [
     { name = "std-uritemplate" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/58/48/d42b4a23cb2d40f9591bdc5a99096f0148fb0144249c9bc2bba78d371901/microsoft_kiota_abstractions-1.16.0.tar.gz", hash = "sha256:284bf16ce9be5008709fcf96fb4234bd4231811337c2809afcb1352979bee1b0", size = 26591, upload-time = "2026-10-26T14:27:14.989Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/87/63/92ec29b887b2efb6b814829c9781876453f5f155a24f79cf5968917cac86/microsoft_kiota_abstractions-1.19.1.tar.gz", hash = "sha256:118de47c4340722ed114306e3b268fbcf79c4961152670aeedddf2194ac255e6", size = 27355, upload-time = "2026-12-08T16:10:53.781Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/dd/d2757f626350183c4140e7ae4d199a6ef6bbb751200844dbcc5b4532c978/microsoft_kiota_abstractions-1.16.0-py3-none-any.whl", hash = "sha256:1117d434f4840f74e7b735ba34c569325a4faa0e088cdfd0a3b972fa5c60703e", size = 45850, upload-time = "2026-10-26T14:27:25.616Z" },
+    { url = "https://files.pythonhosted.org/packages/7a/9b/6bf500e2e8b1697fdd2808c3cc5e578d9a0dff9a4093ee9a74dc40af6c51/microsoft_kiota_abstractions-1.19.1-py3-none-any.whl", hash = "sha256:c6f3a8f2d26258afaf7177f6be28bc62c8e34c48bf452c934a7a334f7349539a", size = 46817, upload-time = "2026-12-08T16:11:03.456Z" },
 ]
 
 [[package]]
