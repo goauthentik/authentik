@@ -125,14 +125,10 @@ export class FlowViewPage extends AKElement {
                                                 )}
                                                 class="pf-c-button pf-m-block pf-m-primary"
                                                 @click=${() => {
-                                                    const finalURL = toFlowInterface(
-                                                        this.flow.slug,
-                                                        {
-                                                            next: `${window.location.pathname}#${window.location.hash}`,
-                                                        },
+                                                    window.open(
+                                                        withNext(toFlowInterface(this.flow.slug)),
+                                                        "_blank",
                                                     );
-
-                                                    window.open(finalURL, "_blank");
                                                 }}
                                             >
                                                 ${msg("Normal")}

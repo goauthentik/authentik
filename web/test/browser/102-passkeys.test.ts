@@ -7,8 +7,6 @@ import { series } from "@goauthentik/core/promises";
 
 import { snakeCase } from "change-case";
 
-// Tabs are path segments now: the `page-credentials` panel lives at
-// `/if/user/settings/credentials`, not behind a legacy hash tab token.
 const CREDENTIALS_SETTINGS = "/if/user/settings/credentials";
 const AUTHENTICATION_EXECUTOR = "/api/v3/flows/executor/default-authentication-flow/";
 
@@ -32,7 +30,7 @@ test.describe("Passkeys", () => {
         await test.step("Install virtual authenticator", () => passkey.install());
 
         await test.step("Authenticate as admin", () =>
-            session.login({ to: "/if/admin/#/identity/users" }));
+            session.login({ to: "/if/admin/identity/users" }));
     });
 
     // A passkey is enrolled against a throwaway user rather than the shared admin: a device
