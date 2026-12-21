@@ -1,5 +1,6 @@
 """Gunicorn config"""
 
+import gc
 import os
 import platform
 import signal
@@ -85,6 +86,10 @@ if platform.system() == "Darwin":
 
 
 def when_ready(server: Arbiter):
+    # Freeze the preloaded app once so worker GC doesn't copy shared pages on write.
+    if server.cfg.preload_app:
+        gc.freeze()
+
     # Notify rust process that we are ready
     os.kill(os.getppid(), signal.SIGUSR1)
 
