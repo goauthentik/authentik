@@ -185,6 +185,8 @@ export class IdentificationStage extends BaseStage<
             username.setAttribute("type", "text");
             username.setAttribute("name", "username"); // username as name for high compatibility
             username.setAttribute("autocomplete", "username");
+            username.setAttribute("aria-hidden", "true");
+            username.tabIndex = -1;
 
             username.onkeyup = (ev: Event) => {
                 const el = ev.target as HTMLInputElement;
@@ -208,6 +210,8 @@ export class IdentificationStage extends BaseStage<
             password.setAttribute("type", "password");
             password.setAttribute("name", "password");
             password.setAttribute("autocomplete", "current-password");
+            password.setAttribute("aria-hidden", "true");
+            password.tabIndex = -1;
 
             password.onkeyup = (event: KeyboardEvent) => {
                 if (event.key === "Enter") {
@@ -240,6 +244,8 @@ export class IdentificationStage extends BaseStage<
         totp.setAttribute("type", "text");
         totp.setAttribute("name", "code");
         totp.setAttribute("autocomplete", "one-time-code");
+        totp.setAttribute("aria-hidden", "true");
+        totp.tabIndex = -1;
 
         totp.onkeyup = (event: KeyboardEvent) => {
             if (event.key === "Enter") {
