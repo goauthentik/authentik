@@ -3794,11 +3794,11 @@ wheels = [
 
 [[package]]
 name = "std-uritemplate"
-version = "2.0.12"
+version = "2.1.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/7a/f8/8f2b708394a6371e9b0e1cabdaf1be314f6b28c3697786a0a7e5f31ee9bf/std_uritemplate-2.0.12.tar.gz", hash = "sha256:c245e6d9c6804e435c45fa94ee4a3c8a57e08aeeb45af261101cb0d513964534", size = 6557, upload-time = "2026-07-16T11:04:14.654Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/97/8d/f1a7d0e2d36537cde4d0f4ed0011f5339dbb8efa1584431fe552ce06f118/std_uritemplate-2.1.0.tar.gz", hash = "sha256:421de09a42aae0f7113cb04f720a4dbdbf21dce3eb28cc4937b0cb76f1e1f350", size = 6729, upload-time = "2026-12-10T11:29:39.995Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/53/9b/77a4936805a7853189ca040b698f7c8d6a1d4ca88c09a880a95b8d544d6a/std_uritemplate-2.0.12-py3-none-any.whl", hash = "sha256:42b702d8d7eb8c13b586c527b8f2edaff456b69fee88e817d2f5dc5f088b8765", size = 7095, upload-time = "2026-07-16T11:04:15.43Z" },
+    { url = "https://files.pythonhosted.org/packages/64/06/ce3b7d0723436e2a12c65b6247ea3b8ae96513cdd861714f40d535d007cd/std_uritemplate-2.1.0-py3-none-any.whl", hash = "sha256:2ac78aa5133eb1613f11b24be270999ce910f8e63c8b54fd1837659320731b73", size = 7271, upload-time = "2026-12-10T11:29:38.648Z" },
 ]
 
 [[package]]
