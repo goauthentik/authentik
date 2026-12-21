@@ -171,8 +171,7 @@ test.describe("Groups", () => {
 
         const dialog = page.getByRole("dialog", { name: "New Group" });
 
-        // A second user, picked in a separate visit to the selection dialog, so the test
-        // covers the assign form accumulating selections rather than replacing them.
+        // A second user, so the test covers assigning several users at once.
         // User search matches substrings, so neither username may contain the other.
         const secondSeed = IDGenerator.randomID(6);
         const secondUsername = snakeCase(`${randomName(secondSeed)} ${secondSeed}`);
@@ -220,7 +219,6 @@ test.describe("Groups", () => {
 
         await test.step("Assigning users to the group", async () => {
             const assignUsersModal = page.getByRole("dialog", { name: "Assign Additional Users" });
-            const selectUsersModal = page.getByRole("dialog", { name: "Select users" });
             const usersPanel = page.getByRole("tabpanel", { name: "Users" });
 
             await series(
@@ -229,30 +227,17 @@ test.describe("Groups", () => {
                 [click, "Add existing user", "button"],
             );
 
-            const pickUser = (name: string) =>
-                test.step(`Pick ${name} in the selection dialog`, async () => {
-                    await click("Open user selection dialog", "button", assignUsersModal);
+            await expect(assignUsersModal, "User picker opens directly").toBeVisible();
 
-                    await expect(selectUsersModal, "Selection dialog opens").toBeVisible();
-
-                    const userRow = await search(name, selectUsersModal);
+            for (const name of [username, secondUsername]) {
+                await test.step(`Pick ${name} in the user picker`, async () => {
+                    const userRow = await search(name, assignUsersModal);
 
                     await expect(userRow, "User is visible").toBeVisible();
 
                     await userRow.getByRole("checkbox").check();
-
-                    await selectUsersModal.getByRole("button", { name: "Confirm" }).click();
-
-                    await expect(selectUsersModal, "Selection dialog closes").toBeHidden();
                 });
-
-            await pickUser(username);
-            await pickUser(secondUsername);
-
-            await expect(
-                assignUsersModal.getByText(username, { exact: false }),
-                "First pick is still listed after the second pick",
-            ).toBeVisible();
+            }
 
             const assignButton = assignUsersModal.getByRole("button", { name: "Assign" });
 
@@ -387,42 +372,22 @@ test.describe("Groups", () => {
 
             const groupsPanel = page.getByRole("tabpanel", { name: "Groups" });
 
-            const addGroupDialog = page.getByRole("dialog", { name: "Add Group" });
+            const addGroupDialog = page.getByRole("dialog", { name: "Add to existing group" });
 
-            await expect(addGroupDialog, "Add dialog is initially closed").toBeHidden();
+            await expect(addGroupDialog, "Group picker is initially closed").toBeHidden();
 
             await groupsPanel.getByRole("button", { name: "Add to existing group" }).click();
 
-            await expect(addGroupDialog, "Add dialog opens").toBeVisible();
+            await expect(addGroupDialog, "Group picker opens directly").toBeVisible();
 
-            await test.step("Select group and verify loader message", async () => {
-                const selectGroupsDialog = page.getByRole("dialog", {
-                    name: "Select Groups",
-                });
-
-                await addGroupDialog
-                    .getByRole("button", { name: "Add group", exact: true })
-                    .click();
-
-                await expect(selectGroupsDialog, "Select groups dialog opens").toBeVisible();
-                const groupRow = await search(groupName, selectGroupsDialog);
+            await test.step("Select group", async () => {
+                const groupRow = await search(groupName, addGroupDialog);
 
                 await expect(groupRow, "Group is visible in selection").toBeVisible();
 
                 await groupRow.getByRole("checkbox").check();
 
-                await selectGroupsDialog.getByRole("button", { name: "Confirm" }).click();
-
-                await expect(selectGroupsDialog, "Select groups dialog closes").toBeHidden();
-
-                await addGroupDialog
-                    .getByRole("button", { name: "Add Group", exact: true })
-                    .click();
-
-                await expect(
-                    page.getByText("Adding Group..."),
-                    "Loader shows 'Adding Group...' not 'Creating Group...'",
-                ).toBeVisible();
+                await addGroupDialog.getByRole("button", { name: "Add", exact: true }).click();
 
                 await expect(
                     page.getByRole("link", { name: groupName }),
