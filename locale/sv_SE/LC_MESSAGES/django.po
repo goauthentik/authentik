@@ -2678,8 +2678,8 @@ msgid ""
 "Flow used by an authenticated user to configure this Stage. If empty, user "
 "will not be able to configure this stage."
 msgstr ""
-"Flöde som används av en autentiserad användare för att konfigurera den här "
-"fasen. Om det är tomt kan användaren inte konfigurera fasen."
+"Flöde som en autentiserad användare använder för att konfigurera det här "
+"steget. Om inget flöde anges kan användaren inte konfigurera steget."
 
 #: authentik/flows/models.py
 msgid "Flow Token"
@@ -3060,11 +3060,11 @@ msgstr "Policyer"
 
 #: authentik/policies/models.py
 msgid "View Policy's cache metrics"
-msgstr "Visa policycachemått"
+msgstr "Visa mätvärden för policyns cache"
 
 #: authentik/policies/models.py
 msgid "Clear Policy's cache metrics"
-msgstr "Rensa policycachemått"
+msgstr "Rensa mätvärden för policyns cache"
 
 #: authentik/policies/password/models.py
 msgid "How many times the password hash is allowed to be on haveibeenpwned"
@@ -3074,7 +3074,7 @@ msgstr "Hur många gånger lösenordets hash får förekomma på haveibeenpwned"
 msgid ""
 "If the zxcvbn score is equal or less than this value, the policy will fail."
 msgstr ""
-"Om zxcvbn-poängen är lika med eller lägre än detta värde nekas policyn."
+"Om zxcvbn-poängen är lika med eller lägre än detta värde underkänns policyn."
 
 #: authentik/policies/password/models.py
 msgid "Invalid password."
@@ -3256,11 +3256,11 @@ msgstr "Logga ut"
 
 #: authentik/providers/oauth2/models.py
 msgid "Back-channel"
-msgstr "Backchannel"
+msgstr "Bakkanal"
 
 #: authentik/providers/oauth2/models.py
 msgid "Front-channel"
-msgstr "Frontchannel"
+msgstr "Framkanal"
 
 #: authentik/providers/oauth2/models.py
 msgid "code (Authorization Code Flow)"
