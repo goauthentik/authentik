@@ -10,20 +10,20 @@ import Tabs from "@theme/Tabs";
 
 The authentik Agent has settings that control its SSH agent, authorization prompts, profiles, and telemetry. They can be configured in two places:
 
-- **User settings**: each user sets them in the Agent's configuration file on their device.
+- **User settings**: each user sets them on their device, on the [**Settings** page of the authentik Agent app](./desktop-app.mdx#settings) or in the Agent's configuration file.
 - **Policy**: an administrator enforces them on a device. A setting that is enforced by a policy overrides the user's setting.
 
-Both use the same setting names. Only the [SSH fallback agent](./device-authentication/ssh-authentication.mdx#use-other-ssh-keys-with-a-fallback-agent) can also be configured in the [authentik Agent app](./desktop-app.mdx).
+Both use the same setting names.
 
 :::info Agent version
-Settings and policies require authentik Agent 0.73 or later.
+Settings and policies require authentik Agent 0.73 or later. The **Settings** page of the app requires 0.75 or later.
 :::
 
 ## Settings reference
 
 | Setting                                      | Type            | Default | Description                                                                                                                                                                                                                                    |
 | -------------------------------------------- | --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `debug`                                      | Boolean         | `false` | Log at trace level instead of info level.                                                                                                                                                                                                      |
+| `debug`                                      | Boolean         | `false` | Log at trace level instead of info level, and show the [**Diagnostics**](./desktop-app.mdx#diagnostics) page in the authentik Agent app.                                                                                                       |
 | `ssh.enabled`                                | Boolean         | `true`  | Provide the SSH agent.                                                                                                                                                                                                                         |
 | `ssh.agent_tunnel`                           | Boolean         | `true`  | Allow `ak` on remote hosts to reach this Agent through a forwarded SSH agent. Refer to [Agent forwarding](./device-authentication/ssh-authentication.mdx#agent-forwarding).                                                                    |
 | `ssh.builtin_passthrough_hosts`              | Boolean         | `true`  | Send connections to github.com and gitlab.com directly to the fallback agent.                                                                                                                                                                  |
@@ -38,6 +38,7 @@ Settings and policies require authentik Agent 0.73 or later.
 | `authorization.allowed_exchange_audiences`   | List of strings | Any     | Audiences that tokens can be exchanged for: the **Client ID** of a provider for `ak auth`, or the UUID of an application for the [MCP server](./mcp-server.mdx). Values must match exactly.                                                    |
 | `telemetry.update_check`                     | Boolean         | `true`  | Check at most once a day whether a newer authentik Agent release exists.                                                                                                                                                                       |
 | `telemetry.error_reporting`                  | Boolean         | `true`  | Send errors and performance traces of the user agent, including the authentik Agent app, to authentik's Sentry.                                                                                                                                |
+| `experimental.custom_prompt`                 | Boolean         | `false` | macOS only. Show authentik's own authorization prompt, which includes the requesting program, instead of the system dialog. Experimental settings may change or be removed in any release.                                                     |
 
 In addition, the following environment variables can be set to `true` for the authentik Agent app:
 
@@ -46,7 +47,7 @@ In addition, the following environment variables can be set to `true` for the au
 
 ## User settings
 
-User settings are stored in the Agent's configuration file:
+User settings are stored in the Agent's configuration file. With authentik Agent 0.75 and later, you can change most of them on the [**Settings** page of the authentik Agent app](./desktop-app.mdx#settings) instead of editing the file. The file is stored in the following location:
 
 | Platform | File                                                  |
 | -------- | ----------------------------------------------------- |
@@ -156,7 +157,7 @@ A policy uses the same settings as the user's configuration file and is applied 
 
 - A setting in the policy overrides the user's setting. Settings that aren't in the policy remain under the user's control.
 - For `authorization.remember` times, the shorter time applies. Users can shorten a time that is set in the policy but can't extend it.
-- When the policy configures `ssh_fallback_agent`, it replaces the user's fallback agent configuration, including the user's passthrough hosts. The **Fallback agent** form in the authentik Agent app becomes read-only.
+- When the policy configures `ssh_fallback_agent`, it replaces the user's fallback agent configuration, including the user's passthrough hosts. The fallback agent options on the **Settings** page of the authentik Agent app become read-only.
 - The policy is read when the Agent starts. After you change a policy, users need to quit and reopen the authentik Agent app, or log out and back in. On Linux devices without the app, run `systemctl --user restart ak-agent`.
 
 :::warning Test a policy before deploying it
@@ -322,7 +323,7 @@ New-ItemProperty -Path "$base\telemetry" -Name update_check -PropertyType DWord 
 
 ### Policy error messages
 
-The authentik Agent doesn't show which settings are enforced by a policy, apart from the read-only **Fallback agent** form in the authentik Agent app. Users see one of the following messages when a policy prevents an action:
+The **Settings** page of the authentik Agent app marks options that are enforced by a policy with **Managed by your administrator**. For settings that aren't on that page, users see one of the following messages when a policy prevents an action:
 
 | Message                                                                         | Cause                                                                                                                                                                                                             |
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
