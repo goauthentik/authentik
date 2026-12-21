@@ -5596,7 +5596,7 @@ msgstr "Konfigurationssteg för SMS-autentiserare"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Authenticator Setup Stages"
-msgstr "Konfigurationsfaser för SMS-autentiserare"
+msgstr "Konfigurationssteg för SMS-autentiserare"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Device"
@@ -5730,7 +5730,7 @@ msgid ""
 "will be skipped"
 msgstr ""
 "Om någon av användarens enheter har använts inom den här tidsgränsen hoppas "
-"fasen över."
+"steget över."
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Enforce user verification for WebAuthn devices."
@@ -5860,11 +5860,11 @@ msgstr ""
 
 #: authentik/stages/captcha/models.py
 msgid "Captcha Stage"
-msgstr "Captcha-fas"
+msgstr "Captcha-steg"
 
 #: authentik/stages/captcha/models.py
 msgid "Captcha Stages"
-msgstr "Captcha-faser"
+msgstr "Captcha-steg"
 
 #: authentik/stages/captcha/stage.py
 msgid "Invalid captcha response. Retrying may solve this issue."
@@ -5887,11 +5887,11 @@ msgstr ""
 
 #: authentik/stages/consent/models.py
 msgid "Consent Stage"
-msgstr "Samtyckesfas"
+msgstr "Samtyckessteg"
 
 #: authentik/stages/consent/models.py
 msgid "Consent Stages"
-msgstr "Samtyckesfaser"
+msgstr "Samtyckessteg"
 
 #: authentik/stages/consent/models.py
 msgid "User Consent"
@@ -5961,15 +5961,15 @@ msgstr ""
 
 #: authentik/stages/email/models.py
 msgid "Activate users upon completion of stage."
-msgstr "Aktivera användare när fasen är slutförd."
+msgstr "Aktivera användare när steget är slutfört."
 
 #: authentik/stages/email/models.py
 msgid "Email Stage"
-msgstr "E-postfas"
+msgstr "E-poststeg"
 
 #: authentik/stages/email/models.py
 msgid "Email Stages"
-msgstr "E-postfaser"
+msgstr "E-poststeg"
 
 #: authentik/stages/email/stage.py
 msgid "Successfully verified Email."
