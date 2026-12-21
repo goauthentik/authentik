@@ -281,12 +281,12 @@
     "devEngines": {
         "runtime": {
             "name": "node",
-            "version": "^24.22.3 || >=26.13.1",
+            "version": "^24.24 || >=26.15.1",
             "onFail": "error"
         }
     },
     "engines": {
-        "node": "^24.22.3 || >=26.13.1",
+        "node": "^24.24 || >=26.15.1",
         "pnpm": ">=12.4.0"
     },
     "packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975"

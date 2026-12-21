@@ -48,7 +48,7 @@ export const trimResult = (result: Awaited<ReturnType<typeof execAsync>>) => {
     return String(result.stdout).trim();
 };
 
-type CommandTag = (
+export type CommandTag = (
     strings: TemplateStringsArray,
     ...expressions: unknown[]
 ) => (options?: ExecOptions) => Promise<string>;
