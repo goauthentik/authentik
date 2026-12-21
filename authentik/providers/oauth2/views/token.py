@@ -391,9 +391,7 @@ class TokenView(View):
         }
 
     def create_agent_device_auth_exchange_response(self) -> dict[str, Any]:
-        """Token exchange of an agent's device authentication token (OS login handoff). Unlike
-        other exchanges this also issues a refresh token, since it replaces a sign-in to the
-        provider (like the device code grant) rather than deriving a short-lived token."""
+        """Token exchange of an agent's device authentication token, with a refresh token"""
         now = timezone.now()
         # Shared by the access and refresh token, so both are revoked when reuse is detected
         family = uuid4() if SCOPE_OFFLINE_ACCESS in self.params.scope else None

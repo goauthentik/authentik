@@ -1,10 +1,4 @@
-"""Token exchange of a device authentication token (OS login handoff)
-
-When a user signs in to a device with authentik (PAM on Linux, the credential provider on
-Windows), the device's agent receives a device authentication token. The agent can exchange
-it once, together with its device token, for tokens of a provider federated with the
-connector (the CLI provider), so the user's desktop agent gets a profile without a second
-sign-in."""
+"""Device authentication token exchange (OS login handoff)"""
 
 from dataclasses import dataclass
 from hmac import compare_digest
@@ -34,9 +28,11 @@ class VerifiedDeviceAuth:
 
     @property
     def user(self) -> User:
+        """User the token was issued to"""
         return self.auth_token.user
 
-    def mark_exchanged(self):
+    def mark_exchanged(self) -> None:
+        """Mark the token as used, in the transaction that verified it"""
         self.auth_token.exchanged = True
         self.auth_token.save(update_fields=["exchanged"])
 
@@ -47,12 +43,8 @@ class VerifiedDeviceAuth:
         provider: OAuth2Provider,
         request: HttpRequest,
     ) -> VerifiedDeviceAuth:
-        """Verify `raw_token` was issued to the device holding `device_token_key`, for a user
-        who is still allowed on that device, that it wasn't exchanged yet, and that `provider`
-        is federated with its connector.
-
-        Locks the token's row, so call it in a transaction and call `mark_exchanged()` in the
-        same one: a token can then only be exchanged once, even with concurrent requests."""
+        """Verify a device authentication token for exchange and lock its row; call
+        `mark_exchanged()` in the same transaction"""
         try:
             unverified = decode(raw_token, options={"verify_signature": False})
         except PyJWTError as exc:
@@ -119,6 +111,7 @@ class VerifiedDeviceAuth:
 
     @staticmethod
     def _verify_signature(raw_token: str, auth_token: DeviceAuthenticationToken) -> dict[str, Any]:
+        """Verify the token's signature, audience and issuer"""
         keypair = CertificateKeyPair.objects.filter(managed=MANAGED_KEY).first()
         if not keypair or not keypair.public_key:
             LOGGER.warning("No managed key to verify device authentication token")
