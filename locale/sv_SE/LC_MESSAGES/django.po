@@ -6217,8 +6217,8 @@ msgid ""
 "user entered will be shown"
 msgstr ""
 "När ett giltigt användarnamn eller en giltig e-postadress har angetts och "
-"alternativet är aktiverat visas användarens namn och avatar. Annars visas "
-"texten som användaren angav."
+"alternativet är aktiverat visas användarens användarnamn och avatar. Annars "
+"visas texten som användaren angav."
 
 #: authentik/stages/identification/models.py
 msgid ""
@@ -6291,11 +6291,11 @@ msgstr ""
 
 #: authentik/stages/invitation/models.py
 msgid "Invitation Stage"
-msgstr "Inbjudningsfas"
+msgstr "Inbjudningssteg"
 
 #: authentik/stages/invitation/models.py
 msgid "Invitation Stages"
-msgstr "Inbjudningsfaser"
+msgstr "Inbjudningssteg"
 
 #: authentik/stages/invitation/models.py
 msgid "When set, only the configured flow can use this invitation."
@@ -6515,11 +6515,11 @@ msgstr ""
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt"
-msgstr "Fråga"
+msgstr "Inmatningsfråga"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompts"
-msgstr "Frågor"
+msgstr "Inmatningsfrågor"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage"
@@ -6567,11 +6567,11 @@ msgstr "Omdirigeringssteg"
 
 #: authentik/stages/user_delete/models.py
 msgid "User Delete Stage"
-msgstr "Fas för att ta bort användare"
+msgstr "Steg för att ta bort användare"
 
 #: authentik/stages/user_delete/models.py
 msgid "User Delete Stages"
-msgstr "Faser för att ta bort användare"
+msgstr "Steg för att ta bort användare"
 
 #: authentik/stages/user_delete/stage.py
 msgid "No Pending User."
@@ -6614,11 +6614,11 @@ msgstr ""
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
-msgstr "Användarinloggningsfas"
+msgstr "Steg för användarinloggning"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stages"
-msgstr "Användarinloggningsfaser"
+msgstr "Steg för användarinloggning"
 
 #: authentik/stages/user_login/stage.py
 msgid "No Pending user to login."
@@ -6634,11 +6634,11 @@ msgstr "Endast interna användare kan läggas till vid användarbyte."
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stage"
-msgstr "Användarutloggningsfas"
+msgstr "Steg för användarutloggning"
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stages"
-msgstr "Användarutloggningsfaser"
+msgstr "Steg för användarutloggning"
 
 #: authentik/stages/user_write/models.py
 msgid "When set, newly created users are inactive and cannot login."
