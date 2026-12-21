@@ -4697,7 +4697,7 @@ msgstr "Enkel eller anonym bindning"
 
 #: authentik/sources/ldap/models.py
 msgid "SASL EXTERNAL"
-msgstr "EXTERN SASL"
+msgstr "SASL EXTERNAL"
 
 #: authentik/sources/ldap/models.py
 msgid "Server URI"
@@ -4884,7 +4884,7 @@ msgstr "Ingen PKCE"
 
 #: authentik/sources/oauth/models.py
 msgid "Plain"
-msgstr "Oformaterad"
+msgstr "Klartext"
 
 #: authentik/sources/oauth/models.py
 msgid "S256"
@@ -4908,8 +4908,7 @@ msgstr "Auktoriserings-URL"
 
 #: authentik/sources/oauth/models.py
 msgid "URL the user is redirect to to conest the flow."
-msgstr ""
-"URL som användaren omdirigeras till för att lämna sitt samtycke till flödet."
+msgstr "URL som användaren omdirigeras till för att godkänna flödet."
 
 #: authentik/sources/oauth/models.py
 msgid "Access Token URL"
@@ -5081,11 +5080,11 @@ msgstr "WeChat OAuth-källor"
 
 #: authentik/sources/oauth/models.py
 msgid "OAuth Source Property Mapping"
-msgstr "OAuth-källegenskapsmappning"
+msgstr "Egenskapsmappning för OAuth-källa"
 
 #: authentik/sources/oauth/models.py
 msgid "OAuth Source Property Mappings"
-msgstr "OAuth-källegenskapsmappningar"
+msgstr "Egenskapsmappningar för OAuth-källor"
 
 #: authentik/sources/oauth/models.py
 msgid "User OAuth Source Connection"
