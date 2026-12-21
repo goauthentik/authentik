@@ -1,8 +1,11 @@
 import { injectBrand } from "#common/brand";
 
+import { FlowMultitabController } from "#flow/controllers/FlowMultitabController";
 import { Broadcast } from "#flow/tabs/broadcast";
+import { AKMultiTabExitEvent } from "#flow/tabs/events";
 import { BroadcastMessage, BroadcastMessageType } from "#flow/tabs/messages";
 import { multiTabClaimSignIn, multiTabOrchestrateResume } from "#flow/tabs/orchestrator";
+import { TabID } from "#flow/tabs/TabID";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,6 +66,38 @@ afterEach(() => {
 });
 
 describe("multiTabOrchestrateResume", () => {
+    it.each([{ replies: [] }, { replies: ["fast"] }])(
+        "resumes busy tabs once alongside discovery replies $replies",
+        async ({ replies }) => {
+            const broadcast = new RespondingBroadcast(new Set(replies));
+
+            const resumeTab = vi.spyOn(broadcast, "resumeTab").mockImplementation((tab, id) => {
+                window.dispatchEvent(new AKMultiTabExitEvent(tab, id));
+            });
+
+            const current = vi.spyOn(TabID.shared, "current", "get");
+
+            const tabs = [TabID.shared.current, ...replies, "busy", "closed"].map((id) => {
+                const tab = new FlowMultitabController(document.createElement("ak-flow-executor"));
+
+                current.mockReturnValueOnce(id);
+                tab.hostConnected();
+
+                return tab;
+            });
+
+            tabs.pop()?.hostDisconnected();
+
+            try {
+                await withSharedBroadcast(broadcast, () => multiTabOrchestrateResume());
+
+                expect(resumeTab.mock.calls.map(([tab]) => tab)).toEqual([...replies, "busy"]);
+            } finally {
+                for (const tab of tabs) tab.hostDisconnected();
+            }
+        },
+    );
+
     it("bows out while another tab holds the lock", async () => {
         const broadcast = new RespondingBroadcast(new Set(["leader", "follower"]));
         const resumeTab = vi.spyOn(broadcast, "resumeTab");

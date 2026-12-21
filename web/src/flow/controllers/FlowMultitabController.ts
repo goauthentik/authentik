@@ -4,6 +4,7 @@ import { continuousLoginExit } from "#flow/tabs/continuous-login";
 import { AKMultiTabEvent } from "#flow/tabs/events";
 import {
     multiTabOrchestrateLeave as dispatchTabExit,
+    registerFlowTab,
     suppressNextExitForSameOriginNavigation,
 } from "#flow/tabs/orchestrator";
 
@@ -75,6 +76,7 @@ export class FlowMultitabController implements ReactiveController {
 
         const { signal } = this.#abortController;
 
+        registerFlowTab(signal);
         window.addEventListener(AKMultiTabEvent.eventName, this.multiTabListener, { signal });
     }
 
