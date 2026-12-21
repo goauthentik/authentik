@@ -1457,7 +1457,8 @@ msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "How long a user may be inactive before they are expired."
-msgstr "Hur länge en användare får vara inaktiv innan kontot upphör."
+msgstr ""
+"Hur länge en användare får vara inaktiv innan kontot upphör att gälla."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
@@ -1477,7 +1478,8 @@ msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Never expire members of a superuser group."
-msgstr "Låt aldrig medlemmar i en superanvändargrupp löpa ut."
+msgstr ""
+"Låt aldrig konton för medlemmar i en superanvändargrupp upphöra att gälla."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule"
@@ -1498,11 +1500,11 @@ msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transport"
-msgstr "Transport för meddelanden om användarutgångsregel"
+msgstr "Aviseringskanal för regel om användaravveckling"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transports"
-msgstr "Transporter för meddelanden om användarutgångsregel"
+msgstr "Aviseringskanaler för regler om användaravveckling"
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply all enabled user expiration rules."
@@ -1750,7 +1752,7 @@ msgstr ""
 
 #: authentik/enterprise/policies/unique_password/tasks.py
 msgid "Remove user password history that are too old."
-msgstr "Ta bort användarnas gamla lösenordshistorik."
+msgstr "Ta bort för gamla poster ur användarnas lösenordshistorik."
 
 #: authentik/enterprise/policy.py
 msgid "Enterprise required to access this feature."
@@ -1780,9 +1782,7 @@ msgstr "Grupper hos Google Workspace-leverantören"
 #: authentik/enterprise/providers/microsoft_entra/models.py
 #: authentik/providers/scim/models.py
 msgid "Group filters used to define sync-scope for groups."
-msgstr ""
-"Gruppfilter som används för att definiera synkroniseringsomfattning för "
-"grupper."
+msgstr "Gruppfilter som avgränsar vilka grupper som synkroniseras."
 
 #: authentik/enterprise/providers/google_workspace/models.py
 #: authentik/enterprise/providers/microsoft_entra/models.py
@@ -2422,8 +2422,8 @@ msgid ""
 "Only send notification once, for example when sending a webhook into a chat "
 "channel."
 msgstr ""
-"Skicka endast en notifikation, till exempel när det skickas en webhook till "
-"en chattkanal."
+"Skicka bara en avisering, till exempel när en webhook skickas till en "
+"chattkanal."
 
 #: authentik/events/models.py
 msgid ""
@@ -2455,11 +2455,11 @@ msgstr "Användare i händelsen"
 
 #: authentik/events/models.py
 msgid "Notification Transport"
-msgstr "Notifikationstransport"
+msgstr "Aviseringskanal"
 
 #: authentik/events/models.py
 msgid "Notification Transports"
-msgstr "Notifikationstransporter"
+msgstr "Aviseringskanaler"
 
 #: authentik/events/models.py
 msgid "Notice"
@@ -2514,11 +2514,11 @@ msgstr ""
 
 #: authentik/events/models.py
 msgid "Notification Rule"
-msgstr "Notifikationsregel"
+msgstr "Aviseringsregel"
 
 #: authentik/events/models.py
 msgid "Notification Rules"
-msgstr "Notifikationsregler"
+msgstr "Aviseringsregler"
 
 #: authentik/events/models.py
 msgid "Notification Rule Notification Transport"
@@ -2588,7 +2588,7 @@ msgstr "Visas i webbadressen."
 
 #: authentik/flows/models.py
 msgid "Shown as the Title in Flow pages."
-msgstr "Visas som titeln i flödessidorna."
+msgstr "Visas som titel på flödessidorna."
 
 #: authentik/flows/models.py
 msgid ""
