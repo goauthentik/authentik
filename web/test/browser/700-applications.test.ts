@@ -357,6 +357,7 @@ test.describe("Applications", () => {
                 [click, "SCIM Provider", "option", providerDialog],
                 [fill, "Provider Name", providerName, providerDialog],
                 [fill, /^URL/, "https://scim.example.com/v2", providerDialog],
+                [click, "Modify", "button", providerDialog],
                 [fill, /^Token/, "test-scim-token", providerDialog],
                 [click, "Create", "button", providerDialog],
             );

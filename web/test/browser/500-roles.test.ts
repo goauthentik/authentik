@@ -311,7 +311,10 @@ test.describe("Roles", () => {
 
             await expect(selectPermissionsDialog, "Permission selection modal opens").toBeVisible();
 
-            const permissionRow = await search("Can view User", selectPermissionsDialog);
+            const permissionRow = await search(
+                "Can view Blueprint Instance",
+                selectPermissionsDialog,
+            );
 
             await expect(permissionRow, "Permission is visible in selection table").toBeVisible();
             await permissionRow.getByRole("checkbox").check();
@@ -321,7 +324,7 @@ test.describe("Roles", () => {
             await page.getByRole("button", { name: "Assign", exact: true }).click();
 
             await expect(
-                permissionsPanel.getByRole("cell", { name: "Can view User" }).first(),
+                permissionsPanel.getByRole("cell", { name: "Can view Blueprint Instance" }).first(),
                 "Assigned permission appears in the role's global permissions table",
             ).toBeVisible();
         });
