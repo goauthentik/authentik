@@ -6254,11 +6254,11 @@ msgstr "Ange vilka källor som ska visas."
 
 #: authentik/stages/identification/models.py
 msgid "Identification Stage"
-msgstr "Identifieringsfas"
+msgstr "Identifieringssteg"
 
 #: authentik/stages/identification/models.py
 msgid "Identification Stages"
-msgstr "Identifieringsfaser"
+msgstr "Identifieringssteg"
 
 #: authentik/stages/identification/models.py
 msgid "Identification Stage Source"
@@ -6381,11 +6381,11 @@ msgstr ""
 
 #: authentik/stages/password/models.py
 msgid "Password Stage"
-msgstr "Lösenordsfas"
+msgstr "Lösenordssteg"
 
 #: authentik/stages/password/models.py
 msgid "Password Stages"
-msgstr "Lösenordsfaser"
+msgstr "Lösenordssteg"
 
 #: authentik/stages/password/models.py
 msgid "Password Device"
@@ -6447,11 +6447,11 @@ msgstr ""
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a group of radio buttons."
-msgstr "Fast valfält som visas som en grupp alternativknappar."
+msgstr "Fält med fasta val som visas som en grupp alternativknappar."
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a dropdown."
-msgstr "Fast valfält som visas som en listruta."
+msgstr "Fält med fasta val som visas som en listruta."
 
 #: authentik/stages/prompt/models.py
 msgid ""
@@ -6523,27 +6523,27 @@ msgstr "Frågor"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage"
-msgstr "Frågefas"
+msgstr "Inmatningssteg"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stages"
-msgstr "Frågefaser"
+msgstr "Inmatningssteg"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Field"
-msgstr "Fält för frågefas"
+msgstr "Fält för inmatningssteg"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Fields"
-msgstr "Fält för frågefas"
+msgstr "Fält för inmatningssteg"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Validation Policy"
-msgstr "Valideringspolicy för frågefas"
+msgstr "Valideringspolicy för inmatningssteg"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Validation Policys"
-msgstr "Valideringspolicyer för frågefas"
+msgstr "Valideringspolicyer för inmatningssteg"
 
 #: authentik/stages/prompt/stage.py
 msgid "Passwords don't match."
@@ -6559,11 +6559,11 @@ msgstr "Målflöde måste anges när läget är flöde."
 
 #: authentik/stages/redirect/models.py
 msgid "Redirect Stage"
-msgstr "Omdirigeringsfas"
+msgstr "Omdirigeringssteg"
 
 #: authentik/stages/redirect/models.py
 msgid "Redirect Stages"
-msgstr "Omdirigeringsfaser"
+msgstr "Omdirigeringssteg"
 
 #: authentik/stages/user_delete/models.py
 msgid "User Delete Stage"
@@ -6696,11 +6696,11 @@ msgstr "Uppgiftsloggar"
 
 #: authentik/tasks/models.py
 msgid "Worker status"
-msgstr "Arbetarstatus"
+msgstr "Arbetarprocessens status"
 
 #: authentik/tasks/models.py
 msgid "Worker statuses"
-msgstr "Arbetarstatusar"
+msgstr "Arbetarprocessernas status"
 
 #: authentik/tasks/schedules/models.py
 msgid "Unique schedule identifier"
@@ -6716,7 +6716,7 @@ msgstr "Starta ett schema manuellt"
 
 #: authentik/tasks/tasks.py
 msgid "Remove old worker statuses."
-msgstr "Ta bort gamla arbetarstatusar."
+msgstr "Ta bort gamla statusposter för arbetarprocesser."
 
 #: packages/ak-guardian/guardian/models.py
 msgid "object ID"
