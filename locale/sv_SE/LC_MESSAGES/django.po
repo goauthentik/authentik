@@ -5425,11 +5425,11 @@ msgstr "Ett internt fel uppstod när enheterna importerades."
 
 #: authentik/stages/authenticator_duo/models.py
 msgid "Duo Authenticator Setup Stage"
-msgstr "Konfigurationsfas för Duo-autentiserare"
+msgstr "Konfigurationssteg för Duo-autentiserare"
 
 #: authentik/stages/authenticator_duo/models.py
 msgid "Duo Authenticator Setup Stages"
-msgstr "Konfigurationsfaser för Duo-autentiserare"
+msgstr "Konfigurationssteg för Duo-autentiserare"
 
 #: authentik/stages/authenticator_duo/models.py
 msgid "Duo Device"
@@ -5476,11 +5476,11 @@ msgstr "Inloggningskod för authentik"
 
 #: authentik/stages/authenticator_email/models.py
 msgid "Email Authenticator Setup Stage"
-msgstr "Konfigurationsfas för e-postautentiserare"
+msgstr "Konfigurationssteg för e-postautentiserare"
 
 #: authentik/stages/authenticator_email/models.py
 msgid "Email Authenticator Setup Stages"
-msgstr "Konfigurationsfaser för e-postautentiserare"
+msgstr "Konfigurationssteg för e-postautentiserare"
 
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/authenticator_email/stage.py
@@ -5592,7 +5592,7 @@ msgstr "Använd den här koden för att autentisera dig i authentik: {token}"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Authenticator Setup Stage"
-msgstr "Konfigurationsfas för SMS-autentiserare"
+msgstr "Konfigurationssteg för SMS-autentiserare"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Authenticator Setup Stages"
