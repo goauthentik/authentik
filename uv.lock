@@ -2331,7 +2331,7 @@ wheels = [
 
 [[package]]
 name = "microsoft-kiota-authentication-azure"
-version = "1.16.0"
+version = "1.19.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -2340,9 +2340,9 @@ dependencies = [
     { name = "opentelemetry-api" },
     { name = "opentelemetry-sdk" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9a/b0/cd322067e9a8b17c20dbfd0a65fba1e1986ea4d340e16c85520fb8afbb52/microsoft_kiota_authentication_azure-1.16.0.tar.gz", hash = "sha256:e7a1aeb8d1e8820c3a624e277a6587dc7078cd06c5c6af9d0e67f7f63fbe645a", size = 5489, upload-time = "2026-10-26T14:27:16.416Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0e/ac/651999cbce705656422567faf630a7dc74372b0ace636d7221707d32ec19/microsoft_kiota_authentication_azure-1.19.1.tar.gz", hash = "sha256:42350c3eb6a5232954c92a80c123f26cf5ea4fe4940434accfa7ac8857c704ec", size = 5529, upload-time = "2026-12-08T16:10:55.038Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/09/ee/2aceb887c5b7c8873cbb8ce483b361c0cf4b8a7bf26cab2770120a2efb38/microsoft_kiota_authentication_azure-1.16.0-py3-none-any.whl", hash = "sha256:52ed4f507a2d028a88d685f14099dec68228ee8919e697d5a514419c3b479f76", size = 7486, upload-time = "2026-10-26T14:27:26.843Z" },
+    { url = "https://files.pythonhosted.org/packages/01/b7/4a6e783c986c3934b065a610dcce1d76c60d8f58330ceffc3b6731a96fe3/microsoft_kiota_authentication_azure-1.19.1-py3-none-any.whl", hash = "sha256:c179b909ea6092a89a8a2b755feaec775fd9a7dea00671358e07abe3be10f790", size = 7523, upload-time = "2026-12-08T16:11:04.821Z" },
 ]
 
 [[package]]
