@@ -1,6 +1,8 @@
 import { formatSpanName, RouterView } from "./RouterView.js";
 
 import { getRouterConfig, initRouter, resetRouterConfig } from "#elements/router/core/config";
+import { clearNavigationGuards, registerNavigationGuard } from "#elements/router/core/guards";
+import { navigate } from "#elements/router/core/navigation";
 import { Route } from "#elements/router/core/Route";
 
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -61,6 +63,7 @@ describe("ak-router-view", () => {
         // listeners so a prior test's outlet cannot re-render into the next test.
         while (mountedContainers.length) mountedContainers.pop()!.remove();
 
+        clearNavigationGuards();
         resetRouterConfig();
         history.replaceState(null, "", "/");
     });
@@ -136,6 +139,44 @@ describe("ak-router-view", () => {
         } finally {
             window.removeEventListener("unhandledrejection", onRejection);
         }
+    });
+
+    test("a guard refusing a click leaves the page mounted", async () => {
+        mountView({ url: "/if/user/link" });
+        await expect.element(page.getByText("Go to settings")).toBeInTheDocument();
+
+        registerNavigationGuard(() => false);
+
+        await page.getByText("Go to settings").click();
+
+        await expect.element(page.getByText("Go to settings")).toBeInTheDocument();
+        expect(window.location.pathname).toBe("/if/user/link");
+    });
+
+    test("a guard refusing a history traversal restores the committed URL", async () => {
+        mountView({ url: "/if/user/settings" });
+        await expect.element(page.getByText("Settings Page")).toBeInTheDocument();
+
+        registerNavigationGuard(() => false);
+
+        // A back button lands on the previous entry before the outlet sees it.
+        history.pushState(null, "", "/if/user/x");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+
+        await expect.element(page.getByText("Settings Page")).toBeInTheDocument();
+        expect(window.location.pathname).toBe("/if/user/settings");
+    });
+
+    test("a guard that has asked the user navigates with force", async () => {
+        mountView({ url: "/if/user/settings" });
+        await expect.element(page.getByText("Settings Page")).toBeInTheDocument();
+
+        registerNavigationGuard(() => false);
+
+        expect(navigate("/if/user/x")).toBe(false);
+        expect(navigate("/if/user/x", { force: true })).toBe(true);
+
+        await expect.element(page.getByText("X Page")).toBeInTheDocument();
     });
 
     test("reads live config through the click-interceptor scope", () => {
