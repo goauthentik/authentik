@@ -2258,15 +2258,15 @@ msgstr "Åtkomst nekad (när du väljer en annan användare)"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Deactivate the user account (set is_active to False)"
-msgstr "Åtgärd för jellyfin/.htaccess"
+msgstr "Inaktivera användarkontot (sätt is_active till False)"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Set an unusable password for the user"
-msgstr "Finns jellyfin/.htaccess?"
+msgstr "Ange ett lösenord som användaren inte kan använda."
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Delete all active sessions for the user"
-msgstr "Är jellyfin/.htaccess konfigurerad?"
+msgstr "Ta bort alla aktiva sessioner för användaren"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid ""
@@ -2381,9 +2381,7 @@ msgstr "Orsaker till misslyckad källmatchning som gör att flödet återupptas.
 
 #: authentik/enterprise/stages/source/models.py
 msgid "Source Stage"
-msgstr ""
-"Det oavslutade värdet verkar börja omkring rad %d. Tolken rapporterar bara "
-"var den till slut ger upp, vilket ofta är senare."
+msgstr "Källsteg"
 
 #: authentik/enterprise/stages/source/models.py
 msgid "Source Stages"
