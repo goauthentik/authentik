@@ -21,3 +21,27 @@ export async function gitStatus(
 export function resolveRepoRoot(cwd = process.cwd()): Promise<string> {
     return $`git rev-parse --show-toplevel`({ cwd });
 }
+
+/**
+ * Reads the URL of the given git remote.
+ *
+ * @throws {Error} If the remote isn't configured.
+ */
+export function resolveRemoteURL(remote = "origin", cwd = process.cwd()): Promise<string> {
+    return $`git remote get-url ${remote}`({ cwd });
+}
+
+/**
+ * Checks whether a branch exists on the given remote.
+ *
+ * @returns The branch's commit SHA, or `null` when the remote has no such branch.
+ */
+export function resolveRemoteBranch(
+    branch: string,
+    remote = "origin",
+    cwd = process.cwd(),
+): Promise<string | null> {
+    return $`git ls-remote --heads ${remote} refs/heads/${branch}`({ cwd })
+        .then((output) => output.split(/\s+/)[0] || null)
+        .catch(() => null);
+}

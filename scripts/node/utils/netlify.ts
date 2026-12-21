@@ -179,6 +179,36 @@ export async function retrieveNetlifyProjects(): Promise<NetlifyProjectMetadata[
     return projectsByAccount.flat();
 }
 
+/**
+ * Points a project's production deploys at a different branch.
+ *
+ * `updateSite` merges the given build settings into the project's existing ones, so the base
+ * directory, package path and publish directory are left as they are.
+ */
+export async function setProjectBranch(
+    project: NetlifyProjectMetadata,
+    branch: string,
+): Promise<void> {
+    await netlifyAPI("updateSite", {
+        site_id: project.id,
+        body: { build_settings: { repo_branch: branch } },
+    });
+}
+
+/**
+ * Queues a production build for a project.
+ *
+ * @param clearCache Discards the build cache first, as the dashboard's "Clear cache and deploy
+ *   site" does. A branch switch leaves a Docusaurus cache that describes the previous branch.
+ */
+export async function triggerProjectBuild(
+    project: NetlifyProjectMetadata,
+    clearCache = true,
+): Promise<void> {
+    // `clear_cache` is a query parameter on this endpoint, not part of a body.
+    await netlifyAPI("createSiteBuild", { site_id: project.id, clear_cache: clearCache });
+}
+
 //#endregion
 
 //#region Environment
