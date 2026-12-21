@@ -180,6 +180,7 @@ target-version = "py315"
 exclude = ["**/migrations/**", "**/node_modules/**"]
 
 [tool.ruff.lint]
+# oxfmt-ignore
 select = [
   "E",   # pycodestyle
   "F",   # Pyflakes
@@ -192,6 +193,7 @@ select = [
   "INT", # flake8-gettext
   "TID251", # flake8-tidy-imports banned-api
 ]
+# oxfmt-ignore
 ignore = [
   "DJ001",   # Avoid using `null=True` on string-based fields,
 ]
@@ -297,6 +299,16 @@ module = [
   "tests.openid_conformance.*",
 ]
 ignore_errors = true
+
+[tool.pyright]
+exclude = [
+  # Pyright default excludes
+  "**/node_modules",
+  "**/__pycache__",
+  "**/.*",
+  # Rust builds
+  "target",
+]
 
 [tool.django-stubs]
 django_settings_module = "authentik.root.settings"
