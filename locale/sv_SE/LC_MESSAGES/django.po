@@ -2686,20 +2686,15 @@ msgstr "Flödestoken"
 
 #: authentik/flows/models.py
 msgid "Flow Tokens"
-msgstr "Automatisk bekräftelse i databasen"
+msgstr "Flödestokens"
 
 #: authentik/flows/planner.py
 msgid "This link is invalid or has expired. Please request a new one."
-msgstr ""
-"Kontrollerar att databasservern har automatisk bekräftelse aktiverad, vilket"
-" är standard. Ampache öppnar bara en transaktion när det behövs."
+msgstr "Länken är ogiltig eller har gått ut. Begär en ny."
 
 #: authentik/flows/views/executor.py
 msgid "Invalid next URL"
-msgstr ""
-"Ange autocommit = 1 i databasserverns konfiguration. Ampache aktiverar det "
-"för sina egna anslutningar, men om det är avstängt kan andra anslutningar "
-"påverkas."
+msgstr "Ogiltig nästa URL"
 
 #: authentik/lib/sync/incoming/models.py
 msgid "When to trigger sync for outgoing providers"
@@ -2840,7 +2835,7 @@ msgstr "Utposter"
 
 #: authentik/outposts/models.py
 msgid "Outpost Provider"
-msgstr "Visa mindre"
+msgstr "Utpostsleverantör"
 
 #: authentik/outposts/models.py
 msgid "Outpost Providers"
@@ -3091,7 +3086,7 @@ msgstr "Lösenordet finns på {count} nätlistor."
 
 #: authentik/policies/password/models.py
 msgid "Password is too weak."
-msgstr "Hämtningen startade inte. Försök igen."
+msgstr "Lösenordet är för svagt."
 
 #: authentik/policies/password/models.py
 msgid "Password Policy"
@@ -3131,15 +3126,15 @@ msgstr "Användarens avatar"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Username"
-msgstr "Ange koden som visas på den andra enheten för att logga in den."
+msgstr "Användarnamn"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Not you?"
-msgstr "Kod"
+msgstr "Inte du?"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Error"
-msgstr "Godkänn"
+msgstr "Fel"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Request has been denied."
@@ -3316,7 +3311,7 @@ msgstr "EdDSA (asymmetrisk kryptering)"
 
 #: authentik/providers/oauth2/models.py
 msgid "ML-DSA-44 (Post-quantum, Asymmetric Encryption)"
-msgstr "QuickConnect"
+msgstr "ML-DSA-44 (Post-quantum, asymmetrisk kryptering)"
 
 #: authentik/providers/oauth2/models.py
 msgid "ML-DSA-65 (Post-quantum, Asymmetric Encryption)"
@@ -3805,11 +3800,13 @@ msgstr ""
 msgid ""
 "Determines how long a session lasts. Default of 0 means that the sessions "
 "lasts until the browser is closed. (Format: hours=-1;minutes=-2;seconds=-3)"
-msgstr "Albumskiva"
+msgstr ""
+"Avgör hur länge en session varar. Standardvärdet 0 innebär att sessionen "
+"varar tills webbläsaren stängs (format: hours=-1;minutes=-2;seconds=-3)."
 
 #: authentik/providers/rac/models.py
 msgid "When set to true, connection tokens will be deleted upon disconnect."
-msgstr "%d låtar"
+msgstr "När värdet är true tas anslutningstoken bort vid frånkoppling."
 
 #: authentik/providers/rac/models.py
 msgid "RAC Provider"
@@ -3817,7 +3814,7 @@ msgstr "RAC-leverantör"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Providers"
-msgstr "Spelad %d gånger"
+msgstr "RAC-leverantörer"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Provider Property Mapping"
