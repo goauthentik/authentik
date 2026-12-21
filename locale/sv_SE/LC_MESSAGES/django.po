@@ -840,11 +840,11 @@ msgstr "Sessioner"
 
 #: authentik/core/models.py
 msgid "User Switching Session"
-msgstr "Session för användarväxling"
+msgstr "Session för användarbyte"
 
 #: authentik/core/models.py
 msgid "User Switching Sessions"
-msgstr "Sessioner för användarväxling"
+msgstr "Sessioner för användarbyte"
 
 #: authentik/core/models.py
 msgid "Authenticated Session"
@@ -904,9 +904,7 @@ msgstr "Policybeteendet kan inte ändras efter att policyn har skapats."
 
 #: authentik/core/sources/flow_manager.py
 msgid "New users can't enroll while adding a user."
-msgstr ""
-"Nya användare kan inte registreras i samband med att en användare läggs "
-"till."
+msgstr "Nya användare kan inte registreras när en användare läggs till."
 
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
@@ -966,7 +964,8 @@ msgstr "Lär dig mer &rsaquo;"
 
 #: authentik/core/templates/base/skeleton.html
 msgid "Recovery session is active. Custom branding is disabled."
-msgstr "Återställningssessionen är aktiv. Anpassat varumärke är inaktiverat."
+msgstr ""
+"Återställningssessionen är aktiv. Anpassad profilering är inaktiverad."
 
 #: authentik/core/templates/base/spinner.html
 msgid "Loading..."
@@ -1013,7 +1012,7 @@ msgstr "Användarväxling är inaktiverad"
 
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
-msgstr "Alternativt namn för innehavare"
+msgstr "Alternativt namn för subjekt"
 
 #: authentik/crypto/builder.py
 msgid "rsa"
@@ -1064,8 +1063,7 @@ msgid ""
 "Optional Private Key. If this is set, you can use this keypair for "
 "encryption."
 msgstr ""
-"Valfri privat nyckel. Om denna är satt kan du använda detta nyckelpar för "
-"kryptering."
+"Valfri privat nyckel. Om den anges kan nyckelparet användas för kryptering."
 
 #: authentik/crypto/models.py
 msgid "Key algorithm type detected from the certificate's public key"
@@ -1234,8 +1232,8 @@ msgid ""
 "Operating System version, must always be the version number but may contain "
 "build name"
 msgstr ""
-"Operativsystemets version måste alltid vara versionsnumret men kan innehålla"
-" byggets namn"
+"Operativsystemets version måste alltid anges som ett versionsnummer men kan "
+"även innehålla byggets namn."
 
 #: authentik/endpoints/models.py
 msgid "Device"
@@ -1263,11 +1261,11 @@ msgstr "Enhetsanslutningar"
 
 #: authentik/endpoints/models.py
 msgid "Device fact snapshot"
-msgstr "Ögonblicksbild av enhetsfakta"
+msgstr "Ögonblicksbild av enhetsuppgifter"
 
 #: authentik/endpoints/models.py
 msgid "Device fact snapshots"
-msgstr "Ögonblicksbilder av enhetsfakta"
+msgstr "Ögonblicksbilder av enhetsuppgifter"
 
 #: authentik/endpoints/models.py
 msgid "Device access group"
@@ -1426,7 +1424,7 @@ msgstr "En förvarningstid krävs för meddelanden."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be shorter than the inactivity duration."
-msgstr "Varningsperioden måste vara kortare än inaktivitetslängden."
+msgstr "Varningsperioden måste vara kortare än tiden för inaktivitet."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last login"
@@ -1439,7 +1437,7 @@ msgstr "Senaste aktivitet"
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Measure inactivity from the last login or successful user activity."
 msgstr ""
-"Mät inaktivitet utifrån den senaste inloggningen eller lyckade "
+"Mät inaktivitet från den senaste inloggningen eller den senaste lyckade "
 "användaraktiviteten."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1454,8 +1452,8 @@ msgstr ""
 msgid ""
 "Only expire users of these types. Service accounts are excluded by default."
 msgstr ""
-"Låt endast användare av dessa typer löpa ut. Tjänstekonton undantas som "
-"standard."
+"Låt endast konton av dessa användartyper upphöra att gälla. Tjänstekonton "
+"undantas som standard."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "How long a user may be inactive before they are expired."
