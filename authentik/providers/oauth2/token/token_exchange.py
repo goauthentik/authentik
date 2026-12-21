@@ -1,20 +1,27 @@
 from typing import Any
 from uuid import UUID
 
+from django.db import transaction
 from django.db.models import Q
 from django.http import HttpRequest
+from django.urls import reverse
 
 from authentik.common.oauth.constants import (
     ACTOR_TOKEN_TYPES,
+    SCOPE_BOUND_KEY,
     TOKEN_EXCHANGE_TOKEN_TYPES,
     TOKEN_TYPE_URI_ACCESS_TOKEN,
+    TOKEN_TYPE_URI_AGENT_DEVICE_AUTH,
+    TOKEN_TYPE_URI_AGENT_DEVICE_TOKEN,
     TOKEN_TYPE_URI_AUTHENTIK_TOKEN,
     TOKEN_TYPE_URI_SAML2,
 )
 from authentik.core.models import Actor, Application, Token, TokenIntents
+from authentik.endpoints.connectors.agent.token_exchange import VerifiedDeviceAuth
 from authentik.events.models import Event, EventAction
-from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
-from authentik.providers.oauth2.errors import TokenExchangeError
+from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, PLAN_CONTEXT_DEVICE
+from authentik.providers.oauth2.dpop import DPoPError, DPoPValidator, jwk_thumbprint
+from authentik.providers.oauth2.errors import TokenError, TokenExchangeError
 from authentik.providers.oauth2.models import OAuth2Provider
 from authentik.providers.oauth2.token.base_fed import FederatedTokenRequest
 from authentik.providers.saml.models import SAMLProvider
@@ -25,6 +32,11 @@ MAX_ACT_DEPTH = 10
 
 
 class TokenExchangeTokenRequest(FederatedTokenRequest):
+
+    # Set when an agent's device authentication token was exchanged (OS login handoff)
+    agent_device_auth: bool = False
+    # JWK thumbprint the issued tokens are bound to, for a key-bound exchange
+    dpop_jkt: str | None = None
 
     def resolve_saml_audience(self, audiences: list[str]) -> None:
         """A SAML Response is requested for the SAML provider whose application's `slug` or
@@ -94,7 +106,10 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
         if not subject_token or not subject_token_type:
             self.logger.warning("Missing subject_token or subject_token_type")
             raise TokenExchangeError("invalid_request").with_cause("missing_subject_token")
-        if subject_token_type not in TOKEN_EXCHANGE_TOKEN_TYPES:
+        if (
+            subject_token_type not in TOKEN_EXCHANGE_TOKEN_TYPES
+            and subject_token_type != TOKEN_TYPE_URI_AGENT_DEVICE_AUTH
+        ):
             self.logger.warning("Unsupported subject token type", token_type=subject_token_type)
             raise TokenExchangeError("invalid_request").with_cause("unsupported_subject_token_type")
         if self.requested_token_type is None:
@@ -109,6 +124,9 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
             raise TokenExchangeError("invalid_request").with_cause(
                 "unsupported_requested_token_type"
             )
+
+        if subject_token_type == TOKEN_TYPE_URI_AGENT_DEVICE_AUTH:
+            return self.parse_agent_device_auth(request, subject_token)
 
         federated_party = self.validate_jwt(subject_token)
 
@@ -169,6 +187,77 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
                 PLAN_CONTEXT_APPLICATION: app,
             },
         ).from_http(request, user=self.actor or self.user)
+
+    def parse_agent_device_auth(self, request: HttpRequest, subject_token: str) -> None:
+        """Exchange a device authentication token, issued to the authentik agent when a user
+        signed in to a device, for the user's own tokens (OS login handoff to the desktop
+        agent). The device proves itself with its device token as actor_token, which is
+        not reflected in the issued token: it is not a delegation."""
+        if self.audience_provider or self.saml_provider:
+            self.logger.warning("Device authentication tokens can't target another provider")
+            raise TokenExchangeError("invalid_target").with_cause("target_unsupported")
+        actor_token = request.POST.get("actor_token", "")
+        actor_token_type = request.POST.get("actor_token_type", "")
+        if actor_token_type != TOKEN_TYPE_URI_AGENT_DEVICE_TOKEN or not actor_token:
+            self.logger.warning("Device authentication token exchange without device token")
+            raise TokenExchangeError("invalid_request").with_cause("missing_actor_token")
+
+        app = Application.objects.filter(provider=self.provider).first()
+        if not app or not app.provider:
+            self.logger.info("token_exchange grant for provider without application")
+            raise TokenExchangeError("invalid_grant").with_cause("provider_without_application")
+
+        # Every check runs before the token is marked as exchanged, in the transaction that
+        # holds its row, so a failed exchange can be retried and a token is never used twice.
+        with transaction.atomic():
+            verified = VerifiedDeviceAuth.verify_device_auth_token(
+                subject_token, actor_token, self.provider, request
+            )
+            self.user = verified.user
+            self.check_policy_access(app, request, oauth_jwt=verified.parsed_token)
+            self.validate_exchange_dpop(request)
+            verified.mark_exchanged()
+        self.agent_device_auth = True
+
+        Event.new(
+            action=EventAction.LOGIN,
+            **{
+                PLAN_CONTEXT_METHOD: "token_exchange",
+                PLAN_CONTEXT_METHOD_ARGS: {
+                    "jwt": verified.parsed_token,
+                    "subject_token_type": TOKEN_TYPE_URI_AGENT_DEVICE_AUTH,
+                    "requested_token_type": self.requested_token_type,
+                    "provider": self.provider,
+                },
+                PLAN_CONTEXT_APPLICATION: app,
+                PLAN_CONTEXT_DEVICE: verified.auth_token.device,
+            },
+        ).from_http(request, user=self.user)
+
+    def validate_exchange_dpop(self, request: HttpRequest) -> None:
+        """RFC 9449 §5: bind the issued tokens to the key of the DPoP proof. As with the
+        device code grant, the `bound_key` scope and a proof go together. Unlike there,
+        there is no earlier request carrying the thumbprint, so the proof's key is taken."""
+        if SCOPE_BOUND_KEY not in self.scope:
+            if self.dpop_proof:
+                self.logger.warning("DPoP proof without bound_key scope")
+                raise TokenError("invalid_request")
+            return
+        if not self.dpop_proof:
+            self.logger.warning("Missing DPoP proof for key-bound token exchange")
+            raise TokenError("invalid_request")
+        try:
+            self.dpop_jwk = DPoPValidator().validate(
+                self.dpop_proof,
+                expected_htm="POST",
+                expected_htu=request.build_absolute_uri(
+                    reverse("authentik_providers_oauth2:token")
+                ),
+            )
+        except DPoPError as exc:
+            self.logger.warning("DPoP validation failed", flow_name="token exchange", exc=str(exc))
+            raise TokenError("invalid_dpop_proof") from exc
+        self.dpop_jkt = jwk_thumbprint(self.dpop_jwk)
 
     def validate_prior_act(self, act: Any, depth: int = 0) -> dict | None:
         """RFC 8693 §4.1: validate the delegation chain the verified subject_token carries

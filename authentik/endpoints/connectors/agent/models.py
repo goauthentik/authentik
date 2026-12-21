@@ -205,6 +205,15 @@ class DeviceAuthenticationToken(InternallyManagedMixin, ExpiringModel):
     connector = models.ForeignKey(AgentConnector, on_delete=models.CASCADE)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, default=None)
     token = models.TextField()
+    exchanged = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text=_(
+            "Set once the token was exchanged for tokens of a federated provider (OS login"
+            "handoff to the desktop agent), so it can only be exchanged once. The row itself stays,"
+            "since Platform SSO keeps using it as its refresh token."
+        ),
+    )
 
     def __str__(self):
         return f"Device authentication token {self.identifier}"
