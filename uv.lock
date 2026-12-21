@@ -4002,11 +4002,11 @@ wheels = [
 
 [[package]]
 name = "types-pyasn1"
-version = "0.6.0.20260724"
+version = "0.6.0.20261220"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/24/ba/a3be5620ec108bfb21481a7796a3c352e627969fa67db6a033cdaeacd117/types_pyasn1-0.6.0.20260724.tar.gz", hash = "sha256:00b9324c1ce8167ec1dc503018cc7d4f190f5770dd3e9a365e897e290e0532db", size = 17373, upload-time = "2026-07-24T04:57:47.402Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d1/00/eca32b12fc8f2e0b65bf3eb5206126ba7f669e2dca955204b5a0876e22d7/types_pyasn1-0.6.0.20261220.tar.gz", hash = "sha256:102b000e74ec5126ebe5d2551d0c88c274ffffc624666e8cbe6754604a5b8b09", size = 17762, upload-time = "2026-12-20T07:17:16.508Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/ab/9936badd94cfbfb73d2ec83409e203fee44fc83a744e09a8779b37042f45/types_pyasn1-0.6.0.20260724-py3-none-any.whl", hash = "sha256:487987e4492ce2e1ba6f0048f025165383c49d5d16a345ae5dfe7d44045b7910", size = 24054, upload-time = "2026-07-24T04:57:46.482Z" },
+    { url = "https://files.pythonhosted.org/packages/c9/48/3a78374872f59ebf5e9bfe6d84e982e429c1146075864f1c1d16c7f22216/types_pyasn1-0.6.0.20261220-py3-none-any.whl", hash = "sha256:9d2afcc7e00c26161d622ea45b94ddd4e53da1a65a3ecff591bcc57b222c56a9", size = 24163, upload-time = "2026-12-20T07:17:15.747Z" },
 ]
 
 [[package]]
