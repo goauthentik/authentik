@@ -1,6 +1,9 @@
 """Authentik SAML app config"""
 
 from authentik.blueprints.apps import ManagedAppConfig
+from authentik.lib.utils.time import fqdn_rand
+from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.sources.saml.tasks import update_saml_source_metadata
 
 
 class AuthentikSourceSAMLConfig(ManagedAppConfig):
@@ -11,3 +14,13 @@ class AuthentikSourceSAMLConfig(ManagedAppConfig):
     verbose_name = "authentik Sources.SAML"
     mountpoint = "source/saml/"
     default = True
+
+    @property
+    def schedule_specs(self) -> list[ScheduleSpec]:
+        return [
+            ScheduleSpec(
+                actor=update_saml_source_metadata,
+                crontab=f"{fqdn_rand('update_saml_source_metadata')} "
+                f"{fqdn_rand('update_saml_source_metadata', 24)} * * *",
+            ),
+        ]

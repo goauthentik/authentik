@@ -2,11 +2,12 @@
 
 import re
 import socket
+from functools import lru_cache
 from ipaddress import ip_address, ip_network
 from smtplib import SMTPException
 from textwrap import indent
 from types import CodeType
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from cachetools import TLRUCache, cached
 from django.core.exceptions import FieldError
@@ -35,17 +36,23 @@ from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import AccessToken, OAuth2Provider
 from authentik.stages.authenticator import devices_for_user
 from authentik.stages.email.utils import TemplateEmailMessage
-
-if TYPE_CHECKING:
-    from authentik.stages.email.models import EmailStage
+lazy from authentik.stages.email.models import EmailStage
+lazy from authentik.stages.email.tasks import send_mails
 
 LOGGER = get_logger()
 
 ARG_SANITIZE = re.compile(r"[:.-]")
 
 
+@lru_cache(maxsize=256)
 def sanitize_arg(arg_name: str) -> str:
     return re.sub(ARG_SANITIZE, "_", slugify(arg_name))
+
+
+@lru_cache(maxsize=512)
+def _compile_wrapped_expression(source: str, filename: str) -> CodeType:
+    """Compile a wrapped expression; code objects are immutable, so evaluators share them."""
+    return compile(source, filename, "exec")
 
 
 class BaseEvaluator:
@@ -284,9 +291,6 @@ class BaseEvaluator:
         Returns:
             bool: True if email was queued successfully, False otherwise
         """
-        # Deferred imports to avoid circular import issues
-        from authentik.stages.email.tasks import send_mails
-
         if body and template:
             raise ValueError("body and template parameters are mutually exclusive")
 
@@ -344,8 +348,7 @@ class BaseEvaluator:
 
     def compile(self, expression: str) -> CodeType:
         """Parse expression. Raises SyntaxError or ValueError if the syntax is incorrect."""
-        expression = self.wrap_expression(expression)
-        return compile(expression, self._filename, "exec")
+        return _compile_wrapped_expression(self.wrap_expression(expression), self._filename)
 
     def evaluate(self, expression_source: str) -> Any:
         """Parse and evaluate expression. If the syntax is incorrect, a SyntaxError is raised.

@@ -11,6 +11,8 @@ from authentik.lib.models import (
     SerializerModel,
 )
 from authentik.lib.utils.time import timedelta_string_validator
+lazy from authentik.admin.api.settings import SettingsSerializer
+lazy from authentik.admin.utils import get_system_settings
 
 DEFAULT_TOKEN_DURATION = "days=1"  # nosec
 DEFAULT_TOKEN_LENGTH = 60
@@ -21,8 +23,6 @@ DEFAULT_REPUTATION_UPPER_LIMIT = 5
 class SystemSettingsQuerySet(models.QuerySet):
     def update(self, **kwargs) -> int:
         # Queryset updates skip post_save, so drop the cached settings here too
-        from authentik.admin.utils import get_system_settings
-
         rows = super().update(**kwargs)
         get_system_settings.cache_clear()
         return rows
@@ -126,8 +126,6 @@ class SystemSettings(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.admin.api.settings import SettingsSerializer
-
         return SettingsSerializer
 
     def __str__(self) -> str:

@@ -4,8 +4,6 @@ sidebar_label: Veeam Enterprise Manager
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
-
 ## What is Veeam Enterprise Manager?
 
 > Veeam Backup Enterprise Manager (Enterprise Manager) is a management and reporting component that allows you to manage multiple Veeam Backup & Replication installations from a single web console. Veeam Backup Enterprise Manager helps you optimize performance in remote office/branch office (ROBO) and large-scale deployments and maintain a view of your entire virtual environment.
@@ -34,8 +32,6 @@ Before you configure authentik, download the Veeam Enterprise Manager service pr
 5. Click **Download** to save the service provider metadata XML file. You will upload this file to authentik in the next section.
 
 ## authentik configuration
-
-<SAMLProvider20265Warning />
 
 To support the integration of Veeam Enterprise Manager with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 

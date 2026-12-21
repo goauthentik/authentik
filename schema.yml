@@ -27060,6 +27060,10 @@ paths:
         name: managed
         schema:
           type: string
+      - in: query
+        name: metadata_url
+        schema:
+          type: string
       - $ref: '#/components/parameters/QueryName'
       - in: query
         name: name_id_policy
@@ -36466,7 +36470,6 @@ components:
           items:
             type: string
           description: Slugs of flows with an endpoint stage bound to this connector
-          readOnly: true
         system_config:
           allOf:
           - $ref: '#/components/schemas/Config'
@@ -36480,7 +36483,6 @@ components:
       - auth_terminate_session_on_expiry
       - authorization_flow
       - device_id
-      - endpoint_flows
       - jwks_auth
       - jwks_challenge
       - license_status
@@ -54565,7 +54567,7 @@ components:
           minLength: 1
     PatchedSAMLSourceRequest:
       type: object
-      description: SAMLSource Serializer
+      description: SAMLSource Serializer.
       properties:
         name:
           type: string
@@ -54626,9 +54628,13 @@ components:
         issuer_override:
           type: string
           description: Also known as Entity ID. Defaults to the Metadata URL.
+        metadata_url:
+          type: string
+          description: URL of the Identity Provider's metadata. When set, the source's
+            settings are periodically updated from this metadata.
+          format: uri
         sso_url:
           type: string
-          minLength: 1
           description: URL that the initial Login request is sent to.
           format: uri
         slo_url:
@@ -54753,6 +54759,10 @@ components:
           type: object
           additionalProperties: {}
           description: Additional OAuth parameters, such as grant_type
+        user_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
+        group_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         compatibility_mode:
           allOf:
           - $ref: '#/components/schemas/CompatibilityModeEnum'
@@ -58840,7 +58850,7 @@ components:
       - name
     SAMLSource:
       type: object
-      description: SAMLSource Serializer
+      description: SAMLSource Serializer.
       properties:
         pk:
           type: string
@@ -58941,6 +58951,11 @@ components:
           description: Get the resolved Issuer, falling back to the metadata URL when
             unset
           readOnly: true
+        metadata_url:
+          type: string
+          description: URL of the Identity Provider's metadata. When set, the source's
+            settings are periodically updated from this metadata.
+          format: uri
         sso_url:
           type: string
           description: URL that the initial Login request is sent to.
@@ -59011,7 +59026,6 @@ components:
       - pk
       - pre_authentication_flow
       - slug
-      - sso_url
       - url_issuer
       - verbose_name
       - verbose_name_plural
@@ -59084,7 +59098,7 @@ components:
       - name
     SAMLSourceRequest:
       type: object
-      description: SAMLSource Serializer
+      description: SAMLSource Serializer.
       properties:
         name:
           type: string
@@ -59145,9 +59159,13 @@ components:
         issuer_override:
           type: string
           description: Also known as Entity ID. Defaults to the Metadata URL.
+        metadata_url:
+          type: string
+          description: URL of the Identity Provider's metadata. When set, the source's
+            settings are periodically updated from this metadata.
+          format: uri
         sso_url:
           type: string
-          minLength: 1
           description: URL that the initial Login request is sent to.
           format: uri
         slo_url:
@@ -59211,7 +59229,6 @@ components:
       - name
       - pre_authentication_flow
       - slug
-      - sso_url
     SCIMAuthenticationModeEnum:
       enum:
       - token
@@ -59370,6 +59387,10 @@ components:
           type: string
           nullable: true
           readOnly: true
+        user_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
+        group_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         compatibility_mode:
           allOf:
           - $ref: '#/components/schemas/CompatibilityModeEnum'
@@ -59509,6 +59530,10 @@ components:
           type: object
           additionalProperties: {}
           description: Additional OAuth parameters, such as grant_type
+        user_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
+        group_delete_action:
+          $ref: '#/components/schemas/OutgoingSyncDeleteAction'
         compatibility_mode:
           allOf:
           - $ref: '#/components/schemas/CompatibilityModeEnum'
