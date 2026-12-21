@@ -3834,7 +3834,7 @@ msgstr "Åsidosättning av RAC-anslutning"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Connection overrides"
-msgstr "%d album"
+msgstr "Åsidosättningar av RAC-anslutning"
 
 #: authentik/providers/rac/models.py
 msgid "RAC Connection token"
@@ -4119,7 +4119,7 @@ msgstr "AES128-GCM"
 
 #: authentik/providers/saml/models.py
 msgid "AES256-GCM"
-msgstr "Radiostation"
+msgstr "AES256-GCM"
 
 #: authentik/providers/saml/models.py
 msgid "Block cipher used to encrypt the assertion."
@@ -4286,7 +4286,7 @@ msgstr "Autentiseringstoken"
 
 #: authentik/providers/scim/models.py
 msgid "Username used for Basic authentication"
-msgstr "%d avsnitt"
+msgstr "Användarnamn för grundläggande autentisering"
 
 #: authentik/providers/scim/models.py
 msgid "Password used for Basic authentication"
@@ -4418,7 +4418,7 @@ msgstr "Har redan kopplats till en annan kontroll: {ids}."
 #: authentik/rbac/api/permission_checks.py
 #, python-brace-format
 msgid "{id} runs no functions defined for it."
-msgstr "Spår %d"
+msgstr "{id} kör inga funktioner som har definierats för den."
 
 #: authentik/rbac/api/rbac.py
 #, python-brace-format
@@ -5597,11 +5597,11 @@ msgstr "Konfigurationsfas för SMS-autentiserare"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Authenticator Setup Stages"
-msgstr "Enheten har godkänts"
+msgstr "Konfigurationsfaser för SMS-autentiserare"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Device"
-msgstr "Koden är ogiltig, har gått ut eller har redan använts"
+msgstr "SMS-enhet"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Devices"
