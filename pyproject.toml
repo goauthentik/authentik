@@ -90,7 +90,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "aws-cdk-lib==2.278.0",
+  "aws-cdk-lib==2.279.0",
   "bandit==1.9.4",
   "black==26.12.0",
   "bpython==0.26",
