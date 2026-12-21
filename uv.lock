@@ -2002,7 +2002,7 @@ wheels = [
 
 [[package]]
 name = "jsii"
-version = "1.143.0"
+version = "1.145.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
@@ -2012,9 +2012,9 @@ dependencies = [
     { name = "typeguard" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/21/73/77db09f684342f27ac2a28a3d56a5ef3f8677faaba6d13308e7a776033a8/jsii-1.143.0.tar.gz", hash = "sha256:63ecd5bbec13e7ac4edd962b6ec834dc70def79c186a973f7c60edd57b7c3849", size = 530489, upload-time = "2026-11-16T13:05:34.014Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e3/c3/cfbbb8fed143950a367cdb7278c56f7cab7b4c7dd76396aba3d60bd38fc8/jsii-1.145.0.tar.gz", hash = "sha256:25bdb9eb2574d3f28af0a709a8a867b01210907d3877d95acbb15c7e9505cf51", size = 525692, upload-time = "2026-12-21T17:52:33.824Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c8/2b/3d5562791e0531eb6e76da9038e2661258b48fdb9f730d6e5abe562f0d3a/jsii-1.143.0-py3-none-any.whl", hash = "sha256:9d006ebf44ef171595a339bb691e86b4008a45ed454b65b2826a8122d2087278", size = 513600, upload-time = "2026-11-16T13:05:32.765Z" },
+    { url = "https://files.pythonhosted.org/packages/40/3e/321aca0f90c932e2a1bf1dd1e2f654ceb42bc2051397e7168e3c9f532835/jsii-1.145.0-py3-none-any.whl", hash = "sha256:7571678a147b0b0ef39ec7445726131410c269e678823c7b64ebf1968ae1234f", size = 508832, upload-time = "2026-12-21T17:52:32.703Z" },
 ]
 
 [[package]]
