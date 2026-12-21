@@ -189,10 +189,7 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
         ).from_http(request, user=self.actor or self.user)
 
     def parse_agent_device_auth(self, request: HttpRequest, subject_token: str) -> None:
-        """Exchange a device authentication token, issued to the authentik agent when a user
-        signed in to a device, for the user's own tokens (OS login handoff to the desktop
-        agent). The device proves itself with its device token as actor_token, which is
-        not reflected in the issued token: it is not a delegation."""
+        """Exchange an agent's device authentication token for the user's own tokens"""
         if self.audience_provider or self.saml_provider:
             self.logger.warning("Device authentication tokens can't target another provider")
             raise TokenExchangeError("invalid_target").with_cause("target_unsupported")
@@ -235,9 +232,7 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
         ).from_http(request, user=self.user)
 
     def validate_exchange_dpop(self, request: HttpRequest) -> None:
-        """RFC 9449 §5: bind the issued tokens to the key of the DPoP proof. As with the
-        device code grant, the `bound_key` scope and a proof go together. Unlike there,
-        there is no earlier request carrying the thumbprint, so the proof's key is taken."""
+        """Bind the issued tokens to the DPoP proof's key (RFC 9449 §5)"""
         if SCOPE_BOUND_KEY not in self.scope:
             if self.dpop_proof:
                 self.logger.warning("DPoP proof without bound_key scope")
