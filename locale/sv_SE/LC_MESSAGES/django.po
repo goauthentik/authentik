@@ -4328,7 +4328,7 @@ msgstr "SCIM-leverantörer"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Group Filter"
-msgstr "SCIM-leverantörsgruppfilter"
+msgstr "Gruppfilter för SCIM-leverantör"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Group Filters"
@@ -4344,7 +4344,7 @@ msgstr "Gruppegenskapsmappningar för SCIM-leverantör"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Mapping"
-msgstr "SCIM-leverantörsmappning"
+msgstr "Mappning för SCIM-leverantör"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Mappings"
@@ -4542,7 +4542,7 @@ msgstr "Använde återställningslänken för att autentisera sig."
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos realm"
-msgstr "Kerberos-sfär"
+msgstr "Kerberos-realm"
 
 #: authentik/sources/kerberos/models.py
 msgid "Custom krb5.conf to use. Uses the system one by default"
@@ -4609,7 +4609,7 @@ msgid ""
 "the Kerberos password backend"
 msgstr ""
 "När alternativet är aktiverat uppdateras lösenordet som lagras i authentik "
-"vid inloggning via Kerberos-lösenordsbackend."
+"vid inloggning via Kerberos-lösenordsbakänden."
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
