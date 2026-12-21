@@ -3379,8 +3379,8 @@ msgid ""
 "Backchannel logs out with server to server calls. Frontchannel uses iframes "
 "in your browser"
 msgstr ""
-"Backchannel loggar ut med anrop från server till server. Frontchannel "
-"använder iframes i webbläsaren."
+"Bakkanal loggar ut genom anrop mellan servrar. Frontkanal använder iframes i"
+" webbläsaren."
 
 #: authentik/providers/oauth2/models.py
 msgid "Include claims in id_token"
@@ -3399,7 +3399,7 @@ msgid ""
 "Access codes not valid on or after current time + this value (Format: "
 "hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Åtkomstkoder upphör att gälla efter den aktuella tiden plus detta värde "
+"Åtkomstkoder är ogiltiga från och med den aktuella tiden plus detta värde "
 "(format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
@@ -3407,7 +3407,7 @@ msgid ""
 "Tokens not valid on or after current time + this value (Format: "
 "hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Token upphör att gälla efter den aktuella tiden plus detta värde (format: "
+"Token är ogiltiga från och med den aktuella tiden plus detta värde (format: "
 "hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
@@ -3557,7 +3557,7 @@ msgstr "OAuth2-uppdateringstoken"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Session Login"
-msgstr "OAuth2-sessionslogin"
+msgstr "OAuth2-sessionsinloggning"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Session Logins"
@@ -3651,7 +3651,7 @@ msgstr ""
 #: authentik/providers/oauth2/tasks.py
 msgid "Handle backchannel logout notifications dispatched via signal"
 msgstr ""
-"Hantera aviseringar om utloggning via backchannel som skickas med signal."
+"Hantera aviseringar om utloggning via bakkanal som skickas med signal."
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
 #: authentik/providers/saml/templates/if/saml_form_post.html
@@ -3681,7 +3681,7 @@ msgstr "GitHub-kompatibilitet: Åtkomst till din användarinformation"
 
 #: authentik/providers/oauth2/views/userinfo.py
 msgid "GitHub Compatibility: Access you Email addresses"
-msgstr "GitHub-kompatibilitet: få åtkomst till dina e-postadresser"
+msgstr "GitHub-kompatibilitet: åtkomst till dina e-postadresser"
 
 #: authentik/providers/oauth2/views/userinfo.py
 msgid "GitHub Compatibility: Access your Groups"
