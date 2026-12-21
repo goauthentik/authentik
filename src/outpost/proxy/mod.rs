@@ -376,4 +376,31 @@ mod tests {
         // The request reaches the application and starts its login flow.
         assert_eq!(response.status(), StatusCode::FOUND);
     }
+
+    #[tokio::test]
+    async fn embedded_router_uses_the_application_for_each_request() {
+        ak_common::config::init().expect("init config");
+        let router = super::embedded_router();
+        let send = |host: &'static str| {
+            let router = router.clone();
+            async move {
+                let outpost = ProxyOutpost::with_app(host).await;
+                let app = outpost.lookup_app(host).expect("configured application");
+                let request = axum::extract::Request::builder()
+                    .header(header::HOST, host)
+                    .extension(app)
+                    .body(Body::empty())
+                    .expect("build request");
+                let response = router.oneshot(request).await.expect("infallible");
+                assert_eq!(response.status(), StatusCode::FOUND);
+                let location = response.headers()[header::LOCATION]
+                    .to_str()
+                    .expect("location");
+                assert!(
+                    location.starts_with(&format!("http://{host}/outpost.goauthentik.io/start?"))
+                );
+            }
+        };
+        tokio::join!(send("one.example.com"), send("two.example.com"));
+    }
 }
