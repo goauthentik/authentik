@@ -2347,7 +2347,7 @@ wheels = [
 
 [[package]]
 name = "microsoft-kiota-http"
-version = "1.16.0"
+version = "1.19.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx", extra = ["http2"] },
@@ -2355,9 +2355,9 @@ dependencies = [
     { name = "opentelemetry-api" },
     { name = "opentelemetry-sdk" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f3/3c/5d326276b590c6c4367701cb021b2f984acba4e94b49cda43b4d3a746756/microsoft_kiota_http-1.16.0.tar.gz", hash = "sha256:5bd5fe7f83428edd61e0d28f90bc95af145b1004fdc33e082422f4bd38d60fde", size = 25554, upload-time = "2026-10-26T14:27:18.83Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/72/b7/7707a1538569aca4d59b4a5fc6c1c22d3e095196079f3e5e23ec8b22953f/microsoft_kiota_http-1.19.1.tar.gz", hash = "sha256:2fa09e58028370128d4324296865f85d2f5fca243530c7c46b23ef3cb3b0c814", size = 29926, upload-time = "2026-12-08T16:10:57.799Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2f/dc/e2853f186a35df32d4a10f11c8ef84a85df7500dbad65cbd740ee591f0cc/microsoft_kiota_http-1.16.0-py3-none-any.whl", hash = "sha256:ee51cc37c86650dda5b8a4478914dc7dc99d0bb9c0d4d1c5363716fe557d58e0", size = 37147, upload-time = "2026-10-26T14:27:29.167Z" },
+    { url = "https://files.pythonhosted.org/packages/97/7c/9971ba485ee5e529a856221924e045ddab7ea42c090cfbae9ca804e85d4b/microsoft_kiota_http-1.19.1-py3-none-any.whl", hash = "sha256:a61096ff36f38986fa41317f831db722fa73253f2d37f3534d935be44588fb2a", size = 42436, upload-time = "2026-12-08T16:11:07.083Z" },
 ]
 
 [[package]]
