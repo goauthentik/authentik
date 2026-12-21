@@ -6651,11 +6651,11 @@ msgstr "Lägg vid behov till nya användare i den här gruppen."
 
 #: authentik/stages/user_write/models.py
 msgid "User Write Stage"
-msgstr "Fas för att skriva användardata"
+msgstr "Steg för att skriva användardata"
 
 #: authentik/stages/user_write/models.py
 msgid "User Write Stages"
-msgstr "Faser för att skriva användardata"
+msgstr "Steg för att skriva användardata"
 
 #: authentik/stages/user_write/stage.py
 msgid "No Pending data."
