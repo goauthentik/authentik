@@ -232,7 +232,7 @@ msgstr "Användaren saknar behörighet att skapa {model}"
 #: authentik/blueprints/api.py
 #, python-brace-format
 msgid "Invalid blueprint file: {exc}"
-msgstr "Ogiltig konfigurationsmallfil: {exc}"
+msgstr "Ogiltig fil för konfigurationsmall: {exc}"
 
 #: authentik/blueprints/models.py
 msgid "Managed by authentik"
@@ -357,15 +357,16 @@ msgstr "Baserat på användarnamnet"
 #: authentik/common/oauth/constants.py
 msgid "Based on the User's Email. This is recommended over the UPN method."
 msgstr ""
-"Baserat på användarens e-post. Det här rekommenderas framför UPN-metoden."
+"Baserat på användarens e-postadress. Detta rekommenderas framför UPN-"
+"metoden."
 
 #: authentik/common/oauth/constants.py
 msgid ""
 "Based on the User's UPN, only works if user has a 'upn' attribute set. Use "
 "this method only if you have different UPN and Mail domains."
 msgstr ""
-"Baserat på användarens UPN; fungerar bara om användaren har attributet "
-"”upn”. Använd endast denna metod om UPN- och e-postdomänerna skiljer sig åt."
+"Baserat på användarens UPN. Fungerar bara om användaren har attributet ”upn”"
+" angivet. Använd metoden endast om UPN- och e-postdomänerna skiljer sig åt."
 
 #: authentik/common/saml/exceptions.py
 msgid "Cannot decode SAML request."
@@ -415,7 +416,9 @@ msgstr ""
 #: authentik/core/api/applications.py
 #, python-brace-format
 msgid "The slug '{slug}' is reserved and cannot be used for applications."
-msgstr "Sluggen ”{slug}” är reserverad och kan inte användas för program."
+msgstr ""
+"Den korta identifieraren ”{slug}” är reserverad och får inte användas för "
+"program."
 
 #: authentik/core/api/groups.py
 #, python-brace-format
@@ -448,7 +451,7 @@ msgstr "Användaren har inte behörighet att tilldela roller."
 
 #: authentik/core/api/object_attributes.py
 msgid "Unique cannot be enabled for arrays."
-msgstr "Unik kan inte aktiveras för matriser."
+msgstr "Unikhet kan inte aktiveras för matriser."
 
 #: authentik/core/api/providers.py
 msgid ""
@@ -704,7 +707,7 @@ msgid ""
 "Link to a group with identical name. Can have security implications when a "
 "group name is used with another source."
 msgstr ""
-"Länka till en grupp med identiskt namn. Kan få säkerhetsföljder när ett "
+"Länka till en grupp med samma namn. Det kan medföra säkerhetsrisker när ett "
 "gruppnamn används med en annan källa."
 
 #: authentik/core/models.py
