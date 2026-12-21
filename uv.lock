@@ -3969,11 +3969,11 @@ wheels = [
 
 [[package]]
 name = "types-httplib2"
-version = "0.32.1.20261122"
+version = "0.32.1.20261216"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/44/1f/1a92acc15afd9b85318a9034f4b96c3354bb839a69fb46359328c99b8672/types_httplib2-0.32.1.20261122.tar.gz", hash = "sha256:42978e3e5fe6e160a1e247248836c39cc5eeeb3502b47004d427f71a49b9d1c8", size = 12043, upload-time = "2026-11-22T08:59:05.413Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b0/b6/a6b08c371cab9317c4726621371991eabab4355f4c3dd9a12df5c470e2c6/types_httplib2-0.32.1.20261216.tar.gz", hash = "sha256:7f8e6eee480570c6e92454714ad79afd7558f5442ead8f70470c812611e8f5ea", size = 12109, upload-time = "2026-12-16T12:57:37.701Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8e/2b/4bd0b62ea1501e4c0484234476967a85d45ded6b947d03774108692590e7/types_httplib2-0.32.1.20261122-py3-none-any.whl", hash = "sha256:664aac7f07bb00c16ef174439be2586c62c24fc6d4cb14cff16ab9d6212b1059", size = 11529, upload-time = "2026-11-22T08:59:04.689Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/49/32b74a6b2210dc8dbc0e1f644a69c1611df857c3b26a83097f4d4937b749/types_httplib2-0.32.1.20261216-py3-none-any.whl", hash = "sha256:6c950d334e84a332d2ffa1cb99f2f17713fb684134d0d120d39350a896e1e7e6", size = 11516, upload-time = "2026-12-16T12:57:37.035Z" },
 ]
 
 [[package]]
