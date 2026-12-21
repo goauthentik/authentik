@@ -12,6 +12,7 @@ from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow, create_test_user
 from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.config import CONFIG
+from authentik.lib.generators import generate_id
 from authentik.providers.oauth2.models import (
     AccessToken,
     AuthorizationCode,
@@ -22,7 +23,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     RefreshToken,
 )
-from authentik.providers.oauth2.mtls import SOURCE_HEADER
+from authentik.providers.oauth2.mtls import PKI, SELF_SIGNED, SOURCE_HEADER
 from authentik.providers.oauth2.tests.mtls import (
     as_jwks,
     certificate_headers,
@@ -70,13 +71,30 @@ class TestMutualTLSClient(OAuthTestCase):
     def issue(self, cert=None, **params):
         return self.post(cert, grant_type="client_credentials", **params)
 
+    def register(self, method, **identity):
+        self.provider.mtls_client_metadata = {"token_endpoint_auth_method": method, **identity}
+        self.provider.save()
+
+    def redeem_code(self, cert):
+        """Redeem a new offline_access authorization code while presenting `cert`."""
+        code = AuthorizationCode.objects.create(
+            provider=self.provider,
+            code=generate_id(),
+            user=create_test_user(),
+            auth_time=timezone.now(),
+            _scope="offline_access",
+        )
+        return self.post(
+            cert,
+            grant_type="authorization_code",
+            code=code.code,
+            redirect_uri="https://example.org/cb",
+        )
+
     def test_pki_subjects_and_renewal(self):
         """§2.1: enforce the configured trust anchor and exactly one registered identity."""
         root = issue_certificate("root", authority=True)
-        ca = CertificateKeyPair.objects.create(
-            name="root", certificate_data=root[1].public_bytes(Encoding.PEM).decode()
-        )
-        self.provider.mtls_trusted_cas.add(ca)
+        self.trust(root)
         names = [
             x509.DNSName("CLIENT.EXAMPLE"),
             x509.UniformResourceIdentifier("spiffe://example/app"),
@@ -93,11 +111,7 @@ class TestMutualTLSClient(OAuthTestCase):
             ("san_email", "test@example.org"),
         ]:
             with self.subTest(field=field):
-                self.provider.mtls_client_metadata = {
-                    "token_endpoint_auth_method": "tls_client_auth",
-                    f"tls_client_auth_{field}": value,
-                }
-                self.provider.save()
+                self.register(PKI, **{f"tls_client_auth_{field}": value})
                 self.assertEqual(self.issue(leaf).status_code, 200)
                 self.assertEqual(self.issue(other).json()["error"], "invalid_client")
         _, replacement = issue_certificate("renewed", root, names=names)
@@ -114,11 +128,7 @@ class TestMutualTLSClient(OAuthTestCase):
         self.enterContext(CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER))
         _, leaf = issue_certificate("client")
         _, other = issue_certificate("client")
-        self.provider.mtls_client_metadata = {
-            "token_endpoint_auth_method": "self_signed_tls_client_auth",
-            "jwks": as_jwks(leaf),
-        }
-        self.provider.save()
+        self.register(SELF_SIGNED, jwks=as_jwks(leaf))
         response = self.issue(leaf)
         self.assertEqual(response.status_code, 200)
         raw = response.json()["access_token"]
@@ -134,11 +144,7 @@ class TestMutualTLSClient(OAuthTestCase):
             oidc_jwks_url="https://example.org/jwks",
             oidc_jwks=as_jwks(other),
         )
-        self.provider.mtls_client_metadata = {
-            "token_endpoint_auth_method": "self_signed_tls_client_auth",
-            "jwks_uri": source.oidc_jwks_url,
-        }
-        self.provider.save()
+        self.register(SELF_SIGNED, jwks_uri=source.oidc_jwks_url)
         self.assertEqual(self.issue(other).status_code, 200)
         self.assertEqual(self.issue(leaf).json()["error"], "invalid_client")
 
@@ -155,11 +161,7 @@ class TestMutualTLSClient(OAuthTestCase):
             oidc_jwks_url="https://example.org/jwks",
             oidc_jwks=as_jwks(expired),
         )
-        self.provider.mtls_client_metadata = {
-            "token_endpoint_auth_method": "self_signed_tls_client_auth",
-            "jwks": as_jwks(valid),
-        }
-        self.provider.save()
+        self.register(SELF_SIGNED, jwks=as_jwks(valid))
         self.assertEqual(self.issue(valid).status_code, 200)
         # The presented certificate decides, whether or not it is the registered one,
         # and a jwks_uri source is checked the same way.
@@ -170,11 +172,7 @@ class TestMutualTLSClient(OAuthTestCase):
             (valid, {"jwks": as_jwks(valid)}),
         ):
             with self.subTest(registered=registered):
-                self.provider.mtls_client_metadata = {
-                    "token_endpoint_auth_method": "self_signed_tls_client_auth",
-                    **registered,
-                }
-                self.provider.save()
+                self.register(SELF_SIGNED, **registered)
                 response = self.issue(cert)
                 if cert is valid:
                     self.assertEqual(response.status_code, 200, response.content)
@@ -204,11 +202,7 @@ class TestMutualTLSClient(OAuthTestCase):
         """mTLS clients must present their certificate to start the device flow."""
         _, leaf = issue_certificate("device")
         self.provider.grant_types = [GrantType.DEVICE_CODE]
-        self.provider.mtls_client_metadata = {
-            "token_endpoint_auth_method": "self_signed_tls_client_auth",
-            "jwks": as_jwks(leaf),
-        }
-        self.provider.save()
+        self.register(SELF_SIGNED, jwks=as_jwks(leaf))
         url = reverse("authentik_providers_oauth2:device")
         params = {"client_id": self.provider.client_id}
         with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
@@ -223,11 +217,7 @@ class TestMutualTLSClient(OAuthTestCase):
         now = timezone.now()
         _, expired = issue_certificate("app", root, not_valid_after=now - timedelta(hours=1))
         self.trust(root)
-        self.provider.mtls_client_metadata = {
-            "token_endpoint_auth_method": "tls_client_auth",
-            "tls_client_auth_subject_dn": "CN=app",
-        }
-        self.provider.save()
+        self.register(PKI, tls_client_auth_subject_dn="CN=app")
         self.assertEqual(self.issue(expired).json()["error"], "invalid_client")
 
     def test_public_refresh_rotation(self):
@@ -238,19 +228,7 @@ class TestMutualTLSClient(OAuthTestCase):
         self.provider.tls_client_certificate_bound_access_tokens = True
         self.provider.refresh_token_threshold = "seconds=0"
         self.provider.save()
-        code = AuthorizationCode.objects.create(
-            provider=self.provider,
-            code="code",
-            user=create_test_user(),
-            auth_time=timezone.now(),
-            _scope="offline_access",
-        )
-        response = self.post(
-            leaf,
-            grant_type="authorization_code",
-            code=code.code,
-            redirect_uri="https://example.org/cb",
-        )
+        response = self.redeem_code(leaf)
         self.assertEqual(response.status_code, 200, response.content)
         refresh = response.json()["refresh_token"]
         for _ in range(2):
@@ -287,30 +265,10 @@ class TestMutualTLSClient(OAuthTestCase):
         root = issue_certificate("test issuer", authority=True)
         _, first = issue_certificate("workload", root)
         _, renewed = issue_certificate("workload", root)
-        self.provider.mtls_trusted_cas.add(
-            CertificateKeyPair.objects.create(
-                name="CA", certificate_data=root[1].public_bytes(Encoding.PEM).decode()
-            )
-        )
-        self.provider.mtls_client_metadata = {
-            "token_endpoint_auth_method": "tls_client_auth",
-            "tls_client_auth_subject_dn": "CN=workload",
-        }
+        self.trust(root)
         self.provider.tls_client_certificate_bound_access_tokens = True
-        self.provider.save()
-        code = AuthorizationCode.objects.create(
-            provider=self.provider,
-            code="renew",
-            user=create_test_user(),
-            auth_time=timezone.now(),
-            _scope="offline_access",
-        )
-        response = self.post(
-            first,
-            grant_type="authorization_code",
-            code=code.code,
-            redirect_uri="https://example.org/cb",
-        )
+        self.register(PKI, tls_client_auth_subject_dn="CN=workload")
+        response = self.redeem_code(first)
         self.assertEqual(response.status_code, 200, response.content)
         before = AccessToken.objects.get(token=response.json()["access_token"])
         response = self.post(
@@ -328,16 +286,8 @@ class TestMutualTLSClient(OAuthTestCase):
         root = issue_certificate("root", authority=True)
         intermediate = issue_certificate("issuer", root, authority=True)
         _, leaf = issue_certificate("service", intermediate)
-        self.provider.mtls_trusted_cas.add(
-            CertificateKeyPair.objects.create(
-                name="Root", certificate_data=root[1].public_bytes(Encoding.PEM).decode()
-            )
-        )
-        self.provider.mtls_client_metadata = {
-            "token_endpoint_auth_method": "tls_client_auth",
-            "tls_client_auth_subject_dn": "CN=service",
-        }
-        self.provider.save()
+        self.trust(root)
+        self.register(PKI, tls_client_auth_subject_dn="CN=service")
         headers = tls_peer_headers(leaf, intermediate[1])
         forwarded = {"X-Forwarded-Client-Cert": headers["X-Forwarded-Client-Cert"]}
         self.assertEqual(self.issue(headers=forwarded).json()["error"], "invalid_client")
@@ -350,12 +300,8 @@ class TestMutualTLSClient(OAuthTestCase):
         _, leaf = issue_certificate("service", root)
         _, proxy = issue_certificate("proxy", root)
         self.trust(root)
-        self.provider.mtls_client_metadata = {
-            "token_endpoint_auth_method": "tls_client_auth",
-            "tls_client_auth_subject_dn": "CN=service",
-        }
         self.provider.tls_client_certificate_bound_access_tokens = True
-        self.provider.save()
+        self.register(PKI, tls_client_auth_subject_dn="CN=service")
         # By default anyone who can reach authentik could send this header.
         self.assertEqual(self.issue(headers=proxy_headers(leaf)).json()["error"], "invalid_client")
         response = self.issue(headers=tls_peer_headers(leaf))

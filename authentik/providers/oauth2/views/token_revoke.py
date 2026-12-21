@@ -33,6 +33,8 @@ class TokenRevocationParams:
         raw_token = request.POST.get("token")
 
         provider, _, _ = provider_from_request(request)
+        # Certificate clients are always confidential, but checking both keeps a misconfigured
+        # one from revoking without its certificate.
         if provider and (
             provider.client_type == ClientType.CONFIDENTIAL or provider.mtls_client_metadata
         ):

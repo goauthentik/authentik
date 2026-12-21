@@ -32,9 +32,9 @@ from authentik.providers.oauth2.models import (
 )
 from authentik.providers.oauth2.mtls import (
     PKI,
-    SAN_TYPES,
+    PKI_IDENTITY_FIELDS,
     SELF_SIGNED,
-    SUBJECT_DN,
+    SELF_SIGNED_IDENTITY_FIELDS,
     certificate_matches,
     supported_auth_methods,
     validate_client_metadata,
@@ -52,6 +52,11 @@ AUTH_METHOD_TO_CLIENT_TYPE = {
 
 
 def _client_auth_metadata(metadata: dict) -> tuple[str, dict, bool]:
+    """Read the client authentication part of a registration request.
+
+    Returns the auth method, the `mtls_client_metadata` to store (empty unless the client
+    authenticates by certificate), and whether its tokens are bound to its certificate.
+    Raises ValueError for invalid metadata."""
     auth_method = metadata.get("token_endpoint_auth_method", "client_secret_basic")
     if not isinstance(auth_method, str):
         raise ValueError("Invalid token_endpoint_auth_method.")
@@ -64,7 +69,7 @@ def _client_auth_metadata(metadata: dict) -> tuple[str, dict, bool]:
             raise ValueError(f"{auth_method} isn't supported by this server.")
         # Keep only the fields that identify the certificate. A tls_client_auth client may also
         # register jwks or jwks_uri for other purposes, such as signed request objects.
-        identity = (SUBJECT_DN, *SAN_TYPES) if auth_method == PKI else ("jwks", "jwks_uri")
+        identity = PKI_IDENTITY_FIELDS if auth_method == PKI else SELF_SIGNED_IDENTITY_FIELDS
         mtls = {"token_endpoint_auth_method": auth_method} | {
             key: metadata[key] for key in identity if key in metadata
         }
@@ -72,11 +77,12 @@ def _client_auth_metadata(metadata: dict) -> tuple[str, dict, bool]:
     return auth_method, mtls, bound_tokens
 
 
-def _dcr_error(error: str, description: str, status: int = 400) -> JsonResponse:
-    response = JsonResponse({"error": error, "error_description": description}, status=status)
-    if error == "invalid_token":
-        response["WWW-Authenticate"] = 'Bearer error="invalid_token"'
-    return response
+def _dcr_error(
+    error: str, description: str, status: int = 400, headers: dict[str, str] | None = None
+) -> JsonResponse:
+    return JsonResponse(
+        {"error": error, "error_description": description}, status=status, headers=headers
+    )
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -95,8 +101,7 @@ class DynamicClientRegistrationView(View):
         if not raw_token:
             return None
         access_token = AccessToken.objects.filter(
-            token=raw_token,
-            _scope__icontains=SCOPE_AUTHENTIK_DCR,
+            token=raw_token, _scope__icontains=SCOPE_AUTHENTIK_DCR
         ).first()
         if (
             not access_token
@@ -149,6 +154,8 @@ class DynamicClientRegistrationView(View):
                 "A valid access token with the "
                 f"'{SCOPE_AUTHENTIK_DCR}' scope is required to register clients.",
                 status=401,
+                # RFC 6750 §3.1
+                headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
             )
 
         if not self._check_policy_access(request, access_token.user):

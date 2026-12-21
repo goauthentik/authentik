@@ -99,6 +99,10 @@ class CertificateBindingError(APIException):
 
 
 def require_certificate_binding(request, token) -> None:
+    """Reject a certificate-bound token unless the request presents its certificate.
+
+    `request` is None where no certificate can be presented, such as on the outpost websocket,
+    so bound tokens are always rejected there."""
     if not certificate_matches(request, token.certificate_thumbprint):
         raise CertificateBindingError()
 
@@ -146,8 +150,7 @@ class TokenAuthentication(BaseAuthentication):
             return key_token.user, key_token
         # then try to auth via JWT
         jwt_token = AccessToken.objects.filter(
-            token=auth_credentials,
-            _scope__icontains=SCOPE_AUTHENTIK_API,
+            token=auth_credentials, _scope__icontains=SCOPE_AUTHENTIK_API
         ).first()
         if jwt_token:
             # Double-check scopes, since they are saved in a single string

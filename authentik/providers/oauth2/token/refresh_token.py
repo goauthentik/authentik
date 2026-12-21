@@ -29,6 +29,8 @@ class RefreshTokenTokenRequest(TokenRequest):
         if not self.refresh_token:
             self.logger.warning("Refresh token does not exist")
             raise TokenError("invalid_grant")
+        # A bound refresh token (a public client's, RFC 8705 §4) only works with its certificate,
+        # and the tokens it's exchanged for keep that binding.
         if self.refresh_token.certificate_thumbprint:
             if client_certificate_thumbprint(request) != self.refresh_token.certificate_thumbprint:
                 raise TokenError("invalid_grant")

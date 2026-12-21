@@ -64,7 +64,12 @@ class TokenRequest:
 
     @property
     def public_refresh_thumbprint(self) -> str | None:
-        """RFC 8705 §4 binds a public client's refresh token to the original certificate."""
+        """The certificate binding to store with a new refresh token.
+
+        A public client has no other credential, so its refresh token is bound to the
+        certificate it was issued with (RFC 8705 §4). A confidential client authenticates on
+        every refresh instead, so its refresh token stays unbound and survives certificate
+        renewal."""
         return (
             self.certificate_thumbprint if self.provider.client_type == ClientType.PUBLIC else None
         )
@@ -88,6 +93,8 @@ class TokenRequest:
         # RFC 6749 §2.3.1. The device code grant (RFC 8628 §3.4) and the token
         # exchange grant (RFC 8693 §2.1) inherit that requirement - neither the
         # device_code nor the subject_token is a substitute for client credentials.
+        # A client with certificate metadata authenticates with its certificate instead, for
+        # every grant type.
         if self.provider.mtls_client_metadata:
             if not authenticate_certificate(request, self.provider):
                 raise TokenError("invalid_client")
@@ -106,7 +113,11 @@ class TokenRequest:
                     client_id=self.provider.client_id,
                 )
                 raise TokenError("invalid_client").with_cause("invalid_secret")
+        # Resolved before scopes, so they're clamped to the target provider's mappings
         self.resolve_audience(request)
+        # Bind the issued tokens if either the client's provider or, for token exchange, the
+        # target provider asks for it. The issued access token stores the thumbprint and
+        # carries it in its cnf claim.
         if (
             self.provider.tls_client_certificate_bound_access_tokens
             or self.token_provider.tls_client_certificate_bound_access_tokens

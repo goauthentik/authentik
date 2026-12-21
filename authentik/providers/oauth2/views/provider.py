@@ -1,7 +1,7 @@
 """authentik OAuth2 OpenID well-known views"""
 
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -36,6 +36,31 @@ from authentik.providers.oauth2.mtls import supported_auth_methods
 from authentik.providers.oauth2.utils import cors_allow
 
 LOGGER = get_logger()
+
+# Discovery entries a client may also call on the mutual TLS hostname (RFC 8705 §5).
+MTLS_ENDPOINTS = (
+    "token_endpoint",
+    "revocation_endpoint",
+    "introspection_endpoint",
+    "device_authorization_endpoint",
+    "registration_endpoint",
+    "userinfo_endpoint",
+)
+
+
+def mtls_endpoint_origin() -> SplitResult | None:
+    """`oauth2.mtls_endpoint_origin` if it's a bare `https://host[:port]` origin, else None."""
+    origin = CONFIG.get("oauth2.mtls_endpoint_origin", "")
+    if not origin:
+        return None
+    parsed = urlsplit(origin)
+    if parsed.scheme != "https" or not parsed.hostname:
+        return None
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        return None
+    if parsed.path.strip("/"):
+        return None
+    return parsed
 
 
 def claims_cache_key(provider: OAuth2Provider) -> str:
@@ -114,6 +139,7 @@ class ProviderInfoView(View):
             "id_token_signing_alg_values_supported": [provider.jwt_alg],
             # See: http://openid.net/specs/openid-connect-core-1_0.html#SubjectIDTypes
             "subject_types_supported": ["public"],
+            # Tokens can be bound whenever certificates can be read at all.
             "tls_client_certificate_bound_access_tokens": bool(supported_auth_methods()),
             "token_endpoint_auth_methods_supported": [
                 "client_secret_post",
@@ -142,33 +168,13 @@ class ProviderInfoView(View):
             )
         except OAuth2DynamicClientRegistration.DoesNotExist:
             pass
-        origin = CONFIG.get("oauth2.mtls_endpoint_origin", "")
-        if origin:
-            # A dedicated TLS hostname can expose the same back-channel paths (§5).
-            parsed = urlsplit(origin)
-            if (
-                parsed.scheme == "https"
-                and parsed.hostname
-                and not (
-                    parsed.username
-                    or parsed.password
-                    or parsed.query
-                    or parsed.fragment
-                    or parsed.path.strip("/")
-                )
-            ):
-                config["mtls_endpoint_aliases"] = {
-                    key: parsed._replace(path=urlsplit(config[key]).path).geturl()
-                    for key in (
-                        "token_endpoint",
-                        "revocation_endpoint",
-                        "introspection_endpoint",
-                        "device_authorization_endpoint",
-                        "registration_endpoint",
-                        "userinfo_endpoint",
-                    )
-                    if key in config
-                }
+        # A dedicated mutual TLS hostname serves the same back-channel paths (RFC 8705 §5).
+        if origin := mtls_endpoint_origin():
+            config["mtls_endpoint_aliases"] = {
+                key: origin._replace(path=urlsplit(config[key]).path).geturl()
+                for key in MTLS_ENDPOINTS
+                if key in config
+            }
         return config
 
     def get_claims_cached(self, provider: OAuth2Provider) -> list[str]:

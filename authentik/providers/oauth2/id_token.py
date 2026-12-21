@@ -176,7 +176,8 @@ class IDToken:
     def to_access_token(self, provider: OAuth2Provider, token: AccessToken) -> str:
         """Encode id_token for use as access token, adding fields"""
         final = self.to_dict()
-        # Only the issuing request can establish an access-token binding.
+        # A cnf among the ID token's claims doesn't apply to the access token. Only a client
+        # certificate presented with the token request binds it (RFC 8705 §3.1).
         final.pop("cnf", None)
         if token.certificate_thumbprint:
             final["cnf"] = {"x5t#S256": token.certificate_thumbprint}

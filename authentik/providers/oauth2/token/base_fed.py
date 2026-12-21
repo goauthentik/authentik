@@ -62,8 +62,20 @@ class FederatedTokenRequest(TokenRequest):
     saml_provider: SAMLProvider | None = None
 
     def parse(self, request: HttpRequest) -> None:
+        # Kept for the certificate-binding checks on presented JWTs below.
         self.request = request
         super().parse(request)
+
+    def presents_bound_certificate(self, claims: dict) -> bool:
+        """Whether the request satisfies the certificate binding of a presented JWT.
+
+        A JWT with `cnf.x5t#S256` (RFC 8705 §3.1) can only be presented together with that
+        certificate. A JWT without it isn't certificate-bound."""
+        cnf = claims.get("cnf")
+        if not isinstance(cnf, dict) or "x5t#S256" not in cnf:
+            return True
+        thumbprint = cnf["x5t#S256"]
+        return bool(thumbprint) and certificate_matches(self.request, thumbprint)
 
     def validate_jwt(self, assertion: str) -> FederatedParty | None:
         if party := self.validate_jwt_from_source(assertion):
@@ -114,14 +126,9 @@ class FederatedTokenRequest(TokenRequest):
                 except (PyJWTError, ValueError, TypeError, AttributeError) as exc:
                     self.logger.warning("failed to verify JWT", exc=exc, source=source.slug)
                     continue
-                if (
-                    isinstance(token.get("cnf"), dict)
-                    and "x5t#S256" in token["cnf"]
-                    and (
-                        not token["cnf"]["x5t#S256"]
-                        or not certificate_matches(self.request, token["cnf"]["x5t#S256"])
-                    )
-                ):
+                # The signature is valid, so this is the right key. A binding mismatch is final,
+                # not a reason to try another key or source.
+                if not self.presents_bound_certificate(token):
                     raise TokenError("invalid_grant")
                 # Return on the first key that verifies, so the source reported back is the
                 # one that actually validated the JWT rather than the last one iterated.
@@ -144,6 +151,7 @@ class FederatedTokenRequest(TokenRequest):
             .filter(providers, token=assertion)
             .first()
         )
+        # A bound token presented without its certificate is treated as unknown.
         if federated_token and certificate_matches(
             self.request, federated_token.certificate_thumbprint
         ):

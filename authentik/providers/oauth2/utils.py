@@ -244,10 +244,13 @@ def provider_from_request(request: HttpRequest) -> tuple[OAuth2Provider | None, 
 
 
 def authenticate_provider(request: HttpRequest) -> OAuth2Provider | None:
-    """Attempt to authenticate via Basic auth of client_id:client_secret"""
+    """Attempt to authenticate via Basic auth of client_id:client_secret, or via the client
+    certificate for a client with certificate metadata"""
     provider, client_id, client_secret = provider_from_request(request)
     if not provider:
         return None
+    # A certificate client can't fall back to its secret, so a failed certificate check is an
+    # invalid_client error (RFC 8705 §2), which the calling views return as a 401.
     if provider.mtls_client_metadata:
         if authenticate_certificate(request, provider):
             CTX_AUTH_VIA.set("oauth_mtls")
