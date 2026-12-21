@@ -69,7 +69,7 @@ services:
     image: ghcr.io/linuxserver/openssh-server:10.3_p1-r1-ls236
     profiles: [pin-only]
   platform-ssh:
-    image: ghcr.io/goauthentik/platform-ssh:26.04-ak-0.80.0@sha256:a6349fe06028d3d18b38168664d9dc7f3cacf5cbac49fc86fcf506120ca93b32
+    image: ghcr.io/goauthentik/platform-ssh:26.04-ak-0.81.0@sha256:9f2c6d26b209768d3d02c3175a40c0c1d2fdf5940c9b57e1adb92cfa1a551857
     profiles: [pin-only]
   traefik:
     image: docker.io/library/traefik:v3.8
