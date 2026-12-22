@@ -405,7 +405,7 @@ test.describe("Applications", () => {
             ).toBeHidden();
 
             await expect(
-                appDialog.getByText(providerName),
+                appDialog.locator("ak-chip", { hasText: providerName }),
                 "Selected backchannel provider chip is shown on the form",
             ).toBeVisible();
 
@@ -424,7 +424,7 @@ test.describe("Applications", () => {
             await expect(editDialog, "Edit application dialog opens").toBeVisible();
 
             await expect(
-                editDialog.getByText(providerName),
+                editDialog.locator("ak-chip", { hasText: providerName }),
                 "Backchannel provider chip persists when editing the application",
             ).toBeVisible();
         });
