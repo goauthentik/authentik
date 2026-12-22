@@ -36,7 +36,6 @@ class TestSchemaGeneration(APITestCase):
         api_file = tmp / f"{str(uuid4())}.yml"
         with (
             CONFIG.patch("debug", True),
-            CONFIG.patch("tenants.enabled", True),
             CONFIG.patch("outposts.disable_embedded_outpost", True),
         ):
             call_command("build_schema", blueprint_file=blueprint_file, api_file=api_file)

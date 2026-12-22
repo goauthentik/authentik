@@ -68,5 +68,7 @@ class RolePermissionViewSet(ListModelMixin, GenericViewSet):
     serializer_class = ExtraRoleObjectPermissionSerializer
     ordering = ["role__name"]
     pagination_class = SmallerPagination
-    queryset = RoleObjectPermission.objects.select_related("content_type", "role").all()
+    queryset = RoleObjectPermission.objects.select_related(
+        "content_type", "permission", "role"
+    ).all()
     filterset_class = RolePermissionFilter

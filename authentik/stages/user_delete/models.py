@@ -5,6 +5,8 @@ from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.flows.models import Stage
+lazy from authentik.stages.user_delete.api import UserDeleteStageSerializer
+lazy from authentik.stages.user_delete.stage import UserDeleteStageView
 
 
 class UserDeleteStage(Stage):
@@ -13,14 +15,10 @@ class UserDeleteStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.user_delete.api import UserDeleteStageSerializer
-
         return UserDeleteStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.user_delete.stage import UserDeleteStageView
-
         return UserDeleteStageView
 
     @property

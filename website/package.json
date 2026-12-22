@@ -16,6 +16,8 @@
         "lint": "oxlint --fix",
         "lint:check": "oxlint --max-warnings=0",
         "start": "pnpm --filter \"./docs\" run start",
+        "start:api": "pnpm --filter \"./api\" run generate && pnpm --filter \"./api\" run start",
+        "start:integrations": "pnpm --filter \"./integrations\" run start",
         "test": "node --test"
     },
     "dependencies": {
@@ -36,9 +38,9 @@
         "typescript": "catalog:"
     },
     "optionalDependencies": {
-        "@rspack/binding-darwin-arm64": "2.3.6",
-        "@rspack/binding-linux-arm64-gnu": "2.3.6",
-        "@rspack/binding-linux-x64-gnu": "2.3.6",
+        "@rspack/binding-darwin-arm64": "2.3.7",
+        "@rspack/binding-linux-arm64-gnu": "2.3.7",
+        "@rspack/binding-linux-x64-gnu": "2.3.7",
         "@swc/core-darwin-arm64": "1.16.30",
         "@swc/core-linux-arm64-gnu": "1.16.30",
         "@swc/core-linux-x64-gnu": "1.16.30",

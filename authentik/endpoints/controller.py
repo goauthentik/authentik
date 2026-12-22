@@ -23,7 +23,7 @@ class ConnectorSyncException(TracingIgnoredException):
     """Base exceptions for errors during sync"""
 
 
-class BaseController[T: "Connector"]:
+class BaseController[T: Connector]:
 
     connector: T
     logger: BoundLogger

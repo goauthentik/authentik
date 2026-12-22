@@ -10,6 +10,9 @@ from rest_framework.serializers import BaseSerializer
 
 from authentik.core.models import User
 from authentik.lib.models import SerializerModel
+lazy from authentik.enterprise.lifecycle.expiration.models import UserExpirationRule
+lazy from authentik.enterprise.lifecycle.offboarding.actions import offboard_user
+lazy from authentik.enterprise.lifecycle.offboarding.api import UserOffboardingSerializer
 
 
 class OffboardingAction(models.TextChoices):
@@ -97,8 +100,6 @@ class UserOffboarding(SerializerModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.lifecycle.offboarding.api import UserOffboardingSerializer
-
         return UserOffboardingSerializer
 
     def __str__(self):
@@ -132,9 +133,6 @@ class UserOffboarding(SerializerModel):
         transaction, so a mid-way failure rolls back completely: the user is
         left untouched and the row stays `PENDING` for retry.
         """
-        from authentik.enterprise.lifecycle.expiration.models import UserExpirationRule
-        from authentik.enterprise.lifecycle.offboarding.actions import offboard_user
-
         context = {}
         if self.rule_id is not None:
             # Generated rows stay pending without a license.

@@ -1,6 +1,9 @@
+lazy from django.db import transaction
+
 from authentik.blueprints.apps import ManagedAppConfig
 from authentik.lib.utils.reflection import get_apps
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.tasks.schedules.models import Schedule, ScheduledModel
 
 
 class AuthentikTasksSchedulesConfig(ManagedAppConfig):
@@ -11,8 +14,6 @@ class AuthentikTasksSchedulesConfig(ManagedAppConfig):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.tasks.schedules.models import ScheduledModel
-
         schedules = []
         for Model in ScheduledModel.models():
             for obj in Model.objects.all():
@@ -23,10 +24,6 @@ class AuthentikTasksSchedulesConfig(ManagedAppConfig):
         return schedules
 
     def _reconcile_schedules(self, specs: list[ScheduleSpec]):
-        from django.db import transaction
-
-        from authentik.tasks.schedules.models import Schedule
-
         schedules_to_send = []
         with transaction.atomic():
             pks_to_keep = []

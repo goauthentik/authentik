@@ -315,6 +315,25 @@ class TestApplicationsAPI(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([app["slug"] for app in response.json()["results"]], [self.allowed.slug])
 
+    def test_list_accessible_meta_hide_cached(self):
+        """Toggling meta_hide takes effect right away, even if the list is already cached"""
+        self.client.force_login(self.user)
+        list_url = reverse("authentik_api:application-accessible") + "?only_with_launch_url=true"
+        detail_url = reverse("authentik_api:application-detail", kwargs={"slug": self.allowed.slug})
+        other = Application.objects.create(
+            name="other", slug="other", meta_launch_url="https://goauthentik.io"
+        )
+        for hide, expected in [
+            (False, [self.allowed.slug, other.slug]),
+            (True, [other.slug]),
+            (False, [self.allowed.slug, other.slug]),
+        ]:
+            with self.subTest(hide=hide):
+                response = self.client.patch(detail_url, {"meta_hide": hide}, format="json")
+                self.assertEqual(response.status_code, 200)
+                response = self.client.get(list_url)
+                self.assertEqual([app["slug"] for app in response.json()["results"]], expected)
+
     def test_list_accessible_for_user(self):
         """for_user requires the view_user_applications permission on that user"""
         user = create_test_user()

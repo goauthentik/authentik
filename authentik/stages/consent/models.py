@@ -9,6 +9,8 @@ from authentik.core.models import Application, User
 from authentik.flows.models import Stage
 from authentik.lib.models import ExpiringModel, InternallyManagedMixin, SerializerModel
 from authentik.lib.utils.time import timedelta_string_validator
+lazy from authentik.stages.consent.api import ConsentStageSerializer, UserConsentSerializer
+lazy from authentik.stages.consent.stage import ConsentStageView
 
 
 class ConsentMode(models.TextChoices):
@@ -32,14 +34,10 @@ class ConsentStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.consent.api import ConsentStageSerializer
-
         return ConsentStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.consent.stage import ConsentStageView
-
         return ConsentStageView
 
     @property
@@ -60,8 +58,6 @@ class UserConsent(InternallyManagedMixin, SerializerModel, ExpiringModel):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.stages.consent.api import UserConsentSerializer
-
         return UserConsentSerializer
 
     def __str__(self):

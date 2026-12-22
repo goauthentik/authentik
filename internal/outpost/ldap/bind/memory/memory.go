@@ -41,7 +41,7 @@ func NewSessionBinder(si server.LDAPServerInstance, oldBinder bind.Binder) *Sess
 				sb.log.Debug("re-initialized session binder")
 				return sb
 			}
-			// Every cached result, refusals included, was produced by the
+			// Every cached result was produced by the
 			// old settings; a changed bind flow has to see each bind again.
 			oldSb.sessions.Stop()
 			sb.log.Info("bind settings changed, discarding cached sessions")
@@ -83,9 +83,11 @@ func (sb *SessionBinder) Bind(username string, req *bind.Request) (ldap.LDAPResu
 	}
 	sb.log.Debug("No session found for user, executing flow")
 	result, err := sb.DirectBinder.Bind(username, req)
-	// Cache the result, refusals included, whenever the bind itself went
-	// through; a transport error is not an outcome and is never cached.
-	if err == nil {
+	// Only cache the result if the bind actually succeeded. DirectBinder.Bind never
+	// returns a non-nil error for rejected binds (invalid credentials, access denied,
+	// flow execution errors, ...) - it encodes all of those as a non-success
+	// ldap.LDAPResultCode with a nil error.
+	if err == nil && result == ldap.LDAPResultSuccess {
 		flags := sb.si.GetFlags(req.BindDN)
 		if flags == nil {
 			sb.log.Error("user flags not set after bind")
