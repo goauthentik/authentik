@@ -430,6 +430,111 @@ test.describe("Applications", () => {
         });
     });
 
+    test("Manage application entitlements", async ({ session, form, pointer, page }, testInfo) => {
+        const seed = providerNames.get(testInfo.testId)!;
+        const appName = `${seed} App`;
+        const entitlementName = `${seed} Entitlement`;
+        const updatedEntitlementName = `${entitlementName} Updated`;
+
+        const { fill, search } = form;
+        const { click } = pointer;
+
+        await test.step("Authenticate", async () => {
+            await session.login({ to: "/if/admin/core/applications" });
+        });
+
+        await test.step("Create application", async () => {
+            const appDialog = page.getByRole("dialog", { name: "New Application" });
+
+            await click("New Application options", "button");
+            await click("With Existing Provider...", "menuitem");
+            await expect(appDialog, "Application dialog opens").toBeVisible();
+
+            await fill(/^Application Name/, appName, appDialog);
+            await appDialog.getByRole("button", { name: "Create Application" }).click();
+            await expect(appDialog, "Application dialog closes after creation").toBeHidden();
+        });
+
+        await test.step("Open application entitlements tab", async () => {
+            const $app = await search(appName);
+
+            await expect($app, "Application is visible in table").toBeVisible();
+
+            await $app.getByRole("link", { name: appName }).click();
+            await page.getByRole("tab", { name: "Application entitlements" }).click();
+
+            const entitlementsPanel = page.getByRole("tabpanel", {
+                name: "Application entitlements",
+            });
+
+            await expect(
+                entitlementsPanel,
+                "Application entitlements tab is visible",
+            ).toBeVisible();
+        });
+
+        const entitlementsPanel = page.getByRole("tabpanel", {
+            name: "Application entitlements",
+        });
+
+        await test.step("Create an entitlement", async () => {
+            const createDialog = page.getByRole("dialog", { name: "Create Entitlement" });
+
+            await entitlementsPanel
+                .getByRole("button", { name: "Create entitlement", exact: true })
+                .click();
+
+            await expect(createDialog, "Create entitlement dialog opens").toBeVisible();
+
+            await fill(/^Entitlement Name/, entitlementName, createDialog);
+
+            await createDialog
+                .getByRole("button", { name: "Create Application Entitlement" })
+                .click();
+
+            await expect(createDialog, "Create entitlement dialog closes").toBeHidden();
+
+            await expect(
+                entitlementsPanel.getByRole("row", { name: entitlementName }),
+                "Created entitlement appears in table",
+            ).toBeVisible();
+        });
+
+        await test.step("Edit the entitlement", async () => {
+            const row = entitlementsPanel.getByRole("row", { name: entitlementName });
+            const editDialog = page.getByRole("dialog", { name: "Update Entitlement" });
+
+            await row.getByRole("button", { name: "Edit", exact: true }).click();
+            await expect(editDialog, "Update entitlement dialog opens").toBeVisible();
+
+            await fill(/^Entitlement Name/, updatedEntitlementName, editDialog);
+            await editDialog.getByRole("button", { name: "Save Changes" }).click();
+            await expect(editDialog, "Update entitlement dialog closes").toBeHidden();
+
+            await expect(
+                entitlementsPanel.getByRole("row", { name: updatedEntitlementName }),
+                "Updated entitlement name appears in table",
+            ).toBeVisible();
+        });
+
+        await test.step("Delete the entitlement", async () => {
+            const row = entitlementsPanel.getByRole("row", { name: updatedEntitlementName });
+
+            const deleteDialog = page.getByRole("dialog", {
+                name: "Delete 1 Application entitlement",
+            });
+
+            await row.getByRole("checkbox").check();
+            await entitlementsPanel.getByRole("button", { name: "Delete", exact: true }).click();
+            await expect(deleteDialog, "Delete entitlement dialog opens").toBeVisible();
+
+            await deleteDialog.getByRole("button", { name: "Delete" }).click();
+            await expect(deleteDialog, "Delete entitlement dialog closes").toBeHidden();
+
+            await expect(row, "Deleted entitlement is removed from table").toBeHidden();
+        });
+    });
+
     test("Clear application cache", async ({ session, page }) => {
         await test.step("Authenticate", async () => {
             await session.login({ to: "/if/admin/core/applications" });

@@ -1,6 +1,5 @@
 import "#admin/rbac/ObjectPermissionModal";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import "#components/ak-status-label";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
@@ -51,7 +50,7 @@ export class ObjectAttributeListPage extends TablePage<ObjectAttribute> {
     }
 
     public pageTitle = msg("Object attributes");
-    public pageDescription = "Configure attributes on objects such as users and groups.";
+    public pageDescription = msg("Configure attributes on objects such as users and groups.");
     public pageIcon = "pf-icon pf-icon-flavor";
 
     public override checkbox = true;
@@ -107,12 +106,14 @@ export class ObjectAttributeListPage extends TablePage<ObjectAttribute> {
     }
 
     protected override renderObjectCreate(): SlottedTemplateResult {
-        return html`<ak-forms-modal>
-            <span slot="submit">${msg("Create")}</span>
-            <span slot="header">${msg("New Attribute")}</span>
-            <ak-object-attribute-form slot="form"> </ak-object-attribute-form>
-            <button slot="trigger" class="pf-c-button pf-m-primary">${msg("Create")}</button>
-        </ak-forms-modal>`;
+        return html`<button
+            type="button"
+            aria-haspopup="dialog"
+            class="pf-c-button pf-m-primary"
+            ${ObjectAttributeForm.asModalInvoker({ headline: msg("New Attribute") })}
+        >
+            ${msg("Create")}
+        </button>`;
     }
 
     protected override row(item: ObjectAttribute): SlottedTemplateResult[] {

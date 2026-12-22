@@ -1,12 +1,11 @@
 import "#elements/forms/DeleteBulkForm";
-import "#admin/roles/ak-role-permission-form";
-import "#elements/forms/ModalForm";
 import { aki } from "#common/api/client";
 import { groupBy } from "#common/utils";
 
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
-import { ifPresent } from "#elements/utils/attributes";
+
+import { RolePermissionForm } from "#admin/roles/ak-role-permission-form";
 
 import { Permission, RbacApi } from "@goauthentik/api";
 
@@ -55,15 +54,18 @@ export class RoleAssignedGlobalPermissionsTable extends Table<Permission> {
 
     protected renderObjectCreate(): SlottedTemplateResult {
         return html`
-            <ak-forms-modal>
-                <span slot="submit">${msg("Assign")}</span>
-                <span slot="header">${msg("Assign permission to role")}</span>
-                <ak-role-permission-form role-uuid=${ifPresent(this.roleUuid)} slot="form">
-                </ak-role-permission-form>
-                <button slot="trigger" class="pf-c-button pf-m-primary">
-                    ${msg("Assign permission")}
-                </button>
-            </ak-forms-modal>
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                class="pf-c-button pf-m-primary"
+                ${RolePermissionForm.asModalInvoker({
+                    roleUUID: this.roleUuid,
+                    headline: msg("Assign permission to role"),
+                    submitLabel: msg("Assign"),
+                })}
+            >
+                ${msg("Assign permission")}
+            </button>
         `;
     }
 

@@ -7,7 +7,6 @@ import { aki } from "#common/api/client";
 import { dateTimeLocal } from "#common/temporal";
 
 import { Form } from "#elements/forms/Form";
-import { ModalForm } from "#elements/forms/ModalForm";
 import { RadioOption } from "#elements/forms/Radio";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -74,10 +73,7 @@ export class AgentForm extends Form<AgentCreateRequest> {
         });
 
         this.result = result;
-
-        if (this.parentElement instanceof ModalForm) {
-            this.parentElement.showSubmitButton = false;
-        }
+        this.submittable = false;
 
         return result;
     }
@@ -85,13 +81,10 @@ export class AgentForm extends Form<AgentCreateRequest> {
     public override reset(): void {
         super.reset();
         this.result = null;
-
-        if (this.parentElement instanceof ModalForm) {
-            this.parentElement.showSubmitButton = true;
-        }
+        this.submittable = true;
     }
 
-    #expiringChangeListener = (event: Event) => {
+    protected expiringChangeListener = (event: Event): void => {
         const expiringElement = event.target as HTMLInputElement;
         this.expiresAt = expiringElement.checked ? new Date() : null;
     };
@@ -101,6 +94,7 @@ export class AgentForm extends Form<AgentCreateRequest> {
                 ${AKSearchSelect({
                     name: "parent",
                     source: userSource,
+                    placeholder: msg("Select a user..."),
                     blankable: true,
                 })}
                 <p class="pf-c-form__helper-text">
@@ -110,7 +104,8 @@ export class AgentForm extends Form<AgentCreateRequest> {
 
             <ak-text-input
                 name="label"
-                label=${msg("Label")}
+                label=${msg("Agent Label")}
+                placeholder=${msg("Type a display name for this agent...")}
                 value=""
                 help=${msg("Optional display name. Defaults to the parent user's name.")}
             ></ak-text-input>
@@ -128,7 +123,7 @@ export class AgentForm extends Form<AgentCreateRequest> {
                 name="expiring"
                 label=${msg("Expiring")}
                 help=${msg("Whether this agent should be automatically removed once it expires.")}
-                @change=${this.#expiringChangeListener}
+                @change=${this.expiringChangeListener}
                 ?checked=${!!this.expiresAt}
             ></ak-switch-input>
 
