@@ -2,21 +2,27 @@ import "#components/ak-switch-input";
 import "#components/ak-cron-input";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/forms/ModalForm";
 import { aki } from "#common/api/client";
+import { PFSize } from "#common/enums";
 
 import { ModelForm } from "#elements/forms/ModelForm";
+import { SlottedTemplateResult } from "#elements/types";
 
 import { Schedule, TasksApi } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, TemplateResult } from "lit";
+import { html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 @customElement("ak-schedule-form")
 export class ScheduleForm extends ModelForm<Schedule, string> {
-    async loadInstance(pk: string): Promise<Schedule> {
+    public static override verboseName = msg("Schedule");
+    public static override verboseNamePlural = msg("Schedules");
+
+    public override size: PFSize = PFSize.Small;
+
+    protected override async loadInstance(pk: string): Promise<Schedule> {
         return aki(TasksApi).tasksSchedulesRetrieve({
             id: pk,
         });
@@ -30,7 +36,7 @@ export class ScheduleForm extends ModelForm<Schedule, string> {
         return msg("Successfully updated schedule.");
     }
 
-    async send(data: Schedule): Promise<Schedule | void> {
+    protected override async send(data: Schedule): Promise<Schedule | void> {
         if (!this.instance) {
             return;
         }
@@ -41,7 +47,7 @@ export class ScheduleForm extends ModelForm<Schedule, string> {
         });
     }
 
-    protected override renderForm(): TemplateResult {
+    protected override renderForm(): SlottedTemplateResult {
         return html`<ak-cron-input
                 name="crontab"
                 value=${ifDefined(this.instance?.crontab)}
@@ -52,7 +58,9 @@ export class ScheduleForm extends ModelForm<Schedule, string> {
                 name="paused"
                 label=${msg("Paused")}
                 ?checked=${this.instance?.paused ?? false}
-                help=${msg("Pause this schedule")}
+                help=${msg(
+                    "Prevent this schedule from running automatically. Tasks can still be run manually.",
+                )}
             ></ak-switch-input>`;
     }
 }
