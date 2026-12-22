@@ -32,12 +32,9 @@ from authentik.providers.oauth2.models import (
 )
 from authentik.providers.oauth2.mtls import (
     PKI,
-    PKI_IDENTITY_FIELDS,
     SELF_SIGNED,
-    SELF_SIGNED_IDENTITY_FIELDS,
     certificate_matches,
-    supported_auth_methods,
-    validate_client_metadata,
+    client_registration,
 )
 
 LOGGER = get_logger()
@@ -51,7 +48,7 @@ AUTH_METHOD_TO_CLIENT_TYPE = {
 }
 
 
-def _client_auth_metadata(metadata: dict) -> tuple[str, dict, bool]:
+def _client_auth_metadata(metadata: dict, parent: OAuth2Provider) -> tuple[str, dict, bool]:
     """Read the client authentication part of a registration request.
 
     Returns the auth method, the `mtls_client_metadata` to store (empty unless the client
@@ -64,16 +61,9 @@ def _client_auth_metadata(metadata: dict) -> tuple[str, dict, bool]:
     if not isinstance(bound_tokens, bool):
         raise ValueError("Expected a boolean token-binding setting.")
     mtls = {}
-    if auth_method in (PKI, SELF_SIGNED):
-        if auth_method not in supported_auth_methods():
-            raise ValueError(f"{auth_method} isn't supported by this server.")
-        # Keep only the fields that identify the certificate. A tls_client_auth client may also
-        # register jwks or jwks_uri for other purposes, such as signed request objects.
-        identity = PKI_IDENTITY_FIELDS if auth_method == PKI else SELF_SIGNED_IDENTITY_FIELDS
-        mtls = {"token_endpoint_auth_method": auth_method} | {
-            key: metadata[key] for key in identity if key in metadata
-        }
-        validate_client_metadata(mtls)
+    # Certificate authentication and bound tokens are mutual TLS, an enterprise feature.
+    if auth_method in (PKI, SELF_SIGNED) or bound_tokens:
+        mtls = client_registration(metadata, auth_method, parent)
     return auth_method, mtls, bound_tokens
 
 
@@ -118,22 +108,6 @@ class DynamicClientRegistrationView(View):
         engine.mode = self.application.policy_engine_mode
         engine.build()
         return engine.result.passing
-
-    def _certificate_auth_ready(self, auth_method: str) -> bool:
-        """Certificate clients never receive a client secret, so their tokens are signed with the
-        parent's signing key, and a PKI client verifies its chain against the parent's CAs."""
-        if not self.provider.signing_key_id:
-            LOGGER.warning(
-                "DCR: certificate authentication needs a signing key", provider=self.provider.name
-            )
-            return False
-        if auth_method == PKI and not self.provider.mtls_trusted_cas.exists():
-            LOGGER.warning(
-                "DCR: tls_client_auth needs trusted certificate authorities",
-                provider=self.provider.name,
-            )
-            return False
-        return True
 
     def _unique_app_slug(self, base: str) -> str:
         slug = slugify(base)[:200] or "client"
@@ -187,14 +161,9 @@ class DynamicClientRegistrationView(View):
 
         # --- Resolve settings --------------------------------------------
         try:
-            auth_method, mtls, bound_tokens = _client_auth_metadata(metadata)
+            auth_method, mtls, bound_tokens = _client_auth_metadata(metadata, self.provider)
         except ValueError as exc:
             return _dcr_error("invalid_client_metadata", str(exc))
-        if mtls and not self._certificate_auth_ready(auth_method):
-            return _dcr_error(
-                "invalid_client_metadata",
-                f"{auth_method} isn't enabled for this registration endpoint.",
-            )
         client_type = AUTH_METHOD_TO_CLIENT_TYPE.get(auth_method, ClientType.CONFIDENTIAL)
 
         requested_grants = metadata.get("grant_types", [GrantType.AUTHORIZATION_CODE])

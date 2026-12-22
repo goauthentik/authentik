@@ -1,7 +1,6 @@
 """authentik OAuth2 OpenID well-known views"""
 
 from typing import Any
-from urllib.parse import SplitResult, urlsplit
 
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -23,7 +22,6 @@ from authentik.common.oauth.constants import (
     SCOPE_OPENID,
 )
 from authentik.core.expression.exceptions import PropertyMappingExpressionException
-from authentik.lib.config import CONFIG
 from authentik.providers.oauth2.dpop import DPOP_SUPPORTED_ALGS
 from authentik.providers.oauth2.models import (
     OAuth2DynamicClientRegistration,
@@ -32,35 +30,10 @@ from authentik.providers.oauth2.models import (
     ResponseTypes,
     ScopeMapping,
 )
-from authentik.providers.oauth2.mtls import supported_auth_methods
+from authentik.providers.oauth2.mtls import mtls_endpoint_aliases, supported_auth_methods
 from authentik.providers.oauth2.utils import cors_allow
 
 LOGGER = get_logger()
-
-# Discovery entries a client may also call on the mutual TLS hostname (RFC 8705 §5).
-MTLS_ENDPOINTS = (
-    "token_endpoint",
-    "revocation_endpoint",
-    "introspection_endpoint",
-    "device_authorization_endpoint",
-    "registration_endpoint",
-    "userinfo_endpoint",
-)
-
-
-def mtls_endpoint_origin() -> SplitResult | None:
-    """`oauth2.mtls_endpoint_origin` if it's a bare `https://host[:port]` origin, else None."""
-    origin = CONFIG.get("oauth2.mtls_endpoint_origin", "")
-    if not origin:
-        return None
-    parsed = urlsplit(origin)
-    if parsed.scheme != "https" or not parsed.hostname:
-        return None
-    if parsed.username or parsed.password or parsed.query or parsed.fragment:
-        return None
-    if parsed.path.strip("/"):
-        return None
-    return parsed
 
 
 def claims_cache_key(provider: OAuth2Provider) -> str:
@@ -169,12 +142,8 @@ class ProviderInfoView(View):
         except OAuth2DynamicClientRegistration.DoesNotExist:
             pass
         # A dedicated mutual TLS hostname serves the same back-channel paths (RFC 8705 §5).
-        if origin := mtls_endpoint_origin():
-            config["mtls_endpoint_aliases"] = {
-                key: origin._replace(path=urlsplit(config[key]).path).geturl()
-                for key in MTLS_ENDPOINTS
-                if key in config
-            }
+        if aliases := mtls_endpoint_aliases(config):
+            config["mtls_endpoint_aliases"] = aliases
         return config
 
     def get_claims_cached(self, provider: OAuth2Provider) -> list[str]:

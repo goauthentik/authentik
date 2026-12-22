@@ -266,9 +266,11 @@ authentik can also encrypt the JWTs it issues, producing JSON Web Encryption (JW
 
 authentik uses the `RSA-OAEP-256` key encryption algorithm with the `A256CBC-HS512` content encryption method.
 
-## Mutual TLS and certificate-bound tokens
+## Mutual TLS and certificate-bound tokens :ak-enterprise {#mutual-tls-and-certificate-bound-tokens}
 
 An OAuth2 provider can authenticate a client by its TLS certificate. It can also bind access tokens to the certificate presented at the token endpoint. Configure these two features independently under **Machine-to-Machine authentication settings**. [RFC 8705](https://www.rfc-editor.org/rfc/rfc8705.html)
+
+Setting up either feature requires an enterprise license. If the license expires, configured certificate clients can still authenticate, and authentik still enforces the certificate binding of access tokens.
 
 ### Choose the certificate source
 

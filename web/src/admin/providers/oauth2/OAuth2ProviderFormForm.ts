@@ -5,6 +5,7 @@ import "#components/ak-text-input";
 import "#components/ak-textarea-input";
 import "#elements/ak-array-input";
 import "#elements/CodeEditor";
+import "#elements/LicenseNotice";
 import "#elements/ak-dual-select/ak-dual-select-dynamic-selected-provider";
 import "#elements/ak-dual-select/ak-dual-select-provider";
 import "#elements/forms/FormGroup";
@@ -459,6 +460,7 @@ export function renderForm({
                         "Bind access tokens to the client certificate presented at the token endpoint.",
                         { id: "oauth2.mtls.bound-tokens.description" },
                     )}
+                    .bighelp=${html`<ak-license-notice></ak-license-notice>`}
                 ></ak-switch-input>
                 <ak-form-element-horizontal
                     name="mtlsClientMetadata"
@@ -476,6 +478,7 @@ export function renderForm({
                             { id: "oauth2.mtls.client-metadata.description" },
                         )}
                     </p>
+                    <ak-license-notice></ak-license-notice>
                 </ak-form-element-horizontal>
                 <ak-form-element-horizontal
                     name="mtlsTrustedCas"
@@ -489,6 +492,7 @@ export function renderForm({
                         available-label=${msg("Available Certificates")}
                         selected-label=${msg("Selected Certificates")}
                     ></ak-dual-select-dynamic-selected>
+                    <ak-license-notice></ak-license-notice>
                 </ak-form-element-horizontal>
                 <ak-form-element-horizontal
                     label=${msg("Federated OIDC Sources")}

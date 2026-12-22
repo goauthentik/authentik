@@ -812,7 +812,7 @@ For complete setup examples, testing instructions, and TLS guidance, see the [Em
 
 ### `AUTHENTIK_OAUTH2__MTLS_CERTIFICATE_SOURCE`
 
-Where authentik reads client certificates for OAuth2 mutual TLS client authentication and certificate-bound access tokens. authentik ignores certificates from the other source.
+Where authentik reads client certificates for OAuth2 mutual TLS client authentication and certificate-bound access tokens, an enterprise feature. authentik ignores certificates from the other source.
 
 - `tls` (default): the certificate the client presents in its TLS handshake with authentik.
 - `header`: the URL-encoded PEM certificate in the `SSL-Client-Cert` header, as nginx sets it from `$ssl_client_escaped_cert`. Any host that connects from an address in [`AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`](#authentik_listen__trusted_proxy_cidrs) can set this header. Only use this source behind a proxy that replaces the header on every request, and restrict that setting to the proxy's addresses.

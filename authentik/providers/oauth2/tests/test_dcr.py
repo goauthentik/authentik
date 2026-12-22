@@ -2,6 +2,7 @@
 
 import json
 from datetime import timedelta
+from unittest.mock import patch
 
 from cryptography.hazmat.primitives.serialization import Encoding
 from django.test import TestCase
@@ -13,6 +14,7 @@ from authentik.common.oauth.constants import SCOPE_AUTHENTIK_DCR
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_cert, create_test_flow, create_test_user
 from authentik.crypto.models import CertificateKeyPair
+from authentik.enterprise.providers.oauth2.mtls import SOURCE_HEADER
 from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
@@ -27,9 +29,9 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
-from authentik.providers.oauth2.mtls import SOURCE_HEADER
 from authentik.providers.oauth2.tests.mtls import (
     as_jwks,
+    enterprise_license,
     issue_certificate,
     thumbprint,
     tls_peer_headers,
@@ -380,6 +382,39 @@ class TestDynamicClientRegistration(TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
+    def test_mtls_registration_requires_license(self):
+        """Certificate authentication and bound tokens are enterprise features."""
+        self._accept_certificate_clients()
+        token = self._access_token().token
+        base = {"redirect_uris": ["https://example.com/callback"]}
+        for metadata in (
+            {
+                "token_endpoint_auth_method": "tls_client_auth",
+                "tls_client_auth_san_uri": "spiffe://example/app",
+            },
+            {"tls_client_certificate_bound_access_tokens": True},
+        ):
+            with self.subTest(metadata=metadata):
+                response = self._post(base | metadata, token)
+                self.assertEqual(response.json()["error"], "invalid_client_metadata")
+                self.assertIn("Enterprise", response.json()["error_description"])
+        self.assertEqual(self._post(base, token).status_code, 201)
+
+    @enterprise_license()
+    def test_mtls_registration_without_enterprise(self):
+        """Without the enterprise implementation, mutual TLS registrations fail closed."""
+        self._accept_certificate_clients()
+        token = self._access_token().token
+        metadata = {
+            "redirect_uris": ["https://example.com/callback"],
+            "token_endpoint_auth_method": "tls_client_auth",
+            "tls_client_auth_san_uri": "spiffe://example/app",
+        }
+        with patch("authentik.providers.oauth2.mtls.available", return_value=False):
+            response = self._post(metadata, token)
+        self.assertEqual(response.json()["error"], "invalid_client_metadata")
+
+    @enterprise_license()
     def test_mtls_registration(self):
         """RFC 8705 §2.1.2 requires exactly one registered subject."""
         self._accept_certificate_clients()
@@ -404,6 +439,7 @@ class TestDynamicClientRegistration(TestCase):
             provider.mtls_trusted_cas.all(), self.provider.mtls_trusted_cas.all(), ordered=False
         )
 
+    @enterprise_license()
     def test_mtls_registration_requires_parent_setup(self):
         """Without a signing key or trusted CAs on the parent, the client couldn't work."""
         token = self._access_token().token
@@ -421,6 +457,7 @@ class TestDynamicClientRegistration(TestCase):
         self._accept_certificate_clients()
         self.assertEqual(self._post(metadata, token).status_code, 201)
 
+    @enterprise_license()
     def test_mtls_registration_with_other_keys(self):
         """RFC 7591 clients may register keys for other purposes alongside tls_client_auth."""
         self._accept_certificate_clients()
@@ -445,6 +482,7 @@ class TestDynamicClientRegistration(TestCase):
             },
         )
 
+    @enterprise_license()
     def test_self_signed_registration_requires_header_source(self):
         """Self-signed certificates can't pass authentik's own TLS listener."""
         self._accept_certificate_clients()
@@ -459,6 +497,7 @@ class TestDynamicClientRegistration(TestCase):
         self.assertEqual(response.json()["error"], "invalid_client_metadata")
         self.assertNotIn("AUTHENTIK_", response.json()["error_description"])
 
+    @enterprise_license()
     @CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER)
     def test_registration_validates_self_signed_certificate_key(self):
         """RFC 8705 §2.2.2: the first x5c certificate must contain the registered JWK's key."""

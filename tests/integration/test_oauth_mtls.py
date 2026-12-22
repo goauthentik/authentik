@@ -15,9 +15,9 @@ from authentik.blueprints.tests import apply_blueprint
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_cert, create_test_flow
 from authentik.crypto.models import CertificateKeyPair
+from authentik.enterprise.providers.oauth2.mtls import SOURCE_HEADER
 from authentik.lib.config import CONFIG
 from authentik.providers.oauth2.models import GrantType, OAuth2Provider, ScopeMapping
-from authentik.providers.oauth2.mtls import SOURCE_HEADER
 from authentik.providers.oauth2.tests.mtls import as_jwks, issue_certificate
 from tests.docker import DockerTestCase
 

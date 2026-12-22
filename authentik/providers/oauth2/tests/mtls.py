@@ -2,6 +2,7 @@
 
 from base64 import b64encode, urlsafe_b64encode
 from datetime import timedelta
+from unittest.mock import PropertyMock, patch
 from urllib.parse import quote, quote_plus
 
 from cryptography import x509
@@ -11,8 +12,8 @@ from cryptography.hazmat.primitives.serialization import Encoding
 from django.utils import timezone
 from jwt.algorithms import ECAlgorithm
 
+from authentik.enterprise.providers.oauth2.mtls import SOURCE_HEADER
 from authentik.lib.config import CONFIG
-from authentik.providers.oauth2.mtls import SOURCE_HEADER
 
 
 def issue_certificate(
@@ -83,3 +84,12 @@ def certificate_headers(cert):
     if CONFIG.get("oauth2.mtls_certificate_source") == SOURCE_HEADER:
         return proxy_headers(cert)
     return tls_peer_headers(cert)
+
+
+def enterprise_license():
+    """Treat the instance as licensed, which configuring mutual TLS requires. Use as a decorator
+    or context manager."""
+    return patch(
+        "authentik.enterprise.models.LicenseUsageStatus.is_valid",
+        PropertyMock(return_value=True),
+    )

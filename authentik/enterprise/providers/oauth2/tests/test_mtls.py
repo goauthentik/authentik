@@ -7,10 +7,7 @@ from django.test import RequestFactory, TestCase
 from django.utils import timezone
 from jwt.algorithms import ECAlgorithm
 
-from authentik.lib.config import CONFIG
-from authentik.providers.oauth2.mtls import (
-    PKI,
-    SELF_SIGNED,
+from authentik.enterprise.providers.oauth2.mtls import (
     SOURCE_HEADER,
     SOURCE_TLS,
     client_certificate_thumbprint,
@@ -19,6 +16,8 @@ from authentik.providers.oauth2.mtls import (
     supported_auth_methods,
     validate_client_metadata,
 )
+from authentik.lib.config import CONFIG
+from authentik.providers.oauth2.mtls import PKI, SELF_SIGNED
 from authentik.providers.oauth2.tests.mtls import (
     as_jwks,
     issue_certificate,

@@ -11,6 +11,7 @@ from django.utils import timezone
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow, create_test_user
 from authentik.crypto.models import CertificateKeyPair
+from authentik.enterprise.providers.oauth2.mtls import SOURCE_HEADER
 from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id
 from authentik.providers.oauth2.models import (
@@ -23,10 +24,11 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     RefreshToken,
 )
-from authentik.providers.oauth2.mtls import PKI, SELF_SIGNED, SOURCE_HEADER
+from authentik.providers.oauth2.mtls import PKI, SELF_SIGNED
 from authentik.providers.oauth2.tests.mtls import (
     as_jwks,
     certificate_headers,
+    enterprise_license,
     issue_certificate,
     proxy_headers,
     thumbprint,
@@ -36,6 +38,7 @@ from authentik.providers.oauth2.tests.utils import OAuthTestCase
 from authentik.sources.oauth.models import OAuthSource
 
 
+@enterprise_license()
 class TestMutualTLSClient(OAuthTestCase):
     def setUp(self):
         super().setUp()
