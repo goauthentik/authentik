@@ -1,6 +1,7 @@
 """policy engine tests"""
 
 from datetime import timedelta
+from time import monotonic
 from unittest.mock import patch
 
 from django.core.cache import cache
@@ -226,6 +227,22 @@ class TestPolicyEngine(TestCase):
         result = engine.build().result
         self.assertEqual(result.passing, True)
         self.assertEqual(result.messages, ("division by zero",))
+
+    def test_engine_policy_timeout(self):
+        """A non-returning policy is terminated at the binding timeout."""
+        policy_loops = ExpressionPolicy.objects.create(
+            name=generate_id(), expression="while True:\n    pass"
+        )
+        pbm = PolicyBindingModel.objects.create()
+        PolicyBinding.objects.create(
+            target=pbm, policy=policy_loops, order=0, timeout=1, failure_result=True
+        )
+        engine = PolicyEngine(pbm, self.user)
+        started = monotonic()
+        result = engine.build().result
+        self.assertLess(monotonic() - started, 5)
+        self.assertEqual(result.passing, True)
+        self.assertIn("timed out", result.messages[0])
 
     def test_engine_policy_type(self):
         """Test invalid policy type"""
