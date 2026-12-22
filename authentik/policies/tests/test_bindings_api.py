@@ -276,3 +276,45 @@ class TestBindingsAPI(APITestCase):
             response.content.decode(),
             {"non_field_errors": ["One of 'group', 'policy', 'user' must be set."]},
         )
+
+    def test_partial_update(self):
+        """Test a partial update that does not carry the target or the subject"""
+        binding = PolicyBinding.objects.create(target=self.pbm, user=self.user, order=0)
+        response = self.client.patch(
+            reverse("authentik_api:policybinding-detail", kwargs={"pk": binding.pk}),
+            data={"enabled": False},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        binding.refresh_from_db()
+        self.assertFalse(binding.enabled)
+        self.assertEqual(binding.user, self.user)
+        self.assertEqual(binding.target_id, self.pbm.pk)
+
+    def test_partial_update_subject(self):
+        """Test a partial update that replaces the subject"""
+        binding = PolicyBinding.objects.create(target=self.pbm, user=self.user, order=0)
+        response = self.client.patch(
+            reverse("authentik_api:policybinding-detail", kwargs={"pk": binding.pk}),
+            data={"user": None, "group": self.group.pk},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        binding.refresh_from_db()
+        self.assertIsNone(binding.user)
+        self.assertEqual(binding.group, self.group)
+
+    def test_partial_update_invalid(self):
+        """Test a partial update still has to leave exactly one subject"""
+        binding = PolicyBinding.objects.create(target=self.pbm, user=self.user, order=0)
+        url = reverse("authentik_api:policybinding-detail", kwargs={"pk": binding.pk})
+        response = self.client.patch(url, data={"group": self.group.pk}, format="json")
+        self.assertJSONEqual(
+            response.content.decode(),
+            {"non_field_errors": ["Only one of 'group', 'policy', 'user' can be set."]},
+        )
+        response = self.client.patch(url, data={"user": None}, format="json")
+        self.assertJSONEqual(
+            response.content.decode(),
+            {"non_field_errors": ["One of 'group', 'policy', 'user' must be set."]},
+        )
