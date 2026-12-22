@@ -1,13 +1,14 @@
-import "#elements/forms/ConfirmationForm";
-import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 
+import { PFSize } from "#common/enums";
 import { parseAPIResponseError } from "#common/errors/network";
 import { docLink } from "#common/global";
 
 import { AKElement } from "#elements/Base";
+import { modalInvoker } from "#elements/dialogs";
+import { ConfirmationForm } from "#elements/forms/ConfirmationForm";
 import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { CapabilitiesEnum, WithCapabilitiesConfig } from "#elements/mixins/capabilities";
@@ -24,7 +25,9 @@ import { customElement, property, state } from "lit/decorators.js";
 export class ExportButton extends WithCapabilitiesConfig(
     WithBrandConfig(WithLicenseSummary(AKElement)),
 ) {
-    static styles: CSSResult[] = [PFButton, PFContent, PFDescriptionList];
+    public static styles: CSSResult[] = [PFButton, PFContent, PFDescriptionList];
+
+    //#region Properties
 
     @property({ attribute: false })
     public createExport: ((params: Record<string, string | undefined>) => Promise<void>) | null =
@@ -38,25 +41,13 @@ export class ExportButton extends WithCapabilitiesConfig(
     protected params: Record<string, string | undefined> = {};
 
     // safest display setting for a button
-    cachedDisplay = "inline-block";
+    protected cachedDisplay = "inline-block";
 
-    // memoize what the button would be if it were visible:
-    connectedCallback() {
-        super.connectedCallback();
-        const detectedDisplay = getComputedStyle(this).display;
+    //#endregion
 
-        if (detectedDisplay) {
-            this.cachedDisplay = detectedDisplay;
-        }
-    }
+    //#region Event Listeners
 
-    // Take it out of the DOM flow if it's not enabled
-    willUpdate(changed: PropertyValues<this>) {
-        super.willUpdate(changed);
-        this.style.display = this.hasEnterpriseLicense ? this.cachedDisplay : "none";
-    }
-
-    #clickHandler = () => {
+    protected confirmListener = () => {
         if (typeof this.createExport !== "function") {
             throw new TypeError("`createExport` property must be a function");
         }
@@ -67,7 +58,35 @@ export class ExportButton extends WithCapabilitiesConfig(
         });
     };
 
-    renderBody() {
+    protected openListener = async (): Promise<void> => {
+        this.params = await this.exportParams();
+    };
+
+    //#endregion
+
+    //#region Lifecycle
+
+    // memoize what the button would be if it were visible:
+    public override connectedCallback() {
+        super.connectedCallback();
+        const detectedDisplay = getComputedStyle(this).display;
+
+        if (detectedDisplay) {
+            this.cachedDisplay = detectedDisplay;
+        }
+    }
+
+    // Take it out of the DOM flow if it's not enabled
+    protected override willUpdate(changed: PropertyValues<this>) {
+        super.willUpdate(changed);
+        this.style.display = this.hasEnterpriseLicense ? this.cachedDisplay : "none";
+    }
+
+    //#endregion
+
+    //#region Render
+
+    protected renderBody = (): SlottedTemplateResult => {
         if (!this.can(CapabilitiesEnum.CanSaveReports)) {
             return html`<p>
                     ${msg(
@@ -97,34 +116,35 @@ export class ExportButton extends WithCapabilitiesConfig(
                     }),
                 { horizontal: true, compact: true },
             )}`;
-    }
+    };
 
-    render(): SlottedTemplateResult {
+    protected override render(): SlottedTemplateResult {
         if (!this.hasEnterpriseLicense) {
             return nothing;
         }
 
-        return html`<ak-forms-confirm
-            successMessage=${msg("Successfully requested data export")}
-            errorMessage=${msg("Failed to export data")}
-            .onConfirm=${this.#clickHandler}
-            @ak-modal-show=${() => {
-                this.exportParams().then((params) => {
-                    this.params = params;
-                });
-            }}
-            action=${msg("Start Export")}
-            actionLevel="pf-m-primary"
-            ?non-submittable=${!this.can(CapabilitiesEnum.CanSaveReports)}
+        return html`<button
+            class="pf-c-button pf-m-secondary"
+            type="button"
+            aria-haspopup="dialog"
+            ${modalInvoker(ConfirmationForm, {
+                size: PFSize.Medium,
+                headline: msg("Export data"),
+                body: this.renderBody,
+                successMessage: msg("Successfully requested data export"),
+                errorMessage: msg("Failed to export data"),
+                onConfirm: this.confirmListener,
+                onOpen: this.openListener,
+                action: msg("Start Export"),
+                actionLevel: "pf-m-primary",
+                nonSubmittable: !this.can(CapabilitiesEnum.CanSaveReports),
+            })}
         >
-            <span slot="header">${msg("Export data")}</span>
-            <div slot="body">${this.renderBody()}</div>
-            <button slot="trigger" class="pf-c-button pf-m-secondary" type="button">
-                ${msg("Export")}
-            </button>
-            <div slot="modal"></div>
-        </ak-forms-confirm> `;
+            ${msg("Export")}
+        </button>`;
     }
+
+    //#endregion
 }
 
 declare global {

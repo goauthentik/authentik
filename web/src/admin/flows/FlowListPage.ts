@@ -1,9 +1,7 @@
 import "#admin/flows/FlowForm";
 import "#admin/blueprints/BlueprintImportForm";
 import "#elements/buttons/SpinnerButton/index";
-import "#elements/forms/ConfirmationForm";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 
@@ -12,6 +10,7 @@ import { docLink } from "#common/global";
 import { groupBy } from "#common/utils";
 
 import { IconEditButton, modalInvoker, ModalInvokerButton } from "#elements/dialogs";
+import { ConfirmationForm } from "#elements/forms/ConfirmationForm";
 import { toAdminInterface, toFlowInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, TableColumn } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
@@ -158,29 +157,32 @@ export class FlowListPage extends TablePage<Flow> {
         ];
     }
 
-    protected renderToolbar(): SlottedTemplateResult {
+    protected clearCacheListener = () => {
+        return aki(FlowsApi).flowsInstancesCacheClearCreate();
+    };
+
+    protected override renderToolbar(): SlottedTemplateResult {
         return html`
             ${super.renderToolbar()}
-            <ak-forms-confirm
-                successMessage=${msg("Successfully cleared flow cache")}
-                errorMessage=${msg("Failed to delete flow cache")}
-                action=${msg("Clear Cache")}
-                .onConfirm=${() => {
-                    return aki(FlowsApi).flowsInstancesCacheClearCreate();
-                }}
+            <button
+                class="pf-c-button pf-m-secondary"
+                type="button"
+                aria-haspopup="dialog"
+                ${modalInvoker(ConfirmationForm, {
+                    headline: msg("Clear Flow cache"),
+                    body: html`<p>
+                        ${msg(
+                            "Are you sure you want to clear the flow cache? This will cause all flows to be re-evaluated on their next usage.",
+                        )}
+                    </p>`,
+                    successMessage: msg("Successfully cleared flow cache"),
+                    errorMessage: msg("Failed to delete flow cache"),
+                    action: msg("Clear Cache"),
+                    onConfirm: this.clearCacheListener,
+                })}
             >
-                <span slot="header">${msg("Clear Flow cache")}</span>
-                <p slot="body">
-                    ${msg(
-                        `Are you sure you want to clear the flow cache?
-            This will cause all flows to be re-evaluated on their next usage.`,
-                    )}
-                </p>
-                <button slot="trigger" class="pf-c-button pf-m-secondary" type="button">
-                    ${msg("Clear cache")}
-                </button>
-                <div slot="modal"></div>
-            </ak-forms-confirm>
+                ${msg("Clear cache")}
+            </button>
         `;
     }
 }

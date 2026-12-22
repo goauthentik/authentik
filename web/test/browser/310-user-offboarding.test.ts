@@ -50,23 +50,6 @@ function nextMinute(): Date {
 }
 
 /**
- * The interaction context for a slot-based modal wrapper (`ak-forms-modal`,
- * `ak-forms-confirm`, `ak-forms-delete-bulk`).
- *
- * These wrappers slot their content into `ak-modal`, whose `<dialog>` lives in a shadow
- * root, so the `dialog` element is not a DOM ancestor of any slotted field:
- * `getByRole("dialog", ...).getByRole("radio", ...)` matches nothing at all. The wrapper
- * element contains both the slotted fields and the dialog's own action buttons, so it is
- * what field interactions have to be scoped to. The `dialog` locator stays useful for
- * open/close assertions.
- */
-function modalContent(page: Page, wrapper: string, contains?: string) {
-    const modal = page.locator(wrapper);
-
-    return contains ? modal.filter({ has: page.locator(contains) }) : modal;
-}
-
-/**
  * The pending-offboarding trigger on the user details page.
  *
  * Its label sits inside a `pf-tooltip`, whose shadow root keeps the text out of the
@@ -82,7 +65,7 @@ function cancelOffboardingButton(page: Page) {
 }
 
 function offboardingFormContent(page: Page) {
-    return modalContent(page, "ak-forms-modal", "ak-user-offboarding-form");
+    return page.getByRole("dialog", { name: "Schedule Offboarding" });
 }
 
 async function openAdminNavLink(
@@ -512,27 +495,24 @@ test.describe("User offboarding", () => {
         await test.step("Cancel from the user details page", async () => {
             await cancelOffboardingButton(page).click();
 
-            const summary = modalContent(page, "ak-forms-confirm");
-            // The confirm dialog's header is slotted as well, so the dialog element has
-            // no computed accessible name to match on.
-            const dialog = summary.getByRole("dialog");
+            const dialog = page.getByRole("dialog", { name: "Cancel scheduled offboarding" });
 
             await expect(dialog, "Cancel offboarding dialog opens").toBeVisible();
 
-            await expect(summary, "Cancel dialog shows the selected action").toContainText(
+            await expect(dialog, "Cancel dialog shows the selected action").toContainText(
                 "Action: Delete",
             );
 
             await expect(
-                summary,
+                dialog,
                 "Cancel dialog shows session revocation is disabled",
             ).toContainText("Revoke sessions: No");
 
-            await expect(summary, "Cancel dialog shows token revocation is disabled").toContainText(
+            await expect(dialog, "Cancel dialog shows token revocation is disabled").toContainText(
                 "Revoke tokens: No",
             );
 
-            await summary.getByRole("button", { name: "Cancel offboarding" }).click();
+            await dialog.getByRole("button", { name: "Cancel offboarding" }).click();
 
             await expect(dialog, "Cancel offboarding dialog closes").toBeHidden({
                 timeout: 10_000,
@@ -652,20 +632,19 @@ test.describe("User offboarding", () => {
 
         await pointer.click("Cancel Offboardings", "button", list);
 
-        const bulk = modalContent(page, "ak-forms-delete-bulk").first();
-        const dialog = page.getByRole("dialog").filter({ hasText: "Cancel 2 Offboardings" });
+        const dialog = page.getByRole("dialog", { name: "Cancel 2 Offboardings" });
 
         await expect(dialog, "Bulk cancellation dialog opens").toBeVisible();
 
-        await expect(bulk, "Bulk cancellation includes both users").toContainText(
+        await expect(dialog, "Bulk cancellation includes both users").toContainText(
             users[0].username,
         );
 
-        await expect(bulk, "Bulk cancellation includes both users").toContainText(
+        await expect(dialog, "Bulk cancellation includes both users").toContainText(
             users[1].username,
         );
 
-        await bulk.getByRole("button", { name: "Cancel 2 Offboardings" }).last().click();
+        await dialog.getByRole("button", { name: "Cancel 2 Offboardings" }).click();
         await expect(dialog, "Bulk cancellation dialog closes").toBeHidden({ timeout: 10_000 });
 
         await expect(rows, "Canceled offboardings leave the pending list").toHaveCount(0, {
