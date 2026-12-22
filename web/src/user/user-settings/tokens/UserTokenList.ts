@@ -1,10 +1,7 @@
 import "#components/ak-status-label";
 import "#elements/buttons/Dropdown";
-import "#elements/buttons/ModalButton";
 import "#elements/buttons/TokenCopyButton/index";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
-import "#user/user-settings/tokens/UserTokenForm";
 import "#elements/ak-tooltip";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 
@@ -15,6 +12,8 @@ import { formatElapsedTime } from "#common/temporal";
 import { IconTokenCopyButton } from "#elements/buttons/IconTokenCopyButton";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { UserTokenForm } from "#user/user-settings/tokens/UserTokenForm";
 
 import { CoreApi, IntentEnum, Token } from "@goauthentik/api";
 
@@ -70,25 +69,32 @@ export class UserTokenList extends Table<Token> {
         return item.identifier;
     }
 
-    renderToolbar(): TemplateResult {
+    protected override renderToolbar(): SlottedTemplateResult {
         return html`
-            <ak-forms-modal>
-                <span slot="submit">${msg("Create Token")}</span>
-                <span slot="header">${msg("New Token")}</span>
-                <ak-user-token-form intent=${IntentEnum.Api} slot="form"> </ak-user-token-form>
-                <button slot="trigger" class="pf-c-button pf-m-secondary">
-                    ${msg("New Token")}
-                </button>
-            </ak-forms-modal>
-            <ak-forms-modal>
-                <span slot="submit">${msg("Create App Password")}</span>
-                <span slot="header">${msg("New App Password")}</span>
-                <ak-user-token-form intent=${IntentEnum.AppPassword} slot="form">
-                </ak-user-token-form>
-                <button slot="trigger" class="pf-c-button pf-m-secondary">
-                    ${msg("New App Password")}
-                </button>
-            </ak-forms-modal>
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                class="pf-c-button pf-m-secondary"
+                ${UserTokenForm.asModalInvoker({
+                    intent: IntentEnum.Api,
+                    headline: msg("New Token"),
+                    submitLabel: msg("Create Token"),
+                })}
+            >
+                ${msg("New Token")}
+            </button>
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                class="pf-c-button pf-m-secondary"
+                ${UserTokenForm.asModalInvoker({
+                    intent: IntentEnum.AppPassword,
+                    headline: msg("New App Password"),
+                    submitLabel: msg("Create App Password"),
+                })}
+            >
+                ${msg("New App Password")}
+            </button>
             ${super.renderToolbar()}
         `;
     }
@@ -164,29 +170,23 @@ export class UserTokenList extends Table<Token> {
         return [
             html`<span class="pf-m-monospace">${item.identifier}</span>`,
             html`
-                <ak-forms-modal>
-                    <span slot="submit">${msg("Save Changes")}</span>
-                    <span slot="header">${msg("Update Token")}</span>
-                    <ak-user-token-form
-                        intent=${item.intent ?? IntentEnum.Api}
-                        slot="form"
-                        .instancePk=${item.identifier}
+                <ak-tooltip placement="top">
+                    <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-label=${msg("Edit token", {
+                            id: "user.tokens.edit-button.aria-label",
+                        })}
+                        class="pf-c-button pf-m-plain"
+                        ${UserTokenForm.asInstanceInvoker(item.identifier, {
+                            intent: item.intent ?? IntentEnum.Api,
+                            headline: msg("Update Token"),
+                        })}
                     >
-                    </ak-user-token-form>
-                    <span slot="trigger">
-                        <ak-tooltip placement="top">
-                            <button
-                                aria-label=${msg("Edit token", {
-                                    id: "user.tokens.edit-button.aria-label",
-                                })}
-                                class="pf-c-button pf-m-plain"
-                            >
-                                <i aria-hidden="true" class="fas fa-edit"></i>
-                            </button>
-                            <span slot="tooltip">${msg("Edit")}</span>
-                        </ak-tooltip>
-                    </span>
-                </ak-forms-modal>
+                        <i aria-hidden="true" class="fas fa-edit"></i>
+                    </button>
+                    <span slot="tooltip">${msg("Edit")}</span>
+                </ak-tooltip>
                 ${IconTokenCopyButton(item)}
             `,
         ];

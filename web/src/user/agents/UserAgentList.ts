@@ -1,7 +1,4 @@
-import "#elements/buttons/ModalButton";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
-import "#user/agents/UserAgentForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import { aki } from "#common/api/client";
 import { formatElapsedTime } from "#common/temporal";
@@ -9,6 +6,8 @@ import { formatElapsedTime } from "#common/temporal";
 import { IconTokenCopyButton } from "#elements/buttons/IconTokenCopyButton";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { UserAgentForm } from "#user/agents/UserAgentForm";
 
 import { Agent, AgentsApi } from "@goauthentik/api";
 
@@ -48,20 +47,30 @@ export class UserAgentList extends Table<Agent> {
         return item.name || item.username;
     }
 
-    renderToolbar(): TemplateResult {
+    protected dialogDisposeListener = (): void => {
+        this.fetch();
+    };
+
+    protected override renderToolbar(): SlottedTemplateResult {
         return html`
-            <ak-forms-modal
-                keep-open-after-submit
-                cancelText=${msg("Close", { id: "agent.form.close.label" })}
-                @ak-modal-hide=${() => this.fetch()}
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                class="pf-c-button pf-m-primary"
+                ${UserAgentForm.asModalInvoker(
+                    {
+                        headline: msg("Create Agent", { id: "agent.create.header" }),
+                        submitLabel: msg("Create", { id: "agent.create.submit" }),
+                        cancelButtonLabel: msg("Close", { id: "agent.form.close.label" }),
+                    },
+                    {
+                        closedBy: "closerequest",
+                        onDispose: this.dialogDisposeListener,
+                    },
+                )}
             >
-                <span slot="submit">${msg("Create", { id: "agent.create.submit" })}</span>
-                <span slot="header">${msg("Create Agent", { id: "agent.create.header" })}</span>
-                <ak-user-agent-form slot="form"></ak-user-agent-form>
-                <button slot="trigger" class="pf-c-button pf-m-primary">
-                    ${msg("Create Agent", { id: "agent.create.trigger" })}
-                </button>
-            </ak-forms-modal>
+                ${msg("Create Agent", { id: "agent.create.trigger" })}
+            </button>
             ${super.renderToolbar()}
         `;
     }
