@@ -1,11 +1,9 @@
 import "#admin/policies/BoundPoliciesList";
 import "#admin/rbac/ak-rbac-object-permission-page";
-import "#admin/sources/saml/SAMLSourceForm";
 import "#admin/events/ObjectChangelog";
 import "#elements/CodeEditor";
 import "#elements/Tabs";
 import "#elements/buttons/SpinnerButton/index";
-import "#elements/forms/ModalForm";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
@@ -14,11 +12,14 @@ import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
+import { AKRefreshEvent } from "#common/events";
 
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
 import { sourceBindingTypeNotices } from "#elements/sources/utils";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { SAMLSourceForm } from "#admin/sources/saml/SAMLSourceForm";
 
 import { ModelEnum, SAMLMetadata, SAMLSource, SourcesApi } from "@goauthentik/api";
 
@@ -48,13 +49,10 @@ export class SAMLSourceViewPage extends AKElement {
 
     static styles: CSSResult[] = [PFPage, PFGrid, PFButton, PFContent, PFCard, PFDescriptionList];
 
-    constructor() {
-        super();
-
-        this.addEventListener(EVENT_REFRESH, () => {
-            if (!this.source?.pk) return;
-            this.sourceSlug = this.source?.slug;
-        });
+    @listen(AKRefreshEvent)
+    protected refreshListener(): void {
+        if (!this.source?.pk) return;
+        this.sourceSlug = this.source.slug;
     }
 
     render(): SlottedTemplateResult {
@@ -139,18 +137,16 @@ export class SAMLSourceViewPage extends AKElement {
                                 </dl>
                             </div>
                             <div class="pf-c-card__footer">
-                                <ak-forms-modal>
-                                    <span slot="submit">${msg("Save Changes")}</span>
-                                    <span slot="header">${msg("Update SAML Source")}</span>
-                                    <ak-source-saml-form
-                                        slot="form"
-                                        .instancePk=${this.source.slug}
-                                    >
-                                    </ak-source-saml-form>
-                                    <button slot="trigger" class="pf-c-button pf-m-primary">
-                                        ${msg("Edit")}
-                                    </button>
-                                </ak-forms-modal>
+                                <button
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                    class="pf-c-button pf-m-primary"
+                                    ${SAMLSourceForm.asInstanceInvoker(this.source.slug, {
+                                        headline: msg("Update SAML Source"),
+                                    })}
+                                >
+                                    ${msg("Edit")}
+                                </button>
                             </div>
                         </div>
                     </div>
