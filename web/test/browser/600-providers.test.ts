@@ -346,3 +346,80 @@ test.describe("Provider Wizard", () => {
 
     //#endregion
 });
+
+test.describe("Provider view page", () => {
+    const providerNames = new Map<string, string>();
+
+    test.beforeEach("Prepare provider", async ({ session }, { testId }) => {
+        const seed = IDGenerator.randomID(6);
+
+        providerNames.set(testId, `${randomName(seed)} (${seed})`);
+
+        await test.step("Authenticate", async () => {
+            await session.login({
+                to: "/if/admin/core/providers",
+            });
+        });
+    });
+
+    test("Edit an LDAP provider from its view page", async ({ form, pointer, page }, testInfo) => {
+        const providerName = providerNames.get(testInfo.testId)!;
+        const updatedName = `${providerName} Updated`;
+
+        const { fill, search, setFormGroup, selectSearchValue } = form;
+        const { click } = pointer;
+
+        await test.step("Create an LDAP provider", async () => {
+            const wizard = page.getByRole("dialog", { name: "New Provider Wizard" });
+
+            await page
+                .locator('[part="toolbar-secondary"]')
+                .getByRole("button", { name: "New Provider" })
+                .click();
+
+            await expect(wizard, "Provider wizard opens").toBeVisible();
+
+            await series(
+                [click, "LDAP", "option", wizard],
+                [fill, "Provider Name", providerName, wizard],
+                [setFormGroup, "Flow settings", true, wizard],
+                [selectSearchValue, "Bind Flow", /default-authentication-flow/, wizard],
+                [click, "Create", "button", wizard],
+            );
+
+            await expect(wizard, "Provider wizard closes after creation").toBeHidden();
+        });
+
+        await test.step("Open provider view page", async () => {
+            const $provider = await search(providerName);
+
+            await expect($provider, "Created LDAP provider is visible").toBeVisible();
+
+            await $provider.getByRole("link", { name: providerName }).click();
+
+            const overview = page.getByRole("tabpanel", { name: "Overview" });
+
+            await expect(
+                overview.getByText(providerName),
+                "Provider overview displays initial name",
+            ).toBeVisible();
+        });
+
+        await test.step("Edit provider from overview card", async () => {
+            const overview = page.getByRole("tabpanel", { name: "Overview" });
+            const editDialog = page.getByRole("dialog", { name: "Update LDAP Provider" });
+
+            await overview.getByRole("button", { name: "Edit", exact: true }).click();
+            await expect(editDialog, "Update LDAP Provider dialog opens").toBeVisible();
+
+            await fill("Provider Name", updatedName, editDialog);
+            await editDialog.getByRole("button", { name: "Save Changes" }).click();
+            await expect(editDialog, "Update LDAP Provider dialog closes").toBeHidden();
+
+            await expect(
+                overview.getByText(updatedName),
+                "Provider overview refreshes with updated name",
+            ).toBeVisible();
+        });
+    });
+});
