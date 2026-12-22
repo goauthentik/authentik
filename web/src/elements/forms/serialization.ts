@@ -1,5 +1,4 @@
 import type { Comparator } from "#common/collections";
-import { dateToUTC } from "#common/temporal";
 
 import { isControlElement } from "#elements/ControlElement";
 import { isFormField } from "#elements/forms/form-associated-element";
@@ -109,27 +108,18 @@ export function serializeForm<T = Record<string, unknown>>(elements: Iterable<Li
                     return assignValue(inputElement, inputElement.valueAsDate, json);
                 }
 
-                if (inputElement.type === "datetime-local") {
-                    const valueAsNumber = inputElement.valueAsNumber;
-
-                    return assignValue(
-                        inputElement,
-                        isNaN(valueAsNumber) ? undefined : dateToUTC(new Date(valueAsNumber)),
-                        json,
-                    );
-                }
-
                 if (
-                    "type" in inputElement.dataset &&
+                    inputElement.type === "datetime-local" ||
                     inputElement.dataset.type === "datetime-local"
                 ) {
-                    // Workaround for Firefox <93, since 92 and older don't support
-                    // datetime-local fields
+                    // A datetime-local value represents wall-clock time, not a UTC instant.
+                    // Parse the local string directly, including on browsers using the text fallback,
+                    // so the offset (including daylight saving time) is applied exactly once.
                     const date = new Date(inputElement.value);
 
                     return assignValue(
                         inputElement,
-                        isNaN(date.getTime()) ? undefined : dateToUTC(date),
+                        isNaN(date.getTime()) ? undefined : date,
                         json,
                     );
                 }
