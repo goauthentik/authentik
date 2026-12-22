@@ -9,15 +9,14 @@ import "#admin/policies/password/PasswordPolicyForm";
 import "#admin/policies/reputation/ReputationPolicyForm";
 import "#admin/policies/unique_password/UniquePasswordPolicyForm";
 import "#admin/rbac/ObjectPermissionModal";
-import "#elements/forms/ConfirmationForm";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import { aki } from "#common/api/client";
 import { plural } from "#common/ui/locale/plurals";
 
 import { IconEditButtonByTagName, modalInvoker } from "#elements/dialogs";
 import { IconPermissionButton } from "#elements/dialogs/components/IconPermissionButton";
+import { ConfirmationForm } from "#elements/forms/ConfirmationForm";
 import { PaginatedResponse, TableColumn, Timestamp } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
 import { SlottedTemplateResult } from "#elements/types";
@@ -147,27 +146,31 @@ export class PolicyListPage extends TablePage<Policy> {
         `;
     }
 
+    protected clearCacheListener = () => {
+        return aki(PoliciesApi).policiesAllCacheClearCreate();
+    };
+
     protected override renderToolbar(): SlottedTemplateResult {
         return html`${super.renderToolbar()}
-            <ak-forms-confirm
-                successMessage=${msg("Successfully cleared policy cache")}
-                errorMessage=${msg("Failed to delete policy cache")}
-                action=${msg("Clear Cache")}
-                .onConfirm=${() => {
-                    return aki(PoliciesApi).policiesAllCacheClearCreate();
-                }}
+            <button
+                class="pf-c-button pf-m-secondary"
+                type="button"
+                aria-haspopup="dialog"
+                ${modalInvoker(ConfirmationForm, {
+                    headline: msg("Clear Policy cache"),
+                    body: html`<p>
+                        ${msg(
+                            "Are you sure you want to clear the policy cache? This will cause all policies to be re-evaluated on their next usage.",
+                        )}
+                    </p>`,
+                    successMessage: msg("Successfully cleared policy cache"),
+                    errorMessage: msg("Failed to delete policy cache"),
+                    action: msg("Clear Cache"),
+                    onConfirm: this.clearCacheListener,
+                })}
             >
-                <span slot="header">${msg("Clear Policy cache")}</span>
-                <p slot="body">
-                    ${msg(
-                        "Are you sure you want to clear the policy cache? This will cause all policies to be re-evaluated on their next usage.",
-                    )}
-                </p>
-                <button slot="trigger" class="pf-c-button pf-m-secondary" type="button">
-                    ${msg("Clear cache")}
-                </button>
-                <div slot="modal"></div>
-            </ak-forms-confirm>`;
+                ${msg("Clear cache")}
+            </button>`;
     }
 }
 

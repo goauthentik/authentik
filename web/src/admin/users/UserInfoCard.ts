@@ -5,9 +5,7 @@ import "#admin/users/UserOffboardingForm";
 import "#admin/users/UserPasswordForm";
 import "#admin/users/UserPasswordLockForm";
 import "#components/ak-status-label";
-import "#elements/forms/ConfirmationForm";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import "#elements/ak-label";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
@@ -18,8 +16,11 @@ import { userTypeToLabel } from "#common/labels";
 import { formatUserDisplayName, startAccountLockdown } from "#common/users";
 
 import { AKElement } from "#elements/Base";
+import { modalInvoker } from "#elements/dialogs";
+import { ConfirmationForm } from "#elements/forms/ConfirmationForm";
 import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
 import { Timestamp } from "#elements/table/shared";
+import { SlottedTemplateResult } from "#elements/types";
 
 import { keyValueListStyles, renderKeyValueList } from "#components/KeyValueList";
 
@@ -28,6 +29,7 @@ import { ToggleUserActivationButton } from "#admin/users/UserActiveForm";
 import { UserForm } from "#admin/users/UserForm";
 import { UserImpersonateForm } from "#admin/users/UserImpersonateForm";
 import Styles from "#admin/users/UserInfoCard.css";
+import { UserOffboardingForm } from "#admin/users/UserOffboardingForm";
 import { ToggleUserPasswordLockButton } from "#admin/users/UserPasswordLockForm";
 
 import {
@@ -146,6 +148,7 @@ export class UserInfoCard extends AKElement {
         return html`<div class="ak-user-button-collection">
             <button
                 class="pf-m-primary pf-c-button pf-m-block"
+                type="button"
                 ${UserForm.asInstanceInvoker(user.pk)}
             >
                 ${msg("Edit User")}
@@ -199,6 +202,7 @@ export class UserInfoCard extends AKElement {
                 showImpersonate
                     ? html`<button
                           class="pf-c-button pf-m-tertiary pf-m-block"
+                          type="button"
                           ${UserImpersonateForm.asInstanceInvoker(user.pk)}
                           aria-label=${msg(str`Impersonate ${displayName}`)}
                       >
@@ -245,104 +249,104 @@ export class UserInfoCard extends AKElement {
                       id: "offboarding.cancel.tooltip",
                   });
 
-            return html`<ak-forms-confirm
-                successMessage=${msg("Successfully cancelled offboarding.", {
-                    id: "offboarding.cancel.success",
-                })}
-                errorMessage=${msg("Failed to cancel offboarding", {
-                    id: "offboarding.cancel.error",
-                })}
-                action=${msg("Cancel offboarding", { id: "offboarding.cancel.confirm.label" })}
-                actionLevel="pf-m-warning"
-                .onConfirm=${this.cancelOffboarding}
-            >
-                <span slot="header"
-                    >${
-                        ruleName
-                            ? msg("Cancel scheduled expiration", {
-                                  id: "user-expiration.cancel.header",
-                              })
-                            : msg("Cancel scheduled offboarding", {
-                                  id: "offboarding.cancel.header",
-                              })
-                    }</span
-                >
-                <div slot="body" class="pf-c-content">
-                    <p>
-                        ${msg("The following scheduled offboarding will be cancelled:", {
-                            id: "offboarding.cancel.description",
-                        })}
-                    </p>
-                    <ul>
-                        <li>
-                            ${msg("Scheduled for", {
-                                id: "offboarding.field.scheduled-for.label",
-                            })}:
-                            <strong>${offboarding.scheduledAt.toLocaleString()}</strong>
-                        </li>
-                        <li>
-                            ${msg("Action", { id: "offboarding.field.action.label" })}:
-                            <strong>${actionLabel}</strong>
-                        </li>
-                        <li>
-                            ${msg("Revoke sessions", {
-                                id: "offboarding.field.revoke-sessions.label",
-                            })}:
-                            <strong>${yesNo(offboarding.revokeSessions)}</strong>
-                        </li>
-                        <li>
-                            ${msg("Revoke tokens", {
-                                id: "offboarding.field.revoke-tokens.label",
-                            })}:
-                            <strong>${yesNo(offboarding.revokeTokens)}</strong>
-                        </li>
-                        ${
-                            ruleName
-                                ? html`<li>
-                                      ${msg("Scheduled by", {
-                                          id: "offboarding.column.scheduled-by",
-                                      })}:
-                                      <strong
-                                          >${msg(str`expiration rule ${ruleName}`, {
-                                              id: "user-expiration.cancel.scheduled-by",
-                                          })}</strong
-                                      >
-                                  </li>`
-                                : null
-                        }
-                    </ul>
+            const confirmHeadline = ruleName
+                ? msg("Cancel scheduled expiration", {
+                      id: "user-expiration.cancel.header",
+                  })
+                : msg("Cancel scheduled offboarding", {
+                      id: "offboarding.cancel.header",
+                  });
+
+            const confirmBody = html`<p>
+                    ${msg("The following scheduled offboarding will be cancelled:", {
+                        id: "offboarding.cancel.description",
+                    })}
+                </p>
+                <ul>
+                    <li>
+                        ${msg("Scheduled for", {
+                            id: "offboarding.field.scheduled-for.label",
+                        })}:
+                        <strong>${offboarding.scheduledAt.toLocaleString()}</strong>
+                    </li>
+                    <li>
+                        ${msg("Action", { id: "offboarding.field.action.label" })}:
+                        <strong>${actionLabel}</strong>
+                    </li>
+                    <li>
+                        ${msg("Revoke sessions", {
+                            id: "offboarding.field.revoke-sessions.label",
+                        })}:
+                        <strong>${yesNo(offboarding.revokeSessions)}</strong>
+                    </li>
+                    <li>
+                        ${msg("Revoke tokens", {
+                            id: "offboarding.field.revoke-tokens.label",
+                        })}:
+                        <strong>${yesNo(offboarding.revokeTokens)}</strong>
+                    </li>
                     ${
                         ruleName
-                            ? html`<p>
-                                  ${msg(
-                                      "Canceling exempts this user from automatic expiration until their recorded last login advances. Application access and token refreshes do not end this exemption, even for Last activity rules. If they never log in again, they remain exempt.",
-                                      { id: "user-expiration.cancel.exemption.description" },
-                                  )}
-                              </p>`
-                            : null
+                            ? html`<li>
+                                  ${msg("Scheduled by", {
+                                      id: "offboarding.column.scheduled-by",
+                                  })}:
+                                  <strong
+                                      >${msg(str`expiration rule ${ruleName}`, {
+                                          id: "user-expiration.cancel.scheduled-by",
+                                      })}</strong
+                                  >
+                              </li>`
+                            : nothing
                     }
-                </div>
-                <button slot="trigger" class="pf-c-button pf-m-warning pf-m-block" type="button">
-                    <pf-tooltip position="top" content=${triggerTooltip}>
-                        <span>${triggerLabel}</span>
-                    </pf-tooltip>
-                </button>
-                <div slot="modal"></div>
-            </ak-forms-confirm>`;
+                </ul>
+                ${
+                    ruleName
+                        ? html`<p>
+                              ${msg(
+                                  "Canceling exempts this user from automatic expiration until their recorded last login advances. Application access and token refreshes do not end this exemption, even for Last activity rules. If they never log in again, they remain exempt.",
+                                  { id: "user-expiration.cancel.exemption.description" },
+                              )}
+                          </p>`
+                        : nothing
+                }`;
+
+            return html`<button
+                class="pf-c-button pf-m-warning pf-m-block"
+                type="button"
+                aria-haspopup="dialog"
+                ${modalInvoker(ConfirmationForm, {
+                    headline: confirmHeadline,
+                    body: confirmBody,
+                    successMessage: msg("Successfully cancelled offboarding.", {
+                        id: "offboarding.cancel.success",
+                    }),
+                    errorMessage: msg("Failed to cancel offboarding", {
+                        id: "offboarding.cancel.error",
+                    }),
+                    action: msg("Cancel offboarding", { id: "offboarding.cancel.confirm.label" }),
+                    actionLevel: "pf-m-warning",
+                    onConfirm: this.cancelOffboarding,
+                })}
+            >
+                <pf-tooltip position="top" content=${triggerTooltip}>
+                    <span>${triggerLabel}</span>
+                </pf-tooltip>
+            </button>`;
         }
 
-        return html`<ak-forms-modal>
-            <span slot="submit"
-                >${msg("Schedule", { id: "offboarding.schedule.submit.label" })}</span
-            >
-            <span slot="header"
-                >${msg("Schedule Offboarding", { id: "offboarding.schedule.header" })}</span
-            >
-            <ak-user-offboarding-form slot="form" user-id=${user.pk}></ak-user-offboarding-form>
-            <button slot="trigger" class="pf-c-button pf-m-warning pf-m-block" type="button">
-                ${msg("Schedule Offboarding", { id: "offboarding.schedule.trigger.label" })}
-            </button>
-        </ak-forms-modal>`;
+        return html`<button
+            class="pf-c-button pf-m-warning pf-m-block"
+            type="button"
+            aria-haspopup="dialog"
+            ${modalInvoker(UserOffboardingForm, {
+                userId: user.pk,
+                headline: msg("Schedule Offboarding", { id: "offboarding.schedule.header" }),
+                submitLabel: msg("Schedule", { id: "offboarding.schedule.submit.label" }),
+            })}
+        >
+            ${msg("Schedule Offboarding", { id: "offboarding.schedule.trigger.label" })}
+        </button>`;
     }
 
     protected renderRecoveryButtons(user: User) {
@@ -364,7 +368,7 @@ export class UserInfoCard extends AKElement {
         return value ? Timestamp(value) : this.renderEmpty();
     }
 
-    protected override render() {
+    protected override render(): SlottedTemplateResult {
         if (!this.user) {
             return nothing;
         }

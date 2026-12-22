@@ -1,5 +1,4 @@
 import "#components/ak-status-label";
-import "#elements/forms/ConfirmationForm";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 import PFList from "@patternfly/patternfly/components/List/list.css";
 
@@ -8,6 +7,7 @@ import { PaginatedResponse } from "#common/api/responses";
 import { renderTargetSummary } from "#common/requests/utils";
 
 import { modalInvoker } from "#elements/dialogs";
+import { ConfirmationForm } from "#elements/forms/ConfirmationForm";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { RowType, Timestamp } from "#elements/table/Table";
 import { TableColumn } from "#elements/table/TableColumn";
@@ -21,7 +21,7 @@ import { AccessRequestFulfillForm } from "#admin/requests/AccessRequestFulfillFo
 import { GrantRequest, RequestsApi, RequestStatus } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, nothing } from "lit-html";
+import { html, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 
 function statusLabel(status: RequestStatus): string {
@@ -40,7 +40,7 @@ function statusLabel(status: RequestStatus): string {
 @customElement("ak-access-requests-list")
 export class AccessRequestListPage extends TablePage<GrantRequest> {
     public pageTitle: string = msg("Access Requests");
-    public pageDescription: string = msg("");
+    public pageDescription: string = "";
     public pageIcon: string = "";
     public expandable: boolean = true;
     public searchEnabled: boolean = true;
@@ -61,7 +61,7 @@ export class AccessRequestListPage extends TablePage<GrantRequest> {
         [msg("Actions")],
     ];
 
-    protected renderExpanded(item: GrantRequest): SlottedTemplateResult {
+    protected override renderExpanded(item: GrantRequest): SlottedTemplateResult {
         return html`${renderDescriptionList(
             [
                 [
@@ -83,10 +83,12 @@ export class AccessRequestListPage extends TablePage<GrantRequest> {
         )}`;
     }
 
-    renderActions(item: GrantRequest): SlottedTemplateResult {
+    protected renderActions(item: GrantRequest): SlottedTemplateResult {
         if (item.status === RequestStatus.Created) {
             return html`<button
                 class="pf-c-button pf-m-secondary pf-m-block"
+                type="button"
+                aria-haspopup="dialog"
                 ${modalInvoker(AccessRequestFulfillForm, {
                     request: item,
                 })}
@@ -96,32 +98,35 @@ export class AccessRequestListPage extends TablePage<GrantRequest> {
         }
 
         if (item.isActive) {
-            return html`<ak-forms-confirm
-                successMessage=${msg("Successfully revoked grant")}
-                errorMessage=${msg("Failed to revoke grant")}
-                action=${msg("Revoke")}
-                .onConfirm=${() => {
-                    return aki(RequestsApi).requestsGrantRequestsRevokeDestroy({
-                        uuid: item.uuid || "",
-                    });
-                }}
+            return html`<button
+                class="pf-c-button pf-m-danger"
+                type="button"
+                aria-haspopup="dialog"
+                ${modalInvoker(ConfirmationForm, {
+                    headline: msg("Revoke grant"),
+                    body: html`<p>
+                        ${msg(
+                            "Are you sure you want to revoke this grant? Access will be removed immediately.",
+                        )}
+                    </p>`,
+                    successMessage: msg("Successfully revoked grant"),
+                    errorMessage: msg("Failed to revoke grant"),
+                    action: msg("Revoke"),
+                    onConfirm: () => {
+                        return aki(RequestsApi).requestsGrantRequestsRevokeDestroy({
+                            uuid: item.uuid || "",
+                        });
+                    },
+                })}
             >
-                <span slot="header">${msg("Revoke grant")}</span>
-                <p slot="body">
-                    ${msg(
-                        "Are you sure you want to revoke this grant? Access will be removed immediately.",
-                    )}
-                </p>
-                <button slot="trigger" class="pf-c-button pf-m-danger" type="button">
-                    ${msg("Revoke")}
-                </button>
-            </ak-forms-confirm>`;
+                ${msg("Revoke")}
+            </button>`;
         }
 
         return nothing;
     }
 
-    protected row(item: GrantRequest): RowType[] {
+    protected override row(item: GrantRequest): RowType[] {
         return [
             html`<a href=${toAdminInterface(`identity/users/${item.createdBy.pk}`)}>
                 <div>${item.createdBy.username}</div>

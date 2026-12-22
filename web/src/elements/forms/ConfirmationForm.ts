@@ -1,46 +1,83 @@
 import "#elements/buttons/SpinnerButton/index";
-import { EVENT_REFRESH } from "#common/constants";
+import { PFSize } from "#common/enums";
 import { parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
 import { MessageLevel } from "#common/messages";
 
-import { ModalButton } from "#elements/buttons/ModalButton";
+import { AKModal } from "#elements/dialogs/ak-modal";
 import { showMessage } from "#elements/messages/MessageContainer";
+import { SlottedTemplateResult } from "#elements/types";
 
 import { msg, str } from "@lit/localize";
-import { html, nothing, TemplateResult } from "lit";
+import { html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-forms-confirm")
-export class ConfirmationForm extends ModalButton {
-    @property()
-    successMessage!: string;
-    @property()
-    errorMessage!: string;
+export class ConfirmationForm extends AKModal {
+    //#region Properties
 
-    @property({ type: Boolean, attribute: "non-submittable" })
-    nonSubmittable = false;
+    public override size: PFSize = PFSize.Small;
 
-    @property()
-    action!: string;
+    @property({ type: String, attribute: "success-message" })
+    public successMessage!: string;
 
-    @property()
-    actionLevel = "pf-m-danger";
+    @property({ type: String, attribute: "error-message" })
+    public errorMessage!: string;
+
+    @property({ type: Boolean, attribute: "non-submittable", useDefault: true })
+    public nonSubmittable = false;
+
+    @property({ type: String })
+    public action!: string;
+
+    @property({ type: String, attribute: "action-level", useDefault: true })
+    public actionLevel = "pf-m-danger";
 
     @property({ attribute: false })
-    onConfirm!: () => Promise<unknown>;
+    public body?: SlottedTemplateResult | (() => SlottedTemplateResult);
 
-    confirm(): Promise<void> {
+    @property({ attribute: false })
+    public onConfirm!: () => Promise<unknown>;
+
+    @property({ attribute: false })
+    public onOpen?: () => void | Promise<void>;
+
+    //#endregion
+
+    //#region Event Listeners
+
+    protected cancelListener = async (): Promise<void> => {
+        this.close("close");
+    };
+
+    protected confirmListener = (): Promise<void> => {
+        return this.confirm();
+    };
+
+    //#endregion
+
+    //#region Lifecycle
+
+    public override connectedCallback(): void {
+        super.connectedCallback();
+
+        if (this.onOpen) {
+            Promise.resolve(this.onOpen()).then(() => {
+                if (this.isConnected) {
+                    this.requestUpdate();
+                }
+            });
+        }
+    }
+
+    //#endregion
+
+    //#region Actions
+
+    public confirm(): Promise<void> {
         return this.onConfirm()
             .then(() => {
                 this.onSuccess();
-                this.open = false;
-
-                this.dispatchEvent(
-                    new CustomEvent(EVENT_REFRESH, {
-                        bubbles: true,
-                        composed: true,
-                    }),
-                );
+                this.close("submitted");
             })
             .catch(async (error: unknown) => {
                 await this.onError(error);
@@ -48,14 +85,14 @@ export class ConfirmationForm extends ModalButton {
             });
     }
 
-    onSuccess(): void {
+    public onSuccess(): void {
         showMessage({
             message: this.successMessage,
             level: MessageLevel.success,
         });
     }
 
-    onError(error: unknown): Promise<void> {
+    public onError(error: unknown): Promise<void> {
         return parseAPIResponseError(error).then((parsedError) => {
             showMessage({
                 message: msg(str`${this.errorMessage}: ${pluckErrorDetail(parsedError)}`),
@@ -64,42 +101,45 @@ export class ConfirmationForm extends ModalButton {
         });
     }
 
-    renderModalInner(): TemplateResult {
-        return html`<section class="pf-c-modal-box__header pf-c-page__main-section pf-m-light">
-                <div class="pf-c-content">
-                    <h1 class="pf-c-title pf-m-2xl">
-                        <slot name="header"></slot>
-                    </h1>
-                </div>
-            </section>
-            <section class="pf-c-modal-box__body pf-m-light">
-                <form class="pf-c-form pf-m-horizontal">
-                    <slot class="pf-c-content" name="body"></slot>
-                </form>
-            </section>
-            <fieldset class="ak-c-fieldset pf-c-modal-box__footer">
-                <legend class="sr-only">${msg("Form actions")}</legend>
-                <ak-spinner-button
-                    .callAction=${async () => {
-                        this.open = false;
-                    }}
-                    class="pf-m-plain"
-                >
-                    ${msg("Cancel")}
-                </ak-spinner-button>
-                ${
-                    this.nonSubmittable
-                        ? nothing
-                        : html`<ak-spinner-button
-                              .callAction=${() => {
-                                  return this.confirm();
-                              }}
-                              class=${this.actionLevel}
-                              >${this.action}</ak-spinner-button
-                          >`
-                }
-            </fieldset>`;
+    //#endregion
+
+    //#region Render
+
+    protected override renderActions(): SlottedTemplateResult {
+        return html`<footer
+            aria-label=${msg("Form actions")}
+            class="ak-c-dialog__footer"
+            part="actions"
+        >
+            <ak-spinner-button .callAction=${this.cancelListener} class="pf-m-plain">
+                ${msg("Cancel")}
+            </ak-spinner-button>
+            ${
+                this.nonSubmittable
+                    ? nothing
+                    : html`<ak-spinner-button
+                          .callAction=${this.confirmListener}
+                          class=${this.actionLevel}
+                          >${this.action}</ak-spinner-button
+                      >`
+            }
+        </footer>`;
     }
+
+    protected override render(): SlottedTemplateResult {
+        const content = typeof this.body === "function" ? this.body() : this.body;
+
+        return html`<div
+            class="ak-c-dialog__body ak-m-thin-scrollbar ak-m-scroll-shadows"
+            part="body"
+            role="region"
+            aria-label=${msg("Dialog content")}
+        >
+            <div class="pf-c-form pf-m-horizontal pf-c-content">${content ?? nothing}</div>
+        </div>`;
+    }
+
+    //#endregion
 }
 
 declare global {

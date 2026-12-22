@@ -10,11 +10,9 @@ import "#elements/CodeEditor";
 import "#elements/EmptyState";
 import "#elements/Tabs";
 import "#elements/ak-mdx/index";
-import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/ak-divider";
 import "#admin/policies/BoundPoliciesList";
-import "../../../elements/forms/ConfirmationForm";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
@@ -30,6 +28,7 @@ import { EVENT_REFRESH } from "#common/constants";
 
 import { AKElement } from "#elements/Base";
 import { modalInvoker } from "#elements/dialogs";
+import { ConfirmationForm } from "#elements/forms/ConfirmationForm";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -590,43 +589,39 @@ export class OAuth2ProviderViewPage extends AKElement {
                                 >
                                     ${msg("Edit")}
                                 </button>
-                                <ak-forms-confirm
-                                    successMessage=${msg(
-                                        "Successfully deleted Dynamic Client Registration configuration",
-                                    )}
-                                    errorMessage=${msg(
-                                        "Failed to delete Dynamic Client Registration configuration",
-                                    )}
-                                    action=${msg("Delete")}
-                                    .onConfirm=${() => {
-                                        return aki(ProvidersApi)
-                                            .providersOauth2DcrDestroy({
-                                                pbmUuid: dcr.pbmUuid,
-                                            })
-                                            .then(() => {
-                                                this.fetchDCRConfig();
-                                            });
-                                    }}
-                                >
-                                    <span slot="header"
-                                        >${msg(
+                                <button
+                                    class="pf-c-button pf-m-danger pf-m-block"
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                    ${modalInvoker(ConfirmationForm, {
+                                        headline: msg(
                                             "Delete Dynamic Client Registration configuration",
-                                        )}</span
-                                    >
-                                    <p slot="body">
-                                        ${msg(
-                                            "Are you sure you want to delete the Dynamic Client Registration configuration for this provider? No new clients will be able to register themselves, existing clients will not be removed.",
-                                        )}
-                                    </p>
-                                    <button
-                                        slot="trigger"
-                                        class="pf-c-button pf-m-danger pf-m-block"
-                                        type="button"
-                                    >
-                                        ${msg("Delete")}
-                                    </button>
-                                    <div slot="modal"></div>
-                                </ak-forms-confirm>`,
+                                        ),
+                                        body: html`<p>
+                                            ${msg(
+                                                "Are you sure you want to delete the Dynamic Client Registration configuration for this provider? No new clients will be able to register themselves, existing clients will not be removed.",
+                                            )}
+                                        </p>`,
+                                        successMessage: msg(
+                                            "Successfully deleted Dynamic Client Registration configuration",
+                                        ),
+                                        errorMessage: msg(
+                                            "Failed to delete Dynamic Client Registration configuration",
+                                        ),
+                                        action: msg("Delete"),
+                                        onConfirm: () => {
+                                            return aki(ProvidersApi)
+                                                .providersOauth2DcrDestroy({
+                                                    pbmUuid: dcr.pbmUuid,
+                                                })
+                                                .then(() => {
+                                                    this.fetchDCRConfig();
+                                                });
+                                        },
+                                    })}
+                                >
+                                    ${msg("Delete")}
+                                </button>`,
                         ],
                     ])}
                 </div>
