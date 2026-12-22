@@ -1,17 +1,21 @@
 import "#elements/buttons/ActionButton/ak-action-button";
 import "#elements/forms/SearchSelect/ak-search-select";
-import "#admin/endpoints/connectors/agent/ConfigModal";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFList from "@patternfly/patternfly/components/List/list.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
+import { AKRefreshEvent } from "#common/events";
 
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
+import { modalInvoker } from "#elements/dialogs";
 import type { SearchSelect } from "#elements/forms/SearchSelect/ak-search-select";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 import { SearchSelectSource, withQuery } from "#elements/forms/SearchSelect/shared";
+import { SlottedTemplateResult } from "#elements/types";
+
+import { ConfigModal } from "#admin/endpoints/connectors/agent/ConfigModal";
 
 import {
     AgentConnector,
@@ -27,11 +31,28 @@ import { createRef, ref } from "lit/directives/ref.js";
 
 @customElement("ak-endpoints-connector-agent-setup")
 export class AgentConnectorSetup extends AKElement {
+    public static styles: CSSResult[] = [
+        PFGrid,
+        PFButton,
+        PFList,
+        css`
+            .pf-l-grid__item.pf-m-12-col {
+                padding: 1rem 0;
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                width: 100%;
+            }
+        `,
+    ];
+
+    //#region Properties
+
     @property({ attribute: false })
-    connector?: AgentConnector;
+    public connector?: AgentConnector;
 
     @state()
-    token?: EnrollmentToken;
+    protected token?: EnrollmentToken;
 
     #tokenSelectRef = createRef<SearchSelect<EnrollmentToken>>();
 
@@ -50,37 +71,24 @@ export class AgentConnectorSetup extends AKElement {
         describe: (token) => html`${token.name}`,
     };
 
-    static styles: CSSResult[] = [
-        PFGrid,
-        PFButton,
-        PFList,
-        css`
-            .pf-l-grid__item.pf-m-12-col {
-                padding: 1rem 0;
-                display: flex;
-                flex-direction: row;
-                align-items: center;
-                width: 100%;
-            }
-        `,
-    ];
+    //#endregion
 
-    public connectedCallback(): void {
-        super.connectedCallback();
-        this.#refreshHandler = this.#refreshHandler.bind(this);
-        window.addEventListener(EVENT_REFRESH, this.#refreshHandler);
-    }
+    //#region Event Listeners
 
-    public disconnectedCallback(): void {
-        super.disconnectedCallback();
-        window.removeEventListener(EVENT_REFRESH, this.#refreshHandler);
-    }
-
-    #refreshHandler = () => {
+    @listen(AKRefreshEvent, { target: window })
+    protected refreshListener(): void {
         this.#tokenSelectRef.value?.refresh();
+    }
+
+    protected tokenChangeListener = (event: SearchSelectChangeEvent<EnrollmentToken>): void => {
+        this.token = event.detail.value ?? undefined;
     };
 
-    render() {
+    //#endregion
+
+    //#region Render
+
+    protected override render(): SlottedTemplateResult {
         return html`<div class="pf-l-grid pf-m-gutter">
             <div class="pf-l-grid__item pf-m-6-col pf-l-grid">
                 <div class="pf-l-grid__item pf-m-12-col">
@@ -130,58 +138,57 @@ export class AgentConnectorSetup extends AKElement {
                     <ak-search-select
                         ${ref(this.#tokenSelectRef)}
                         .source=${this.#tokenSource}
-                        @ak-change=${(event: SearchSelectChangeEvent<EnrollmentToken>) => {
-                            this.token = event.detail.value ?? undefined;
-                        }}
+                        placeholder=${msg("Select an enrollment token...")}
+                        @ak-change=${this.tokenChangeListener}
                     ></ak-search-select>
                 </div>
                 <div class="pf-l-grid__item pf-m-12-col">
                     <ul class="pf-c-list pf-m-inline">
                         <li>
-                            <ak-endpoints-agent-connector-config
-                                class="pf-m-secondary"
-                                .request=${{
-                                    connectorUuid: this.connector?.connectorUuid || "",
-                                    mDMConfigRequest: {
-                                        platform: DeviceFactsOSFamily.Windows,
-                                        enrollmentToken: this.token?.tokenUuid || "",
+                            <button
+                                type="button"
+                                aria-haspopup="dialog"
+                                class="pf-c-button pf-m-secondary"
+                                ?disabled=${!this.token}
+                                ${modalInvoker(ConfigModal, {
+                                    request: {
+                                        connectorUuid: this.connector?.connectorUuid || "",
+                                        mDMConfigRequest: {
+                                            platform: DeviceFactsOSFamily.Windows,
+                                            enrollmentToken: this.token?.tokenUuid || "",
+                                        },
                                     },
-                                }}
+                                })}
                             >
-                                <button
-                                    slot="trigger"
-                                    class="pf-c-button pf-m-secondary"
-                                    ?disabled=${!this.token}
-                                >
-                                    ${msg("Windows")}
-                                </button>
-                            </ak-endpoints-agent-connector-config>
+                                ${msg("Windows")}
+                            </button>
                         </li>
                         <li>
-                            <ak-endpoints-agent-connector-config
-                                class="pf-m-link"
-                                .request=${{
-                                    connectorUuid: this.connector?.connectorUuid || "",
-                                    mDMConfigRequest: {
-                                        platform: DeviceFactsOSFamily.MacOs,
-                                        enrollmentToken: this.token?.tokenUuid || "",
+                            <button
+                                type="button"
+                                aria-haspopup="dialog"
+                                class="pf-c-button pf-m-secondary"
+                                ?disabled=${!this.token}
+                                ${modalInvoker(ConfigModal, {
+                                    request: {
+                                        connectorUuid: this.connector?.connectorUuid || "",
+                                        mDMConfigRequest: {
+                                            platform: DeviceFactsOSFamily.MacOs,
+                                            enrollmentToken: this.token?.tokenUuid || "",
+                                        },
                                     },
-                                }}
+                                })}
                             >
-                                <button
-                                    slot="trigger"
-                                    class="pf-c-button pf-m-secondary"
-                                    ?disabled=${!this.token}
-                                >
-                                    ${msg("macOS")}
-                                </button>
-                            </ak-endpoints-agent-connector-config>
+                                ${msg("macOS")}
+                            </button>
                         </li>
                     </ul>
                 </div>
             </div>
         </div> `;
     }
+
+    //#endregion
 }
 
 declare global {

@@ -6,8 +6,9 @@ import { downloadFile } from "#common/download";
 import { parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
 import { MessageLevel } from "#common/messages";
 
-import { ModalButton } from "#elements/buttons/ModalButton";
+import { AKModal } from "#elements/dialogs/ak-modal";
 import { showMessage } from "#elements/messages/MessageContainer";
+import { SlottedTemplateResult } from "#elements/types";
 
 import {
     EndpointsAgentsConnectorsMdmConfigCreateRequest,
@@ -16,19 +17,40 @@ import {
 } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { html } from "lit";
+import { html, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 @customElement("ak-endpoints-agent-connector-config")
-export class ConfigModal extends ModalButton {
+export class ConfigModal extends AKModal {
+    //#region Properties
+
+    public override headline = msg("Connector setup");
+
     @property({ attribute: false })
-    request?: EndpointsAgentsConnectorsMdmConfigCreateRequest;
+    public request?: EndpointsAgentsConnectorsMdmConfigCreateRequest;
 
     @state()
-    config?: MDMConfigResponse;
+    protected config?: MDMConfigResponse;
 
-    #downloadConnectorConfig = async () => {
+    //#endregion
+
+    //#region Event Listeners
+
+    protected copyConfigListener = () => {
+        if (!navigator.clipboard) {
+            return Promise.resolve(
+                showMessage({
+                    level: MessageLevel.info,
+                    message: this.config?.config || "",
+                }),
+            );
+        }
+
+        return navigator.clipboard.writeText(this.config?.config || "");
+    };
+
+    protected downloadConfigListener = async () => {
         if (!this.config) {
             return;
         }
@@ -47,12 +69,14 @@ export class ConfigModal extends ModalButton {
         this.close();
     };
 
-    connectedCallback(): void {
-        super.connectedCallback();
+    //#endregion
 
-        this.addEventListener("ak-modal-show", () => {
-            if (!this.request) return;
+    //#region Lifecycle
 
+    protected override willUpdate(changedProperties: PropertyValues<this>): void {
+        super.willUpdate(changedProperties);
+
+        if (changedProperties.has("request") && this.request) {
             aki(EndpointsApi)
                 .endpointsAgentsConnectorsMdmConfigCreate(this.request)
                 .then((e) => {
@@ -66,59 +90,52 @@ export class ConfigModal extends ModalButton {
                         message: pluckErrorDetail(parsedError),
                     });
                 });
-        });
+        }
     }
 
-    renderModalInner() {
-        return html`<section class="pf-c-modal-box__header pf-c-page__main-section pf-m-light">
-                <div class="pf-c-content">
-                    <h1 id="modal-title" class="pf-c-title pf-m-2xl">${msg("Connector setup")}</h1>
-                </div>
-            </section>
-            <div class="pf-c-modal-box__body">
-                <ak-expand
-                    text-closed=${msg("Show MDM configuration")}
-                    text-open=${msg("Hide MDM configuration")}
-                >
-                    <ak-code-editor
-                        mode="xml"
-                        readonly
-                        value="${ifDefined(this.config?.config)}"
-                    ></ak-code-editor>
-                </ak-expand>
-            </div>
-            <fieldset class="ak-c-fieldset pf-c-modal-box__footer">
-                <legend class="sr-only">${msg("Form actions")}</legend>
-                <button
-                    class="pf-c-button pf-m-plain"
-                    @click=${() => {
-                        this.open = false;
-                    }}
-                >
-                    ${msg("Close")}
-                </button>
-                <ak-action-button
-                    class="pf-m-secondary"
-                    .apiRequest=${() => {
-                        if (!navigator.clipboard) {
-                            return Promise.resolve(
-                                showMessage({
-                                    level: MessageLevel.info,
-                                    message: this.config?.config || "",
-                                }),
-                            );
-                        }
+    //#endregion
 
-                        return navigator.clipboard.writeText(this.config?.config || "");
-                    }}
-                >
-                    ${msg("Copy")}
-                </ak-action-button>
-                <ak-action-button class="pf-m-primary" .apiRequest=${this.#downloadConnectorConfig}>
-                    ${msg("Download")}
-                </ak-action-button>
-            </fieldset>`;
+    //#region Render
+
+    protected override renderActions(): SlottedTemplateResult {
+        return html`<footer
+            aria-label=${msg("Form actions")}
+            class="ak-c-dialog__footer"
+            part="actions"
+        >
+            <button class="pf-c-button pf-m-plain" type="button" @click=${this.closeListener}>
+                ${msg("Close")}
+            </button>
+            <ak-action-button class="pf-m-secondary" .apiRequest=${this.copyConfigListener}>
+                ${msg("Copy")}
+            </ak-action-button>
+            <ak-action-button class="pf-m-primary" .apiRequest=${this.downloadConfigListener}>
+                ${msg("Download")}
+            </ak-action-button>
+        </footer>`;
     }
+
+    protected override render(): SlottedTemplateResult {
+        return html`<div
+            class="ak-c-dialog__body ak-m-thin-scrollbar ak-m-scroll-shadows"
+            part="body"
+            role="region"
+            aria-label=${msg("Dialog content")}
+        >
+            <ak-expand
+                text-closed=${msg("Show MDM configuration")}
+                text-open=${msg("Hide MDM configuration")}
+            >
+                <ak-code-editor
+                    mode="xml"
+                    readonly
+                    value="${ifDefined(this.config?.config)}"
+                ></ak-code-editor>
+            </ak-expand>
+        </div>`;
+    }
+
+    //#endregion
 }
 
 declare global {

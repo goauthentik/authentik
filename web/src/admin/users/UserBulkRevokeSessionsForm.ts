@@ -1,11 +1,11 @@
 import "#elements/buttons/SpinnerButton/index";
 import { aki } from "#common/api/client";
 import { createPaginatedResponse } from "#common/api/responses";
-import { EVENT_REFRESH } from "#common/constants";
+import { parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
 import { MessageLevel } from "#common/messages";
 import { plural } from "#common/ui/locale/plurals";
 
-import { ModalButton } from "#elements/buttons/ModalButton";
+import { AKModal } from "#elements/dialogs/ak-modal";
 import { showMessage } from "#elements/messages/MessageContainer";
 import { StaticTable } from "#elements/table/StaticTable";
 import { PaginatedResponse, TableColumn } from "#elements/table/Table";
@@ -14,34 +14,72 @@ import { SlottedTemplateResult } from "#elements/types";
 import { CoreApi, User } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { html, TemplateResult } from "lit";
+import { css, CSSResult, html } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-
-type UserMetadata = { key: string; value: string }[];
 
 @customElement("ak-user-bulk-revoke-sessions-table")
 export class UserBulkRevokeSessionsTable extends StaticTable<User> {
-    @property({ attribute: false })
-    metadata!: (item: User) => UserMetadata;
+    public static styles: CSSResult[] = [
+        ...super.styles,
+        css`
+            .pf-c-table {
+                tr > *:first-child {
+                    --pf-c-table--cell--Width: 25%;
+                    --pf-c-table--cell--MaxWidth: none;
+                    --pf-c-table--cell--WhiteSpace: nowrap;
+                    --pf-c-table--cell--Overflow: visible;
+                    --pf-c-table--cell--TextOverflow: clip;
+                }
+
+                tr > *:nth-child(2) {
+                    --pf-c-table--cell--WhiteSpace: normal;
+                    --pf-c-table--cell--WordBreak: break-word;
+                }
+
+                tr > *:last-child {
+                    --pf-c-table--cell--Width: 12rem;
+                    --pf-c-table--cell--MinWidth: max-content;
+                    --pf-c-table--cell--MaxWidth: none;
+                    --pf-c-table--cell--WhiteSpace: nowrap;
+                    --pf-c-table--cell--Overflow: visible;
+                    --pf-c-table--cell--TextOverflow: clip;
+                    text-align: end;
+                }
+            }
+        `,
+    ];
+
+    //#region Properties
 
     @state()
-    sessionCounts: Map<number, number> = new Map();
+    protected sessionCounts: Map<number, number> = new Map();
 
-    async apiEndpoint(): Promise<PaginatedResponse<User>> {
-        // Fetch session counts for each user
-        for (const user of this.items ?? []) {
-            try {
-                const sessions = await aki(CoreApi).coreAuthenticatedSessionsList({
-                    userUsername: user.username,
-                });
+    protected override get columns(): TableColumn[] {
+        return [[msg("Username")], [msg("Name")], [msg("Active Sessions")]];
+    }
 
-                this.sessionCounts.set(user.pk, sessions.pagination.count);
-            } catch {
-                this.sessionCounts.set(user.pk, 0);
-            }
-        }
+    //#endregion
 
-        this.requestUpdate();
+    //#region Data
+
+    protected override async apiEndpoint(): Promise<PaginatedResponse<User>> {
+        const users = this.items ?? [];
+
+        const entries = await Promise.all(
+            users.map(async (user): Promise<[number, number]> => {
+                try {
+                    const sessions = await aki(CoreApi).coreAuthenticatedSessionsList({
+                        userUsername: user.username,
+                    });
+
+                    return [user.pk, sessions.pagination.count];
+                } catch {
+                    return [user.pk, 0];
+                }
+            }),
+        );
+
+        this.sessionCounts = new Map(entries);
 
         return createPaginatedResponse(this.items);
     }
@@ -50,11 +88,11 @@ export class UserBulkRevokeSessionsTable extends StaticTable<User> {
         return item.username || null;
     }
 
-    protected get columns(): TableColumn[] {
-        return [[msg("Username")], [msg("Name")], [msg("Active Sessions")]];
-    }
+    //#endregion
 
-    row(item: User): SlottedTemplateResult[] {
+    //#region Render
+
+    protected override row(item: User): SlottedTemplateResult[] {
         const sessionCount = this.sessionCounts.get(item.pk);
 
         return [
@@ -67,22 +105,37 @@ export class UserBulkRevokeSessionsTable extends StaticTable<User> {
             }`,
         ];
     }
+
+    //#endregion
 }
 
 @customElement("ak-user-bulk-revoke-sessions")
-export class UserBulkRevokeSessionsForm extends ModalButton {
+export class UserBulkRevokeSessionsForm extends AKModal {
+    //#region Properties
+
+    public override headline = msg("Revoke Sessions");
+
     @property({ attribute: false })
-    users: User[] = [];
+    public users: User[] = [];
 
-    @state()
-    isRevoking = false;
+    //#endregion
 
-    @state()
-    revokedCount = 0;
+    //#region Event Listeners
 
-    async confirm(): Promise<void> {
-        this.isRevoking = true;
-        this.revokedCount = 0;
+    protected cancelListener = async (): Promise<void> => {
+        this.close("close");
+    };
+
+    protected confirmListener = (): Promise<void> => {
+        return this.confirm();
+    };
+
+    //#endregion
+
+    //#region Actions
+
+    public async confirm(): Promise<void> {
+        let revokedCount = 0;
 
         try {
             // Get user IDs
@@ -96,29 +149,18 @@ export class UserBulkRevokeSessionsForm extends ModalButton {
                     userPks: userIds,
                 });
 
-                this.revokedCount = response.deleted || 0;
+                revokedCount = response.deleted || 0;
             }
 
-            this.onSuccess();
-
-            this.dispatchEvent(
-                new CustomEvent(EVENT_REFRESH, {
-                    bubbles: true,
-                    composed: true,
-                }),
-            );
-
-            this.open = false;
-        } catch (e) {
-            this.onError(e as Error);
-            throw e;
-        } finally {
-            this.isRevoking = false;
+            this.onSuccess(revokedCount);
+            this.close("submitted");
+        } catch (error: unknown) {
+            await this.onError(error);
+            throw error;
         }
     }
 
-    onSuccess(): void {
-        const { revokedCount } = this;
+    onSuccess(revokedCount: number): void {
         const userCount = this.users.length;
 
         const users = plural(userCount, {
@@ -145,71 +187,65 @@ export class UserBulkRevokeSessionsForm extends ModalButton {
         });
     }
 
-    onError(e: Error): void {
+    async onError(error: unknown): Promise<void> {
+        const parsedError = await parseAPIResponseError(error);
+
         showMessage({
-            message: msg(str`Failed to revoke sessions: ${e.toString()}`),
+            message: msg(str`Failed to revoke sessions: ${pluckErrorDetail(parsedError)}`),
             level: MessageLevel.error,
         });
     }
 
-    renderModalInner(): TemplateResult {
-        return html`<section class="pf-c-modal-box__header pf-c-page__main-section pf-m-light">
-                <div class="pf-c-content">
-                    <h1 class="pf-c-title pf-m-2xl">${msg("Revoke Sessions")}</h1>
-                </div>
-            </section>
-            <section class="pf-c-modal-box__body pf-m-light">
-                <form class="pf-c-form pf-m-horizontal">
-                    <p class="pf-c-title">
-                        ${plural(this.users.length, {
-                            one: (formattedCount) =>
-                                msg(
-                                    str`Are you sure you want to revoke all sessions for ${formattedCount} user?`,
-                                    { id: "users.revoke-sessions.confirmation.one" },
-                                ),
-                            other: (formattedCount) =>
-                                msg(
-                                    str`Are you sure you want to revoke all sessions for ${formattedCount} users?`,
-                                    { id: "users.revoke-sessions.confirmation.other" },
-                                ),
-                        })}
-                    </p>
-                    <p>
-                        ${msg(
-                            "This will force the selected users to re-authenticate on all their devices.",
-                        )}
-                    </p>
-                </form>
-            </section>
-            <section class="pf-c-modal-box__body pf-m-light">
-                <ak-user-bulk-revoke-sessions-table
-                    .items=${this.users}
-                    .metadata=${(item: User) => {
-                        return [
-                            { key: msg("Username"), value: item.username },
-                            { key: msg("Name"), value: item.name || "" },
-                        ];
-                    }}
-                >
-                </ak-user-bulk-revoke-sessions-table>
-            </section>
-            <fieldset class="ak-c-fieldset pf-c-modal-box__footer">
-                <legend class="sr-only">${msg("Form actions")}</legend>
-                <ak-spinner-button
-                    .callAction=${async () => {
-                        this.open = false;
-                    }}
-                    class="pf-m-plain"
-                    >${msg("Cancel")}</ak-spinner-button
-                >
-                <ak-spinner-button
-                    .callAction=${() => {
-                        return this.confirm();
-                    }}
-                    class="pf-m-warning"
-                    >${msg("Revoke Sessions")}</ak-spinner-button
-                >
-            </fieldset>`;
+    //#endregion
+
+    //#region Render
+
+    protected override renderActions(): SlottedTemplateResult {
+        return html`<footer
+            aria-label=${msg("Form actions")}
+            class="ak-c-dialog__footer"
+            part="actions"
+        >
+            <ak-spinner-button .callAction=${this.cancelListener} class="pf-m-plain"
+                >${msg("Cancel")}</ak-spinner-button
+            >
+            <ak-spinner-button .callAction=${this.confirmListener} class="pf-m-warning"
+                >${msg("Revoke Sessions")}</ak-spinner-button
+            >
+        </footer>`;
+    }
+
+    protected override render(): SlottedTemplateResult {
+        return html`<div
+            class="ak-c-dialog__body ak-m-thin-scrollbar ak-m-scroll-shadows"
+            part="body"
+            role="region"
+            aria-label=${msg("Dialog content")}
+        >
+            <div class="pf-c-form pf-m-horizontal">
+                <p class="pf-c-title">
+                    ${plural(this.users.length, {
+                        one: (formattedCount) =>
+                            msg(
+                                str`Are you sure you want to revoke all sessions for ${formattedCount} user?`,
+                                { id: "users.revoke-sessions.confirmation.one" },
+                            ),
+                        other: (formattedCount) =>
+                            msg(
+                                str`Are you sure you want to revoke all sessions for ${formattedCount} users?`,
+                                { id: "users.revoke-sessions.confirmation.other" },
+                            ),
+                    })}
+                </p>
+                <p>
+                    ${msg(
+                        "This will force the selected users to re-authenticate on all their devices.",
+                    )}
+                </p>
+            </div>
+            <ak-user-bulk-revoke-sessions-table .items=${this.users}>
+            </ak-user-bulk-revoke-sessions-table>
+        </div>`;
     }
 }
 

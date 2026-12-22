@@ -5,15 +5,15 @@ import "#admin/policies/BoundPoliciesList";
 import "#admin/rbac/ObjectPermissionModal";
 import "#components/ak-status-label";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import { aki } from "#common/api/client";
 
-import { IconEditButton, ModalInvokerButton } from "#elements/dialogs";
+import { IconEditButton, modalInvoker, ModalInvokerButton } from "#elements/dialogs";
 import { PaginatedResponse, TableColumn } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { UserExpirationRuleForm } from "#admin/lifecycle/UserExpirationRuleForm";
+import { UserExpirationRulePreviewModal } from "#admin/lifecycle/UserExpirationRulePreview";
 import { offboardingActionLabel } from "#admin/lifecycle/utils";
 
 import { LifecycleApi, ModelEnum, UserExpirationRule } from "@goauthentik/api";
@@ -109,11 +109,14 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
             html`<div class="ak-c-table__actions">
                 ${IconEditButton(UserExpirationRuleForm, item.pk ?? null, item.name)}
 
-                <ak-user-expiration-rule-preview .rule=${item}>
-                    <button slot="trigger" class="pf-c-button pf-m-secondary" type="button">
-                        ${msg("Preview", { id: "user-expiration.preview.trigger" })}
-                    </button>
-                </ak-user-expiration-rule-preview>
+                <button
+                    class="pf-c-button pf-m-secondary"
+                    type="button"
+                    aria-haspopup="dialog"
+                    ${modalInvoker(UserExpirationRulePreviewModal, { rule: item })}
+                >
+                    ${msg("Preview", { id: "user-expiration.preview.trigger" })}
+                </button>
 
                 <ak-rbac-object-permission-modal
                     model=${ModelEnum.AuthentikLifecycleUserexpirationrule}

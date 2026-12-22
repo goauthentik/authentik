@@ -12,7 +12,6 @@ import "#elements/TreeView";
 import "#elements/buttons/ActionButton/index";
 import "#elements/ak-tooltip";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import "#elements/table/ak-table-filter-select";
 import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";
 import PFAvatar from "@patternfly/patternfly/components/Avatar/avatar.css";
@@ -39,6 +38,7 @@ import { SlottedTemplateResult } from "#elements/types";
 import { AKUserWizard } from "#admin/users/ak-user-wizard";
 import { RecoveryButtons } from "#admin/users/recovery";
 import { ToggleUserActivationButton } from "#admin/users/UserActiveForm";
+import { UserBulkRevokeSessionsForm } from "#admin/users/UserBulkRevokeSessionsForm";
 import { UserForm } from "#admin/users/UserForm";
 import { UserImpersonateForm } from "#admin/users/UserImpersonateForm";
 
@@ -220,11 +220,15 @@ export class UserListPage extends WithLicenseSummary(
             return el.pk === currentUser?.pk || el.pk === originalUser?.pk;
         });
 
-        return html`<ak-user-bulk-revoke-sessions .users=${this.selectedElements}>
-                <button ?disabled=${disabled} slot="trigger" class="pf-c-button pf-m-warning">
-                    ${msg("Revoke Sessions")}
-                </button>
-            </ak-user-bulk-revoke-sessions>
+        return html`<button
+                type="button"
+                aria-haspopup="dialog"
+                ?disabled=${disabled}
+                class="pf-c-button pf-m-warning"
+                ${modalInvoker(UserBulkRevokeSessionsForm, { users: this.selectedElements })}
+            >
+                ${msg("Revoke Sessions")}
+            </button>
             <ak-forms-delete-bulk
                 .objects=${this.selectedElements}
                 .metadata=${(item: User) => {
