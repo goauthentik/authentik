@@ -1,11 +1,11 @@
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
-import "#admin/sources/ldap/LDAPSourceGroupForm";
 import { aki } from "#common/api/client";
 
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { LDAPSourceGroupForm } from "#admin/sources/ldap/LDAPSourceGroupForm";
 
 import { GroupLDAPSourceConnection, LDAPSource, SourcesApi } from "@goauthentik/api";
 
@@ -44,14 +44,23 @@ export class LDAPSourceGroupList extends Table<GroupLDAPSourceConnection> {
         </ak-forms-delete-bulk>`;
     }
 
-    renderToolbar(): TemplateResult {
-        return html`<ak-forms-modal cancelText=${msg("Close")} keep-open-after-submit>
-                <span slot="submit">${msg("Connect")}</span>
-                <span slot="header">${msg("Connect Group")}</span>
-                <ak-source-ldap-group-form .source=${this.source} slot="form">
-                </ak-source-ldap-group-form>
-                <button slot="trigger" class="pf-c-button pf-m-primary">${msg("Connect")}</button>
-            </ak-forms-modal>
+    protected override renderToolbar(): SlottedTemplateResult {
+        return html`<button
+                type="button"
+                aria-haspopup="dialog"
+                class="pf-c-button pf-m-primary"
+                ${LDAPSourceGroupForm.asModalInvoker(
+                    {
+                        source: this.source,
+                        headline: msg("Connect Group"),
+                        submitLabel: msg("Connect"),
+                        cancelButtonLabel: msg("Close"),
+                    },
+                    { closedBy: "closerequest" },
+                )}
+            >
+                ${msg("Connect")}
+            </button>
             ${super.renderToolbar()}`;
     }
 
