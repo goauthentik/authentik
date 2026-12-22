@@ -1,5 +1,4 @@
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import "#components/sync/SyncObjectForm";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { StaticTable } from "#elements/table/StaticTable";

@@ -1,6 +1,5 @@
 import "#admin/lifecycle/LifecyclePreviewBanner";
 import "#components/ak-textarea-input";
-import "#elements/forms/ModalForm";
 import "#elements/timestamp/ak-timestamp";
 import "#admin/lifecycle/ObjectReviewForm";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
