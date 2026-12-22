@@ -159,9 +159,10 @@ test.describe("Invitation form", () => {
             await $row.getByRole("checkbox").check();
             await page.getByRole("button", { name: "Delete", exact: true }).first().click();
 
-            const $confirm = page.locator("ak-forms-delete-bulk");
+            const $confirm = page.getByRole("dialog", { name: "Delete 1 Flow" });
 
-            await $confirm.getByRole("button", { name: "Delete", exact: true }).last().click();
+            await expect($confirm, "Delete flow dialog opens").toBeVisible();
+            await $confirm.getByRole("button", { name: "Delete", exact: true }).click();
 
             await expect(page.getByText(/Successfully deleted/), "Flow is deleted").toBeVisible({
                 timeout: 15_000,
