@@ -6,15 +6,18 @@ import { parseAPIResponseError, pluckErrorDetail } from "#common/errors/network"
 import { MessageLevel } from "#common/messages";
 import { plural } from "#common/ui/locale/plurals";
 
-import { ModalButton } from "#elements/buttons/ModalButton";
+import { AKElement } from "#elements/Base";
+import { type AKModal, renderDialog } from "#elements/dialogs";
 import { BulkDeleteMetadata } from "#elements/entities/UsedByTable";
 import { showMessage } from "#elements/messages/MessageContainer";
+import { SlottedTemplateResult } from "#elements/types";
 
 import { UsedBy } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { html, TemplateResult } from "lit";
+import { html, PropertyValues, render } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { createRef, ref } from "lit/directives/ref.js";
 
 /**
  * What confirming a {@linkcode DeleteBulkForm} does to the selected objects.
@@ -179,6 +182,21 @@ const BulkActionMessageRecord: Record<BulkAction, BulkActionMessages> = {
     },
 };
 
+function defaultMetadata<T>(item: T): BulkDeleteMetadata[] {
+    const rec = item as Record<string, unknown>;
+    const meta: BulkDeleteMetadata[] = [];
+
+    if (Object.hasOwn(rec, "name")) {
+        meta.push({ key: msg("Name"), value: rec.name as string });
+    }
+
+    if (Object.hasOwn(rec, "pk")) {
+        meta.push({ key: msg("ID"), value: rec.pk as string });
+    }
+
+    return meta;
+}
+
 /**
  * A confirmation dialog that applies one action, such as deleting, to every selected object.
  *
@@ -186,11 +204,16 @@ const BulkActionMessageRecord: Record<BulkAction, BulkActionMessages> = {
  * object type's names, pluralized for the number of objects.
  */
 @customElement("ak-forms-delete-bulk")
-export class DeleteBulkForm<T> extends ModalButton {
+export class DeleteBulkForm<T> extends AKElement {
+    //#region Properties
+
+    @property({ type: Boolean, useDefault: true })
+    public open = false;
+
     @property({ attribute: false })
     public objects: T[] = [];
 
-    @property({ type: String })
+    @property({ type: String, useDefault: true })
     public action: BulkAction = "delete";
 
     /**
@@ -198,7 +221,7 @@ export class DeleteBulkForm<T> extends ModalButton {
      *
      * Defaults to the `verboseName` of the table or other named element that renders this form.
      */
-    @property({ type: String, attribute: "verbose-name" })
+    @property({ type: String, attribute: "verbose-name", useDefault: true })
     public verboseName: string | null = null;
 
     /**
@@ -207,37 +230,27 @@ export class DeleteBulkForm<T> extends ModalButton {
      * Defaults to the `verboseNamePlural` of the table or other named element that renders this
      * form.
      */
-    @property({ type: String, attribute: "verbose-name-plural" })
+    @property({ type: String, attribute: "verbose-name-plural", useDefault: true })
     public verboseNamePlural: string | null = null;
 
     /**
      * Replaces the confirmation prompt, for actions that need to name what the objects are
      * removed from.
      */
-    @property({ type: String, attribute: "action-subtext" })
+    @property({ type: String, attribute: "action-subtext", useDefault: true })
     public actionSubtext: string | null = null;
 
     @property({ attribute: false })
-    public metadata: (item: T) => BulkDeleteMetadata[] = (item: T) => {
-        const rec = item as Record<string, unknown>;
-        const meta: BulkDeleteMetadata[] = [];
-
-        if (Object.hasOwn(rec, "name")) {
-            meta.push({ key: msg("Name"), value: rec.name as string });
-        }
-
-        if (Object.hasOwn(rec, "pk")) {
-            meta.push({ key: msg("ID"), value: rec.pk as string });
-        }
-
-        return meta;
-    };
+    public metadata: (item: T) => BulkDeleteMetadata[] = defaultMetadata;
 
     @property({ attribute: false })
     public usedBy?: (item: T) => Promise<UsedBy[]>;
 
     @property({ attribute: false })
     public delete!: (item: T) => Promise<unknown>;
+
+    #modalRef = createRef<AKModal>();
+    #dialogAbortController: AbortController | null = null;
 
     /**
      * The message arguments shared by every string of the current action.
@@ -255,6 +268,97 @@ export class DeleteBulkForm<T> extends ModalButton {
                 host?.verboseNamePlural ??
                 msg("Objects", { id: "bulk-action.verbose-name-plural.default.label" }),
         ];
+    }
+
+    //#endregion
+
+    //#region Event Listeners
+
+    public show = (event?: Event): void => {
+        event?.preventDefault();
+
+        if (this.open) {
+            return;
+        }
+
+        this.open = true;
+    };
+
+    public close = (): void => {
+        if (!this.open && !this.#dialogAbortController) {
+            return;
+        }
+
+        this.#modalRef.value?.close("close");
+        this.#dialogAbortController?.abort();
+        this.#dialogAbortController = null;
+        this.open = false;
+    };
+
+    protected cancelListener = async (): Promise<void> => {
+        this.close();
+    };
+
+    protected confirmListener = (): Promise<void> => {
+        return this.confirm();
+    };
+
+    //#endregion
+
+    //#region Lifecycle
+
+    public override disconnectedCallback(): void {
+        this.#dialogAbortController?.abort();
+        this.#dialogAbortController = null;
+
+        super.disconnectedCallback();
+    }
+
+    protected override updated(changedProperties: PropertyValues<this>): void {
+        super.updated(changedProperties);
+
+        if (changedProperties.has("open")) {
+            if (this.open) {
+                this.#openDialog();
+            } else {
+                this.#modalRef.value?.close("close");
+                this.#dialogAbortController?.abort();
+                this.#dialogAbortController = null;
+            }
+
+            return;
+        }
+
+        const dialog = this.#modalRef.value?.parentElement;
+
+        if (this.open && dialog?.isConnected) {
+            render(this.renderModal(), dialog);
+        }
+    }
+
+    //#endregion
+
+    //#region Actions
+
+    #openDialog(): void {
+        if (this.#dialogAbortController) {
+            return;
+        }
+
+        const abortController = new AbortController();
+        this.#dialogAbortController = abortController;
+
+        renderDialog(this.renderModal(), {
+            invokerElement: this,
+            signal: abortController.signal,
+            onDispose: () => {
+                if (this.#dialogAbortController === abortController) {
+                    this.#dialogAbortController = null;
+                }
+
+                this.open = false;
+            },
+        });
     }
 
     protected async confirm(): Promise<void> {
@@ -275,7 +379,7 @@ export class DeleteBulkForm<T> extends ModalButton {
                     }),
                 );
 
-                this.open = false;
+                this.close();
             })
             .catch((parsedError: unknown) => {
                 return parseAPIResponseError(parsedError).then(() => {
@@ -288,47 +392,52 @@ export class DeleteBulkForm<T> extends ModalButton {
             });
     }
 
-    renderModalInner(): TemplateResult {
+    //#endregion
+
+    //#region Render
+
+    protected renderNotices(): HTMLElement[] {
+        return Array.from(this.querySelectorAll<HTMLElement>('[slot="notice"]')).map((node) => {
+            const clone = node.cloneNode(true) as HTMLElement;
+            clone.removeAttribute("slot");
+
+            return clone;
+        });
+    }
+
+    protected renderModal(): SlottedTemplateResult {
         const messages = BulkActionMessageRecord[this.action];
         const args = this.messageArgs;
 
-        return html`<section class="pf-c-modal-box__header pf-c-page__main-section pf-m-light">
-                <div class="pf-c-content">
-                    <h1 class="pf-c-title pf-m-2xl">${messages.heading(...args)}</h1>
-                </div>
-            </section>
-            <section class="pf-c-modal-box__body pf-m-light">
-                <form class="pf-c-form pf-m-horizontal">
-                    <p class="pf-c-title">
-                        ${this.actionSubtext ?? messages.confirmation(...args)}
-                    </p>
-                    <slot name="notice"></slot>
-                </form>
-            </section>
-            <section class="pf-c-modal-box__body pf-m-light">
-                <ak-used-by-table
-                    .items=${this.objects}
-                    .usedBy=${this.usedBy}
-                    .metadata=${this.metadata}
-                >
-                </ak-used-by-table>
-            </section>
-            <fieldset class="ak-c-fieldset pf-c-modal-box__footer">
-                <legend class="sr-only">${msg("Form actions")}</legend>
-                <ak-spinner-button
-                    .callAction=${async () => {
-                        this.open = false;
-                    }}
-                    class="pf-m-plain"
-                >
-                    ${msg("Cancel")}
-                </ak-spinner-button>
-
-                <ak-spinner-button .callAction=${() => this.confirm()} class="pf-m-danger">
-                    ${messages.submitLabel(...args)}
-                </ak-spinner-button>
-            </fieldset>`;
+        return html`<ak-modal ${ref(this.#modalRef)} headline=${messages.heading(...args)}>
+            <div class="pf-c-form pf-m-horizontal">
+                <p class="pf-c-title">${this.actionSubtext ?? messages.confirmation(...args)}</p>
+                ${this.renderNotices()}
+            </div>
+            <ak-used-by-table
+                .items=${this.objects}
+                .usedBy=${this.usedBy}
+                .metadata=${this.metadata}
+            >
+            </ak-used-by-table>
+            <ak-spinner-button slot="actions" .callAction=${this.cancelListener} class="pf-m-plain">
+                ${msg("Cancel")}
+            </ak-spinner-button>
+            <ak-spinner-button
+                slot="actions"
+                .callAction=${this.confirmListener}
+                class="pf-m-danger"
+            >
+                ${messages.submitLabel(...args)}
+            </ak-spinner-button>
+        </ak-modal>`;
     }
+
+    protected override render(): SlottedTemplateResult {
+        return html`<slot name="trigger" @click=${this.show}></slot>`;
+    }
+
+    //#endregion
 }
 
 declare global {

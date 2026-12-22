@@ -284,8 +284,23 @@ export abstract class Form<T = Record<string, unknown>, D = T>
     @property({ type: Boolean, attribute: "cancelable", useDefault: true })
     public cancelable = true;
 
+    #submittable = true;
+
     @property({ type: Boolean, attribute: "submittable", useDefault: true })
-    public submittable = true;
+    public get submittable(): boolean {
+        return this.#submittable;
+    }
+
+    public set submittable(value: boolean) {
+        const oldValue = this.#submittable;
+        this.#submittable = value;
+
+        if (isTransclusionParentElement(this.parentElement)) {
+            this.parentElement.slottedElementUpdatedAt = new Date();
+        }
+
+        this.requestUpdate("submittable", oldValue);
+    }
 
     //#endregion
 
@@ -829,9 +844,13 @@ export abstract class Form<T = Record<string, unknown>, D = T>
      *   allowing the slot parent to provide the actions in a more visually appropriate manner.
      */
     public renderActions(force?: boolean): SlottedTemplateResult {
-        const { submitLabel, assignedSlot } = this;
+        const { submitLabel, assignedSlot, submittable } = this;
 
-        return guard([force, assignedSlot, submitLabel], () => {
+        return guard([force, assignedSlot, submitLabel, submittable], () => {
+            if (!submittable) {
+                return null;
+            }
+
             if (
                 !force &&
                 assignedSlot &&
