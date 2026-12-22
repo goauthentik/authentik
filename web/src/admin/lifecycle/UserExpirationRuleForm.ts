@@ -10,7 +10,7 @@ import { aki } from "#common/api/client";
 import { docLink } from "#common/global";
 import { userTypeToLabel } from "#common/labels";
 
-import { renderDialog } from "#elements/dialogs";
+import { modalInvoker, renderDialog } from "#elements/dialogs";
 import { ModelForm } from "#elements/forms/ModelForm";
 import { settleFormFields } from "#elements/forms/settle-form-fields";
 import { SlottedTemplateResult } from "#elements/types";
@@ -20,8 +20,8 @@ import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { groupSource } from "#admin/common/search-sources";
 import { eventTransportsProvider, eventTransportsSelector } from "#admin/events/RuleFormHelpers";
+import { UserExpirationRulePreviewModal } from "#admin/lifecycle/UserExpirationRulePreview";
 import { policyEngineModes } from "#admin/policies/PolicyEngineModes";
-import "#admin/lifecycle/UserExpirationRulePreview";
 
 import {
     ActivityBasisEnum,
@@ -229,16 +229,19 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
 
         return html`${
                 this.instance?.pk
-                    ? html`<ak-user-expiration-rule-preview
-                          .rule=${this.instance}
-                          .getRequest=${() => this.toRequest(this.toJSON())}
+                    ? html`<button
+                          class="pf-c-button pf-m-secondary"
+                          type="button"
+                          aria-haspopup="dialog"
+                          ${modalInvoker(UserExpirationRulePreviewModal, {
+                              rule: this.instance,
+                              getRequest: () => this.toRequest(this.toJSON()),
+                          })}
                       >
-                          <button slot="trigger" class="pf-c-button pf-m-secondary" type="button">
-                              ${msg("Preview changes", {
-                                  id: "user-expiration.form.preview.label",
-                              })}
-                          </button>
-                      </ak-user-expiration-rule-preview>`
+                          ${msg("Preview changes", {
+                              id: "user-expiration.form.preview.label",
+                          })}
+                      </button>`
                     : nothing
             }
             <ak-text-input
