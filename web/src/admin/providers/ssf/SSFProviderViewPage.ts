@@ -9,7 +9,6 @@ import "#admin/rbac/ObjectPermissionModal";
 import "#elements/CodeEditor";
 import "#elements/EmptyState";
 import "#elements/Tabs";
-import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/index";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";

@@ -8,7 +8,6 @@ import "#components/ak-textarea-input";
 import "#elements/Alert";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/forms/ModalForm";
 import "#elements/forms/Radio";
 import "#elements/forms/SearchSelect/ak-search-select";
 import "#admin/applications/ak-provider-table";

@@ -1,6 +1,5 @@
 import "#admin/rbac/ak-permission-check-form";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import "#elements/ak-label";
 import { aki } from "#common/api/client";
 

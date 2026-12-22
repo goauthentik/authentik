@@ -1,6 +1,5 @@
 import "#admin/rbac/ak-custom-permission-form";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import { aki } from "#common/api/client";
 
 import { IconEditButton, ModalInvokerButton } from "#elements/dialogs";
