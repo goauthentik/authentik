@@ -1,10 +1,8 @@
 import "#admin/providers/RelatedApplicationButton";
-import "#admin/providers/radius/RadiusProviderForm";
 import "#admin/rbac/ak-rbac-object-permission-page";
 import "#admin/events/ObjectChangelog";
 import "#elements/CodeEditor";
 import "#elements/Tabs";
-import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/index";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
@@ -16,10 +14,13 @@ import PFDisplay from "@patternfly/patternfly/utilities/Display/display.css";
 import PFSizing from "@patternfly/patternfly/utilities/Sizing/sizing.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
+import { AKRefreshEvent } from "#common/events";
 
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { RadiusProviderFormPage } from "#admin/providers/radius/RadiusProviderForm";
 
 import { ModelEnum, ProvidersApi, RadiusProvider } from "@goauthentik/api";
 
@@ -46,13 +47,10 @@ export class RadiusProviderViewPage extends AKElement {
         PFSizing,
     ];
 
-    constructor() {
-        super();
-
-        this.addEventListener(EVENT_REFRESH, () => {
-            if (!this.provider?.pk) return;
-            this.providerID = this.provider?.pk;
-        });
+    @listen(AKRefreshEvent)
+    protected refreshListener(): void {
+        if (!this.provider?.pk) return;
+        this.fetchProvider(this.provider.pk);
     }
 
     fetchProvider(id: number) {
@@ -135,20 +133,19 @@ export class RadiusProviderViewPage extends AKElement {
                                     </dl>
                                 </div>
                                 <div class="pf-c-card__footer">
-                                    <ak-forms-modal>
-                                        <span slot="submit">${msg("Save Changes")}</span>
-                                        <span slot="header">
-                                            ${msg("Update Radius Provider")}
-                                        </span>
-                                        <ak-provider-radius-form
-                                            slot="form"
-                                            .instancePk=${this.provider.pk}
-                                        >
-                                        </ak-provider-radius-form>
-                                        <button slot="trigger" class="pf-c-button pf-m-primary">
-                                            ${msg("Edit")}
-                                        </button>
-                                    </ak-forms-modal>
+                                    <button
+                                        type="button"
+                                        aria-haspopup="dialog"
+                                        class="pf-c-button pf-m-primary"
+                                        ${RadiusProviderFormPage.asInstanceInvoker(
+                                            this.provider.pk,
+                                            {
+                                                headline: msg("Update Radius Provider"),
+                                            },
+                                        )}
+                                    >
+                                        ${msg("Edit")}
+                                    </button>
                                 </div>
                             </div>
                         </div>
