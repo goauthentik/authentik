@@ -514,7 +514,7 @@ dev = [
     { name = "types-channels", specifier = "==4.3.0.20261204" },
     { name = "types-defusedxml", specifier = "==0.7.0.20260504" },
     { name = "types-docker", specifier = "==7.2.0.20261204" },
-    { name = "types-jwcrypto", specifier = "==1.6.1.20260928" },
+    { name = "types-jwcrypto", specifier = "==1.6.4.20261217" },
     { name = "types-ldap3", specifier = "==2.9.13.20261122" },
     { name = "types-requests", specifier = "==2.33.0.20261030" },
     { name = "types-zxcvbn", specifier = "==4.5.0.20261204" },
@@ -3978,14 +3978,14 @@ wheels = [
 
 [[package]]
 name = "types-jwcrypto"
-version = "1.6.1.20260928"
+version = "1.6.4.20261217"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/06/f2/c1c153127184b5d4de04b71fd879df798e72f03f4e3d0cc3d14588b3d3bc/types_jwcrypto-1.6.1.20260928.tar.gz", hash = "sha256:8bec6bba590b9f51ccfa8908083329600be49800c04eade9f0745eddfad70714", size = 12942, upload-time = "2026-09-28T07:50:56.359Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7e/86/5bb9b56414d222aff79fc682e050ad021b4eb7eae001fcc56b9e32339b8c/types_jwcrypto-1.6.4.20261217.tar.gz", hash = "sha256:af90b4b162377a37ad6376a4aa6200e9a623dc1e083c1d395347bd61b6f3fad6", size = 13158, upload-time = "2026-12-17T07:53:16.722Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8b/97/d4ac9077b0529638e778bfa48230b623123aa4084fe5314f1649108b69de/types_jwcrypto-1.6.1.20260928-py3-none-any.whl", hash = "sha256:237fa9287e78513bd15ce64260f892dd0923786d002c229532e6ea7a9795dc82", size = 13546, upload-time = "2026-09-28T07:50:55.39Z" },
+    { url = "https://files.pythonhosted.org/packages/df/9b/9c3a97c913bbcc748d76b3f07e4d2b499702854934238fb0cbcbe867e487/types_jwcrypto-1.6.4.20261217-py3-none-any.whl", hash = "sha256:e796ba70e1d180105949516fe3e088a8cf413d5a61df6a623c97cd99a5ff5d61", size = 13738, upload-time = "2026-12-17T07:53:16.007Z" },
 ]
 
 [[package]]

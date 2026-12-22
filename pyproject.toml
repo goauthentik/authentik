@@ -122,7 +122,7 @@ dev = [
   "types-channels==4.3.0.20261204",
   "types-defusedxml==0.7.0.20260504",
   "types-docker==7.2.0.20261204",
-  "types-jwcrypto==1.6.1.20260928",
+  "types-jwcrypto==1.6.4.20261217",
   "types-ldap3==2.9.13.20261122",
   "types-requests==2.33.0.20261030",
   "types-zxcvbn==4.5.0.20261204",
