@@ -1,11 +1,11 @@
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
-import "#components/sync/SyncObjectForm";
 import { aki } from "#common/api/client";
 
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { SyncObjectForm } from "#components/sync/SyncObjectForm";
 
 import {
     GoogleWorkspaceProviderGroup,
@@ -30,21 +30,27 @@ export class GoogleWorkspaceProviderGroupList extends Table<GoogleWorkspaceProvi
     checkbox = true;
     clearOnRefresh = true;
 
-    renderToolbar(): TemplateResult {
-        return html`<ak-forms-modal cancelText=${msg("Close")} keep-open-after-submit>
-                <span slot="submit">${msg("Sync")}</span>
-                <span slot="header">${msg("Sync Group")}</span>
-                <ak-sync-object-form
-                    .provider=${this.providerId}
-                    model=${SyncObjectModelEnum.AuthentikCoreModelsGroup}
-                    .sync=${(data: ProvidersGoogleWorkspaceSyncObjectCreateRequest) => {
-                        return aki(ProvidersApi).providersGoogleWorkspaceSyncObjectCreate(data);
-                    }}
-                    slot="form"
-                >
-                </ak-sync-object-form>
-                <button slot="trigger" class="pf-c-button pf-m-primary">${msg("Sync")}</button>
-            </ak-forms-modal>
+    protected syncGroupListener = (data: ProvidersGoogleWorkspaceSyncObjectCreateRequest) => {
+        return aki(ProvidersApi).providersGoogleWorkspaceSyncObjectCreate(data);
+    };
+
+    protected override renderToolbar(): SlottedTemplateResult {
+        return html`<button
+                type="button"
+                aria-haspopup="dialog"
+                class="pf-c-button pf-m-primary"
+                ${SyncObjectForm.asModalInvoker(
+                    {
+                        provider: this.providerId,
+                        model: SyncObjectModelEnum.AuthentikCoreModelsGroup,
+                        sync: this.syncGroupListener,
+                        headline: msg("Sync Group"),
+                    },
+                    { closedBy: "closerequest" },
+                )}
+            >
+                ${msg("Sync")}
+            </button>
             ${super.renderToolbar()}`;
     }
 
