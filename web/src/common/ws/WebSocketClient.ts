@@ -1,6 +1,6 @@
 import { MessageLevel } from "#common/messages";
 import { websocketURL } from "#common/urls";
-import { createEventFromWSMessage, WSMessage } from "#common/ws/events";
+import { createEventFromWSMessage, WSMessage, WSMessageType } from "#common/ws/events";
 
 import { showMessage } from "#elements/messages/MessageContainer";
 
@@ -94,6 +94,13 @@ export class WebsocketClient extends WebSocket implements Disposable {
 
     #messageListener = (e: MessageEvent<string>) => {
         const data: WSMessage = JSON.parse(e.data);
+
+        // Django messages are shown directly, in whichever message container is topmost,
+        // rather than re-dispatched as an event that every container would pick up.
+        if (data.message_type === WSMessageType.Message) {
+            showMessage(data);
+            return;
+        }
 
         const event = createEventFromWSMessage(data);
 

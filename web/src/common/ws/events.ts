@@ -3,15 +3,24 @@
  */
 
 import { EVENT_REFRESH } from "#common/constants";
+import { APIMessage } from "#common/messages";
 
 import { Notification, NotificationFromJSON } from "@goauthentik/api";
 
 //#region WebSocket Messages
 
 export enum WSMessageType {
+    Message = "message",
     NotificationNew = "notification.new",
     Refresh = "refresh",
     SessionAuthenticated = "session.authenticated",
+}
+
+/**
+ * A Django message, shown to the user as a toast.
+ */
+export interface WSMessageMessage extends APIMessage {
+    message_type: WSMessageType.Message;
 }
 
 export interface WSMessageNotification {
@@ -28,7 +37,12 @@ export interface WSMessageSessionAuthenticated {
     message_type: WSMessageType.SessionAuthenticated;
 }
 
-export type WSMessage = WSMessageNotification | WSMessageRefresh | WSMessageSessionAuthenticated;
+export type WSEventMessage =
+    | WSMessageNotification
+    | WSMessageRefresh
+    | WSMessageSessionAuthenticated;
+
+export type WSMessage = WSMessageMessage | WSEventMessage;
 
 //#endregion
 
@@ -63,7 +77,7 @@ export class AKSessionAuthenticatedEvent extends Event {
  *
  * @throws {TypeError} If the message type is unknown.
  */
-export function createEventFromWSMessage(message: WSMessage): Event {
+export function createEventFromWSMessage(message: WSEventMessage): Event {
     switch (message.message_type) {
         case WSMessageType.NotificationNew:
             return new AKNotificationEvent(message.data);
