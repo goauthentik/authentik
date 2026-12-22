@@ -143,6 +143,23 @@ class TestFlowInterfaceTitle(APIFlowTestCase):
             response, '<meta name="ak-flow-title" content="Sign in to Grafana as jdoe">'
         )
 
+    def test_title_plan_no_pending_user(self):
+        """The user placeholder is empty before the user is identified"""
+        flow = create_test_flow()
+        flow.title = "Sign in to %(app)s as %(user)s"
+        flow.save()
+        plan = FlowPlan(flow_pk=flow.pk.hex)
+        plan.context[PLAN_CONTEXT_APPLICATION] = Application(name="Grafana")
+        session = self.client.session
+        session[SESSION_KEY_PLAN] = plan
+        session.save()
+        response = self.client.get(
+            reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug})
+        )
+        self.assertContains(
+            response, '<meta name="ak-flow-title" content="Sign in to Grafana as ">'
+        )
+
     def test_title_plan_other_flow(self):
         """A plan for a different flow still fills placeholders"""
         flow = create_test_flow()

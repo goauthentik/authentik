@@ -7,6 +7,8 @@ from authentik.endpoints.models import StageMode
 from authentik.flows.models import Stage
 from authentik.flows.stage import StageView
 from authentik.lib.models import SimpleThroughModel
+lazy from authentik.enterprise.stages.mtls.api import MutualTLSStageSerializer
+lazy from authentik.enterprise.stages.mtls.stage import MTLSStageView
 
 
 class CertAttributes(models.TextChoices):
@@ -45,14 +47,10 @@ class MutualTLSStage(Stage):
 
     @property
     def view(self) -> type[StageView]:
-        from authentik.enterprise.stages.mtls.stage import MTLSStageView
-
         return MTLSStageView
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.stages.mtls.api import MutualTLSStageSerializer
-
         return MutualTLSStageSerializer
 
     @property

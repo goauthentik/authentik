@@ -28,8 +28,14 @@ export class OAuth2ProviderRedirectURI extends AKControlElement<RedirectURI> {
         PFInputGroup,
         PFFormControl,
         css`
+            .pf-c-input-group {
+                flex-wrap: wrap;
+            }
             .pf-c-input-group select {
                 width: 10em;
+            }
+            .pf-c-input-group input.ak-form-control[name="url"] {
+                flex: 1 1 16em;
             }
         `,
     ];

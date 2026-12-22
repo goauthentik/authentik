@@ -72,7 +72,10 @@ export class AkBackchannelProvidersInput extends AKElement {
                 }}
             >
                 ${this.help ? html`<p class="pf-c-form__helper-text">${this.help}</p>` : nothing}
-                <ak-provider-table backchannel></ak-provider-table>
+                <ak-provider-table
+                    backchannel
+                    .selectedMap=${new Map(this.providers.map((provider) => [provider.pk, provider]))}
+                ></ak-provider-table>
             </ak-form>
         `);
     };

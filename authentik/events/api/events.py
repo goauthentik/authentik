@@ -174,7 +174,7 @@ class EventViewSet(
         count_steps = ListField(
             child=CharField(validators=[timedelta_string_validator]),
             required=True,
-            help_text="Timedelta, format of 'weeks=3;days=2;hours=3,seconds=2'",
+            help_text="Timedelta, format of 'weeks=3;days=2;hours=3;seconds=2'",
         )
 
     queryset = Event.objects.all()

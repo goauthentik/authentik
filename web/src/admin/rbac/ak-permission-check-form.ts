@@ -2,14 +2,13 @@ import "#components/ak-text-input";
 import "#elements/CodeEditor";
 import "#elements/ak-dual-select/ak-dual-select-provider";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/Label";
+import "#elements/ak-label";
 import { aki } from "#common/api/client";
 import { PFSize } from "#common/enums";
 import { docLink } from "#common/global";
 
 import { DataProvision, DualSelectPair } from "#elements/ak-dual-select/types";
 import { ModelForm } from "#elements/forms/ModelForm";
-import { PFColor } from "#elements/Label";
 
 import { PermissionCheck, RbacApi } from "@goauthentik/api";
 
@@ -25,7 +24,7 @@ function bindingPair(id: string, functions?: string, unknownFields?: string[]): 
             ${functions ? html`<div class="selection-desc">${functions}</div>` : nothing}
             ${
                 unknownFields?.length
-                    ? html`<ak-label color=${PFColor.Orange} compact>
+                    ? html`<ak-label color="orange" compact>
                           ${msg(str`Paths started with fields it lacks: ${unknownFields.join(", ")}`)}
                       </ak-label>`
                     : nothing

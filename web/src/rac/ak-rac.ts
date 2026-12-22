@@ -125,6 +125,8 @@ export class RacInterface extends WithBrandConfig(Interface) {
                 Math.floor(RacInterface.domSize().width),
                 Math.floor(RacInterface.domSize().height),
             );
+
+            this.fitDisplay();
         });
     }
 
@@ -147,6 +149,12 @@ export class RacInterface extends WithBrandConfig(Interface) {
         };
 
         this.client = new Guacamole.Client(this.tunnel);
+
+        // Not every remote honors the size we request (VNC servers mirroring a
+        // physical display, for example), so re-fit whenever the remote changes size.
+        this.client.getDisplay().onresize = () => {
+            this.fitDisplay();
+        };
 
         this.client.onerror = (err) => {
             this.clientStatus = err;
@@ -284,6 +292,7 @@ export class RacInterface extends WithBrandConfig(Interface) {
         this.clientStatus = undefined;
         this.container = this.client.getDisplay().getElement();
         this.initMouse(this.container);
+        this.fitDisplay();
 
         this.client?.sendSize(
             Math.floor(RacInterface.domSize().width),
@@ -291,18 +300,35 @@ export class RacInterface extends WithBrandConfig(Interface) {
         );
     }
 
+    /**
+     * Scale the remote display down so that it fits within the viewport.
+     *
+     * Displays smaller than the viewport are left at their native size.
+     */
+    fitDisplay(): void {
+        const display = this.client?.getDisplay();
+
+        if (!display) return;
+
+        const displayWidth = display.getWidth();
+        const displayHeight = display.getHeight();
+
+        if (!displayWidth || !displayHeight) return;
+
+        const { width, height } = RacInterface.domSize();
+
+        if (!width || !height) return;
+
+        display.scale(Math.min(1, width / displayWidth, height / displayHeight));
+    }
+
     initMouse(container: HTMLElement): void {
         const mouse = new Guacamole.Mouse(container);
 
-        const handler = (mouseState: Guacamole.Mouse.State, scaleMouse = false) => {
-            if (!this.client) return;
-
-            if (scaleMouse) {
-                mouseState.y = mouseState.y / this.client.getDisplay().getScale();
-                mouseState.x = mouseState.x / this.client.getDisplay().getScale();
-            }
-
-            this.client.sendMouseState(mouseState);
+        // The mouse position is relative to the scaled display element, so let the
+        // client translate it back into the coordinates of the remote display.
+        const handler = (mouseState: Guacamole.Mouse.State) => {
+            this.client?.sendMouseState(mouseState, true);
         };
 
         // @ts-expect-error Event type is not properly defined in guacamole-common-js
@@ -313,7 +339,7 @@ export class RacInterface extends WithBrandConfig(Interface) {
 
         // @ts-expect-error Event type is not properly defined in guacamole-common-js
         mouse.on("mousemove", (ev: Guacamole.Mouse.Event) => {
-            handler(ev.state, true);
+            handler(ev.state);
         });
     }
 

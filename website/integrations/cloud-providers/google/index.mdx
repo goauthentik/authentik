@@ -4,8 +4,6 @@ sidebar_label: Google Workspace
 support_level: authentik
 ---
 
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
-
 ## What is Google Workspace?
 
 > Google Workspace is a collection of business productivity and collaboration apps, including Gmail, Calendar, Drive, Docs, Sheets, Meet, and more.
@@ -35,11 +33,9 @@ To support the integration of Google Workspace with authentik, you need to creat
 
 ### Create an application and provider
 
-<SAMLProvider20265Warning />
-
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
-    - **Application**: Provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings. Note the **Slug**, because it is used by the SAML provider warning above.
+    - **Application**: Provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings.
         - Set **Launch URL** to `https://mail.google.com/a/example.com`.
     - **Choose a Provider type**: Select **SAML Provider** as the provider type.
     - **Configure the Provider**: Provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations:
@@ -69,7 +65,7 @@ The authentik Enterprise Google Workspace provider syncs authentik users and gro
     - Under **Protocol settings**, set **Delegated Subject** to the Google Workspace user email address that authentik should act as.
     - Under **Protocol settings**, set **Default group email domain** to the Google Workspace domain that authentik should use when generating group email addresses.
     - Under **Protocol settings**, choose the **User deletion action** and **Group deletion action** that match your lifecycle policy.
-    - Under **User filtering**, optionally configure which authentik users are synchronized.
+    - Under **Filtering**, optionally exclude service accounts and select which groups are synchronized. Users are synchronized based on who can access this application.
     - Under **Attribute mapping**, optionally customize the user and group property mappings.
 4. Click **Finish**.
 5. Navigate to **Applications** > **Applications** and edit the Google Workspace application that you created earlier.

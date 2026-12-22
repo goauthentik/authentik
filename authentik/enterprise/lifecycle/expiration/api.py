@@ -44,7 +44,7 @@ class UserExpirationRuleGroupSerializer(PassiveSerializer):
 
 
 class UserExpirationRuleSerializer(EnterpriseRequiredMixin, ModelSerializer):
-    group_obj = UserExpirationRuleGroupSerializer(source="group", read_only=True)
+    group_obj = UserExpirationRuleGroupSerializer(source="group", read_only=True, allow_null=True)
 
     class Meta:
         model = UserExpirationRule

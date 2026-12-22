@@ -14,6 +14,7 @@ from authentik.events.models import Event, EventAction
 from authentik.lib.generators import generate_id
 from authentik.lib.sync.outgoing.base import SAFE_METHODS
 from authentik.lib.sync.outgoing.exceptions import TransientSyncException
+from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.lib.sync.outgoing.signals import sync_outgoing_inhibit_dispatch
 from authentik.providers.scim.clients.users import SCIMUserClient
 from authentik.providers.scim.models import SCIMMapping, SCIMProvider, SCIMProviderUser
@@ -956,3 +957,43 @@ class SCIMUserTests(TestCase):
                 side_effect=TransientSyncException("connection failed"),
             ):
                 scim_sync.send(self.provider.pk)
+
+    @Mocker()
+    def test_sync_cleanup_stale_user_suspend_once(self, mock: Mocker):
+        """A stale user is only suspended once, not again on every full sync"""
+        scim_id = generate_id()
+        self.provider.user_delete_action = OutgoingSyncDeleteAction.SUSPEND
+        self.provider.save()
+        mock.get("https://localhost/ServiceProviderConfig", json={})
+        mock.get(f"https://localhost/Users/{scim_id}", json={"id": scim_id, "active": True})
+        mock.put(f"https://localhost/Users/{scim_id}", json={"id": scim_id, "active": False})
+        self._create_stale_provider_user(scim_id, generate_id())
+
+        scim_sync.send(self.provider.pk).get_result()
+        scim_sync.send(self.provider.pk).get_result()
+
+        self.assertEqual([r.method for r in mock.request_history].count("PUT"), 1)
+
+    @Mocker()
+    def test_user_suspend_reactivate(self, mock: Mocker):
+        """A suspended user that is synced again is re-activated in the remote system"""
+        scim_id = generate_id()
+        self.provider.user_delete_action = OutgoingSyncDeleteAction.SUSPEND
+        self.provider.save()
+        mock.get("https://localhost/ServiceProviderConfig", json={})
+        mock.post("https://localhost/Users", json={"id": scim_id})
+        mock.get(f"https://localhost/Users/{scim_id}", json={"id": scim_id, "active": True})
+        mock.put(f"https://localhost/Users/{scim_id}", json={"id": scim_id})
+        uid = generate_id()
+        user = User.objects.create(username=uid, name=f"{uid} {uid}", email=f"{uid}@goauthentik.io")
+
+        self.provider.client_for_model(User).delete(scim_id)
+        connection = SCIMProviderUser.objects.get(provider=self.provider, user=user)
+        self.assertFalse(connection.attributes["active"])
+
+        user.save()
+
+        puts = [r for r in mock.request_history if r.method == "PUT"]
+        self.assertEqual(len(puts), 2)
+        self.assertFalse(loads(puts[0].body)["active"])
+        self.assertTrue(loads(puts[1].body)["active"])

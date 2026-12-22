@@ -26,17 +26,17 @@ Use a policy binding when you want to control whether a target is allowed, denie
 
 The policy binding system is shared by several authentik objects. You can bind policies, users, and groups to these targets:
 
-| Target                  | What the binding controls                                |
-| ----------------------- | -------------------------------------------------------- |
-| Flow                    | Whether the user can start or continue using the flow.   |
-| Flow-stage binding      | Whether a specific stage applies to a user in that flow. |
-| Application             | Whether the user can view and access the application.    |
-| Application entitlement | Whether the user has access to an entitlement.           |
-| Source                  | Whether the source can be used for login or enrollment.  |
-| Device                  | Whether the device passes the configured access checks.  |
-| Device access group     | Whether the device is part of the access group.          |
-| Notification rule       | Whether the notification rule applies.                   |
-| RAC endpoint            | Whether the user can access the Remote Access endpoint.  |
+| Target                  | What the binding controls                                                 |
+| ----------------------- | ------------------------------------------------------------------------- |
+| Flow                    | Whether the user can start or continue using the flow.                    |
+| Flow-stage binding      | Whether a specific stage applies to a user in that flow.                  |
+| Application             | Whether the user can view and access the application.                     |
+| Application entitlement | Whether the user has access to an entitlement.                            |
+| Source                  | Whether the source appears under **Connected services** in user settings. |
+| Device                  | Whether the device passes the configured access checks.                   |
+| Device access group     | Whether the device is part of the access group.                           |
+| Notification rule       | Whether the notification rule applies.                                    |
+| RAC endpoint            | Whether the user can access the Remote Access endpoint.                   |
 
 Stages themselves are not policy binding targets. A stage is attached to a flow through a flow-stage binding, so when you bind a policy to a stage in a flow, you are binding it to that flow-stage binding.
 

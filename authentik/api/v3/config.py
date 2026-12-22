@@ -1,5 +1,6 @@
 """core Configs API"""
 
+from django.apps import apps
 from django.conf import settings
 from django.db import models
 from django.dispatch import Signal
@@ -85,7 +86,7 @@ class ConfigView(APIView):
             caps.append(Capabilities.CAN_IMPERSONATE)
         if settings.DEBUG:  # pragma: no cover
             caps.append(Capabilities.CAN_DEBUG)
-        if "authentik.enterprise" in settings.INSTALLED_APPS:
+        if apps.is_installed("authentik.enterprise"):
             caps.append(Capabilities.IS_ENTERPRISE)
         for _, result in capabilities.send(sender=ConfigView, request=request):
             if result:

@@ -2,7 +2,7 @@
 
 from dataclasses import asdict, is_dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, TypedDict
+from typing import TypedDict
 from uuid import UUID
 
 from django.contrib.messages import DEFAULT_TAGS
@@ -14,9 +14,8 @@ from rest_framework.request import Request
 
 from authentik.core.api.utils import PassiveSerializer, ThemedUrlsSerializer
 from authentik.lib.utils.errors import exception_to_string
-
-if TYPE_CHECKING:
-    from authentik.flows.stage import StageView
+lazy from authentik.core.models import USER_ATTRIBUTE_DEBUG
+lazy from authentik.flows.stage import StageView
 
 PLAN_CONTEXT_TITLE = "title"
 PLAN_CONTEXT_URL = "url"
@@ -62,6 +61,7 @@ class ContextualFlowInfo(PassiveSerializer):
     cancel_url = CharField()
     layout = ChoiceField(choices=[(x.value, x.name) for x in FlowLayout])
     messages = FlowMessageSerializer(many=True, required=False)
+    continuous_login_hold = BooleanField(required=False)
 
 
 class Challenge(PassiveSerializer):
@@ -84,6 +84,7 @@ class RedirectChallenge(Challenge):
     # source-stage hops to an external IdP) stay False so the web client doesn't resume other
     # continuous-login tabs prematurely. See web/src/flow/tabs/orchestrator.ts.
     final_redirect = BooleanField(default=False)
+    continuous_login_hold = BooleanField(required=False)
     component = CharField(default="xak-flow-redirect")
 
 
@@ -117,7 +118,6 @@ class FlowErrorChallenge(Challenge):
         if not request or not error:
             return
         self.initial_data["request_id"] = request.request_id
-        from authentik.core.models import USER_ATTRIBUTE_DEBUG
 
         if request.user and request.user.is_authenticated:
             if request.user.is_superuser or request.user.group_attributes(request).get(

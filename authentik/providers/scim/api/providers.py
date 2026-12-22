@@ -47,6 +47,8 @@ class SCIMProviderSerializer(
             "auth_oauth_token_expires",
             "auth_oauth_url_callback",
             "auth_oauth_url_start",
+            "user_delete_action",
+            "group_delete_action",
             "compatibility_mode",
             "service_provider_config_cache_timeout",
             "exclude_users_service_account",

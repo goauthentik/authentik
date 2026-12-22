@@ -13,10 +13,10 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from scim2_filter_parser.parser import SCIMParserError
-from scim2_filter_parser.transpilers.django_q_object import get_query
 from structlog import BoundLogger
 from structlog.stdlib import get_logger
+lazy from scim2_filter_parser.parser import SCIMParserError
+lazy from scim2_filter_parser.transpilers.django_q_object import get_query
 
 from authentik.admin.utils import get_system_settings
 from authentik.core.models import Group, User

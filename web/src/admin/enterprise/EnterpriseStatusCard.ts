@@ -2,8 +2,8 @@
  * @file Display the current usage and license status of Enterprise licenses.
  */
 
-import "#elements/Progress";
-import "#elements/Label";
+import "#elements/ak-progress";
+import "#elements/ak-label";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 import PFSplit from "@patternfly/patternfly/layouts/Split/split.css";
@@ -87,7 +87,7 @@ export class EnterpriseStatusCard extends AKElement {
                     str`Expiring in ${formatDistanceStrict(new Date(), valid, { unit: "day" })}`));
         }
 
-        return html`<ak-label color="pf-m-${status[0]}">${status[1]}</ak-label>`;
+        return html`<ak-label color=${status[0]}>${status[1]}</ak-label>`;
     }
 
     protected calcUserPercentage(licensed: number, current: number) {

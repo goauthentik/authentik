@@ -29,15 +29,11 @@ def get_content_type(obj: Model | type[Model]) -> ContentType:
 
 
 def get_role_obj_perms_model() -> type[Model]:
-    from guardian.models import RoleObjectPermission
-
-    return RoleObjectPermission
+    return apps.get_model("guardian", "RoleObjectPermission")
 
 
 def get_role_model_perms_model() -> type[Model]:
-    from guardian.models import RoleModelPermission
-
-    return RoleModelPermission
+    return apps.get_model("guardian", "RoleModelPermission")
 
 
 def get_group_model() -> type[Model]:

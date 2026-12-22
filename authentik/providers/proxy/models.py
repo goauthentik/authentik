@@ -22,6 +22,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+lazy from authentik.providers.proxy.api import ProxyProviderSerializer
 
 SCOPE_AK_PROXY = "ak_proxy"
 OUTPOST_CALLBACK_SIGNATURE = "X-authentik-auth-callback"
@@ -39,7 +40,7 @@ class ProxySession(InternallyManagedMixin, ExpiringModel):
     class Meta:
         verbose_name = _("Proxy Session")
         verbose_name_plural = _("Proxy Sessions")
-        indexes = [
+        indexes = ExpiringModel.Meta.indexes + [
             models.Index(fields=["user_id"]),
         ]
 
@@ -150,8 +151,6 @@ class ProxyProvider(OutpostModel, OAuth2Provider):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.proxy.api import ProxyProviderSerializer
-
         return ProxyProviderSerializer
 
     @property

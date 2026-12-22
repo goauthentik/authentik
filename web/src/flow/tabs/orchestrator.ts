@@ -34,6 +34,11 @@ import { ConsoleLogger } from "#logger/browser";
  * Name of the cross-tab Web Lock that elects a single resume leader.
  */
 const TabLockName = "ak:tab_locked" satisfies PersistenceKey;
+
+/**
+ * Name of the cross-tab Web Lock that elects a single tab to start a source sign-in.
+ */
+const SignInLockName = "ak:sign_in_locked" satisfies PersistenceKey;
 const logger = ConsoleLogger.prefix("mtab/orchestrate");
 
 // How often to poll for a follower that hasn't sent its exit event yet.
@@ -50,6 +55,10 @@ export function multiTabOrchestrateLeave() {
 
 export function suppressNextExitForSameOriginNavigation() {
     Broadcast.shared.suppressNextExit();
+}
+
+export function allowNextExitForSameOriginNavigation() {
+    Broadcast.shared.allowNextExit();
 }
 
 /**
@@ -135,7 +144,7 @@ function waitForTabExit(tabID: string, resumeID: string): Promise<void> {
 }
 
 export async function multiTabOrchestrateResume() {
-    if (!globalAK().brand.flags.flowsContinuousLogin || !navigator.locks) {
+    if (!multiTabCoordinationEnabled()) {
         return;
     }
 
@@ -170,4 +179,52 @@ export async function multiTabOrchestrateResume() {
 
         logger.debug("All tabs done.");
     });
+}
+
+/**
+ * Whether tabs should coordinate their flows with each other.
+ */
+export function multiTabCoordinationEnabled(): boolean {
+    return !!globalAK().brand.flags.flowsContinuousLogin && !!navigator.locks;
+}
+
+/**
+ * Claim the source sign-in for this tab.
+ *
+ * Only one tab may leave for a source at a time, since the source only accepts the response to the
+ * most recent request. The other tabs wait on the identification stage, and the tab that signs in
+ * resumes them once it completes the flow. A sign-in that never completes, such as one whose tab
+ * was closed, stops holding the other tabs after {@link Broadcast.SignInWaitMS}.
+ *
+ * @returns How long to wait before claiming again, or zero if this tab should start the sign-in.
+ */
+export async function multiTabClaimSignIn(): Promise<number> {
+    if (!multiTabCoordinationEnabled()) {
+        return 0;
+    }
+
+    // Coordinating across tabs is best-effort. Nothing it does may strand this tab on the
+    // identification stage if locks or broadcast fail (e.g. in a restricted storage context).
+    try {
+        return await navigator.locks.request(SignInLockName, async () => {
+            // Discovery also gives a pending announcement from the previous holder time to arrive.
+            await Broadcast.shared.discoverTabs();
+
+            const remaining = Broadcast.shared.signInWaitRemaining();
+
+            if (remaining > 0) {
+                logger.debug("Another tab is signing in, waiting for it", remaining);
+
+                return remaining;
+            }
+
+            Broadcast.shared.announceSignIn();
+
+            return 0;
+        });
+    } catch (error: unknown) {
+        logger.warn("Failed to coordinate source sign-in across tabs, redirecting anyway", error);
+
+        return 0;
+    }
 }
