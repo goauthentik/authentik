@@ -193,6 +193,8 @@ class RegisterUserView(APIView):
             device=conn.device,
             token=body.validated_data["user_auth"],
             device_token=device_token,
+            # Unfinished interactive logins have no user
+            user__isnull=False,
         ).first()
         if not user_token:
             raise ValidationError("Invalid user authentication")
