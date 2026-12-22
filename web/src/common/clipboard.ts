@@ -37,6 +37,39 @@ export async function doWriteToClipboard(...data: ClipboardItemSource[]): Promis
 }
 
 /**
+ * Best-effort recovery of the plain text behind a clipboard source, so the
+ * fallback notification can display the value when the clipboard write fails.
+ */
+async function resolveClipboardText(
+    source: ClipboardItemSource | ClipboardItemSource[] | null | undefined,
+): Promise<string | null> {
+    const first = Array.isArray(source) ? source[0] : source;
+    let item: ClipboardItemSource | Blob | null = first ?? null;
+
+    if (isPromiseLike(item)) {
+        item = await item;
+    }
+
+    if (!item) {
+        return null;
+    }
+
+    if (typeof item === "string") {
+        return item;
+    }
+
+    if (typeof ClipboardItem !== "undefined" && item instanceof ClipboardItem) {
+        item = await item.getType("text/plain");
+    }
+
+    if (item instanceof Blob) {
+        return item.text();
+    }
+
+    return null;
+}
+
+/**
  * Copies data to the clipboard.
  *
  * @param data The data to copy. Either a plain-text `string` or a {@linkcode ClipboardItem}.
@@ -103,7 +136,7 @@ export function writeToClipboard(
 
             return true;
         })
-        .catch((error) => {
+        .catch(async (error) => {
             console.error("Failed to write to clipboard:", error);
 
             const fallbackDescription = msg(
@@ -113,24 +146,16 @@ export function writeToClipboard(
                 },
             );
 
-            if (typeof data === "string") {
-                showMessage(
-                    {
-                        level: MessageLevel.warning,
-                        message: data,
-                        description: fallbackDescription,
-                    },
-                    true,
-                );
-            } else {
-                showMessage(
-                    {
-                        level: MessageLevel.warning,
-                        message: fallbackDescription,
-                    },
-                    true,
-                );
-            }
+            const text = await resolveClipboardText(data).catch(() => null);
+
+            showMessage(
+                {
+                    level: MessageLevel.warning,
+                    message: text ?? fallbackDescription,
+                    description: text ? fallbackDescription : undefined,
+                },
+                true,
+            );
 
             return false;
         });
