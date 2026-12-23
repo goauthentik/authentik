@@ -312,24 +312,28 @@ class ProxySetDefaultsTests(TestCase):
         self.assertEqual(provider.client_type, ClientType.CONFIDENTIAL)
 
     def test_proxy_set_defaults_restores_missing_scope_mappings(self):
+        scope_mapping, _ = ScopeMapping.objects.get_or_create(
+            managed="goauthentik.io/providers/proxy/scope-proxy",
+            defaults={
+                "name": generate_id(),
+                "scope_name": "ak_proxy",
+                "expression": "return {}",
+            },
+        )
         provider = self._create_provider()
-        scope_mapping = ScopeMapping.objects.filter(
-            managed="goauthentik.io/providers/proxy/scope-proxy"
-        ).first()
-        self.assertIsNotNone(scope_mapping)
         provider.property_mappings.remove(scope_mapping)
 
         saves = self._reconcile_and_record_saves()
 
         self.assertEqual(saves, [provider.pk])
         provider.refresh_from_db()
-        self.assertIn(scope_mapping, provider.property_mappings.all())
+        self.assertTrue(provider.property_mappings.filter(pk=scope_mapping.pk).exists())
 
     def test_proxy_set_defaults_restores_redirect_uris(self):
         provider = self._create_provider()
         expected_redirect_uris = list(provider.redirect_uris)
         provider.redirect_uris = []
-        provider.save(update_fields=["redirect_uris"])
+        provider.save(update_fields=["_redirect_uris"])
 
         saves = self._reconcile_and_record_saves()
 
