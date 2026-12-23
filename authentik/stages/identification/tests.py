@@ -99,6 +99,42 @@ class TestIdentificationStagePasskey(APIFlowTestCase):
         self.device.refresh_from_db()
         self.assertEqual(self.device.sign_count, 1)
 
+    def test_passkey_auth_after_unknown_identifier(self):
+        """Test passkey login after an identifier that doesn't match any user was submitted
+        in the same flow"""
+        self.stage.pretend_user_exists = False
+        self.stage.save()
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        self.client.get(url)
+        response = self.client.post(url, {"uid_field": generate_id()})
+        self.assertStageResponse(
+            response,
+            self.flow,
+            component="ak-stage-identification",
+            response_errors={
+                "non_field_errors": [{"string": "Failed to authenticate.", "code": "invalid"}]
+            },
+        )
+
+        with (
+            patch(
+                "authentik.stages.authenticator_validate.challenge."
+                "parse_authentication_credential_json",
+                return_value=Mock(id=self.device.credential_id),
+            ),
+            patch(
+                "authentik.stages.authenticator_validate.challenge.verify_authentication_response",
+                return_value=Mock(new_sign_count=1),
+            ),
+        ):
+            response = self.client.post(
+                url, {"passkey": {"id": "test"}}, content_type="application/json"
+            )
+
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+        self.device.refresh_from_db()
+        self.assertEqual(self.device.sign_count, 1)
+
     def test_passkey_challenge_disabled(self):
         """Test that passkey challenge is not included when webauthn_stage is not set"""
         self.stage.webauthn_stage = None

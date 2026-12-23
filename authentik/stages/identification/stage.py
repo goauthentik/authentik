@@ -158,10 +158,11 @@ class IdentificationChallengeResponse(ChallengeResponse):
             pk=self.stage.executor.current_stage.pk
         )
         # Don't fall back to request.user: with e.g. `prompt=login` another user may still be
-        # logged in, and the passkey itself identifies who is logging in
-        pending_user = self.stage.executor.plan.context.get(
-            PLAN_CONTEXT_PENDING_USER, AnonymousUser()
-        )
+        # logged in, and the passkey itself identifies who is logging in. The same goes for the
+        # unsaved placeholder user that is set after an unknown identifier was submitted
+        pending_user = self.stage.executor.plan.context.get(PLAN_CONTEXT_PENDING_USER)
+        if pending_user is None or pending_user.pk is None:
+            pending_user = AnonymousUser()
         return validate_challenge_webauthn(
             passkey, self.stage, pending_user, current_stage.webauthn_stage
         )
