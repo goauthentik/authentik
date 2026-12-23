@@ -326,7 +326,9 @@ class OAuth2Provider(WebfingerProvider, Provider):
     tls_client_certificate_bound_access_tokens = models.BooleanField(
         default=False, db_default=False
     )
-    mtls_trusted_cas = models.ManyToManyField(CertificateKeyPair, blank=True, related_name="+")
+    mtls_trusted_cas = models.ManyToManyField(
+        CertificateKeyPair, blank=True, related_name="+", through="OAuth2ProviderMTLSTrustedCA"
+    )
     mtls_client_metadata = models.JSONField(default=dict, db_default={}, blank=True)
     include_claims_in_id_token = models.BooleanField(
         default=True,
@@ -633,6 +635,26 @@ class OAuth2ProviderJWTFederationSource(SimpleThroughModel):
         return (
             f"OAuth2ProviderJWTFederationSource for OAuth2Provider {self.oauth2_provider_id} "
             f"and OauthSource {self.oauth_source_id}."
+        )
+
+
+class OAuth2ProviderMTLSTrustedCA(SimpleThroughModel):
+    """A certificate authority that a provider's mutual TLS clients' chains verify against."""
+
+    oauth2_provider = models.ForeignKey(OAuth2Provider, on_delete=models.CASCADE)
+    certificate_key_pair = models.ForeignKey(
+        CertificateKeyPair, on_delete=models.CASCADE, related_name="+"
+    )
+
+    class Meta:
+        unique_together = (("oauth2_provider", "certificate_key_pair"),)
+        verbose_name = _("OAuth2 Provider mTLS Trusted CA")
+        verbose_name_plural = _("OAuth2 Provider mTLS Trusted CAs")
+
+    def __str__(self):
+        return (
+            f"OAuth2ProviderMTLSTrustedCA for OAuth2Provider {self.oauth2_provider_id} "
+            f"and CertificateKeyPair {self.certificate_key_pair_id}."
         )
 
 
