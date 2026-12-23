@@ -29,6 +29,11 @@ def session_safe_mode(request: HttpRequest) -> bool:
     return bool(session.get(SESSION_KEY_BRAND_SAFE_MODE))
 
 
+def get_request_brand(request: HttpRequest) -> Brand:
+    """Get the brand BrandMiddleware attached to this request"""
+    return request.brand  # ty: ignore[missing-attribute]
+
+
 @in_memory_cache(
     key=lambda request: request.get_host(), timeout=CONFIG.get_int("cache.timeout_brands", 30)
 )

@@ -7,6 +7,7 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 
 from authentik.brands.models import Brand
+from authentik.brands.utils import get_request_brand
 from authentik.common.oauth.constants import SCOPE_GITHUB_ORG_READ, SCOPE_GITHUB_USER_EMAIL
 from authentik.providers.oauth2.models import RefreshToken
 from authentik.providers.oauth2.utils import protected_resource_view
@@ -78,7 +79,7 @@ class GitHubUserTeamsView(View):
         """Emulate GitHub's /user/teams API Endpoint"""
         user = token.user
         # Set by BrandMiddleware
-        brand: Brand = request.brand  # ty: ignore[missing-attribute]
+        brand: Brand = get_request_brand(request)
 
         orgs_response = []
         for org in user.groups.all():

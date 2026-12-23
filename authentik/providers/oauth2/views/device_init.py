@@ -9,6 +9,7 @@ from rest_framework.fields import CharField
 from structlog.stdlib import get_logger
 
 from authentik.brands.models import Brand
+from authentik.brands.utils import get_request_brand
 from authentik.core.models import Application
 from authentik.flows.challenge import Challenge, ChallengeResponse
 from authentik.flows.exceptions import FlowNonApplicableException
@@ -86,7 +87,7 @@ class DeviceEntryView(PolicyAccessView):
 
     def dispatch(self, request: HttpRequest) -> HttpResponse:
         # Set by BrandMiddleware
-        brand: Brand = request.brand  # ty: ignore[missing-attribute]
+        brand: Brand = get_request_brand(request)
         device_flow = brand.flow_device_code
         if not device_flow:
             LOGGER.info("Brand has no device code flow configured", brand=brand)
