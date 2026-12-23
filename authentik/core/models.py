@@ -586,7 +586,7 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
     @property
     def is_staff(self) -> bool:
         """superuser == staff user"""
-        return self.is_superuser  # type: ignore
+        return self.is_superuser
 
     # TODO: remove this after 2026.
     @property
