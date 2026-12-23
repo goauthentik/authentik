@@ -5,7 +5,7 @@ from unittest.mock import Mock, PropertyMock, patch
 
 from asgiref.sync import async_to_sync
 from django.conf import settings
-from django.db.models.signals import m2m_changed, post_init, post_save, pre_delete
+from django.db.models.signals import m2m_changed, post_save, pre_delete, pre_save
 from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.urls import reverse
 from rest_framework.test import APITestCase
@@ -166,7 +166,7 @@ class TestAuditMiddlewareLifecycle(SimpleTestCase):
         async def cancelled_response(request):
             raise CancelledError
 
-        signals = (post_save, pre_delete, m2m_changed, post_init)
+        signals = (post_save, pre_delete, m2m_changed, pre_save)
         for middleware_class in (AuditMiddleware, EnterpriseAuditMiddleware):
             with (
                 self.subTest(middleware=middleware_class),
@@ -183,7 +183,7 @@ class TestAuditMiddlewareLifecycle(SimpleTestCase):
                 token = AuditMiddleware._current.set((Mock(), outer))
                 middleware = middleware_class(async_to_sync(cancelled_response))
                 try:
-                    # The enterprise post_init receiver is connected on first use
+                    # The enterprise pre_save receiver is connected on first use
                     with self.assertRaises(CancelledError):
                         middleware(request)
                     baseline = [len(signal.receivers) for signal in signals]
