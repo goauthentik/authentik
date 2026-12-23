@@ -142,7 +142,7 @@ export class AuthenticatorValidateStageWebAuthn extends BaseDeviceStage<
         this.transformedCredentialRequestOptions =
             transformCredentialRequestOptions(credentialRequestOptions);
 
-        const responseErrors = Object.values(this.challenge.responseErrors ?? {}).flat();
+        const responseErrors = this.challenge.responseErrors?.webauthn ?? [];
 
         if (responseErrors.length) {
             this.errorMessages = responseErrors.some((error) => error.string)
