@@ -19,6 +19,7 @@ from authentik.common.oauth.constants import (
 )
 from authentik.core.models import Application
 from authentik.core.tests.utils import create_test_admin_user, create_test_brand, create_test_flow
+from authentik.events.logs import capture_logs
 from authentik.events.models import Event, EventAction
 from authentik.flows.models import FlowStageBinding
 from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER
@@ -52,14 +53,14 @@ class TestAuthorize(OAuthTestCase):
 
     def test_disallowed_grant_type(self):
         """Test with disallowed grant type"""
-        OAuth2Provider.objects.create(
+        provider = OAuth2Provider.objects.create(
             name=generate_id(),
             client_id="test",
             grant_types=[],
             authorization_flow=create_test_flow(),
             redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid/Foo")],
         )
-        with self.assertRaises(AuthorizeError) as cm:
+        with capture_logs() as logs, self.assertRaises(AuthorizeError) as cm:
             request = self.factory.get(
                 "/",
                 data={
@@ -70,6 +71,8 @@ class TestAuthorize(OAuthTestCase):
             )
             OAuthAuthorizationParams.from_request(request)
         self.assertEqual(cm.exception.error, "invalid_request")
+        warning = next(log for log in logs if log.event == "Invalid grant_type for provider")
+        self.assertEqual(warning.attributes["provider"], provider.name)
 
     def test_error_custom_scheme(self):
         """Test error is returned to a redirect URI with a private-use scheme"""
