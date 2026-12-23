@@ -30,7 +30,7 @@ RUN --mount=type=cache,sharing=locked,target=/go/pkg/mod \
     go build -o /go/ldap ./cmd/ldap
 
 # Stage 2: Run
-FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:03cb2a9a8db0c34a29e9dc64013561020d8227b871a76f2c399b05184732dc3a
+FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:b1e796fc758df5cca2d64211c023a4a9caca32557476ec13ad557f34de8442ed
 
 ARG VERSION
 ARG GIT_BUILD_HASH
