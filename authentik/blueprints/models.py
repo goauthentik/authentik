@@ -123,5 +123,5 @@ class BlueprintInstance(SerializerModel, ManagedModel, CreatedUpdatedModel):
         return self.content
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return BlueprintInstanceSerializer

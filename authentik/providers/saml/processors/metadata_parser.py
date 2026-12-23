@@ -1,6 +1,7 @@
 """SAML ServiceProvider Metadata Parser and dataclass"""
 
 from dataclasses import dataclass
+from typing import cast
 
 import xmlsec
 from cryptography.hazmat.backends import default_backend
@@ -89,11 +90,15 @@ class ServiceProviderMetadata:
 class ServiceProviderMetadataParser:
     """Service-Provider Metadata Parser"""
 
-    def get_signing_cert(self, root: etree.Element) -> CertificateKeyPair | None:
+    def get_signing_cert(self, root: etree._Element) -> CertificateKeyPair | None:
         """Extract signing X509Certificate from metadata, when given."""
-        signing_certs = root.xpath(
-            '//md:SPSSODescriptor/md:KeyDescriptor[@use="signing"]//ds:X509Certificate/text()',
-            namespaces=NS_MAP,
+        signing_certs = cast(
+            list[str],
+            root.xpath(
+                '//md:SPSSODescriptor/md:KeyDescriptor[@use="signing"]'
+                "//ds:X509Certificate/text()",
+                namespaces=NS_MAP,
+            ),
         )
         if len(signing_certs) < 1:
             return None
@@ -107,11 +112,15 @@ class ServiceProviderMetadataParser:
             certificate_data=raw_cert,
         )
 
-    def get_encryption_cert(self, root: etree.Element) -> CertificateKeyPair | None:
+    def get_encryption_cert(self, root: etree._Element) -> CertificateKeyPair | None:
         """Extract encryption X509Certificate from metadata, when given."""
-        encryption_certs = root.xpath(
-            '//md:SPSSODescriptor/md:KeyDescriptor[@use="encryption"]//ds:X509Certificate/text()',
-            namespaces=NS_MAP,
+        encryption_certs = cast(
+            list[str],
+            root.xpath(
+                '//md:SPSSODescriptor/md:KeyDescriptor[@use="encryption"]'
+                "//ds:X509Certificate/text()",
+                namespaces=NS_MAP,
+            ),
         )
         if len(encryption_certs) < 1:
             return None
@@ -125,16 +134,19 @@ class ServiceProviderMetadataParser:
             certificate_data=raw_cert,
         )
 
-    def get_encryption_algorithm(self, root: etree.Element) -> str | None:
+    def get_encryption_algorithm(self, root: etree._Element) -> str | None:
         """Extract the SP's preferred encryption algorithm from its metadata, when given.
 
         The SAML V2.0 Metadata Profile for Algorithm Support advertises supported
         algorithms as `<md:EncryptionMethod>` elements in the SP's order of preference.
         We honor that order and return the first block cipher we support."""
-        algorithms = root.xpath(
-            '//md:SPSSODescriptor/md:KeyDescriptor[@use="encryption"]'
-            "/md:EncryptionMethod/@Algorithm",
-            namespaces=NS_MAP,
+        algorithms = cast(
+            list[str],
+            root.xpath(
+                '//md:SPSSODescriptor/md:KeyDescriptor[@use="encryption"]'
+                "/md:EncryptionMethod/@Algorithm",
+                namespaces=NS_MAP,
+            ),
         )
         for algorithm in algorithms:
             if algorithm in ENCRYPTION_ALGORITHM_TRANSLATION_MAP:
@@ -142,7 +154,7 @@ class ServiceProviderMetadataParser:
         return None
 
     def select_endpoint(
-        self, endpoints: list[etree.Element]
+        self, endpoints: list[etree._Element]
     ) -> tuple[SAMLBindings, str] | tuple[None, None]:
         """Select the endpoint authentik should use out of `endpoints`, ignoring any endpoint
         with a binding we don't support. Endpoints are picked by `BINDING_PREFERENCE` first,
@@ -171,10 +183,12 @@ class ServiceProviderMetadataParser:
         )[0]
         return binding, location
 
-    def check_signature(self, root: etree.Element, keypair: CertificateKeyPair):
+    def check_signature(self, root: etree._Element, keypair: CertificateKeyPair):
         """If Metadata is signed, check validity of signature"""
         xmlsec.tree.add_ids(root, ["ID"])
-        signature_nodes = root.xpath("/md:EntityDescriptor/ds:Signature", namespaces=NS_MAP)
+        signature_nodes = cast(
+            list[etree._Element], root.xpath("/md:EntityDescriptor/ds:Signature", namespaces=NS_MAP)
+        )
         if len(signature_nodes) != 1:
             # No Signature
             return
@@ -217,12 +231,14 @@ class ServiceProviderMetadataParser:
         if len(acs_services) < 1:
             raise ValueError("No AssertionConsumerService found.")
 
-        acs_binding, acs_location = self.select_endpoint(acs_services)
-        if not acs_binding:
+        acs_endpoint = self.select_endpoint(acs_services)
+        if not acs_endpoint[0]:
             raise ValueError(
                 "No AssertionConsumerService with a supported binding found. "
                 "Only HTTP-POST and HTTP-Redirect are supported."
             )
+
+        acs_binding, acs_location = acs_endpoint
 
         signing_keypair = self.get_signing_cert(root)
         if signing_keypair:

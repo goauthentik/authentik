@@ -7,7 +7,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta
 from enum import StrEnum
 from hashlib import sha256
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self  # noqa: TID251
 from uuid import uuid4
 
 import pgtrigger
@@ -39,6 +39,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.fields import BooleanField, CharField, IntegerField, ListField
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
+lazy from django.db.models.fields.related_descriptors import ReverseOneToOneDescriptor
 
 from authentik.admin.files.backends.static import static_url_name
 from authentik.admin.files.fields import FileField
@@ -82,6 +83,7 @@ lazy from authentik.core.expression.evaluator import PropertyMappingEvaluator
 lazy from authentik.core.sessions import SessionStore
 lazy from authentik.enterprise.agents.models import AgentUserQuerySet
 lazy from authentik.events.models import Event, EventAction
+lazy from authentik.flows.models import Flow
 lazy from authentik.stages.password.models import PasswordDevice
 
 LOGGER = get_logger()
@@ -271,7 +273,7 @@ class Group(SerializerModel, AttributesMixin):
         return f"Group {self.name}"
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return GroupSerializer
 
     @property
@@ -422,6 +424,12 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
     # (This knowingly violates the Liskov substitution principle. It is better to fail loudly.)
     user_permissions = None
 
+    # `ReverseOneToOneDescriptor` is only generic in django-types, so this annotation can't be
+    # evaluated at runtime.
+    if TYPE_CHECKING:
+        # Reverse side of `PasswordDevice.user`, raises `RelatedObjectDoesNotExist` when unset
+        password_device: ReverseOneToOneDescriptor[PasswordDevice]
+
     uuid = models.UUIDField(default=uuid4, editable=False, unique=True)
     name = models.TextField(help_text=_("User's display name."))
     path = models.TextField(default="users")
@@ -567,7 +575,7 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
         return final_attributes
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return UserSerializer
 
     @cached_property
@@ -677,7 +685,7 @@ class Provider(SerializerModel):
 
     name = models.TextField(unique=True)
 
-    authentication_flow = models.ForeignKey(
+    authentication_flow: models.ForeignKey[Flow | None] = models.ForeignKey(
         "authentik_flows.Flow",
         null=True,
         on_delete=models.SET_NULL,
@@ -687,7 +695,7 @@ class Provider(SerializerModel):
         ),
         related_name="provider_authentication",
     )
-    authorization_flow = models.ForeignKey(
+    authorization_flow: models.ForeignKey[Flow | None] = models.ForeignKey(
         "authentik_flows.Flow",
         # Set to cascade even though null is allowed, since most providers
         # still require an authorization flow set
@@ -696,7 +704,7 @@ class Provider(SerializerModel):
         help_text=_("Flow used when authorizing this provider."),
         related_name="provider_authorization",
     )
-    invalidation_flow = models.ForeignKey(
+    invalidation_flow: models.ForeignKey[Flow | None] = models.ForeignKey(
         "authentik_flows.Flow",
         on_delete=models.SET_DEFAULT,
         default=None,
@@ -709,7 +717,7 @@ class Provider(SerializerModel):
         "PropertyMapping", default=None, blank=True, through="ProviderPropertyMapping"
     )
 
-    backchannel_application = models.ForeignKey(
+    backchannel_application: models.ForeignKey[Application | None] = models.ForeignKey(
         "Application",
         default=None,
         null=True,
@@ -724,6 +732,12 @@ class Provider(SerializerModel):
     is_backchannel = models.BooleanField(default=False)
 
     objects = InheritanceManager()
+
+    # `ReverseOneToOneDescriptor` is only generic in django-types, so this annotation can't be
+    # evaluated at runtime.
+    if TYPE_CHECKING:
+        # Reverse side of `Application.provider`, raises `RelatedObjectDoesNotExist` when unset
+        application: ReverseOneToOneDescriptor[Application]
 
     @property
     def launch_url(self) -> str | None:
@@ -800,7 +814,7 @@ class Application(RequestableModel, SerializerModel, PolicyBindingModel):
     )
     group = models.TextField(blank=True, default="")
 
-    provider = models.OneToOneField(
+    provider: models.OneToOneField[Provider | None] = models.OneToOneField(
         "Provider", null=True, blank=True, default=None, on_delete=models.SET_DEFAULT
     )
 
@@ -825,7 +839,7 @@ class Application(RequestableModel, SerializerModel, PolicyBindingModel):
     reserved_slugs = ["authorize", "token", "device", "userinfo", "introspect", "revoke"]
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return ApplicationSerializer
 
     @property
@@ -1028,7 +1042,7 @@ class Source(ManagedModel, SerializerModel, PolicyBindingModel):
 
     icon = FileField(blank=True, default="")
 
-    authentication_flow = models.ForeignKey(
+    authentication_flow: models.ForeignKey[Flow | None] = models.ForeignKey(
         "authentik_flows.Flow",
         blank=True,
         null=True,
@@ -1037,7 +1051,7 @@ class Source(ManagedModel, SerializerModel, PolicyBindingModel):
         help_text=_("Flow to use when authenticating existing users."),
         related_name="source_authentication",
     )
-    enrollment_flow = models.ForeignKey(
+    enrollment_flow: models.ForeignKey[Flow | None] = models.ForeignKey(
         "authentik_flows.Flow",
         blank=True,
         null=True,
@@ -1484,7 +1498,7 @@ class UserSwitchingSession(models.Model):
     """Sessions grouped by one browser's user-switching cookie."""
 
     token = models.CharField(max_length=64, primary_key=True)
-    current_session = models.OneToOneField(
+    current_session: models.OneToOneField[AuthenticatedSession | None] = models.OneToOneField(
         "authentik_core.AuthenticatedSession",
         null=True,
         on_delete=models.SET_NULL,

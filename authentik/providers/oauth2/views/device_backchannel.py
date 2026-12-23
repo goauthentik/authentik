@@ -30,7 +30,7 @@ class DeviceView(View):
 
     client_id: str
     provider: OAuth2Provider
-    scopes: set[str] = []
+    scopes: set[str] = set()
     dpop_jkt: str | None = None
 
     def parse_request(self):
@@ -80,7 +80,8 @@ class DeviceView(View):
         throttle = AnonRateThrottle()
         throttle.rate = CONFIG.get("throttle.providers.oauth2.device", "20/hour")
         throttle.num_requests, throttle.duration = throttle.parse_rate(throttle.rate)
-        if not throttle.allow_request(request, self):
+        # AnonRateThrottle only reads the request, not the (API) view
+        if not throttle.allow_request(request, self):  # ty: ignore[invalid-argument-type]
             return TokenResponse(DeviceCodeError("slow_down").create_dict(request), status=429)
         return super().dispatch(request, *args, **kwargs)
 

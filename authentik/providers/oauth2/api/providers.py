@@ -3,6 +3,7 @@
 from copy import copy
 from re import compile
 from re import error as RegexError
+from typing import cast
 
 from django.urls import reverse
 from django.utils import timezone
@@ -21,7 +22,7 @@ from rest_framework.viewsets import ModelViewSet
 from authentik.core.api.providers import ProviderSerializer
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import PassiveSerializer, PropertyMappingPreviewSerializer
-from authentik.core.models import Provider
+from authentik.core.models import Provider, User
 from authentik.crypto.validators import (
     JWE_ENCRYPTION_KEY_TYPES,
     JWT_SIGNING_KEY_TYPES,
@@ -157,7 +158,7 @@ class OAuth2ProviderViewSet(UsedByMixin, ModelViewSet):
         }
     )
     @action(methods=["GET"], detail=True)
-    def setup_urls(self, request: Request, pk: int) -> str:
+    def setup_urls(self, request: Request, pk: int) -> Response:
         """Get Providers setup URLs"""
         provider = get_object_or_404(OAuth2Provider, pk=pk)
         data = {
@@ -229,7 +230,7 @@ class OAuth2ProviderViewSet(UsedByMixin, ModelViewSet):
     def preview_user(self, request: Request, pk: int) -> Response:
         """Preview user data for provider"""
         provider: OAuth2Provider = self.get_object()
-        for_user = request.user
+        for_user = cast(User, request.user)
         if "for_user" in request.query_params:
             try:
                 for_user = (

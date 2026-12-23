@@ -54,14 +54,14 @@ class CertificateWatcherMiddleware(Middleware):
     def start_certificate_watcher(self):
         """Start certificate file watcher"""
         observer = Observer()
-        kwargs = {}
+        event_filter: list[type[FileSystemEvent]] | None = None
         if platform.startswith("linux"):
-            kwargs["event_filter"] = (FileCreatedEvent, FileModifiedEvent)
+            event_filter = [FileCreatedEvent, FileModifiedEvent]
         observer.schedule(
             CertificateEventHandler(),
             CONFIG.get("cert_discovery_dir"),
             recursive=True,
-            **kwargs,
+            event_filter=event_filter,
         )
         observer.start()
 

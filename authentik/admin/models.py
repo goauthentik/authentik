@@ -125,7 +125,7 @@ class SystemSettings(InternallyManagedMixin, SerializerModel):
         super().save(*args, **kwargs)
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return SettingsSerializer
 
     def __str__(self) -> str:

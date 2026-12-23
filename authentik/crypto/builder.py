@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.mldsa import (
     MLDSA65PrivateKey,
     MLDSA87PrivateKey,
 )
-from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes
+from cryptography.hazmat.primitives.asymmetric.types import CertificateIssuerPrivateKeyTypes
 from cryptography.x509.oid import NameOID
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -52,10 +52,8 @@ class CertificateBuilder:
 
     def __init__(self, name: str):
         self.alg = PrivateKeyAlg.RSA
-        self.__public_key = None
-        self.__private_key = None
-        self.__builder = None
-        self.__certificate = None
+        self.__private_key: CertificateIssuerPrivateKeyTypes | None = None
+        self.__certificate: x509.Certificate | None = None
         self.common_name = name
         self.cert = CertificateKeyPair()
 
@@ -69,7 +67,7 @@ class CertificateBuilder:
         self.cert.save()
         return self.cert
 
-    def generate_private_key(self) -> PrivateKeyTypes:
+    def generate_private_key(self) -> CertificateIssuerPrivateKeyTypes:
         """Generate private key"""
         if self.alg == PrivateKeyAlg.ECDSA:
             return ec.generate_private_key(curve=ec.SECP256R1())
@@ -96,8 +94,9 @@ class CertificateBuilder:
     ):
         """Build self-signed certificate"""
         one_day = datetime.timedelta(1, 0, 0)
-        self.__private_key = self.generate_private_key()
-        self.__public_key = self.__private_key.public_key()
+        private_key = self.generate_private_key()
+        self.__private_key = private_key
+        public_key = private_key.public_key()
         alt_names: list[x509.GeneralName] = []
         for alt_name in subject_alt_names or []:
             if alt_name.strip() != "":
@@ -111,42 +110,40 @@ class CertificateBuilder:
         )
         # A self-signed end-entity certificate: issued by itself, so clients can trust it
         # directly, but not a CA, so it can't sign other certificates.
-        self.__builder = (
+        builder = (
             x509.CertificateBuilder()
             .subject_name(name)
             .issuer_name(name)
             .not_valid_before(datetime.datetime.today() - one_day)
             .not_valid_after(datetime.datetime.today() + datetime.timedelta(days=validity_days))
             .serial_number(int(uuid.uuid4()))
-            .public_key(self.__public_key)
+            .public_key(public_key)
             .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+            .add_extension(x509.SubjectKeyIdentifier.from_public_key(public_key), critical=False)
             .add_extension(
-                x509.SubjectKeyIdentifier.from_public_key(self.__public_key), critical=False
-            )
-            .add_extension(
-                x509.AuthorityKeyIdentifier.from_issuer_public_key(self.__public_key),
+                x509.AuthorityKeyIdentifier.from_issuer_public_key(public_key),
                 critical=False,
             )
         )
         if alt_names:
             # The subject is set, so the SAN extension must not be critical (RFC 5280,
             # 4.2.1.6). Strict verifiers such as pyca/cryptography reject it otherwise.
-            self.__builder = self.__builder.add_extension(
-                x509.SubjectAlternativeName(alt_names), critical=False
-            )
+            builder = builder.add_extension(x509.SubjectAlternativeName(alt_names), critical=False)
         algo = hashes.SHA256()
         # EdDSA and ML-DSA don't take a hash algorithm
-        if isinstance(self.__private_key, PKCS8_ONLY_KEY_TYPES):
+        if isinstance(private_key, PKCS8_ONLY_KEY_TYPES):
             algo = None
-        self.__certificate = self.__builder.sign(
-            private_key=self.__private_key,
+        self.__certificate = builder.sign(
+            private_key=private_key,
             algorithm=algo,
             backend=default_backend(),
         )
 
     @property
-    def private_key(self):
+    def private_key(self) -> str:
         """Return private key in PEM format"""
+        if not self.__private_key:
+            raise ValueError("Certificated hasn't been built yet")
         format = serialization.PrivateFormat.TraditionalOpenSSL
         if isinstance(self.__private_key, PKCS8_ONLY_KEY_TYPES):
             format = serialization.PrivateFormat.PKCS8
@@ -157,8 +154,10 @@ class CertificateBuilder:
         ).decode("utf-8")
 
     @property
-    def certificate(self):
+    def certificate(self) -> str:
         """Return certificate in PEM format"""
+        if not self.__certificate:
+            raise ValueError("Certificated hasn't been built yet")
         return self.__certificate.public_bytes(
             encoding=serialization.Encoding.PEM,
         ).decode("utf-8")
