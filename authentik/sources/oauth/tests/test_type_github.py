@@ -76,6 +76,14 @@ class TestTypeGitHub(TestCase):
         self.assertEqual(ak_context["email"], GITHUB_USER["email"])
         self.assertEqual(ak_context["name"], GITHUB_USER["name"])
 
+    def test_enroll_context_federation(self):
+        """JWT federation only passes the claims, without a client or token"""
+        user = copy(GITHUB_USER)
+        del user["email"]
+        ak_context = GitHubType().get_base_user_properties(source=self.source, info=user)
+        self.assertEqual(ak_context["username"], GITHUB_USER["login"])
+        self.assertIsNone(ak_context["email"])
+
     def test_enroll_context_email(self):
         """Test GitHub Enrollment context"""
         email = generate_id()
