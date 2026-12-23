@@ -20,7 +20,7 @@ class AuthenticatorTOTPStageSerializer(StageSerializer):
 
     digits = ChoiceField(choices=TOTPDigits.choices)
 
-    class Meta:
+    class Meta(StageSerializer.Meta):
         model = AuthenticatorTOTPStage
         fields = StageSerializer.Meta.fields + ["configure_flow", "friendly_name", "digits"]
 

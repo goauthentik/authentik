@@ -20,7 +20,7 @@ from authentik.stages.password.models import PasswordDevice, PasswordStage
 class PasswordStageSerializer(StageSerializer):
     """PasswordStage Serializer"""
 
-    class Meta:
+    class Meta(StageSerializer.Meta):
         model = PasswordStage
         fields = StageSerializer.Meta.fields + [
             "backends",
