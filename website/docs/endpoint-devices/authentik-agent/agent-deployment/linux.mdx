@@ -55,6 +55,14 @@ Run `ak version`. The output starts with `authentik Agent CLI: <version_number>`
 
 Joining the device to an authentik domain is what enrolls it with your authentik deployment and issues it a device token. This step is required for [device compliance features](../../device-compliance/index.mdx), for the device [accepting SSH connections](../../authentik-agent/device-authentication/ssh-authentication.mdx), and for local device login.
 
+### Join with the authentik Agent app
+
+With authentik Agent 0.80 and later, you can join the device from the authentik Agent app instead of a terminal. Open the app, select **Domain**, click **Join domain**, and enter a name for the deployment, the URL of your authentik deployment, and the [enrollment token](#create-an-enrollment-token). The operating system then asks for an administrator. Refer to [Join a domain](../desktop-app.mdx#join-a-domain).
+
+The app is part of the `authentik-agent-desktop` package. On devices with the headless `authentik-agent` package, join from the command line.
+
+### Join from the command line
+
 1. Open a Terminal session and run the following command:
 
 ```sh
@@ -66,6 +74,16 @@ sudo ak-sysd domains join <deployment_name> --authentik-url https://authentik.co
 
 2. Enter your [enrollment token](#create-an-enrollment-token) when prompted.
 3. After you enter the token, authentik enrolls the device. The device appears on the [Devices page](../../manage-devices.mdx) after it [checks in](../../device-compliance/device-reporting.mdx).
+
+## Remove the device from an authentik domain
+
+With authentik Agent 0.80 and later, you can remove the device from a domain. Either open the authentik Agent app, select **Domain**, and click **Leave**, or run the following command:
+
+```sh
+sudo ak-sysd domains leave <deployment_name>
+```
+
+Leaving a domain removes the domain and its device token from the device. The device isn't deleted in authentik and remains on the [Devices page](../../manage-devices.mdx). A domain that was joined through [automated deployment](./automated.mdx#how-automated-enrollment-works) can't be left. Remove the enrollment configuration from the device instead.
 
 ## Configure NSS and PAM
 

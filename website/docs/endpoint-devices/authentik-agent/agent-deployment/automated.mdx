@@ -34,6 +34,7 @@ With authentik Agent 0.73.1 and later:
 
 - If the device was also joined to a domain manually, the domain from the enrollment configuration takes priority.
 - If the enrollment configuration is removed from the device, the system service removes the `ak-mdm-managed` domain the next time it starts.
+- The `ak-mdm-managed` domain can't be left with `ak-sysd domains leave` or in the [authentik Agent app](../desktop-app.mdx#domain), where it's shown as **Managed**. To remove it, remove the enrollment configuration.
 - You can list the domains that a device has joined, and which one is active, with the `ak-sysd domains list` command. Run the command with administrative privileges and use the path of `ak-sysd` for your platform. For example, on Linux:
 
 ```sh
