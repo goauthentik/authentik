@@ -98,7 +98,7 @@ dev = [
   "constructs==10.8.1",
   "coverage[toml]==7.18.0",
   "daphne==4.2.3",
-  "debugpy==1.8.22",
+  "debugpy==1.8.23",
   "django-migration-linter==7.0.0",
   "django-stubs[compatible-mypy]==6.1.3",
   "djangorestframework-stubs[compatible-mypy]==3.18.2",
