@@ -51,6 +51,6 @@ locales:
   - { tag: th-TH, django: th_TH, transifex: th_TH, ship: false }
   - { tag: tr-TR, django: tr_TR, transifex: tr_TR, ship: true }
   - { tag: uk-UA, django: uk_UA, transifex: uk_UA, ship: false }
-  - { tag: vi-VN, django: vi_VN, transifex: vi_VN, ship: false }
+  - { tag: vi-VN, django: vi_VN, transifex: vi_VN, ship: true }
   - { tag: zh-Hans, django: zh_Hans, transifex: zh-Hans, ship: true }
   - { tag: zh-Hant, django: zh_Hant, transifex: zh-Hant, ship: true }
