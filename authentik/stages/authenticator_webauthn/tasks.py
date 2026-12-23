@@ -4,7 +4,6 @@ from base64 import b64decode
 from functools import lru_cache
 from json import loads
 from pathlib import Path
-from typing import cast
 
 from cryptography import x509
 from django.core.cache import cache
@@ -13,7 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from dramatiq.actor import actor
 from fido2.attestation import verify_x509_chain
 from fido2.cose import CoseKey
-from fido2.mds3 import MetadataBlobPayload, MetadataStatement, filter_revoked
+from fido2.mds3 import MetadataBlobPayload, filter_revoked
 from fido2.utils import websafe_decode
 
 from authentik.stages.authenticator_webauthn.models import (
@@ -86,9 +85,10 @@ def webauthn_mds_import(force=False):
             if not filter_revoked(entry):
                 to_delete.append(str(aaguid))
                 continue
-            # TODO(ty): MDS3 entries may omit metadataStatement (parse_mds_blob skips those);
-            # such an entry with an aaguid would raise AttributeError and abort the whole import
-            metadata = cast(MetadataStatement, entry.metadata_statement)
+            # MDS3 entries may omit metadataStatement
+            metadata = entry.metadata_statement
+            if metadata is None:
+                continue
             to_create_update.append(
                 WebAuthnDeviceType(
                     aaguid=str(aaguid),
