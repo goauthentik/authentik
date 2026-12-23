@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"beryju.io/ldap"
@@ -62,14 +63,29 @@ func NewMemorySearcher(si server.LDAPServerInstance, existing search.Searcher) *
 }
 
 func (ms *MemorySearcher) fetch() {
-	users, usersErr := ak.Paginator(ms.si.GetAPIClient().CoreAPI.CoreUsersList(context.TODO()).IncludeGroups(true), ak.PaginatorOptions{
-		PageSize: config.Get().LDAP.PageSize,
-		Logger:   ms.log,
-	})
-	groups, groupsErr := ak.Paginator(ms.si.GetAPIClient().CoreAPI.CoreGroupsList(context.TODO()).IncludeUsers(true).IncludeChildren(true).IncludeParents(true), ak.PaginatorOptions{
-		PageSize: config.Get().LDAP.PageSize,
-		Logger:   ms.log,
-	})
+	opts := ak.PaginatorOptions{
+		PageSize:    config.Get().LDAP.PageSize,
+		Logger:      ms.log,
+		Concurrency: config.Get().LDAP.SyncConcurrency,
+	}
+	var users []api.User
+	var groups []api.Group
+	var usersErr, groupsErr error
+	fetchUsers := func() {
+		users, usersErr = ak.ParallelPaginator(ms.si.GetAPIClient().CoreAPI.CoreUsersList(context.TODO()).IncludeGroups(true), opts)
+	}
+	fetchGroups := func() {
+		groups, groupsErr = ak.ParallelPaginator(ms.si.GetAPIClient().CoreAPI.CoreGroupsList(context.TODO()).IncludeUsers(true).IncludeChildren(true).IncludeParents(true), opts)
+	}
+	if opts.Concurrency > 1 {
+		var wg sync.WaitGroup
+		wg.Go(fetchUsers)
+		wg.Go(fetchGroups)
+		wg.Wait()
+	} else {
+		fetchUsers()
+		fetchGroups()
+	}
 	if err := errors.Join(usersErr, groupsErr); err != nil {
 		// A failed fetch may be empty or incomplete. Keep serving the
 		// previous snapshot rather than replacing it; users and groups are
