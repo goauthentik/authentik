@@ -5,7 +5,8 @@ use ak_axum::{
     extract::{client_ip::ClientIp, host::Host},
 };
 use axum::{
-    extract::{Request, State},
+    Extension,
+    extract::Request,
     http::{HeaderName, HeaderValue, StatusCode},
     response::Response,
 };
@@ -18,7 +19,7 @@ use crate::outpost::proxy::{application::Application, error_page, reverse_proxy}
 
 #[instrument(skip_all, fields(user = tracing::field::Empty))]
 pub(crate) async fn handle(
-    State(app): State<Arc<Application>>,
+    Extension(app): Extension<Arc<Application>>,
     ClientIp(client_ip): ClientIp,
     Host(forwarded_host): Host,
     mut request: Request,

@@ -6,7 +6,8 @@ use std::{
 use ak_axum::error::Result;
 use ak_client::models::ProxyMode;
 use axum::{
-    extract::{Query, Request, State},
+    Extension,
+    extract::{Query, Request},
     http::{HeaderMap, StatusCode, Uri, header},
     response::{IntoResponse as _, Response},
 };
@@ -47,23 +48,25 @@ fn with_session_cookie(
 }
 
 #[instrument(skip_all)]
-pub(crate) async fn handle(app: Arc<Application>, request: Request) -> Result<Response> {
+pub(crate) async fn handle(app: Arc<Application>, mut request: Request) -> Result<Response> {
     let query = request.uri().query();
     if oauth::has_signature(query, oauth::CALLBACK_SIGNATURE) {
         debug!("handling OAuth Callback from querystring signature");
-        return handle_auth_callback(State(app), request).await;
+        return handle_auth_callback(Extension(app), request).await;
     }
     if oauth::has_signature(query, oauth::LOGOUT_SIGNATURE) {
         debug!("handling OAuth Logout from querystring signature");
-        return handle_sign_out(State(app), request).await;
+        return handle_sign_out(Extension(app), request).await;
     }
 
-    Ok(app.router.clone().with_state(app).oneshot(request).await?)
+    let router = app.router.clone();
+    request.extensions_mut().insert(app);
+    Ok(router.oneshot(request).await?)
 }
 
 #[instrument(skip_all)]
 pub(super) async fn handle_auth_start(
-    State(app): State<Arc<Application>>,
+    Extension(app): Extension<Arc<Application>>,
     request: Request,
 ) -> Result<Response> {
     let redirect = oauth::redirect_param(request.uri())
@@ -202,7 +205,7 @@ fn max_age_until(exp: i64) -> Duration {
 
 #[instrument(skip_all)]
 pub(super) async fn handle_auth_callback(
-    State(app): State<Arc<Application>>,
+    Extension(app): Extension<Arc<Application>>,
     request: Request,
 ) -> Result<Response> {
     let client_id = app
@@ -314,7 +317,7 @@ pub(super) async fn handle_auth_callback(
 
 #[instrument(skip_all)]
 pub(super) async fn handle_sign_out(
-    State(app): State<Arc<Application>>,
+    Extension(app): Extension<Arc<Application>>,
     request: Request,
 ) -> Result<Response> {
     let jar = app.session_cookie.jar(request.headers());
@@ -369,9 +372,9 @@ mod tests {
     };
     use arc_swap::ArcSwapOption;
     use axum::{
-        Router,
+        Extension, Router,
         body::Body,
-        extract::{Request, State},
+        extract::Request,
         http::{StatusCode, Uri},
     };
     use moka::future::Cache;
@@ -510,7 +513,7 @@ mod tests {
             .body(Body::empty())
             .expect("request");
         let response = handle_nginx(
-            State(Arc::clone(app)),
+            Extension(Arc::clone(app)),
             ClientIp(Ipv4Addr::LOCALHOST.into()),
             request,
         )
@@ -528,7 +531,7 @@ mod tests {
             .body(Body::empty())
             .expect("request");
         let response = handle_traefik(
-            State(Arc::clone(app)),
+            Extension(Arc::clone(app)),
             ClientIp(Ipv4Addr::LOCALHOST.into()),
             request,
         )
@@ -543,7 +546,7 @@ mod tests {
             .body(Body::empty())
             .expect("request");
         let response = handle_envoy(
-            State(Arc::clone(app)),
+            Extension(Arc::clone(app)),
             Host("app.example.com".to_owned()),
             request,
         )
@@ -558,7 +561,7 @@ mod tests {
             .body(Body::empty())
             .expect("request");
         let response = proxy::handle(
-            State(Arc::clone(app)),
+            Extension(Arc::clone(app)),
             ClientIp(Ipv4Addr::LOCALHOST.into()),
             Host("app.example.com".to_owned()),
             request,

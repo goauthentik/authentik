@@ -5,7 +5,8 @@ use ak_axum::{
     extract::{client_ip::ClientIp, host::Host},
 };
 use axum::{
-    extract::{Request, State},
+    Extension,
+    extract::Request,
     http::{HeaderMap, StatusCode, Uri, header},
     response::{IntoResponse as _, Response},
 };
@@ -118,10 +119,10 @@ async fn forward_header_auth(
         if let Ok(uri) = Uri::try_from(fwd.as_str()) {
             *request.uri_mut() = uri;
         }
-        return super::handle_auth_callback(State(app), request).await;
+        return super::handle_auth_callback(Extension(app), request).await;
     }
     if oauth::has_signature(fwd.query(), oauth::LOGOUT_SIGNATURE) {
-        return super::handle_sign_out(State(app), request).await;
+        return super::handle_sign_out(Extension(app), request).await;
     }
 
     if let Some(authed) = app.check_auth(request.headers()).await {
@@ -143,7 +144,7 @@ async fn forward_header_auth(
 
 #[instrument(skip_all, fields(user = tracing::field::Empty))]
 pub(crate) async fn handle_caddy(
-    State(app): State<Arc<Application>>,
+    Extension(app): Extension<Arc<Application>>,
     ClientIp(client_ip): ClientIp,
     request: Request,
 ) -> Result<Response> {
@@ -152,7 +153,7 @@ pub(crate) async fn handle_caddy(
 
 #[instrument(skip_all, fields(user = tracing::field::Empty))]
 pub(crate) async fn handle_envoy(
-    State(app): State<Arc<Application>>,
+    Extension(app): Extension<Arc<Application>>,
     Host(host): Host,
     request: Request,
 ) -> Result<Response> {
@@ -177,7 +178,7 @@ pub(crate) async fn handle_envoy(
 
 #[instrument(skip_all, fields(user = tracing::field::Empty))]
 pub(crate) async fn handle_nginx(
-    State(app): State<Arc<Application>>,
+    Extension(app): Extension<Arc<Application>>,
     ClientIp(client_ip): ClientIp,
     request: Request,
 ) -> Result<Response> {
@@ -223,7 +224,7 @@ pub(crate) async fn handle_nginx(
 
 #[instrument(skip_all, fields(user = tracing::field::Empty))]
 pub(crate) async fn handle_traefik(
-    State(app): State<Arc<Application>>,
+    Extension(app): Extension<Arc<Application>>,
     ClientIp(client_ip): ClientIp,
     request: Request,
 ) -> Result<Response> {
@@ -372,7 +373,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let router = Router::new()
             .route(&format!("{ENVOY_PREFIX}{{*rest}}"), any(handle_envoy))
-            .with_state(Arc::new(forward_single_app(dir.path())))
+            .layer(Extension(Arc::new(forward_single_app(dir.path()))))
             .layer(from_fn(host_middleware))
             .layer(Extension(TrustedProxy(true)));
         let request = Request::builder()

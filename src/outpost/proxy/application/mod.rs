@@ -30,7 +30,7 @@ pub(crate) mod handlers;
 pub(crate) struct Application {
     pub(super) host: String,
     pub(super) provider: ProxyOutpostConfig,
-    pub(super) router: Router<Arc<Self>>,
+    pub(super) router: Router,
     pub(super) cert: Option<Arc<Certificate>>,
     pub(super) endpoint: OidcEndpoint,
     pub(super) session_store: SessionStore,
@@ -168,7 +168,7 @@ impl Application {
         Ok(Self {
             host: external_host.to_owned(),
             provider,
-            router,
+            router: router.with_state(()),
             cert,
             endpoint,
             session_store,
