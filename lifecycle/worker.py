@@ -7,8 +7,8 @@ class DjangoUvicornWorker(UvicornWorker):
     """Custom configured Uvicorn Worker without lifespan"""
 
     CONFIG_KWARGS = {
-        "loop": "uvloop",
-        "http": "httptools",
+        "loop": "zuvloop",
+        "http": "zttp",
         "lifespan": "off",
         "ws": "wsproto",
     }
