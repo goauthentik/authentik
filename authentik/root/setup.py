@@ -9,7 +9,7 @@ from authentik.lib.config import CONFIG
 from authentik.lib.jwt_mldsa import register_mldsa_algorithms
 
 
-def setup():
+def setup() -> None:
     warnings.filterwarnings("ignore", "SelectableGroups dict interface")
     warnings.filterwarnings(
         "ignore",
