@@ -14,7 +14,8 @@ export interface IntegrationsFilterBarProps {
     shownCount: number | null;
 }
 
-/** A search field with the category picker built in. */
+/**
+ * A search field with the category picker built in. */
 export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
     filters,
     onChange,

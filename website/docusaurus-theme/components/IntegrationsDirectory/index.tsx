@@ -29,7 +29,9 @@ function withTransition(update: () => void): void {
     document.startViewTransition(() => flushSync(update));
 }
 
-/** Keeps the filters in the query string, so a filtered view can be linked and survives Back. */
+/**
+ * Keeps the filters in the query string, so a filtered view can be linked and survives Back.
+ */
 function useFilters(): [Filters, (next: Partial<Filters>) => void] {
     const location = useLocation();
     const history = useHistory();
@@ -79,14 +81,19 @@ const Grid: React.FC<{ integrations: readonly Integration[]; scope: string }> = 
     </ul>
 );
 
+/**
+ * `[folder, label]` pairs from `categories.mjs`, in display order.
+ */
+export type IntegrationItem = [folder: string, label: string];
+
 export interface IntegrationsDirectoryProps {
-    /** `[folder, label]` pairs from `categories.mjs`, in display order. */
-    categories: ReadonlyArray<readonly [string, string]>;
+    categories: readonly IntegrationItem[];
 }
 
 export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ categories }) => {
     const integrations = useIntegrations();
     const [filters, setFilters] = useFilters();
+
     const query = useDeferredValue(filters.query);
     const active = useMemo(() => ({ ...filters, query }), [filters, query]);
     const labels = useMemo(() => new Map(categories), [categories]);
@@ -99,7 +106,8 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
         [integrations, active, labels],
     );
 
-    const filtered = Boolean(active.query || active.category);
+    const filtered = !!(active.query || active.category);
+
     const matching = useMemo(
         () => (filtered ? new Set(shown.map((integration) => integration.href)) : null),
         [filtered, shown],

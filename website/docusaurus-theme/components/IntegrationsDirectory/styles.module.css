@@ -76,9 +76,12 @@
 /* Set explicitly: Markdown headings and component headings otherwise get different sizes. */
 .heading {
     scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
-    margin-block-end: 1rem;
-    font-size: 1.5rem;
-    line-height: 1.25;
+    line-height: var(--ifm-heading-line-height);
+    position: sticky;
+    top: var(--ifm-navbar-height);
+    z-index: calc(var(--ifm-z-index-fixed) - 1);
+    background: var(--ifm-background-color);
+    padding-block: var(--ifm-spacing-vertical);
 }
 
 .sectionLead.sectionLead {
