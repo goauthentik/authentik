@@ -1,32 +1,62 @@
 # @goauthentik/elements
 
-Standalone Lit web components for authentik. `web` depends on this package; this package must not
-depend on `web`.
+Standalone Lit web components for authentik. 
+
+This package was developed for the Authentik Front-End WebUI. If you're working on the front-end,
+please maintain the hierarchy: `@goauthentik/web` may depend on this package; this package MUST NOT
+have any dependencies in `@goauthentik/web`.
+
+We expect it to have a dependency on `@goauthentik/theme`.  It does, but it is incomplete (see the
+note below on "CSS Compromises").
 
 ## Commands
 
-Run these from `packages/elements`, after `pnpm install` at the repository root.
-
 ```bash
-pnpm run test         # Browser tests, in headless Chromium
-pnpm run storybook    # Storybook on port 6007
-pnpm run build        # Compile to dist/
+pnpm run test
+pnpm run storybook
+pnpm run build
 ```
-
-The first test run on a machine may need
-`pnpm exec playwright install chromium-headless-shell`. The root and `web/` workspaces have separate
-lockfiles, so they can resolve different Playwright versions, each with its own browser build.
 
 ## Adding an element
 
-An element keeps its tests (`*.browser.test.ts`) and stories (`*.stories.ts`) beside its source, and
-both are picked up by name. If it has a `.root.css` file, add an import for it to
-`.storybook/preview.js`.
+Element structure. An element consists of the LitElement Typescript logic, the stylesheet that lives
+*within* the element's ShadowDOM, and a root stylesheet that must be incorporated into a parent
+context of the component (preferably the root context) that populates the CSS Custom Properties that
+inform the theme used by the component's CSS: colors, spacing, shadows, timing, etc.
+
+Let's use `ak-divider` as the example:
+
+- ak-divider.ts :: The barrel file meant to be imported by clients that want to consume the
+  component as-is. Provides the `customElements.define()` clause, the `interface
+  HTMLElementTagNameMap` amendment, and exports all the types, constants, classes and functions
+  needed to support the element or invoke it via the builder function (see `Divider.builder.ts`).
+- Divider/Divider.component.ts :: The source logic of the component.
+- Divider/Divider.styles.ts :: A stylesheet, compiled with Lit's `css`, that provides the styles for
+  the component's ShadowDOM.
+- Divider/Divider.root.css :: A stylesheet with the *root* CSS to be added to the document's
+  stylesheet
+- Divider/Divider.builder.ts :: A utility function that builds the component, using it's _default_
+  tagname.
+- Divider/Divider.stories.ts :: The Storybook demo for the component.
+- Divider/Divider.browser.test.ts :: Unit tests for the component.
+
+The component folder may also have:
+
+- Divider/Divider.render.ts :: If the render tree for a component is particularly complex, it may be
+  useful to break them out into their own file.  (Divider doesn't have one; this is for example.)
+- Other files that support the functionality of the component.  If there are more than a handful,
+  consider creating a categorical subfolder in which to store them.  For example, the Tooltip has a
+  state machine to control timings for the appearance/disappearance of Tooltips, and that's in its
+  own file.
+
+**Note**: For demo purposes, you will have to add the `.root.css` file to `.storybook/preview.js`.
+
+TODO: Figure out how to lint/fix that. 
 
 ## CSS compromises
 
-The elements don't yet carry all the CSS they need. Each item below names what stands in for the
-missing piece, and what has to happen before the stand-in can go.
+The elements don't yet have all the CSS they need. Each item below names a missing property, and 
+where we need to get it from.
 
 ### The elements read PatternFly tokens
 
@@ -47,42 +77,5 @@ a copy of the value from `web/src/styles/global/theme/`. Nothing keeps the copy 
 | `danger-color--100`          | different dark value               |
 | `primary-color--100`         | different dark value               |
 
-To resolve it:
+TODO: Fix this.
 
-1. Add the undefined tokens to `packages/theme/src/authentik/`, and their aliases to
-   `packages/theme/src/patternfly/`.
-2. For each token whose dark value differs, decide whether the theme or
-   `web/src/styles/global/theme/colors-dark.css` is right, and change the other one.
-3. Delete `theme-gaps.css` and its import. The stories should look the same.
-4. Rewrite the elements to use `--ak-global--*` names, one element at a time, using the alias list in
-   `packages/theme/src/patternfly/` as the lookup table.
-
-`Label.root.css` also reads `--pf-global--custom-color--200` and `--300`, which nothing defines, in
-`web` or here. Choose real tokens for them in step 4.
-
-### Element defaults live in the document
-
-Each element's `--ak-c-*` defaults are set on `:root` by its `.root.css`, and the shadow styles have
-no fallbacks. Every consumer has to load those files, as Storybook does in `.storybook/preview.js` and
-`web` does in its `index.global.css` files. The tests run without them, so they check behavior and not
-appearance.
-
-To resolve it, move the defaults into each element's `:host` rule, reading an outer token that a
-consumer may set. The dark rules in `Label.root.css` and `Progress.root.css` select on
-`html[data-theme="dark"]`, so they first need theme tokens that change by themselves in dark mode.
-
-### Fonts and page text come from outside
-
-`ak-label` draws its icons with the Font Awesome face from `@goauthentik/fonts/icons.css`, which must
-be loaded in the document because `@font-face` has no effect inside a shadow root. This is a permanent
-requirement on consumers.
-
-`.storybook/preview.css` repeats the small part of `web`'s page reset that the stories rely on: font,
-text color, background and heading margins. It can go once the theme package ships a base stylesheet.
-
-### The theme is built without type checking
-
-The theme's stylesheet is generated, so `pnpm run storybook` builds it first. The `build:theme` script
-passes `--noCheck` because the theme's own `build` currently fails: the type declarations in the
-installed `@styleframe/*` packages use extensionless re-exports, which `nodenext` resolution rejects.
-Once `pnpm --dir ../theme run build` passes, make `build:theme` call that instead.

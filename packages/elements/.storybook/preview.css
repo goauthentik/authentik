@@ -1,6 +1,5 @@
 /**
- * @file Page styles the stories need around the elements: the text defaults and the margin reset
- *   that authentik's document stylesheet provides. Nothing here is an element's own style.
+ * @file Page styles the stories need around the elements, using the variable we provide.
  */
 
 *,

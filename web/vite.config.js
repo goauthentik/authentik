@@ -12,7 +12,8 @@ import { defaultClientConditions, defineConfig, searchForWorkspaceRoot } from "v
 
 const patternflyPath = resolvePackage("@patternfly/patternfly", import.meta);
 
-// `@goauthentik/elements` is linked from outside web, so the dev server needs leave to read it.
+// `@goauthentik/elements` is linked from outside web, so the dev server needs to know how to read
+// it.
 const elementsPath = join(import.meta.dirname, "..", "packages", "elements");
 
 // `bundler` resolves workspace packages to their TypeScript sources; see `scripts/build-web.ts`.

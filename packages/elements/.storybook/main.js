@@ -11,7 +11,7 @@ const config = {
     addons: ["@storybook/addon-docs"],
     framework: "@storybook/web-components-vite",
     features: {
-        // The theme toolbar sets the background, via `preview.css`.
+        // We set the background in preview.js
         backgrounds: false,
     },
 };

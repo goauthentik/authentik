@@ -39,7 +39,6 @@ const preview = {
     },
 
     decorators: [
-        // The theme and the `.root.css` files key their dark rules on this attribute.
         (story, { globals }) => {
             document.documentElement.dataset.theme = globals.theme;
 

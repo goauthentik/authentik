@@ -1,9 +1,8 @@
 /**
- * @file PatternFly tokens the elements read that `@goauthentik/theme` leaves undefined, or whose
- *   dark value differs from the one authentik ships. The values are copied from
- *   `web/src/styles/global/theme/colors.css` and `colors-dark.css`, and nothing keeps them in step.
+ * @file PatternFly tokens the elements read that `@goauthentik/theme` leaves undefined or where
+ *   the dark value is different from what the web version ships.
  *
- * shortcut: preview-only copy, delete each line as the theme gains the token; see README.md.
+ * TODO: Figure out where these really go.
  */
 
 :root {
