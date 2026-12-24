@@ -1,4 +1,4 @@
-import styles from "./Progress.styles";
+import styles from "./Progress.styles.js";
 
 import { html, LitElement, nothing } from "lit";
 import { property } from "lit/decorators.js";

@@ -1,5 +1,5 @@
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
-import "#elements/ak-label";
+import "@goauthentik/elements/ak-label.js";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 
 import { AKElement } from "#elements/Base";

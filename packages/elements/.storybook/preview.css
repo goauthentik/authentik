@@ -1,0 +1,29 @@
+/**
+ * @file Page styles the stories need around the elements: the text defaults and the margin reset
+ *   that authentik's document stylesheet provides. Nothing here is an element's own style.
+ */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+.sb-show-main.sb-main-padded,
+.docs-story {
+    color: var(--pf-global--Color--100);
+    background: var(--pf-global--BackgroundColor--100);
+    font-family: var(--pf-global--FontFamily--sans-serif);
+    font-size: var(--pf-global--FontSize--md);
+    line-height: var(--pf-global--LineHeight--md);
+}
+
+#storybook-root,
+.docs-story {
+    p,
+    h4 {
+        margin: 0;
+        font-size: 100%;
+        font-weight: var(--pf-global--FontWeight--normal);
+    }
+}

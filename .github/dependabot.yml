@@ -197,6 +197,7 @@ updates:
       - "/packages/oxfmt-config"
       - "/packages/oxlint-config"
       - "/packages/theme"
+      - "/packages/elements"
       - "/packages/tsconfig"
     schedule:
       interval: daily

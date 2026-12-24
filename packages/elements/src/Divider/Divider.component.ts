@@ -2,9 +2,8 @@
  * @file Implementation code for the Divider component
  */
 
-import styles from "./Divider.styles";
-
-import { classList } from "#elements/directives/class-list";
+import { classList } from "../directives/class-list.js";
+import styles from "./Divider.styles.js";
 
 import { html, LitElement } from "lit";
 import { property, state } from "lit/decorators.js";

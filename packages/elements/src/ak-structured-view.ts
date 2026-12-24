@@ -1,11 +1,11 @@
 import {
     akStructuredView,
     type StructuredViewProps,
-} from "./StructuredView/StructuredView.builder";
-import { StructuredView } from "./StructuredView/StructuredView.component";
+} from "./StructuredView/StructuredView.builder.js";
+import { type JsonValue, StructuredView } from "./StructuredView/StructuredView.component.js";
 
 export { akStructuredView, StructuredView };
-export type { StructuredViewProps };
+export type { JsonValue, StructuredViewProps };
 
 window.customElements.define("ak-structured-view", StructuredView);
 

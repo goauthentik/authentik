@@ -2,15 +2,21 @@
 
 import { join } from "node:path";
 
-import { createBundleDefinitions } from "#bundler/utils/node";
+import { createBundleDefinitions, DedupedPackages } from "#bundler/utils/node";
 import { inlineCSSPlugin } from "#bundler/vite-plugin-lit-css/node";
 
 import { resolvePackage } from "@goauthentik/core/paths/node";
 
 import { playwright } from "@vitest/browser-playwright";
-import { defineConfig } from "vite";
+import { defaultClientConditions, defineConfig, searchForWorkspaceRoot } from "vite";
 
 const patternflyPath = resolvePackage("@patternfly/patternfly", import.meta);
+
+// `@goauthentik/elements` is linked from outside web, so the dev server needs leave to read it.
+const elementsPath = join(import.meta.dirname, "..", "packages", "elements");
+
+// `bundler` resolves workspace packages to their TypeScript sources; see `scripts/build-web.ts`.
+const resolveConditions = ["bundler", ...defaultClientConditions];
 
 export default defineConfig({
     define: createBundleDefinitions(),
@@ -19,6 +25,8 @@ export default defineConfig({
             "./assets/fonts": join(patternflyPath, "assets", "fonts"),
             "./assets/pficon": join(patternflyPath, "assets", "pficon"),
         },
+        conditions: resolveConditions,
+        dedupe: [...DedupedPackages],
     },
     optimizeDeps: {
         // Fixes dependency resolution issue associated with `npm link`ed packages.
@@ -73,6 +81,11 @@ export default defineConfig({
                 // this the CSS resolves to a Vite style side-effect with no
                 // default export, and importing any AKElement throws.
                 plugins: [inlineCSSPlugin()],
+                // Not inherited from the root either; see `DedupedPackages`.
+                resolve: { conditions: resolveConditions, dedupe: [...DedupedPackages] },
+                server: {
+                    fs: { allow: [searchForWorkspaceRoot(import.meta.dirname), elementsPath] },
+                },
                 test: {
                     setupFiles: ["./test/lit/setup.js"],
 

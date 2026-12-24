@@ -1,5 +1,5 @@
 import "#elements/ak-expand";
-import "#elements/ak-label";
+import "@goauthentik/elements/ak-label.js";
 import "#elements/Spinner";
 import "#elements/ak-attribute-view";
 import { renderDefault } from "./EventInfo.shared";

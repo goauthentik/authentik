@@ -1,5 +1,5 @@
-import "#elements/ak-label";
-import { akLabel, type Label } from "#elements/ak-label";
+import "../ak-label.js";
+import { akLabel, type Label } from "../ak-label.js";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 

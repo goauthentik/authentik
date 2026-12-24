@@ -1,4 +1,4 @@
-import Styles from "./StructuredView.styles";
+import Styles from "./StructuredView.styles.js";
 
 import { match, P } from "ts-pattern";
 import YAML from "yaml";

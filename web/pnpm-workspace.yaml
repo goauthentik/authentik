@@ -11,6 +11,7 @@ packages:
   # lockfile. Without these exclusions the `packages/*` glob then swallows
   # them as workspace importers, committing phantom entries that every local
   # `pnpm install` prunes right back out.
+  - "!packages/elements"
   - "!packages/fonts"
   - "!packages/oxfmt-config"
   - "!packages/oxlint-config"
@@ -37,7 +38,7 @@ catalog:
   "@vitest/browser-playwright": "^5.1.2"
   esbuild: "^0.28.2"
   playwright: "^1.65.1"
-  typescript: "7.1.1-rc"
+  typescript: "7.1.2"
   vite: "^8.3.5"
   vitest: "^5.1.2"
 

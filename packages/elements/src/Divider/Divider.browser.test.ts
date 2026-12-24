@@ -1,5 +1,5 @@
-import "#elements/ak-divider";
-import { akDivider, type Divider } from "#elements/ak-divider";
+import "../ak-divider.js";
+import { akDivider, type Divider } from "../ak-divider.js";
 
 import { afterEach, describe, expect, it } from "vitest";
 

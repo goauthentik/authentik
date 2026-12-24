@@ -11,7 +11,7 @@ import { copyAssets } from "./build-assets.ts";
 import { localeManifestPlugin } from "#bundler/locale-manifest-plugin/node";
 import { mdxPlugin } from "#bundler/mdx-plugin/node";
 import { styleLoaderPlugin } from "#bundler/style-loader-plugin/node";
-import { createBundleDefinitions } from "#bundler/utils/node";
+import { createBundleDefinitions, DedupedPackages } from "#bundler/utils/node";
 import { ConsoleLogger } from "#logger/node";
 import { DistDirectory, EntryPoint, PackageRoot } from "#paths/node";
 
@@ -38,6 +38,23 @@ const entryPoints = Object.values(EntryPoint);
 const entryPointsDescription = entryPointNames.join("\n\t");
 
 const BASE_ESBUILD_PLUGINS: Plugin[] = [
+    {
+        // esbuild has no `dedupe`; re-resolve these from web's root so every importer shares one copy.
+        name: "dedupe",
+        setup(build) {
+            const filter = new RegExp(`^(${DedupedPackages.join("|")})(/|$)`);
+
+            build.onResolve({ filter }, (args) => {
+                if (args.pluginData?.deduped) return;
+
+                return build.resolve(args.path, {
+                    kind: args.kind,
+                    resolveDir: PackageRoot,
+                    pluginData: { deduped: true },
+                });
+            });
+        },
+    },
     {
         name: "copy",
         setup(build) {

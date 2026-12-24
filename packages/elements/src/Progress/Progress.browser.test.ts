@@ -1,5 +1,5 @@
-import "#elements/ak-progress";
-import { akProgress, type Progress } from "#elements/ak-progress";
+import "../ak-progress.js";
+import { akProgress, type Progress } from "../ak-progress.js";
 
 import { afterEach, describe, expect, it } from "vitest";
 

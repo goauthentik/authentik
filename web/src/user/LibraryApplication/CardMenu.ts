@@ -1,7 +1,7 @@
 import "#elements/AppIcon";
 import "#user/LibraryApplication/RACLaunchDeviceModal";
 import "#elements/buttons/Dropdown";
-import "#elements/ak-divider";
+import "@goauthentik/elements/ak-divider.js";
 import { truncateWords } from "#common/strings";
 
 import { AnchorPositionSupported } from "#elements/dialogs/positioning";

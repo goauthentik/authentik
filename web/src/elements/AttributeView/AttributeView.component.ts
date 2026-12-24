@@ -1,7 +1,7 @@
 import "#elements/ak-toggle-group";
 import Styles from "./AttributeView.styles";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
-import "../ak-structured-view";
+import "@goauthentik/elements/ak-structured-view.js";
 
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 
@@ -9,7 +9,7 @@ import { writeToClipboard } from "#common/clipboard";
 
 import { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import { AKElement } from "#elements/Base";
-import type { JsonValue } from "#elements/StructuredView/StructuredView.component";
+import type { JsonValue } from "@goauthentik/elements/ak-structured-view.js";
 
 import { match, P } from "ts-pattern";
 import YAML from "yaml";

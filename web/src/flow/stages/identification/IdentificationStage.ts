@@ -1,4 +1,4 @@
-import "#elements/ak-divider";
+import "@goauthentik/elements/ak-divider.js";
 import "#elements/EmptyState";
 import "#flow/components/ak-flow-card";
 import "#flow/components/ak-flow-password-input";

@@ -1,0 +1,28 @@
+/**
+ * @file PatternFly tokens the elements read that `@goauthentik/theme` leaves undefined, or whose
+ *   dark value differs from the one authentik ships. The values are copied from
+ *   `web/src/styles/global/theme/colors.css` and `colors-dark.css`, and nothing keeps them in step.
+ *
+ * shortcut: preview-only copy, delete each line as the theme gains the token; see README.md.
+ */
+
+:root {
+    --pf-global--BorderColor--light-100: #b8bbbe;
+    --pf-global--link--Color: #06c;
+}
+
+html[data-theme="dark"] {
+    /* Undefined in the theme. */
+    --pf-global--BackgroundColor--300: oklab(0.2795 -0.0021 -0.0083);
+    --pf-global--BorderColor--light-100: oklab(0.3906 0.0001 -0.0052);
+    --pf-global--link--Color: oklab(70.367% -0.07498 -0.139);
+
+    /* Different in the theme. */
+    --pf-global--BackgroundColor--light-100: oklab(0.2303 -0.0008 -0.0083);
+    --pf-global--BorderColor--200: oklab(0.4602 -0.0003 -0.0034);
+    --pf-global--BorderColor--300: oklab(0.3906 0.0001 -0.0052);
+    --pf-global--Color--dark-100: oklab(0.9067 0 0);
+    --pf-global--danger-color--100: #c9190b;
+    --pf-global--palette--black-900: oklab(0.1798 -0.0034 -0.0053);
+    --pf-global--primary-color--100: oklab(0.522 -0.0434 -0.1717);
+}

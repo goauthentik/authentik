@@ -2,10 +2,9 @@
  * @file Implementation code for the Label component
  */
 
-import Styles from "./Label.styles";
-
-import { classList } from "#elements/directives/class-list";
-import FAIcons from "#elements/Icons_impl/Icons.styles";
+import { classList } from "../directives/class-list.js";
+import FAIcons from "../Icons_impl/Icons.styles.js";
+import Styles from "./Label.styles.js";
 
 import { html, LitElement, nothing } from "lit";
 import { property, state } from "lit/decorators.js";

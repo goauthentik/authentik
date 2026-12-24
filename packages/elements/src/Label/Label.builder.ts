@@ -1,6 +1,5 @@
-import type { Status } from "./Label.component";
-
-import type { SlottedTemplateResult, Spread } from "#elements/types";
+import type { SlottedTemplateResult, Spread } from "../types.js";
+import type { Status } from "./Label.component.js";
 
 import { spread } from "@open-wc/lit-helpers";
 

@@ -1,10 +1,10 @@
-import { akProgress, type ProgressProps } from "./Progress/Progress.builder";
+import { akProgress, type ProgressProps } from "./Progress/Progress.builder.js";
 import {
     Progress,
     type ProgressSeverity,
     type ProgressSize,
     type ProgressVariant,
-} from "./Progress/Progress.component";
+} from "./Progress/Progress.component.js";
 
 export { akProgress, Progress };
 export type { ProgressProps, ProgressSeverity, ProgressSize, ProgressVariant };

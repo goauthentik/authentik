@@ -1,8 +1,8 @@
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 
-import { akLabel } from "#elements/ak-label";
 import { AKElement } from "#elements/Base";
+import { akLabel } from "@goauthentik/elements/ak-label.js";
 
 import { LastTaskStatusEnum, TaskAggregatedStatusEnum } from "@goauthentik/api";
 

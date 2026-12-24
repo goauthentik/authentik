@@ -2,8 +2,8 @@
  * @file Display the current usage and license status of Enterprise licenses.
  */
 
-import "#elements/ak-progress";
-import "#elements/ak-label";
+import "@goauthentik/elements/ak-progress.js";
+import "@goauthentik/elements/ak-label.js";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 import PFSplit from "@patternfly/patternfly/layouts/Split/split.css";

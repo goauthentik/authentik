@@ -1,6 +1,6 @@
-import "#elements/ak-structured-view";
-import { akStructuredView, type StructuredView } from "#elements/ak-structured-view";
-import type { JsonValue } from "#elements/StructuredView/StructuredView.component";
+import "../ak-structured-view.js";
+import { akStructuredView, type StructuredView } from "../ak-structured-view.js";
+import type { JsonValue } from "./StructuredView.component.js";
 
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";

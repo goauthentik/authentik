@@ -1,6 +1,6 @@
 import "#admin/admin-overview/charts/AdminModelPerDay";
 import "#elements/cards/AggregateCard";
-import "#elements/ak-divider";
+import "@goauthentik/elements/ak-divider.js";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
 import PFList from "@patternfly/patternfly/components/List/list.css";
 import PFPage from "@patternfly/patternfly/components/Page/page.css";

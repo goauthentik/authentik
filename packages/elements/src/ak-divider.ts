@@ -2,8 +2,12 @@
  * @file Barrel file and default registry ('ak-divider') for the Divider component
  */
 
-import { akDivider, type DividerProps } from "./Divider/Divider.builder";
-import { Divider, type DividerOrientation, type DividerVariant } from "./Divider/Divider.component";
+import { akDivider, type DividerProps } from "./Divider/Divider.builder.js";
+import {
+    Divider,
+    type DividerOrientation,
+    type DividerVariant,
+} from "./Divider/Divider.component.js";
 
 export { akDivider, Divider };
 export type { DividerProps, DividerOrientation, DividerVariant };

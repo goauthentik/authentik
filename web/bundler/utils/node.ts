@@ -11,6 +11,23 @@ import {
 } from "@goauthentik/core/version/node";
 
 /**
+ * `@goauthentik/elements` has its own `node_modules`, so its imports would include a second
+ * instance of the Lit source code. `@lit/localize` has to be a singleton; it's state is in a
+ * module, not a context, so if there's an unconfigured instance it won't change when the locale
+ * changes. `yaml` and `ts-pattern` are here only to keep a second copy out of the bundle.
+ */
+export const DedupedPackages = [
+    "lit",
+    "lit-html",
+    "lit-element",
+    "@lit/reactive-element",
+    "@lit/localize",
+    "@openwc/lit-helpers",
+    "yaml",
+    "ts-pattern",
+] as const;
+
+/**
  * Creates a mapping of environment variables to their respective runtime constants.
  */
 export function createBundleDefinitions() {

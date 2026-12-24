@@ -1,7 +1,7 @@
-import "../ak-structured-view";
-import { akStructuredView, type StructuredViewProps } from "../ak-structured-view";
+import "../ak-structured-view.js";
+import { akStructuredView, type StructuredViewProps } from "../ak-structured-view.js";
 
-import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import type { Meta, StoryObj } from "@storybook/web-components";
 
 const meta = {
     title: "Elements / <ak-structured-view>",
