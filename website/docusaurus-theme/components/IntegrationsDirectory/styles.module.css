@@ -1,0 +1,111 @@
+.directory {
+    --ak-accent-soft: color-mix(in srgb, var(--ifm-color-primary) 12%, transparent);
+    --ak-accent-line: color-mix(in srgb, var(--ifm-color-primary) 38%, transparent);
+    --ak-accent-text: var(--ifm-color-primary-darker);
+    margin-block-end: 3rem;
+}
+
+[data-theme="dark"] .directory {
+    --ak-accent-text: var(--ifm-color-primary-lighter);
+}
+
+/* The landing page has its own header; the one-level breadcrumb only adds a gap. */
+:global(article):has(.directory) :global(.theme-doc-breadcrumbs) {
+    display: none;
+}
+
+/*
+ * Center the page on the viewport, like the navbar, rather than on the space beside
+ * the sidebar: mirror the sidebar with end padding, shrinking it when the content
+ * would otherwise lose width.
+ */
+@media (min-width: 997px) {
+    :global(main):not([class*="docMainContainerEnhanced"]):has(.directory) {
+        padding-inline-end: clamp(
+            0px,
+            100vw - var(--doc-sidebar-width) - var(--ifm-container-width-xl),
+            var(--doc-sidebar-width)
+        );
+    }
+}
+
+/* The theme zeroes the top margin of whatever follows a header, so the gap lives here. */
+.hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2.5rem;
+    align-items: start;
+    margin-block-end: 2.5rem;
+}
+
+/* The hub is taller than the text; top-align the text with a little air instead of centering it. */
+.heroText {
+    padding-block-start: 2.5rem;
+}
+
+.title {
+    margin-block-end: 0.5rem;
+    font-size: clamp(2.5rem, 1.8rem + 2.2vw, 3.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+}
+
+.lead {
+    max-width: 30rem;
+    font-size: 1.1875rem;
+    line-height: 1.5;
+    color: var(--ifm-color-emphasis-700);
+}
+
+@media (max-width: 959px) {
+    .hero {
+        position: relative;
+        isolation: isolate;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .heroText {
+        padding-block-start: 0.5rem;
+    }
+}
+
+.section {
+    margin-block-start: 2.5rem;
+}
+
+/* Set explicitly: Markdown headings and component headings otherwise get different sizes. */
+.heading {
+    scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+    margin-block-end: 1rem;
+    font-size: 1.5rem;
+    line-height: 1.25;
+}
+
+.sectionLead.sectionLead {
+    margin: -0.25rem 0 0;
+    color: var(--ifm-color-emphasis-700);
+}
+
+.count {
+    display: inline-block;
+    margin-inline-start: 0.625rem;
+    padding: 0.0625rem 0.5rem;
+    vertical-align: 0.2em;
+    font-family: var(--ifm-font-family-base);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ifm-color-emphasis-700);
+    background: var(--ifm-color-emphasis-100);
+    border-radius: 999px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.625rem;
+}
+
+/* Doubled class beats Infima's `.markdown li + li` spacing. */
+.grid.grid > li {
+    margin: 0;
+}

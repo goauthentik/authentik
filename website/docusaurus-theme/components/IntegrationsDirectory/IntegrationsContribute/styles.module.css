@@ -1,0 +1,44 @@
+.contribute {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.25rem;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+    margin-block: 2.5rem;
+    background: color-mix(
+        in srgb,
+        var(--ifm-color-primary) 5%,
+        var(--ifm-background-surface-color)
+    );
+    border: 1px solid color-mix(in srgb, var(--ifm-color-primary) 22%, transparent);
+    border-radius: var(--ifm-card-border-radius);
+}
+
+.contributeTitle {
+    font-family: var(--ifm-heading-font-family);
+}
+
+.contributeText p:last-child {
+    color: var(--ifm-color-emphasis-700);
+}
+
+.contributeActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* In the empty state the box stacks, so its text gets the full width. */
+.stacked {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 36rem;
+    margin-block: 2.5rem 0;
+    text-align: start;
+}
+
+@media (max-width: 760px) {
+    .contribute {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

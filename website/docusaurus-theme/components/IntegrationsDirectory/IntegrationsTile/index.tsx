@@ -1,0 +1,96 @@
+import { Integration } from "../data.ts";
+import styles from "./styles.module.css";
+
+import Link from "@docusaurus/Link";
+import clsx from "clsx";
+import React, { useCallback, useState } from "react";
+
+// Built from https://github.com/goauthentik/integration-icons, which serves these URLs as SVG or PNG.
+const ICON_BASE_URL = "https://integration-icons.goauthentik.io/icons";
+
+export interface IntegrationsIconProps {
+    slug: string;
+    label: string;
+    className?: string;
+    loading?: "eager" | "lazy";
+}
+
+/**
+ * Images that failed before hydration never reach React's `onError`, so load those again. An image
+ * without a natural width may also be an SVG without a size, which then just loads from cache.
+ */
+function retryFailedImage(image: HTMLImageElement | null) {
+    if (image?.complete && !image.naturalWidth) {
+        // eslint-disable-next-line no-self-assign
+        image.src = image.src;
+    }
+}
+
+/**
+ * Brand icon for the current theme, or the label's first letter when there is no icon.
+ */
+export const IntegrationsIcon: React.FC<IntegrationsIconProps> = ({
+    slug,
+    label,
+    className,
+    loading = "lazy",
+}) => {
+    // Holds the slug, so that the next icon rendered in this place gets its own attempt.
+    const [failedSlug, setFailedSlug] = useState<string | null>(null);
+    const onError = useCallback(() => setFailedSlug(slug), [slug]);
+
+    if (failedSlug === slug) {
+        return (
+            <span
+                className={clsx("text--bold", styles.icon, styles.monogram, className)}
+                aria-hidden="true"
+            >
+                {label.charAt(0)}
+            </span>
+        );
+    }
+
+    return (
+        <span className={clsx(styles.icon, className)} aria-hidden="true">
+            {(["light", "dark"] as const).map((theme) => (
+                <img
+                    key={theme}
+                    ref={retryFailedImage}
+                    className={theme === "dark" ? styles.darkOnly : styles.lightOnly}
+                    src={`${ICON_BASE_URL}/${slug}/icon_${theme}`}
+                    alt=""
+                    loading={loading}
+                    decoding="async"
+                    onError={onError}
+                />
+            ))}
+        </span>
+    );
+};
+
+/** `view-transition-name` values must be unique, valid identifiers. */
+function transitionName(scope: string, slug: string): string {
+    return `ak-${scope}-${slug}`.replace(/[^a-z0-9-]/gi, "-");
+}
+
+export interface IntegrationsTileProps {
+    integration: Integration;
+    /** Section the tile is rendered in, to keep its transition name unique. */
+    scope: string;
+}
+
+export const IntegrationsTile: React.FC<IntegrationsTileProps> = ({ integration, scope }) => (
+    <li style={{ viewTransitionName: transitionName(scope, integration.slug) }}>
+        <Link className={styles.tile} to={integration.href}>
+            <IntegrationsIcon slug={integration.slug} label={integration.label} />
+            <span className={styles.tileBody}>
+                <span className={clsx("text--semibold", styles.label)}>{integration.label}</span>
+                {integration.protocolLabels.length ? (
+                    <span className={clsx("text--truncate", styles.protocols)}>
+                        {integration.protocolLabels.join(" · ")}
+                    </span>
+                ) : null}
+            </span>
+        </Link>
+    </li>
+);

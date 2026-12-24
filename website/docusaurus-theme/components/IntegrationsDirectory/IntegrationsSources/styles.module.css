@@ -1,0 +1,70 @@
+.sources {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.75rem;
+}
+
+/* Doubled class beats Infima's `.markdown li + li` spacing. */
+.sources.sources > li {
+    margin: 0;
+}
+
+.source {
+    gap: 0.375rem;
+    height: 100%;
+    padding: 1.125rem 1.25rem 1.25rem;
+    color: var(--ifm-font-color-base);
+    border: 1px solid var(--ifm-color-emphasis-200);
+    box-shadow: none;
+    transition:
+        border-color var(--ifm-transition-fast),
+        background-color var(--ifm-transition-fast);
+}
+
+.source:hover {
+    color: var(--ifm-font-color-base);
+    text-decoration: none;
+    background: var(--ifm-color-emphasis-100);
+    border-color: var(--ifm-color-emphasis-400);
+}
+
+.source:focus-visible {
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: 2px;
+}
+
+.sourceTitle {
+    display: flex;
+    gap: 0.375rem;
+    align-items: center;
+    font-family: var(--ifm-heading-font-family);
+    font-size: 1.125rem;
+}
+
+.arrow {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--ifm-color-emphasis-600);
+    transition:
+        color var(--ifm-transition-fast),
+        transform var(--ifm-transition-fast);
+}
+
+.source:hover .arrow {
+    color: var(--ifm-link-color);
+    transform: translateX(3px);
+}
+
+.sourceSummary {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--ifm-color-emphasis-700);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .source,
+    .arrow {
+        transition: none;
+    }
+}
