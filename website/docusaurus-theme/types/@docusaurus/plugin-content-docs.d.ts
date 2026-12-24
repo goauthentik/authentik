@@ -27,6 +27,8 @@ declare module "@docusaurus/plugin-content-docs/client" {
         authentik_version?: string;
         authentik_preview: boolean;
         authentik_enterprise: boolean;
+        /** Hide the "Copy Markdown link" action, for pages that render their own header. */
+        hide_page_actions?: boolean;
     }
 
     export interface DocContextValue extends BaseDocContextValue {
