@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
+from guardian.shortcuts import get_anonymous_user
 from jwt import decode
 
 from authentik.blueprints.tests import apply_blueprint
@@ -13,6 +14,8 @@ from authentik.core.tests.utils import create_test_admin_user, create_test_flow,
 from authentik.events.models import Event
 from authentik.lib.expression.evaluator import BaseEvaluator
 from authentik.lib.generators import generate_id
+from authentik.policies.expression.models import ExpressionPolicy
+from authentik.policies.types import PolicyRequest
 from authentik.providers.oauth2.models import OAuth2Provider, ScopeMapping
 lazy from authentik.stages.email.models import EmailStage
 
@@ -28,6 +31,32 @@ class TestEvaluator(TestCase):
     def test_expr_regex_replace(self):
         """Test expr_regex_replace"""
         self.assertEqual(BaseEvaluator.expr_regex_replace("foo", "o", "a"), "faa")
+
+    def test_call_policy_user(self):
+        """Only look up the anonymous user when neither a request nor a user is available."""
+        policy = ExpressionPolicy.objects.create(
+            name=generate_id(), expression="return request.user.pk"
+        )
+        evaluator = BaseEvaluator()
+        user = create_test_user()
+        request = PolicyRequest(create_test_user())
+        anonymous = get_anonymous_user()
+        for context, expected in (
+            ({"request": request}, request.user),
+            ({"user": user}, user),
+            ({"request": request, "user": user}, request.user),
+            ({}, anonymous),
+        ):
+            with (
+                self.subTest(context=context),
+                patch(
+                    "authentik.lib.expression.evaluator.get_anonymous_user", return_value=anonymous
+                ) as lookup,
+            ):
+                evaluator._context = context
+                result = evaluator.expr_func_call_policy(policy.name)
+                self.assertEqual(result.raw_result, expected.pk)
+                self.assertEqual(lookup.call_count, 0 if context else 1)
 
     def test_expr_user_by(self):
         """Test expr_user_by"""
