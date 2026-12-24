@@ -513,7 +513,7 @@ dev = [
     { name = "selenium", specifier = "==4.55.0" },
     { name = "types-channels", specifier = "==4.3.0.20261204" },
     { name = "types-defusedxml", specifier = "==0.7.0.20260504" },
-    { name = "types-docker", specifier = "==7.2.0.20261204" },
+    { name = "types-docker", specifier = "==7.2.0.20261216" },
     { name = "types-jwcrypto", specifier = "==1.6.4.20261217" },
     { name = "types-ldap3", specifier = "==2.9.13.20261122" },
     { name = "types-requests", specifier = "==2.33.0.20261030" },
@@ -3956,15 +3956,15 @@ wheels = [
 
 [[package]]
 name = "types-docker"
-version = "7.2.0.20261204"
+version = "7.2.0.20261216"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ea/a0/d33b7a8ce99f5f116c5ae1d9213c76c7f83b666bfcaf3b041c37ba1e4db1/types_docker-7.2.0.20261204.tar.gz", hash = "sha256:01eb96ac8e7ae1572534a69347dceae339032117ebf23e68134c5007ac562cf3", size = 37556, upload-time = "2026-12-04T02:38:55.732Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f7/5d/b7c10b1d20462f2f39e4ab553a59fa63018d80a37a2558b273d5d8e7f277/types_docker-7.2.0.20261216.tar.gz", hash = "sha256:ad494174cf2b30aca077518b362cb4c5c350e7b80a566b6887b4a2e1e940793d", size = 37641, upload-time = "2026-12-16T12:58:37.571Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/5d/86f5c6ab2bbe60bff818d444afb6ceee60af9f0f87e925895eb705634e33/types_docker-7.2.0.20261204-py3-none-any.whl", hash = "sha256:44b6b208b5bfaf28782bbe37db48634ab98e2ef49d1c6093ced50b23ae04e3f6", size = 51468, upload-time = "2026-12-04T02:38:54.539Z" },
+    { url = "https://files.pythonhosted.org/packages/76/bb/3730e28e1562a1f2935e332bd49cc11f7d16a1533336b2aac767fb7ace30/types_docker-7.2.0.20261216-py3-none-any.whl", hash = "sha256:9a528b1081660b258e82d21be5e21b5ac5023845aad7d33339ce3493ad1903e3", size = 51435, upload-time = "2026-12-16T12:58:36.843Z" },
 ]
 
 [[package]]
