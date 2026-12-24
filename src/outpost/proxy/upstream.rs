@@ -19,7 +19,7 @@ pub(super) fn build_client(insecure: bool) -> Result<UpstreamClient> {
     let connector = if insecure {
         builder.with_tls_config(tls::client::insecure_config()?)
     } else {
-        builder.with_native_roots()?
+        builder.with_provider_and_native_roots(rustls::crypto::aws_lc_rs::default_provider())?
     }
     .https_or_http()
     // No HTTP2 and above as that breaks forwarding a Host header,
