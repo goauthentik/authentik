@@ -2386,14 +2386,14 @@ wheels = [
 
 [[package]]
 name = "microsoft-kiota-serialization-multipart"
-version = "1.16.0"
+version = "1.19.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "microsoft-kiota-abstractions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/84/e5/2d796afda20d599175d63ce722b8432c35ee7b8ce0aeb6a13dbc6d32001d/microsoft_kiota_serialization_multipart-1.16.0.tar.gz", hash = "sha256:69c45368dfa5b48c9eb630b0ed45b653a3a7fe853bc93d49bc760556539f5dcb", size = 5121, upload-time = "2026-10-26T14:27:22.932Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b0/e0/2c5984b0285975866507ccba45b2a7c95b75579769000f0ad1c88824a4c2/microsoft_kiota_serialization_multipart-1.19.1.tar.gz", hash = "sha256:f8f06c3642810abdeec903532f2e8b78ae4471643be22a5265439354badefb80", size = 5201, upload-time = "2026-12-08T16:11:01.112Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8f/b0/a5e6ebf8c691490a3ff9310f852b69a4c7f886c184ab6cae83098bc0c309/microsoft_kiota_serialization_multipart-1.16.0-py3-none-any.whl", hash = "sha256:0a711c77754517f9d86b6fe3e574b44fb4eca102ba6a77557de6b8662c342f26", size = 6708, upload-time = "2026-10-26T14:27:32.588Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/98/f81442d58276c9f3aacf0e34ad80a4f532e3f920eeff67ab778853e75c59/microsoft_kiota_serialization_multipart-1.19.1-py3-none-any.whl", hash = "sha256:e497cb624b3f447ee2f27f28683b17d0d0ea7263f05571f0984631cb3aea58cb", size = 6770, upload-time = "2026-12-08T16:11:10.746Z" },
 ]
 
 [[package]]
