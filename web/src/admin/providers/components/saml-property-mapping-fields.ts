@@ -21,6 +21,44 @@ export const samlPropertyMappingSource: SearchSelectSource<SAMLPropertyMapping> 
     labelOf: (mapping) => mapping.name,
 };
 
+const selectedSources = new Map<string, SearchSelectSource<SAMLPropertyMapping>>();
+
+/**
+ * A {@linkcode samlPropertyMappingSource} that always lists the configured mapping, so its name
+ * is shown even when it isn't on the first page of results.
+ *
+ * Sources are cached per mapping, as a new source makes the select fetch again.
+ */
+function samlPropertyMappingSourceFor(
+    selected: string | null | undefined,
+): SearchSelectSource<SAMLPropertyMapping> {
+    if (!selected) return samlPropertyMappingSource;
+
+    let source = selectedSources.get(selected);
+
+    if (!source) {
+        source = {
+            ...samlPropertyMappingSource,
+            fetchObjects: async (query) => {
+                const results = await samlPropertyMappingSource.fetchObjects(query);
+
+                if (query || results.some((mapping) => mapping.pk === selected)) return results;
+
+                // A mapping that can't be loaded, e.g. as it was deleted, shouldn't hide the others
+                const mapping = await aki(PropertymappingsApi)
+                    .propertymappingsProviderSamlRetrieve({ pmUuid: selected })
+                    .catch(() => null);
+
+                return mapping ? [mapping, ...results] : results;
+            },
+        };
+
+        selectedSources.set(selected, source);
+    }
+
+    return source;
+}
+
 /**
  * The props a SAML property mapping field accepts. Its name, source, and wording have defaults.
  */
@@ -43,7 +81,7 @@ export const AKNameIDMappingField: LitFC<SAMLPropertyMappingFieldProps> = ({
     AKSearchSelectField({
         ...props,
         name: "nameIdMapping",
-        source: samlPropertyMappingSource,
+        source: samlPropertyMappingSourceFor(props.value),
         label,
         help,
     });
@@ -61,7 +99,7 @@ export const AKAuthnContextClassRefMappingField: LitFC<SAMLPropertyMappingFieldP
     AKSearchSelectField({
         ...props,
         name: "authnContextClassRefMapping",
-        source: samlPropertyMappingSource,
+        source: samlPropertyMappingSourceFor(props.value),
         label,
         help,
     });
