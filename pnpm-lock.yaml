@@ -246,7 +246,7 @@ importers:
         specifier: ^13.2.0
         version: 13.2.0
       typescript:
-        specifier: 7.1.2
+        specifier: 'catalog:'
         version: 7.1.2
       yaml:
         specifier: ^2.9.1

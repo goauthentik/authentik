@@ -207,6 +207,9 @@ catalogs:
     playwright:
       specifier: ^1.65.1
       version: 1.65.1
+    typescript:
+      specifier: 7.1.2
+      version: 7.1.2
     vite:
       specifier: ^8.3.5
       version: 8.3.8
@@ -538,7 +541,7 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
       typescript:
-        specifier: 7.1.2
+        specifier: 'catalog:'
         version: 7.1.2
       unist-util-visit:
         specifier: ^5.2.0
@@ -602,7 +605,7 @@ importers:
         specifier: ^7.8.6
         version: 7.8.6
       typescript:
-        specifier: 7.1.2
+        specifier: 'catalog:'
         version: 7.1.2
 
   packages/formdata-polyfill: {}

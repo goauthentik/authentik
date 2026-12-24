@@ -286,7 +286,7 @@ importers:
         specifier: 2.1.1
         version: 2.1.1
       typescript:
-        specifier: 7.1.2
+        specifier: 'catalog:'
         version: 7.1.2
     optionalDependencies:
       '@rspack/binding-darwin-arm64':
