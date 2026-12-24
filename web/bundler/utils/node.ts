@@ -11,10 +11,16 @@ import {
 } from "@goauthentik/core/version/node";
 
 /**
- * `@goauthentik/elements` has its own `node_modules`, so its imports would include a second
- * instance of the Lit source code. `@lit/localize` has to be a singleton; it's state is in a
- * module, not a context, so if there's an unconfigured instance it won't change when the locale
- * changes. `yaml` and `ts-pattern` are here only to keep a second copy out of the bundle.
+ * Packages that `@goauthentik/elements` imports, which must always resolve from web's
+ * `node_modules`.
+ *
+ * - `packages/elements` has no `node_modules` during the Docker build. If most of the build succeeds
+ *   but a Docker build fails, check this list.
+ * - Everywhere else, `packages/elements` has its own `node_modules`, so its imports would bundle a
+ *   second copy. `@lit/localize` has to be a singleton: its state is in a module, so an
+ *   unconfigured copy won't change when the locale changes.
+ *
+ * Each entry must also be a dependency in `web/package.json`.
  */
 export const DedupedPackages = [
     "lit",
@@ -22,7 +28,7 @@ export const DedupedPackages = [
     "lit-element",
     "@lit/reactive-element",
     "@lit/localize",
-    "@openwc/lit-helpers",
+    "@open-wc/lit-helpers",
     "yaml",
     "ts-pattern",
 ] as const;
