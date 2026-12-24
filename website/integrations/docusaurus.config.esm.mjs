@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import categories from "./categories.mjs";
+import integrationsDirectoryPlugin from "./directory-plugin.mjs";
 import { legacyRedirects } from "./legacy-redirects.mjs";
 
 import { createDocusaurusConfig, DocusaurusURL } from "@goauthentik/docusaurus-config";
@@ -80,6 +81,8 @@ export default /** @type {import("@docusaurus/types").Config} */ (
                         },
                     ],
                 }),
+
+                integrationsDirectoryPlugin,
 
                 ...redirectPlugins,
             ],
