@@ -3,6 +3,7 @@
 import json
 from base64 import b64encode
 from dataclasses import asdict
+from unittest.mock import patch
 
 from django.urls import reverse
 from django.utils import timezone
@@ -120,6 +121,24 @@ class TesOAuth2Introspection(OAuthTestCase):
                 "active": False,
             },
         )
+
+    def test_introspect_missing_token(self):
+        """Test introspect without a token is inactive, without any token lookup"""
+        for data in ({}, {"token": ""}):
+            with (
+                self.subTest(data=data),
+                patch("authentik.providers.oauth2.views.introspection.AccessToken.objects") as at,
+                patch("authentik.providers.oauth2.views.introspection.RefreshToken.objects") as rt,
+            ):
+                res = self.client.post(
+                    reverse("authentik_providers_oauth2:token-introspection"),
+                    HTTP_AUTHORIZATION=f"Basic {self.auth}",
+                    data=data,
+                )
+                self.assertEqual(res.status_code, 200)
+                self.assertJSONEqual(res.content.decode(), {"active": False})
+                at.filter.assert_not_called()
+                rt.filter.assert_not_called()
 
     def test_introspect_invalid_provider(self):
         """Test introspection (mismatched provider and token)"""
