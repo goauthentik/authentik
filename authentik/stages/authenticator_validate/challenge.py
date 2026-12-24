@@ -313,6 +313,12 @@ def validate_challenge_webauthn(
     stage_view.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
     with audit_ignore():
         device.set_sign_count(authentication_verification.new_sign_count)
+    # Saved in the login event, which masks keys containing "auth", hence no "webauthn" in the
+    # name. False means that this assertion had no user verification, not that the authenticator
+    # has no PIN.
+    stage_view.executor.plan.context.setdefault(PLAN_CONTEXT_METHOD_ARGS, {})[
+        "user_verified"
+    ] = authentication_verification.user_verified
     return device
 
 
