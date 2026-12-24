@@ -50,6 +50,7 @@ export const LocaleLoaderRecord: Record<TargetLanguageTag, () => Promise<LocaleM
     "ru-RU": () => import("#locales/ru-RU"),
     "sv-SE": () => import("#locales/sv-SE"),
     "tr-TR": () => import("#locales/tr-TR"),
+    "vi-VN": () => import("#locales/vi-VN"),
     "zh-Hans": () => import("#locales/zh-Hans"),
     "zh-Hant": () => import("#locales/zh-Hant"),
     // #endregion
