@@ -110,6 +110,8 @@ jobs:
       - name: Install dependencies
         run: |
           pnpm install --frozen-lockfile
+          pnpm --dir packages/elements install --frozen-lockfile
+          pnpm --dir packages/elements run build
           pnpm --dir web install --frozen-lockfile
       - name: test
         working-directory: web/
