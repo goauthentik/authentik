@@ -8326,6 +8326,11 @@
                     "minLength": 1,
                     "title": "Expiry granted max",
                     "description": "The maximum duration a grant approved against this binding can last."
+                },
+                "granted_non_expiring": {
+                    "type": "boolean",
+                    "title": "Granted non expiring",
+                    "description": "When enabled, grants approved against this binding do not expire and last until they are revoked. The maximum granted expiry does not apply to them."
                 }
             },
             "required": []
