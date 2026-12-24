@@ -260,7 +260,7 @@
         "ts-pattern": "^5.9.2",
         "turnstile-types": "^1.2.3",
         "type-fest": "^6.0.3",
-        "typescript": "7.1.2",
+        "typescript": "catalog:",
         "unist-util-visit": "^5.2.0",
         "urlpattern-polyfill": "^10.1.0",
         "vite": "catalog:",

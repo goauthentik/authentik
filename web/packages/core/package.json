@@ -27,7 +27,7 @@
         "@types/node": "catalog:",
         "@types/semver": "^7.8.0",
         "semver": "^7.8.6",
-        "typescript": "7.1.2"
+        "typescript": "catalog:"
     },
     "engines": {
         "node": "^24.22.3 || >=26.13.1"

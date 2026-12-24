@@ -35,7 +35,7 @@
         "oxfmt": "catalog:",
         "oxlint": "catalog:",
         "postman-code-generators": "2.1.1",
-        "typescript": "7.1.2"
+        "typescript": "catalog:"
     },
     "optionalDependencies": {
         "@rspack/binding-darwin-arm64": "2.3.7",
