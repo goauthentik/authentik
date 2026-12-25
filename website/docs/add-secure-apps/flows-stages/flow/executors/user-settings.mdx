@@ -7,4 +7,4 @@ The user interface (/if/user/) uses a specialized flow executor to allow individ
 
 Because the stages in a flow can change during its execution, be aware that configuring this executor to use any stage type other than Prompt or User Write will automatically trigger a redirect to the standard executor.
 
-An admin can customize which fields can be changed by the user by updating the default-user-settings-flow, or copying it to create a new flow with a Prompt Stage and a User Write Stage. Different variants of your flow can be applied to different [Brands](../../../../customize/branding/index.mdx) on the same authentik instance.
+An admin can customize which fields can be changed by the user by creating a Prompt Stage and binding it to the default-user-settings-flow in place of the default stage, or by creating a new flow with a Prompt Stage and a User Write Stage. Edits to the default stage are reset on upgrade; refer to [Customize default objects](../../../../customize/blueprints/index.mdx#customize-default-objects). Different variants of your flow can be applied to different [Brands](../../../../customize/branding/index.mdx) on the same authentik instance.
