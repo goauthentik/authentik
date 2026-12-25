@@ -8,8 +8,8 @@ import { aki } from "#common/api/client";
 import { APIMessage, MessageLevel } from "#common/messages";
 import { plural } from "#common/ui/locale/plurals";
 
-import { modalInvoker, renderModal } from "#elements/dialogs";
-import { AKFormSubmitEvent, Form } from "#elements/forms/Form";
+import { modalInvoker, TableSelectModal } from "#elements/dialogs";
+import { Form } from "#elements/forms/Form";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
@@ -69,26 +69,27 @@ export class RelatedGroupAdd extends Form<{ groups: string[] }> {
         return data;
     }
 
-    protected openUserGroupSelectModal = () => {
-        return renderModal(html`
-            <ak-form
-                headline=${msg("Select Groups")}
-                submit-label=${msg("Confirm")}
-                @submit=${(event: AKFormSubmitEvent<Group[]>) => {
-                    this.groupsToAdd = event.target.toJSON();
-                }}
-                ><ak-user-group-table></ak-user-group-table>
-            </ak-form>
-        `);
+    #renderGroupTable = () => html`<ak-user-group-table></ak-user-group-table>`;
+
+    #confirmGroups = (groups: Group[]) => {
+        this.groupsToAdd = groups;
     };
 
     protected override renderForm(): TemplateResult {
+        const selectModalProps = {
+            headline: msg("Select Groups"),
+            renderTable: this.#renderGroupTable,
+            onConfirm: this.#confirmGroups,
+        };
+
         return html`<ak-form-element-horizontal label=${msg("Groups to add")} name="groups">
             <div class="pf-c-input-group">
                 <button
                     class="pf-c-button pf-m-control"
                     type="button"
-                    @click=${this.openUserGroupSelectModal}
+                    aria-haspopup="dialog"
+                    aria-label=${msg("Add group")}
+                    ${modalInvoker(TableSelectModal, selectModalProps)}
                 >
                     <pf-tooltip position="top" content=${msg("Add group")}>
                         <i class="fas fa-plus" aria-hidden="true"></i>
@@ -96,7 +97,7 @@ export class RelatedGroupAdd extends Form<{ groups: string[] }> {
                 </button>
                 <div class="pf-c-form-control">
                     <ak-chip-group
-                        @click=${this.openUserGroupSelectModal}
+                        ${modalInvoker(TableSelectModal, selectModalProps)}
                         placeholder=${msg("Select one or more groups...")}
                     >
                         ${this.groupsToAdd.map((group) => {

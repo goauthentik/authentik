@@ -2,8 +2,10 @@ import type { NamedEntityElementConstructor } from "#common/api/entities";
 import { checkObjectShallowEquality } from "#common/collections";
 
 import { AKElement } from "#elements/Base";
+import { AKModal } from "#elements/dialogs/ak-modal";
 import { asInvoker, type ModalTemplate } from "#elements/dialogs/invokers";
 import type { DialogInit } from "#elements/dialogs/shared";
+import { renderDialog } from "#elements/dialogs/utils";
 import { ElementConstructorBoundary } from "#elements/errors/boundaries";
 import type { LitPropertyRecord } from "#elements/types";
 import { isAKElementConstructor, StrictUnsafe } from "#elements/utils/unsafe";
@@ -61,22 +63,54 @@ export class ModalInvokerDirective extends Directive {
             this.#cleanup = null;
         }
 
-        const listener = asInvoker((event) => {
-            if (!isAKElementConstructor(factory)) {
-                return (factory as ModalTemplate)(event);
+        const isModalConstructor =
+            isAKElementConstructor(factory) &&
+            Object.prototype.isPrototypeOf.call(AKModal, factory);
+
+        const invoker = isModalConstructor
+            ? () => {
+                  const tagName = customElements.getName(factory);
+
+                  if (!tagName) {
+                      throw new TypeError(
+                          "Provided constructor is not a registered custom element",
+                      );
+                  }
+
+                  return renderDialog(
+                      StrictUnsafe(
+                          tagName,
+                          props as unknown as LitPropertyRecord<ModelFormLikeConstructor>,
+                      ),
+                      options,
+                  );
+              }
+            : asInvoker((event) => {
+                  if (!isAKElementConstructor(factory)) {
+                      return (factory as ModalTemplate)(event);
+                  }
+
+                  const tagName = customElements.getName(factory);
+
+                  if (!tagName) {
+                      throw new TypeError(
+                          "Provided constructor is not a registered custom element",
+                      );
+                  }
+
+                  return StrictUnsafe(
+                      tagName,
+                      props as unknown as LitPropertyRecord<ModelFormLikeConstructor>,
+                  );
+              }, options);
+
+        const listener = (event: Event) => {
+            if (event.defaultPrevented) {
+                return;
             }
 
-            const tagName = customElements.getName(factory);
-
-            if (!tagName) {
-                throw new TypeError("Provided constructor is not a registered custom element");
-            }
-
-            return StrictUnsafe(
-                tagName,
-                props as unknown as LitPropertyRecord<ModelFormLikeConstructor>,
-            );
-        }, options);
+            return invoker(event);
+        };
 
         part.element.addEventListener("click", listener);
 
