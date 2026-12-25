@@ -103,10 +103,18 @@ class PolicyBindingSerializer(ModelSerializer):
 
     def validate(self, attrs: OrderedDict) -> OrderedDict:
         """Check that either policy, group or user is set."""
-        target: PolicyBindingModel = attrs.get("target")
+        # A partial update only carries the changed fields, the others keep their current value
+        instance = self.instance if self.partial else None
+        target: PolicyBindingModel = attrs["target"] if "target" in attrs else instance.target
         supported = target.supported_policy_binding_targets()
         supported.sort()
-        count = sum([bool(attrs.get(x, None)) for x in supported])
+
+        def is_set(name: str) -> bool:
+            if name in attrs or instance is None:
+                return bool(attrs.get(name, None))
+            return getattr(instance, f"{name}_id") is not None
+
+        count = sum([is_set(x) for x in supported])
         invalid = count > 1
         empty = count < 1
         warning = ", ".join(f"'{x}'" for x in supported)
