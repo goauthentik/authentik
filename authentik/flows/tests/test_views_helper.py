@@ -61,3 +61,13 @@ class TestHelperView(APIFlowTestCase):
         response = self.client.get(cancel_url, {NEXT_ARG_NAME: next_url})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, next_url)
+
+    def test_cancel_refuses_other_host(self):
+        """A `next` that a browser opens on another host is not followed, even when
+        urlparse finds no host in it"""
+        cancel_url = reverse("authentik_flows:cancel")
+        for next_url in ["https://example.org/", "https:///example.org/", "/\\example.org/"]:
+            with self.subTest(next_url=next_url):
+                response = self.client.get(cancel_url, {NEXT_ARG_NAME: next_url})
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.url, reverse("authentik_flows:default-invalidation"))

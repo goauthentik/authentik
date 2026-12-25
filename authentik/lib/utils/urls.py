@@ -1,11 +1,10 @@
 """URL-related utils"""
 
-from urllib.parse import urlparse
-
 from django.http import HttpResponse, QueryDict
 from django.shortcuts import redirect
 from django.urls import NoReverseMatch, URLPattern, URLResolver, reverse
 from django.urls.resolvers import RoutePattern
+from django.utils.http import url_has_allowed_host_and_scheme
 from structlog.stdlib import get_logger
 
 LOGGER = get_logger()
@@ -33,8 +32,10 @@ def sort_hot(patterns: list) -> list:
 
 
 def is_url_absolute(url):
-    """Check if domain is absolute to prevent user from being redirect somewhere else"""
-    return bool(urlparse(url).netloc)
+    """Check if a URL could lead off this host, to prevent the user from being redirected
+    somewhere else. Browsers read some URLs that `urlparse` finds no host in, such as
+    `https:///example.org` or `/\\example.org`, as another host, so this uses Django's check."""
+    return not url_has_allowed_host_and_scheme(url, allowed_hosts=None)
 
 
 def redirect_with_qs(view: str, get_query_set: QueryDict | None = None, **kwargs) -> HttpResponse:
