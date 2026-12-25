@@ -1,17 +1,12 @@
 .guideHeader {
-    --ak-accent-text: var(--ifm-color-primary-darker);
     margin-bottom: 2rem;
     padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--ifm-color-emphasis-200);
 }
 
-[data-theme="dark"] .guideHeader {
-    --ak-accent-text: var(--ifm-color-primary-lighter);
-}
-
 @media (min-width: 997px) {
     /* With no sidebar, Docusaurus still keeps room for its collapse button, off center. */
-    :global(main)[class*="docMainContainerEnhanced"]:has(.guideHeader) {
+    :global(main):has(.guideHeader) {
         max-width: none;
     }
 }

@@ -1,12 +1,5 @@
 .directory {
-    --ak-accent-soft: color-mix(in srgb, var(--ifm-color-primary) 12%, transparent);
-    --ak-accent-line: color-mix(in srgb, var(--ifm-color-primary) 38%, transparent);
-    --ak-accent-text: var(--ifm-color-primary-darker);
     margin-block-end: 3rem;
-}
-
-[data-theme="dark"] .directory {
-    --ak-accent-text: var(--ifm-color-primary-lighter);
 }
 
 /* The landing page has its own header; the one-level breadcrumb only adds a gap. */
@@ -15,17 +8,12 @@
 }
 
 /*
- * Center the page on the viewport, like the navbar, rather than on the space beside
- * the sidebar: mirror the sidebar with end padding, shrinking it when the content
- * would otherwise lose width.
+ * The page hides the sidebar, but the theme still reserves the strip its collapse
+ * button sits in. Mirror that strip so the content centers on the viewport.
  */
 @media (min-width: 997px) {
-    :global(main):not([class*="docMainContainerEnhanced"]):has(.directory) {
-        padding-inline-end: clamp(
-            0px,
-            100vw - var(--doc-sidebar-width) - var(--ifm-container-width-xl),
-            var(--doc-sidebar-width)
-        );
+    :global(main):has(.directory) {
+        padding-inline-start: var(--doc-sidebar-hidden-width);
     }
 }
 
