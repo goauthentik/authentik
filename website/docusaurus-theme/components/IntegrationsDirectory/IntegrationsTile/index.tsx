@@ -2,6 +2,7 @@ import { Integration } from "../data.ts";
 import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
+import { ThemedComponent } from "@docusaurus/theme-common";
 import clsx from "clsx";
 import React, { useCallback, useState } from "react";
 
@@ -28,6 +29,10 @@ function retryFailedImage(image: HTMLImageElement | null) {
 
 /**
  * Brand icon for the current theme, or the label's first letter when there is no icon.
+ *
+ * `ThemedComponent` renders both variants during SSR and hydration, so the icon never flashes the
+ * wrong theme, then drops to the one in use. The theme is a `data-theme` attribute the reader
+ * toggles, so `prefers-color-scheme` would follow the wrong signal.
  */
 export const IntegrationsIcon: React.FC<IntegrationsIconProps> = ({
     slug,
@@ -52,18 +57,19 @@ export const IntegrationsIcon: React.FC<IntegrationsIconProps> = ({
 
     return (
         <span className={clsx(styles.icon, className)} aria-hidden="true">
-            {(["light", "dark"] as const).map((theme) => (
-                <img
-                    key={theme}
-                    ref={retryFailedImage}
-                    className={theme === "dark" ? styles.darkOnly : styles.lightOnly}
-                    src={`${ICON_BASE_URL}/${slug}/icon_${theme}`}
-                    alt=""
-                    loading={loading}
-                    decoding="async"
-                    onError={onError}
-                />
-            ))}
+            <ThemedComponent>
+                {({ theme, className: themedClassName }) => (
+                    <img
+                        ref={retryFailedImage}
+                        className={themedClassName}
+                        src={`${ICON_BASE_URL}/${slug}/icon_${theme}`}
+                        alt=""
+                        loading={loading}
+                        decoding="async"
+                        onError={onError}
+                    />
+                )}
+            </ThemedComponent>
         </span>
     );
 };

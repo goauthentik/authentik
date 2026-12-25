@@ -12,15 +12,6 @@
     object-fit: contain;
 }
 
-.darkOnly,
-[data-theme="dark"] .lightOnly {
-    display: none;
-}
-
-[data-theme="dark"] .darkOnly {
-    display: block;
-}
-
 .monogram {
     color: var(--ifm-color-emphasis-700);
     background: var(--ifm-color-emphasis-200);
