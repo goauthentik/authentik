@@ -276,3 +276,10 @@ class TestBindingsAPI(APITestCase):
             response.content.decode(),
             {"non_field_errors": ["One of 'group', 'policy', 'user' must be set."]},
         )
+
+    def test_str_target_deleted(self):
+        """Test str() of a binding whose target was deleted after it was loaded"""
+        binding = PolicyBinding.objects.create(target=self.pbm, group=self.group, order=0)
+        binding = PolicyBinding.objects.get(pk=binding.pk)
+        self.pbm.delete()
+        self.assertEqual(str(binding), f"Binding - #0 to Group {self.group.name}")
