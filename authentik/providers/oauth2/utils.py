@@ -18,7 +18,7 @@ from structlog.stdlib import get_logger
 from authentik.core.middleware import CTX_AUTH_VIA, KEY_USER
 from authentik.events.models import Event, EventAction
 from authentik.lib.utils.time import timedelta_from_string
-from authentik.providers.oauth2.errors import BearerTokenError
+from authentik.providers.oauth2.errors import BearerTokenError, TokenError
 from authentik.providers.oauth2.id_token import hash_session_key
 from authentik.providers.oauth2.models import (
     AccessToken,
@@ -26,6 +26,7 @@ from authentik.providers.oauth2.models import (
     RedirectURI,
     RedirectURIMatchingMode,
 )
+from authentik.providers.oauth2.mtls import authenticate_certificate, certificate_matches
 
 LOGGER = get_logger()
 
@@ -191,6 +192,9 @@ def protected_resource_view(scopes: list[str]):
                     LOGGER.debug("Token does not exist", access_token=access_token)
                     raise BearerTokenError("invalid_token")
 
+                if not certificate_matches(request, token.certificate_thumbprint):
+                    raise BearerTokenError("invalid_token")
+
                 if token.is_expired:
                     LOGGER.debug("Token has expired", access_token=access_token)
                     raise BearerTokenError("invalid_token")
@@ -240,10 +244,18 @@ def provider_from_request(request: HttpRequest) -> tuple[OAuth2Provider | None, 
 
 
 def authenticate_provider(request: HttpRequest) -> OAuth2Provider | None:
-    """Attempt to authenticate via Basic auth of client_id:client_secret"""
+    """Attempt to authenticate via Basic auth of client_id:client_secret, or via the client
+    certificate for a client with certificate metadata"""
     provider, client_id, client_secret = provider_from_request(request)
     if not provider:
         return None
+    # A certificate client can't fall back to its secret, so a failed certificate check is an
+    # invalid_client error (RFC 8705 §2), which the calling views return as a 401.
+    if provider.mtls_client_metadata:
+        if authenticate_certificate(request, provider):
+            CTX_AUTH_VIA.set("oauth_mtls")
+            return provider
+        raise TokenError("invalid_client")
     if not compare_digest(client_id, provider.client_id) or not compare_digest(
         client_secret, provider.client_secret
     ):

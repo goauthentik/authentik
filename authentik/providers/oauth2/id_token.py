@@ -20,7 +20,7 @@ from authentik.events.signals import get_login_event
 from authentik.lib.generators import generate_id
 from authentik.lib.tracing import active_tracer
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
-lazy from authentik.providers.oauth2.models import BaseGrantModel, OAuth2Provider
+lazy from authentik.providers.oauth2.models import AccessToken, BaseGrantModel, OAuth2Provider
 lazy from authentik.providers.oauth2.views.userinfo import UserInfoView
 
 
@@ -173,11 +173,14 @@ class IDToken:
         id_dict.update(self.claims)
         return id_dict
 
-    def to_access_token(self, provider: OAuth2Provider, token: BaseGrantModel) -> str:
+    def to_access_token(self, provider: OAuth2Provider, token: AccessToken) -> str:
         """Encode id_token for use as access token, adding fields"""
         final = self.to_dict()
-        # Access tokens remain bearer tokens not DPoP, should not have key-binding cnf
+        # A cnf among the ID token's claims doesn't apply to the access token. Only a client
+        # certificate presented with the token request binds it (RFC 8705 §3.1).
         final.pop("cnf", None)
+        if token.certificate_thumbprint:
+            final["cnf"] = {"x5t#S256": token.certificate_thumbprint}
         final["azp"] = provider.client_id
         final["uid"] = generate_id()
         final.setdefault("scope", " ".join(token.scope))

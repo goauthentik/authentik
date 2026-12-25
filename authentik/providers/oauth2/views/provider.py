@@ -30,6 +30,7 @@ from authentik.providers.oauth2.models import (
     ResponseTypes,
     ScopeMapping,
 )
+from authentik.providers.oauth2.mtls import mtls_endpoint_aliases, supported_auth_methods
 from authentik.providers.oauth2.utils import cors_allow
 
 LOGGER = get_logger()
@@ -111,9 +112,12 @@ class ProviderInfoView(View):
             "id_token_signing_alg_values_supported": [provider.jwt_alg],
             # See: http://openid.net/specs/openid-connect-core-1_0.html#SubjectIDTypes
             "subject_types_supported": ["public"],
+            # Tokens can be bound whenever certificates can be read at all.
+            "tls_client_certificate_bound_access_tokens": bool(supported_auth_methods()),
             "token_endpoint_auth_methods_supported": [
                 "client_secret_post",
                 "client_secret_basic",
+                *supported_auth_methods(),
             ],
             "acr_values_supported": [ACR_AUTHENTIK_DEFAULT],
             "scopes_supported": scopes,
@@ -137,6 +141,9 @@ class ProviderInfoView(View):
             )
         except OAuth2DynamicClientRegistration.DoesNotExist:
             pass
+        # A dedicated mutual TLS hostname serves the same back-channel paths (RFC 8705 §5).
+        if aliases := mtls_endpoint_aliases(config):
+            config["mtls_endpoint_aliases"] = aliases
         return config
 
     def get_claims_cached(self, provider: OAuth2Provider) -> list[str]:

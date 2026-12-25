@@ -27,6 +27,7 @@ from authentik.crypto.validators import (
     JWT_SIGNING_KEY_TYPES,
     KeyTypeValidator,
 )
+from authentik.lib.utils.reflection import ConditionalInheritance
 from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import (
     AccessToken,
@@ -49,7 +50,13 @@ class RedirectURISerializer(PassiveSerializer):
     )
 
 
-class OAuth2ProviderSerializer(ProviderSerializer):
+class OAuth2ProviderSerializer(
+    # Validates the mutual TLS fields, an enterprise feature.
+    ConditionalInheritance(
+        "authentik.enterprise.providers.oauth2.api.OAuth2ProviderSerializerMixin"
+    ),
+    ProviderSerializer,
+):
     """OAuth2Provider Serializer"""
 
     redirect_uris = RedirectURISerializer(many=True, source="_redirect_uris")
@@ -90,6 +97,9 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             "refresh_token_threshold",
             "refresh_token_revoke_family_on_reuse",
             "refresh_token_reuse_grace_period",
+            "tls_client_certificate_bound_access_tokens",
+            "mtls_client_metadata",
+            "mtls_trusted_cas",
             "include_claims_in_id_token",
             "signing_key",
             "encryption_key",

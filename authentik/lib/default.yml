@@ -123,6 +123,12 @@ throttle:
       device: 20/hour
   default: 1000/second
 
+oauth2:
+  mtls_endpoint_origin: ""
+  # Where RFC 8705 client certificates come from: "tls" for the TLS handshake with
+  # authentik itself, or "header" for SSL-Client-Cert set by a trusted proxy.
+  mtls_certificate_source: tls
+
 outposts:
   # Placeholders:
   # %(type)s: Outpost type; proxy, ldap, etc

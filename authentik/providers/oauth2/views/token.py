@@ -84,7 +84,9 @@ class TokenView(View):
                     LOGGER.warning("OAuth2Provider does not exist", client_id=client_id)
                     raise TokenError("invalid_client")
                 self.params = parse_token_request(request, self.provider, client_id, client_secret)
-                CTX_AUTH_VIA.set("oauth_client_secret")
+                CTX_AUTH_VIA.set(
+                    "oauth_mtls" if self.provider.mtls_client_metadata else "oauth_client_secret"
+                )
 
             with active_tracer().start_span(
                 op="authentik.providers.oauth2.post.response",
@@ -128,6 +130,7 @@ class TokenView(View):
         # Shared by the access and refresh token, so both are revoked when reuse is detected
         family = uuid4() if SCOPE_OFFLINE_ACCESS in self.params.authorization_code.scope else None
         access_token = AccessToken(
+            certificate_thumbprint=self.params.certificate_thumbprint,
             provider=self.provider,
             user=self.params.authorization_code.user,
             expires=access_token_expiry,
@@ -162,6 +165,7 @@ class TokenView(View):
         if SCOPE_OFFLINE_ACCESS in self.params.authorization_code.scope:
             refresh_token_expiry = now + timedelta_from_string(self.provider.refresh_token_validity)
             refresh_token = RefreshToken(
+                certificate_thumbprint=self.params.public_refresh_thumbprint,
                 user=self.params.authorization_code.user,
                 scope=self.params.authorization_code.scope,
                 expires=refresh_token_expiry,
@@ -217,6 +221,7 @@ class TokenView(View):
         token which has been claimed"""
         access_token_expiry = now + timedelta_from_string(self.provider.access_token_validity)
         access_token = AccessToken(
+            certificate_thumbprint=self.params.certificate_thumbprint,
             provider=self.provider,
             user=old_token.user,
             expires=access_token_expiry,
@@ -250,6 +255,8 @@ class TokenView(View):
         if rotate:
             refresh_token_expiry = now + timedelta_from_string(self.provider.refresh_token_validity)
             refresh_token = RefreshToken(
+                certificate_thumbprint=old_token.certificate_thumbprint
+                or self.params.public_refresh_thumbprint,
                 user=old_token.user,
                 scope=old_token.scope,
                 expires=refresh_token_expiry,
@@ -285,6 +292,7 @@ class TokenView(View):
         now = timezone.now()
         access_token_expiry = now + timedelta_from_string(self.provider.access_token_validity)
         access_token = AccessToken(
+            certificate_thumbprint=self.params.certificate_thumbprint,
             provider=self.provider,
             user=self.params.user,
             expires=access_token_expiry,
@@ -317,6 +325,7 @@ class TokenView(View):
         # Shared by the access and refresh token, so both are revoked when reuse is detected
         family = uuid4() if SCOPE_OFFLINE_ACCESS in self.params.device_code.scope else None
         access_token = AccessToken(
+            certificate_thumbprint=self.params.certificate_thumbprint,
             provider=self.provider,
             user=self.params.device_code.user,
             expires=access_token_expiry,
@@ -349,6 +358,7 @@ class TokenView(View):
         if SCOPE_OFFLINE_ACCESS in self.params.device_code.scope:
             refresh_token_expiry = now + timedelta_from_string(self.provider.refresh_token_validity)
             refresh_token = RefreshToken(
+                certificate_thumbprint=self.params.public_refresh_thumbprint,
                 user=self.params.device_code.user,
                 scope=self.params.device_code.scope,
                 expires=refresh_token_expiry,
@@ -399,6 +409,7 @@ class TokenView(View):
         now = timezone.now()
         access_token_expiry = now + timedelta_from_string(provider.access_token_validity)
         access_token = AccessToken(
+            certificate_thumbprint=self.params.certificate_thumbprint,
             provider=provider,
             user=self.params.user,
             actor=self.params.actor,
