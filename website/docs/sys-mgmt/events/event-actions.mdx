@@ -296,6 +296,8 @@ A configuration error occurs, for example during the authorization of an applica
 
 Logged when any model is created/updated/deleted, including the user that sent the request.
 
+Group membership, parent group, and role assignment changes are logged as `model_updated` on the object the change was made from, for example on the role when a user is added to a role. With [enhanced audit logging](./logging-events.mdx#enhanced-audit-logging), the event's `diff` lists the objects that were added or removed.
+
 You can use these events in notification rule expression policies to automate actions, such as [creating LDAP users from authentik events](./notification_rule_expression_policies.mdx#create-ldap-users-from-authentik-events).
 
 ### `email_sent`

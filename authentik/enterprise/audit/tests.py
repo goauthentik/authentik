@@ -9,13 +9,14 @@ from rest_framework.test import APITestCase
 
 from authentik.admin.flags import patch_flag
 from authentik.core.models import Group, User
-from authentik.core.tests.utils import create_test_admin_user
+from authentik.core.tests.utils import create_test_admin_user, create_test_user
 from authentik.enterprise.audit.apps import AuditIncludeExpandedDiff
 from authentik.enterprise.audit.middleware import EnterpriseAuditMiddleware
 from authentik.events.middleware import AuditMiddleware
 from authentik.events.models import Event, EventAction
 from authentik.events.utils import sanitize_item
 from authentik.lib.generators import generate_id
+from authentik.rbac.models import Role
 
 
 class TestEnterpriseAudit(APITestCase):
@@ -264,6 +265,31 @@ class TestEnterpriseAudit(APITestCase):
             diff,
             {"users": {"remove": [user.pk]}},
         )
+
+    @patch(
+        "authentik.enterprise.audit.middleware.EnterpriseAuditMiddleware.enabled",
+        PropertyMock(return_value=True),
+    )
+    def test_m2m_role_add_remove(self):
+        """Test role membership changes through the role API"""
+        self.client.force_login(self.user)
+        user = create_test_user()
+        role = Role.objects.create(name=generate_id())
+        for action in ("add", "remove"):
+            with self.subTest(action=action):
+                Event.objects.all().delete()
+                response = self.client.post(
+                    reverse(f"authentik_api:roles-{action}-user", kwargs={"pk": role.pk}),
+                    data={"pk": user.pk},
+                )
+                self.assertEqual(response.status_code, 204)
+                event = Event.objects.get(
+                    action=EventAction.MODEL_UPDATED,
+                    context__model__model_name="role",
+                    context__model__app="authentik_rbac",
+                    context__model__pk=role.pk.hex,
+                )
+                self.assertEqual(event.context["diff"], {"users": {action: [user.pk]}})
 
     @patch(
         "authentik.enterprise.audit.middleware.EnterpriseAuditMiddleware.enabled",
