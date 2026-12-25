@@ -1,0 +1,34 @@
+/*
+ * Primitives shared by the directory's components. A CSS module cannot share a rule
+ * across files, so these are pulled in with `composes`.
+ */
+
+/* A bordered panel that reacts to the pointer: the tiles and the source cards. */
+.surface {
+    height: 100%;
+    color: var(--ifm-font-color-base);
+    border: 1px solid var(--ifm-color-emphasis-200);
+    border-radius: var(--ifm-card-border-radius);
+    transition:
+        border-color var(--ifm-transition-fast),
+        background-color var(--ifm-transition-fast);
+}
+
+.surface:hover {
+    color: var(--ifm-font-color-base);
+    text-decoration: none;
+    background: var(--ifm-color-emphasis-100);
+    border-color: var(--ifm-color-emphasis-400);
+}
+
+/* Set `--ak-focus-offset` on the element to pull the ring closer. */
+.focusRing:focus-visible {
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: var(--ak-focus-offset, 2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .surface {
+        transition: none;
+    }
+}

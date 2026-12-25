@@ -46,7 +46,7 @@ export const IntegrationsSources: React.FC = () => (
         <ul className={clsx("clean-list margin-top--md margin-bottom--none", styles.sources)}>
             {GROUPS.map(({ title, summary, href }) => (
                 <li key={title}>
-                    <Link className={clsx("card", styles.source)} to={href}>
+                    <Link className={styles.source} to={href}>
                         <span className={clsx("text--bold", styles.sourceTitle)}>
                             {title}
                             <svg className={styles.arrow} viewBox="0 0 16 16" aria-hidden="true">

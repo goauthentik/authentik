@@ -131,10 +131,14 @@
     background: var(--ifm-background-surface-color);
 }
 
-.select:focus-visible,
-.clearButton:focus-visible {
-    outline: 2px solid var(--ifm-color-primary);
-    outline-offset: 1px;
+.select {
+    composes: focusRing from "../surfaces.module.css";
+    --ak-focus-offset: 1px;
+}
+
+.clearButton {
+    composes: focusRing from "../surfaces.module.css";
+    --ak-focus-offset: 1px;
 }
 
 /* Phones: the category picker drops to its own row, so nothing hides. */

@@ -27,6 +27,8 @@
 }
 
 .guideBack {
+    composes: focusRing from "../surfaces.module.css";
+    border-radius: 0.25rem;
     display: inline-flex;
     gap: 0.3125rem;
     align-items: center;
@@ -42,14 +44,6 @@
 .guideBack:hover {
     color: var(--ifm-link-color);
     text-decoration-color: currentColor;
-}
-
-.guideBack:focus-visible,
-.guideCategory:focus-visible,
-.guideWebsite:focus-visible {
-    outline: 2px solid var(--ifm-color-primary);
-    outline-offset: 2px;
-    border-radius: 0.25rem;
 }
 
 .guideBackIcon {
@@ -72,6 +66,8 @@
 }
 
 .guideCategory {
+    composes: focusRing from "../surfaces.module.css";
+    border-radius: 0.25rem;
     color: var(--ak-accent-text);
     text-decoration: none;
     text-underline-offset: 0.2em;
@@ -127,6 +123,8 @@
 }
 
 .guideWebsite {
+    composes: focusRing from "../surfaces.module.css";
+    border-radius: 0.25rem;
     display: inline-flex;
     gap: 0.25rem;
     align-items: center;
