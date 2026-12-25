@@ -1016,6 +1016,45 @@ class TestAuthorize(OAuthTestCase):
             },
         )
 
+    def test_provider_changed_during_flow(self):
+        """The code uses the provider's current settings, not those from when the flow started"""
+        flow = create_test_flow()
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id=generate_id(),
+            authorization_flow=flow,
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://localhost")],
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+            access_code_validity="minutes=1",
+        )
+        Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
+        user = create_test_admin_user()
+        self.client.force_login(user)
+        # Start the flow. With form_post, the response is only created by the next request.
+        self.client.get(
+            reverse("authentik_providers_oauth2:authorize"),
+            data={
+                "response_type": "code",
+                "response_mode": "form_post",
+                "client_id": provider.client_id,
+                "redirect_uri": "http://localhost",
+            },
+        )
+        self.assertFalse(AuthorizationCode.objects.filter(user=user).exists())
+
+        provider.access_code_validity = "minutes=10"
+        provider.save()
+
+        self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        code = AuthorizationCode.objects.get(user=user)
+        self.assertAlmostEqual(
+            code.expires.timestamp() - now().timestamp(),
+            timedelta_from_string("minutes=10").total_seconds(),
+            delta=5,
+        )
+
     def test_code_without_state(self):
         """An absent state is omitted from code responses in every response mode, an empty
         state is echoed back as-is."""
