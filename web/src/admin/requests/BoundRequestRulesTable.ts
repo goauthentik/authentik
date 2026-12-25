@@ -1,7 +1,6 @@
 import "#admin/requests/ak-request-rule-wizard";
 import "#admin/requests/RequestRuleBindingForm";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import PFList from "@patternfly/patternfly/components/List/list.css";
 
 import { aki } from "#common/api/client";

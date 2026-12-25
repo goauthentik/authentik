@@ -10,7 +10,6 @@ import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/Dropdown";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/forms/ModalForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import "#elements/table/ak-table-filter-select";
 import PFAlert from "@patternfly/patternfly/components/Alert/alert.css";

@@ -9,7 +9,6 @@ import { BrandingContextController } from "#elements/controllers/BrandContextCon
 import { ConfigContextController } from "#elements/controllers/ConfigContextController";
 import { ContextControllerRegistry } from "#elements/controllers/ContextControllerRegistry";
 import { LocaleContextController } from "#elements/controllers/LocaleContextController";
-import { ModalOrchestrationController } from "#elements/controllers/ModalOrchestrationController";
 import { ReactiveContextController } from "#elements/controllers/ReactiveContextController";
 import { BrandingContext } from "#elements/mixins/branding";
 import { AuthentikConfigContext } from "#elements/mixins/config";
@@ -53,7 +52,6 @@ export abstract class Interface extends AKElement {
         this.addController(new LocaleContextController(this));
         this.addController(new ConfigContextController(this, config), AuthentikConfigContext);
         this.addController(new BrandingContextController(this, brand), BrandingContext);
-        this.addController(new ModalOrchestrationController());
 
         this.id = "interface-root";
         this.commandPalette = this.ownerDocument.createElement("ak-command-palette");

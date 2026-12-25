@@ -2,7 +2,6 @@ import "#admin/groups/ak-group-form";
 import "#admin/rbac/ObjectPermissionModal";
 import "#admin/users/UserForm";
 import "#components/ak-status-label";
-import "#elements/forms/ModalForm";
 import "#admin/endpoints/devices/DeviceUserBindingForm";
 import { aki } from "#common/api/client";
 import { PolicyBindingCheckTarget, PolicyBindingCheckTargetToLabel } from "#common/policies/utils";

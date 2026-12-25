@@ -5,7 +5,6 @@ import "#elements/Spinner";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/cards/AggregateCard";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
