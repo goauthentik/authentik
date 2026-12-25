@@ -98,7 +98,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
     const active = useMemo(() => ({ ...filters, query }), [filters, query]);
     const labels = useMemo(() => new Map(categories), [categories]);
 
-    const shown = useMemo(
+    const visibleIntegrations = useMemo(
         () =>
             integrations.filter((integration) =>
                 matches(integration, active, labels.get(integration.category) ?? ""),
@@ -109,11 +109,12 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
     const filtered = !!(active.query || active.category);
 
     const matching = useMemo(
-        () => (filtered ? new Set(shown.map((integration) => integration.href)) : null),
-        [filtered, shown],
+        () =>
+            filtered ? new Set(visibleIntegrations.map((integration) => integration.href)) : null,
+        [filtered, visibleIntegrations],
     );
 
-    const empty = filtered && !shown.length;
+    const empty = filtered && !visibleIntegrations.length;
 
     return (
         <div className={styles.directory}>
@@ -122,15 +123,16 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                     <Heading as="h1" className={styles.title}>
                         Integrations
                     </Heading>
-                    <p className={clsx("margin--none", styles.lead)}>
-                        Step-by-step guides for connecting {integrations.length} apps to authentik.
+                    <p className={styles.lead}>
+                        Step-by-step guides for connecting {integrations.length} integrations to
+                        authentik.
                     </p>
                     <IntegrationsFilterBar
                         filters={filters}
                         onChange={setFilters}
                         categories={categories}
-                        guideCount={integrations.length}
-                        shownCount={filtered ? shown.length : null}
+                        integrationCount={integrations.length}
+                        matchingCount={filtered ? visibleIntegrations.length : null}
                     />
                 </div>
                 <IntegrationsHub
@@ -141,7 +143,9 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
             </header>
 
             {categories.map(([category, label]) => {
-                const inCategory = shown.filter((integration) => integration.category === category);
+                const inCategory = visibleIntegrations.filter(
+                    (integration) => integration.category === category,
+                );
 
                 if (!inCategory.length) return null;
 
@@ -153,7 +157,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                             className={styles.heading}
                             style={{ viewTransitionName: `ak-heading-${category}` }}
                         >
-                            {label}
+                            <span className={styles.headingPrimary}>{label}</span>
                             {/* Decorative: a reader hears the tally from the list below, and a
                                 heading named "Monitoring 12" is worse to navigate by. */}
                             <span

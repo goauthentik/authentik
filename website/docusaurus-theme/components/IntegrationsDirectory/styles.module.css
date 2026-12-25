@@ -39,6 +39,7 @@
 }
 
 .lead {
+    margin: 0;
     max-width: 30rem;
     font-size: 1.1875rem;
     line-height: 1.5;
@@ -63,13 +64,22 @@
 
 /* Set explicitly: Markdown headings and component headings otherwise get different sizes. */
 .heading {
-    scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
-    line-height: var(--ifm-heading-line-height);
-    position: sticky;
-    top: var(--ifm-navbar-height);
-    z-index: calc(var(--ifm-z-index-fixed) - 1);
-    background: var(--ifm-background-color);
+    display: flex;
     padding-block: var(--ifm-spacing-vertical);
+    scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+
+    position: sticky;
+    inset-block-start: var(--ifm-navbar-height);
+    z-index: calc(var(--ifm-z-index-fixed) - 1);
+
+    background: var(--ifm-background-color);
+    border-bottom: 1px solid var(--ifm-color-emphasis-200);
+
+    line-height: var(--ifm-heading-line-height);
+}
+
+.headingPrimary {
+    flex: 1 1 auto;
 }
 
 .sectionLead.sectionLead {

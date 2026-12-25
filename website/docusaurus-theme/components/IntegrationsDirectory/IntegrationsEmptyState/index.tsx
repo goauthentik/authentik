@@ -28,8 +28,10 @@ export const IntegrationsEmptyState: React.FC<IntegrationsEmptyStateProps> = ({
             </text>
         </svg>
 
-        <Heading as="h2" className={clsx("margin-bottom--sm", styles.emptyTitle)}>
-            {query.trim() ? `No guide for “${query.trim()}” yet` : "No guide matches these filters"}
+        <Heading as="h2" className={styles.emptyTitle}>
+            {query.trim()
+                ? `No integration matches “${query.trim()}”`
+                : "No integration matches these filters"}
         </Heading>
         <p className={clsx("margin-bottom--md", styles.emptyText)}>
             Check the spelling, or try a shorter name.

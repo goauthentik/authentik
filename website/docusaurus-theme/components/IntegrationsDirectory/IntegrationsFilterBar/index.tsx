@@ -1,17 +1,29 @@
-import { EMPTY_FILTERS, Filters } from "../data.ts";
 import styles from "./styles.module.css";
 
+import { EMPTY_FILTERS, Filters } from "#components/IntegrationsDirectory/data.ts";
+import type { IntegrationItem } from "#components/IntegrationsDirectory/index.tsx";
+
 import clsx from "clsx";
-import React, { useId } from "react";
+import React, { memo, useId, useMemo, useRef } from "react";
+
+/** One formatter, so the placeholder and the tally group digits the same way. */
+const NUMBER_FORMAT = new Intl.NumberFormat();
 
 export interface IntegrationsFilterBarProps {
     filters: Filters;
     onChange: (next: Partial<Filters>) => void;
-    categories: ReadonlyArray<readonly [string, string]>;
-    /** Guides in the whole directory. */
-    guideCount: number;
-    /** Guides matching every filter, or `null` when nothing is filtered. */
-    shownCount: number | null;
+    categories: readonly IntegrationItem[];
+    /**
+     * Integrations in the whole directory.
+     */
+    integrationCount: number;
+    /**
+     * Integrations matching every filter, or `null` when nothing is filtered.
+     *
+     * Tracks the deferred filter value, not the one the field shows, so the tally does not
+     * run ahead of the list it describes.
+     */
+    matchingCount: number | null;
 }
 
 /**
@@ -21,18 +33,38 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
     filters,
     onChange,
     categories,
-    guideCount,
-    shownCount,
+    integrationCount,
+    matchingCount,
 }) => {
-    const searchId = useId();
-    const categoryId = useId();
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const searchID = useId();
+    const categoryID = useId();
+
+    const placeholder = useMemo(() => {
+        const formatted = NUMBER_FORMAT.format(integrationCount);
+        const noun = integrationCount === 1 ? "integration" : "integrations";
+
+        return `Search ${formatted} ${noun}...`;
+    }, [integrationCount]);
+
+    const matchText =
+        matchingCount === null
+            ? ""
+            : `${NUMBER_FORMAT.format(matchingCount)} ${
+                  matchingCount === 1 ? "integration" : "integrations"
+              }`;
+
+    const clearFilters = () => {
+        onChange(EMPTY_FILTERS);
+        searchInputRef.current?.focus();
+    };
 
     return (
         <div className={styles.filters}>
             {/* `role` is redundant in browsers that map <search>, but this site still targets
                 Chrome 109 and iOS 16, which predate it. */}
             <search role="search" className={styles.searchBox}>
-                <label htmlFor={searchId} className={styles.visuallyHidden}>
+                <label htmlFor={searchID} className={styles.visuallyHidden}>
                     Search integrations
                 </label>
                 <svg className={styles.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
@@ -42,44 +74,28 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
                     />
                 </svg>
                 <input
-                    id={searchId}
+                    ref={searchInputRef}
+                    id={searchID}
                     className={styles.searchInput}
                     type="search"
                     autoComplete="off"
                     spellCheck={false}
-                    placeholder={`Search ${guideCount} integrations`}
+                    placeholder={placeholder}
                     value={filters.query}
                     onChange={(event) => onChange({ query: event.target.value })}
                 />
                 <div className={styles.resultCount}>
-                    {/* The region stays mounted so a later count is announced, and atomic so the
-                        reader hears "12 results" rather than the changed number alone. The button
-                        is kept out of it: a control moving in and out of a live region is read
-                        aloud each time. */}
+                    {/* Mounted even while empty: a reader announces what a live region changes to,
+                not the text it arrives carrying. Atomic, so the whole "12 results" is read
+                rather than the changed number alone. The button stays outside it, or it is
+                read out every time it appears. */}
                     <span className={styles.resultCountText} aria-live="polite" aria-atomic="true">
-                        {shownCount === null
-                            ? ""
-                            : `${shownCount} ${shownCount === 1 ? "result" : "results"}`}
+                        {matchText}
                     </span>
-                    {shownCount === null ? null : (
-                        <button
-                            type="button"
-                            className={clsx("clean-btn", styles.clearButton)}
-                            onClick={() => onChange(EMPTY_FILTERS)}
-                            aria-label="Clear filters"
-                            title="Clear filters"
-                        >
-                            <svg viewBox="0 0 16 16" aria-hidden="true">
-                                <path
-                                    d="m4.5 3.4 3.5 3.5 3.5-3.5 1.1 1.1L9.1 8l3.5 3.5-1.1 1.1L8 9.1l-3.5 3.5-1.1-1.1L6.9 8 3.4 4.5l1.1-1.1Z"
-                                    fill="currentColor"
-                                />
-                            </svg>
-                        </button>
-                    )}
+                    <ClearFiltersButton count={matchingCount} onClick={clearFilters} />
                 </div>
 
-                <label htmlFor={categoryId} className={styles.visuallyHidden}>
+                <label htmlFor={categoryID} className={styles.visuallyHidden}>
                     Category
                 </label>
                 <select
@@ -99,6 +115,35 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
                         </option>
                     ))}
                 </select>
+
+interface ClearFiltersButtonProps {
+    /** Integrations matching every filter, or `null` when nothing is filtered. */
+    count: number | null;
+    onClick: () => void;
+}
+
+const ClearFiltersButton = memo<ClearFiltersButtonProps>(({ count, onClick }) => {
+    if (count === null) return null;
+
+    return (
+        <button
+            type="button"
+            className={styles.clearButton}
+            onClick={onClick}
+            aria-label="Clear filters"
+            title="Clear filters"
+        >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                    d="m4.5 3.4 3.5 3.5 3.5-3.5 1.1 1.1L9.1 8l3.5 3.5-1.1 1.1L8 9.1l-3.5 3.5-1.1-1.1L6.9 8 3.4 4.5l1.1-1.1Z"
+                    fill="currentColor"
+                />
+            </svg>
+        </button>
+    );
+});
+
+ClearFiltersButton.displayName = "ClearFiltersButton";
             </search>
         </div>
     );
