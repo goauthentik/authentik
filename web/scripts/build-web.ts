@@ -6,7 +6,7 @@ import "@goauthentik/core/environment/load/node";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { copyAssets } from "./build-assets.ts";
+import { copyAssets, isErrnoException } from "./build-assets.ts";
 
 import { localeManifestPlugin } from "#bundler/locale-manifest-plugin/node";
 import { mdxPlugin } from "#bundler/mdx-plugin/node";
@@ -149,14 +149,35 @@ export function createESBuildOptions(
 async function cleanDistDirectory() {
     logger.info(`♻️ Cleaning previous builds...`);
 
-    await fs.rm(DistDirectory, {
-        recursive: true,
-        force: true,
-    });
+    const staleDirectory = `${DistDirectory}.stale-${process.pid}-${Date.now()}`;
+    let movedAside = false;
+
+    try {
+        await fs.rename(DistDirectory, staleDirectory);
+        movedAside = true;
+    } catch (error) {
+        if (!isErrnoException(error) || error.code !== "ENOENT") {
+            await fs.rm(DistDirectory, {
+                recursive: true,
+                force: true,
+                maxRetries: 5,
+                retryDelay: 100,
+            });
+        }
+    }
 
     await fs.mkdir(DistDirectory, {
         recursive: true,
     });
+
+    if (movedAside) {
+        await fs.rm(staleDirectory, {
+            recursive: true,
+            force: true,
+            maxRetries: 5,
+            retryDelay: 100,
+        });
+    }
 
     logger.info(`♻️ Done!`);
 }
