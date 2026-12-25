@@ -23,6 +23,20 @@ export const ChallengePassword = flowFactory("ak-stage-identification", {
     primaryAction: "Login",
 });
 
+export const ChallengePasswordPasskey = flowFactory("ak-stage-identification", {
+    userFields: ["username"],
+    passwordFields: true,
+    flowDesignation: FlowDesignationEnum.Authentication,
+    primaryAction: "Login",
+    passkeyChallenge: {
+        challenge: "AAAA",
+        rpId: "localhost",
+        allowCredentials: [],
+        userVerification: "preferred",
+        timeout: 60000,
+    },
+});
+
 // https://developers.cloudflare.com/turnstile/troubleshooting/testing/
 export const ChallengeCaptchaTurnstileVisible = flowFactory("ak-stage-identification", {
     userFields: ["username"],
