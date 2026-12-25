@@ -35,12 +35,14 @@ export const IntegrationsEmptyState: React.FC<IntegrationsEmptyStateProps> = ({
         </Heading>
         <p className={styles.emptyText}>Check the spelling, or try a shorter name.</p>
 
+        {/* Not "Clear filters": the bar already has a button by that name, and two controls
+            with one name are indistinguishable in a reader's list. */}
         <button
             type="button"
             className={clsx("button button--link", styles.clearFilters)}
             onClick={onClear}
         >
-            Clear filters
+            Show all integrations
         </button>
 
         <IntegrationsContribute stacked />

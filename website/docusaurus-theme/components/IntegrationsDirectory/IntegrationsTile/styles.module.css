@@ -12,6 +12,10 @@
     object-fit: contain;
 }
 
+.visuallyHidden {
+    composes: visuallyHidden from "../surfaces.module.css";
+}
+
 .monogram {
     font-weight: var(--ifm-font-weight-bold);
     color: var(--ifm-color-emphasis-700);

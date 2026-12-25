@@ -71,6 +71,26 @@ export const IntegrationsIcon: React.FC<IntegrationsIconProps> = ({
     );
 };
 
+/**
+ * Protocol labels, separated by a dot for the eye and a comma for a reader: on its own a `·`
+ * is either skipped or read out as "middle dot", depending on punctuation verbosity.
+ */
+export const IntegrationsProtocols: React.FC<{ labels: readonly string[] }> = ({ labels }) => (
+    <>
+        {labels.map((label, index) => (
+            <React.Fragment key={label}>
+                {index ? (
+                    <>
+                        <span className={styles.visuallyHidden}>, </span>
+                        <span aria-hidden="true"> · </span>
+                    </>
+                ) : null}
+                {label}
+            </React.Fragment>
+        ))}
+    </>
+);
+
 /** `view-transition-name` values must be unique, valid identifiers. */
 function transitionName(scope: string, slug: string): string {
     return `ak-${scope}-${slug}`.replace(/[^a-z0-9-]/gi, "-");
@@ -90,7 +110,7 @@ export const IntegrationsTile: React.FC<IntegrationsTileProps> = ({ integration,
                 <span className={styles.label}>{integration.label}</span>
                 {integration.protocolLabels.length ? (
                     <span className={styles.protocols}>
-                        {integration.protocolLabels.join(" · ")}
+                        <IntegrationsProtocols labels={integration.protocolLabels} />
                     </span>
                 ) : null}
             </div>

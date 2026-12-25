@@ -1,5 +1,5 @@
 import { Guide } from "../data.ts";
-import { IntegrationsIcon } from "../IntegrationsTile/index.tsx";
+import { IntegrationsIcon, IntegrationsProtocols } from "../IntegrationsTile/index.tsx";
 import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
@@ -72,7 +72,7 @@ export const IntegrationsGuideHeader: React.FC<IntegrationsGuideHeaderProps> = (
                         <div className={styles.guideSubline}>
                             {hasProtocols ? (
                                 <span className={styles.guideProtocols}>
-                                    {guide.protocolLabels.join(" · ")}
+                                    <IntegrationsProtocols labels={guide.protocolLabels} />
                                 </span>
                             ) : null}
                             {hasProtocols && guide.website ? (

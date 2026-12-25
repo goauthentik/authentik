@@ -59,6 +59,7 @@
  * `button` sets its own weight and wins, so folding it in would have made the link lighter.
  */
 .clearFilters {
+    composes: focusRing from "../surfaces.module.css";
     padding: 0;
 }
 
