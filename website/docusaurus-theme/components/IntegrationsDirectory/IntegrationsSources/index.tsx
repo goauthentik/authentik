@@ -51,7 +51,7 @@ export const IntegrationsSources: React.FC = () => (
             {GROUPS.map(({ title, summary, href }) => (
                 <li key={title}>
                     <Link className={styles.source} to={href}>
-                        <span className={clsx("text--bold", styles.sourceTitle)}>
+                        <div className={clsx("text--bold", styles.sourceTitle)}>
                             {title}
                             <svg className={styles.arrow} viewBox="0 0 16 16" aria-hidden="true">
                                 <path
@@ -63,7 +63,7 @@ export const IntegrationsSources: React.FC = () => (
                                     strokeLinejoin="round"
                                 />
                             </svg>
-                        </span>
+                        </div>
                         <span className={styles.sourceSummary}>{summary}</span>
                     </Link>
                 </li>

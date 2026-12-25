@@ -89,14 +89,14 @@ export const IntegrationsTile: React.FC<IntegrationsTileProps> = ({ integration,
     <li style={{ viewTransitionName: transitionName(scope, integration.slug) }}>
         <Link className={styles.tile} to={integration.href}>
             <IntegrationsIcon slug={integration.slug} label={integration.label} />
-            <span className={styles.tileBody}>
+            <div className={styles.tileBody}>
                 <span className={clsx("text--semibold", styles.label)}>{integration.label}</span>
                 {integration.protocolLabels.length ? (
                     <span className={clsx("text--truncate", styles.protocols)}>
                         {integration.protocolLabels.join(" · ")}
                     </span>
                 ) : null}
-            </span>
+            </div>
         </Link>
     </li>
 );

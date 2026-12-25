@@ -185,13 +185,13 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                                 onPointerEnter={() => setHovered(integration)}
                                 onPointerLeave={() => setHovered(null)}
                             >
-                                <span className={styles.hubNodeUpright}>
+                                <div className={styles.hubNodeUpright}>
                                     <IntegrationsIcon
                                         slug={integration.slug}
                                         label={integration.label}
                                         className={styles.hubNodeIcon}
                                     />
-                                </span>
+                                </div>
                             </Link>
                         ))}
                     </div>

@@ -51,7 +51,7 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
                     value={filters.query}
                     onChange={(event) => onChange({ query: event.target.value })}
                 />
-                <span className={styles.resultCount}>
+                <div className={styles.resultCount}>
                     {/* The region stays mounted so a later count is announced, and atomic so the
                         reader hears "12 results" rather than the changed number alone. The button
                         is kept out of it: a control moving in and out of a live region is read
@@ -77,7 +77,7 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
                             </svg>
                         </button>
                     )}
-                </span>
+                </div>
 
                 <label htmlFor={categoryId} className={styles.visuallyHidden}>
                     Category
