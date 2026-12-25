@@ -4,6 +4,7 @@ from hmac import compare_digest
 from uuid import uuid4
 
 from django.http import HttpRequest, HttpResponse
+from django.utils.functional import Promise
 from django.utils.timezone import now
 from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
@@ -126,6 +127,8 @@ class ConsentStageView(ChallengeStageView):
         return super().get(request, *args, **kwargs)
 
     def challenge_valid(self, response: ChallengeResponse) -> HttpResponse:
+        # Drop the used token so a later stage reading the same key can't accept it again.
+        self.executor.plan.context.pop(PLAN_CONTEXT_CONSENT_TOKEN, None)
         if self.should_always_prompt():
             return self.executor.stage_ok()
         current_stage: ConsentStage = self.executor.current_stage
@@ -156,3 +159,43 @@ class ConsentStageView(ChallengeStageView):
         ).exclude(pk=consent.pk).delete()
         consent.save()
         return self.executor.stage_ok()
+
+
+class ConfirmationStageView(ChallengeStageView):
+    """Base for stages that only act once the user confirms.
+
+    Subclasses run their own checks in `dispatch()` before calling `super().dispatch()`,
+    and do the actual work in `confirmed()`. Flows that already ask the user to confirm
+    can set `skip_confirmation_key` in the plan context to act without the prompt."""
+
+    response_class = ConsentChallengeResponse
+    skip_confirmation_key: str
+    # Prompt text, formatted with the pending user's `username`. Use gettext_lazy: the
+    # class attribute is created at import, and gettext would freeze the default language.
+    confirmation_text: str | Promise
+
+    def confirmed(self) -> HttpResponse:
+        """Run the stage's action after the user confirmed"""
+        raise NotImplementedError
+
+    def dispatch(self, request: HttpRequest) -> HttpResponse:
+        if self.executor.plan.context.get(self.skip_confirmation_key):
+            return self.confirmed()
+        return super().dispatch(request)
+
+    def get_challenge(self, *args, **kwargs) -> Challenge:
+        token = str(uuid4())
+        self.executor.plan.context[PLAN_CONTEXT_CONSENT_TOKEN] = token
+        return ConsentChallenge(
+            data={
+                "header_text": str(self.confirmation_text)
+                % {"username": self.get_pending_user().username},
+                "permissions": [],
+                "additional_permissions": [],
+                "token": token,
+            }
+        )
+
+    def challenge_valid(self, response: ChallengeResponse) -> HttpResponse:
+        self.executor.plan.context.pop(PLAN_CONTEXT_CONSENT_TOKEN, None)
+        return self.confirmed()
