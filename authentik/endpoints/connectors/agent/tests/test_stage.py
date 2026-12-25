@@ -301,6 +301,175 @@ class TestEndpointStage(APIFlowTestCase):
         self.assertNotIn(PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE, plan.context)
         self.assertEqual(plan.context[PLAN_CONTEXT_DEVICE], self.device)
 
+    def test_endpoint_stage_ia_dth_v2(self):
+        """Test with DTHv2 only"""
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        self.client.get(reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}))
+        plan = self.get_flow_plan()
+        plan.context[PLAN_CONTEXT_DEVICE_AUTH_TOKEN] = DeviceAuthenticationToken.objects.get(
+            pk=self.device_auth_token.pk
+        )
+        self.set_flow_plan(plan)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+        with self.assertFlowFinishes() as plan:
+            res = self.client.get(
+                reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+                HTTP_X_AUTHENTIK_PLATFORM_AUTH_DTH_V2=token,
+            )
+            self.assertStageRedirects(res, reverse("authentik_core:root-redirect"))
+        self.assertEqual(plan().context[PLAN_CONTEXT_DEVICE], self.device)
+
+    def test_endpoint_stage_ia_dth_both(self):
+        """Clients send both headers"""
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        self.client.get(reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}))
+        plan = self.get_flow_plan()
+        plan.context[PLAN_CONTEXT_DEVICE_AUTH_TOKEN] = DeviceAuthenticationToken.objects.get(
+            pk=self.device_auth_token.pk
+        )
+        self.set_flow_plan(plan)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+        with self.assertFlowFinishes() as plan:
+            res = self.client.get(
+                reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+                HTTP_X_AUTHENTIK_PLATFORM_AUTH_DTH=sha256(
+                    self.device_token.key.encode()
+                ).hexdigest(),
+                HTTP_X_AUTHENTIK_PLATFORM_AUTH_DTH_V2=token,
+            )
+            self.assertStageRedirects(res, reverse("authentik_core:root-redirect"))
+        self.assertEqual(plan().context[PLAN_CONTEXT_DEVICE], self.device)
+
+    def test_endpoint_stage_ia_dth_v2_invalid_v1_valid(self):
+        """An invalid DTHv2 must not be rescued by a valid DTH"""
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        self.client.get(reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}))
+        plan = self.get_flow_plan()
+        plan.context[PLAN_CONTEXT_DEVICE_AUTH_TOKEN] = DeviceAuthenticationToken.objects.get(
+            pk=self.device_auth_token.pk
+        )
+        self.set_flow_plan(plan)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=generate_id(),
+            algorithm="HS512",
+        )
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            HTTP_X_AUTHENTIK_PLATFORM_AUTH_DTH=sha256(self.device_token.key.encode()).hexdigest(),
+            HTTP_X_AUTHENTIK_PLATFORM_AUTH_DTH_V2=token,
+        )
+        self.assertStageResponse(res, flow, component="ak-stage-access-denied")
+
+    def test_endpoint_stage_ia_dth_v2_wrong_iss(self):
+        """DTHv2 issued for another device"""
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        self.client.get(reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}))
+        plan = self.get_flow_plan()
+        plan.context[PLAN_CONTEXT_DEVICE_AUTH_TOKEN] = DeviceAuthenticationToken.objects.get(
+            pk=self.device_auth_token.pk
+        )
+        self.set_flow_plan(plan)
+        iat = int(time())
+        token = encode(
+            {
+                "iss": generate_id(),
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            HTTP_X_AUTHENTIK_PLATFORM_AUTH_DTH_V2=token,
+        )
+        self.assertStageResponse(res, flow, component="ak-stage-access-denied")
+
+    def test_endpoint_stage_ia_dth_v2_expired(self):
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        self.client.get(reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}))
+        plan = self.get_flow_plan()
+        plan.context[PLAN_CONTEXT_DEVICE_AUTH_TOKEN] = DeviceAuthenticationToken.objects.get(
+            pk=self.device_auth_token.pk
+        )
+        self.set_flow_plan(plan)
+        iat = int(time()) - 600
+        token = encode(
+            {
+                "iss": self.device.identifier,
+                "aud": "goauthentik.io/platform/endpoint",
+                "iat": iat,
+                "exp": iat + 300,
+                "jti": generate_id(),
+            },
+            key=self.device_token.key,
+            algorithm="HS512",
+        )
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            HTTP_X_AUTHENTIK_PLATFORM_AUTH_DTH_V2=token,
+        )
+        self.assertStageResponse(res, flow, component="ak-stage-access-denied")
+
+    def test_endpoint_stage_ia_no_dth(self):
+        """No DTH header at all must not set the device from the auth token"""
+        flow = create_test_flow()
+        stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
+        FlowStageBinding.objects.create(stage=stage, target=flow, order=0)
+        self.client.get(reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}))
+        plan = self.get_flow_plan()
+        plan.context[PLAN_CONTEXT_DEVICE_AUTH_TOKEN] = DeviceAuthenticationToken.objects.get(
+            pk=self.device_auth_token.pk
+        )
+        self.set_flow_plan(plan)
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        )
+        self.assertStageResponse(res, flow, component="ak-stage-endpoint-agent")
+        self.assertNotIn(PLAN_CONTEXT_DEVICE, self.get_flow_plan().context)
+
     def test_endpoint_token_cookie(self):
         flow = create_test_flow()
         stage = EndpointStage.objects.create(connector=self.connector, mode=StageMode.REQUIRED)
