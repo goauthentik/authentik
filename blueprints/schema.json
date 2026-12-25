@@ -11717,6 +11717,31 @@
                     "title": "Verification Certificate",
                     "description": "When selected, incoming assertion's Signatures will be validated against this certificate. To allow unsigned Requests, leave on default."
                 },
+                "allow_sessionless_slo": {
+                    "type": "boolean",
+                    "title": "Allow sessionless slo",
+                    "description": "Allow signed HTTP-Redirect logout requests to end a session when the browser does not send the authentik session cookie."
+                },
+                "slo_allow_rsa_sha1": {
+                    "type": "boolean",
+                    "title": "Slo allow rsa sha1",
+                    "description": "Accept RSA-SHA1 signatures on these logout requests."
+                },
+                "sp_issuer": {
+                    "type": "string",
+                    "title": "Sp issuer",
+                    "description": "Issuer (EntityID) the Service Provider uses in its logout requests."
+                },
+                "slo_verification_certificates": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Certificates trusted to sign these logout requests."
+                    },
+                    "title": "Slo verification certificates",
+                    "description": "Certificates trusted to sign these logout requests."
+                },
                 "encryption_kp": {
                     "type": "string",
                     "format": "uuid",

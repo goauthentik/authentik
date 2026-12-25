@@ -107,6 +107,23 @@ export interface PatchedSAMLProviderRequest {
      */
     verificationKp?: string | null;
     /**
+     * Allow signed HTTP-Redirect logout requests to end a session when the browser does not send
+     * the authentik session cookie.
+     */
+    allowSessionlessSlo?: boolean;
+    /**
+     * Accept RSA-SHA1 signatures on these logout requests.
+     */
+    sloAllowRsaSha1?: boolean;
+    /**
+     * Issuer (EntityID) the Service Provider uses in its logout requests.
+     */
+    spIssuer?: string;
+    /**
+     * Certificates trusted to sign these logout requests.
+     */
+    sloVerificationCertificates?: Array<string>;
+    /**
      * When selected, incoming assertions are encrypted by the IdP using the public key of the
      * encryption keypair. The assertion is decrypted by the SP using the the private key.
      */
@@ -232,6 +249,15 @@ export function PatchedSAMLProviderRequestFromJSONTyped(
                 : json["verification_kp"] === null
                   ? null
                   : json["verification_kp"],
+        allowSessionlessSlo:
+            json["allow_sessionless_slo"] == null ? undefined : json["allow_sessionless_slo"],
+        sloAllowRsaSha1:
+            json["slo_allow_rsa_sha1"] == null ? undefined : json["slo_allow_rsa_sha1"],
+        spIssuer: json["sp_issuer"] == null ? undefined : json["sp_issuer"],
+        sloVerificationCertificates:
+            json["slo_verification_certificates"] == null
+                ? undefined
+                : json["slo_verification_certificates"],
         encryptionKp:
             json["encryption_kp"] === undefined
                 ? undefined
@@ -300,6 +326,10 @@ export function PatchedSAMLProviderRequestToJSONTyped(
         signature_algorithm: SignatureAlgorithmEnumToJSON(value["signatureAlgorithm"]),
         signing_kp: value["signingKp"],
         verification_kp: value["verificationKp"],
+        allow_sessionless_slo: value["allowSessionlessSlo"],
+        slo_allow_rsa_sha1: value["sloAllowRsaSha1"],
+        sp_issuer: value["spIssuer"],
+        slo_verification_certificates: value["sloVerificationCertificates"],
         encryption_kp: value["encryptionKp"],
         encryption_algorithm: EncryptionAlgorithmEnumToJSON(value["encryptionAlgorithm"]),
         sign_assertion: value["signAssertion"],
