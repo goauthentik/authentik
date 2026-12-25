@@ -1,7 +1,10 @@
 import "#elements/events/LogViewer";
 import "#elements/forms/HorizontalFormElement";
 import "#components/ak-switch-input";
+import { PFSize } from "#common/enums";
+
 import { Form } from "#elements/forms/Form";
+import { SlottedTemplateResult } from "#elements/types";
 
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
@@ -15,22 +18,28 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, nothing, TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { html, nothing } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
 
 @customElement("ak-sync-object-form")
 export class SyncObjectForm extends Form<SyncObjectRequest> {
+    //#region Properties
+
+    public override size: PFSize = PFSize.Medium;
+    public override submitLabel = msg("Sync");
+    public override cancelButtonLabel = msg("Close");
+
     @property({ type: Number })
-    provider?: number;
+    public provider?: number;
 
-    @property()
-    model: SyncObjectModelEnum = SyncObjectModelEnum.UnknownDefaultOpenApi;
+    @property({ type: String, useDefault: true })
+    public model: SyncObjectModelEnum = SyncObjectModelEnum.UnknownDefaultOpenApi;
+
+    @state()
+    protected result?: SyncObjectResult;
 
     @property({ attribute: false })
-    result?: SyncObjectResult;
-
-    @property({ attribute: false })
-    sync: (
+    public sync: (
         requestParameters: {
             id: number;
             syncObjectRequest: SyncObjectRequest;
@@ -40,11 +49,15 @@ export class SyncObjectForm extends Form<SyncObjectRequest> {
         return Promise.reject();
     };
 
+    //#endregion
+
+    //#region Form Lifecycle
+
     public override getSuccessMessage(): string {
         return msg("Successfully triggered sync.");
     }
 
-    async send(data: SyncObjectRequest): Promise<void> {
+    protected override async send(data: SyncObjectRequest): Promise<void> {
         data.syncObjectModel = this.model;
 
         this.result = await this.sync({
@@ -53,33 +66,39 @@ export class SyncObjectForm extends Form<SyncObjectRequest> {
         });
     }
 
-    renderSelectUser() {
+    //#endregion
+
+    //#region Render
+
+    protected renderSelectUser(): SlottedTemplateResult {
         return html`<ak-form-element-horizontal label=${msg("User")} name="syncObjectId">
             ${AKSearchSelect({
                 name: "syncObjectId",
                 source: userSource,
+                placeholder: msg("Select a user..."),
                 blankable: false,
             })}
         </ak-form-element-horizontal>`;
     }
 
-    renderSelectGroup() {
-        return html` <ak-form-element-horizontal label=${msg("Group")} name="syncObjectId">
+    protected renderSelectGroup(): SlottedTemplateResult {
+        return html`<ak-form-element-horizontal label=${msg("Group")} name="syncObjectId">
             ${AKSearchSelect({
                 name: "syncObjectId",
                 source: groupSource,
+                placeholder: msg("Select a group..."),
                 blankable: false,
             })}
         </ak-form-element-horizontal>`;
     }
 
-    renderResult(): TemplateResult {
+    protected renderResult(): SlottedTemplateResult {
         return html`<ak-form-element-horizontal label=${msg("Log messages")}>
             <ak-log-viewer .items=${this.result?.messages}></ak-log-viewer>
-        </ak-form-element-horizontal> `;
+        </ak-form-element-horizontal>`;
     }
 
-    renderForm() {
+    protected override renderForm(): SlottedTemplateResult {
         return html` ${
                 this.model === SyncObjectModelEnum.AuthentikCoreModelsUser
                     ? this.renderSelectUser()
@@ -99,6 +118,8 @@ export class SyncObjectForm extends Form<SyncObjectRequest> {
             ></ak-switch-input>
             ${this.result ? this.renderResult() : nothing}`;
     }
+
+    //#endregion
 }
 
 declare global {

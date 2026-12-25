@@ -1,12 +1,12 @@
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
-import "#components/sync/SyncObjectForm";
 import { aki } from "#common/api/client";
 import { formatUserDisplayName } from "#common/users";
 
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { SyncObjectForm } from "#components/sync/SyncObjectForm";
 
 import {
     MicrosoftEntraProviderUser,
@@ -31,21 +31,27 @@ export class MicrosoftEntraProviderUserList extends Table<MicrosoftEntraProvider
     checkbox = true;
     clearOnRefresh = true;
 
-    renderToolbar(): TemplateResult {
-        return html`<ak-forms-modal cancelText=${msg("Close")} keep-open-after-submit>
-                <span slot="submit">${msg("Sync")}</span>
-                <span slot="header">${msg("Sync User")}</span>
-                <ak-sync-object-form
-                    .provider=${this.providerId}
-                    model=${SyncObjectModelEnum.AuthentikCoreModelsUser}
-                    .sync=${(data: ProvidersMicrosoftEntraSyncObjectCreateRequest) => {
-                        return aki(ProvidersApi).providersMicrosoftEntraSyncObjectCreate(data);
-                    }}
-                    slot="form"
-                >
-                </ak-sync-object-form>
-                <button slot="trigger" class="pf-c-button pf-m-primary">${msg("Sync")}</button>
-            </ak-forms-modal>
+    protected syncUserListener = (data: ProvidersMicrosoftEntraSyncObjectCreateRequest) => {
+        return aki(ProvidersApi).providersMicrosoftEntraSyncObjectCreate(data);
+    };
+
+    protected override renderToolbar(): SlottedTemplateResult {
+        return html`<button
+                type="button"
+                aria-haspopup="dialog"
+                class="pf-c-button pf-m-primary"
+                ${SyncObjectForm.asModalInvoker(
+                    {
+                        provider: this.providerId,
+                        model: SyncObjectModelEnum.AuthentikCoreModelsUser,
+                        sync: this.syncUserListener,
+                        headline: msg("Sync User"),
+                    },
+                    { closedBy: "closerequest" },
+                )}
+            >
+                ${msg("Sync")}
+            </button>
             ${super.renderToolbar()}`;
     }
 
