@@ -1,11 +1,9 @@
 import "#admin/policies/BoundPoliciesList";
 import "#admin/rbac/ak-rbac-object-permission-page";
-import "#admin/sources/plex/PlexSourceForm";
 import "#admin/events/ObjectChangelog";
 import "#elements/CodeEditor";
 import "#elements/Tabs";
 import "#elements/buttons/SpinnerButton/index";
-import "#elements/forms/ModalForm";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
@@ -14,11 +12,14 @@ import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
+import { AKRefreshEvent } from "#common/events";
 
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
 import { sourceBindingTypeNotices } from "#elements/sources/utils";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { PlexSourceForm } from "#admin/sources/plex/PlexSourceForm";
 
 import { ModelEnum, PlexSource, SourcesApi } from "@goauthentik/api";
 
@@ -44,13 +45,10 @@ export class PlexSourceViewPage extends AKElement {
 
     static styles: CSSResult[] = [PFPage, PFButton, PFGrid, PFContent, PFCard, PFDescriptionList];
 
-    constructor() {
-        super();
-
-        this.addEventListener(EVENT_REFRESH, () => {
-            if (!this.source?.pk) return;
-            this.sourceSlug = this.source?.slug;
-        });
+    @listen(AKRefreshEvent)
+    protected refreshListener(): void {
+        if (!this.source?.pk) return;
+        this.sourceSlug = this.source.slug;
     }
 
     render(): SlottedTemplateResult {
@@ -87,18 +85,16 @@ export class PlexSourceViewPage extends AKElement {
                                 </dl>
                             </div>
                             <div class="pf-c-card__footer">
-                                <ak-forms-modal>
-                                    <span slot="submit">${msg("Save Changes")}</span>
-                                    <span slot="header">${msg("Update Plex Source")}</span>
-                                    <ak-source-plex-form
-                                        slot="form"
-                                        .instancePk=${this.source.slug}
-                                    >
-                                    </ak-source-plex-form>
-                                    <button slot="trigger" class="pf-c-button pf-m-primary">
-                                        ${msg("Edit")}
-                                    </button>
-                                </ak-forms-modal>
+                                <button
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                    class="pf-c-button pf-m-primary"
+                                    ${PlexSourceForm.asInstanceInvoker(this.source.slug, {
+                                        headline: msg("Update Plex Source"),
+                                    })}
+                                >
+                                    ${msg("Edit")}
+                                </button>
                             </div>
                         </div>
                     </div>

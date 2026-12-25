@@ -156,4 +156,72 @@ test.describe("Sources", () => {
             ).toHaveValue("");
         });
     });
+
+    test("Edit a SCIM source from its view page", async ({
+        session,
+        form,
+        pointer,
+        page,
+    }, testInfo) => {
+        const name = names.get(testInfo.testId)!;
+        const updatedName = `${name} Updated`;
+
+        const { fill, search } = form;
+        const { click } = pointer;
+
+        await test.step("Authenticate", async () => {
+            await session.login({ to: "/if/admin/core/sources" });
+        });
+
+        await test.step("Create a SCIM source", async () => {
+            const wizard = page.getByRole("dialog", { name: "New Source Wizard" });
+
+            await page
+                .locator('[part="toolbar-secondary"]')
+                .getByRole("button", { name: "New Source" })
+                .click();
+
+            await expect(wizard, "Source wizard opens").toBeVisible();
+
+            await series(
+                [click, "SCIM Source", "option", wizard],
+                [fill, /^Source Name/, name, wizard],
+                [click, "Create", "button", wizard],
+            );
+
+            await expect(wizard, "Source wizard closes after creation").toBeHidden();
+        });
+
+        await test.step("Open SCIM source view page", async () => {
+            const row = await search(name);
+
+            await expect(row, "Created SCIM source is visible").toBeVisible();
+
+            await row.getByRole("link", { name }).click();
+
+            const overview = page.getByRole("tabpanel", { name: "Overview" });
+
+            await expect(
+                overview.getByText(name),
+                "SCIM source overview displays initial name",
+            ).toBeVisible();
+        });
+
+        await test.step("Edit SCIM source from overview card", async () => {
+            const overview = page.getByRole("tabpanel", { name: "Overview" });
+            const editDialog = page.getByRole("dialog", { name: "Update SCIM Source" });
+
+            await overview.getByRole("button", { name: "Edit", exact: true }).click();
+            await expect(editDialog, "Update SCIM Source dialog opens").toBeVisible();
+
+            await fill(/^Source Name/, updatedName, editDialog);
+            await editDialog.getByRole("button", { name: "Save Changes" }).click();
+            await expect(editDialog, "Update SCIM Source dialog closes").toBeHidden();
+
+            await expect(
+                overview.getByText(updatedName),
+                "SCIM source overview refreshes with updated name",
+            ).toBeVisible();
+        });
+    });
 });

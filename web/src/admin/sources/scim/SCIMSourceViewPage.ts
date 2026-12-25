@@ -1,5 +1,4 @@
 import "#admin/rbac/ak-rbac-object-permission-page";
-import "#admin/sources/scim/SCIMSourceForm";
 import "#admin/sources/scim/SCIMSourceGroups";
 import "#admin/sources/scim/SCIMSourceUsers";
 import "#admin/events/ObjectChangelog";
@@ -7,7 +6,6 @@ import "#elements/Tabs";
 import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/buttons/TokenCopyButton/index";
-import "#elements/forms/ModalForm";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
@@ -18,10 +16,13 @@ import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
+import { AKRefreshEvent } from "#common/events";
 
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { SCIMSourceForm } from "#admin/sources/scim/SCIMSourceForm";
 
 import { ModelEnum, SCIMSource, SourcesApi } from "@goauthentik/api";
 
@@ -56,16 +57,13 @@ export class SCIMSourceViewPage extends AKElement {
         PFDescriptionList,
     ];
 
-    constructor() {
-        super();
-
-        this.addEventListener(EVENT_REFRESH, () => {
-            if (!this.source?.pk) return;
-            this.sourceSlug = this.source?.slug;
-        });
+    @listen(AKRefreshEvent)
+    protected refreshListener(): void {
+        if (!this.source?.pk) return;
+        this.sourceSlug = this.source.slug;
     }
 
-    render(): SlottedTemplateResult {
+    protected override render(): SlottedTemplateResult {
         if (!this.source) {
             return nothing;
         }
@@ -112,18 +110,16 @@ export class SCIMSourceViewPage extends AKElement {
                                 </dl>
                             </div>
                             <div class="pf-c-card__footer">
-                                <ak-forms-modal>
-                                    <span slot="submit">${msg("Save Changes")}</span>
-                                    <span slot="header">${msg("Update SCIM Source")}</span>
-                                    <ak-source-scim-form
-                                        slot="form"
-                                        .instancePk=${this.source.slug}
-                                    >
-                                    </ak-source-scim-form>
-                                    <button slot="trigger" class="pf-c-button pf-m-primary">
-                                        ${msg("Edit")}
-                                    </button>
-                                </ak-forms-modal>
+                                <button
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                    class="pf-c-button pf-m-primary"
+                                    ${SCIMSourceForm.asInstanceInvoker(this.source.slug, {
+                                        headline: msg("Update SCIM Source"),
+                                    })}
+                                >
+                                    ${msg("Edit")}
+                                </button>
                             </div>
                         </div>
                         <div class="pf-c-card pf-l-grid__item pf-m-12-col">

@@ -1,9 +1,7 @@
 import "#elements/Tabs";
 import "#admin/rbac/ak-rbac-object-permission-page";
 import "#admin/events/ObjectChangelog";
-import "#elements/forms/ModalForm";
 import "#admin/policies/BoundPoliciesList";
-import "#admin/sources/telegram/TelegramSourceForm";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
@@ -12,14 +10,19 @@ import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
+import { AKRefreshEvent } from "#common/events";
 
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
 import { sourceBindingTypeNotices } from "#elements/sources/utils";
+import { SlottedTemplateResult } from "#elements/types";
+
+import { TelegramSourceForm } from "#admin/sources/telegram/TelegramSourceForm";
 
 import { ModelEnum, SourcesApi, TelegramSource } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { CSSResult, html, TemplateResult } from "lit";
+import { CSSResult, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-source-telegram-view")
@@ -48,9 +51,15 @@ export class TelegramSourceViewPage extends AKElement {
         PFDescriptionList,
     ];
 
-    render(): TemplateResult {
+    @listen(AKRefreshEvent)
+    protected refreshListener(): void {
+        if (!this.source?.pk) return;
+        this.sourceSlug = this.source.slug;
+    }
+
+    protected override render(): SlottedTemplateResult {
         if (!this.source) {
-            return html``;
+            return nothing;
         }
 
         return html` <ak-tabs routed>
@@ -90,18 +99,16 @@ export class TelegramSourceViewPage extends AKElement {
                             </dl>
                         </div>
                         <div class="pf-c-card__footer">
-                            <ak-forms-modal>
-                                <span slot="submit">${msg("Save Changes")}</span>
-                                <span slot="header">${msg("Update Telegram Source")}</span>
-                                <ak-source-telegram-form
-                                    slot="form"
-                                    .instancePk=${this.source.slug}
-                                >
-                                </ak-source-telegram-form>
-                                <button slot="trigger" class="pf-c-button pf-m-primary">
-                                    ${msg("Edit")}
-                                </button>
-                            </ak-forms-modal>
+                            <button
+                                type="button"
+                                aria-haspopup="dialog"
+                                class="pf-c-button pf-m-primary"
+                                ${TelegramSourceForm.asInstanceInvoker(this.source.slug, {
+                                    headline: msg("Update Telegram Source"),
+                                })}
+                            >
+                                ${msg("Edit")}
+                            </button>
                         </div>
                     </div>
                 </div>
