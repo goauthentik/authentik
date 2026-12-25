@@ -1,5 +1,4 @@
 import "#flow/stages/captcha/CaptchaStage";
-import { CAPTCHA_SLOT } from "#flow/stages/captcha/shared";
 import type { IdentificationHost } from "#flow/stages/identification/IdentificationStage";
 
 import { CaptchaChallenge } from "@goauthentik/api";
@@ -77,9 +76,7 @@ export class CaptchaDisplayController implements ReactiveController {
                 .onLoad=${this.#loadListener}
                 .refreshedAt=${this.#refreshedAt}
                 embedded
-            >
-                <slot name=${CAPTCHA_SLOT} slot=${CAPTCHA_SLOT}></slot>
-            </ak-stage-captcha>
+            ></ak-stage-captcha>
             <input
                 aria-hidden="true"
                 class="faux-input"

@@ -1,11 +1,5 @@
 import "#flow/FormStatic";
 import "#flow/components/ak-flow-card";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -15,13 +9,11 @@ import { BaseStage } from "#flow/stages/base";
 import { SessionEndChallenge } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { CSSResult, html, nothing } from "lit";
+import { html, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 
 @customElement("ak-stage-session-end")
 export class SessionEnd extends WithBrandConfig(BaseStage<SessionEndChallenge, unknown>) {
-    static styles: CSSResult[] = [PFLogin, PFForm, PFFormControl, PFTitle, PFButton];
-
     getText(challenge: SessionEndChallenge) {
         if (challenge.overviewUrl && challenge.invalidationFlowUrl) {
             return msg(

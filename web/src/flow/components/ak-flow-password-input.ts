@@ -1,8 +1,3 @@
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
-
 import { AKElement } from "#elements/Base";
 import { isActiveElement, isFocusable } from "#elements/utils/focus";
 
@@ -39,8 +34,6 @@ const Visibility = {
 
 @customElement("ak-flow-input-password")
 export class InputPassword extends AKElement {
-    static styles = [PFForm, PFInputGroup, PFFormControl, PFButton];
-
     //#region Properties
 
     /**

@@ -68,12 +68,6 @@ body {
 
 /* #endregion */
 
-html > form > input {
-    position: absolute;
-    top: -2000px;
-    left: -2000px;
-}
-
 /* #region Light Theme */
 
 html[data-theme="light"] body {
@@ -87,7 +81,7 @@ html[data-theme="light"] body {
 html[data-theme="dark"] body {
     color-scheme: dark;
 
-    &:has(ak-flow-executor) {
+    &:has(ak-flow) {
         background-color: var(--pf-global--BackgroundColor--150);
     }
 }
