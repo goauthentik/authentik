@@ -36,7 +36,7 @@ On upgrade, authentik initializes activity history from retained successful logi
 8. Leave **Exclude superusers** on unless you want to include members of superuser groups.
 9. To warn users first, enter a **Warning period** shorter than the inactivity duration, for example `days=7`. Optionally select **Notification transports** for the warning.
 10. Leave **Enabled** off and click **Create**.
-11. If you want to limit which users in scope expire, expand the rule's row to add [policy, user, or group bindings](../customize/policies/bindings.mdx). The rule only expires users who pass the bindings according to its **Policy engine mode**.
+11. If you want to limit which users in scope expire, expand the rule's row to add [policy, user, or group bindings](../add-secure-apps/bindings/evaluation.mdx). The rule only expires users who pass the bindings according to its **Policy engine mode**.
 12. Click [**Preview**](#preview-changes-to-a-rule) to check who the rule would schedule before you enable it.
 13. Edit the rule, turn on **Enabled**, and click **Update**. If the action is **Delete**, confirm with **Save delete rule**. Saving queues a rule evaluation without waiting for the [next scheduled run](#how-rules-run).
 
@@ -72,7 +72,7 @@ If an automatic offboarding ends as **Completed**, **Canceled**, or **Failed**, 
 
 If several rules apply to a user, the rule with the earliest scheduled time takes precedence. It takes over the pending offboarding, updates its settings, and can send a new warning. authentik checks for a higher-priority rule again before executing the offboarding.
 
-If two rules schedule the same time, **Deactivate** takes precedence over **Delete**. If they also specify the same action, authentik uses the rule ID to break the tie. For example, if both rules would offboard contractors on the same date, the rule that deactivates everyone takes precedence over the rule that deletes contractors. To delete contractors instead, bind the contractor group to the deactivation rule and turn on [**Negate Result**](../customize/policies/bindings.mdx#negate). If the rule has other bindings, use **All** for **Policy engine mode** so that a failed group binding cannot be overridden by another binding.
+If two rules schedule the same time, **Deactivate** takes precedence over **Delete**. If they also specify the same action, authentik uses the rule ID to break the tie. For example, if both rules would offboard contractors on the same date, the rule that deactivates everyone takes precedence over the rule that deletes contractors. To delete contractors instead, bind the contractor group to the deactivation rule and turn on [**Negate Result**](../add-secure-apps/bindings/evaluation.mdx#negate). If the rule has other bindings, use **All** for **Policy engine mode** so that a failed group binding cannot be overridden by another binding.
 
 ### Change or delete a rule
 
