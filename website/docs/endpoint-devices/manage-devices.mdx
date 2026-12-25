@@ -16,6 +16,36 @@ Select an endpoint device to view detailed information about it.
 2. Navigate to **Endpoint Devices** > **Devices**.
 3. Click a device to view its details.
 
+## Add a device manually
+
+Devices are usually created when they are enrolled through a [connector](./device-compliance/connectors/index.mdx), such as the authentik Agent. A machine that is not enrolled, such as a server, can be added manually so that it can be accessed through a [RAC provider](../add-secure-apps/providers/rac/index.mdx).
+
+A manually added device does not report [device facts](./device-compliance/device-reporting.mdx#device-facts), so you must define how authentik reaches it. The host and protocol that you set are stored as the device's connection override.
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Endpoint Devices** > **Devices** and click **New Device**.
+3. Configure the following settings:
+    - **Device name**: provide a unique name for the device.
+    - **Host**: enter the hostname or IP address of the machine, optionally including the port. For example, `myserver.example.com` or `10.0.0.1:22`.
+    - **Protocol**: select the protocol that RAC uses to connect to the device: `RDP`, `SSH`, or `VNC`.
+    - **Device Group _(optional)_**: select a [device access group](./authentik-agent/device-authentication/device-access-groups.mdx). This is required for the device to be available through a RAC provider that is limited to a device access group.
+    - **Attributes _(optional)_**: set custom attributes for the device. [RAC property mappings](../add-secure-apps/providers/rac/index.mdx#rac-property-mappings) can read these attributes to apply different connection settings to each device.
+4. Click **Create Device**.
+
+## Set a connection override for an enrolled device
+
+An enrolled device is reached on the address that it reports, and is offered for the protocols that its facts indicate. To connect to it through RAC on a different address, for example a jump host, or with a single fixed protocol, set a connection override. A connection override takes precedence over the information that the device reports.
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Endpoint Devices** > **Devices**.
+3. Click the **Edit** icon next to the device.
+4. Set the **Host** and **Protocol** of the device.
+5. Click **Save Changes**.
+
+:::info
+A connection override only defines the host and protocol. Connection credentials belong in a [RAC property mapping](../add-secure-apps/providers/rac/index.mdx#rac-property-mappings) or the [credentials prompt](../add-secure-apps/providers/rac/rac_credentials_prompt.mdx).
+:::
+
 ## View device details
 
 After you select an endpoint device, the following tabs are available:
