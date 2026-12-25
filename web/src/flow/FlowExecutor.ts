@@ -150,6 +150,15 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
         const previous = this.executorState.challenge;
 
         this.executorState = { ...this.executorState, challenge };
+
+        // Messages ride along with the challenge they were queued during, and the server
+        // considers them delivered once sent, so each challenge's messages are shown exactly once.
+        if (challenge !== previous) {
+            for (const message of flowMessages(challenge?.flowInfo?.messages)) {
+                showMessage(message);
+            }
+        }
+
         this.requestUpdate("challenge", previous);
     }
 
@@ -256,10 +265,6 @@ export class FlowExecutor extends WithBrandConfig(Interface) implements StageHos
                 : this.ownerDocument.body;
 
         applyBackgroundImageProperty(background, { target });
-
-        for (const message of flowMessages(this.challenge?.flowInfo?.messages)) {
-            showMessage(message);
-        }
     }
 
     //#region Listeners
