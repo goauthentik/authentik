@@ -57,7 +57,7 @@
     color: var(--ifm-color-emphasis-700);
 }
 
-@media (max-width: 959px) {
+@media (max-width: 996px) {
     .hero {
         position: relative;
         isolation: isolate;

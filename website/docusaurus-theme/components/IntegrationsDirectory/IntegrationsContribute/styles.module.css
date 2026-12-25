@@ -1,8 +1,10 @@
+/* Wraps on its own once the text drops below its basis, so it needs no breakpoint. */
 .contribute {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: 1.25rem;
     align-items: center;
+    justify-content: space-between;
     padding: 1.25rem 1.5rem;
     margin-block: 2.5rem;
     background: color-mix(
@@ -12,6 +14,10 @@
     );
     border: 1px solid color-mix(in srgb, var(--ifm-color-primary) 22%, transparent);
     border-radius: var(--ifm-card-border-radius);
+}
+
+.contributeText {
+    flex: 1 1 22rem;
 }
 
 .contributeTitle {
@@ -30,15 +36,10 @@
 
 /* In the empty state the box stacks, so its text gets the full width. */
 .stacked {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: flex-start;
     width: 100%;
     max-width: 36rem;
     margin-block: 2.5rem 0;
     text-align: start;
-}
-
-@media (max-width: 760px) {
-    .contribute {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }

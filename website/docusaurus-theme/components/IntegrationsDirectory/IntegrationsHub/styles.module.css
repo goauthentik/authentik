@@ -151,7 +151,7 @@
 }
 
 /* Narrow screens: the hub turns into a faded backdrop at the hero's top-right edge. */
-@media (max-width: 959px) {
+@media (max-width: 996px) {
     .hub {
         position: absolute;
         top: -1.5rem;
