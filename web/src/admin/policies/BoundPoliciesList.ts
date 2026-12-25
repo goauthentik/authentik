@@ -97,6 +97,12 @@ export class BoundPoliciesList<T extends PolicyBinding = PolicyBinding> extends 
     @property({ type: Boolean, attribute: "no-wizard" })
     public noWizard = false;
 
+    /**
+     * Hide the dry-run switch and results link for targets that don't record dry-run results.
+     */
+    @property({ type: Boolean, attribute: "hide-dry-run" })
+    public hideDryRun = false;
+
     public override checkbox = true;
     public override clearOnRefresh = true;
 
@@ -146,7 +152,7 @@ export class BoundPoliciesList<T extends PolicyBinding = PolicyBinding> extends 
     }
 
     protected renderDryRunEventsButton(item: PolicyBinding): SlottedTemplateResult {
-        if (!item.dryRun) {
+        if (!item.dryRun || this.hideDryRun) {
             return nothing;
         }
 
@@ -213,6 +219,7 @@ export class BoundPoliciesList<T extends PolicyBinding = PolicyBinding> extends 
                     return StrictUnsafe<PolicyBindingForm>(this.bindingEditForm, {
                         allowedTypes: this.allowedTypes,
                         typeNotices: this.typeNotices,
+                        hideDryRun: this.hideDryRun,
                         targetPk: this.target || "",
                     });
                 })}
@@ -255,6 +262,7 @@ export class BoundPoliciesList<T extends PolicyBinding = PolicyBinding> extends 
                         // @ts-expect-error Attribute passthrough does not handle generics well
                         allowedTypes: this.allowedTypes,
                         typeNotices: this.typeNotices,
+                        hideDryRun: this.hideDryRun,
                         targetPk: this.target || "",
                     },
                     iconName: "fa-link",

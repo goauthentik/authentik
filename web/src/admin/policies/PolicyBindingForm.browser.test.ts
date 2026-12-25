@@ -149,6 +149,27 @@ describe("PolicyBindingForm", () => {
         });
     });
 
+    it("omits the dry-run switch when hidden for the target", async () => {
+        const create = vi
+            .spyOn(PoliciesApi.prototype, "policiesBindingsCreate")
+            .mockResolvedValue({} as PolicyBinding);
+
+        const form = new PolicyBindingForm();
+        form.hideDryRun = true;
+        form.targetPk = "target";
+        form.allowedTypes = [PolicyBindingCheckTarget.Group, PolicyBindingCheckTarget.User];
+        document.body.append(form);
+
+        await expect
+            .poll(() => form.renderRoot.querySelector('ak-switch-input[name="negate"]'))
+            .not.toBeNull();
+
+        expect(form.renderRoot.querySelector('[name="dryRun"]')).toBeNull();
+        await form.send({ ...form.toJSON(), group: "group" });
+
+        expect(create.mock.calls[0][0].policyBindingRequest).not.toHaveProperty("dryRun");
+    });
+
     it("loads an existing dry-run and sends false when enforcement is restored", async () => {
         const update = vi
             .spyOn(PoliciesApi.prototype, "policiesBindingsUpdate")

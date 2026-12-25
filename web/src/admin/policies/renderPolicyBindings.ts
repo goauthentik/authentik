@@ -18,6 +18,7 @@ interface PolicyBindingProps {
     target?: string;
     mode?: PolicyEngineMode;
     notices?: PolicyBindingNotice[];
+    hideDryRun?: boolean;
 }
 
 export function renderBoundPoliciesExpansion({
@@ -27,6 +28,7 @@ export function renderBoundPoliciesExpansion({
     target,
     mode,
     notices,
+    hideDryRun = false,
 }: PolicyBindingProps) {
     return html`<ak-section-card
         label=${label ?? msg("Policy bindings", { id: "policy-bindings.label" })}
@@ -36,6 +38,7 @@ export function renderBoundPoliciesExpansion({
             .policyEngineMode=${mode ?? ""}
             .allowedTypes=${allowed ?? defaultAllowedTypes}
             .typeNotices=${notices ?? []}
+            ?hide-dry-run=${hideDryRun}
         >
             ${description ? html`<span slot="description">${description}</span>` : null}
         </ak-bound-policies-list>
