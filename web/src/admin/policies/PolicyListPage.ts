@@ -1,5 +1,5 @@
 import "#admin/policies/PolicyTestForm";
-import "#elements/ak-label";
+import "@goauthentik/elements/ak-label.js";
 import "#admin/policies/ak-policy-wizard";
 import "#admin/policies/dummy/DummyPolicyForm";
 import "#admin/policies/event_matcher/EventMatcherPolicyForm";

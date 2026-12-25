@@ -11,6 +11,29 @@ import {
 } from "@goauthentik/core/version/node";
 
 /**
+ * Packages that `@goauthentik/elements` imports, which must always resolve from web's
+ * `node_modules`.
+ *
+ * - `packages/elements` has no `node_modules` during the Docker build. If most of the build succeeds
+ *   but a Docker build fails, check this list.
+ * - Everywhere else, `packages/elements` has its own `node_modules`, so its imports would bundle a
+ *   second copy. `@lit/localize` has to be a singleton: its state is in a module, so an
+ *   unconfigured copy won't change when the locale changes.
+ *
+ * Each entry must also be a dependency in `web/package.json`.
+ */
+export const DedupedPackages = [
+    "lit",
+    "lit-html",
+    "lit-element",
+    "@lit/reactive-element",
+    "@lit/localize",
+    "@open-wc/lit-helpers",
+    "yaml",
+    "ts-pattern",
+] as const;
+
+/**
  * Creates a mapping of environment variables to their respective runtime constants.
  */
 export function createBundleDefinitions() {

@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 
 import { copyAssets } from "../scripts/build-assets.ts";
 
+import { DedupedPackages } from "#bundler/utils/node";
+
 /**
  * @param {TemplateStringsArray} strings
  * @param {...any} values
@@ -45,8 +47,10 @@ const config = {
             },
             resolve: {
                 ...config.resolve,
-                // Avoid multiple instances of web components packages.
-                conditions: [],
+                // Avoid multiple instances of web components packages. `bundler` only
+                // resolves workspace packages (theme, elements) to their TypeScript sources.
+                conditions: ["bundler"],
+                dedupe: [...DedupedPackages],
             },
         };
 
@@ -54,6 +58,7 @@ const config = {
         newConfig.server.fs = newConfig.server.fs || {};
         newConfig.server.fs.allow = newConfig.server.fs.allow || [];
         newConfig.server.fs.allow.push(join(__dirname, "../../packages/fonts"));
+        newConfig.server.fs.allow.push(join(__dirname, "../../packages/elements"));
         newConfig.server.fs.allow.push(join(__dirname, ".."));
 
         return newConfig;

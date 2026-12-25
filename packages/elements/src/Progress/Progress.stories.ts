@@ -1,11 +1,11 @@
-import "#elements/ak-progress";
+import "../ak-progress.js";
 import {
     akProgress,
     Progress,
     ProgressProps,
     ProgressSeverity,
     ProgressSize,
-} from "#elements/ak-progress";
+} from "../ak-progress.js";
 
 import type { Meta, StoryObj } from "@storybook/web-components";
 

@@ -1,4 +1,4 @@
-import "#elements/ak-divider";
+import "@goauthentik/elements/ak-divider.js";
 import "#elements/buttons/ActionButton/index";
 import "#elements/forms/HorizontalFormElement";
 import "#components/ak-text-input";

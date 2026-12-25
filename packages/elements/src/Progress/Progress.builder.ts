@@ -1,6 +1,5 @@
-import type { Progress, ProgressSize } from "./Progress.component";
-
-import type { ElementRest } from "#elements/types";
+import type { ElementRest } from "../types.js";
+import type { Progress, ProgressSize } from "./Progress.component.js";
 
 import { spread } from "@open-wc/lit-helpers";
 

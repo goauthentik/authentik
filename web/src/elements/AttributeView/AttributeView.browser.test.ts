@@ -1,7 +1,7 @@
 import "#elements/ak-attribute-view";
 import "#elements/messages/MessageContainer";
 import { akAttributeView, type AkAttributeView } from "#elements/ak-attribute-view";
-import type { StructuredView } from "#elements/ak-structured-view";
+import type { StructuredView } from "@goauthentik/elements/ak-structured-view.js";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import YAML from "yaml";

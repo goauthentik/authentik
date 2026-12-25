@@ -1,0 +1,16 @@
+{
+    "extends": "@goauthentik/tsconfig",
+    "compilerOptions": {
+        "lib": ["ESNext", "DOM", "DOM.Iterable"],
+        "types": [],
+        "composite": false,
+        "incremental": false,
+        "rootDir": "./src",
+        "outDir": "./dist",
+        // Lit's legacy decorators: without these, @property fields shadow the reactive accessors.
+        "experimentalDecorators": true,
+        "useDefineForClassFields": false
+    },
+    "include": ["./src/**/*.ts"],
+    "exclude": ["./src/**/*.test.ts", "./src/**/*.stories.ts"]
+}

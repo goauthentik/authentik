@@ -3,6 +3,7 @@ packages:
   - "packages/oxfmt-config"
   - "packages/client-ts"
   - "packages/docusaurus-config"
+  - "packages/elements"
   - "packages/esbuild-plugin-live-reload"
   - "packages/fonts"
   - "packages/geo"
@@ -23,7 +24,7 @@ catalog:
   oxfmt: "0.82.0"
   oxlint: "^1.97.0"
   playwright: "^1.65.1"
-  typescript: "7.1.1-rc"
+  typescript: "7.1.2"
   vite: "^8.3.5"
   vitest: "^5.1.2"
 

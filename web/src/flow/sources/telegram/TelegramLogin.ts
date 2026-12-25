@@ -1,5 +1,5 @@
 import "#flow/components/ak-flow-card";
-import "#elements/ak-divider";
+import "@goauthentik/elements/ak-divider.js";
 import { loadTelegramWidget, TelegramUserResponse } from "./utils";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFForm from "@patternfly/patternfly/components/Form/form.css";

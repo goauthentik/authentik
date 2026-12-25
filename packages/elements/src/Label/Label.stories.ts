@@ -2,8 +2,8 @@
  * @file Storybook stories for the default Label component implementation
  */
 
-import "#elements/ak-label";
-import { akLabel, type LabelProps } from "#elements/ak-label";
+import "../ak-label.js";
+import { akLabel, type LabelProps } from "../ak-label.js";
 
 import type { Meta, StoryObj } from "@storybook/web-components";
 
@@ -43,7 +43,7 @@ These little pill-shaped status indicators are usually called "chips" or "badges
 ## Usage
 
 \`\`\`ts
-import "#elements/ak-label";
+import "../ak-label.js";
 \`\`\`
 
 You can mix and match icons as slots or names, and the code is written so that you don't need a wrapper, plain text works fine:

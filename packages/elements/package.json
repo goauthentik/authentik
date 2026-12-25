@@ -1,0 +1,79 @@
+{
+    "name": "@goauthentik/elements",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Standalone Lit web components for authentik.",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/goauthentik/authentik.git",
+        "directory": "packages/elements"
+    },
+    "files": [
+        "src/**/*",
+        "dist/**/*"
+    ],
+    "type": "module",
+    "exports": {
+        "./package.json": "./package.json",
+        "./*.js": {
+            "types": "./src/*.ts",
+            "bundler": "./src/*.ts",
+            "default": "./dist/*.js"
+        },
+        "./*.css": "./src/*.css"
+    },
+    "publishConfig": {
+        "exports": {
+            "./package.json": "./package.json",
+            "./*.js": {
+                "types": "./dist/*.d.ts",
+                "import": "./dist/*.js"
+            },
+            "./*.css": "./dist/*.css"
+        },
+        "access": "public"
+    },
+    "scripts": {
+        "build:source": "tsc -p tsconfig.build.json",
+        "build:styles": "node scripts/copy-css.ts",
+        "build": "run-s build:source build:styles",
+        "build:theme": "pnpm --dir ../theme exec tsc -p . --noCheck && pnpm --dir ../theme run build:assets",
+        "clean": "rimraf dist",
+        "prestorybook": "pnpm run build:theme",
+        "storybook": "storybook dev -p 6007",
+        "test": "vitest"
+    },
+    "dependencies": {
+        "@open-wc/lit-helpers": "^0.7.0",
+        "ts-pattern": "^5.9.2",
+        "yaml": "^2.9.1"
+    },
+    "devDependencies": {
+        "@goauthentik/fonts": "workspace:^",
+        "@goauthentik/theme": "workspace:^",
+        "@goauthentik/tsconfig": "link:../tsconfig",
+        "@lit/localize": "^0.12.2",
+        "@storybook/addon-docs": "^10.6.10",
+        "@storybook/web-components": "^10.6.10",
+        "@storybook/web-components-vite": "^10.6.10",
+        "@vitest/browser-playwright": "catalog:",
+        "lit": "^3.3.3",
+        "npm-run-all": "^4.1.5",
+        "rimraf": "^6.1.5",
+        "playwright": "catalog:",
+        "storybook": "^10.6.10",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    },
+    "peerDependencies": {
+        "@goauthentik/fonts": "^2.0.0",
+        "@goauthentik/theme": "^2.0.0",
+        "@lit/localize": "^0.12.2",
+        "lit": "^3.3.3"
+    },
+    "engines": {
+        "node": "^24.22.3 || >=26.13.1"
+    }
+}

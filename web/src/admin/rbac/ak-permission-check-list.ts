@@ -1,7 +1,7 @@
 import "#admin/rbac/ak-permission-check-form";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
-import "#elements/ak-label";
+import "@goauthentik/elements/ak-label.js";
 import { aki } from "#common/api/client";
 
 import { IconEditButton, ModalInvokerButton } from "#elements/dialogs";

@@ -1,6 +1,5 @@
-import type { DividerVariant, DividerOrientation } from "./Divider.component";
-
-import { type ElementRest } from "#elements/types";
+import { type ElementRest } from "../types.js";
+import type { DividerVariant, DividerOrientation } from "./Divider.component.js";
 
 import { spread } from "@open-wc/lit-helpers";
 

@@ -2,10 +2,10 @@
  * @file Storybook stories for the default Divider component implementation
  */
 
-import "../ak-divider";
-import { akDivider, type DividerProps } from "../ak-divider";
+import "../ak-divider.js";
+import { akDivider, type DividerProps } from "../ak-divider.js";
 
-import { Meta, StoryObj } from "@storybook/web-components";
+import type { Meta, StoryObj } from "@storybook/web-components";
 
 import { html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";

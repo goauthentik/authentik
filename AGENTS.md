@@ -26,6 +26,7 @@ packages/           # Shared workspace packages, polyglot:
                     #   client-go / client-rust / client-ts  — GENERATED API clients (do not hand-edit)
                     #   ak-axum / ak-common / ak-guardian     — Rust crates
                     #   django-*                              — reusable Django apps (channels, dramatiq, cache)
+                    #   elements                              — standalone Lit web components (own tests + Storybook)
                     #   oxlint-config / oxfmt-config / tsconfig / theme / docusaurus-config — shared JS config
 web/                # TypeScript web UI (own AGENTS.md)
 website/            # Docs / integrations / API sites (own AGENTS.md)

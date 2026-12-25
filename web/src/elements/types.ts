@@ -1,15 +1,9 @@
 import type { OwnPropertyRecord, Writeable } from "#common/types";
 
-import type { DirectiveResult } from "lit-html/directive.js";
+import type { SlottedTemplateResult } from "@goauthentik/elements/types.js";
 
 import type { Context, ContextProvider, ContextType } from "@lit/context";
-import type {
-    LitElement,
-    nothing,
-    ReactiveController,
-    ReactiveControllerHost,
-    TemplateResult,
-} from "lit";
+import type { LitElement, ReactiveController, ReactiveControllerHost } from "lit";
 
 //#region HTML Helpers
 
@@ -324,50 +318,11 @@ export type SelectOptions<T = never> = SelectOption<T>[] | GroupedOptions<T>;
 
 //#endregion
 
-/**
- * A convenience type representing the result of a slotted template, i.e.
- *
- * - A string, which will be rendered as text.
- * - A TemplateResult, which will be rendered as HTML.
- * - `nothing` or `null`, which will not be rendered.
- */
-export type SlottedTemplateResult =
-    | string
-    | TemplateResult
-    | typeof nothing
-    | null
-    | DirectiveResult
-    | HTMLElement;
-
-export type Spread = { [key: string]: unknown };
-
-/**
- * For builder functions, valid data attributes that can be placed on custom components.
- */
-
-export type DataRecord = {
-    [key: `data-${string}`]: string | boolean;
-};
-
-/**
- * For builder functions, aria attributes that can be placed on custom components.
- */
-
-export type AriaRecord = {
-    [key: `aria-${string}`]: string;
-};
-
-/**
- * This may be overkill.
- */
-
-type _ElementRestBase = DataRecord & AriaRecord;
-
-export interface ElementRest extends _ElementRestBase {
-    id?: string;
-    class?: string;
-    style?: string;
-    slot?: string;
-    title?: string;
-    part?: string;
-}
+// Builder types live in the elements package; re-exported for existing `#elements/types` consumers.
+export type {
+    AriaRecord,
+    DataRecord,
+    ElementRest,
+    SlottedTemplateResult,
+    Spread,
+} from "@goauthentik/elements/types.js";

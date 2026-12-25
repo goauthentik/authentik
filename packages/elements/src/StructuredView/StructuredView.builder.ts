@@ -1,6 +1,5 @@
-import type { JsonValue } from "./StructuredView.component";
-
-import { type ElementRest } from "#elements/types";
+import { type ElementRest } from "../types.js";
+import type { JsonValue } from "./StructuredView.component.js";
 
 import { spread } from "@open-wc/lit-helpers";
 

@@ -1,5 +1,5 @@
 import "#admin/policies/PolicyListPage";
-import "#elements/ak-label";
+import "@goauthentik/elements/ak-label.js";
 import { PaginatedResponse } from "#elements/table/Table";
 
 import { Policy } from "@goauthentik/api";

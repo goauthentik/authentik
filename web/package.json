@@ -171,6 +171,7 @@
         "@goauthentik/api": "link:packages/client-ts",
         "@goauthentik/brand-assets": "^2.0.0",
         "@goauthentik/core": "workspace:*",
+        "@goauthentik/elements": "link:../packages/elements",
         "@goauthentik/esbuild-plugin-live-reload": "^2.0.3",
         "@goauthentik/fonts": "link:../packages/fonts",
         "@goauthentik/theme": "link:../packages/theme",
