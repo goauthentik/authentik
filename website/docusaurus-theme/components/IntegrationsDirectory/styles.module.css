@@ -40,9 +40,11 @@
 
 .lead {
     margin: 0;
-    max-width: 30rem;
+    max-width: 40rem;
     font-size: 1.1875rem;
     line-height: 1.5;
+    text-wrap: balance; /* Fallback for browsers without pretty wrapping. */
+    text-wrap: pretty;
     color: var(--ifm-color-emphasis-700);
 }
 

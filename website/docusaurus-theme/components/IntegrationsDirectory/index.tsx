@@ -12,6 +12,7 @@ import React, { useCallback, useDeferredValue, useMemo } from "react";
 import { flushSync } from "react-dom";
 
 const PARAMS = { query: "q", category: "category" } as const;
+const DEFAULT_NUMBER_FORMATTER = new Intl.NumberFormat();
 
 /**
  * Runs a DOM update inside a view transition, so tiles glide to their new places.
@@ -115,6 +116,9 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
 
     const empty = filtered && !visibleIntegrations.length;
 
+    const integrationCount = integrations.length;
+    const leadMessage = `Step-by-step guides for connecting ${DEFAULT_NUMBER_FORMATTER.format(integrationCount)} integrations to authentik.`;
+
     return (
         <div className={styles.directory}>
             <header className={styles.hero}>
@@ -122,15 +126,12 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                     <Heading as="h1" className={styles.title}>
                         Integrations
                     </Heading>
-                    <p className={styles.lead}>
-                        Step-by-step guides for connecting {integrations.length} integrations to
-                        authentik.
-                    </p>
+                    <p className={styles.lead}>{leadMessage}</p>
                     <IntegrationsFilterBar
                         filters={filters}
                         onChange={setFilters}
                         categories={categories}
-                        integrationCount={integrations.length}
+                        integrationCount={integrationCount}
                         matchingCount={filtered ? visibleIntegrations.length : null}
                     />
                 </div>

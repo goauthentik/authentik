@@ -6,8 +6,7 @@ import type { IntegrationItem } from "#components/IntegrationsDirectory/index.ts
 import clsx from "clsx";
 import React, { memo, useId, useMemo, useRef } from "react";
 
-/** One formatter, so the placeholder and the tally group digits the same way. */
-const NUMBER_FORMAT = new Intl.NumberFormat();
+const DEFAULT_NUMBER_FORMATTER = new Intl.NumberFormat();
 
 export interface IntegrationsFilterBarProps {
     filters: Filters;
@@ -41,7 +40,7 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
     const categoryID = useId();
 
     const placeholder = useMemo(() => {
-        const formatted = NUMBER_FORMAT.format(integrationCount);
+        const formatted = DEFAULT_NUMBER_FORMATTER.format(integrationCount);
         const noun = integrationCount === 1 ? "integration" : "integrations";
 
         return `Search ${formatted} ${noun}...`;
@@ -50,7 +49,7 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
     const matchText =
         matchingCount === null
             ? ""
-            : `${NUMBER_FORMAT.format(matchingCount)} ${
+            : `${DEFAULT_NUMBER_FORMATTER.format(matchingCount)} ${
                   matchingCount === 1 ? "integration" : "integrations"
               }`;
 
