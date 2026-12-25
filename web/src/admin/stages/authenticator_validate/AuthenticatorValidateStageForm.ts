@@ -15,8 +15,7 @@ import {
 import { aki } from "#common/api/client";
 
 import { DataProvision, DualSelectPair } from "#elements/ak-dual-select/types";
-
-import { AKLabel } from "#components/ak-label";
+import { renderLabel } from "#elements/renderLabel";
 
 import {
     additionalAcceptedOriginsField,
@@ -124,7 +123,7 @@ export class AuthenticatorValidateStageForm extends BaseStageForm<AuthenticatorV
             <ak-form-group open label="${msg("Stage-specific settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal required name="deviceClasses">
-                        ${AKLabel(
+                        ${renderLabel(
                             {
                                 slot: "label",
                                 className: "pf-c-form__group-label",

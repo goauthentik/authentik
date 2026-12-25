@@ -10,9 +10,9 @@ import { groupBy } from "#common/utils";
 import { DataProvider, DualSelectPair } from "#elements/ak-dual-select/types";
 import { ModelForm } from "#elements/forms/ModelForm";
 import { SearchSelectSource, withQuery } from "#elements/forms/SearchSelect/shared";
+import { renderLabel } from "#elements/renderLabel";
 import { PaginatedResponse } from "#elements/table/Table";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import {
@@ -203,7 +203,7 @@ export class OutpostForm extends ModelForm<Outpost, string> {
                 </select>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal name="serviceConnection">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",
@@ -250,7 +250,7 @@ export class OutpostForm extends ModelForm<Outpost, string> {
             <ak-form-group label=${msg("Advanced settings")}>
                 <div class="pf-c-form">
                     <ak-form-element-horizontal name="config">
-                        ${AKLabel(
+                        ${renderLabel(
                             {
                                 slot: "label",
                                 className: "pf-c-form__group-label",

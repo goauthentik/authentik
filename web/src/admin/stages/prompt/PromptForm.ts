@@ -9,9 +9,8 @@ import { aki } from "#common/api/client";
 import { parseAPIResponseError } from "#common/errors/network";
 
 import { ModelForm } from "#elements/forms/ModelForm";
+import { renderFormErrors, ErrorProp } from "#elements/forms/renderFormErrors";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { AKFormErrors, ErrorProp } from "#components/ak-field-errors";
 
 import type { StageHost } from "#flow/types";
 
@@ -198,7 +197,7 @@ export class PromptForm extends ModelForm<Prompt, string> {
                               <div class="pf-c-card pf-l-grid__item pf-m-12-col">
                                   <div class="pf-c-card__body">${msg("Preview errors")}</div>
                                   <div class="pf-c-card__body">
-                                      ${AKFormErrors({ errors: [this.previewError] })}
+                                      ${renderFormErrors({ errors: [this.previewError] })}
                                   </div>
                               </div>
                           `

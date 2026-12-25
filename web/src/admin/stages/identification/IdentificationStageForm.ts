@@ -10,8 +10,8 @@ import { aki } from "#common/api/client";
 import { groupBy } from "#common/utils";
 
 import { SearchSelectSource, withQuery } from "#elements/forms/SearchSelect/shared";
+import { renderLabel } from "#elements/renderLabel";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { AKFlowSearch } from "#admin/common/ak-flow-search/AKFlowSearch";
@@ -113,7 +113,7 @@ export class IdentificationStageForm extends BaseStageForm<IdentificationStage> 
             <ak-form-group open label="${msg("Stage-specific settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal name="userFields">
-                        ${AKLabel(
+                        ${renderLabel(
                             {
                                 slot: "label",
                                 className: "pf-c-form__group-label",

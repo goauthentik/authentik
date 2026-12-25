@@ -5,9 +5,8 @@ import { groupBy } from "#common/utils";
 
 import { AKElement } from "#elements/Base";
 import { SearchSelectSource } from "#elements/forms/SearchSelect/shared";
+import { renderLabel } from "#elements/renderLabel";
 import { ifPresent } from "#elements/utils/attributes";
-
-import { AKLabel } from "#components/ak-label";
 
 import { IDGenerator } from "#packages/core/id";
 
@@ -100,7 +99,7 @@ export class AkProviderInput extends AKElement {
         const readOnlyValue = this.readOnly && typeof this.value === "number";
 
         return html`<ak-form-element-horizontal name=${this.name}>
-            ${AKLabel(
+            ${renderLabel(
                 {
                     slot: "label",
                     className: "pf-c-form__group-label",

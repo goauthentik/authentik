@@ -2,10 +2,9 @@ import "#elements/forms/HorizontalFormElement";
 import { SlottedTemplateResult } from "../elements/types";
 
 import { AKElement, type AKElementProps } from "#elements/Base";
+import { ErrorProp } from "#elements/forms/renderFormErrors";
+import { renderLabel } from "#elements/renderLabel";
 import { FocusTarget } from "#elements/utils/focus";
-
-import { ErrorProp } from "#components/ak-field-errors";
-import { AKLabel } from "#components/ak-label";
 
 import { IDGenerator } from "@goauthentik/core/id";
 
@@ -225,7 +224,7 @@ export abstract class HorizontalLightComponent<T>
             name=${this.name}
             role="presentation"
             .errorMessages=${this.errorMessages}
-            >${AKLabel(
+            >${renderLabel(
                 {
                     id: this.labelID,
                     className: "pf-c-form__group-label",

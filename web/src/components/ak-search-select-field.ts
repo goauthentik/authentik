@@ -1,15 +1,14 @@
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/SearchSelect/ak-search-select";
+import { renderFormErrors, ErrorProp } from "#elements/forms/renderFormErrors";
 import type {
     SearchSelectActionEvent,
     SearchSelectChangeEvent,
 } from "#elements/forms/SearchSelect/events";
 import type { SearchSelectSource } from "#elements/forms/SearchSelect/shared";
+import { renderLabel } from "#elements/renderLabel";
 import type { SlottedTemplateResult } from "#elements/types";
 import { ifPresent } from "#elements/utils/attributes";
-
-import { AKFormErrors, ErrorProp } from "#components/ak-field-errors";
-import { AKLabel } from "#components/ak-label";
 
 import { html, nothing } from "lit";
 
@@ -88,7 +87,7 @@ export function AKSearchSelect<T>({
             @ak-change=${onChange}
             @ak-search-select-action=${onAction}
         ></ak-search-select>
-        ${AKFormErrors({ errors })}`;
+        ${renderFormErrors({ errors })}`;
 }
 
 export interface SearchSelectFieldProps<T> extends SearchSelectProps<T> {
@@ -110,7 +109,7 @@ export function AKSearchSelectField<T>({
     const id = searchProps.id ?? name;
 
     return html`<ak-form-element-horizontal name=${name} ?required=${required}>
-        ${AKLabel(
+        ${renderLabel(
             {
                 className: "pf-c-form__group-label",
                 slot: "label",

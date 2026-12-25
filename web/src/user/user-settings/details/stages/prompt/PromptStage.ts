@@ -4,9 +4,8 @@ import { globalAK } from "#common/global";
 import { applyLocaleChange } from "#common/ui/locale/persist";
 import { autoDetectLanguage } from "#common/ui/locale/utils";
 
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { AKLabel } from "#components/ak-label";
 
 import { PromptStage } from "#flow/stages/prompt/PromptStage";
 
@@ -46,7 +45,7 @@ export class UserSettingsPromptStage extends PromptStage {
                     name=${prompt.fieldKey}
                     .errorMessages=${errors}
                 >
-                    ${AKLabel(
+                    ${renderLabel(
                         {
                             slot: "label",
                             className: "pf-c-form__group-label",

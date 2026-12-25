@@ -8,9 +8,8 @@ import {
     transformCredentialRequestOptions,
 } from "#common/helpers/webauthn";
 
+import { ErrorProp } from "#elements/forms/renderFormErrors";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { ErrorProp } from "#components/ak-field-errors";
 
 import { BaseDeviceStage } from "#flow/stages/authenticator_validate/base";
 

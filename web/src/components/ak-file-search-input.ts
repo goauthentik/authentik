@@ -14,10 +14,9 @@ import { AKFormSubmittedEvent } from "#elements/forms/events";
 import type { SearchSelect } from "#elements/forms/SearchSelect/ak-search-select";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 import type { SearchSelectSource } from "#elements/forms/SearchSelect/shared";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
 import { ifPresent } from "#elements/utils/attributes";
-
-import { AKLabel } from "#components/ak-label";
 
 import { FileUploadForm } from "#admin/files/FileUploadForm";
 
@@ -154,7 +153,7 @@ export class AKFileSearchInput extends AKElement {
         const uploadLabel = msg("Upload file", { id: "file-picker.upload-link.label" });
 
         return html`<ak-form-element-horizontal name=${ifPresent(this.name)}>
-            ${AKLabel(
+            ${renderLabel(
                 {
                     slot: "label",
                     className: "pf-c-form__group-label",
