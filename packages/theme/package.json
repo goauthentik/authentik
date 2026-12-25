@@ -118,7 +118,7 @@
         }
     },
     "dependencies": {
-        "@styleframe/core": "3.8.1",
+        "@styleframe/core": "3.8.2",
         "@styleframe/dtcg": "^1.1.0",
         "@styleframe/theme": "4.0.0",
         "@styleframe/transpiler": "3.5.1",
@@ -130,7 +130,7 @@
         "@goauthentik/oxfmt-config": "link:../oxfmt-config",
         "@goauthentik/oxlint-config": "link:../oxlint-config",
         "@goauthentik/tsconfig": "link:../tsconfig",
-        "@styleframe/cli": "4.2.1",
+        "@styleframe/cli": "4.3.0",
         "@types/culori": "^4.0.1",
         "@types/node": "catalog:",
         "culori": "^4.0.2",
