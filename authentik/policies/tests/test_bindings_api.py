@@ -276,3 +276,52 @@ class TestBindingsAPI(APITestCase):
             response.content.decode(),
             {"non_field_errors": ["One of 'group', 'policy', 'user' must be set."]},
         )
+
+    def test_partial_update(self):
+        """Test a partial update without target validates against the stored binding"""
+        binding = PolicyBinding.objects.create(target=self.pbm, user=self.user, order=0)
+        response = self.client.patch(
+            reverse("authentik_api:policybinding-detail", kwargs={"pk": binding.pk}),
+            data={"order": 1},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        binding.refresh_from_db()
+        self.assertEqual(binding.order, 1)
+
+    def test_partial_update_switch(self):
+        """Test a partial update that swaps user for group"""
+        binding = PolicyBinding.objects.create(target=self.pbm, user=self.user, order=0)
+        response = self.client.patch(
+            reverse("authentik_api:policybinding-detail", kwargs={"pk": binding.pk}),
+            data={"user": None, "group": self.group.pk},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        binding.refresh_from_db()
+        self.assertIsNone(binding.user)
+        self.assertEqual(binding.group, self.group)
+
+    def test_partial_update_invalid_too_much(self):
+        """Test a partial update that adds a second binding subject"""
+        binding = PolicyBinding.objects.create(target=self.pbm, user=self.user, order=0)
+        response = self.client.patch(
+            reverse("authentik_api:policybinding-detail", kwargs={"pk": binding.pk}),
+            data={"group": self.group.pk},
+        )
+        self.assertJSONEqual(
+            response.content.decode(),
+            {"non_field_errors": ["Only one of 'group', 'policy', 'user' can be set."]},
+        )
+
+    def test_partial_update_invalid_too_little(self):
+        """Test a partial update that removes the only binding subject"""
+        binding = PolicyBinding.objects.create(target=self.pbm, user=self.user, order=0)
+        response = self.client.patch(
+            reverse("authentik_api:policybinding-detail", kwargs={"pk": binding.pk}),
+            data={"user": None},
+            format="json",
+        )
+        self.assertJSONEqual(
+            response.content.decode(),
+            {"non_field_errors": ["One of 'group', 'policy', 'user' must be set."]},
+        )
