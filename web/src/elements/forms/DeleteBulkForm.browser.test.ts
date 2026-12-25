@@ -9,7 +9,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { html } from "lit";
 
-vi.mock("#elements/messages/MessageContainer", () => ({ showMessage: vi.fn() }));
+vi.mock("#elements/messages/MessageContainer", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("#elements/messages/MessageContainer")>();
+
+    return {
+        ...actual,
+        showMessage: vi.fn(),
+        findMessageContainer: vi.fn(() => null),
+    };
+});
 
 interface Item {
     pk: number;
@@ -76,15 +84,32 @@ async function mount(
     form.open = true;
     await form.updateComplete;
 
+    const modal = Array.from(
+        document.querySelectorAll<HTMLElement & { updateComplete: Promise<boolean> }>(
+            "dialog.ak-c-dialog ak-modal",
+        ),
+    ).at(-1)!;
+
+    await modal.updateComplete;
+
     return form;
 }
 
-function text(element: Element, selector: string): string {
-    return element.shadowRoot!.querySelector(selector)!.textContent!.replace(/\s+/g, " ").trim();
+function modalRoot(): ParentNode {
+    return Array.from(document.querySelectorAll("dialog.ak-c-dialog ak-modal")).at(-1)!;
 }
 
-function submitButton(form: DeleteBulkForm<Item>): HTMLElement {
-    return form.renderRoot.querySelector<HTMLElement>("ak-spinner-button.pf-m-danger")!;
+function text(_element: Element, selector: string): string {
+    const modal = modalRoot();
+
+    const match =
+        modal.querySelector(selector) ?? (modal as HTMLElement).shadowRoot?.querySelector(selector);
+
+    return match!.textContent!.replace(/\s+/g, " ").trim();
+}
+
+function submitButton(_form: DeleteBulkForm<Item>): HTMLElement {
+    return modalRoot().querySelector<HTMLElement>("ak-spinner-button.pf-m-danger")!;
 }
 
 async function submit(form: DeleteBulkForm<Item>): Promise<void> {
