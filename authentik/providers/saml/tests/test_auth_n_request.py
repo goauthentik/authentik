@@ -1052,6 +1052,77 @@ class TestAuthNRequest(TestCase):
         self.assertEqual(request.relay_state, self.provider.default_relay_state)
         self.assertFalse(request.force_authn)
 
+    def test_idp_initiated_relay_state(self):
+        """Test that a given RelayState is used over the default one, unless it is empty"""
+        self.provider.default_relay_state = generate_id()
+        relay_state = generate_id()
+        parser = AuthNRequestParser(self.provider)
+        self.assertEqual(parser.idp_initiated(relay_state).relay_state, relay_state)
+        self.assertEqual(parser.idp_initiated("").relay_state, self.provider.default_relay_state)
+
+    def _sso_init(self, relay_state: str):
+        """Open the IdP-initiated login URL with a RelayState"""
+        return self.client.get(
+            reverse(
+                "authentik_providers_saml:init",
+                kwargs={"application_slug": "test-app"},
+            ),
+            {"RelayState": relay_state},
+        )
+
+    def test_idp_initiated_relay_state_post(self):
+        """Test that the RelayState from the URL is sent to the SP with the POST binding"""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.default_relay_state = generate_id()
+        self.provider.save()
+        self.client.force_login(create_test_admin_user())
+        relay_state = generate_id()
+
+        response = self._sso_init(relay_state)
+
+        self.assertTemplateUsed(response, "if/saml_form_post.html")
+        self.assertEqual(response.context_data["attrs"]["RelayState"], relay_state)
+
+    def test_idp_initiated_relay_state_redirect(self):
+        """Test that the RelayState from the URL is sent to the SP with the Redirect binding"""
+        self.provider.sp_binding = SAMLBindings.REDIRECT
+        self.provider.default_relay_state = generate_id()
+        self.provider.save()
+        self.client.force_login(create_test_admin_user())
+        relay_state = generate_id()
+
+        response = self._sso_init(relay_state)
+
+        self.assertEqual(response.status_code, 302)
+        redirect = urlparse(response["Location"])
+        self.assertEqual(
+            f"{redirect.scheme}://{redirect.netloc}{redirect.path}", self.provider.acs_url
+        )
+        self.assertEqual(parse_qs(redirect.query)["RelayState"], [relay_state])
+
+    def test_idp_initiated_relay_state_login(self):
+        """Test that the RelayState from the URL is kept when the user has to log in first"""
+        self.provider.sp_binding = SAMLBindings.POST
+        self.provider.default_relay_state = generate_id()
+        self.provider.authentication_flow = create_test_flow()
+        self.provider.save()
+        FlowStageBinding.objects.create(
+            target=self.provider.authentication_flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        relay_state = generate_id()
+
+        response = self._sso_init(relay_state)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(self.provider.authentication_flow.slug, response["Location"])
+        next_url = parse_qs(urlparse(response["Location"]).query)["next"][0]
+        self.client.force_login(create_test_admin_user())
+        response = self.client.get(next_url)
+        self.assertTemplateUsed(response, "if/saml_form_post.html")
+        self.assertEqual(response.context_data["attrs"]["RelayState"], relay_state)
+
     def test_force_authn(self):
         """Test that ForceAuthn from the SP is parsed from the AuthNRequest"""
         self.source.force_authn = True

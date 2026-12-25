@@ -240,6 +240,18 @@ For each IAM role, confirm that the trust policy allows SAML federation from the
 
 5. Click **Update policy**.
 
+### Configure Amazon WorkSpaces _(optional)_
+
+Amazon WorkSpaces Personal can use this SAML configuration to sign users in. The WorkSpaces client opens the authentik IdP-initiated login URL with a `RelayState` value, which authentik sends back to AWS.
+
+1. Configure the IAM role, trust policy, NameID, and SAML attributes that WorkSpaces requires. See [AWS WorkSpaces SAML 2.0 setup](https://docs.aws.amazon.com/workspaces/latest/adminguide/setting-up-saml.html) for details.
+2. In the WorkSpaces console, navigate to **Directories** and click the directory ID.
+3. Under **Authentication**, click **Edit**, and then click **Edit SAML 2.0 Identity Provider**.
+4. Select **Enable SAML 2.0 authentication** and configure the following settings:
+    - **User Access URL**: `https://authentik.company/application/saml/<application_slug>/init/`
+    - **IdP deep link parameter name**: `RelayState`
+5. Click **Save**.
+
 ### Configure OIDC federation _(optional)_
 
 Use this path only for AWS IAM web identity federation, such as CI/CD pipelines, automation, or workloads that exchange OIDC tokens for temporary AWS credentials. It does not configure AWS Management Console SSO.
@@ -266,6 +278,7 @@ To confirm that authentik is properly configured with AWS Classic IAM, open the 
 
 - [AWS Docs - Create a SAML identity provider in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_saml.html)
 - [AWS Docs - Create a role for SAML 2.0 federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_saml.html)
+- [AWS Docs - Set up SAML 2.0 for WorkSpaces Personal](https://docs.aws.amazon.com/workspaces/latest/adminguide/setting-up-saml.html)
 - [AWS Docs - Create an OpenID Connect (OIDC) identity provider in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
 - [AWS Docs - Create a role for OpenID Connect federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html)
 - [AWS Docs - Configure SAML assertions for the authentication response](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_saml_assertions.html)

@@ -139,11 +139,9 @@ class AuthNRequestParser:
         )
         return self._parse_xml(decoded_xml, relay_state)
 
-    def idp_initiated(self) -> AuthNRequest:
-        """Create IdP Initiated AuthNRequest"""
-        request = AuthNRequest(relay_state=None)
-        if self.provider.default_relay_state != "":
-            request.relay_state = self.provider.default_relay_state
+    def idp_initiated(self, relay_state: str | None = None) -> AuthNRequest:
+        """Create IdP Initiated AuthNRequest, using the given RelayState over the default one"""
+        request = AuthNRequest(relay_state=relay_state or self.provider.default_relay_state or None)
         if self.provider.default_name_id_policy != SAMLNameIDPolicy.UNSPECIFIED:
             request.name_id_policy = self.provider.default_name_id_policy
         return request
