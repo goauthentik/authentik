@@ -1,4 +1,14 @@
-import { Pagination } from "@goauthentik/api";
+/**
+ * Typescript uses structural typing; as long as the API uses *this* layout for its Pagination,
+ * we can meet it without having to import from any specific back-end framework.
+ */
+export interface PaginationSource {
+    count: number;
+    current: number;
+    totalPages: number;
+    startIndex: number;
+    endIndex: number;
+}
 
 export interface PaginatorPageBounds {
     page: number;
@@ -35,7 +45,13 @@ export function pageBounds(
     };
 }
 
-const defaultPagination = { count: 0, current: 1, totalPages: 1, startIndex: 0, endIndex: 0 };
+const defaultPagination: PaginationSource = {
+    count: 0,
+    current: 1,
+    totalPages: 1,
+    startIndex: 0,
+    endIndex: 0,
+};
 
 // This is kinda gross. Django doesn't send us the itemsPerPage that we sent in the request, so we
 // can't automatically know from the response what was requested. start_index is always `(page - 1)
@@ -43,7 +59,7 @@ const defaultPagination = { count: 0, current: 1, totalPages: 1, startIndex: 0, 
 // without it being exposed, and lots of current client-side implementations don't expose it, they
 // hide it in closures.
 
-export function toPaginator(pagination?: Pagination): PaginatorState {
+export function toPaginator(pagination?: PaginationSource): PaginatorState {
     const {
         count: itemCount,
         current,
@@ -68,7 +84,7 @@ export function toPaginator(pagination?: Pagination): PaginatorState {
     return { itemCount, itemsPerPage, page: Math.max(1, current) };
 }
 
-export function paginatedBounds(pagination: Pagination): PaginatorPageBounds {
+export function paginatedBounds(pagination: PaginationSource): PaginatorPageBounds {
     const { itemCount, itemsPerPage, page } = toPaginator(pagination);
 
     return pageBounds(itemCount, itemsPerPage, page);

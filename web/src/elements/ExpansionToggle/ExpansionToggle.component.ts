@@ -4,11 +4,10 @@
 
 import Styles from "./ExpansionToggle.styles";
 
-import { AKElement } from "#elements/Base";
 import { ifPresent } from "#elements/utils/attributes";
 
 import { msg } from "@lit/localize";
-import { html } from "lit";
+import { html, LitElement } from "lit";
 import { property, query, state } from "lit/decorators.js";
 
 const toggleState = (o: boolean) => (o ? "open" : "closed");
@@ -18,6 +17,7 @@ const LABEL_ID = "expansion-toggle-label";
 const ANGLE_RIGHT = html`<svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 256 512"
+    fill="currentColor"
     aria-hidden="true"
 >
     <path
@@ -35,7 +35,7 @@ const DEFAULT_CLOSE_LABEL = msg("Close", {
     desc: "Accessible name for an icon-only disclosure toggle that is currently open.",
 });
 
-export class ExpansionToggle extends AKElement {
+export class ExpansionToggle extends LitElement {
     static readonly styles = [Styles];
 
     @property({ type: Boolean, reflect: true })

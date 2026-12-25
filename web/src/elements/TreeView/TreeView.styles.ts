@@ -83,6 +83,7 @@ export const styles = css`
         margin-block: calc(var(--ak-c-tree-view__node-toggle--PaddingBlock) * -1);
         color: var(--ak-c-tree-view__node-toggle--Color);
         border: 0;
+        cursor: pointer;
         transform: translateX(-100%);
     }
 
@@ -117,6 +118,7 @@ export const styles = css`
         color: inherit;
         text-align: left;
         border: 0;
+        cursor: pointer;
     }
 
     /* Guides: every nested item draws a vertical line down from its parent's toggle, and a

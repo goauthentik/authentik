@@ -6,12 +6,12 @@ import Styles from "./TreeView.styles";
 import { TreeViewNode } from "./TreeViewNode.component";
 import { type TreeViewItem } from "./types";
 
-import { AKElement } from "#elements/Base";
+import FAIcons from "#elements/Icons_impl/Icons.styles";
 import { SlottedTemplateResult } from "#elements/types";
 import { ifPresent } from "#elements/utils/attributes";
 
 import { msg } from "@lit/localize";
-import { html } from "lit";
+import { html, LitElement } from "lit";
 import { property } from "lit/decorators.js";
 
 //#region Tree View Node
@@ -40,8 +40,8 @@ import { property } from "lit/decorators.js";
  * See the `TreeView.root.css` file in this folder for the CSS Custom Properties that
  * control the appearance of this component.
  */
-export class TreeView extends AKElement {
-    static readonly styles = [Styles];
+export class TreeView extends LitElement {
+    static readonly styles = [Styles, FAIcons];
 
     @property({ type: String })
     public label: string | null = null;

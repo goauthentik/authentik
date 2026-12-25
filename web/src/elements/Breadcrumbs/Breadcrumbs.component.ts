@@ -4,10 +4,10 @@
 
 import styles from "./Breadcrumbs.styles";
 
-import { AKElement } from "#elements/Base";
+import { ifDefined } from "lit-html/directives/if-defined.js";
 
 import { msg } from "@lit/localize";
-import { html, nothing } from "lit";
+import { html, LitElement } from "lit";
 import { property } from "lit/decorators/property.js";
 
 export interface BreadcrumbItem {
@@ -17,7 +17,7 @@ export interface BreadcrumbItem {
 
 export function render(entries: BreadcrumbItem[] | null) {
     if (!entries || entries.length === 0) {
-        return nothing;
+        return null;
     }
 
     const lastIndex = entries.length - 1;
@@ -31,7 +31,9 @@ export function render(entries: BreadcrumbItem[] | null) {
                     ${
                         path && !isLast
                             ? html`<a part="link" href="${path}">${label}</a>`
-                            : html`<span aria-current=${isLast ? "page" : nothing}>${label}</span>`
+                            : html`<span aria-current=${ifDefined(isLast ? "page" : undefined)}
+                                  >${label}</span
+                              >`
                     }
                 </li>`;
             })}
@@ -42,7 +44,7 @@ export function render(entries: BreadcrumbItem[] | null) {
 /**
  * @element ak-breadcrumbs
  */
-export class Breadcrumbs extends AKElement {
+export class Breadcrumbs extends LitElement {
     static readonly styles = [styles];
 
     @property({ type: Array })
