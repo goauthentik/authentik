@@ -24,6 +24,10 @@ Google Workspace and Entra ID providers now choose users and groups the same way
 
 authentik 2027.2 deletes the tenant tables that 2026.11 kept after removing [multi-tenancy](https://version-2026-8.goauthentik.io/sys-mgmt/tenancy/). To avoid accidental data loss, upgrading to 2027.2 stops while `AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL` is set. [Extract the remaining tenants](../../../sys-mgmt/tenant-extraction.mdx), then remove the setting to continue.
 
+### Account Lockdown stage asks for confirmation :ak-enterprise
+
+The [Account Lockdown stage](../../../add-secure-apps/flows-stages/stages/account_lockdown/index.mdx) now asks the user to confirm before it locks the account. Existing account lockdown flows show one more screen. If your flow already has its own confirmation, set `lockdown_skip_confirmation` to [skip the built-in prompt](../../../add-secure-apps/flows-stages/stages/account_lockdown/index.mdx#skip-the-confirmation-prompt). The example account lockdown flow now skips the built-in prompt, since its Prompt stage already shows a warning. Flows imported from the example before 2027.2 still show both. To skip the second prompt there, add the policy from that section to the Account Lockdown stage binding.
+
 ## New features and improvements
 
 ## Upgrading

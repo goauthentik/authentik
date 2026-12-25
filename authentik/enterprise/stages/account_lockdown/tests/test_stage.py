@@ -27,6 +27,7 @@ from authentik.enterprise.stages.account_lockdown.models import AccountLockdownS
 from authentik.enterprise.stages.account_lockdown.stage import (
     LOCKDOWN_EVENT_ACTION_ID,
     PLAN_CONTEXT_LOCKDOWN_REASON,
+    PLAN_CONTEXT_LOCKDOWN_SKIP_CONFIRMATION,
     AccountLockdownStageView,
     can_lock_user,
 )
@@ -136,6 +137,7 @@ class TestAccountLockdownStage(AccountLockdownStageTestMixin, APIFlowTestCase):
 
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_LOCKDOWN_REASON] = "Security incident"
+        plan.context[PLAN_CONTEXT_LOCKDOWN_SKIP_CONFIRMATION] = True
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.target_user
         view = self.make_stage_view(plan)
         request = self.make_request(user=self.user)
@@ -162,6 +164,7 @@ class TestAccountLockdownStage(AccountLockdownStageTestMixin, APIFlowTestCase):
 
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_LOCKDOWN_REASON] = "Compromised account"
+        plan.context[PLAN_CONTEXT_LOCKDOWN_SKIP_CONFIRMATION] = True
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.target_user
         view = self.make_stage_view(plan)
         request = self.make_request(user=self.user)
@@ -232,6 +235,7 @@ class TestAccountLockdownStage(AccountLockdownStageTestMixin, APIFlowTestCase):
 
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.target_user
+        plan.context[PLAN_CONTEXT_LOCKDOWN_SKIP_CONFIRMATION] = True
         view = self.make_stage_view(plan)
         request = self.make_request(
             user=self.target_user,
@@ -581,6 +585,41 @@ class TestAccountLockdownStage(AccountLockdownStageTestMixin, APIFlowTestCase):
         self.assertFalse(self.target_user.is_active)
         event = self.get_lockdown_event()
         self.assertIsNotNone(event)
+
+    def test_lockdown_confirmation(self):
+        """The target user is only locked down after confirming"""
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        self.client.force_login(self.user)
+        plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.target_user
+        self.set_flow_plan(plan)
+
+        challenge = self.assertStageResponse(
+            self.client.get(url),
+            self.flow,
+            component="ak-stage-consent",
+            header_text=f"The account {self.target_user.username} will be locked down.",
+        )
+        self.target_user.refresh_from_db()
+        self.assertTrue(self.target_user.is_active)
+
+        self.client.post(url, {"component": "ak-stage-consent", "token": challenge["token"]})
+        self.target_user.refresh_from_db()
+        self.assertFalse(self.target_user.is_active)
+
+    def test_lockdown_skip_confirmation(self):
+        """The target user is locked down right away when the flow skips the confirmation"""
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        self.client.force_login(self.user)
+        plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.target_user
+        plan.context[PLAN_CONTEXT_LOCKDOWN_SKIP_CONFIRMATION] = True
+        self.set_flow_plan(plan)
+
+        response = self.client.get(url)
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+        self.target_user.refresh_from_db()
+        self.assertFalse(self.target_user.is_active)
 
 
 class TestAccountLockdownStageConcurrency(AccountLockdownStageTestMixin, TransactionTestCase):
