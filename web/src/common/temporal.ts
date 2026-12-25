@@ -85,46 +85,44 @@ export function formatElapsedTime(d1: Date, d2: Date = new Date()): string {
  *
  * @remarks
  *
- *   So for some reason, the datetime-local input field requires ISO Datetime as value.
- *   But the standard`date.toISOString()` returns everything with seconds and milliseconds,
- *   which the input field doesn't like (on chrome, on firefox its fine)
- *   On chrome, setting .valueAsNumber works, but that causes an error on firefox, so go figure.
- *   Additionally, `toISOString` always returns the date without timezone,
- *   which we would like to include for better usability
+ *   The input field takes and returns local wall-clock time with no time zone,
+ *   so the value is built from the date's local fields, to the minute.
  * @param input - The Date object to convert.
  *
  * @returns A string in the format "YYYY-MM-DDTHH:MM" (e.g., "2023-10-01T12:00").
  * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/datetime-local
  */
 export function dateTimeLocal(input: Date | number = new Date()): string {
-    input = typeof input === "number" ? new Date(input) : input;
+    const date = typeof input === "number" ? new Date(input) : input;
 
-    const tzOffset = new Date().getTimezoneOffset() * 60_000; //offset in milliseconds
-    const localISOTime = new Date(input.getTime() - tzOffset).toISOString().slice(0, -1);
+    if (isNaN(date.getTime())) return "";
 
-    const [datePart, timePart] = localISOTime.split(":");
+    // Read the local wall-clock fields directly. They use the offset in effect at the
+    // given date, so dates on the other side of a daylight saving change render correctly.
+    const pad = (value: number, length = 2) => value.toString().padStart(length, "0");
 
-    return [datePart, timePart].join(":");
+    return [
+        `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+        `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+    ].join("T");
 }
 
 /**
- * Convert a Date object to UTC.
+ * Parse the value of a datetime-local input field as a local date and time.
  *
  * @remarks
  *
- *   Sigh...so our API is UTC/can take TZ info in the ISO format as it should.
- *   datetime-local fields (which is almost the only date-time input we use)
- *   can return its value as a UTC timestamp...however the generated API client
- *   _requires_ a Date object, only to then convert it to an ISO string anyways
- *   JS Dates don't include timezone info in the ISO string, so that just sends
- *   the local time as UTC...which is wrong.
- *   Instead we have to do this, convert the given date to a UTC timestamp,
- *   then subtract the timezone offset to create an "invalid" date (correct time&date)
- *   but it still "thinks" it's in local TZ.
+ *   The value has no time zone ("YYYY-MM-DDTHH:MM"), and `Date` parses such strings as
+ *   local time, using the offset in effect at that date. The resulting instant is
+ *   serialized as UTC by the API client.
+ * @param value - The value of the input field.
+ *
+ * @returns The parsed date, or `undefined` if the value is empty or invalid.
  */
-export function dateToUTC(input: Date): Date {
-    const timestamp = input.getTime();
-    const offset = -1 * (new Date().getTimezoneOffset() * 60_000);
+export function parseDateTimeLocal(value: string): Date | undefined {
+    if (!value) return undefined;
 
-    return new Date(timestamp - offset);
+    const date = new Date(value);
+
+    return isNaN(date.getTime()) ? undefined : date;
 }
