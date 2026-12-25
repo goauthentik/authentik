@@ -1,6 +1,6 @@
 services:
   chromium:
-    image: ghcr.io/goauthentik/selenium:156.0-ak-0.80.0
+    image: ghcr.io/goauthentik/selenium:156.0-ak-0.82.0
     shm_size: 2g
     network_mode: host
     restart: always
@@ -69,7 +69,7 @@ services:
     image: ghcr.io/linuxserver/openssh-server:10.3_p1-r1-ls236
     profiles: [pin-only]
   platform-ssh:
-    image: ghcr.io/goauthentik/platform-ssh:26.04-ak-0.80.0@sha256:a6349fe06028d3d18b38168664d9dc7f3cacf5cbac49fc86fcf506120ca93b32
+    image: ghcr.io/goauthentik/platform-ssh:26.04-ak-0.82.0@sha256:0e725dd730447a8b2e5fd29941c1ed09d5c9e3a45f6944a05811cb13ea655400
     profiles: [pin-only]
   traefik:
     image: docker.io/library/traefik:v3.8
