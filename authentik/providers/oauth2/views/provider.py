@@ -108,7 +108,7 @@ class ProviderInfoView(View):
                 GRANT_TYPE_PASSWORD,
                 GRANT_TYPE_DEVICE_CODE,
             ],
-            "id_token_signing_alg_values_supported": [provider.jwt_alg],
+            "id_token_signing_alg_values_supported": provider.jwt_algs,
             # See: http://openid.net/specs/openid-connect-core-1_0.html#SubjectIDTypes
             "subject_types_supported": ["public"],
             "token_endpoint_auth_methods_supported": [
@@ -191,7 +191,9 @@ class ProviderInfoView(View):
         self.provider: OAuth2Provider = get_object_or_404(
             # Not dynamic client registration: its join and the LIMIT get() adds take Postgres
             # longer to plan than a separate query takes to run
-            OAuth2Provider.objects.select_related("application", "signing_key"),
+            OAuth2Provider.objects.select_related(
+                "application", "signing_key", "secondary_signing_key"
+            ),
             application__slug=application_slug,
         )
         response = super().dispatch(request, *args, **kwargs)

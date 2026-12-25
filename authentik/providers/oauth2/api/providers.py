@@ -22,6 +22,7 @@ from authentik.core.api.providers import ProviderSerializer
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import PassiveSerializer, PropertyMappingPreviewSerializer
 from authentik.core.models import Provider
+from authentik.crypto.models import CertificateKeyPair
 from authentik.crypto.validators import (
     JWE_ENCRYPTION_KEY_TYPES,
     JWT_SIGNING_KEY_TYPES,
@@ -76,6 +77,49 @@ class OAuth2ProviderSerializer(ProviderSerializer):
                     ) from None
         return data
 
+    def validate_secondary_signing_key(
+        self, value: CertificateKeyPair | None
+    ) -> CertificateKeyPair | None:
+        if value and not value.key_data:
+            raise ValidationError(
+                _("Secondary signing key must have a private key."),
+                code="invalid",
+            )
+        return value
+
+    def validate(self, attrs: dict) -> dict:
+        instance = self.instance if isinstance(self.instance, OAuth2Provider) else None
+        signing_key = attrs.get("signing_key", instance.signing_key if instance else None)
+        secondary_signing_key = attrs.get(
+            "secondary_signing_key",
+            instance.secondary_signing_key if instance else None,
+        )
+        encryption_key = attrs.get(
+            "encryption_key",
+            instance.encryption_key if instance else None,
+        )
+
+        errors: dict[str, object] = {}
+        if secondary_signing_key:
+            if not signing_key:
+                errors["secondary_signing_key"] = _(
+                    "A secondary signing key cannot be set without a signing key."
+                )
+            elif secondary_signing_key.pk == signing_key.pk:
+                errors["secondary_signing_key"] = _(
+                    "Secondary signing key must be different from the signing key."
+                )
+            elif encryption_key and secondary_signing_key.pk == encryption_key.pk:
+                errors["secondary_signing_key"] = _(
+                    "Secondary signing key must be different from the encryption key."
+                )
+        if signing_key and encryption_key and signing_key.pk == encryption_key.pk:
+            errors["encryption_key"] = _("Encryption key must be different from the signing key.")
+        if errors:
+            raise ValidationError(errors)
+
+        return super().validate(attrs)
+
     class Meta:
         model = OAuth2Provider
         fields = ProviderSerializer.Meta.fields + [
@@ -92,6 +136,7 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             "refresh_token_reuse_grace_period",
             "include_claims_in_id_token",
             "signing_key",
+            "secondary_signing_key",
             "encryption_key",
             "redirect_uris",
             "logout_uri",
@@ -106,6 +151,7 @@ class OAuth2ProviderSerializer(ProviderSerializer):
         extra_kwargs = {
             **ProviderSerializer.Meta.extra_write_kwargs,
             "signing_key": {"validators": [KeyTypeValidator(*JWT_SIGNING_KEY_TYPES)]},
+            "secondary_signing_key": {"validators": [KeyTypeValidator(*JWT_SIGNING_KEY_TYPES)]},
             "encryption_key": {"validators": [KeyTypeValidator(*JWE_ENCRYPTION_KEY_TYPES)]},
         }
 
@@ -143,6 +189,7 @@ class OAuth2ProviderViewSet(UsedByMixin, ModelViewSet):
         "refresh_token_validity",
         "include_claims_in_id_token",
         "signing_key",
+        "secondary_signing_key",
         "sub_mode",
         "property_mappings",
         "issuer_mode",

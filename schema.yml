@@ -19446,6 +19446,11 @@ paths:
           type: string
       - $ref: '#/components/parameters/QuerySearch'
       - in: query
+        name: secondary_signing_key
+        schema:
+          type: string
+          format: uuid
+      - in: query
         name: signing_key
         schema:
           type: string
@@ -47231,6 +47236,13 @@ components:
           format: uuid
           nullable: true
           description: Key used to sign the tokens.
+        secondary_signing_key:
+          type: string
+          format: uuid
+          nullable: true
+          description: Additional key published in JWKS and accepted for verification
+            during key rotation. New tokens are still signed exclusively with the
+            signing key.
         encryption_key:
           type: string
           format: uuid
@@ -47373,6 +47385,13 @@ components:
           format: uuid
           nullable: true
           description: Key used to sign the tokens.
+        secondary_signing_key:
+          type: string
+          format: uuid
+          nullable: true
+          description: Additional key published in JWKS and accepted for verification
+            during key rotation. New tokens are still signed exclusively with the
+            signing key.
         encryption_key:
           type: string
           format: uuid
@@ -53484,6 +53503,13 @@ components:
           format: uuid
           nullable: true
           description: Key used to sign the tokens.
+        secondary_signing_key:
+          type: string
+          format: uuid
+          nullable: true
+          description: Additional key published in JWKS and accepted for verification
+            during key rotation. New tokens are still signed exclusively with the
+            signing key.
         encryption_key:
           type: string
           format: uuid
