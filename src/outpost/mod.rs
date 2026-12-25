@@ -32,7 +32,8 @@ pub(crate) trait Outpost: Send + Sync + Sized {
 
 #[derive(Debug)]
 pub(crate) struct OutpostController {
-    api_config: Configuration,
+    api_config: Arc<ArcSwap<Configuration>>,
+    reload_trust: bool,
     outpost: ArcSwap<OutpostModel>,
     instance_uuid: Uuid,
     reload_offset: Duration,
@@ -43,14 +44,29 @@ pub(crate) struct OutpostController {
 
 impl OutpostController {
     #[instrument(skip_all)]
-    async fn get_outpost(api_config: &Configuration) -> Result<OutpostModel> {
+    async fn get_outpost(
+        api_config: &ArcSwap<Configuration>,
+        reload_trust: bool,
+    ) -> Result<OutpostModel> {
         let retry_strategy = LinearBackoff::from_millis(500).max_delay(Duration::from_secs(5));
         let retrieve_outposts = async || {
+            // A retry with the old client cannot recover after the server changes CA.
+            // Replace only the HTTPS transport. Keep the original API endpoint and credentials.
+            let mut config = api_config.load_full();
+            if reload_trust {
+                let client = tokio::task::spawn_blocking(|| reqwest::Client::builder().build())
+                    .await
+                    .map_err(|e| RetryError::permanent(Error::new(e)))?
+                    .map_err(|e| RetryError::transient(Error::new(e)))?;
+                Arc::make_mut(&mut config).client =
+                    reqwest_middleware::ClientBuilder::new(client).build();
+            }
             outposts_instances_list(
-                api_config, None, None, None, None, None, None, None, None, None, None, None, None,
+                &config, None, None, None, None, None, None, None, None, None, None, None, None,
             )
             .await
             .map_err(Error::new)
+            .map(|response| (response, config))
             .map_err(RetryError::transient)
         };
         let retry_notify = |err: &Error, _duration| {
@@ -60,7 +76,8 @@ impl OutpostController {
             );
         };
 
-        let outposts = Retry::spawn_notify(retry_strategy, retrieve_outposts, retry_notify).await?;
+        let (outposts, config) =
+            Retry::spawn_notify(retry_strategy, retrieve_outposts, retry_notify).await?;
 
         let Some(outpost) = outposts.results.into_iter().next() else {
             return Err(eyre!(
@@ -70,6 +87,9 @@ impl OutpostController {
         };
         debug!(outpost = outpost.name, "fetched outpost configuration");
 
+        if reload_trust {
+            api_config.store(config);
+        }
         Ok(outpost)
     }
 
@@ -94,7 +114,10 @@ impl OutpostController {
             }
         };
 
-        let outpost = Self::get_outpost(&api_config).await?;
+        let reload_trust = api_config.base_path.starts_with("https://")
+            && !ak_common::config::get().insecure.unwrap_or(false);
+        let api_config = Arc::new(ArcSwap::from_pointee(api_config));
+        let outpost = Self::get_outpost(&api_config, reload_trust).await?;
         let instance_uuid = Uuid::new_v4();
 
         let m_labels = [
@@ -114,6 +137,7 @@ impl OutpostController {
         let reload_offset = Duration::from_secs(rand::random_range(0..10));
         let controller = Self {
             api_config,
+            reload_trust,
             outpost: ArcSwap::from_pointee(outpost),
             instance_uuid,
             reload_offset,
@@ -145,7 +169,12 @@ impl OutpostController {
     }
 
     async fn refresh(&self) -> Result<()> {
-        let outpost = Self::get_outpost(&self.api_config).await?;
+        // A live watch must resume processing events even when the API is unavailable.
+        let outpost = tokio::time::timeout(
+            event::HEARTBEAT_INTERVAL,
+            Self::get_outpost(&self.api_config, self.reload_trust),
+        )
+        .await??;
         self.outpost.swap(Arc::new(outpost));
         Ok(())
     }

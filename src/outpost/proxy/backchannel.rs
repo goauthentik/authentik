@@ -1,5 +1,8 @@
 //! Backchannel (server-to-server) OAuth calls.
 
+use std::sync::Arc;
+
+use arc_swap::ArcSwap;
 use eyre::Result;
 use jsonwebtoken::jwk::JwkSet;
 use reqwest::header::{HOST, HeaderName};
@@ -18,15 +21,26 @@ const X_FORWARDED_PROTO: HeaderName = HeaderName::from_static("x-forwarded-proto
 /// and keep it separate from the authenticated API client.
 #[derive(Debug, Clone)]
 pub(crate) struct BackchannelClient {
-    inner: ClientWithMiddleware,
+    inner: Arc<ArcSwap<ClientWithMiddleware>>,
 }
 
 impl BackchannelClient {
     pub(crate) fn new(builder: reqwest::ClientBuilder) -> Result<Self> {
-        let client = builder.http1_only().build()?;
+        let client = Self::build(builder)?;
         Ok(Self {
-            inner: reqwest_middleware::ClientBuilder::new(client).build(),
+            inner: Arc::new(ArcSwap::from_pointee(client)),
         })
+    }
+
+    fn build(builder: reqwest::ClientBuilder) -> Result<ClientWithMiddleware> {
+        Ok(reqwest_middleware::ClientBuilder::new(builder.http1_only().build()?).build())
+    }
+
+    pub(super) async fn reload_trust(&self) -> Result<()> {
+        let client =
+            tokio::task::spawn_blocking(|| Self::build(reqwest::Client::builder())).await??;
+        self.inner.store(Arc::new(client));
+        Ok(())
     }
 }
 
@@ -114,7 +128,7 @@ pub(crate) async fn exchange_code(
     client_id: &str,
     client_secret: &str,
 ) -> Result<String> {
-    let mut request = client.inner.post(token_url).form(&[
+    let mut request = client.inner.load().post(token_url).form(&[
         ("grant_type", "authorization_code"),
         ("code", code),
         ("redirect_uri", redirect_uri),
@@ -130,12 +144,8 @@ pub(crate) async fn exchange_code(
 
 /// Fetch and parse the provider JWKS.
 pub(crate) async fn fetch_jwks(client: &BackchannelClient, jwks_uri: &str) -> Result<JwkSet> {
-    let response = client
-        .inner
-        .get(jwks_uri)
-        .send()
-        .await?
-        .error_for_status()?;
+    let request = client.inner.load().get(jwks_uri);
+    let response = request.send().await?.error_for_status()?;
     Ok(response.json::<JwkSet>().await?)
 }
 
@@ -149,7 +159,7 @@ pub(crate) async fn client_credentials_token(
     password: &str,
     scope: &str,
 ) -> Result<Option<String>> {
-    let mut request = client.inner.post(token_url).form(&[
+    let mut request = client.inner.load().post(token_url).form(&[
         ("grant_type", "client_credentials"),
         ("client_id", client_id),
         ("username", username),
@@ -175,7 +185,7 @@ pub(crate) async fn introspect_token(
     client_secret: &str,
     token: &str,
 ) -> Result<Option<Claims>> {
-    let mut request = client.inner.post(introspection_url).form(&[
+    let mut request = client.inner.load().post(introspection_url).form(&[
         ("client_id", client_id),
         ("client_secret", client_secret),
         ("token", token),

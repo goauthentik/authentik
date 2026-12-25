@@ -61,6 +61,14 @@ import Configuration from "./_config.mdx";
 
 <Configuration />
 
+### Trusted certificates for proxy outposts on Linux
+
+By default, the proxy outpost uses the system trust store to verify the authentik server certificate for HTTPS requests and secure WebSocket connections.
+
+To use a private certificate authority (CA), set `SSL_CERT_FILE` to the path of a CA bundle or `SSL_CERT_DIR` to the path of a directory that contains CA certificates. These settings replace the default trust store. Include all the public and private CA certificates that the outpost needs.
+
+The outpost reads the certificates again before each configuration refresh and each WebSocket connection attempt. A change to the CA bundle does not close an active WebSocket connection.
+
 ## Prometheus Metrics
 
 Each authentik outpost has a Prometheus metrics endpoint accessible under port `:9300/metrics`. This endpoint is not mapped via Docker, as the endpoint doesn't have any authentication.

@@ -350,7 +350,7 @@ mod tests {
             provider,
             router: Router::new(),
             cert: None,
-            api_config: Configuration::default(),
+            api_config: Arc::new(arc_swap::ArcSwap::from_pointee(Configuration::default())),
             backchannel_client: BackchannelClient::new(reqwest::Client::builder())
                 .expect("backchannel client"),
             token_host: None,
