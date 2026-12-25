@@ -359,4 +359,5 @@ ignore_name = [
   "0022_scimprovider_auth_basic_password_and_more",
   "0023_samlprovider_encryption_algorithm",
   "0026_remove_samlsource_audience_override",
+  "0070_remove_legacy_password_fields",
 ]
