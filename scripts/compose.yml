@@ -26,7 +26,7 @@ services:
       - s3-metadata:/usr/scr/app/localMetadata
     restart: always
   diff:
-    image: docker.io/openapitools/openapi-diff:2.1.7
+    image: docker.io/openapitools/openapi-diff:2.1.8
     # Only run when explicitly invoked (e.g. `make gen-diff`), never on `docker compose up`.
     profiles:
       - diff
