@@ -390,10 +390,57 @@ class TokenView(View):
             ),
         }
 
+    def create_agent_device_auth_exchange_response(self) -> dict[str, Any]:
+        """Token exchange of an agent's device authentication token, with a refresh token"""
+        now = timezone.now()
+        # Shared by the access and refresh token, so both are revoked when reuse is detected
+        family = uuid4() if SCOPE_OFFLINE_ACCESS in self.params.scope else None
+        access_token = AccessToken(
+            provider=self.provider,
+            user=self.params.user,
+            expires=now + timedelta_from_string(self.provider.access_token_validity),
+            scope=self.params.scope,
+            auth_time=now,
+            family=family,
+        )
+        access_id_token = IDToken.new(self.provider, access_token, self.request)
+        self._add_cnf_to_id_token(access_id_token)
+        access_token.id_token = access_id_token
+        access_token.save()
+
+        response = {
+            "access_token": access_token.token,
+            "issued_token_type": self.params.requested_token_type,
+            "token_type": TOKEN_TYPE,
+            "scope": " ".join(access_token.scope),
+            "expires_in": int(
+                timedelta_from_string(self.provider.access_token_validity).total_seconds()
+            ),
+        }
+        if SCOPE_OFFLINE_ACCESS in self.params.scope:
+            refresh_token = RefreshToken(
+                user=self.params.user,
+                scope=self.params.scope,
+                expires=now + timedelta_from_string(self.provider.refresh_token_validity),
+                provider=self.provider,
+                auth_time=now,
+                dpop_jkt=self.params.dpop_jkt,
+                family=family,
+            )
+            id_token = IDToken.new(self.provider, refresh_token, self.request)
+            id_token.at_hash = access_token.at_hash
+            self._add_cnf_to_id_token(id_token)
+            refresh_token.id_token = id_token
+            refresh_token.save()
+            response["refresh_token"] = refresh_token.token
+        return response
+
     def create_token_exchange_response(self) -> dict[str, Any]:
         """See https://datatracker.ietf.org/doc/html/rfc8693#section-2.2.1"""
         if self.params.saml_provider:
             return self.create_saml_token_exchange_response()
+        if self.params.agent_device_auth:
+            return self.create_agent_device_auth_exchange_response()
         # Issued on the `audience` target, else on the client's own provider
         provider = self.params.token_provider
         now = timezone.now()

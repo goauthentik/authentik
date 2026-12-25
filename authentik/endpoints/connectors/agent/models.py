@@ -205,6 +205,11 @@ class DeviceAuthenticationToken(InternallyManagedMixin, ExpiringModel):
     connector = models.ForeignKey(AgentConnector, on_delete=models.CASCADE)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, default=None)
     token = models.TextField()
+    exchanged = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text=_("Whether the token was exchanged for tokens of a federated provider."),
+    )
 
     def __str__(self):
         return f"Device authentication token {self.identifier}"
