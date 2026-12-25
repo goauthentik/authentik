@@ -11,5 +11,14 @@
 
     --ifm-color-primary-inverse: var(--white);
 
+    /*
+     * Infima ships the light body background as `transparent` and only gives dark a real
+     * value, so the page is white by the canvas default rather than by any declaration.
+     * Anything that has to repaint the page color behind itself -- a sticky heading, the
+     * footer, the halo behind Mermaid labels -- therefore painted nothing in light mode.
+     * Infima's own `html[data-theme="dark"]` block still wins over this one on specificity.
+     */
+    --ifm-background-color: var(--ifm-color-emphasis-0);
+
     --ifm-hover-overlay: hsl(0deg 0% 100% / 25%);
 }
