@@ -1,8 +1,13 @@
+/**
+ * @file Implementation code for the Bookmark component
+ */
+
+import Styles from "./Bookmark.styles";
+
 import { AKElement } from "#elements/Base";
 
-import { css, html, nothing } from "lit";
-import { customElement } from "lit/decorators.js";
-import { property } from "lit/decorators/property.js";
+import { html, nothing } from "lit";
+import { property } from "lit/decorators.js";
 
 export const bookmarkStates = ["hidden", "marked", "unmarked"] as const;
 
@@ -30,61 +35,31 @@ const solidBookmark = html`<!-- © fontawesome. CC-BY-4.0 licensed --><svg
         <path d="M0 512V48C0 21.49 21.49 0 48 0h288c26.51 0 48 21.49 48 48v464L192 400 0 512z" />
     </svg>`;
 
-const Styles = css`
-    :host {
-        display: inline-block;
-    }
-
-    [part="bookmark"] {
-        transform: translateY(-20%);
-        display: inline-block;
-        padding-left: 0.25em;
-    }
-
-    [part="bookmark"] svg {
-        transition: var(--pf-global--TransitionDuration);
-        height: 1.25ex;
-        width: fit-content;
-    }
-
-    [part="bookmark"] svg path {
-        stroke: var(--pf-c-content--Color);
-        fill: var(--pf-c-content--Color);
-    }
-
-    :host(:hover) [part="bookmark"] svg {
-        scale: 1.1;
-    }
-
-    [part="bookmark"][data-state="marked"] svg path {
-        stroke: var(--ak-accent);
-        fill: var(--ak-accent);
-    }
-
-    :host(:hover) [part="bookmark"] svg path {
-        stroke: var(--pf-global--link--Color);
-        fill: var(--pf-global--link--Color);
-    }
-`;
-
-@customElement("ak-bookmark")
+/**
+ * @element ak-bookmark
+ * @summary A bookmark glyph: hollow when unmarked, solid when marked
+ *
+ * The element only displays state. Behavior (what a click does, where the state comes from)
+ * belongs to a subclass; see `ak-ui-bookmark` in the admin sidebar for how we used it.
+ *
+ * @attr {string} state - "hidden" (default), "marked", or "unmarked"
+ *
+ * @csspart bookmark - The wrapper around the bookmark glyph
+ *
+ * See the `Bookmark.root.css` file in this folder for the CSS Custom Properties that
+ * control the appearance of this component.
+ */
 export class Bookmark extends AKElement {
     static readonly styles = [Styles];
 
-    @property({ type: String })
-    state: BookmarkState = "hidden";
+    @property({ type: String, reflect: true })
+    public state: BookmarkState = "hidden";
 
     public override render() {
         return this.state === "hidden"
             ? nothing
-            : html`<div part="bookmark" data-state=${this.state}>
+            : html`<div part="bookmark">
                   ${this.state === "marked" ? solidBookmark : hollowBookmark}
               </div>`;
-    }
-}
-
-declare global {
-    interface HTMLElementTagNameMap {
-        "ak-bookmark": Bookmark;
     }
 }

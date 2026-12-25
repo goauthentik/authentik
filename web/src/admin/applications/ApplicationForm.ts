@@ -5,7 +5,7 @@ import "#components/ak-slug-input";
 import "#components/ak-switch-input";
 import "#components/ak-text-input";
 import "#components/ak-textarea-input";
-import "#elements/Alert";
+import "#elements/ak-alert";
 import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/ModalForm";
