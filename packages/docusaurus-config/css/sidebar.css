@@ -14,7 +14,3 @@
     margin-top: calc(var(--ifm-hr-margin-vertical) / 2);
     margin-right: -0.5rem;
 }
-
-.clean-list {
-    font-weight: 500;
-}
