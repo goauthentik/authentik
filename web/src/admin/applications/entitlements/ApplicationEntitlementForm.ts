@@ -1,35 +1,45 @@
+import "#components/ak-text-input";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/forms/Radio";
-import "#elements/forms/SearchSelect/index";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
 
 import { aki } from "#common/api/client";
+import { PFSize } from "#common/enums";
+
+import { SlottedTemplateResult } from "#elements/types";
 
 import { ObjectAttributeModelForm } from "#admin/object-attributes/renderAttributes";
 
 import { ApplicationEntitlement, CoreApi, ModelEnum } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { CSSResult, html, TemplateResult } from "lit";
+import { CSSResult, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 
 @customElement("ak-application-entitlement-form")
 export class ApplicationEntitlementForm extends ObjectAttributeModelForm<
     ApplicationEntitlement,
     string
 > {
+    public static styles: CSSResult[] = [...super.styles, PFContent];
+
+    public static override verboseName = msg("Application Entitlement");
+    public static override verboseNamePlural = msg("Application Entitlements");
+
+    public override size: PFSize = PFSize.Small;
+
     public model = ModelEnum.AuthentikCoreApplicationentitlement;
 
-    async loadInstance(pk: string): Promise<ApplicationEntitlement> {
+    @property({ type: String, attribute: "target-pk" })
+    public targetPk?: string;
+
+    protected override async loadInstance(pk: string): Promise<ApplicationEntitlement> {
         return aki(CoreApi).coreApplicationEntitlementsRetrieve({
             pbmUuid: pk,
         });
     }
 
-    @property()
-    targetPk?: string;
-
-    getSuccessMessage(): string {
+    public override getSuccessMessage(): string {
         if (this.instance?.pbmUuid) {
             return msg("Successfully updated entitlement.");
         }
@@ -37,9 +47,7 @@ export class ApplicationEntitlementForm extends ObjectAttributeModelForm<
         return msg("Successfully created entitlement.");
     }
 
-    static styles: CSSResult[] = [...super.styles, PFContent];
-
-    send(data: ApplicationEntitlement): Promise<unknown> {
+    protected override send(data: ApplicationEntitlement): Promise<unknown> {
         if (this.targetPk) {
             data.app = this.targetPk;
         }
@@ -56,15 +64,16 @@ export class ApplicationEntitlementForm extends ObjectAttributeModelForm<
         });
     }
 
-    protected override renderForm(): TemplateResult {
-        return html` <ak-form-element-horizontal label=${msg("Name")} required name="name">
-                <input
-                    type="text"
-                    value="${this.instance?.name ?? ""}"
-                    class="pf-c-form-control"
-                    required
-                />
-            </ak-form-element-horizontal>
+    protected override renderForm(): SlottedTemplateResult {
+        return html`<ak-text-input
+                name="name"
+                autocomplete="off"
+                label=${msg("Entitlement Name")}
+                placeholder=${msg("Type an entitlement name...")}
+                value=${ifDefined(this.instance?.name)}
+                required
+                ?autofocus=${!this.instance}
+            ></ak-text-input>
             ${this.renderObjectAttributes(this.objAttributes, this.instance)}`;
     }
 }
