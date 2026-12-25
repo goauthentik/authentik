@@ -180,7 +180,7 @@ class OAuthAuthorizationParams:
         description: str | None = None,
     ) -> AuthorizeError:
         """Error returned to the client at its redirect URI, using the response mode it
-        requested"""
+        requested and identifying the provider's issuer when enabled (RFC 9207)"""
         return AuthorizeError(
             self.redirect_uri,
             error,
@@ -188,6 +188,7 @@ class OAuthAuthorizationParams:
             state=self.state,
             response_mode=self.response_mode,
             description=description,
+            provider=self.provider,
         )
 
     def resolve_grant_type(self) -> str | None:
@@ -712,11 +713,16 @@ class OAuthFulfillmentStage(StageView):
                 code = self.params.create_code(self.request)
                 code.save()
 
+            # RFC 9207: identify the issuer in every response mode
+            issuer = self.provider.get_authorization_response_issuer(self.request)
+
             if self.params.response_mode == ResponseMode.QUERY:
                 query_params = parse_qs(uri.query)
                 query_params["code"] = code.code
                 if self.params.state is not None:
                     query_params["state"] = self.params.state
+                if issuer:
+                    query_params["iss"] = issuer
 
                 uri = uri._replace(query=urlencode(query_params, doseq=True))
                 return urlunsplit(uri)
@@ -729,6 +735,8 @@ class OAuthFulfillmentStage(StageView):
                         query_fragment["state"] = self.params.state
                 else:
                     query_fragment = self.create_implicit_response(code)
+                if issuer:
+                    query_fragment["iss"] = issuer
 
                 uri = uri._replace(
                     fragment=uri.fragment + urlencode(query_fragment, doseq=True),
@@ -744,6 +752,8 @@ class OAuthFulfillmentStage(StageView):
                         post_params["state"] = self.params.state
                 else:
                     post_params = self.create_implicit_response(code)
+                if issuer:
+                    post_params["iss"] = issuer
 
                 uri = uri._replace(query=urlencode(post_params, doseq=True))
 
