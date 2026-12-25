@@ -1,5 +1,5 @@
 .directory {
-    margin-block-end: 3rem;
+    margin-block-end: calc(var(--ifm-spacing-vertical) * 3);
 }
 
 /* The landing page has its own header; the one-level breadcrumb only adds a gap. */
@@ -21,9 +21,9 @@
 .hero {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2.5rem;
+    gap: calc(var(--ifm-spacing-vertical) * 2.5);
     align-items: start;
-    margin-block-end: 2.5rem;
+    margin-block-end: calc(var(--ifm-spacing-vertical) * 2.5);
 }
 
 /* The hub is taller than the text; top-align the text with a little air instead of centering it. */
@@ -61,7 +61,7 @@
 }
 
 .section {
-    margin-block-start: 2.5rem;
+    margin-block-start: calc(var(--ifm-spacing-vertical) * 2.5);
 }
 
 /* Set explicitly: Markdown headings and component headings otherwise get different sizes. */

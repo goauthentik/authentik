@@ -4,7 +4,7 @@
  */
 .theme-layout-footer.footer {
     --ifm-footer-background-color: var(--ifm-background-color);
-    --ifm-footer-padding-vertical: 1.5rem;
+    --ifm-footer-padding-vertical: calc(var(--ifm-spacing-vertical) * 1.5);
 
     background-color: var(--ifm-background-color);
     border-block-start: 1px solid var(--ifm-color-emphasis-200);

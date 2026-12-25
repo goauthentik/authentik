@@ -74,7 +74,7 @@
 .hubNodeIcon.hubNodeIcon {
     width: 1.875rem;
     height: 1.875rem;
-    transition: transform 200ms ease;
+    transition: transform var(--ifm-transition-fast) ease;
 }
 
 .hubNode:hover .hubNodeIcon {
