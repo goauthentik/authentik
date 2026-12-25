@@ -1,12 +1,10 @@
 import "#admin/providers/RelatedApplicationButton";
-import "#admin/providers/proxy/ProxyProviderForm";
 import "#admin/rbac/ak-rbac-object-permission-page";
 import "#components/ak-status-label";
 import "#admin/events/ObjectChangelog";
 import "#elements/CodeEditor";
 import "#elements/Tabs";
 import "#elements/ak-mdx/index";
-import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/index";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -20,13 +18,16 @@ import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
+import { AKRefreshEvent } from "#common/events";
 
 import type { Replacer } from "#elements/ak-mdx/index";
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
 import { getSearchParam } from "#elements/router/core/search-params";
 import { formatSlug } from "#elements/router/utils";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { ProxyProviderFormPage } from "#admin/providers/proxy/ProxyProviderForm";
 
 import { ModelEnum, ProvidersApi, ProxyMode, ProxyProvider } from "@goauthentik/api";
 
@@ -96,13 +97,10 @@ export class ProxyProviderViewPage extends AKElement {
         `,
     ];
 
-    constructor() {
-        super();
-
-        this.addEventListener(EVENT_REFRESH, () => {
-            if (!this.provider?.pk) return;
-            this.providerID = this.provider?.pk;
-        });
+    @listen(AKRefreshEvent)
+    protected refreshListener(): void {
+        if (!this.provider?.pk) return;
+        this.fetchProvider(this.provider.pk);
     }
 
     fetchProvider(id: number) {
@@ -385,18 +383,16 @@ export class ProxyProviderViewPage extends AKElement {
                         </dl>
                     </div>
                     <div class="pf-c-card__footer">
-                        <ak-forms-modal>
-                            <span slot="submit">${msg("Save Changes")}</span>
-                            <span slot="header">${msg("Update Proxy Provider")}</span>
-                            <ak-provider-proxy-form
-                                slot="form"
-                                .instancePk=${this.provider.pk || 0}
-                            >
-                            </ak-provider-proxy-form>
-                            <button slot="trigger" class="pf-c-button pf-m-primary">
-                                ${msg("Edit")}
-                            </button>
-                        </ak-forms-modal>
+                        <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            class="pf-c-button pf-m-primary"
+                            ${ProxyProviderFormPage.asInstanceInvoker(this.provider.pk || 0, {
+                                headline: msg("Update Proxy Provider"),
+                            })}
+                        >
+                            ${msg("Edit")}
+                        </button>
                     </div>
                 </div>
                 <div class="pf-c-card pf-l-grid__item pf-m-12-col">

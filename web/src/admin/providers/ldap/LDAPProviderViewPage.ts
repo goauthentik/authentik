@@ -1,10 +1,8 @@
 import "#admin/providers/RelatedApplicationButton";
-import "#admin/providers/ldap/LDAPProviderForm";
 import "#admin/rbac/ak-rbac-object-permission-page";
 import "#admin/events/ObjectChangelog";
 import "#elements/CodeEditor";
 import "#elements/Tabs";
-import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/index";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -18,11 +16,14 @@ import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
+import { AKRefreshEvent } from "#common/events";
 
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
 import { WithSession } from "#elements/mixins/session";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { LDAPProviderFormPage } from "#admin/providers/ldap/LDAPProviderForm";
 
 import { LDAPProvider, ModelEnum, ProvidersApi } from "@goauthentik/api";
 
@@ -52,13 +53,10 @@ export class LDAPProviderViewPage extends WithSession(AKElement) {
         PFDescriptionList,
     ];
 
-    constructor() {
-        super();
-
-        this.addEventListener(EVENT_REFRESH, () => {
-            if (!this.provider?.pk) return;
-            this.providerID = this.provider?.pk;
-        });
+    @listen(AKRefreshEvent)
+    protected refreshListener(): void {
+        if (!this.provider?.pk) return;
+        this.fetchProvider(this.provider.pk);
     }
 
     fetchProvider(id: number) {
@@ -168,15 +166,16 @@ export class LDAPProviderViewPage extends WithSession(AKElement) {
                         </dl>
                     </div>
                     <div class="pf-c-card__footer">
-                        <ak-forms-modal>
-                            <span slot="submit">${msg("Save Changes")}</span>
-                            <span slot="header">${msg("Update LDAP Provider")}</span>
-                            <ak-provider-ldap-form slot="form" .instancePk=${this.provider.pk}>
-                            </ak-provider-ldap-form>
-                            <button slot="trigger" class="pf-c-button pf-m-primary">
-                                ${msg("Edit")}
-                            </button>
-                        </ak-forms-modal>
+                        <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            class="pf-c-button pf-m-primary"
+                            ${LDAPProviderFormPage.asInstanceInvoker(this.provider.pk, {
+                                headline: msg("Update LDAP Provider"),
+                            })}
+                        >
+                            ${msg("Edit")}
+                        </button>
                     </div>
                 </div>
                 <div class="pf-c-card pf-l-grid__item pf-m-12-col">

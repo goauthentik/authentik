@@ -1,12 +1,10 @@
 import "#admin/providers/RelatedApplicationButton";
-import "#admin/providers/wsfed/WSFederationProviderForm";
 import "#admin/rbac/ak-rbac-object-permission-page";
 import "#admin/events/ObjectChangelog";
 import "#elements/CodeEditor";
 import "#elements/EmptyState";
 import "#elements/Tabs";
 import "#elements/buttons/ActionButton/index";
-import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/index";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -20,10 +18,11 @@ import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
+import { AKRefreshEvent } from "#common/events";
 import { MessageLevel } from "#common/messages";
 
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 import { showMessage } from "#elements/messages/MessageContainer";
 import { SlottedTemplateResult } from "#elements/types";
@@ -33,6 +32,7 @@ import renderDescriptionList from "#components/DescriptionList";
 
 import { userSource } from "#admin/common/search-sources";
 import { SAMLPreviewAttribute } from "#admin/providers/saml/SAMLProviderViewPage";
+import { WSFederationProviderForm } from "#admin/providers/wsfed/WSFederationProviderForm";
 
 import {
     CertificateKeyPair,
@@ -85,13 +85,10 @@ export class WSFederationProviderViewPage extends AKElement {
         PFBanner,
     ];
 
-    constructor() {
-        super();
-
-        this.addEventListener(EVENT_REFRESH, () => {
-            if (!this.provider?.pk) return;
-            this.fetchProvider(this.provider.pk);
-        });
+    @listen(AKRefreshEvent)
+    protected refreshListener(): void {
+        if (!this.provider?.pk) return;
+        this.fetchProvider(this.provider.pk);
     }
 
     fetchPreview(): void {
@@ -293,15 +290,16 @@ export class WSFederationProviderViewPage extends AKElement {
                         )}
                     </div>
                     <div class="pf-c-card__footer">
-                        <ak-forms-modal>
-                            <span slot="submit">${msg("Save Changes")}</span>
-                            <span slot="header">${msg("Update WS-Federation Provider")}</span>
-                            <ak-provider-wsfed-form slot="form" .instancePk=${this.provider.pk || 0}>
-                            </ak-provider-wsfed-form>
-                            <button slot="trigger" class="pf-c-button pf-m-primary">
-                                ${msg("Edit")}
-                            </button>
-                        </ak-forms-modal>
+                        <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            class="pf-c-button pf-m-primary"
+                            ${WSFederationProviderForm.asInstanceInvoker(this.provider.pk || 0, {
+                                headline: msg("Update WS-Federation Provider"),
+                            })}
+                        >
+                            ${msg("Edit")}
+                        </button>
                     </div>
                 </div>
                 ${this.renderRelatedObjects()}

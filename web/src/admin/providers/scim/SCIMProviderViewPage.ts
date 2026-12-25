@@ -4,7 +4,6 @@
  */
 
 import "#admin/providers/RelatedApplicationButton";
-import "#admin/providers/scim/SCIMProviderForm";
 import "#admin/providers/scim/SCIMProviderGroupList";
 import "#admin/providers/scim/SCIMProviderUserList";
 import "#admin/rbac/ak-rbac-object-permission-page";
@@ -14,7 +13,6 @@ import "#admin/events/ObjectChangelog";
 import "#elements/Tabs";
 import "#elements/ak-mdx/index";
 import "#elements/buttons/ActionButton/index";
-import "#elements/buttons/ModalButton";
 import "#components/sync/SyncStatusCard";
 import "#elements/timestamp/ak-timestamp";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
@@ -30,14 +28,17 @@ import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 import PFStack from "@patternfly/patternfly/layouts/Stack/stack.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
+import { AKRefreshEvent } from "#common/events";
 
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
 import { SlottedTemplateResult } from "#elements/types";
 
 import renderDescriptionList from "#components/DescriptionList";
 import { scheduleCard } from "#components/tasks/scheduleCard";
 import { taskCard } from "#components/tasks/taskCard";
+
+import { SCIMProviderFormPage } from "#admin/providers/scim/SCIMProviderForm";
 
 import {
     ModelEnum,
@@ -76,13 +77,10 @@ export class SCIMProviderViewPage extends AKElement {
         PFDescriptionList,
     ];
 
-    constructor() {
-        super();
-
-        this.addEventListener(EVENT_REFRESH, () => {
-            if (!this.provider?.pk) return;
-            this.providerID = this.provider?.pk;
-        });
+    @listen(AKRefreshEvent)
+    protected refreshListener(): void {
+        if (!this.provider?.pk) return;
+        this.fetchProvider(this.provider.pk);
     }
 
     fetchProvider(id: number) {
@@ -252,21 +250,16 @@ export class SCIMProviderViewPage extends AKElement {
                             ],
                             [
                                 msg("Related actions"),
-                                html`<ak-forms-modal>
-                                    <span slot="submit">${msg("Save Changes")}</span>
-                                    <span slot="header">${msg("Update SCIM Provider")}</span>
-                                    <ak-provider-scim-form
-                                        slot="form"
-                                        .instancePk=${this.provider.pk}
-                                    >
-                                    </ak-provider-scim-form>
-                                    <button
-                                        slot="trigger"
-                                        class="pf-c-button pf-m-primary pf-m-block"
-                                    >
-                                        ${msg("Edit")}
-                                    </button>
-                                </ak-forms-modal>`,
+                                html`<button
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                    class="pf-c-button pf-m-primary pf-m-block"
+                                    ${SCIMProviderFormPage.asInstanceInvoker(this.provider.pk, {
+                                        headline: msg("Update SCIM Provider"),
+                                    })}
+                                >
+                                    ${msg("Edit")}
+                                </button>`,
                             ],
                         ])}
                     </div>
