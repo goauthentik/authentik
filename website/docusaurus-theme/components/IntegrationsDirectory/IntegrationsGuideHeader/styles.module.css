@@ -1,0 +1,214 @@
+.guideHeader {
+    margin-bottom: 2rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+
+@media (min-width: 997px) {
+    /* With no sidebar, Docusaurus still keeps room for its collapse button, off center. */
+    :global(main):has(.guideHeader) {
+        max-width: none;
+    }
+}
+
+.guideNav {
+    font-weight: var(--ifm-font-weight-semibold);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.375rem;
+    align-items: center;
+    margin-bottom: 0.875rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+.guideBack {
+    composes: focusRing from "../surfaces.module.css";
+    border-radius: 0.25rem;
+    display: inline-flex;
+    gap: 0.3125rem;
+    align-items: center;
+    color: var(--ifm-color-emphasis-700);
+    text-decoration: underline;
+    text-decoration-color: var(--ifm-color-emphasis-300);
+    text-underline-offset: 0.2em;
+    transition:
+        color var(--ifm-transition-fast),
+        text-decoration-color var(--ifm-transition-fast);
+}
+
+.guideBack:hover {
+    color: var(--ifm-link-color);
+    text-decoration-color: currentColor;
+}
+
+.guideBackIcon {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    color: currentColor;
+    transition: transform var(--ifm-transition-fast);
+}
+
+.guideBack:hover .guideBackIcon {
+    transform: translateX(-2px);
+}
+
+.guideNavSep {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--ifm-color-emphasis-400);
+}
+
+.guideCategory {
+    composes: focusRing from "../surfaces.module.css";
+    border-radius: 0.25rem;
+    color: var(--ak-accent-text);
+    text-decoration: none;
+    text-underline-offset: 0.2em;
+    transition: color var(--ifm-transition-fast);
+}
+
+.guideCategory:hover {
+    color: var(--ifm-link-color);
+    text-decoration: underline;
+}
+
+.guideIdentity {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.guideIcon.guideIcon {
+    width: 3rem;
+    height: 3rem;
+}
+
+.guideHeading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+/* Beat Infima's `.markdown h1:first-child` (0,2,1) so the subline sits tight under the title. */
+.guideHeader .guideHeading h1.guideTitle {
+    margin: 0;
+    font-size: clamp(1.625rem, 1.35rem + 1vw, 2.25rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+}
+
+.guideSubline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 0.625rem;
+    align-items: center;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--ifm-color-emphasis-600);
+}
+
+.guideSublineSep {
+    width: 1px;
+    height: 0.875rem;
+    background: var(--ifm-color-emphasis-300);
+}
+
+/* The nav sets a semibold weight; the protocol list opts back out of it. */
+.guideProtocols {
+    font-weight: var(--ifm-font-weight-normal);
+}
+
+.guideWebsite {
+    composes: focusRing from "../surfaces.module.css";
+    border-radius: 0.25rem;
+    font-weight: var(--ifm-font-weight-semibold);
+    display: inline-flex;
+    gap: 0.25rem;
+    align-items: center;
+    color: var(--ifm-color-emphasis-800);
+    text-decoration: underline;
+    text-decoration-color: var(--ifm-color-emphasis-400);
+    text-underline-offset: 0.2em;
+    transition:
+        color var(--ifm-transition-fast),
+        text-decoration-color var(--ifm-transition-fast);
+}
+
+.guideWebsite:hover {
+    color: var(--ifm-link-color);
+    text-decoration-color: currentColor;
+}
+
+.guideExternalIcon {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    color: currentColor;
+    transition: transform var(--ifm-transition-fast);
+}
+
+.guideWebsite:hover .guideExternalIcon {
+    transform: translate(1px, -1px);
+}
+
+.guideBar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.125rem;
+}
+
+.guideMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.guideActions {
+    flex: none;
+}
+
+@media (max-width: 576px) {
+    .guideHeader {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+    }
+
+    .guideNav {
+        margin-bottom: 0.75rem;
+    }
+
+    .guideIdentity {
+        gap: 0.75rem;
+        align-items: flex-start;
+    }
+
+    .guideIcon.guideIcon {
+        width: 2.5rem;
+        height: 2.5rem;
+        margin-top: 0.125rem;
+    }
+
+    .guideBar {
+        gap: 0.625rem;
+        margin-top: 0.875rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .guideBack,
+    .guideBackIcon,
+    .guideCategory,
+    .guideWebsite,
+    .guideExternalIcon {
+        transition: none;
+    }
+}

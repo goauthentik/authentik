@@ -1,0 +1,59 @@
+.icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+}
+
+.icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.visuallyHidden {
+    composes: visuallyHidden from "../surfaces.module.css";
+}
+
+.monogram {
+    font-weight: var(--ifm-font-weight-bold);
+    color: var(--ifm-color-emphasis-700);
+    background: var(--ifm-color-emphasis-200);
+    border-radius: var(--ifm-global-radius);
+}
+
+.tile {
+    composes: surface from "../surfaces.module.css";
+    composes: focusRing from "../surfaces.module.css";
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem 0.875rem;
+}
+
+.tileBody {
+    display: grid;
+    gap: 0.3125rem;
+    min-width: 0;
+}
+
+.label {
+    font-weight: var(--ifm-font-weight-semibold);
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+/* Protocols as one quiet line of text, not a row of chips. */
+.protocols {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--ifm-color-emphasis-600);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

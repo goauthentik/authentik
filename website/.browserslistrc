@@ -1,9 +1,5 @@
-[production]
+# One target list for every environment: the dev server then renders the same
+# prefixed CSS that production ships.
 > 0.2%
 not dead
 not op_mini all
-
-[development]
-last 1 chrome version
-last 1 firefox version
-last 1 safari version

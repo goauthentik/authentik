@@ -1,0 +1,51 @@
+/* Wraps on its own once the text drops below its basis, so it needs no breakpoint. */
+.contribute {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    margin-block: 2.5rem;
+    background: color-mix(
+        in srgb,
+        var(--ifm-color-primary) 5%,
+        var(--ifm-background-surface-color)
+    );
+    border: 1px solid color-mix(in srgb, var(--ifm-color-primary) 22%, transparent);
+    border-radius: var(--ifm-card-border-radius);
+}
+
+.contributeText {
+    flex: 1 1 22rem;
+}
+
+.contributeTitle {
+    margin-block-end: 0.25rem;
+    font-family: var(--ifm-heading-font-family);
+    font-weight: var(--ifm-font-weight-bold);
+}
+
+.contributeBody {
+    margin: 0;
+}
+
+.contributeText p:last-child {
+    color: var(--ifm-color-emphasis-700);
+}
+
+.contributeActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* In the empty state the box stacks, so its text gets the full width. */
+.stacked {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 36rem;
+    margin-block: 2.5rem 0;
+    text-align: start;
+}
