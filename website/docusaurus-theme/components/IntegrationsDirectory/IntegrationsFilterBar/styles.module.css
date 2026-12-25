@@ -34,6 +34,17 @@
         var(--ak-search-shadow);
 }
 
+/*
+ * The input hides its own outline, so the box has to show focus for it. The tint above is
+ * decoration: at 12% alpha it measures 1.14:1 against the page, well under the 3:1 WCAG
+ * 1.4.11 asks of a focus indicator. Scoped with `:has` because the category picker draws
+ * its own ring, and lighting up the whole box as well would double it.
+ */
+.searchBox:has(.searchInput:focus-visible) {
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: 1px;
+}
+
 .searchIcon {
     flex: none;
     width: 1.25rem;
