@@ -3,8 +3,7 @@ revision = 5
 requires-python = "==3.15.*"
 resolution-markers = [
     "platform_python_implementation != 'PyPy'",
-    "platform_python_implementation == 'PyPy' and sys_platform == 'win32'",
-    "platform_python_implementation == 'PyPy' and sys_platform != 'win32'",
+    "platform_python_implementation == 'PyPy'",
 ]
 
 [manifest]
@@ -514,7 +513,7 @@ dev = [
     { name = "selenium", specifier = "==4.55.0" },
     { name = "types-channels", specifier = "==4.3.0.20261204" },
     { name = "types-defusedxml", specifier = "==0.7.0.20260504" },
-    { name = "types-docker", specifier = "==7.2.0.20261216" },
+    { name = "types-docker", specifier = "==7.2.0.20261217" },
     { name = "types-jwcrypto", specifier = "==1.6.4.20261217" },
     { name = "types-ldap3", specifier = "==2.9.13.20261122" },
     { name = "types-requests", specifier = "==2.33.0.20261030" },
@@ -525,57 +524,18 @@ dev = [
 name = "autobahn"
 version = "25.12.2"
 source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "platform_python_implementation == 'PyPy' and sys_platform == 'win32'",
-]
-dependencies = [
-    { name = "cbor2" },
-    { name = "cffi" },
-    { name = "cryptography" },
-    { name = "hyperlink" },
-    { name = "py-ubjson" },
-    { name = "txaio" },
-    { name = "u-msgpack-python" },
-    { name = "ujson" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/54/d5/9adf0f5b9eb244e58e898e9f3db4b00c09835ef4b6c37d491886e0376b4f/autobahn-25.12.2.tar.gz", hash = "sha256:754c06a54753aeb7e8d10c5cbf03249ad9e2a1a32bca8be02865c6f00628a98c", size = 13893652, upload-time = "2025-12-15T11:13:19.086Z" }
-
-[[package]]
-name = "autobahn"
-version = "26.7.1"
-source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "platform_python_implementation == 'PyPy' and sys_platform != 'win32'",
-]
-dependencies = [
-    { name = "cbor2" },
-    { name = "cffi" },
-    { name = "cryptography" },
-    { name = "hyperlink" },
-    { name = "txaio" },
-    { name = "u-msgpack-python" },
-    { name = "ujson" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/de/73/f109f563c27e048e45d135d81af19e6ca391e24905550b06bd1c9d674c57/autobahn-26.7.1.tar.gz", hash = "sha256:c6949a2c6eb95fb1c218837dbda0a59abbbebafb8b11098551c01a7061dfd245", size = 14056542, upload-time = "2026-07-15T19:14:01.246Z" }
-
-[[package]]
-name = "autobahn"
-version = "26.11.2"
-source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "platform_python_implementation != 'PyPy'",
-]
 dependencies = [
     { name = "cbor2" },
     { name = "cffi" },
     { name = "cryptography" },
     { name = "hyperlink" },
     { name = "msgpack", marker = "platform_python_implementation == 'CPython'" },
+    { name = "py-ubjson" },
     { name = "txaio" },
     { name = "u-msgpack-python", marker = "platform_python_implementation != 'CPython'" },
     { name = "ujson" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/48/ed/60f8f640591e62f4adf3441a950e917a4700a9703b24be287b8d9713b713/autobahn-26.11.2.tar.gz", hash = "sha256:01565594de3e1d1aaec7145ef7d6d67ec1c1f51412f6aa426e33f8b787b17bef", size = 14383351, upload-time = "2026-11-25T20:21:45.538Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/54/d5/9adf0f5b9eb244e58e898e9f3db4b00c09835ef4b6c37d491886e0376b4f/autobahn-25.12.2.tar.gz", hash = "sha256:754c06a54753aeb7e8d10c5cbf03249ad9e2a1a32bca8be02865c6f00628a98c", size = 13893652, upload-time = "2025-12-15T11:13:19.086Z" }
 
 [[package]]
 name = "automat"
@@ -1161,9 +1121,7 @@ version = "4.2.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "asgiref" },
-    { name = "autobahn", version = "25.12.2", source = { registry = "https://pypi.org/simple" }, marker = "platform_python_implementation == 'PyPy' and sys_platform == 'win32'" },
-    { name = "autobahn", version = "26.7.1", source = { registry = "https://pypi.org/simple" }, marker = "platform_python_implementation == 'PyPy' and sys_platform != 'win32'" },
-    { name = "autobahn", version = "26.11.2", source = { registry = "https://pypi.org/simple" }, marker = "platform_python_implementation != 'PyPy'" },
+    { name = "autobahn" },
     { name = "twisted", extra = ["tls"] },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ed/23/81d442839029f3f343e536650ee49dbfb5a444520876fadb5b5f19f33c02/daphne-4.2.3.tar.gz", hash = "sha256:1c458f81926b37301cadc8ec1b6316d9a5db53fba061fc4826610395fe5d5c81", size = 47898, upload-time = "2026-07-21T13:15:19.753Z" }
@@ -4010,15 +3968,15 @@ wheels = [
 
 [[package]]
 name = "types-docker"
-version = "7.2.0.20261216"
+version = "7.2.0.20261217"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f7/5d/b7c10b1d20462f2f39e4ab553a59fa63018d80a37a2558b273d5d8e7f277/types_docker-7.2.0.20261216.tar.gz", hash = "sha256:ad494174cf2b30aca077518b362cb4c5c350e7b80a566b6887b4a2e1e940793d", size = 37641, upload-time = "2026-12-16T12:58:37.571Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7f/01/8d4db9c8f6fba21ff1d57d335ba6861b55627e2bf4d6489ec65d78604e32/types_docker-7.2.0.20261217.tar.gz", hash = "sha256:6ab6a24d9530a3eb79c68ad78c2b7c3898ef416a8796c7d44fc8110648f577c4", size = 37757, upload-time = "2026-12-17T07:53:22.049Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/76/bb/3730e28e1562a1f2935e332bd49cc11f7d16a1533336b2aac767fb7ace30/types_docker-7.2.0.20261216-py3-none-any.whl", hash = "sha256:9a528b1081660b258e82d21be5e21b5ac5023845aad7d33339ce3493ad1903e3", size = 51435, upload-time = "2026-12-16T12:58:36.843Z" },
+    { url = "https://files.pythonhosted.org/packages/49/1f/d26945acff1543595e301bebc7a9a9311801a39ec6baafa0c3c2005bfb76/types_docker-7.2.0.20261217-py3-none-any.whl", hash = "sha256:4ed469d4ce35beecc160b5d74f64327c3a26d758b88d5217fb956135abb2576f", size = 51452, upload-time = "2026-12-17T07:53:21.222Z" },
 ]
 
 [[package]]
