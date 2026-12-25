@@ -48,13 +48,12 @@ class TestEmailStageSending(APIFlowTestCase):
         ):
             response = self.client.post(url)
             self.assertEqual(response.status_code, 200)
-            self.assertStageResponse(
+            data = self.assertStageResponse(
                 response,
                 self.flow,
-                response_errors={
-                    "non_field_errors": [{"string": "email-sent", "code": "email-sent"}]
-                },
+                component="ak-stage-email",
             )
+            self.assertNotIn("response_errors", data)
             self.assertEqual(len(mail.outbox), 1)
             self.assertEqual(mail.outbox[0].subject, "authentik")
             events = Event.objects.filter(action=EventAction.EMAIL_SENT)
@@ -86,13 +85,12 @@ class TestEmailStageSending(APIFlowTestCase):
         ):
             response = self.client.post(url)
             self.assertEqual(response.status_code, 200)
-            self.assertStageResponse(
+            data = self.assertStageResponse(
                 response,
                 self.flow,
-                response_errors={
-                    "non_field_errors": [{"string": "email-sent", "code": "email-sent"}]
-                },
+                component="ak-stage-email",
             )
+            self.assertNotIn("response_errors", data)
             self.assertEqual(len(mail.outbox), 1)
             self.assertEqual(mail.outbox[0].subject, "authentik")
             self.assertEqual(mail.outbox[0].to, [f"Test User   Many Words   <{long_user.email}>"])
@@ -117,13 +115,12 @@ class TestEmailStageSending(APIFlowTestCase):
         ):
             response = self.client.post(url)
             self.assertEqual(response.status_code, 200)
-            self.assertStageResponse(
+            data = self.assertStageResponse(
                 response,
                 self.flow,
-                response_errors={
-                    "non_field_errors": [{"string": "email-sent", "code": "email-sent"}]
-                },
+                component="ak-stage-email",
             )
+            self.assertNotIn("response_errors", data)
             self.assertEqual(len(mail.outbox), 1)
             self.assertEqual(mail.outbox[0].subject, "authentik")
             self.assertEqual(mail.outbox[0].to, [f"{utf8_user.email}"])
@@ -145,13 +142,12 @@ class TestEmailStageSending(APIFlowTestCase):
         ):
             response = self.client.post(url)
             self.assertEqual(response.status_code, 200)
-            self.assertStageResponse(
+            data = self.assertStageResponse(
                 response,
                 self.flow,
-                response_errors={
-                    "non_field_errors": [{"string": "email-sent", "code": "email-sent"}]
-                },
+                component="ak-stage-email",
             )
+            self.assertNotIn("response_errors", data)
             self.assertEqual(len(mail.outbox), 0)
 
     def test_send_error(self):

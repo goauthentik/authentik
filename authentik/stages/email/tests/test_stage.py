@@ -14,7 +14,12 @@ from authentik.brands.models import Brand
 from authentik.core.models import User
 from authentik.core.tests.utils import RequestFactory, create_test_admin_user, create_test_flow
 from authentik.flows.markers import StageMarker
-from authentik.flows.models import FlowDesignation, FlowStageBinding, FlowToken
+from authentik.flows.models import (
+    FlowDesignation,
+    FlowStageBinding,
+    FlowToken,
+    InvalidResponseAction,
+)
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
 from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.views.executor import QS_KEY_TOKEN, SESSION_KEY_PLAN, FlowExecutorView
@@ -451,8 +456,8 @@ class TestEmailStage(APIFlowTestCase):
 
                 self.assertEqual(result, minutes_remaining)
 
-    def _challenge_invalid_helper(self):
-        """Helper to test the challenge_invalid() method."""
+    def _resend_helper(self):
+        """Helper to test resending via challenge_valid()."""
         self.stage.recovery_max_attempts = 1
         self.stage.recovery_cache_timeout = "seconds=300"
         self.stage.save()
@@ -475,16 +480,16 @@ class TestEmailStage(APIFlowTestCase):
 
         stage_view = EmailStageView(executor, request=request)
         challenge_response = stage_view.get_response_instance(data={})
-        challenge_response.is_valid()
+        self.assertTrue(challenge_response.is_valid())
 
         return challenge_response, stage_view, request
 
-    def test_challenge_invalid_not_rate_limited(self):
+    def test_resend_not_rate_limited(self):
         """Tests that the request is not rate limited and email is sent."""
-        challenge_response, stage_view, request = self._challenge_invalid_helper()
+        challenge_response, stage_view, request = self._resend_helper()
 
         with patch.object(stage_view, "send_email") as mock_send_email:
-            result = stage_view.challenge_invalid(challenge_response)
+            result = stage_view.challenge_valid(challenge_response)
 
             self.assertEqual(result.status_code, 200)
 
@@ -497,17 +502,17 @@ class TestEmailStage(APIFlowTestCase):
                 message_list[-1].message,
             )
 
-    def test_challenge_invalid_returns_error_if_rate_limited(self):
+    def test_resend_returns_error_if_rate_limited(self):
         """Tests that an error is returned if the request is rate limited. Ensure
         that an email is not sent."""
-        challenge_response, stage_view, request = self._challenge_invalid_helper()
+        challenge_response, stage_view, request = self._resend_helper()
 
         # Initial request that shouldn't be rate limited
-        stage_view.challenge_invalid(challenge_response)
+        stage_view.challenge_valid(challenge_response)
 
         with patch.object(stage_view, "send_email") as mock_send_email:
             # This next request should be rate limited
-            result = stage_view.challenge_invalid(challenge_response)
+            result = stage_view.challenge_valid(challenge_response)
 
             self.assertEqual(result.status_code, 200)
 
@@ -519,6 +524,24 @@ class TestEmailStage(APIFlowTestCase):
                 "Too many account verification attempts. Please try again after 5 minutes.",
                 message_list[-1].message,
             )
+
+    @patch(
+        "authentik.stages.email.models.EmailStage.backend_class",
+        PropertyMock(return_value=EmailBackend),
+    )
+    def test_resend_does_not_trigger_restart_action(self):
+        """Resending an email is a valid submission and must not trigger RESTART."""
+        self.binding.invalid_response_action = InvalidResponseAction.RESTART
+        self.binding.save()
+        plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+        self.set_flow_plan(plan)
+
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        response = self.client.post(url)
+        data = self.assertStageResponse(response, self.flow, component="ak-stage-email")
+        self.assertNotIn("response_errors", data)
+        self.assertEqual(len(mail.outbox), 1)
 
     @patch(
         "authentik.stages.email.models.EmailStage.backend_class",
