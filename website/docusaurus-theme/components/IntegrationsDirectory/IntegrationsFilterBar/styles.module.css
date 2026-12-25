@@ -123,6 +123,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     flex: none;
+    /*
+     * A flex item's automatic minimum is its min-content, and a <select> takes that from
+     * its longest option, so the picker refused to go below 310px and broke out of the
+     * bar once the phone rule drops `max-width`. It ellipsizes instead.
+     */
+    min-width: 0;
     max-width: 12rem;
     height: 2.5rem;
     padding: 0 2.25rem 0 1rem;
