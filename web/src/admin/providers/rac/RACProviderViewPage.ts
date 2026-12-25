@@ -2,7 +2,7 @@ import "#admin/providers/RelatedApplicationButton";
 import "#admin/providers/rac/ConnectionTokenList";
 import "#admin/providers/rac/RACProviderForm";
 import "#admin/rbac/ak-rbac-object-permission-page";
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#admin/events/ObjectChangelog";
 import "#elements/CodeEditor";
 import "#elements/Tabs";

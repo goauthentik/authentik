@@ -1,4 +1,4 @@
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#elements/EmptyState";
 import "#elements/forms/ConfirmationForm";
 import { aki } from "#common/api/client";

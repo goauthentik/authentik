@@ -4,7 +4,7 @@ import "#admin/users/UserImpersonateForm";
 import "#admin/users/UserOffboardingForm";
 import "#admin/users/UserPasswordForm";
 import "#admin/users/UserPasswordLockForm";
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#elements/forms/ConfirmationForm";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
