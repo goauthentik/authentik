@@ -1,10 +1,11 @@
 import "#components/ak-status-label";
 import "#elements/EmptyState";
-import "#elements/forms/ConfirmationForm";
 import { aki } from "#common/api/client";
 import { PaginatedResponse } from "#common/api/responses";
 import { renderTargetSummary } from "#common/requests/utils";
 
+import { modalInvoker } from "#elements/dialogs";
+import { ConfirmationForm } from "#elements/forms/ConfirmationForm";
 import { WithSession } from "#elements/mixins/session";
 import { RowType, Table, TableColumn, Timestamp } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
@@ -49,22 +50,25 @@ export class MyGrantRequestsList extends WithSession(Table<GrantRequest>) {
             return nothing;
         }
 
-        return html`<ak-forms-confirm
-            successMessage=${msg("Successfully cancelled request")}
-            errorMessage=${msg("Failed to cancel request")}
-            action=${msg("Cancel")}
-            .onConfirm=${() => {
-                return aki(RequestsApi).requestsGrantRequestsDestroy({
-                    uuid: item.uuid || "",
-                });
-            }}
+        return html`<button
+            class="pf-c-button pf-m-danger"
+            type="button"
+            aria-haspopup="dialog"
+            ${modalInvoker(ConfirmationForm, {
+                headline: msg("Cancel request"),
+                body: html`<p>${msg("Are you sure you want to cancel this pending request?")}</p>`,
+                successMessage: msg("Successfully cancelled request"),
+                errorMessage: msg("Failed to cancel request"),
+                action: msg("Cancel"),
+                onConfirm: () => {
+                    return aki(RequestsApi).requestsGrantRequestsDestroy({
+                        uuid: item.uuid || "",
+                    });
+                },
+            })}
         >
-            <span slot="header">${msg("Cancel request")}</span>
-            <p slot="body">${msg("Are you sure you want to cancel this pending request?")}</p>
-            <button slot="trigger" class="pf-c-button pf-m-danger" type="button">
-                ${msg("Cancel")}
-            </button>
-        </ak-forms-confirm>`;
+            ${msg("Cancel")}
+        </button>`;
     }
 
     protected override row(item: GrantRequest): RowType[] {

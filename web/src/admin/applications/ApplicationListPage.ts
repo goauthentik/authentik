@@ -1,18 +1,17 @@
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
-import "#elements/forms/ConfirmationForm";
 import "#elements/AppIcon";
 import "#elements/buttons/Dropdown";
 import "#elements/ak-mdx/ak-mdx";
 import "#elements/buttons/SpinnerButton/ak-spinner-button";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import "#elements/dialogs/ak-modal";
 import "#admin/applications/ApplicationForm";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 
 import { aki } from "#common/api/client";
 
-import { IconEditButton } from "#elements/dialogs";
+import { IconEditButton, modalInvoker } from "#elements/dialogs";
+import { ConfirmationForm } from "#elements/forms/ConfirmationForm";
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { getSearchParam } from "#elements/router/core/search-params";
@@ -228,27 +227,31 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
         </ak-dropdown>`;
     }
 
-    protected override renderToolbar(): TemplateResult {
+    protected clearCacheListener = () => {
+        return aki(PoliciesApi).policiesAllCacheClearCreate();
+    };
+
+    protected override renderToolbar(): SlottedTemplateResult {
         return html`${super.renderToolbar()}
-            <ak-forms-confirm
-                successMessage=${msg("Successfully cleared application cache")}
-                errorMessage=${msg("Failed to delete application cache")}
-                action=${msg("Clear Cache")}
-                .onConfirm=${() => {
-                    return aki(PoliciesApi).policiesAllCacheClearCreate();
-                }}
+            <button
+                class="pf-c-button pf-m-secondary"
+                type="button"
+                aria-haspopup="dialog"
+                ${modalInvoker(ConfirmationForm, {
+                    headline: msg("Clear Application cache"),
+                    body: html`<p>
+                        ${msg(
+                            "Are you sure you want to clear the application cache? This will cause all policies to be re-evaluated on their next usage.",
+                        )}
+                    </p>`,
+                    successMessage: msg("Successfully cleared application cache"),
+                    errorMessage: msg("Failed to delete application cache"),
+                    action: msg("Clear Cache"),
+                    onConfirm: this.clearCacheListener,
+                })}
             >
-                <span slot="header">${msg("Clear Application cache")}</span>
-                <p slot="body">
-                    ${msg(
-                        "Are you sure you want to clear the application cache? This will cause all policies to be re-evaluated on their next usage.",
-                    )}
-                </p>
-                <button slot="trigger" class="pf-c-button pf-m-secondary" type="button">
-                    ${msg("Clear cache")}
-                </button>
-                <div slot="modal"></div>
-            </ak-forms-confirm>`;
+                ${msg("Clear cache")}
+            </button>`;
     }
 }
 
