@@ -128,6 +128,9 @@ oauth2:
   # Where RFC 8705 client certificates come from: "tls" for the TLS handshake with
   # authentik itself, or "header" for SSL-Client-Cert set by a trusted proxy.
   mtls_certificate_source: tls
+  # With the "header" source, the proxy must send this secret (at least 32 characters) in the
+  # X-Authentik-Proxy-Secret header. Without it, authentik ignores SSL-Client-Cert.
+  mtls_proxy_secret: ""
 
 outposts:
   # Placeholders:
