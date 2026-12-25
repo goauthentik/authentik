@@ -1,10 +1,5 @@
 .visuallyHidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    composes: visuallyHidden from "../surfaces.module.css";
 }
 
 .filters {
@@ -77,6 +72,10 @@
     font-variant-numeric: tabular-nums;
     color: var(--ifm-color-emphasis-700);
     white-space: nowrap;
+}
+
+.resultCountText:empty {
+    display: none;
 }
 
 .clearButton {

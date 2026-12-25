@@ -26,10 +26,7 @@ export const IntegrationsGuideHeader: React.FC<IntegrationsGuideHeaderProps> = (
 
     return (
         <header className={styles.guideHeader}>
-            <nav
-                className={clsx("text--semibold", styles.guideNav)}
-                aria-label="Integrations navigation"
-            >
+            <nav className={clsx("text--semibold", styles.guideNav)} aria-label="Breadcrumbs">
                 <Link className={styles.guideBack} to="/">
                     <svg className={styles.guideBackIcon} viewBox="0 0 16 16" aria-hidden="true">
                         <path

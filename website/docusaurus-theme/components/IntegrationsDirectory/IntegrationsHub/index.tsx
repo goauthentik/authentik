@@ -197,9 +197,9 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                     </div>
                 ))}
 
-                <span className={styles.hubCenter}>
+                <div className={styles.hubCenter}>
                     <img src="https://goauthentik.io/img/icon.svg" alt="" width={44} height={44} />
-                </span>
+                </div>
             </div>
 
             <p className={clsx("margin--none text--semibold", styles.hubCaption)}>

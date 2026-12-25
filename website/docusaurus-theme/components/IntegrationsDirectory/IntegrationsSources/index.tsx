@@ -43,7 +43,11 @@ export const IntegrationsSources: React.FC = () => (
             To let users sign in to authentik with an account they already have, set up a source
             instead.
         </p>
-        <ul className={clsx("clean-list margin-top--md margin-bottom--none", styles.sources)}>
+        {/* `clean-list` removes the markers, and with them the list semantics in Safari. */}
+        <ul
+            role="list"
+            className={clsx("clean-list margin-top--md margin-bottom--none", styles.sources)}
+        >
             {GROUPS.map(({ title, summary, href }) => (
                 <li key={title}>
                     <Link className={styles.source} to={href}>

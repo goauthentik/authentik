@@ -21,6 +21,16 @@
     border-color: var(--ifm-color-emphasis-400);
 }
 
+/* Text for screen readers only. Not clipped to 0x0: some readers skip an empty box. */
+.visuallyHidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* Set `--ak-focus-offset` on the element to pull the ring closer. */
 .focusRing:focus-visible {
     outline: 2px solid var(--ifm-color-primary);

@@ -74,7 +74,7 @@ const Grid: React.FC<{ integrations: readonly Integration[]; scope: string }> = 
     integrations,
     scope,
 }) => (
-    <ul className={clsx("clean-list margin--none", styles.grid)}>
+    <ul role="list" className={clsx("clean-list margin--none", styles.grid)}>
         {integrations.map((integration) => (
             <IntegrationsTile key={integration.href} integration={integration} scope={scope} />
         ))}
@@ -154,7 +154,12 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                             style={{ viewTransitionName: `ak-heading-${category}` }}
                         >
                             {label}
-                            <span className={clsx("text--semibold", styles.count)}>
+                            {/* Decorative: a reader hears the tally from the list below, and a
+                                heading named "Monitoring 12" is worse to navigate by. */}
+                            <span
+                                className={clsx("text--semibold", styles.count)}
+                                aria-hidden="true"
+                            >
                                 {inCategory.length}
                             </span>
                         </Heading>

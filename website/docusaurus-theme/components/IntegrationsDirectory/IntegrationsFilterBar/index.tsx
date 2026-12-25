@@ -29,7 +29,9 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
 
     return (
         <div className={styles.filters}>
-            <div role="search" className={styles.searchBox}>
+            {/* `role` is redundant in browsers that map <search>, but this site still targets
+                Chrome 109 and iOS 16, which predate it. */}
+            <search role="search" className={styles.searchBox}>
                 <label htmlFor={searchId} className={styles.visuallyHidden}>
                     Search integrations
                 </label>
@@ -49,25 +51,31 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
                     value={filters.query}
                     onChange={(event) => onChange({ query: event.target.value })}
                 />
-                <span className={styles.resultCount} aria-live="polite">
+                <span className={styles.resultCount}>
+                    {/* The region stays mounted so a later count is announced, and atomic so the
+                        reader hears "12 results" rather than the changed number alone. The button
+                        is kept out of it: a control moving in and out of a live region is read
+                        aloud each time. */}
+                    <span className={styles.resultCountText} aria-live="polite" aria-atomic="true">
+                        {shownCount === null
+                            ? ""
+                            : `${shownCount} ${shownCount === 1 ? "result" : "results"}`}
+                    </span>
                     {shownCount === null ? null : (
-                        <>
-                            {shownCount} {shownCount === 1 ? "result" : "results"}
-                            <button
-                                type="button"
-                                className={clsx("clean-btn", styles.clearButton)}
-                                onClick={() => onChange(EMPTY_FILTERS)}
-                                aria-label="Clear filters"
-                                title="Clear filters"
-                            >
-                                <svg viewBox="0 0 16 16" aria-hidden="true">
-                                    <path
-                                        d="m4.5 3.4 3.5 3.5 3.5-3.5 1.1 1.1L9.1 8l3.5 3.5-1.1 1.1L8 9.1l-3.5 3.5-1.1-1.1L6.9 8 3.4 4.5l1.1-1.1Z"
-                                        fill="currentColor"
-                                    />
-                                </svg>
-                            </button>
-                        </>
+                        <button
+                            type="button"
+                            className={clsx("clean-btn", styles.clearButton)}
+                            onClick={() => onChange(EMPTY_FILTERS)}
+                            aria-label="Clear filters"
+                            title="Clear filters"
+                        >
+                            <svg viewBox="0 0 16 16" aria-hidden="true">
+                                <path
+                                    d="m4.5 3.4 3.5 3.5 3.5-3.5 1.1 1.1L9.1 8l3.5 3.5-1.1 1.1L8 9.1l-3.5 3.5-1.1-1.1L6.9 8 3.4 4.5l1.1-1.1Z"
+                                    fill="currentColor"
+                                />
+                            </svg>
+                        </button>
                     )}
                 </span>
 
@@ -91,7 +99,7 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
                         </option>
                     ))}
                 </select>
-            </div>
+            </search>
         </div>
     );
 };
