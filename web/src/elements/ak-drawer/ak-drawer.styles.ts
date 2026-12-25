@@ -51,17 +51,34 @@ export const styles = css`
         flex-direction: column;
     }
 
+    :host(:not([inline]):not([static])) {
+        height: auto;
+        min-height: 100%;
+    }
+
+    :host(:not([inline]):not([static])) .ak-v2-c-drawer {
+        flex: 1 0 auto;
+        height: auto;
+        overflow-x: clip;
+    }
+
     :host(:not([inline]):not([static])) .ak-v2-c-drawer__main {
-        position: relative;
+        flex: 1 0 auto;
+        overflow: visible;
+    }
+
+    :host(:not([inline]):not([static])) .ak-v2-c-drawer__main > .ak-v2-c-drawer__content {
+        overflow: visible;
     }
 
     :host(:not([inline]):not([static])) .ak-v2-c-drawer__main > .ak-v2-c-drawer__panel {
-        position: absolute;
+        position: fixed;
         inset-block-start: 0;
         inset-block-end: 0;
         inset-inline-end: 0;
         max-width: var(--ak-v2-c-drawer__panel--FlexBasis);
         transform: translateX(100%);
+        overscroll-behavior: contain;
     }
 
     :where(.ak-v2-m-dir-rtl, [dir="rtl"])
