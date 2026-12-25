@@ -18,7 +18,7 @@ export const IntegrationsEmptyState: React.FC<IntegrationsEmptyStateProps> = ({
     query,
     onClear,
 }) => (
-    <div className={clsx("text--center", styles.empty)}>
+    <div className={styles.empty}>
         <svg className={styles.emptyArt} viewBox="0 0 200 64" aria-hidden="true">
             <image href="https://goauthentik.io/img/icon.svg" x="8" y="8" width="48" height="48" />
             <line className={styles.emptySpoke} x1="66" y1="32" x2="146" y2="32" />
@@ -33,13 +33,11 @@ export const IntegrationsEmptyState: React.FC<IntegrationsEmptyStateProps> = ({
                 ? `No integration matches “${query.trim()}”`
                 : "No integration matches these filters"}
         </Heading>
-        <p className={clsx("margin-bottom--md", styles.emptyText)}>
-            Check the spelling, or try a shorter name.
-        </p>
+        <p className={styles.emptyText}>Check the spelling, or try a shorter name.</p>
 
         <button
             type="button"
-            className="button button--link padding--none text--semibold"
+            className={clsx("button button--link", styles.clearFilters)}
             onClick={onClear}
         >
             Clear filters

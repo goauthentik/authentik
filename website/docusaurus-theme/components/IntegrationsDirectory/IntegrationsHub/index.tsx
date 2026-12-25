@@ -202,9 +202,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                 </div>
             </div>
 
-            <p className={clsx("margin--none text--semibold", styles.hubCaption)}>
-                {hovered?.label}
-            </p>
+            <p className={styles.hubCaption}>{hovered?.label}</p>
         </div>
     );
 };

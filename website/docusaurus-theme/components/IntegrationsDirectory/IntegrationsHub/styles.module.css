@@ -115,6 +115,8 @@
 }
 
 .hubCaption {
+    margin: 0;
+    font-weight: var(--ifm-font-weight-semibold);
     position: absolute;
     inset-inline: 0;
     bottom: -1.25rem;

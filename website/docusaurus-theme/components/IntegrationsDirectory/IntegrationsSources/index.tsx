@@ -4,7 +4,6 @@ import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
 import Heading from "@theme/Heading";
-import clsx from "clsx";
 import React from "react";
 
 const SOURCES_URL = `${DOCS_URL}/users-sources/sources`;
@@ -43,15 +42,12 @@ export const IntegrationsSources: React.FC = () => (
             To let users sign in to authentik with an account they already have, set up a source
             instead.
         </p>
-        {/* `clean-list` removes the markers, and with them the list semantics in Safari. */}
-        <ul
-            role="list"
-            className={clsx("clean-list margin-top--md margin-bottom--none", styles.sources)}
-        >
+        {/* Dropping the markers drops the list semantics in Safari; `role` puts them back. */}
+        <ul role="list" className={styles.sources}>
             {GROUPS.map(({ title, summary, href }) => (
                 <li key={title}>
                     <Link className={styles.source} to={href}>
-                        <div className={clsx("text--bold", styles.sourceTitle)}>
+                        <div className={styles.sourceTitle}>
                             {title}
                             <svg className={styles.arrow} viewBox="0 0 16 16" aria-hidden="true">
                                 <path

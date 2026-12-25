@@ -1,4 +1,7 @@
 .sources {
+    margin-block: 1rem 0;
+    padding-left: 0;
+    list-style: none;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
     gap: 0.75rem;
@@ -20,6 +23,7 @@
 }
 
 .sourceTitle {
+    font-weight: var(--ifm-font-weight-bold);
     display: flex;
     gap: 0.375rem;
     align-items: center;

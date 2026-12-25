@@ -21,7 +21,13 @@
 }
 
 .contributeTitle {
+    margin-block-end: 0.25rem;
     font-family: var(--ifm-heading-font-family);
+    font-weight: var(--ifm-font-weight-bold);
+}
+
+.contributeBody {
+    margin: 0;
 }
 
 .contributeText p:last-child {

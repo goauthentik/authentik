@@ -46,10 +46,7 @@ export const IntegrationsIcon: React.FC<IntegrationsIconProps> = ({
 
     if (failedSlug === slug) {
         return (
-            <span
-                className={clsx("text--bold", styles.icon, styles.monogram, className)}
-                aria-hidden="true"
-            >
+            <span className={clsx(styles.icon, styles.monogram, className)} aria-hidden="true">
                 {label.charAt(0)}
             </span>
         );
@@ -90,9 +87,9 @@ export const IntegrationsTile: React.FC<IntegrationsTileProps> = ({ integration,
         <Link className={styles.tile} to={integration.href}>
             <IntegrationsIcon slug={integration.slug} label={integration.label} />
             <div className={styles.tileBody}>
-                <span className={clsx("text--semibold", styles.label)}>{integration.label}</span>
+                <span className={styles.label}>{integration.label}</span>
                 {integration.protocolLabels.length ? (
-                    <span className={clsx("text--truncate", styles.protocols)}>
+                    <span className={styles.protocols}>
                         {integration.protocolLabels.join(" · ")}
                     </span>
                 ) : null}

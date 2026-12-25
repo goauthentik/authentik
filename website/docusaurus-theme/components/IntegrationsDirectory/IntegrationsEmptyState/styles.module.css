@@ -1,4 +1,5 @@
 .empty {
+    text-align: center;
     position: relative;
     isolation: isolate;
     display: grid;
@@ -43,13 +44,22 @@
 }
 
 .emptyTitle {
-    font-size: 1.5rem;
     margin-block-end: 0.5rem;
+    font-size: 1.5rem;
 }
 
 .emptyText {
+    margin-block-end: 1rem;
     max-width: 32rem;
     color: var(--ifm-color-emphasis-700);
+}
+
+/*
+ * Only the padding is ours. The `text--semibold` that used to sit here never applied:
+ * `button` sets its own weight and wins, so folding it in would have made the link lighter.
+ */
+.clearFilters {
+    padding: 0;
 }
 
 @keyframes ak-march {

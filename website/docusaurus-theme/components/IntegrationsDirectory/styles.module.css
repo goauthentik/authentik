@@ -115,6 +115,9 @@
 }
 
 .grid {
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
     gap: 0.625rem;

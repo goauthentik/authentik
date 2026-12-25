@@ -99,12 +99,8 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
                     Category
                 </label>
                 <select
-                    id={categoryId}
-                    className={clsx(
-                        "text--semibold text--truncate",
-                        styles.select,
-                        filters.category && styles.selectActive,
-                    )}
+                    id={categoryID}
+                    className={clsx(styles.select, filters.category && styles.selectActive)}
                     value={filters.category}
                     onChange={(event) => onChange({ category: event.target.value })}
                 >
@@ -115,6 +111,10 @@ export const IntegrationsFilterBar: React.FC<IntegrationsFilterBarProps> = ({
                         </option>
                     ))}
                 </select>
+            </search>
+        </div>
+    );
+};
 
 interface ClearFiltersButtonProps {
     /** Integrations matching every filter, or `null` when nothing is filtered. */
@@ -144,7 +144,3 @@ const ClearFiltersButton = memo<ClearFiltersButtonProps>(({ count, onClick }) =>
 });
 
 ClearFiltersButton.displayName = "ClearFiltersButton";
-            </search>
-        </div>
-    );
-};

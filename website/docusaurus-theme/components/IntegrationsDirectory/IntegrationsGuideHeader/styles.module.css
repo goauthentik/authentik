@@ -12,6 +12,7 @@
 }
 
 .guideNav {
+    font-weight: var(--ifm-font-weight-semibold);
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.375rem;
@@ -117,9 +118,15 @@
     background: var(--ifm-color-emphasis-300);
 }
 
+/* The nav sets a semibold weight; the protocol list opts back out of it. */
+.guideProtocols {
+    font-weight: var(--ifm-font-weight-normal);
+}
+
 .guideWebsite {
     composes: focusRing from "../surfaces.module.css";
     border-radius: 0.25rem;
+    font-weight: var(--ifm-font-weight-semibold);
     display: inline-flex;
     gap: 0.25rem;
     align-items: center;

@@ -8,7 +8,6 @@ import styles from "./styles.module.css";
 
 import { useHistory, useLocation } from "@docusaurus/router";
 import Heading from "@theme/Heading";
-import clsx from "clsx";
 import React, { useCallback, useDeferredValue, useMemo } from "react";
 import { flushSync } from "react-dom";
 
@@ -74,7 +73,7 @@ const Grid: React.FC<{ integrations: readonly Integration[]; scope: string }> = 
     integrations,
     scope,
 }) => (
-    <ul role="list" className={clsx("clean-list margin--none", styles.grid)}>
+    <ul role="list" className={styles.grid}>
         {integrations.map((integration) => (
             <IntegrationsTile key={integration.href} integration={integration} scope={scope} />
         ))}
@@ -160,10 +159,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                             <span className={styles.headingPrimary}>{label}</span>
                             {/* Decorative: a reader hears the tally from the list below, and a
                                 heading named "Monitoring 12" is worse to navigate by. */}
-                            <span
-                                className={clsx("text--semibold", styles.count)}
-                                aria-hidden="true"
-                            >
+                            <span className={styles.count} aria-hidden="true">
                                 {inCategory.length}
                             </span>
                         </Heading>

@@ -4,7 +4,6 @@ import styles from "./styles.module.css";
 
 import Link from "@docusaurus/Link";
 import Heading from "@theme/Heading";
-import clsx from "clsx";
 import React, { ReactNode } from "react";
 
 export interface IntegrationsGuideHeaderProps {
@@ -26,7 +25,7 @@ export const IntegrationsGuideHeader: React.FC<IntegrationsGuideHeaderProps> = (
 
     return (
         <header className={styles.guideHeader}>
-            <nav className={clsx("text--semibold", styles.guideNav)} aria-label="Breadcrumbs">
+            <nav className={styles.guideNav} aria-label="Breadcrumbs">
                 <Link className={styles.guideBack} to="/">
                     <svg className={styles.guideBackIcon} viewBox="0 0 16 16" aria-hidden="true">
                         <path
@@ -72,7 +71,7 @@ export const IntegrationsGuideHeader: React.FC<IntegrationsGuideHeaderProps> = (
                     {hasSubline ? (
                         <div className={styles.guideSubline}>
                             {hasProtocols ? (
-                                <span className="text--normal">
+                                <span className={styles.guideProtocols}>
                                     {guide.protocolLabels.join(" · ")}
                                 </span>
                             ) : null}
@@ -80,10 +79,7 @@ export const IntegrationsGuideHeader: React.FC<IntegrationsGuideHeaderProps> = (
                                 <span className={styles.guideSublineSep} aria-hidden="true" />
                             ) : null}
                             {guide.website ? (
-                                <Link
-                                    className={clsx("text--semibold", styles.guideWebsite)}
-                                    to={guide.website}
-                                >
+                                <Link className={styles.guideWebsite} to={guide.website}>
                                     <span>
                                         {new URL(guide.website).hostname.replace(/^www\./, "")}
                                     </span>
