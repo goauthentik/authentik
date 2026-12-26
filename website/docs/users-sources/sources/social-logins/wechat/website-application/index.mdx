@@ -1,0 +1,92 @@
+---
+title: Log in to authentik with a WeChat Website Application
+sidebar_label: WeChat Website Application
+description: "Let users log in to authentik by scanning a QR code with their WeChat account."
+tags:
+    - source
+    - wechat
+    - oauth
+---
+
+This source lets users log in to authentik with their WeChat account by configuring a WeChat Website Application (网站应用) as a federated identity provider with OAuth 2.0. Users log in by scanning a QR code with the WeChat app.
+
+To let users log in from inside the WeChat app instead, use a [WeChat Service Account](../service-account/index.mdx).
+
+## Preparation
+
+The following placeholders are used in this guide:
+
+- `authentik.company` is the FQDN of the authentik installation.
+
+## WeChat configuration
+
+To integrate WeChat with authentik, you need to register a Website Application (网站应用) on the WeChat Open Platform.
+
+1. Register for a developer account on the [WeChat Open Platform](https://open.weixin.qq.com/).
+2. Navigate to **Management Center** (管理中心) > **Website Application** (网站应用) and click **Create Website Application** (创建网站应用).
+3. Submit the application for review.
+4. After WeChat approves the application, take note of the **AppID** and **AppSecret**.
+5. In the application settings, set the **Authorized Callback Domain** (授权回调域) to your authentik domain (e.g. `authentik.company`).
+
+:::info
+On a desktop device with the WeChat client installed, users might see a "Fast Login" prompt instead of the QR code.
+:::
+
+## authentik configuration
+
+To support the integration of WeChat with authentik, you need to create a WeChat OAuth source in authentik.
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Directory** > **Federation and Social login**, click **New Source**, and then configure the following settings:
+    - **Choose Source Type**: select **WeChat OAuth Source** as the source type.
+    - **WeChat OAuth Source Details**: provide a **Source Name**, a **Slug** (e.g. `wechat`), and set the following required configurations, then click **Next**:
+        - **Protocol settings**
+            - **Consumer key**: enter the **AppID** from the WeChat Open Platform.
+            - **Consumer secret**: enter the **AppSecret** from the WeChat Open Platform.
+            - **Scopes**: leave empty. authentik requests the required `snsapi_login` scope automatically.
+    - **Show on login page**: optionally select the identification stages where you want the source to appear on the login page.
+3. Click **Finish**.
+
+:::info Display new source on login screen
+For instructions on how to display the new source on the authentik login page, refer to the [Add sources to default login page documentation](../../../index.mdx#add-sources-to-default-login-page).
+:::
+
+:::info Embed new source in flow :ak-enterprise
+For instructions on embedding the new source within a flow, such as an authorization flow, refer to the [Source Stage documentation](../../../../../add-secure-apps/flows-stages/stages/source/index.mdx).
+:::
+
+## Source property mappings
+
+Source property mappings allow you to modify or gather extra information from sources. See the [overview](../../../property-mappings/index.mdx) for more information.
+
+The following data is retrieved from WeChat and mapped to the user in authentik:
+
+| WeChat field            | authentik attribute     | Description                                  |
+| :---------------------- | :---------------------- | :------------------------------------------- |
+| `unionid` (or `openid`) | `username`              | Used as the primary identifier.              |
+| `nickname`              | `name`                  | The user's display name.                     |
+| `headimgurl`            | `attributes.headimgurl` | URL to the user's avatar.                    |
+| `sex`                   | `attributes.sex`        | Gender (1=Male, 2=Female).                   |
+| `city`                  | `attributes.city`       | The user's city.                             |
+| `province`              | `attributes.province`   | The user's province.                         |
+| `country`               | `attributes.country`    | The user's country.                          |
+| `unionid`               | `attributes.unionid`    | Empty if WeChat does not return a `unionid`. |
+| `openid`                | `attributes.openid`     | The user's identifier for this application.  |
+
+:::info
+WeChat does not provide the user's email address.
+:::
+
+### User matching
+
+authentik identifies WeChat users by their `unionid` if WeChat returns one, and by their `openid` otherwise. This value is also used as the username.
+
+- **UnionID**: the same for all applications that are bound to the same WeChat Open Platform account.
+- **OpenID**: unique to a single application.
+
+To have a person who also logs in through a WeChat Service Account source resolve to the same authentik user, see [Use both WeChat sources](../service-account/index.mdx#use-both-wechat-sources).
+
+## Resources
+
+- [WeChat Open Platform](https://open.weixin.qq.com/)
+- [WeChat Login documentation](https://developers.weixin.qq.com/doc/oplatform/Website_App/WeChat_Login/Wechat_Login.html)
