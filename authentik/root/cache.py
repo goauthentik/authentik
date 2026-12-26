@@ -26,7 +26,10 @@ class in_memory_cache:
     """Cache a function's result in process memory, keyed by `key(*args, **kwargs)`.
 
     Within `timeout` seconds the cached value is returned as-is. Once stale, the stale
-    value is still returned while a single background worker refreshes it.
+    value is still returned while a single background worker refreshes it. Inside an
+    atomic database block (including Django TestCase transactions), stale entries refresh
+    synchronously on the caller's thread so the refresh sees uncommitted writes instead of
+    reading committed state from a separate background DB connection.
     The cache is per-process; call `.cache_clear()` on the wrapped function to invalidate."""
 
     def __init__(self, key: Callable[..., Hashable], timeout: float = 30, maxsize: int = 1024):
@@ -34,6 +37,7 @@ class in_memory_cache:
         self.timeout = timeout
         self.maxsize = maxsize
         self._values: dict[Hashable, tuple[float, Any]] = {}
+        self._generation = 0
         self._lock = Lock()
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="in_memory_cache")
 
@@ -50,10 +54,13 @@ class in_memory_cache:
             if not self._lock.acquire(blocking=False):
                 return
             try:
+                gen = self._generation
                 # Skip if a refresh finished between the stale read and acquiring the lock
                 cached = self._values.get(key)
                 if cached is None or monotonic() - cached[0] > self.timeout:
-                    self._store(key, func(*args, **kwargs))
+                    value = func(*args, **kwargs)
+                    if self._generation == gen:
+                        self._store(key, value)
             finally:
                 self._lock.release()
                 # The worker thread has its own DB connection, which Django won't close
@@ -68,9 +75,18 @@ class in_memory_cache:
                 self._store(key, value)
                 return value
             stored_at, value = cached
-            if monotonic() - stored_at > self.timeout and not self._lock.locked():
-                self._executor.submit(refresh, key, args, kwargs)
+            if monotonic() - stored_at > self.timeout:
+                if connection.in_atomic_block:
+                    value = func(*args, **kwargs)
+                    self._store(key, value)
+                    return value
+                if not self._lock.locked():
+                    self._executor.submit(refresh, key, args, kwargs)
             return cast(R, value)
 
-        wrapper.cache_clear = self._values.clear  # type: ignore[attr-defined]
+        def cache_clear() -> None:
+            self._generation += 1
+            self._values.clear()
+
+        wrapper.cache_clear = cache_clear  # type: ignore[attr-defined]
         return cast(CachedFunction[P, R], wrapper)
