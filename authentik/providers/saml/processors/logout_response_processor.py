@@ -40,7 +40,10 @@ class LogoutResponseProcessor:
         destination: str | None = None,
         relay_state: str | None = None,
         issuer: str | None = None,
+        *,
+        partial: bool = False,
     ):
+        self.partial = partial
         self.provider = provider
         self.logout_request = logout_request
         self.destination = destination
@@ -83,6 +86,9 @@ class LogoutResponseProcessor:
         status_code = SubElement(status_element, f"{{{NS_SAML_PROTOCOL}}}StatusCode")
         status_code.attrib["Value"] = f"urn:oasis:names:tc:SAML:2.0:status:{status}"
 
+        if self.partial and status == "Success":
+            subcode = SubElement(status_code, f"{{{NS_SAML_PROTOCOL}}}StatusCode")
+            subcode.attrib["Value"] = "urn:oasis:names:tc:SAML:2.0:status:PartialLogout"
         return response
 
     def build_response(self, status: str = "Success") -> str:
@@ -110,30 +116,24 @@ class LogoutResponseProcessor:
 
     def get_redirect_url(self, status: str = "Success") -> str:
         """Build complete logout response URL for redirect binding with signature if needed"""
-        encoded_response = self.encode_redirect(status)
-        params = {
-            "SAMLResponse": encoded_response,
-        }
-
-        if self.relay_state:
-            params["RelayState"] = self.relay_state
-
-        if self.provider.signing_kp and self.provider.sign_logout_response:
-            sig_alg = self.provider.signature_algorithm
-            params["SigAlg"] = sig_alg
-
-            # Build the string to sign
-            query_string = self._build_signable_query_string(params)
-
-            signature = self._sign_query_string(query_string)
-            params["Signature"] = base64.b64encode(signature).decode()
-
-        # Some SP's use query params on their sls endpoint
         if not self.destination:
             raise ValueError("destination is required for redirect URL")
 
+        # SAML Bindings 3.4.4.1: sign the exact encoded octets, in protocol order.
+        # Existing endpoint parameters belong to the destination, outside the signature.
+        params = {"SAMLResponse": self.encode_redirect(status)}
+        if self.relay_state is not None:
+            params["RelayState"] = self.relay_state
+        sign = self.provider.sign_logout_response and self.provider.signing_kp
+        if sign:
+            params["SigAlg"] = self.provider.signature_algorithm
+
+        query = urlencode(params, quote_via=quote)
+        if sign:
+            signature = base64.b64encode(self._sign_query_string(query))
+            query += "&Signature=" + quote(signature, safe="")
         separator = "&" if "?" in self.destination else "?"
-        return f"{self.destination}{separator}{urlencode(params)}"
+        return f"{self.destination}{separator}{query}"
 
     def _add_signature(self, element: Element):
         """Add signature placeholder to element"""
@@ -176,19 +176,6 @@ class LogoutResponseProcessor:
             self.provider.signing_kp.certificate_data, xmlsec.constants.KeyDataFormatPem
         )
         ctx.sign(signature_node)
-
-    def _build_signable_query_string(self, params: dict) -> str:
-        """Build query string for signing (order matters per SAML spec)"""
-        # SAML spec requires specific order: SAMLResponse, RelayState, SigAlg
-        # Values must be URL-encoded individually before concatenation
-        ordered = []
-        if "SAMLResponse" in params:
-            ordered.append(f"SAMLResponse={quote(params['SAMLResponse'], safe='')}")
-        if "RelayState" in params:
-            ordered.append(f"RelayState={quote(params['RelayState'], safe='')}")
-        if "SigAlg" in params:
-            ordered.append(f"SigAlg={quote(params['SigAlg'], safe='')}")
-        return "&".join(ordered)
 
     def _sign_query_string(self, query_string: str) -> bytes:
         """Sign the query string for redirect binding"""

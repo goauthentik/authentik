@@ -35,6 +35,7 @@ from authentik.providers.saml.models import (
 )
 from authentik.providers.saml.native_logout import NativeLogoutStageView
 from authentik.providers.saml.processors.logout_response_processor import LogoutResponseProcessor
+from authentik.providers.saml.sessionless import sessionless_logout
 from authentik.providers.saml.tasks import send_saml_logout_response
 from authentik.providers.saml.utils.encoding import nice64
 from authentik.providers.saml.views.flows import (
@@ -268,6 +269,18 @@ class SPInitiatedSLOBindingRedirectView(SPInitiatedSLOView):
         # IDP SLO, so we want to redirect to our next provider
         if REQUEST_KEY_SAML_RESPONSE in request.GET:
             return self.handle_logout_response(request, kwargs.get("application_slug", ""))
+        # Signed logout requests of opted-in providers never use the browser's own session
+        # to decide which session to end. POST binding and unsigned requests are unchanged.
+        if (
+            request.method == "GET"
+            and REQUEST_KEY_SAML_REQUEST in request.GET
+            and REQUEST_KEY_SAML_SIGNATURE in request.GET
+        ):
+            provider = SAMLProvider.objects.filter(
+                application__slug=kwargs.get("application_slug"), allow_sessionless_slo=True
+            ).first()
+            if provider:
+                return sessionless_logout(request, provider)
         # For SAML logout requests, use the parent dispatch with auth checks
         return super().dispatch(request, *args, **kwargs)
 

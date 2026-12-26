@@ -20,6 +20,7 @@ import {
 import { RadioOption } from "#elements/forms/Radio";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 
+import { certificateProvider, certificateSelector } from "#admin/brands/Certificates";
 import { AKCertificateSearch } from "#admin/common/AKCertificateSearch";
 import { XMLSigningKeyTypes } from "#admin/common/certificate-key-types";
 import {
@@ -227,6 +228,35 @@ export function renderForm({
 
         <ak-form-group label="${msg("Advanced protocol settings")}">
             <div class="pf-c-form">
+                <ak-switch-input
+                    name="allowSessionlessSlo"
+                    label=${msg("Allow signed Redirect logout without a browser session")}
+                    ?checked=${provider.allowSessionlessSlo ?? false}
+                    help=${msg("Requires an invalidation flow which only has User Logout stages, the service provider issuer and at least one trusted certificate.")}
+                ></ak-switch-input>
+                <ak-switch-input
+                    name="sloAllowRsaSha1"
+                    label=${msg("Allow legacy RSA-SHA1 verification for logout only")}
+                    ?checked=${provider.sloAllowRsaSha1 ?? false}
+                    help=${msg("Only enable if your cryptographic policy permits legacy signatures.")}
+                ></ak-switch-input>
+                <ak-text-input
+                    name="spIssuer"
+                    label=${msg("Service Provider issuer")}
+                    .value=${provider.spIssuer ?? ""}
+                    help=${msg("Issuer (EntityID) the service provider uses in its logout requests.")}
+                ></ak-text-input>
+                <ak-form-element-horizontal
+                    label=${msg("Trusted logout verification certificates")}
+                    name="sloVerificationCertificates"
+                >
+                    <ak-dual-select-dynamic-selected
+                        .provider=${certificateProvider}
+                        .selector=${certificateSelector(provider.sloVerificationCertificates)}
+                        available-label=${msg("Available Certificates")}
+                        selected-label=${msg("Selected Certificates")}
+                    ></ak-dual-select-dynamic-selected>
+                </ak-form-element-horizontal>
                 <ak-form-element-horizontal label=${msg("Signing Certificate")} name="signingKp">
                     ${AKCertificateSearch({ name: "signingKp", value: provider.signingKp, singleton: true, allowedKeyTypes: XMLSigningKeyTypes, onChange: setHasSigningKp })}
                     <p class="pf-c-form__helper-text">

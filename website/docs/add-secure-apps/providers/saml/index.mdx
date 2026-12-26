@@ -30,6 +30,40 @@ Endpoint URLs specify where and how the messages are sent according to that bind
 The previous binding-specific endpoints (`/sso/binding/redirect/`, `/sso/binding/post/`, `/sso/binding/init/`, `/slo/binding/redirect/`, `/slo/binding/post/`) remain available for backward compatibility.
 :::
 
+## Signed logout without a browser session
+
+A service provider (SP) may send a logout request in an iframe where the browser blocks
+the authentik session cookie. For an SP that signs HTTP Redirect logout requests, you can
+allow authentik to identify the session from the signed message instead. This option is
+off by default.
+
+:::warning What changes when you enable it
+Signed HTTP Redirect logout requests for this provider are always handled this way, even
+when the browser does send a session cookie. Only the session named by the request's
+`SessionIndex` ends, and browser-based logout of other applications cannot run. POST
+binding logout requests and unsigned requests are handled as before.
+:::
+
+1. Under **Advanced protocol settings**, set **Service Provider issuer** to the exact
+   issuer (EntityID) the SP uses in its logout requests.
+2. Select one to eight RSA certificates under **Trusted logout verification certificates**.
+   To rotate a certificate, add the new one before you remove the old one.
+3. Use an invalidation flow that only has User Logout stages. Flow and stage policies are
+   evaluated for the user who is being logged out.
+4. Enable **Allow signed Redirect logout without a browser session**. RSA-SHA256, RSA-SHA384
+   and RSA-SHA512 signatures are accepted. Enable the RSA-SHA1 option only if the SP
+   requires it and your security policy permits it.
+
+The signed `Destination` must be the URL that receives the request, so a reverse proxy has
+to preserve the public scheme, host, path and encoded query. The request needs a unique ID,
+one `NameID` with a format, one `SessionIndex`, and an `IssueInstant` no more than five
+minutes old or one minute ahead. A request is accepted only once. Invalid requests get an
+HTTP 400 response and end no session.
+
+If the provider has an SLS URL, authentik sends a `LogoutResponse` to it. Otherwise it
+returns HTTP 204. The response also contains a `PartialLogout` status when other
+applications in the same session could not be confirmed as logged out.
+
 ## SAML metadata
 
 SAML Metadata ensures that SAML single sign-on works reliably by exchanging and maintaining identity and connection information. SAML metadata is an XML document that defines how IdPs and SPs securely interact for authentication. It includes information such as endpoints, bindings, certificates, and unique identifiers.
