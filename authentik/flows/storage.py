@@ -79,7 +79,7 @@ class FlowExecution:
             (SESSION_KEY_POST, self.post),
             (SESSION_KEY_HISTORY, self.history),
         ):
-            if value is None or (key == SESSION_KEY_GET and not value):
+            if value is None:
                 session.pop(key, None)
             else:
                 session[key] = value
