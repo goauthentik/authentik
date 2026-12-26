@@ -1,5 +1,4 @@
 import "#flow/stages/identification/IdentificationStage";
-
 import type { IdentificationStage } from "#flow/stages/identification/IdentificationStage";
 
 import { FlowDesignationEnum, UserFieldsEnum } from "@goauthentik/api";

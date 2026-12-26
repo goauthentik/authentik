@@ -1,7 +1,8 @@
 import { AKLabel } from "#components/ak-label";
 
-import { render } from "lit";
 import { afterEach, expect, it } from "vitest";
+
+import { render } from "lit";
 
 const containers: HTMLElement[] = [];
 

@@ -1,5 +1,4 @@
 import "#elements/locale/ak-locale-select";
-
 import type { AKLocaleSelect } from "#elements/locale/ak-locale-select";
 
 import { afterEach, expect, it } from "vitest";
