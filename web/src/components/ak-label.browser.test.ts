@@ -18,6 +18,7 @@ it("does not set aria-required on the label element", () => {
 
     const label = container.querySelector("label")!;
     expect(label.hasAttribute("aria-required")).toBe(false);
+
     expect(label.querySelector(".pf-c-form__label-text")?.getAttribute("data-required-label")).toBe(
         "Required",
     );

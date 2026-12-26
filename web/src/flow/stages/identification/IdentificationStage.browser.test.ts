@@ -11,6 +11,7 @@ const formsBefore = new Set<HTMLFormElement>();
 
 afterEach(() => {
     for (const stage of stages.splice(0)) stage.remove();
+
     for (const form of document.documentElement.querySelectorAll("form")) {
         if (!formsBefore.has(form)) form.remove();
     }
@@ -22,6 +23,7 @@ it("hides password-manager helper form inputs from assistive technology and tab 
     }
 
     const stage = document.createElement("ak-stage-identification") as IdentificationStage;
+
     stage.challenge = {
         userFields: [UserFieldsEnum.Username],
         passwordFields: false,
@@ -32,6 +34,7 @@ it("hides password-manager helper form inputs from assistive technology and tab 
         enableRememberMe: false,
         passkeyChallenge: {},
     };
+
     stages.push(stage);
     document.body.append(stage);
     await stage.updateComplete;
@@ -39,6 +42,7 @@ it("hides password-manager helper form inputs from assistive technology and tab 
     const helperForm = Array.from(document.documentElement.children).find(
         (el): el is HTMLFormElement => el.tagName === "FORM",
     );
+
     expect(helperForm).toBeDefined();
 
     const inputs = Array.from(helperForm!.querySelectorAll("input"));
