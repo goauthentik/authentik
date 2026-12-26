@@ -70,6 +70,12 @@ When a user authenticates/enrolls via an external source, this will be set to th
 
 When a flow is executed by an Outpost (for example the [LDAP](../../../providers/ldap/index.mdx) or [RADIUS](../../../providers/radius/index.mdx)), this will be set to a dictionary containing the Outpost instance under the key `"instance"`.
 
+Depending on the type of outpost, this dictionary may also contain additional data about the request sent by the outpost. These keys are prefixed with `goauthentik.io/outpost/`, for example the [RADIUS request attributes](../../../providers/radius/index.mdx#request-attributes-in-policies). authentik only sets them when the request is authenticated by an outpost; it does not validate the values further, so treat them as untrusted input.
+
+:::warning
+Flow plans are cached, and policies bound to stage bindings are only evaluated when the plan is built. To make a decision based on per-request outpost data, bind the policy to the flow itself, or enable **Evaluate when stage is run** on the stage binding.
+:::
+
 ### Scenario-specific keys
 
 #### `is_sso` (boolean)

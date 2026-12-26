@@ -14,6 +14,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"gopkg.in/validator.v2"
 )
 
 // FlowChallengeResponseRequest - struct for FlowChallengeResponseRequest
@@ -243,6 +244,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into IframeLogoutChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.IframeLogoutChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.IframeLogoutChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.IframeLogoutChallengeResponseRequest, return on the first match
 		} else {
 			dst.IframeLogoutChallengeResponseRequest = nil
@@ -254,6 +258,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-provider-oauth2-device-code" {
 		// try to unmarshal JSON data into OAuthDeviceCodeChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.OAuthDeviceCodeChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.OAuthDeviceCodeChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.OAuthDeviceCodeChallengeResponseRequest, return on the first match
 		} else {
@@ -267,6 +274,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into OAuthDeviceCodeFinishChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.OAuthDeviceCodeFinishChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.OAuthDeviceCodeFinishChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.OAuthDeviceCodeFinishChallengeResponseRequest, return on the first match
 		} else {
 			dst.OAuthDeviceCodeFinishChallengeResponseRequest = nil
@@ -278,6 +288,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-provider-saml-native-logout" {
 		// try to unmarshal JSON data into NativeLogoutChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.NativeLogoutChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.NativeLogoutChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.NativeLogoutChallengeResponseRequest, return on the first match
 		} else {
@@ -291,6 +304,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into AppleChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.AppleChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.AppleChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.AppleChallengeResponseRequest, return on the first match
 		} else {
 			dst.AppleChallengeResponseRequest = nil
@@ -302,6 +318,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-source-plex" {
 		// try to unmarshal JSON data into PlexAuthenticationChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.PlexAuthenticationChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.PlexAuthenticationChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.PlexAuthenticationChallengeResponseRequest, return on the first match
 		} else {
@@ -315,6 +334,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into TelegramChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.TelegramChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.TelegramChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.TelegramChallengeResponseRequest, return on the first match
 		} else {
 			dst.TelegramChallengeResponseRequest = nil
@@ -326,6 +348,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-stage-authenticator-duo" {
 		// try to unmarshal JSON data into AuthenticatorDuoChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.AuthenticatorDuoChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.AuthenticatorDuoChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.AuthenticatorDuoChallengeResponseRequest, return on the first match
 		} else {
@@ -339,6 +364,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into AuthenticatorEmailChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.AuthenticatorEmailChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.AuthenticatorEmailChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.AuthenticatorEmailChallengeResponseRequest, return on the first match
 		} else {
 			dst.AuthenticatorEmailChallengeResponseRequest = nil
@@ -350,6 +378,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-stage-authenticator-sms" {
 		// try to unmarshal JSON data into AuthenticatorSMSChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.AuthenticatorSMSChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.AuthenticatorSMSChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.AuthenticatorSMSChallengeResponseRequest, return on the first match
 		} else {
@@ -363,6 +394,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into AuthenticatorStaticChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.AuthenticatorStaticChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.AuthenticatorStaticChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.AuthenticatorStaticChallengeResponseRequest, return on the first match
 		} else {
 			dst.AuthenticatorStaticChallengeResponseRequest = nil
@@ -374,6 +408,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-stage-authenticator-totp" {
 		// try to unmarshal JSON data into AuthenticatorTOTPChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.AuthenticatorTOTPChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.AuthenticatorTOTPChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.AuthenticatorTOTPChallengeResponseRequest, return on the first match
 		} else {
@@ -387,6 +424,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into AuthenticatorValidationChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.AuthenticatorValidationChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.AuthenticatorValidationChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.AuthenticatorValidationChallengeResponseRequest, return on the first match
 		} else {
 			dst.AuthenticatorValidationChallengeResponseRequest = nil
@@ -398,6 +438,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-stage-authenticator-webauthn" {
 		// try to unmarshal JSON data into AuthenticatorWebAuthnChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.AuthenticatorWebAuthnChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.AuthenticatorWebAuthnChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.AuthenticatorWebAuthnChallengeResponseRequest, return on the first match
 		} else {
@@ -411,6 +454,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into AutoSubmitChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.AutoSubmitChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.AutoSubmitChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.AutoSubmitChallengeResponseRequest, return on the first match
 		} else {
 			dst.AutoSubmitChallengeResponseRequest = nil
@@ -422,6 +468,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-stage-captcha" {
 		// try to unmarshal JSON data into CaptchaChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.CaptchaChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.CaptchaChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.CaptchaChallengeResponseRequest, return on the first match
 		} else {
@@ -435,6 +484,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into ConsentChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.ConsentChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.ConsentChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.ConsentChallengeResponseRequest, return on the first match
 		} else {
 			dst.ConsentChallengeResponseRequest = nil
@@ -446,6 +498,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-stage-dummy" {
 		// try to unmarshal JSON data into DummyChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.DummyChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.DummyChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.DummyChallengeResponseRequest, return on the first match
 		} else {
@@ -459,6 +514,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into EmailChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.EmailChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.EmailChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.EmailChallengeResponseRequest, return on the first match
 		} else {
 			dst.EmailChallengeResponseRequest = nil
@@ -470,6 +528,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-stage-endpoint-agent" {
 		// try to unmarshal JSON data into EndpointAgentChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.EndpointAgentChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.EndpointAgentChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.EndpointAgentChallengeResponseRequest, return on the first match
 		} else {
@@ -483,6 +544,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into IdentificationChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.IdentificationChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.IdentificationChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.IdentificationChallengeResponseRequest, return on the first match
 		} else {
 			dst.IdentificationChallengeResponseRequest = nil
@@ -494,6 +558,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-stage-password" {
 		// try to unmarshal JSON data into PasswordChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.PasswordChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.PasswordChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.PasswordChallengeResponseRequest, return on the first match
 		} else {
@@ -507,6 +574,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into PromptChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.PromptChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.PromptChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.PromptChallengeResponseRequest, return on the first match
 		} else {
 			dst.PromptChallengeResponseRequest = nil
@@ -518,6 +588,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "ak-stage-user-login" {
 		// try to unmarshal JSON data into UserLoginChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.UserLoginChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.UserLoginChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.UserLoginChallengeResponseRequest, return on the first match
 		} else {
@@ -531,6 +604,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into FrameChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.FrameChallengeResponseRequest)
 		if err == nil {
+			err = validator.Validate(dst.FrameChallengeResponseRequest)
+		}
+		if err == nil {
 			return nil // data stored in dst.FrameChallengeResponseRequest, return on the first match
 		} else {
 			dst.FrameChallengeResponseRequest = nil
@@ -542,6 +618,9 @@ func (dst *FlowChallengeResponseRequest) UnmarshalJSON(data []byte) error {
 	if jsonDict["component"] == "xak-flow-redirect" {
 		// try to unmarshal JSON data into RedirectChallengeResponseRequest
 		err = json.Unmarshal(data, &dst.RedirectChallengeResponseRequest)
+		if err == nil {
+			err = validator.Validate(dst.RedirectChallengeResponseRequest)
+		}
 		if err == nil {
 			return nil // data stored in dst.RedirectChallengeResponseRequest, return on the first match
 		} else {

@@ -165,6 +165,10 @@ export class AKElement extends LitElement implements AKElementProps {
     public override connectedCallback(): void {
         super.connectedCallback();
 
+        if (this.#themeAbortController?.signal.aborted) {
+            this.#subscribeToTheme();
+        }
+
         if (this.renderRoot !== this) {
             property({
                 attribute: "theme",
@@ -258,9 +262,17 @@ export class AKElement extends LitElement implements AKElementProps {
     }
 
     protected set styleRoot(nextStyleRoot: StyleRoot | undefined) {
+        this.#styleRoot = nextStyleRoot;
+        this.#subscribeToTheme();
+    }
+
+    /**
+     * Follow theme changes into the style root, until the element is disconnected.
+     */
+    #subscribeToTheme(): void {
         this.#themeAbortController?.abort();
 
-        this.#styleRoot = nextStyleRoot;
+        const nextStyleRoot = this.#styleRoot;
 
         if (!nextStyleRoot) return;
 

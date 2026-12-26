@@ -2,6 +2,8 @@
  * @file Oxlint configuration.
  */
 
-import { createOxlintConfig } from "@goauthentik/oxlint-config";
+import { createOxlintConfig, type OxlintConfig } from "@goauthentik/oxlint-config";
 
-export default createOxlintConfig();
+const config: OxlintConfig = createOxlintConfig();
+
+export default config;

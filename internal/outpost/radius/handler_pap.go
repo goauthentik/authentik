@@ -19,7 +19,7 @@ func (rs *RadiusServer) Handle_AccessRequest_PAP_Auth(r *RadiusRequest, username
 		"requestId": r.ID(),
 	})
 	fe.DelegateClientIP(r.RemoteAddr())
-	fe.Params.Add("goauthentik.io/outpost/radius", "true")
+	addFlowParams(fe.Params, r.Packet)
 
 	fe.Answers[flow.StageIdentification] = username
 	fe.SetSecrets(password, r.pi.MFASupport)

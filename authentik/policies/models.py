@@ -17,6 +17,7 @@ from authentik.lib.models import (
 )
 from authentik.policies.exceptions import PolicyException
 from authentik.policies.types import PolicyRequest, PolicyResult
+lazy from authentik.policies.api.bindings import PolicyBindingSerializer
 
 
 class PolicyEngineMode(models.TextChoices):
@@ -131,8 +132,6 @@ class PolicyBinding(ExpiringModel, SerializerModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.api.bindings import PolicyBindingSerializer
-
         return PolicyBindingSerializer
 
     @property

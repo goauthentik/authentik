@@ -29,6 +29,12 @@ RESOURCES_RESPONSE = [
         "provides": "server",
     },
 ]
+FRIENDS_RESPONSE = """<?xml version="1.0" encoding="UTF-8"?>
+<MediaContainer size="2">
+    <User id="555" title="friend" username="friend" />
+    <User title="managed user" />
+</MediaContainer>
+"""
 
 
 class TestPlexSource(TestCase):
@@ -58,6 +64,8 @@ class TestPlexSource(TestCase):
                     1234123419,
                 ),
             )
+        self.assertEqual(mocker.last_request.headers["X-Plex-Token"], token)
+        self.assertNotIn(token, mocker.last_request.url)
 
     def test_check_server_overlap(self):
         """Test check_server_overlap"""
@@ -71,6 +79,27 @@ class TestPlexSource(TestCase):
         with Mocker() as mocker:
             mocker.get("https://plex.tv/api/v2/resources", json=RESOURCES_RESPONSE)
             self.assertTrue(api.check_server_overlap())
+
+    def test_get_friends(self):
+        """Test get_friends"""
+        api = PlexAuth(self.source, generate_key())
+        with Mocker() as mocker:
+            mocker.get("https://plex.tv/api/users/", text=FRIENDS_RESPONSE)
+            self.assertEqual(api.get_friends(), [555])
+
+    def test_check_friends_overlap(self):
+        """Test check_friends_overlap"""
+        api = PlexAuth(self.source, generate_key())
+        with Mocker() as mocker:
+            mocker.get("https://plex.tv/api/v2/user", json=USER_INFO_RESPONSE)
+            mocker.get("https://plex.tv/api/users/", text=FRIENDS_RESPONSE)
+            self.assertTrue(api.check_friends_overlap(1234123419))
+            self.assertTrue(api.check_friends_overlap(555))
+            self.assertFalse(api.check_friends_overlap(999))
+        with Mocker() as mocker:
+            mocker.get("https://plex.tv/api/v2/user", json=USER_INFO_RESPONSE)
+            mocker.get("https://plex.tv/api/users/", status_code=410)
+            self.assertFalse(api.check_friends_overlap(555))
 
     def test_check_task(self):
         """Test token check task"""

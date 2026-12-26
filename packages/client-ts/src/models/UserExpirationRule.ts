@@ -45,7 +45,7 @@ export interface UserExpirationRule {
      * every user.
      */
     group?: string | null;
-    readonly groupObj: UserExpirationRuleGroup;
+    readonly groupObj: UserExpirationRuleGroup | null;
     /**
      * Only expire users of these types. Service accounts are excluded by default.
      */

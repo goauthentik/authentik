@@ -4,7 +4,7 @@ import PFList from "@patternfly/patternfly/components/List/list.css";
 import { AKElement } from "#elements/Base";
 
 import { msg } from "@lit/localize";
-import { html, nothing } from "lit";
+import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { map } from "lit/directives/map.js";
@@ -39,7 +39,19 @@ function renderItem([label, url, external]: QuickAction) {
  */
 @customElement("ak-quick-actions-card")
 export class QuickActionsCard extends AKElement implements IQuickActionsCard {
-    static styles = [PFList];
+    static styles = [
+        PFList,
+        css`
+            :host {
+                display: flex;
+                flex-direction: column;
+            }
+
+            ak-aggregate-card {
+                flex: 1;
+            }
+        `,
+    ];
 
     /**
      * Card title

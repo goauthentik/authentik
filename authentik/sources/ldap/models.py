@@ -5,15 +5,35 @@ from os.path import dirname, exists
 from shutil import rmtree
 from ssl import CERT_REQUIRED
 from tempfile import NamedTemporaryFile, mkdtemp
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from urllib.parse import urlparse
 
 import pglock
-from django.db import connection, models
+from django.db import connection, connections, models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
+lazy from ldap3 import (
+    ALL,
+    EXTERNAL,
+    NONE,
+    RANDOM,
+    SASL,
+    SIMPLE,
+    Connection,
+    Server,
+    ServerPool,
+    Tls,
+)
+lazy from ldap3.core.exceptions import (
+    LDAPAdminLimitExceededResult,
+    LDAPAttributeError,
+    LDAPConfigurationError,
+    LDAPException,
+    LDAPInsufficientAccessRightsResult,
+    LDAPSchemaError,
+)
 
 from authentik.core.models import (
     Group,
@@ -27,9 +47,13 @@ from authentik.lib.models import DomainlessURLValidator
 from authentik.lib.sync.incoming.models import IncomingSyncSource
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
-
-if TYPE_CHECKING:
-    from ldap3 import Connection, Server, ServerPool
+lazy from authentik.sources.ldap.api.connections import (
+    GroupLDAPSourceConnectionSerializer,
+    UserLDAPSourceConnectionSerializer,
+)
+lazy from authentik.sources.ldap.api.property_mappings import LDAPSourcePropertyMappingSerializer
+lazy from authentik.sources.ldap.api.sources import LDAPSourceSerializer
+lazy from authentik.sources.ldap.tasks import ldap_connectivity_check, ldap_sync
 
 LDAP_TIMEOUT = 15
 LDAP_UNIQUENESS = "ldap_uniq"
@@ -178,14 +202,10 @@ class LDAPSource(IncomingSyncSource):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.ldap.api.sources import LDAPSourceSerializer
-
         return LDAPSourceSerializer
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.sources.ldap.tasks import ldap_connectivity_check, ldap_sync
-
         return [
             ScheduleSpec(
                 actor=ldap_sync,
@@ -205,8 +225,6 @@ class LDAPSource(IncomingSyncSource):
 
     @property
     def property_mapping_type(self) -> type[PropertyMapping]:
-        from authentik.sources.ldap.models import LDAPSourcePropertyMapping
-
         return LDAPSourcePropertyMapping
 
     def update_properties_with_uniqueness_field(self, properties, dn, ldap, **kwargs):
@@ -235,9 +253,6 @@ class LDAPSource(IncomingSyncSource):
 
     def server(self, **kwargs) -> ServerPool:
         """Get LDAP Server/ServerPool"""
-        # ldap3 is only imported when an LDAP source is used
-        from ldap3 import ALL, RANDOM, Server, ServerPool, Tls
-
         servers = []
         tls_kwargs = {}
         if self.peer_certificate:
@@ -279,8 +294,6 @@ class LDAPSource(IncomingSyncSource):
         connection_kwargs: dict | None = None,
     ) -> Connection:
         """Get a service connection for synchronization, searches, and writeback."""
-        from ldap3 import EXTERNAL, SASL
-
         connection_kwargs = dict(connection_kwargs or {})
         if self.service_bind_method == LDAPSourceBindMethod.SASL_EXTERNAL:
             self._validate_sasl_external_configuration()
@@ -298,8 +311,6 @@ class LDAPSource(IncomingSyncSource):
 
     def connection_as_user(self, user: str, password: str) -> Connection:
         """Bind as an LDAP user to verify their submitted password."""
-        from ldap3 import SIMPLE
-
         return self._connect_and_bind(
             connection_kwargs={
                 "user": user,
@@ -310,8 +321,6 @@ class LDAPSource(IncomingSyncSource):
 
     def _validate_sasl_external_configuration(self) -> None:
         """Ensure SASL EXTERNAL has a certificate-backed TLS transport."""
-        from ldap3.core.exceptions import LDAPConfigurationError
-
         if not self.client_certificate or not self.client_certificate.key_data:
             raise LDAPConfigurationError(
                 "SASL EXTERNAL requires a client certificate with a private key"
@@ -330,15 +339,6 @@ class LDAPSource(IncomingSyncSource):
         connection_kwargs: dict | None = None,
     ) -> Connection:
         """Create, secure, and bind an LDAP connection."""
-        from ldap3 import ALL, NONE, Connection
-        from ldap3.core.exceptions import (
-            LDAPAdminLimitExceededResult,
-            LDAPAttributeError,
-            LDAPException,
-            LDAPInsufficientAccessRightsResult,
-            LDAPSchemaError,
-        )
-
         server_kwargs = server_kwargs or {}
         connection_kwargs = connection_kwargs or {}
         conn = Connection(
@@ -380,14 +380,31 @@ class LDAPSource(IncomingSyncSource):
         raise LDAPException("Failed to bind")
 
     @property
+    def sync_lock_id(self) -> str:
+        return f"goauthentik.io/{connection.schema_name}/sources/ldap/sync/{self.slug}"
+
+    @property
     def sync_lock(self) -> pglock.advisory:
         """Postgres lock for syncing LDAP to prevent multiple parallel syncs happening"""
         return pglock.advisory(
-            lock_id=f"goauthentik.io/{connection.schema_name}/sources/ldap/sync/{self.slug}",
+            lock_id=self.sync_lock_id,
             timeout=0,
             side_effect=pglock.Return,
             using=advisory_lock_db_alias(),
         )
+
+    def is_sync_running(self) -> bool:
+        """Whether a sync holds the sync lock, checked without taking the lock"""
+        classid, objid = pglock.advisory_id(self.sync_lock_id)
+        with connections[advisory_lock_db_alias()].cursor() as cursor:
+            # A bigint advisory key shows up in pg_locks as two unsigned 32-bit halves
+            cursor.execute(
+                "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted"
+                " AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"
+                " AND classid = %s AND objid = %s AND objsubid = 1)",
+                [classid & 0xFFFFFFFF, objid],
+            )
+            return cursor.fetchone()[0]
 
     def get_ldap_server_info(self, srv: Server) -> dict[str, str]:
         info = {
@@ -401,8 +418,6 @@ class LDAPSource(IncomingSyncSource):
 
     def check_connection(self) -> dict[str, dict[str, str]]:
         """Check LDAP Connection"""
-        from ldap3.core.exceptions import LDAPException
-
         servers = self.server()
         server_info = {}
         # Check each individual server
@@ -447,8 +462,6 @@ class LDAPSourcePropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.ldap.api.property_mappings import LDAPSourcePropertyMappingSerializer
-
         return LDAPSourcePropertyMappingSerializer
 
     def __str__(self):
@@ -468,10 +481,6 @@ class UserLDAPSourceConnection(UserSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.ldap.api.connections import (
-            UserLDAPSourceConnectionSerializer,
-        )
-
         return UserLDAPSourceConnectionSerializer
 
     class Meta:
@@ -491,10 +500,6 @@ class GroupLDAPSourceConnection(GroupSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.ldap.api.connections import (
-            GroupLDAPSourceConnectionSerializer,
-        )
-
         return GroupLDAPSourceConnectionSerializer
 
     class Meta:

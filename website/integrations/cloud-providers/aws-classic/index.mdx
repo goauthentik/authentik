@@ -4,8 +4,6 @@ sidebar_label: Amazon Web Services (Classic IAM)
 support_level: authentik
 ---
 
-import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
-
 ## What is AWS?
 
 > AWS, or Amazon Web Services, is a comprehensive cloud computing platform. It provides a wide array of on-demand IT services like computing power, storage, and databases, allowing businesses to build and run applications, and manage infrastructure through the internet.
@@ -33,8 +31,6 @@ AWS Classic IAM also supports OIDC identity providers for web identity federatio
 :::
 
 ## authentik configuration
-
-<SAMLProvider20265Warning />
 
 To support the integration of AWS Classic IAM with authentik, you need to create SAML [property mappings](/docs/add-secure-apps/providers/property-mappings/), an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), and [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) for the AWS IAM roles that users can assume.
 

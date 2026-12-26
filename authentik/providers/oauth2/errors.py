@@ -9,6 +9,7 @@ from authentik.events.models import Event, EventAction
 from authentik.lib.tracing.exceptions import TracingIgnoredException
 from authentik.lib.views import bad_request_message
 from authentik.providers.oauth2.models import GrantType, RedirectURI, ResponseMode
+lazy from authentik.providers.oauth2.utils import HttpResponseRedirectScheme
 
 
 class OAuth2Error(TracingIgnoredException):
@@ -189,9 +190,6 @@ class AuthorizeError(OAuth2Error):
                 "if/oauth_form_post.html",
                 {"redirect_uri": self.redirect_uri, "attrs": attrs},
             )
-        # Deferred import, utils imports BearerTokenError from this module
-        from authentik.providers.oauth2.utils import HttpResponseRedirectScheme
-
         # Like OAuthFulfillmentStage, allow the redirect URI's own scheme so that native apps
         # with a private-use scheme (RFC 8252) get the error instead of a bare 400.
         # The redirect URI is already validated against the provider when this is raised.

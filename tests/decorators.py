@@ -16,7 +16,6 @@ from structlog.stdlib import get_logger
 
 IS_CI = "CI" in environ
 RETRIES = int(environ.get("RETRIES", "3")) if IS_CI else 1
-SHADOW_ROOT_RETRIES = 5
 
 JSONType = dict[str, Any] | list[Any] | str | int | float | bool | None
 

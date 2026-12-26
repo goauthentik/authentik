@@ -73,7 +73,10 @@ fn is_storage_token_valid(usage: &str, secret_key: &str, request: &Request) -> b
 
     let claims = match decode::<StorageClaims>(
         &token_string,
-        &DecodingKey::from_secret(key_hex_digest.as_bytes()),
+        match &DecodingKey::from_secret(key_hex_digest.as_bytes()) {
+            Ok(s) => s,
+            Err(_) => return false,
+        },
         &validation,
     ) {
         Ok(token) => token.claims,

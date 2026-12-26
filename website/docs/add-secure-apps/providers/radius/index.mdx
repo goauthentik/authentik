@@ -45,6 +45,34 @@ When the setting is disabled, the entire value, including semicolons, is passed 
 
 Duo uses a push challenge rather than an appended code. For password-and-Duo flows, you can disable code-based support to preserve literal semicolons in passwords. Allow enough time in the RADIUS client's timeout for the user to approve the push.
 
+### Request attributes in policies
+
+The outpost passes these Access-Request attributes to the flow, when the RADIUS client sends them:
+
+| Attribute            | Flow context                                               |
+| -------------------- | ---------------------------------------------------------- |
+| `Calling-Station-Id` | `goauthentik.io/outpost/radius/rfc2865/calling_station_id` |
+| `NAS-Identifier`     | `goauthentik.io/outpost/radius/rfc2865/nas_identifier`     |
+| `NAS-IP-Address`     | `goauthentik.io/outpost/radius/rfc2865/nas_ip_address`     |
+
+For a login to a network device, `Calling-Station-Id` is usually the address the user connects from; for 802.1X it is usually the MAC address of the client. An expression policy in the flow can read the parameters, for example to deny logins from unknown networks:
+
+```python
+from ipaddress import ip_address, ip_network
+
+source = request.context.get("outpost", {}).get("goauthentik.io/outpost/radius/rfc2865/calling_station_id", "")
+try:
+    return ip_address(source) in ip_network("192.0.2.0/24")
+except ValueError:
+    return False
+```
+
+The RADIUS client supplies these values. authentik only adds them to the flow context when the request is authenticated by an outpost; it does not validate the values further. Treat them as untrusted input in policies. Set the flow's **Authentication** setting to **Require Outpost**, so that a browser or API client cannot start the flow without an outpost.
+
+:::warning Bind the policy to the flow
+Flow plans are cached, and all RADIUS logins share the same cached plan. A policy bound to a stage binding is evaluated only when the plan is built, so its result is reused for later logins with different attribute values. Bind the policy to the flow itself, or enable **Evaluate when stage is run** on the stage binding.
+:::
+
 ## Client networks and provider selection
 
 The provider's **Client Networks** setting accepts comma-separated IPv4 or IPv6 CIDRs, such as `192.0.2.0/24, 2001:db8:1234::/64`. Use `/32` for one IPv4 address and `/128` for one IPv6 address. The default, `0.0.0.0/0, ::/0`, allows clients from every IPv4 and IPv6 network to reach authentication; it does not grant application access.

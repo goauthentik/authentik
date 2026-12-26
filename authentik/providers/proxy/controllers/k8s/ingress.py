@@ -1,6 +1,5 @@
 """Kubernetes Ingress Reconciler"""
 
-from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 from kubernetes.client import (
@@ -20,9 +19,7 @@ from authentik.outposts.controllers.base import FIELD_MANAGER
 from authentik.outposts.controllers.k8s.base import KubernetesObjectReconciler
 from authentik.outposts.controllers.k8s.triggers import NeedsRecreate, NeedsUpdate
 from authentik.providers.proxy.models import ProxyMode, ProxyProvider
-
-if TYPE_CHECKING:
-    from authentik.outposts.controllers.kubernetes import KubernetesController
+lazy from authentik.outposts.controllers.kubernetes import KubernetesController
 
 
 class IngressReconciler(KubernetesObjectReconciler[V1Ingress]):
@@ -170,7 +167,9 @@ class IngressReconciler(KubernetesObjectReconciler[V1Ingress]):
                     ),
                 )
             rules.append(rule)
-        tls_config = None
+        # An empty list instead of None, so that updating an existing ingress
+        # removes a previously set TLS block (None is dropped when serializing the patch)
+        tls_config = []
         if tls_hosts:
             tls_config = [
                 V1IngressTLS(

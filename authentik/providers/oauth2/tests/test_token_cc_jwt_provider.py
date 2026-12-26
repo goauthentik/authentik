@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta
 from json import loads
+from unittest.mock import patch
 
 from django.test import RequestFactory
 from django.urls import reverse
@@ -283,3 +284,25 @@ class TestTokenClientCredentialsJWTProvider(OAuthTestCase):
         self.assertEqual(response.status_code, 400)
         body = loads(response.content.decode())
         self.assertEqual(body["error"], "invalid_grant")
+
+    def test_federated_verification_does_not_load_private_key(self):
+        """Test federated provider JWT verification does not load its signing private key"""
+        user = create_test_user()
+        assertion = self._federated_assertion(user)
+        self.provider.signing_key = None
+        self.provider.save()
+
+        with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
+            response = self.client.post(
+                reverse("authentik_providers_oauth2:token"),
+                {
+                    "grant_type": GRANT_TYPE_CLIENT_CREDENTIALS,
+                    "scope": f"{SCOPE_OPENID} {SCOPE_OPENID_EMAIL} {SCOPE_OPENID_PROFILE}",
+                    "client_id": self.provider.client_id,
+                    "client_assertion_type": (
+                        "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
+                    ),
+                    "client_assertion": assertion,
+                },
+            )
+        self.assertEqual(response.status_code, 200)

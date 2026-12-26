@@ -4,6 +4,9 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import Serializer
 
 from authentik.providers.saml.models import SAMLProvider
+lazy from authentik.enterprise.providers.ws_federation.api.providers import (
+    WSFederationProviderSerializer,
+)
 
 
 class WSFederationSAMLVersion(models.TextChoices):
@@ -31,10 +34,6 @@ class WSFederationProvider(SAMLProvider):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.providers.ws_federation.api.providers import (
-            WSFederationProviderSerializer,
-        )
-
         return WSFederationProviderSerializer
 
     @property

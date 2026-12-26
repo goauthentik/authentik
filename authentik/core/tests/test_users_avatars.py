@@ -1,7 +1,7 @@
 """Test Users Avatars"""
 
 from datetime import timedelta
-from hashlib import md5
+from hashlib import md5, sha256
 from json import loads
 
 from django.core.cache import cache
@@ -10,6 +10,7 @@ from django.utils.timezone import now
 from django_postgres_cache.models import CacheEntry
 from requests_mock import Mocker
 from rest_framework.test import APITestCase
+lazy from requests.exceptions import Timeout
 
 from authentik.admin.utils import get_system_settings
 from authentik.core.models import User
@@ -182,8 +183,6 @@ class TestUsersAvatars(APITestCase):
         self.assertEqual(body["user"]["avatar"], "/static/dist/assets/images/user_default.png")
 
         # Verify cache was set with the expected structure
-        from hashlib import md5
-
         mail_hash = md5(self.admin.email.lower().encode("utf-8"), usedforsecurity=False).hexdigest()
         cache_key = f"goauthentik.io/lib/avatars/example.com/{mail_hash}"
         self.assertIsNone(cache.get(cache_key))
@@ -237,8 +236,6 @@ class TestUsersAvatars(APITestCase):
 
     def test_avatars_hostname_availability_cache(self):
         """Test that hostname availability is cached when domain fails"""
-        from requests.exceptions import Timeout
-
         cache.clear()
         self.set_avatar_mode("https://failing.example.com/avatar/%(username)s,initials")
         self.client.force_login(self.admin)
@@ -286,8 +283,6 @@ class TestUsersAvatars(APITestCase):
 
         with Mocker() as mocker:
             # Mock Gravatar to return non-image content
-            from hashlib import sha256
-
             mail_hash = sha256(self.admin.email.lower().encode("utf-8")).hexdigest()
             gravatar_url = (
                 f"https://www.gravatar.com/avatar/{mail_hash}?size=158&rating=g&default=404"

@@ -48,11 +48,11 @@ export interface UserOffboarding {
      */
     revokeTokens?: boolean;
     readonly status: OffboardingStatusEnum;
-    readonly createdByObj: PartialUser;
+    readonly createdByObj: PartialUser | null;
     readonly createdAt: Date;
     readonly executedAt: Date | null;
     readonly rule: string | null;
-    readonly ruleObj: PartialUserExpirationRule;
+    readonly ruleObj: PartialUserExpirationRule | null;
     readonly generated: boolean;
 }
 

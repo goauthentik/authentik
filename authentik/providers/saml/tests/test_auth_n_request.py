@@ -11,6 +11,7 @@ from django.http.request import QueryDict
 from django.urls import reverse
 from guardian.utils import get_anonymous_user
 from lxml import etree  # nosec
+lazy import xmlsec
 
 from authentik.admin.flags import patch_flag
 from authentik.blueprints.tests import apply_blueprint
@@ -736,8 +737,6 @@ class TestAuthNRequest(FlowTestCase):
         encrypted_data = encrypted_assertion.xpath("//xenc:EncryptedData", namespaces=NS_MAP)[0]
 
         # Decrypt the assertion manually to verify namespace is present
-        import xmlsec
-
         manager = xmlsec.KeysManager()
         key = xmlsec.Key.from_memory(self.cert.key_data, xmlsec.constants.KeyDataFormatPem, None)
         manager.add_key(key)
