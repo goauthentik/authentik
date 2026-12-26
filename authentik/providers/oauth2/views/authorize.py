@@ -82,7 +82,10 @@ from authentik.stages.consent.stage import (
 LOGGER = get_logger()
 
 PLAN_CONTEXT_PARAMS = "goauthentik.io/providers/oauth2/params"
-SESSION_KEY_LAST_LOGIN_UID = "authentik/providers/oauth2/last_login_uid"
+SESSION_KEY_REAUTHENTICATION = "authentik/providers/oauth2/reauthentication"
+# A browser rarely has more than a couple of pending logins at once; cap the number
+# of records so that abandoned requests cannot grow the session without bound.
+MAX_PENDING_REAUTHENTICATIONS = 5
 
 ALLOWED_PROMPT_PARAMS = {PROMPT_NONE, PROMPT_CONSENT, PROMPT_LOGIN}
 
@@ -564,6 +567,20 @@ class AuthorizationFlowInitView(PolicyAccessView):
         # Activate language before parsing params (error messages should be localized)
         return self.dispatch_with_language(request, *args, **kwargs)
 
+    def handle_no_permission(self) -> HttpResponse:
+        # Remember the login before every authentication redirect, including the
+        # initial redirect for an anonymous user in PolicyAccessView.dispatch().
+        # Each request gets its own record, so that a request started while another
+        # one waits for a login cannot overwrite that pending login.
+        login_event = get_login_event(self.request)
+        response = super().handle_no_permission()
+        pending = self.request.session.get(SESSION_KEY_REAUTHENTICATION, {})
+        pending[self.request.get_full_path()] = str(login_event.pk) if login_event else None
+        while len(pending) > MAX_PENDING_REAUTHENTICATIONS:
+            pending.pop(next(iter(pending)))
+        self.request.session[SESSION_KEY_REAUTHENTICATION] = pending
+        return response
+
     def redirect_post_to_get(self, request: HttpRequest) -> HttpResponse:
         """Answer a form POST authorization request (OIDC Core 3.1.2.1) with a redirect to the
         equivalent GET request. The parameters then survive the login step in the `next` URL
@@ -597,23 +614,28 @@ class AuthorizationFlowInitView(PolicyAccessView):
                     max_age=self.params.max_age,
                     ago=int(current_age.total_seconds()),
                 )
-                # Since we already need to re-authenticate the user, set the old login UID
-                # in case this request has both max_age and prompt=login
-                self.request.session[SESSION_KEY_LAST_LOGIN_UID] = login_uid
                 return self.handle_no_permission()
         # If prompt=login, we need to re-authenticate the user regardless. max_age=0 is
         # defined as equivalent to prompt=login, see
         # https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest
-        # Check if we're not already doing the re-authentication
-        if PROMPT_LOGIN in self.params.prompt or self.params.max_age == 0:
-            # No previous login UID saved, so save the current uid and trigger
-            # re-login, or previous login UID matches current one, so no re-login happened yet
-            if (
-                SESSION_KEY_LAST_LOGIN_UID not in self.request.session
-                or login_uid == self.request.session[SESSION_KEY_LAST_LOGIN_UID]
-            ):
-                self.request.session[SESSION_KEY_LAST_LOGIN_UID] = login_uid
+        forced_login = PROMPT_LOGIN in self.params.prompt or self.params.max_age == 0
+        pending_auth = self.request.session.get(SESSION_KEY_REAUTHENTICATION, {})
+        full_path = request.get_full_path()
+        if full_path in pending_auth:
+            # This request was recorded before it was redirected to log in. The login
+            # for it happened when the current login event differs from the recorded
+            # one. Consume the record either way: a completed login must not satisfy
+            # subsequent forced-login requests, and a request that does not need a
+            # login should not leave a stale record behind.
+            recorded_login_uid = pending_auth[full_path]
+            del pending_auth[full_path]
+            self.request.session[SESSION_KEY_REAUTHENTICATION] = pending_auth
+            if forced_login and login_uid == recorded_login_uid:
+                # No new login happened since the redirect.
                 return self.handle_no_permission()
+        elif forced_login:
+            # No authentication started for this request.
+            return self.handle_no_permission()
         scope_descriptions = UserInfoView().get_scope_descriptions(
             self.params.scope, self.params.provider
         )
