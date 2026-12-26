@@ -9,7 +9,7 @@ use std::{
 };
 
 use ak_common::Arbiter;
-use eyre::Result;
+use eyre::{Result, WrapErr as _};
 use serde::{Deserialize, Serialize};
 use tokio::{io::AsyncWriteExt as _, time::interval};
 use tracing::{debug, warn};
@@ -136,8 +136,22 @@ impl FsSessionStore {
         &self,
         filter: &(dyn Fn(&Claims) -> bool + Send + Sync),
     ) -> Result<()> {
-        let mut entries = tokio::fs::read_dir(&self.dir).await?;
-        while let Some(entry) = entries.next_entry().await? {
+        let mut entries = tokio::fs::read_dir(&self.dir)
+            .await
+            .wrap_err("could not check all session files")?;
+        // One failed file must not prevent revocation of other matching sessions,
+        // so report errors after the scan.
+        let mut read_result = Ok(());
+        let mut delete_result = Ok(());
+        loop {
+            let entry = match entries.next_entry().await {
+                Ok(Some(entry)) => entry,
+                Ok(None) => break,
+                Err(err) => {
+                    read_result = Err(err);
+                    break;
+                }
+            };
             let name = entry.file_name();
             let Some(name) = name.to_str() else {
                 continue;
@@ -146,19 +160,38 @@ impl FsSessionStore {
                 continue;
             }
             let path = entry.path();
-            let Ok(bytes) = tokio::fs::read(&path).await else {
-                continue;
+            let bytes = match tokio::fs::read(&path).await {
+                Ok(bytes) => bytes,
+                Err(err) if err.kind() == ErrorKind::NotFound => continue,
+                Err(err) => {
+                    read_result = Err(err);
+                    continue;
+                }
             };
             let Ok(record) = serde_json::from_slice::<StoredSession>(&bytes) else {
                 continue;
             };
             if let Some(claims) = &record.data.claims
                 && filter(claims)
+                && let Err(err) = tokio::fs::remove_file(&path).await
+                && err.kind() != ErrorKind::NotFound
             {
-                let _ = tokio::fs::remove_file(&path).await;
+                delete_result = Err(err);
             }
         }
-        Ok(())
+        // An unreadable file can belong to any session, but a failed delete always
+        // concerns a matching one. Report both.
+        let read_result = read_result.wrap_err("could not check all session files");
+        match delete_result {
+            Ok(()) => read_result,
+            Err(err) => {
+                let msg = "could not delete a session file";
+                Err(match read_result {
+                    Ok(()) => eyre::Report::new(err).wrap_err(msg),
+                    Err(read_err) => read_err.wrap_err(format!("{msg}: {err}")),
+                })
+            }
+        }
     }
 
     /// Remove expired session files from the store directory.
@@ -354,6 +387,134 @@ mod tests {
         held.unlock().expect("release lock");
         store.cleanup().await.expect("cleanup");
         assert!(!dir.path().join("session_dead").exists());
+    }
+
+    /// Write a complete session file without `save`, which can return earlier.
+    fn add_session(store: &FsSessionStore, sid: &str, sub: &str) {
+        let record = super::StoredSession {
+            expires: i64::MAX,
+            data: data(sub),
+        };
+        let json = serde_json::to_vec(&record).expect("serialize");
+        std::fs::write(store.path(sid), json).expect("write session");
+    }
+
+    /// Add entries that match the session prefix but cannot be read, even by root.
+    /// `read_dir` order depends on the filesystem. Call this with a low and a high
+    /// prefix, before and after saving sessions, so that some read failures are
+    /// likely to come first.
+    fn add_unreadable_sessions(store: &FsSessionStore, prefix: &str) {
+        for i in 0_u32..8 {
+            std::fs::create_dir_all(store.path(&format!("{prefix}{i}"))).expect("mkdir");
+        }
+    }
+
+    #[tokio::test]
+    async fn logout_reports_read_failure_and_revokes_readable_sessions() {
+        let dir = tempdir().expect("tempdir");
+        let store = FsSessionStore::new(dir.path().to_owned()).expect("store");
+        add_unreadable_sessions(&store, "0");
+        for i in 0_u32..8 {
+            add_session(&store, &format!("s{i}"), "target");
+        }
+        add_unreadable_sessions(&store, "z");
+
+        let err = store.logout(&|_| true).await.expect_err("read failure");
+
+        assert_eq!(err.to_string(), "could not check all session files");
+        for i in 0_u32..8 {
+            assert!(!store.path(&format!("s{i}")).exists());
+        }
+    }
+
+    /// Fail the first of three deletes, then check that the others still happen.
+    async fn logout_with_failed_delete(store: &FsSessionStore) -> eyre::Report {
+        for key in ["a", "b", "c"] {
+            add_session(store, key, key);
+        }
+        let failed = std::sync::Mutex::new(None);
+
+        let err = store
+            .logout(&|claims| {
+                let mut failed = failed.lock().expect("lock");
+                if failed.is_none() {
+                    // Force the first unlink to fail, even when running as root.
+                    let path = store.path(&claims.sub);
+                    std::fs::remove_file(&path).expect("remove");
+                    std::fs::create_dir_all(&path).expect("mkdir");
+                    *failed = Some(claims.sub.clone());
+                }
+                true
+            })
+            .await
+            .expect_err("delete failure");
+
+        let failed = failed.into_inner().expect("lock").expect("a failed file");
+        for key in ["a", "b", "c"] {
+            assert_eq!(store.path(key).exists(), key == failed);
+        }
+        err
+    }
+
+    #[tokio::test]
+    async fn logout_reports_delete_failure() {
+        let dir = tempdir().expect("tempdir");
+        let store = FsSessionStore::new(dir.path().to_owned()).expect("store");
+
+        let err = logout_with_failed_delete(&store).await;
+
+        // Depending on how `read_dir` buffers entries, the scan can also see the
+        // directory that replaced the file, and that adds a read failure.
+        assert!(
+            err.to_string()
+                .starts_with("could not delete a session file")
+        );
+    }
+
+    #[tokio::test]
+    async fn logout_reports_delete_and_read_failures() {
+        let dir = tempdir().expect("tempdir");
+        let store = FsSessionStore::new(dir.path().to_owned()).expect("store");
+        add_unreadable_sessions(&store, "0");
+        add_unreadable_sessions(&store, "z");
+
+        let err = logout_with_failed_delete(&store).await;
+
+        let messages: Vec<_> = err.chain().map(ToString::to_string).collect();
+        assert!(messages[0].starts_with("could not delete a session file: "));
+        assert_eq!(messages[1], "could not check all session files");
+    }
+
+    #[tokio::test]
+    async fn logout_reports_scan_failure() {
+        let dir = tempdir().expect("tempdir");
+        let store = FsSessionStore::new(dir.path().to_owned()).expect("store");
+        dir.close().expect("remove dir");
+
+        let err = store.logout(&|_| true).await.expect_err("scan failure");
+
+        assert_eq!(err.to_string(), "could not check all session files");
+    }
+
+    #[tokio::test]
+    async fn logout_tolerates_concurrent_removal() {
+        let dir = tempdir().expect("tempdir");
+        let store = FsSessionStore::new(dir.path().to_owned()).expect("store");
+        // A missing target gives the same read error as a concurrent unlink.
+        tokio::fs::symlink(dir.path().join("missing"), store.path("gone"))
+            .await
+            .expect("symlink");
+        add_session(&store, "a", "target");
+
+        store
+            .logout(&|_| {
+                std::fs::remove_file(store.path("a")).expect("concurrent removal");
+                true
+            })
+            .await
+            .expect("already revoked");
+
+        assert!(!store.path("a").exists());
     }
 
     #[tokio::test]
