@@ -5,17 +5,35 @@ use std::{net, os::unix, path::PathBuf};
 use ak_common::arbiter::{Arbiter, Tasks};
 use axum::{Extension, Router};
 use axum_server::{
-    Handle,
+    AddrListener as _, Handle, Server,
     accept::DefaultAcceptor,
     tls_rustls::{RustlsAcceptor, RustlsConfig},
 };
 use eyre::{Result, WrapErr as _};
+use tokio::net::{TcpListener, UnixListener};
 use tracing::{info, trace};
 
 use crate::{
     accept::{catch_panic::CatchPanicAcceptor, proxy_protocol::ProxyProtocolAcceptor},
     extract::trusted_proxy::TrustedProxy,
 };
+
+/// Bind `addr` and register the server for shutdown. Returns `None` if shutdown has started.
+async fn bind_net(
+    arbiter: &Arbiter,
+    name: &str,
+    addr: net::SocketAddr,
+) -> Result<Option<Server<net::SocketAddr>>> {
+    let handle = Handle::new();
+    let listener = arbiter
+        .add_net_handle(handle.clone(), TcpListener::bind(addr))
+        .await
+        .wrap_err_with(|| format!("failed to listen on {addr} for {name}"))?;
+    if listener.is_none() {
+        info!("shutdown has started, not starting {name} server");
+    }
+    Ok(listener.map(|listener| Server::from_listener(listener).handle(handle)))
+}
 
 async fn run_plain(
     arbiter: Arbiter,
@@ -25,15 +43,15 @@ async fn run_plain(
 ) -> Result<()> {
     info!(addr = addr.to_string(), "starting {name} server");
 
-    let handle = Handle::new();
-    arbiter.add_net_handle(handle.clone()).await;
+    let Some(server) = bind_net(&arbiter, name, addr).await? else {
+        return Ok(());
+    };
 
-    axum_server::Server::bind(addr)
+    server
         .acceptor(CatchPanicAcceptor::new(
             ProxyProtocolAcceptor::new().acceptor(DefaultAcceptor::new()),
             arbiter.clone(),
         ))
-        .handle(handle)
         .serve(router.into_make_service_with_connect_info::<net::SocketAddr>())
         .await
         .wrap_err_with(|| format!("failed to listen on {addr} for {name}"))?;
@@ -79,20 +97,24 @@ pub(crate) async fn run_unix(
     info!(?addr, "starting {name} server");
 
     let handle = Handle::new();
-    arbiter.add_unix_handle(handle.clone()).await;
-
-    let _guard = if let Some(path) = addr.as_pathname() {
-        trace!(?addr, "removing socket");
-        if let Err(err) = std::fs::remove_file(path) {
-            trace!(?err, "failed to remove socket, ignoring");
-        }
-        Some(UnixSocketGuard(path.to_owned()))
-    } else {
-        None
+    let bind = async {
+        let guard = addr.as_pathname().map(|path| {
+            trace!(?addr, "removing socket");
+            if let Err(err) = std::fs::remove_file(path) {
+                trace!(?err, "failed to remove socket, ignoring");
+            }
+            UnixSocketGuard(path.to_owned())
+        });
+        let listener = UnixListener::bind_to(addr.clone()).await?;
+        Ok((listener, guard))
+    };
+    let Some((listener, _guard)) = arbiter.add_unix_handle(handle.clone(), bind).await? else {
+        info!("shutdown has started, not starting {name} server");
+        return Ok(());
     };
     let router = router.layer(Extension(TrustedProxy(true)));
 
-    axum_server::Server::bind(addr.clone())
+    Server::from_listener(listener)
         .acceptor(CatchPanicAcceptor::new(
             DefaultAcceptor::new(),
             arbiter.clone(),
@@ -131,16 +153,16 @@ async fn run_tls(
 ) -> Result<()> {
     info!(addr = addr.to_string(), "starting {name} server");
 
-    let handle = Handle::new();
-    arbiter.add_net_handle(handle.clone()).await;
+    let Some(server) = bind_net(&arbiter, name, addr).await? else {
+        return Ok(());
+    };
 
-    axum_server::Server::bind(addr)
+    server
         .acceptor(CatchPanicAcceptor::new(
             ProxyProtocolAcceptor::new()
                 .acceptor(RustlsAcceptor::new(config).acceptor(DefaultAcceptor::new())),
             arbiter.clone(),
         ))
-        .handle(handle)
         .serve(router.into_make_service_with_connect_info::<net::SocketAddr>())
         .await
         .wrap_err_with(|| format!("failed to listen on {addr} for {name}"))?;
@@ -169,12 +191,14 @@ pub fn start_tls(
 
 #[cfg(test)]
 mod tests {
-    use std::{io, net};
+    use std::{io, net, os::unix, time::Duration};
 
-    use ak_common::Tasks;
+    use ak_common::{Arbiter, Tasks};
     use axum::Router;
+    use tempfile::tempdir_in;
+    use tokio::time::timeout;
 
-    use super::run_plain;
+    use super::{run_plain, run_unix};
 
     #[tokio::test]
     async fn plain_bind_error_names_address_and_server() {
@@ -197,5 +221,53 @@ mod tests {
             .downcast_ref::<io::Error>()
             .expect("root cause should be an io::Error");
         assert_eq!(cause.kind(), io::ErrorKind::AddrInUse);
+    }
+
+    async fn arbiter_after_shutdown(graceful: bool) -> Arbiter {
+        let arbiter = Tasks::new().expect("failed to create tasks").arbiter();
+        if graceful {
+            arbiter.do_graceful_shutdown().await;
+        } else {
+            arbiter.do_fast_shutdown().await;
+        }
+        arbiter
+    }
+
+    #[tokio::test]
+    async fn plain_server_does_not_start_after_shutdown() {
+        // The address is in use, so an attempt to bind it returns an error.
+        let taken = net::TcpListener::bind("127.0.0.1:0").expect("failed to bind test listener");
+        let addr = taken
+            .local_addr()
+            .expect("failed to get test listener address");
+
+        for graceful in [false, true] {
+            let arbiter = arbiter_after_shutdown(graceful).await;
+            run_plain(arbiter, "test", Router::new(), addr)
+                .await
+                .expect("server should not bind after shutdown");
+        }
+    }
+
+    #[tokio::test]
+    async fn unix_server_does_not_start_after_shutdown() {
+        // A long TMPDIR can exceed the length limit of a socket path.
+        let dir = tempdir_in("/tmp").expect("failed to create tempdir");
+        let path = dir.path().join("s");
+        std::fs::write(&path, "in use").expect("failed to write file");
+        let addr = unix::net::SocketAddr::from_pathname(&path).expect("invalid socket address");
+
+        for graceful in [false, true] {
+            let arbiter = arbiter_after_shutdown(graceful).await;
+            timeout(
+                Duration::from_secs(2),
+                run_unix(arbiter, "test", Router::new(), addr.clone()),
+            )
+            .await
+            .expect("server did not stop")
+            .expect("server should not fail");
+            let content = std::fs::read_to_string(&path).expect("the existing file must stay");
+            assert_eq!(content, "in use");
+        }
     }
 }

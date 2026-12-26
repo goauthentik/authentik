@@ -160,12 +160,21 @@ fn main() -> Result<()> {
                 }
                 #[cfg(feature = "proxy")]
                 Command::Proxy(args) => {
-                    outpost::start::<outpost::proxy::ProxyOutpost>(
-                        args,
-                        &mut tasks,
-                        Some(log_filter_handle),
-                    )
-                    .await?;
+                    let arbiter = tasks.arbiter();
+                    tokio::select! {
+                        // Check the startup first, so that shutdown does not hide its error.
+                        biased;
+                        res = outpost::start::<outpost::proxy::ProxyOutpost>(
+                            args,
+                            &mut tasks,
+                            Some(log_filter_handle),
+                        ) => {
+                            res?;
+                        }
+                        () = arbiter.shutdown() => {
+                            info!("we were told to shutdown before starting the outpost");
+                        }
+                    }
                 }
                 // We're checking for these before starting anything else
                 #[cfg(feature = "core")]
