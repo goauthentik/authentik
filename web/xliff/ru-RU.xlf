@@ -1632,7 +1632,7 @@
 </trans-unit>
 <trans-unit id="sde949d0ef44572eb">
   <source>Requires the user to have a 'upn' attribute set, and falls back to hashed user ID. Use this mode only if you have different UPN and Mail domains.</source>
-  <target>Требует, чтобы у пользователя был установлен атрибут &apos;upn&apos;, и в случае его отсутствия использует хешированный ID пользователя. Используйте этот режим только в том случае, если у вас разные домены UPN и Mail.</target>
+  <target>Требует, чтобы у пользователя был установлен атрибут 'upn', и в случае его отсутствия использует хешированный ID пользователя. Используйте этот режим только в том случае, если у вас разные домены UPN и Mail.</target>
 </trans-unit>
 <trans-unit id="sde56783222b527d6">
   <source>Each provider has a different issuer, based on the application slug</source>
@@ -1644,7 +1644,7 @@
 </trans-unit>
 <trans-unit id="s4c49d27de60a532b">
   <source>To allow any redirect URI, set the mode to Regex and the value to ".*". Be aware of the possible security implications this can have.</source>
-  <target>Чтобы разрешить любой URI перенаправления, выберите режим «Регулярное выражение» и укажите значение &quot;.*&quot;. Учитывайте возможные последствия для безопасности.</target>
+  <target>Чтобы разрешить любой URI перенаправления, выберите режим «Регулярное выражение» и укажите значение ".*". Учитывайте возможные последствия для безопасности.</target>
 </trans-unit>
 <trans-unit id="s69d33a50b908b96f">
   <source>Select an authorization flow...</source>
@@ -1936,7 +1936,7 @@
 </trans-unit>
 <trans-unit id="s211b75e868072162">
   <source>Set this to the domain you wish the authentication to be valid for. Must be a parent domain of the URL above. If you're running applications as app1.domain.tld, app2.domain.tld, set this to 'domain.tld'.</source>
-  <target>Установите домен, для которого будет действовать аутентификация. Это должен быть родительский домен указанного выше URL. Если вы запускаете приложения как app1.domain.tld, app2.domain.tld, установите значение &apos;domain.tld&apos;.</target>
+  <target>Установите домен, для которого будет действовать аутентификация. Это должен быть родительский домен указанного выше URL. Если вы запускаете приложения как app1.domain.tld, app2.domain.tld, установите значение 'domain.tld'.</target>
 </trans-unit>
 <trans-unit id="s7c10976de6411844">
   <source>Token validity</source>
@@ -2720,7 +2720,7 @@
 </trans-unit>
 <trans-unit id="sa90b7809586c35ce">
   <source>Either input a full URL, a relative path, or use 'fa://fa-test' to use the Font Awesome icon "fa-test".</source>
-  <target>Введите полный URL-адрес, относительный путь или используйте &apos;fa://fa-test&apos;, чтобы использовать иконку Font Awesome &quot;fa-test&quot;.</target>
+  <target>Введите полный URL-адрес, относительный путь или используйте 'fa://fa-test', чтобы использовать иконку Font Awesome "fa-test".</target>
 </trans-unit>
 <trans-unit id="s0410779cb47de312">
   <source>Path template for users created. Use placeholders like `%(slug)s` to insert the source slug.</source>
@@ -4127,7 +4127,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s33683c3b1dbaf264">
   <source>To use SSL instead, use 'ldaps://' and disable this option.</source>
-  <target>Чтобы использовать SSL, используйте &apos;ldaps://&apos; и отключите эту опцию.</target>
+  <target>Чтобы использовать SSL, используйте 'ldaps://' и отключите эту опцию.</target>
 </trans-unit>
 <trans-unit id="s1024166475850a65">
   <source>Use Server URI for SNI verification</source>
@@ -4211,7 +4211,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s17359123e1f24504">
   <source>Field which contains DNs of groups the user is a member of. This field is used to lookup groups from users, e.g. 'memberOf'. To lookup nested groups in an Active Directory environment use 'memberOf:1.2.840.113556.1.4.1941:'.</source>
-  <target>Поле, содержащее DN групп, в которых состоит пользователь. Это поле используется для поиска групп по пользователям, например &apos;memberOf&apos;. Для поиска вложенных групп в среде Active Directory используйте &apos;memberOf:1.2.840.113556.1.4.1941:&apos;.</target>
+  <target>Поле, содержащее DN групп, в которых состоит пользователь. Это поле используется для поиска групп по пользователям, например 'memberOf'. Для поиска вложенных групп в среде Active Directory используйте 'memberOf:1.2.840.113556.1.4.1941:'.</target>
 </trans-unit>
 <trans-unit id="s026555347e589f0e">
   <source>Object uniqueness field</source>
@@ -4435,7 +4435,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s3198c384c2f68b08">
   <source>Time offset when temporary users should be deleted. This only applies if your IDP uses the NameID Format 'transient', and the user doesn't log out manually.</source>
-  <target>Временной интервал, когда временные пользователи должны быть удалены. Применяется только в том случае, если ваш IDP использует формат NameID &apos;transient&apos;, и пользователь не выходит из системы вручную.</target>
+  <target>Временной интервал, когда временные пользователи должны быть удалены. Применяется только в том случае, если ваш IDP использует формат NameID 'transient', и пользователь не выходит из системы вручную.</target>
 </trans-unit>
 <trans-unit id="s37b8d48b9416fc25">
   <source>When selected, encrypted assertions will be decrypted using this keypair.</source>
@@ -4634,7 +4634,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s9f8aac89fe318acc">
   <source>Optionally set the 'FriendlyName' value of the Assertion attribute.</source>
-  <target>Опционально установите значение &apos;FriendlyName&apos; для атрибута Assertion</target>
+  <target>Опционально установите значение 'FriendlyName' для атрибута Assertion</target>
 </trans-unit>
 <trans-unit id="s851c108679653d2a">
   <source>Scope name</source>
@@ -4982,7 +4982,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s6b6e6eb037aef7da">
   <source>Use the username and password below to authenticate. The password can be retrieved later on the Tokens page.</source>
-  <target>Для аутентификации используйте указанные ниже имя пользователя и пароль. Пароль можно получить позже на странице &quot;Токены&quot;.</target>
+  <target>Для аутентификации используйте указанные ниже имя пользователя и пароль. Пароль можно получить позже на странице "Токены".</target>
 </trans-unit>
 <trans-unit id="sbb57cd8a3ed12915">
   <source>Valid for 360 days, after which the password will automatically rotate. You can copy the password from the Token List.</source>
@@ -5404,7 +5404,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s7520286c8419a266">
   <source>Optional data which is loaded into the flow's 'prompt_data' context variable. YAML or JSON.</source>
-  <target>Необязательные данные, которые загружаются в контекстную переменную потока &apos;prompt_data&apos;. YAML или JSON.</target>
+  <target>Необязательные данные, которые загружаются в контекстную переменную потока 'prompt_data'. YAML или JSON.</target>
 </trans-unit>
 <trans-unit id="sb8795b799c70776a">
   <source>Single use</source>
@@ -6303,11 +6303,11 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s9dda0789d278f5c5">
   <source>Provide users with a 'show password' button.</source>
-  <target>Предоставить пользователям кнопку &quot;показать пароль&quot;.</target>
+  <target>Предоставить пользователям кнопку "показать пароль".</target>
 </trans-unit>
 <trans-unit id="s2d5f69929bb7221d">
   <source><x id="0" equiv-text="${p.name}"/> ("<x id="1" equiv-text="${p.fieldKey}"/>", of type <x id="2" equiv-text="${p.type}"/>)</source>
-  <target><x id="0" equiv-text="${p.name}"/> (&quot;<x id="1" equiv-text="${p.fieldKey}"/>&quot;, типа <x id="2" equiv-text="${p.type}"/>)</target>
+  <target><x id="0" equiv-text="${p.name}"/> ("<x id="1" equiv-text="${p.fieldKey}"/>", типа <x id="2" equiv-text="${p.type}"/>)</target>
 </trans-unit>
 <trans-unit id="s36cb242ac90353bc">
   <source>Fields</source>
@@ -6399,11 +6399,11 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s2512334108f06a5a">
   <source>Stay signed in offset</source>
-  <target>Смещение &quot;Оставаться в системе&quot;</target>
+  <target>Смещение "Оставаться в системе"</target>
 </trans-unit>
 <trans-unit id="s1608b2f94fa0dbd4">
   <source>If set to a duration above 0, the user will have the option to choose to "stay signed in", which will extend their session by the time specified here.</source>
-  <target>Если значение продолжительности больше 0, у пользователя будет возможность выбрать опцию &quot;оставаться в системе&quot;, что продлит его сеанс на указанное здесь время.</target>
+  <target>Если значение продолжительности больше 0, у пользователя будет возможность выбрать опцию "оставаться в системе", что продлит его сеанс на указанное здесь время.</target>
 </trans-unit>
 <trans-unit id="sa3ff409b84679db8">
   <source>Remember device</source>
@@ -6472,7 +6472,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 <trans-unit id="s927398c400970760">
   <source>Write any data from the flow's context's 'prompt_data' to the currently pending user. If no user
         is pending, a new user is created, and data is written to them.</source>
-  <target>Записывает данные из &apos;prompt_data&apos; контекста потока в учётную запись пользователя, определённого в потоке. Если пользователь не определён, этап создаёт учётную запись и сохраняет данные в ней.</target>
+  <target>Записывает данные из 'prompt_data' контекста потока в учётную запись пользователя, определённого в потоке. Если пользователь не определён, этап создаёт учётную запись и сохраняет данные в ней.</target>
 </trans-unit>
 <trans-unit id="sb379d861cbed0b47">
   <source>Never create users</source>
@@ -6736,7 +6736,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s5d90aeadfcb34286">
   <source>Execute "<x id="0" equiv-text="${item.name}"/>"</source>
-  <target>Выполнить &quot;<x id="0" equiv-text="${item.name}"/>&quot;</target>
+  <target>Выполнить "<x id="0" equiv-text="${item.name}"/>"</target>
 </trans-unit>
 <trans-unit id="sc4fdeccf14be5378">
   <source>Execute</source>
@@ -6744,7 +6744,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="saa25eac2952d918d">
   <source>Export "<x id="0" equiv-text="${item.name}"/>"</source>
-  <target>Экспортировать &quot;<x id="0" equiv-text="${item.name}"/>&quot;</target>
+  <target>Экспортировать "<x id="0" equiv-text="${item.name}"/>"</target>
 </trans-unit>
 <trans-unit id="s293aa6a6446fb153">
   <source>Export</source>
@@ -6802,7 +6802,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s61e5043203e94d0a">
   <source>Execute "<x id="0" equiv-text="${this.flow.name}"/>" normally</source>
-  <target>Выполнить &quot;<x id="0" equiv-text="${this.flow.name}"/>&quot; в обычном режиме</target>
+  <target>Выполнить "<x id="0" equiv-text="${this.flow.name}"/>" в обычном режиме</target>
 </trans-unit>
 <trans-unit id="s9ff3121d30f88d52">
   <source>Normal</source>
@@ -6810,7 +6810,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s02eb960c270a837e">
   <source>Execute "<x id="0" equiv-text="${this.flow.name}"/>" as current user</source>
-  <target>Выполнить &quot;<x id="0" equiv-text="${this.flow.name}"/>&quot; от имени текущего пользователя</target>
+  <target>Выполнить "<x id="0" equiv-text="${this.flow.name}"/>" от имени текущего пользователя</target>
 </trans-unit>
 <trans-unit id="saf579a36a54c92e1">
   <source>Current user</source>
@@ -6818,7 +6818,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="sd149e44e50455923">
   <source>Execute "<x id="0" equiv-text="${this.flow.name}"/>" with inspector</source>
-  <target>Выполнить &quot;<x id="0" equiv-text="${this.flow.name}"/>&quot; с инспектором</target>
+  <target>Выполнить "<x id="0" equiv-text="${this.flow.name}"/>" с инспектором</target>
 </trans-unit>
 <trans-unit id="s45c530a48bcf74ad">
   <source>Use inspector</source>
@@ -7646,7 +7646,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="sd8a5f7269b7ac7a3">
   <source>Caution: This authentik instance has entered read-only mode due to expired/exceeded licenses.</source>
-  <target>Внимание: Этот экземпляр authentik перешел в режим &quot;только чтение&quot; из-за истекших/превышенных лицензий.</target>
+  <target>Внимание: Этот экземпляр authentik перешел в режим "только чтение" из-за истекших/превышенных лицензий.</target>
 </trans-unit>
 <trans-unit id="s0141f42936495787">
   <source>Click here for more info.</source>
@@ -8210,7 +8210,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s33b2f30214a2e99d">
   <source>Actions for "<x id="0" equiv-text="${applicationName}"/>"</source>
-  <target>Действия для &quot;<x id="0" equiv-text="${applicationName}"/>&quot;</target>
+  <target>Действия для "<x id="0" equiv-text="${applicationName}"/>"</target>
 </trans-unit>
 <trans-unit id="sfa660d9e563c346f">
   <source>Edit application...</source>
@@ -8575,7 +8575,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s86f283ed16448157">
   <source>This user will be added to the role "<x id="0" equiv-text="${this.targetRole.name}"/>".</source>
-  <target>Этот пользователь будет добавлен в роль &quot;<x id="0" equiv-text="${this.targetRole.name}"/>&quot;.</target>
+  <target>Этот пользователь будет добавлен в роль "<x id="0" equiv-text="${this.targetRole.name}"/>".</target>
 </trans-unit>
 <trans-unit id="s78daaa3ef4325cac">
   <source>Roles to add</source>
@@ -8941,7 +8941,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="library.application.card.aria-label">
   <source>Open "<x id="0" equiv-text="${application.name}"/>"</source>
-  <target>Открыть &quot;<x id="0" equiv-text="${application.name}"/>&quot;</target>
+  <target>Открыть "<x id="0" equiv-text="${application.name}"/>"</target>
   <note from="lit-localize">Screen reader label for the application card</note>
 </trans-unit>
 <trans-unit id="sc1e9c9bab6765c74">
@@ -9771,7 +9771,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="sd29ddaadcc30d22c">
   <source>User "<x id="0" equiv-text="${query}"/>"</source>
-  <target>Пользователь &quot;<x id="0" equiv-text="${query}"/>&quot;</target>
+  <target>Пользователь "<x id="0" equiv-text="${query}"/>"</target>
 </trans-unit>
 <trans-unit id="s220bcce27242e1e9">
   <source>search</source>
@@ -9783,7 +9783,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s1809b50e79923494">
   <source>Search the docs for "<x id="0" equiv-text="${query}"/>"</source>
-  <target>Искать в документации &quot;<x id="0" equiv-text="${query}"/>&quot;</target>
+  <target>Искать в документации "<x id="0" equiv-text="${query}"/>"</target>
 </trans-unit>
 <trans-unit id="command-palette.suffix.view-docs">
   <source>New Tab</source>
@@ -10081,7 +10081,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="sf5c3def20e22e0ac">
   <source>The unique identifier of this object in LDAP, the value of the '<x id="0" equiv-text="${this.source?.objectUniquenessField}"/>' attribute.</source>
-  <target>Уникальный идентификатор этого объекта в LDAP, значение атрибута &apos;<x id="0" equiv-text="${this.source?.objectUniquenessField}"/>&apos;.</target>
+  <target>Уникальный идентификатор этого объекта в LDAP, значение атрибута '<x id="0" equiv-text="${this.source?.objectUniquenessField}"/>'.</target>
 </trans-unit>
 <trans-unit id="s37d7a0b00f4f6378">
   <source>Connect User</source>
@@ -11350,7 +11350,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="s633e3919f46a8cd3">
   <source>View details of role "<x id="0" equiv-text="${item.name}"/>"</source>
-  <target>Просмотреть сведения о роли &quot;<x id="0" equiv-text="${item.name}"/>&quot;</target>
+  <target>Просмотреть сведения о роли "<x id="0" equiv-text="${item.name}"/>"</target>
 </trans-unit>
 <trans-unit id="sc1fc93e04011152f">
   <source>New Stage</source>
@@ -11500,7 +11500,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="table.emptyState.search">
   <source>No <x id="0" equiv-text="${singularNoun}"/> matches "<x id="1" equiv-text="${truncateWords(this.search, 50)}"/>"</source>
-  <target><x id="0" equiv-text="${singularNoun}"/>: нет совпадений с &quot;<x id="1" equiv-text="${truncateWords(this.search, 50)}"/>&quot;</target>
+  <target><x id="0" equiv-text="${singularNoun}"/>: нет совпадений с "<x id="1" equiv-text="${truncateWords(this.search, 50)}"/>"</target>
   <note from="lit-localize">Empty state message when no objects match the search query, where the entity singular is interpolated, followed by the search query truncated to 50 characters.</note>
 </trans-unit>
 <trans-unit id="tokens.copy-button.label">
@@ -11572,7 +11572,7 @@ doesn't pass when either or both of the selected options are equal or above the 
 </trans-unit>
 <trans-unit id="library.application.row.aria-label">
   <source>Open "<x id="0" equiv-text="${application.name}"/>"</source>
-  <target>Открыть &quot;<x id="0" equiv-text="${application.name}"/>&quot;</target>
+  <target>Открыть "<x id="0" equiv-text="${application.name}"/>"</target>
   <note from="lit-localize">Screen reader label for the application list row</note>
 </trans-unit>
 <trans-unit id="form.submitted.verb-entity">
