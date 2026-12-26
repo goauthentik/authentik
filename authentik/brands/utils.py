@@ -5,7 +5,6 @@ from typing import Any
 from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.db.models.functions import Concat, Length
 from django.http.request import HttpRequest
-from django.utils.html import _json_script_escapes
 from django.utils.safestring import mark_safe
 
 from authentik import authentik_full_version
@@ -79,10 +78,9 @@ def context_processor(request: HttpRequest) -> dict[str, Any]:
     # user out of the UI needed to fix it.
     safe_mode = session_safe_mode(request)
     custom_css = "" if safe_mode else str(brand.branding_custom_css)
-    # similarly to `json_script` we escape everything HTML-related, however django
-    # only directly exposes this as a function that also wraps it in a <script> tag
-    # which we dont want for CSS
-    brand_css = mark_safe(custom_css.translate(_json_script_escapes))  # nosec
+    # A <style> element only ends at "</style", so "<" is the only character to escape.
+    # "\3C " is how CSS writes "<", so the CSS still means the same thing.
+    brand_css = mark_safe(custom_css.replace("<", "\\3C "))  # nosec
     return {
         "brand": brand,
         "brand_css": brand_css,

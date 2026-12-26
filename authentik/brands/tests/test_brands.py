@@ -332,6 +332,24 @@ class TestBrands(APITestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn(brand.branding_custom_css, res.content.decode())
 
+    def test_custom_css_syntax(self):
+        """Test that CSS syntax characters are kept as they are"""
+        brand = create_test_brand()
+        brand.branding_custom_css = '@import url("/fonts.css?a=1&b=2"); .a > .b { color: red; }'
+        brand.save()
+        res = self.client.get(reverse("authentik_core:if-user"))
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(brand.branding_custom_css, res.content.decode())
+
+    def test_custom_css_style_end(self):
+        """Test that custom_css can't end the style element"""
+        brand = create_test_brand()
+        brand.branding_custom_css = "</style><script>alert(1)</script>"
+        brand.save()
+        res = self.client.get(reverse("authentik_core:if-user"))
+        self.assertEqual(res.status_code, 200)
+        self.assertNotIn("<script>alert(1)", res.content.decode())
+
     def test_custom_css_safe_mode(self):
         """Custom CSS is suppressed and the safe-mode class is set for safe-mode sessions"""
         brand = create_test_brand()
