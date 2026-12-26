@@ -1,0 +1,217 @@
+---
+title: Integrate with IBM Aspera
+sidebar_label: IBM Aspera
+support_level: community
+---
+
+import TabItem from "@theme/TabItem";
+import Tabs from "@theme/Tabs";
+
+## What is IBM Aspera?
+
+> IBM Aspera® is a suite of high-speed file transfer and management applications built on the FASP protocol, including IBM Aspera Shares for web-based file sharing, IBM Aspera Faspex for person-to-person package delivery, and IBM Aspera Console for centralized transfer monitoring and management.
+>
+> -- https://www.ibm.com/products/aspera
+
+## Preparation
+
+The following placeholders are used in this guide:
+
+- `aspera.company` is the FQDN of the IBM Aspera installation (Shares, Faspex, or Console).
+- `authentik.company` is the FQDN of the authentik installation.
+
+:::info
+This documentation lists only the settings that you need to change from their default values. Be aware that any changes other than those explicitly mentioned in this guide could cause issues accessing your application.
+:::
+
+:::info IBM Aspera requirements
+This guide covers SAML 2.0 configuration for **IBM Aspera Shares 1.11**, **IBM Aspera Faspex 5.0**, and **IBM Aspera Console 3.4**.
+:::
+
+## authentik configuration
+
+To support the integration of IBM Aspera with authentik, you need to create SAML [property mappings](/docs/add-secure-apps/providers/property-mappings/) and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik. If you run more than one IBM Aspera product (for example, Shares and Faspex 5), create a separate application and SAML provider for each product; all of them can share the same property mappings.
+
+### Create property mappings
+
+IBM Aspera expects SAML assertions to pass the username in `NameID` (with the `Unspecified` format) along with short attribute names: `email`, `given_name`, `surname`, and optionally `member_of` for SAML groups. Because authentik's default SAML property mappings use URI-style attribute names, create custom SAML mappings for these attributes. You can reuse the built-in `authentik default SAML Mapping: Username` for `NameID`.
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Customization** > **Property Mappings** and click **New Property Mapping**.
+3. Create **SAML Provider Property Mapping** entries with the following settings:
+    - **Email mapping**:
+        - **Mapping Name**: `IBM Aspera email`
+        - **SAML Attribute Name**: `email`
+        - **Expression**:
+
+            ```python
+            return request.user.email
+            ```
+
+    - **First name mapping** _(required for Shares and Faspex 5; optional for Console)_:
+        - **Mapping Name**: `IBM Aspera given_name`
+        - **SAML Attribute Name**: `given_name`
+        - **Expression**:
+
+            ```python
+            name = request.user.name.strip()
+            return name.split(" ", 1)[0] if name else request.user.username
+            ```
+
+    - **Last name mapping** _(optional)_:
+        - **Mapping Name**: `IBM Aspera surname`
+        - **SAML Attribute Name**: `surname`
+        - **Expression**:
+
+            ```python
+            name = request.user.name.strip()
+            return name.rsplit(" ", 1)[1] if " " in name else ""
+            ```
+
+    - **Groups mapping** _(optional; required only if you map SAML groups in IBM Aspera)_:
+        - **Mapping Name**: `IBM Aspera member_of`
+        - **SAML Attribute Name**: `member_of`
+        - **Expression**:
+
+            ```python
+            return [group.name for group in request.user.all_groups()]
+            ```
+
+4. Click **Create** to save each mapping.
+
+### Create an application and provider
+
+1.  Log in to authentik as an administrator and open the authentik Admin interface.
+2.  Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
+    - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings. Note the **Slug** value because it is required later.
+    - **Choose a Provider type**: select **SAML Provider** as the provider type.
+    - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations:
+        - Under **Protocol settings**, set **ACS URL** and **Audience** for your IBM Aspera product:
+            - **IBM Aspera Shares 1.11**:
+                - **ACS URL**: `https://aspera.company/auth/saml/callback`
+                - **Audience**: `https://aspera.company/auth/saml/metadata/` (verify against your server's live metadata at `https://aspera.company/auth/saml/metadata` if your instance omits the trailing slash in its `entityID`)
+            - **IBM Aspera Faspex 5.0**:
+                - **ACS URL**: `https://temp.temp` (you will update this to `https://aspera.company/aspera/faspex/api/v5/samls/<saml_id>/callback` after Faspex generates the `<saml_id>`)
+                - **Audience**: `https://temp.temp` (you will update this to `https://aspera.company/aspera/faspex/api/v5/samls/<saml_id>/saml_metadata` after Faspex generates the `<saml_id>`)
+            - **IBM Aspera Console 3.4**:
+                - **ACS URL**: `https://aspera.company/aspera/console/auth/saml/callback`
+                - **Audience**: `https://aspera.company/aspera/console/auth/saml/metadata`
+
+        - Under **Advanced protocol settings**:
+            - Select an available **Signing Certificate**.
+            - Enable **Sign responses**. IBM Aspera expects signed SAML responses that include the signing certificate in the XML signature; **Sign assertions** can stay enabled.
+            - Under **Property mappings**, add the custom `IBM Aspera` SAML property mappings that you created earlier to **Selected User Property Mappings**.
+            - Set **NameID Property Mapping** to `authentik default SAML Mapping: Username`.
+            - Set **Default NameID Policy** to `Unspecified`.
+
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+
+3.  Click **Submit** to save the new application and provider.
+
+### Retrieve SAML metadata, endpoint, and signing certificate
+
+1. Navigate to **Applications** > **Providers** and click the name of the IBM Aspera SAML provider that you created.
+2. Under **SAML Configuration**, note the **SAML Endpoint** (`https://authentik.company/application/saml/<application_slug>/`) and **EntityID/Issuer** (`https://authentik.company/application/saml/<application_slug>/metadata/`).
+3. Under **Related objects**:
+    - Next to **Metadata**, click **Download** to save the IdP metadata XML file (used for metadata import in Faspex 5).
+    - Next to **Download signing certificate**, click **Download** to save the X.509 signing certificate file.
+4. _(Optional)_ If you prefer to configure IBM Aspera with a certificate fingerprint instead of the full certificate, navigate to **System** > **Certificates**, expand the signing certificate, and copy **Certificate Fingerprint (SHA1)** or **Certificate Fingerprint (SHA256)** (or run `openssl x509 -in <certificate>.pem -noout -fingerprint -sha256` on the downloaded certificate).
+
+## IBM Aspera configuration
+
+<Tabs
+  defaultValue="shares"
+  groupId="aspera-product"
+  values={[
+    { label: "Aspera Shares 1.11", value: "shares" },
+    { label: "Aspera Faspex 5.0", value: "faspex" },
+    { label: "Aspera Console 3.4", value: "console" },
+  ]}
+>
+  <TabItem value="shares">
+
+### Configure SAML in IBM Aspera Shares
+
+1. Log in to IBM Aspera Shares as an administrator.
+2. Navigate to **Admin** > **Accounts** > **Directories** (or **Admin** > **Directories**).
+3. Click **Edit** next to **SAML Identity Provider**.
+4. Select **Log in using a SAML Identity Provider**. Leave **SAML login redirection** unchecked until you verify SAML sign-in.
+5. Configure the following fields with the values from your authentik SAML provider:
+    - **IdP Single Sign-On URL**: `https://authentik.company/application/saml/<application_slug>/`
+    - **IdP Certificate** (or **IdP Certificate Fingerprint**): paste the contents of the X.509 signing certificate that you downloaded from authentik, or provide its fingerprint. Supplying the full certificate avoids fingerprint-algorithm mismatches.
+6. Click **Save**.
+
+:::note Hostname allowlisting
+If users access Shares through a hostname or reverse proxy that is not already listed in `/opt/aspera/shares/u/shares/config/shares.yml` (Linux) or `C:\Shares\www\config\shares.yml` (Windows), add `aspera.company` under `AcceptedHosts` and restart Shares (`bash -x /opt/aspera/shares/etc/init.d/aspera-shares restart` on Linux, or restart the IBM Aspera Shares services on Windows).
+:::
+
+:::warning Keep local administrator recovery access
+Verify SAML login in a separate private browser window before enabling **SAML login redirection**. If SAML is misconfigured or authentik is unreachable, you can bypass SAML redirection and log in with a local administrator account at `https://aspera.company/login?local=true`.
+:::
+
+  </TabItem>
+  <TabItem value="faspex">
+
+### Configure SAML in IBM Aspera Faspex 5
+
+1. Log in to IBM Aspera Faspex as an administrator.
+2. Navigate to **Server** > **Authentication** > **SAML** and click **Create new**.
+3. Import the authentik IdP metadata XML file that you downloaded earlier, or enter the fields manually:
+    - **Name**: a descriptive name for the authentik login option (for example, `authentik`).
+    - **SSO Target URL**: `https://authentik.company/application/saml/<application_slug>/`
+    - **Certificate** or **Fingerprint**: paste the X.509 signing certificate or SHA-256 fingerprint from authentik.
+    - **Name ID Format**: `urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified`
+4. Save the SAML configuration. Leave **Default SAML configuration** unchecked until you verify SAML sign-in.
+5. Return to **Server** > **Authentication** > **SAML**, open the overflow menu (`...`) for your new configuration, and select **Metadata** to view the Service Provider metadata XML and note the generated `<saml_id>`.
+6. In the authentik Admin interface, open **Applications** > **Providers**, edit your IBM Aspera Faspex SAML provider, and replace the placeholder URLs with the values from Faspex's metadata:
+    - **ACS URL**: `https://aspera.company/aspera/faspex/api/v5/samls/<saml_id>/callback`
+    - **Audience**: `https://aspera.company/aspera/faspex/api/v5/samls/<saml_id>/saml_metadata`
+7. Click **Save Changes**.
+8. _(Optional)_ If you added the `member_of` property mapping, create matching SAML groups in Faspex under **Authentication groups** > **SAML groups** and configure authentication rules (visibility, access restrictions, or **Default SAML configuration**).
+
+:::warning Keep local administrator recovery access
+Verify SAML login in a separate private browser window before enabling **Default SAML configuration**. If automatic redirection is enabled and SAML fails, bypass SAML with a local administrator account at `https://aspera.company/aspera/faspex/login?local=true`.
+:::
+
+  </TabItem>
+  <TabItem value="console">
+
+### Configure SAML in IBM Aspera Console
+
+1. Log in to IBM Aspera Console as an administrator.
+2. Navigate to **System Administration** > **Authentication** > **SAML Configurations** and create or edit your SAML configuration.
+3. Configure the IdP settings with the values from your authentik SAML provider:
+    - **IdP Single Sign-On URL**: `https://authentik.company/application/saml/<application_slug>/`
+    - **IdP Certificate** (or **IdP Certificate Fingerprint**): paste the contents of the X.509 signing certificate that you downloaded from authentik, or provide its fingerprint.
+4. Save the configuration.
+5. Add `aspera.company` and `authentik.company` to `AcceptedHosts` in `/opt/aspera/console/config/console.yml` and restart Console:
+
+    ```bash
+    asctl console:restart
+    ```
+
+:::note Directory Services coexistence
+IBM advises against enabling direct LDAP/Active Directory integration and SAML simultaneously in Console for the same Active Directory domain. Use SAML alone, or keep them pointed at separate domains.
+:::
+
+:::warning Keep local administrator recovery access
+Verify SAML login in a separate private browser window before enforcing SAML redirection. If SAML is misconfigured or authentik is unreachable, bypass SAML with a local administrator account at `https://aspera.company/aspera/console/login?local=true`.
+:::
+
+  </TabItem>
+</Tabs>
+
+## Configuration verification
+
+To confirm that authentik is properly configured with IBM Aspera, log out and open IBM Aspera in a private or incognito browser window. Select the SAML login option (or let IBM Aspera redirect you if automatic SAML redirection is enabled). You are redirected to authentik to authenticate, and after authentication succeeds, you are redirected back to IBM Aspera with your account provisioned from the SAML assertion.
+
+Before enabling automatic SAML redirection for all users, confirm that a local administrator account can still sign in using the `?local=true` recovery URL for your product.
+
+## Resources
+
+- [IBM Documentation - Aspera Shares 1.11: Configuring your identity provider (IdP)](https://www.ibm.com/docs/en/aspera-shares/1.11.0?topic=saml-configuring-your-identity-provider-idp)
+- [IBM Documentation - Aspera Shares 1.11: Configuring Shares](https://www.ibm.com/docs/en/aspera-shares/1.11.0?topic=saml-configuring-shares)
+- [IBM Documentation - Aspera Faspex 5.0: Working with SAML](https://www.ibm.com/docs/en/aspera-faspex/5.0.x?topic=authentication-working-saml)
+- [IBM Documentation - Aspera Faspex 5.0: Identity provider (IdP) requirements](https://www.ibm.com/docs/en/aspera-faspex/5.0.x?topic=saml-identity-provider-idp-requirements)
+- [IBM Documentation - Aspera Console 3.4: Configuring your identity provider (IdP)](https://www.ibm.com/docs/en/aspera-console/3.4?topic=saml-configuring-your-identity-provider-idp)
+- [IBM Documentation - Aspera Console 3.4: Configuring Console](https://www.ibm.com/docs/en/aspera-console/3.4?topic=saml-configuring-console)
