@@ -39,7 +39,7 @@ class TestFlowExecution(TestCase):
         self.assertEqual(len(execution.plan.bindings), 2)
         self.assertEqual(execution.query["next"], "/foo")
 
-        execution.advance()
+        execution.advance(record_history=True)
         execution = FlowExecution(self.request)
         self.assertEqual(len(execution.plan.bindings), 1)
         self.assertEqual(len(execution.history), 1)
