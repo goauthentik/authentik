@@ -1,7 +1,6 @@
 """Endpoint stage"""
 
 from django.db import models
-from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer
 lazy from google.auth.exceptions import GoogleAuthError
@@ -22,6 +21,8 @@ lazy from authentik.enterprise.endpoints.connectors.google_chrome.stage import G
 class GoogleChromeConnector(Connector):
     """Verify Google Chrome Device Trust connection for the user's browser."""
 
+    icon_name = "google"
+
     credentials = models.JSONField()
 
     def google_credentials(self):
@@ -33,10 +34,6 @@ class GoogleChromeConnector(Connector):
             }
         except GoogleAuthError as exc:
             raise ConnectorSyncException from exc
-
-    @property
-    def icon_url(self):
-        return static("authentik/sources/google/light.svg")
 
     @property
     def serializer(self) -> type[BaseSerializer]:
