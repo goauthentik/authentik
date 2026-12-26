@@ -45,9 +45,10 @@ class FlowExecution:
         self.plan = plan
         self.save()
 
-    def advance(self):
+    def advance(self, record_history: bool = False):
         """Record the current plan in the history and continue to the next stage"""
-        self.history.append(deepcopy(self.plan))
+        if record_history:
+            self.history.append(deepcopy(self.plan))
         self.plan.pop()
         self.save()
 

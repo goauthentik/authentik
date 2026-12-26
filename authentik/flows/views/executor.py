@@ -445,7 +445,7 @@ class FlowExecutorView(APIView):
             return HttpResponse()
         # The executor's plan is authoritative, as stages work on it
         self.execution.plan = self.plan
-        self.execution.advance()
+        self.execution.advance(record_history=self.flow.inspector_accessible(self.request))
         if self.plan.bindings:
             self._logger.debug(
                 "f(exec): Continuing with next stage",
