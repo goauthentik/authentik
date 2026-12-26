@@ -19,7 +19,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from guardian.shortcuts import get_objects_for_user
 from rest_framework.decorators import action
-from rest_framework.fields import CharField, FileField, SerializerMethodField
+from rest_framework.fields import BooleanField, CharField, FileField, SerializerMethodField
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.renderers import BaseRenderer, JSONRenderer
@@ -36,17 +36,23 @@ from authentik.common.saml.constants import (
     SAML_BINDING_REDIRECT,
     SAML_BINDINGS_SUPPORTED,
 )
+from authentik.common.saml.metadata import MetadataFetchError, fetch_metadata
 from authentik.core.api.providers import ProviderSerializer
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import PassiveSerializer, PropertyMappingPreviewSerializer
 from authentik.core.models import Provider
+from authentik.crypto.models import CertificateKeyPair, delete_rings, detached_ring_pks
 from authentik.crypto.validators import XML_SIGNING_KEY_TYPES, KeyTypeValidator
 from authentik.flows.models import Flow, FlowDesignation
+from authentik.lib.models import DomainlessURLValidator
 from authentik.providers.saml.models import SAMLLogoutMethods, SAMLProvider
 from authentik.providers.saml.processors.assertion import AssertionProcessor
 from authentik.providers.saml.processors.authn_request_parser import AuthNRequest
 from authentik.providers.saml.processors.metadata import MetadataProcessor
-from authentik.providers.saml.processors.metadata_parser import ServiceProviderMetadataParser
+from authentik.providers.saml.processors.metadata_parser import (
+    ServiceProviderMetadata,
+    ServiceProviderMetadataParser,
+)
 from authentik.rbac.decorators import permission_required
 
 LOGGER = get_logger()
@@ -83,7 +89,9 @@ def metadata_cache_digest(
     normalized_binding = (
         ""
         if not force_binding
-        else force_binding if force_binding in SAML_BINDINGS_SUPPORTED else "__other__"
+        else force_binding
+        if force_binding in SAML_BINDINGS_SUPPORTED
+        else "__other__"
     )
     signing_kp = provider.signing_kp
     signing_fields = (
@@ -132,9 +140,20 @@ class RawXMLDataRenderer(BaseRenderer):
         return data
 
 
+KEYRING_FIELDS = ["verification_kp_ring", "signing_kp_ring", "encryption_kp_ring"]
+
+
 class SAMLProviderSerializer(ProviderSerializer):
     """SAMLProvider Serializer"""
 
+    # Required only without a metadata URL, see validate(): with one, the ACS URL comes from the
+    # metadata.
+    acs_url = CharField(
+        required=False,
+        allow_blank=True,
+        validators=[DomainlessURLValidator(schemes=("http", "https"))],
+        label=_("ACS URL"),
+    )
     url_download_metadata = SerializerMethodField()
     url_issuer = SerializerMethodField()
 
@@ -294,7 +313,57 @@ class SAMLProviderSerializer(ProviderSerializer):
         except Provider.application.RelatedObjectDoesNotExist:
             return "-"
 
+    _metadata: ServiceProviderMetadata | None = None
+
+    def _fetch_and_parse_metadata(
+        self, url: str, trust_kp: CertificateKeyPair | None, accept_published_certs: bool
+    ) -> ServiceProviderMetadata:
+        """Download and parse Service Provider metadata from `url`. With a trust certificate,
+        the metadata must be signed by it. Errors are converted to validation errors."""
+        try:
+            raw_metadata = fetch_metadata(url)
+        except MetadataFetchError as exc:
+            LOGGER.warning("Failed to download SAML metadata", url=url, exc=exc)
+            raise ValidationError({"metadata_url": _("Failed to download metadata.")}) from None
+        try:
+            return ServiceProviderMetadataParser(
+                signing_certificate=trust_kp, accept_published_certs=accept_published_certs
+            ).parse(raw_metadata)
+        except (ValueError, KeyError) as exc:
+            LOGGER.warning("Failed to parse SAML metadata", url=url, exc=exc)
+            raise ValidationError({"metadata_url": _("Failed to parse metadata.")}) from None
+
     def validate(self, attrs: dict):
+        effective_url = attrs.get(
+            "metadata_url", self.instance.metadata_url if self.instance else ""
+        )
+        if (
+            not effective_url
+            and not attrs.get("acs_url")
+            and not (self.instance and self.instance.acs_url)
+        ):
+            raise ValidationError({"acs_url": _("This field is required.")})
+
+        metadata_url = attrs.get("metadata_url", "")
+        previous_url = self.instance.metadata_url if self.instance else ""
+        trust_kp = attrs.get(
+            "metadata_trust_kp", self.instance.metadata_trust_kp if self.instance else None
+        )
+        accept_published_certs = attrs.get(
+            "metadata_accept_published_certs",
+            self.instance.metadata_accept_published_certs if self.instance else True,
+        )
+        # Fetch only when a setting that the metadata depends on actually changed, the form
+        # sends every field on each save.
+        previous_trust = self.instance.metadata_trust_kp_id if self.instance else None
+        previous_accept = self.instance.metadata_accept_published_certs if self.instance else True
+        trust_changed = getattr(trust_kp, "pk", None) != previous_trust
+        accept_changed = accept_published_certs != previous_accept
+        if metadata_url and (metadata_url != previous_url or trust_changed or accept_changed):
+            self._metadata = self._fetch_and_parse_metadata(
+                metadata_url, trust_kp, accept_published_certs
+            )
+
         signing_kp = attrs.get("signing_kp")
         if signing_kp:
             if not attrs.get("sign_assertion") and not attrs.get("sign_response"):
@@ -315,11 +384,32 @@ class SAMLProviderSerializer(ProviderSerializer):
 
         return super().validate(attrs)
 
+    def _apply_metadata(self, instance: SAMLProvider) -> SAMLProvider:
+        if self._metadata is not None:
+            self._metadata.apply_to_provider(instance, create_missing_rings=True)
+            instance.save()
+        return instance
+
+    def create(self, validated_data: dict) -> SAMLProvider:
+        return self._apply_metadata(super().create(validated_data))
+
+    def update(self, instance: SAMLProvider, validated_data: dict) -> SAMLProvider:
+        # A ring unlinked by the update (switching a usage to a single keypair) is deleted;
+        # its keys stay in the certificate list.
+        detached = detached_ring_pks(instance, validated_data, KEYRING_FIELDS)
+        result = self._apply_metadata(super().update(instance, validated_data))
+        delete_rings(detached)
+        return result
+
     class Meta:
         model = SAMLProvider
         fields = ProviderSerializer.Meta.fields + [
             "acs_url",
             "sls_url",
+            "metadata_url",
+            "metadata_trust_kp",
+            "metadata_periodic_update",
+            "metadata_accept_published_certs",
             "audience",
             "issuer_override",
             "assertion_valid_not_before",
@@ -334,6 +424,9 @@ class SAMLProviderSerializer(ProviderSerializer):
             "verification_kp",
             "encryption_kp",
             "encryption_algorithm",
+            "signing_kp_ring",
+            "verification_kp_ring",
+            "encryption_kp_ring",
             "sign_assertion",
             "sign_response",
             "sign_logout_request",
@@ -373,14 +466,50 @@ class SAMLMetadataSerializer(PassiveSerializer):
 class SAMLProviderImportSerializer(PassiveSerializer):
     """Import saml provider from XML Metadata"""
 
-    name = CharField(required=True)
+    provider = PrimaryKeyRelatedField(
+        queryset=SAMLProvider.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    name = CharField(required=True, allow_blank=False)
     authorization_flow = PrimaryKeyRelatedField(
         queryset=Flow.objects.filter(designation=FlowDesignation.AUTHORIZATION),
+        required=False,
+        allow_null=True,
     )
     invalidation_flow = PrimaryKeyRelatedField(
         queryset=Flow.objects.filter(designation=FlowDesignation.INVALIDATION),
+        required=False,
+        allow_null=True,
     )
-    file = FileField()
+
+    file = FileField(required=True)
+
+    signing_certificate = PrimaryKeyRelatedField(
+        queryset=CertificateKeyPair.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+
+    create_missing_rings = BooleanField(required=False, default=True)
+
+    def validate(self, attrs: dict):
+        target = attrs.get("provider")
+        # Apply to existing SAMLProvider.
+        if target:
+            return attrs
+
+        # Create new SAMLProvider.
+        missing = {}
+        if not attrs.get("name"):
+            missing["name"] = "This field is required when provider is not set."
+        if not attrs.get("authorization_flow"):
+            missing["authorization_flow"] = "This field is required when provider is not set."
+        if not attrs.get("invalidation_flow"):
+            missing["invalidation_flow"] = "This field is required when provider is not set."
+        if missing:
+            raise ValidationError(missing)
+        return attrs
 
 
 class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
@@ -496,7 +625,7 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
     @action(detail=False, methods=["POST"], parser_classes=(MultiPartParser,))
     @validate(SAMLProviderImportSerializer)
     def import_metadata(self, request: Request, body: SAMLProviderImportSerializer) -> Response:
-        """Create provider from SAML Metadata"""
+        """Create provider from SAML Metadata, or apply to an existing provider."""
         file = body.validated_data["file"]
         # Validate syntax first
         try:
@@ -505,13 +634,30 @@ class SAMLProviderViewSet(UsedByMixin, ModelViewSet):
             raise ValidationError(_("Invalid XML Syntax")) from None
         file.seek(0)
         try:
-            metadata = ServiceProviderMetadataParser().parse(file.read().decode())
+            sig_cert = body.validated_data.get("signing_certificate")
+            target: SAMLProvider | None = body.validated_data.get("provider")
+            # Applying to an existing provider follows that provider's setting; a new provider
+            # accepts the certificates in the metadata.
+            accept = target.metadata_accept_published_certs if target is not None else True
+            metadata = ServiceProviderMetadataParser(
+                signing_certificate=sig_cert, accept_published_certs=accept
+            ).parse(file.read().decode())
+            name: str = body.validated_data["name"]
+            create_missing_rings: bool = body.validated_data.get("create_missing_rings", True)
+
+            if target is not None:
+                if target.name != name:
+                    target.name = name
+                    target.save(update_fields=["name"])
+
+                metadata.apply_to_provider(target, create_missing_rings=create_missing_rings)
+                return Response(SAMLProviderSerializer(target).data, status=200)
+
             provider = metadata.to_provider(
                 body.validated_data["name"],
                 body.validated_data["authorization_flow"],
                 body.validated_data["invalidation_flow"],
             )
-            # Return the created provider for use in workflows like the application wizard
             return Response(SAMLProviderSerializer(provider).data, status=201)
         except ValueError as exc:  # pragma: no cover
             LOGGER.warning(str(exc))

@@ -308,7 +308,7 @@ class TestIframeLogoutStageView(TestCase):
                 "provider_name": "oidc-provider",
                 "binding": OAUTH2_BINDING,
                 "provider_type": (
-                    f"{OAuth2Provider._meta.app_label}" f".{OAuth2Provider._meta.model_name}"
+                    f"{OAuth2Provider._meta.app_label}.{OAuth2Provider._meta.model_name}"
                 ),
             },
         ]

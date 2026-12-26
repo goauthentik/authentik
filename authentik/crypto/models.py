@@ -1,8 +1,9 @@
 """authentik crypto models"""
 
-from base64 import urlsafe_b64encode
+from base64 import urlsafe_b64encode  # noqa: I001
 from binascii import hexlify
 from collections.abc import Callable
+from dataclasses import dataclass
 from functools import lru_cache
 from hashlib import md5, sha512
 from ssl import PEM_FOOTER, PEM_HEADER
@@ -24,15 +25,19 @@ from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes, PublicKeyTypes
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from cryptography.x509 import Certificate, load_pem_x509_certificate
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
+
 
 from authentik.blueprints.models import ManagedModel
 from authentik.lib.jwt_mldsa import KEY_LOAD_ERRORS
 from authentik.lib.models import CreatedUpdatedModel, SerializerModel
 lazy from authentik.crypto.api import CertificateKeyPairSerializer
+lazy from authentik.crypto.api import CertificateKeyPairRingSerializer
 
 LOGGER = get_logger()
 
@@ -236,3 +241,157 @@ class CertificateKeyPair(SerializerModel, ManagedModel, CreatedUpdatedModel):
             ("view_certificatekeypair_certificate", _("View Certificate-Key pair's certificate")),
             ("view_certificatekeypair_key", _("View Certificate-Key pair's private key")),
         ]
+
+
+@dataclass(frozen=True, slots=True)
+class KeyPairRef:
+    keypair: CertificateKeyPair
+    order: int
+
+
+class CertificateKeyPairRing(SerializerModel, ManagedModel, CreatedUpdatedModel):
+    ring_uuid = models.UUIDField(primary_key=True, editable=False, default=uuid4)
+    name = models.TextField(blank=True, default="")
+
+    keypairs = models.ManyToManyField(
+        "CertificateKeyPair",
+        through="CertificateKeyPairRingBinding",
+        related_name="rings",
+        blank=True,
+    )
+
+    @property
+    def serializer(self) -> type[Serializer]:
+        return CertificateKeyPairRingSerializer
+
+    def ordered_bindings(self):
+        return self.bindings.select_related("keypair").order_by("order", "keypair__kp_uuid")
+
+    @transaction.atomic
+    def sync_membership(
+        self, items: list[tuple[int, str]], *, key_name_prefix: str | None = None
+    ) -> None:
+        """Replace membership with provided ordered PEM cert list.
+
+        New keys are named `<key_name_prefix> <fingerprint>` when a prefix is given, so the
+        key list shows which provider or source imported it. Without a prefix they are named
+        `Imported <fingerprint> (<uuid>)`."""
+        norm_in = [(int(o), (pem or "").strip()) for (o, pem) in items]
+        norm_in.sort(key=lambda x: x[0])
+
+        prev: int | None = None
+        seen_fp: set[str] = set()
+        resolved: list[KeyPairRef] = []
+
+        for o, pem in norm_in:
+            if o < 0:
+                raise ValidationError("order must be >= 0")
+            if prev is not None and o == prev:
+                raise ValidationError(f"duplicate order={o}")
+            prev = o
+            if not pem:
+                raise ValidationError("certificate_pem must be non-empty")
+
+            try:
+                cert = load_pem_x509_certificate(pem.encode("utf-8"), default_backend())
+            except Exception as exc:  # noqa: BLE001
+                raise ValidationError("invalid certificate_pem (cannot parse)") from exc
+
+            fp = fingerprint_sha256(cert)
+            if fp in seen_fp:
+                raise ValidationError("duplicate certificate in membership (same fingerprint)")
+            seen_fp.add(fp)
+
+            kp = CertificateKeyPair.objects.filter(fingerprint_sha256=fp).first()
+            if kp is None:
+                kp = CertificateKeyPair.objects.create(
+                    name=(
+                        f"{key_name_prefix} {fp}"
+                        if key_name_prefix
+                        else f"Imported {fp} ({uuid4()})"
+                    ),
+                    certificate_data=pem,
+                    key_data="",
+                    fingerprint_sha256=fp,
+                )
+
+            resolved.append(KeyPairRef(keypair=kp, order=o))
+
+        self.sync_bindings(resolved)
+
+    @transaction.atomic
+    def sync_bindings(self, items: list[KeyPairRef]) -> None:
+        """Replace membership with provided ordered keypair list."""
+        norm = [(int(it.order), it.keypair) for it in items]
+        norm.sort(key=lambda x: x[0])
+
+        prev: int | None = None
+        seen_kp: set[str] = set()
+        for o, kp in norm:
+            if o < 0:
+                raise ValidationError("order must be >= 0")
+            if prev is not None and o == prev:
+                raise ValidationError(f"duplicate order={o}")
+            prev = o
+            kpid = str(kp.pk)
+            if kpid in seen_kp:
+                raise ValidationError("duplicate keypair in bindings")
+            seen_kp.add(kpid)
+
+        existing = list(
+            self.bindings.select_related("keypair")
+            .order_by("order", "keypair__kp_uuid")
+            .values_list("order", "keypair__kp_uuid")
+        )
+        incoming = [(o, kp.pk) for (o, kp) in norm]
+        if existing == incoming:
+            return
+
+        self.bindings.all().delete()
+        CertificateKeyPairRingBinding.objects.bulk_create(
+            [CertificateKeyPairRingBinding(ring=self, keypair=kp, order=o) for (o, kp) in norm]
+        )
+
+    class Meta:
+        verbose_name = _("Certificate-Key Pair Ring")
+        verbose_name_plural = _("Certificate-Key Pair Rings")
+
+
+class CertificateKeyPairRingBinding(models.Model):
+    uuid = models.UUIDField(primary_key=True, editable=False, default=uuid4)
+
+    ring = models.ForeignKey(
+        CertificateKeyPairRing,
+        on_delete=models.CASCADE,
+        related_name="bindings",
+    )
+    keypair = models.ForeignKey("CertificateKeyPair", on_delete=models.CASCADE)
+    order = models.IntegerField(default=0, validators=[MinValueValidator(0)])
+
+    class Meta:
+        unique_together = [("ring", "keypair")]
+        indexes = [models.Index(fields=["ring", "order"])]
+
+    def __str__(self) -> str:
+        return f"KeyPairRingBinding({self.ring_id} -> {self.keypair_id}, order:{self.order})"
+
+
+def detached_ring_pks(instance: models.Model, validated_data: dict, fields: list[str]) -> list:
+    """Primary keys of the key rings that an update unlinks from `instance`.
+
+    Call before the update is saved. A ring is unlinked when its field is in the payload
+    and set to None. Delete the returned rings after the update, see `delete_rings`.
+    The keys inside the rings are never deleted."""
+    return [
+        getattr(instance, f"{field}_id")
+        for field in fields
+        if field in validated_data
+        and validated_data[field] is None
+        and getattr(instance, f"{field}_id", None)
+    ]
+
+
+def delete_rings(pks: list) -> None:
+    """Delete key rings and their bindings. The keypairs are kept."""
+    if pks:
+        CertificateKeyPairRing.objects.filter(pk__in=pks).delete()
