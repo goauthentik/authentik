@@ -10919,6 +10919,12 @@
                     "title": "Signing Key",
                     "description": "Key used to sign the tokens."
                 },
+                "secondary_signing_key": {
+                    "type": "string",
+                    "format": "uuid",
+                    "title": "Secondary Signing Key",
+                    "description": "Additional key published in JWKS and accepted for verification during key rotation. New tokens are still signed exclusively with the signing key."
+                },
                 "encryption_key": {
                     "type": "string",
                     "format": "uuid",

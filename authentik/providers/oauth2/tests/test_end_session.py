@@ -13,6 +13,7 @@ from authentik.core.tests.utils import (
     create_test_cert,
     create_test_flow,
 )
+from authentik.crypto.models import CertificateKeyPair
 from authentik.flows.models import FlowDesignation, FlowStageBinding, in_memory_stage
 from authentik.flows.planner import FlowPlan
 from authentik.flows.stage import SessionEndStage
@@ -27,6 +28,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     RedirectURIType,
 )
+from authentik.providers.oauth2.tests.test_api import TEST_DSA_CERT, TEST_DSA_KEY
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 from authentik.providers.oauth2.views.end_session import EndSessionView
 from authentik.stages.dummy.models import DummyStage
@@ -432,6 +434,78 @@ class TestEndSessionView(OAuthTestCase):
                 HTTP_HOST=self.brand.domain,
             )
         self.assertEqual(response.status_code, 302)
+
+    def test_id_token_hint_secondary_signing_key(self):
+        """Test id_token_hint signed by the previous key verifies via secondary_signing_key"""
+        old_key = create_test_cert()
+        new_key = create_test_cert()
+        self.provider.signing_key = old_key
+        self.provider.save()
+        hint = self._id_token_hint(self.brand.domain)
+
+        self.provider.signing_key = new_key
+        self.provider.secondary_signing_key = old_key
+        self.provider.save()
+
+        self.client.force_login(self.user)
+        with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
+            response = self.client.get(
+                reverse(
+                    "authentik_providers_oauth2:end-session",
+                    kwargs={"application_slug": self.app.slug},
+                ),
+                {
+                    "post_logout_redirect_uri": "http://testserver/logout",
+                    "id_token_hint": hint,
+                },
+                HTTP_HOST=self.brand.domain,
+            )
+        self.assertEqual(response.status_code, 302)
+
+    def test_id_token_hint_bad_keys(self):
+        """Test an unsupported secondary key doesn't break primary logout, and a bad primary
+        key returns 400 rather than 500"""
+        primary_key = create_test_cert()
+        dsa_key = CertificateKeyPair.objects.create(
+            name=generate_id(),
+            certificate_data=TEST_DSA_CERT,
+            key_data=TEST_DSA_KEY,
+        )
+        self.provider.signing_key = primary_key
+        self.provider.secondary_signing_key = dsa_key
+        self.provider.save()
+        hint = self._id_token_hint(self.brand.domain)
+
+        self.client.force_login(self.user)
+        response = self.client.get(
+            reverse(
+                "authentik_providers_oauth2:end-session",
+                kwargs={"application_slug": self.app.slug},
+            ),
+            {
+                "post_logout_redirect_uri": "http://testserver/logout",
+                "id_token_hint": hint,
+            },
+            HTTP_HOST=self.brand.domain,
+        )
+        self.assertEqual(response.status_code, 302)
+
+        # Unsupported primary key should fail cleanly with 400, not 500
+        self.provider.signing_key = dsa_key
+        self.provider.secondary_signing_key = None
+        self.provider.save()
+        response = self.client.get(
+            reverse(
+                "authentik_providers_oauth2:end-session",
+                kwargs={"application_slug": self.app.slug},
+            ),
+            {
+                "post_logout_redirect_uri": "http://testserver/logout",
+                "id_token_hint": hint,
+            },
+            HTTP_HOST=self.brand.domain,
+        )
+        self.assertEqual(response.status_code, 400)
 
 
 class TestEndSessionAPI(OAuthTestCase):

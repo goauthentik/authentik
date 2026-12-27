@@ -20,11 +20,14 @@ from cryptography.x509 import Certificate
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.views import View
 from jwt.utils import base64url_encode
+from structlog.stdlib import get_logger
 
 from authentik.core.models import Application
 from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.jwt_mldsa import MLDSAKey
 from authentik.providers.oauth2.models import JWTAlgorithms, OAuth2Provider
+
+LOGGER = get_logger()
 
 # See https://notes.salrahman.com/generate-es256-es384-es512-private-keys/
 # and _CURVE_TYPES in the same file as the below curve files
@@ -124,7 +127,15 @@ class JWKSView(View):
         key_data = _jwks_from_public_key(public_key, cert, key.kid, use)
 
         if use == "sig":
-            key_data["alg"] = JWTAlgorithms.from_public_key(public_key)
+            try:
+                key_data["alg"] = JWTAlgorithms.from_public_key(public_key)
+            except ValueError:
+                LOGGER.warning(
+                    "Skipping signing key with unsupported key type",
+                    key_pair=key.name,
+                    key_type=key.key_type,
+                )
+                return None
         elif use == "enc":
             key_data["alg"] = "RSA-OAEP-256"
             key_data["enc"] = "A256CBC-HS512"
@@ -139,7 +150,9 @@ class JWKSView(View):
             flat=True,
         )
         provider = (
-            OAuth2Provider.objects.select_related("signing_key", "encryption_key")
+            OAuth2Provider.objects.select_related(
+                "signing_key", "secondary_signing_key", "encryption_key"
+            )
             .filter(pk__in=provider_ids)
             .first()
         )
@@ -149,6 +162,12 @@ class JWKSView(View):
 
         if signing_key := provider.signing_key:
             yield JWKSView.get_jwk_for_key(signing_key, "sig")
+            if (
+                (secondary_signing_key := provider.secondary_signing_key)
+                and secondary_signing_key.pk != provider.signing_key_id
+                and secondary_signing_key.kid
+            ):
+                yield JWKSView.get_jwk_for_key(secondary_signing_key, "sig")
         if encryption_key := provider.encryption_key:
             yield JWKSView.get_jwk_for_key(encryption_key, "enc")
 
