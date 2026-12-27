@@ -3157,7 +3157,7 @@ msgstr "Nom d'usuari"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Not you?"
-msgstr "No és el vostre compte?"
+msgstr "Canvia de compte"
 
 #: authentik/policies/templates/policies/denied.html
 msgid "Error"
