@@ -2,8 +2,35 @@ from copy import deepcopy
 from typing import Any
 
 from authentik.providers.scim.clients.schema import PatchOp, PatchOperation
-from authentik.sources.scim.constants import SCIM_URN_USER_ENTERPRISE
+from authentik.sources.scim.constants import SCIM_URN_USER, SCIM_URN_USER_ENTERPRISE
 from authentik.sources.scim.patch.parser import SCIMPathParser
+
+# RFC 7643 §4.1 attributes of the core User schema. Names are canonical; matching is
+# case-insensitive, and a path may optionally carry the core schema URN (RFC 7644 §3.10).
+_CORE_USER_ATTRIBUTES = {
+    "userName": str,
+    "name": dict,
+    "displayName": str,
+    "nickName": str,
+    "profileUrl": str,
+    "title": str,
+    "userType": str,
+    "preferredLanguage": str,
+    "locale": str,
+    "timezone": str,
+    "active": bool,
+    "password": str,
+    "emails": list,
+    "phoneNumbers": list,
+    "ims": list,
+    "photos": list,
+    "addresses": list,
+    "groups": list,
+    "entitlements": list,
+    "roles": list,
+    "x509Certificates": list,
+}
+_CORE_USER_ATTRIBUTES_BY_LOWER = {name.lower(): name for name in _CORE_USER_ATTRIBUTES}
 
 
 class SCIMPatchProcessor:
@@ -33,6 +60,24 @@ class SCIMPatchProcessor:
 
         return result
 
+    def _canonical_path(self, path: str) -> str:
+        """Rewrite a core User attribute path to its canonical spelling.
+
+        Extension schemas and attributes outside the core User schema keep the
+        spelling the client sent, so custom keys stay case-sensitive.
+        """
+        components = self.parser.parse_path(path)
+        if len(components) != 1 or components[0]["filter"]:
+            return path
+        attribute = components[0]["attribute"]
+        sub_attribute = components[0]["sub_attribute"]
+        if attribute == SCIM_URN_USER:
+            canonical = _CORE_USER_ATTRIBUTES_BY_LOWER.get((sub_attribute or "").lower())
+            return canonical or path
+        if sub_attribute is None:
+            return _CORE_USER_ATTRIBUTES_BY_LOWER.get(attribute.lower(), path)
+        return path
+
     def _apply_bulk_operation(
         self, data: dict[str, Any], operation: PatchOp, value: dict[str, Any]
     ):
@@ -40,14 +85,16 @@ class SCIMPatchProcessor:
         if not isinstance(value, dict):
             return
         for path, val in value.items():
+            canonical_path = self._canonical_path(path)
             if operation == PatchOp.add:
-                self._apply_add(data, path, val)
+                self._apply_add(data, canonical_path, val)
             elif operation == PatchOp.remove:
-                self._apply_remove(data, path)
+                self._apply_remove(data, canonical_path)
             elif operation == PatchOp.replace:
-                self._apply_replace(data, path, val)
+                self._apply_replace(data, canonical_path, val)
 
     def _apply_add(self, data: dict[str, Any], path: str, value: Any):
+        path = self._canonical_path(path)
         """Apply ADD operation"""
         components = self.parser.parse_path(path)
 
@@ -75,6 +122,7 @@ class SCIMPatchProcessor:
             self._navigate_and_modify(data, components, value, "add")
 
     def _apply_remove(self, data: dict[str, Any], path: str):
+        path = self._canonical_path(path)
         """Apply REMOVE operation"""
         components = self.parser.parse_path(path)
 
@@ -91,6 +139,7 @@ class SCIMPatchProcessor:
             self._navigate_and_modify(data, components, None, "remove")
 
     def _apply_replace(self, data: dict[str, Any], path: str, value: Any):
+        path = self._canonical_path(path)
         """Apply REPLACE operation"""
         components = self.parser.parse_path(path)
 

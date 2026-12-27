@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 from rest_framework.test import APITestCase
 
 from authentik.providers.scim.clients.schema import PatchOp, PatchOperation
-from authentik.sources.scim.constants import SCIM_URN_USER_ENTERPRISE
+from authentik.sources.scim.constants import SCIM_URN_USER, SCIM_URN_USER_ENTERPRISE
 from authentik.sources.scim.patch.parser import SCIMPathParser
 from authentik.sources.scim.patch.processor import SCIMPatchProcessor
 
@@ -23,6 +23,40 @@ class TestSCIMPatchProcessor(APITestCase):
             ],
             "active": True,
         }
+
+    def test_replace_core_user_attribute_spellings(self):
+        """Core User paths with a schema prefix or different case update the canonical key."""
+        for path in ("displayName", f"{SCIM_URN_USER}:displayName", "displayname"):
+            with self.subTest(path=path):
+                user = {"userName": "demo", "displayName": "Alex"}
+                result = self.processor.apply_patches(
+                    user, [{"op": "replace", "path": path, "value": "Sam"}]
+                )
+                self.assertEqual(result["displayName"], "Sam")
+                self.assertEqual(set(result), {"userName", "displayName"})
+
+    def test_core_user_normalization_keeps_other_schemas(self):
+        """Extension schemas and custom attributes keep the spelling the client sent."""
+        user = {
+            "customAttribute": "kept",
+            SCIM_URN_USER_ENTERPRISE: {"employeeNumber": "1"},
+        }
+        result = self.processor.apply_patches(
+            user,
+            [
+                {"op": "replace", "path": "customattribute", "value": "new"},
+                {
+                    "op": "replace",
+                    "path": f"{SCIM_URN_USER_ENTERPRISE}:department",
+                    "value": "Engineering",
+                },
+            ],
+        )
+        self.assertEqual(result["customAttribute"], "kept")
+        self.assertEqual(result["customattribute"], "new")
+        self.assertEqual(result[SCIM_URN_USER_ENTERPRISE]["employeeNumber"], "1")
+        self.assertEqual(result[SCIM_URN_USER_ENTERPRISE]["department"], "Engineering")
+        self.assertNotIn(SCIM_URN_USER, result)
 
     def test_data(self):
         user_data = {
