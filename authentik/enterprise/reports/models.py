@@ -61,11 +61,11 @@ class DataExport(SerializerModel):
         with get_file_manager(FileUsage.REPORTS).save_file_stream(self.file) as f:
             with io.TextIOWrapper(f, encoding="utf-8", newline="") as text:
                 writer = csv.writer(text)
-                fields = [field.label for field in serializer.child.fields.values()]
-                writer.writerow(fields)
+                fields = list(serializer.child.fields.items())
+                writer.writerow([field.label for _, field in fields])
                 for record in queryset:
-                    data = serializer.child.to_representation(record).values()
-                    writer.writerow(data)
+                    data = serializer.child.to_representation(record)
+                    writer.writerow([data.get(name, "") for name, _ in fields])
         self.completed = True
         self.save()
 
