@@ -23,11 +23,11 @@ jobs:
       matrix:
         language:
           - lang: "go"
-            deps: "system,go,runtime"
+            deps: "go"
           - lang: "javascript"
-            deps: "system,node,runtime"
+            deps: "web"
           - lang: "python"
-            deps: "system,python,rust,runtime"
+            deps: "python"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5

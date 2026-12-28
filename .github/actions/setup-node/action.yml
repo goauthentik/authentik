@@ -1,0 +1,52 @@
+name: "Setup Node.js and pnpm"
+description: "Install pnpm, pin the pnpm store, set up Node.js with pnpm cache, and install workspace dependencies"
+
+inputs:
+  workspace:
+    description: "Optional sub-workspace directory to install alongside the root workspace (e.g. web, website)"
+    default: ""
+  working-directory:
+    description: "Optional repo root prefix with trailing slash"
+    default: ""
+  registry-url:
+    description: "Optional npm registry URL for actions/setup-node"
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: ${{ inputs.working-directory }}package.json
+    - name: Pin pnpm store directory
+      shell: bash
+      run: |
+        echo "PNPM_HOME=${RUNNER_TEMP}/pnpm-home" >> "$GITHUB_ENV"
+        echo "npm_config_store_dir=${RUNNER_TEMP}/pnpm-home/store" >> "$GITHUB_ENV"
+    - name: Setup node (root)
+      if: ${{ inputs.workspace == '' }}
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: ${{ inputs.working-directory }}package.json
+        registry-url: ${{ inputs.registry-url }}
+        cache: pnpm
+        cache-dependency-path: ${{ inputs.working-directory }}pnpm-lock.yaml
+    - name: Setup node (root and workspace)
+      if: ${{ inputs.workspace != '' }}
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: ${{ inputs.working-directory }}package.json
+        registry-url: ${{ inputs.registry-url }}
+        cache: pnpm
+        cache-dependency-path: |
+          ${{ inputs.working-directory }}pnpm-lock.yaml
+          ${{ inputs.working-directory }}${{ inputs.workspace }}/pnpm-lock.yaml
+    - name: Install dependencies
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        pnpm install --frozen-lockfile
+        if [ -n "${{ inputs.workspace }}" ]; then
+          pnpm --dir "${{ inputs.workspace }}" install --frozen-lockfile
+        fi
