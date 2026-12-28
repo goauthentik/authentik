@@ -460,6 +460,21 @@ class TestTokenExchange(OAuthTestCase):
         )
         self.assertEqual(jwt["aud"], self.provider.client_id)
 
+    def test_default_resource_audience_provider(self):
+        """test that the default resource is the one of the provider the token is issued on"""
+        self.provider.allowed_resources = ["https://api.example.com/orders"]
+        self.provider.default_resource = "https://api.example.com/orders"
+        self.provider.save()
+        self.target_provider.allowed_resources = ["https://target.example/"]
+        self.target_provider.default_resource = "https://target.example/"
+        self.target_provider.save()
+        response = self._exchange(audience=self.target_provider.client_id)
+        self.assertEqual(response.status_code, 200, response.content)
+        jwt = self._decode_unverified_aud(
+            self.target_provider, loads(response.content.decode())["access_token"]
+        )
+        self.assertEqual(jwt["aud"], "https://target.example/")
+
     def test_resource_audience_provider(self):
         """test that resources are allowed by the provider the token is issued on"""
         self.target_provider.allowed_resources = ["https://target.example/"]

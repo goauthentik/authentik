@@ -469,6 +469,20 @@ export function renderForm({
                         )}
                     </p>
                 </ak-form-element-horizontal>
+                <ak-text-input
+                    name="defaultResource"
+                    label=${msg("Default resource", {
+                        id: "provider.oauth2.default-resource.label",
+                    })}
+                    value="${provider.defaultResource ?? ""}"
+                    input-hint="code"
+                    .errorMessages=${errors.defaultResource}
+                    help=${msg(
+                        "Allowed resource used as the audience of access tokens when the client doesn't request any. When empty, the audience is the client ID.",
+                        { id: "provider.oauth2.default-resource.help" },
+                    )}
+                >
+                </ak-text-input>
             </div>
         </ak-form-group>
 

@@ -447,6 +447,16 @@ class OAuth2Provider(WebfingerProvider, Provider):
             "parameter is ignored."
         ),
     )
+    default_resource = models.CharField(
+        max_length=2048,
+        blank=True,
+        default="",
+        db_default="",
+        help_text=_(
+            "Allowed resource used as the audience of access tokens when the client doesn't "
+            "request any. When empty, the audience is the client ID."
+        ),
+    )
 
     @cached_property
     def jwt_key(self) -> tuple[str | PrivateKeyTypes, str]:
@@ -910,6 +920,11 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
 
     def __str__(self):
         return f"Access Token for {self.provider_id} for user {self.user_id}"
+
+    def bind_client(self, client: OAuthClientContext, *, resource: str | None = None) -> None:
+        # Only access tokens fall back to the default resource. Grants stay unrestricted, so
+        # that clients can still request any allowed resource when using them.
+        super().bind_client(client, resource=resource or client.provider.default_resource or None)
 
     @property
     def id_token(self) -> IDToken:

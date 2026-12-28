@@ -456,6 +456,94 @@ class TestResourceIndicators(OAuthTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(self.claims(loads(response.content)["access_token"])["aud"], RESOURCE_1)
 
+    # Default resource
+
+    def set_default_resource(self):
+        self.provider.default_resource = RESOURCE_1
+        self.provider.save()
+
+    def test_default_resource(self):
+        """Without any requested resource, access tokens are issued for the default one. The
+        grants aren't restricted to it, and ID tokens are still issued for the client"""
+        self.set_default_resource()
+        self.authorize()
+        code = AuthorizationCode.objects.get(user=self.user)
+        self.assertIsNone(code.resource)
+        response = self.redeem(code)
+        self.assertEqual(response.status_code, 200, response.content)
+        body = loads(response.content)
+        access = self.claims(body["access_token"])
+        self.assertEqual(access["aud"], RESOURCE_1)
+        self.assertEqual(access["client_id"], self.provider.client_id)
+        self.assertEqual(self.claims(body["id_token"])["aud"], self.provider.client_id)
+
+        refresh = RefreshToken.objects.get(RefreshToken.token_query(body["refresh_token"]))
+        self.assertIsNone(refresh.resource)
+        response = self.refresh(body["refresh_token"])
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.claims(loads(response.content)["access_token"])["aud"], RESOURCE_1)
+
+    def test_default_resource_requested(self):
+        """A resource requested only at the token endpoint takes precedence over the default"""
+        self.set_default_resource()
+        self.authorize()
+        code = AuthorizationCode.objects.get(user=self.user)
+        response = self.redeem(code, [RESOURCE_2])
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.claims(loads(response.content)["access_token"])["aud"], RESOURCE_2)
+
+    def test_default_resource_granted(self):
+        """The resources of a grant take precedence over the default"""
+        self.set_default_resource()
+        response = self.redeem(self.create_code((RESOURCE_2,)))
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.claims(loads(response.content)["access_token"])["aud"], RESOURCE_2)
+
+    def test_default_resource_implicit(self):
+        """Access tokens issued by the authorization endpoint use the default resource"""
+        self.set_default_resource()
+        response = self.authorize(
+            response_type="id_token token", scope=SCOPE_OPENID, nonce=generate_id()
+        )
+        self.assertEqual(response.status_code, 302)
+        fragment = parse_qs(urlsplit(response.url).fragment)
+        self.assertEqual(self.claims(fragment["access_token"][0])["aud"], RESOURCE_1)
+        self.assertEqual(self.claims(fragment["id_token"][0])["aud"], self.provider.client_id)
+
+    def test_default_resource_client_credentials(self):
+        """Client credentials tokens use the default resource, also when introspected"""
+        self.set_default_resource()
+        response = self.token_request(grant_type=GRANT_TYPE_CLIENT_CREDENTIALS, scope=SCOPE_OPENID)
+        self.assertEqual(response.status_code, 200, response.content)
+        token = loads(response.content)["access_token"]
+        self.assertEqual(self.claims(token)["aud"], RESOURCE_1)
+        header = b64encode(
+            f"{self.provider.client_id}:{self.provider.client_secret}".encode()
+        ).decode()
+        response = self.client.post(
+            reverse("authentik_providers_oauth2:token-introspection"),
+            data={"token": token},
+            HTTP_AUTHORIZATION=f"Basic {header}",
+        )
+        self.assertEqual(loads(response.content)["aud"], RESOURCE_1)
+
+    def test_default_resource_api_validation(self):
+        """The default resource must be allowed, also when only one of the fields changes"""
+        self.client.force_login(self.user)
+        url = reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk})
+
+        def patch_provider(**data):
+            return self.client.patch(url, data=data, content_type="application/json")
+
+        response = patch_provider(default_resource=RESOURCE_3)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("default_resource", loads(response.content))
+        self.assertEqual(patch_provider(default_resource=RESOURCE_1).status_code, 200)
+        # Still the default, so it can't be removed on its own
+        self.assertEqual(patch_provider(allowed_resources=[RESOURCE_2]).status_code, 400)
+        response = patch_provider(allowed_resources=[RESOURCE_2], default_resource="")
+        self.assertEqual(response.status_code, 200, response.content)
+
     # Refresh tokens
 
     def test_refresh_narrow(self):

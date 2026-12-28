@@ -88,6 +88,16 @@ class OAuth2ProviderSerializer(ProviderSerializer):
                 ) from None
         return list(resources)
 
+    def validate(self, attrs: dict) -> dict:
+        attrs = super().validate(attrs)
+        default = attrs.get("default_resource", getattr(self.instance, "default_resource", ""))
+        allowed = attrs.get("allowed_resources", getattr(self.instance, "allowed_resources", []))
+        if default and default not in allowed:
+            raise ValidationError(
+                {"default_resource": _("Default resource must be one of the allowed resources.")}
+            )
+        return attrs
+
     class Meta:
         model = OAuth2Provider
         fields = ProviderSerializer.Meta.fields + [
@@ -114,6 +124,7 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             "jwt_federation_sources",
             "jwt_federation_providers",
             "allowed_resources",
+            "default_resource",
         ]
         secret_fields = ["client_secret"]
         extra_kwargs = {

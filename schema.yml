@@ -47287,6 +47287,12 @@ components:
           description: Resources (RFC 8707) clients may request access tokens for.
             Access tokens requested for a resource use it as their audience. When
             empty, the resource parameter is ignored.
+        default_resource:
+          type: string
+          description: Allowed resource used as the audience of access tokens when
+            the client doesn't request any. When empty, the audience is the client
+            ID.
+          maxLength: 2048
       required:
       - assigned_application_name
       - assigned_application_slug
@@ -47437,6 +47443,12 @@ components:
           description: Resources (RFC 8707) clients may request access tokens for.
             Access tokens requested for a resource use it as their audience. When
             empty, the resource parameter is ignored.
+        default_resource:
+          type: string
+          description: Allowed resource used as the audience of access tokens when
+            the client doesn't request any. When empty, the audience is the client
+            ID.
+          maxLength: 2048
       required:
       - authorization_flow
       - invalidation_flow
@@ -53556,6 +53568,12 @@ components:
           description: Resources (RFC 8707) clients may request access tokens for.
             Access tokens requested for a resource use it as their audience. When
             empty, the resource parameter is ignored.
+        default_resource:
+          type: string
+          description: Allowed resource used as the audience of access tokens when
+            the client doesn't request any. When empty, the audience is the client
+            ID.
+          maxLength: 2048
     PatchedOAuthSourcePropertyMappingRequest:
       type: object
       description: OAuthSourcePropertyMapping Serializer

@@ -110,6 +110,12 @@ When the **Allowed resources** field is empty, authentik ignores the `resource` 
 
 Requested resources are available to application policies as `request.context["oauth_resources"]`.
 
+#### Default resource
+
+Some clients never send the `resource` parameter. To issue their access tokens for a resource instead of the client ID, enter one of the allowed resources in the provider's **Default resource** field. authentik uses it as the `aud` claim of access tokens when neither the request nor the grant names a resource. Clients can still request any other allowed resource.
+
+Before setting a default resource, make sure that applications which validate access tokens accept it as an audience instead of the client ID.
+
 ### OAuth 2.0 and OpenID Connect logout
 
 Back-channel logout is a server-to-server notification mechanism that allows an identity provider to notify connected OAuth 2.0 or OpenID Connect clients when a user's session ends.

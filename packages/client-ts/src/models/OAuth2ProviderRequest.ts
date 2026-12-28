@@ -122,6 +122,11 @@ export interface OAuth2ProviderRequest {
      * resource use it as their audience. When empty, the resource parameter is ignored.
      */
     allowedResources?: Array<string>;
+    /**
+     * Allowed resource used as the audience of access tokens when the client doesn't request any.
+     * When empty, the audience is the client ID.
+     */
+    defaultResource?: string;
 }
 
 /**
@@ -229,6 +234,7 @@ export function OAuth2ProviderRequestFromJSONTyped(
         jwtFederationProviders:
             json["jwt_federation_providers"] == null ? undefined : json["jwt_federation_providers"],
         allowedResources: json["allowed_resources"] == null ? undefined : json["allowed_resources"],
+        defaultResource: json["default_resource"] == null ? undefined : json["default_resource"],
     };
 }
 
@@ -274,5 +280,6 @@ export function OAuth2ProviderRequestToJSONTyped(
         jwt_federation_sources: value["jwtFederationSources"],
         jwt_federation_providers: value["jwtFederationProviders"],
         allowed_resources: value["allowedResources"],
+        default_resource: value["defaultResource"],
     };
 }
