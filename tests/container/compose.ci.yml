@@ -1,0 +1,18 @@
+services:
+  postgresql:
+    shm_size: 512mb
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql/data
+    command: >-
+      -c fsync=off
+      -c synchronous_commit=off
+      -c full_page_writes=off
+      -c max_wal_size=2GB
+      -c checkpoint_completion_target=0.9
+      -c shared_buffers=256MB
+      -c max_connections=300
+    healthcheck:
+      interval: 1s
+      start_period: 1s
+      retries: 60
