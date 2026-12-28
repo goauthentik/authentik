@@ -4,6 +4,7 @@ from typing import Any
 from authentik.providers.scim.clients.schema import PatchOp, PatchOperation
 from authentik.sources.scim.constants import SCIM_URN_USER_ENTERPRISE
 from authentik.sources.scim.patch.parser import SCIMPathParser
+from authentik.sources.scim.views.v2.exceptions import SCIMNoTargetError
 
 
 class SCIMPatchProcessor:
@@ -125,10 +126,14 @@ class SCIMPatchProcessor:
                 if attr not in current:
                     if operation == "add":
                         current[attr] = []
+                    elif operation == "replace":
+                        raise SCIMNoTargetError(f"No matching target found for '{attr}'")
                     else:
                         return
 
                 if not isinstance(current[attr], list):
+                    if operation == "replace":
+                        raise SCIMNoTargetError(f"No matching target found for '{attr}'")
                     return
 
                 # Find matching items
@@ -137,12 +142,15 @@ class SCIMPatchProcessor:
                     if self._matches_filter(item, filter_expr):
                         matching_items.append(item)
 
-                if not matching_items and operation == "add":
-                    # Create new item if none match (only for simple comparison filters)
-                    if filter_expr.get("type", "comparison") == "comparison":
-                        new_item = {filter_expr["attribute"]: filter_expr["value"]}
-                        current[attr].append(new_item)
-                        matching_items = [new_item]
+                if not matching_items:
+                    if operation == "add":
+                        # Create new item if none match (only for simple comparison filters)
+                        if filter_expr.get("type", "comparison") == "comparison":
+                            new_item = {filter_expr["attribute"]: filter_expr["value"]}
+                            current[attr].append(new_item)
+                            matching_items = [new_item]
+                    elif operation == "replace":
+                        raise SCIMNoTargetError(f"No matching target found for '{attr}'")
 
                 # Apply operation to matching items
                 for item in matching_items:

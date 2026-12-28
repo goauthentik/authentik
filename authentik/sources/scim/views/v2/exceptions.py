@@ -69,3 +69,16 @@ class SCIMInvalidFilterError(SCIMValidationError):
                 status=self.status_code,
             )
         )
+
+
+class SCIMNoTargetError(SCIMValidationError):
+    status_code = 400
+
+    def __init__(self, detail: str):
+        super().__init__(
+            SCIMError(
+                detail=detail,
+                scimType=SCIMErrorTypes.no_target,
+                status=self.status_code,
+            )
+        )
