@@ -34,6 +34,7 @@ from authentik.providers.oauth2.models import (
     RedirectURI,
     RedirectURIMatchingMode,
     ResponseMode,
+    ResponseTypes,
     ScopeMapping,
 )
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
@@ -477,6 +478,58 @@ class TestAuthorize(OAuthTestCase):
                     "response_type": "invalid",
                     "client_id": "test",
                     "redirect_uri": "http://local.invalid/Foo",
+                },
+            )
+            OAuthAuthorizationParams.from_request(request)
+        self.assertEqual(cm.exception.error, "unsupported_response_type")
+
+    @apply_blueprint("system/providers-oauth2.yaml")
+    def test_response_type_order(self):
+        """test that the order of response_type values does not matter"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id="test",
+            authorization_flow=create_test_flow(),
+            grant_types=[GrantType.IMPLICIT, GrantType.HYBRID],
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid/Foo")],
+        )
+        provider.property_mappings.set(
+            ScopeMapping.objects.filter(
+                managed__in=[
+                    "goauthentik.io/providers/oauth2/scope-openid",
+                ]
+            )
+        )
+        for requested, expected_type, expected_grant in [
+            ("token id_token", ResponseTypes.ID_TOKEN_TOKEN, GrantType.IMPLICIT),
+            ("token code", ResponseTypes.CODE_TOKEN, GrantType.HYBRID),
+            ("id_token code", ResponseTypes.CODE_ID_TOKEN, GrantType.HYBRID),
+            ("token id_token code", ResponseTypes.CODE_ID_TOKEN_TOKEN, GrantType.HYBRID),
+            ("id_token code token", ResponseTypes.CODE_ID_TOKEN_TOKEN, GrantType.HYBRID),
+        ]:
+            request = self.factory.get(
+                "/",
+                data={
+                    "response_type": requested,
+                    "client_id": "test",
+                    "redirect_uri": "http://local.invalid/Foo",
+                    "scope": "openid",
+                    "state": "foo",
+                    "nonce": generate_id(),
+                },
+            )
+            params = OAuthAuthorizationParams.from_request(request)
+            self.assertEqual(params.grant_type, expected_grant)
+            self.assertEqual(params.response_type, expected_type)
+        with self.assertRaises(AuthorizeError) as cm:
+            request = self.factory.get(
+                "/",
+                data={
+                    "response_type": "token token",
+                    "client_id": "test",
+                    "redirect_uri": "http://local.invalid/Foo",
+                    "scope": "openid",
+                    "nonce": generate_id(),
                 },
             )
             OAuthAuthorizationParams.from_request(request)

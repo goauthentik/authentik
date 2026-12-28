@@ -1,19 +1,16 @@
 """Pagination which includes total pages and current page"""
 
-from typing import TYPE_CHECKING
-
 from drf_spectacular.plumbing import build_object_type
 from rest_framework import pagination
 from rest_framework.response import Response
+lazy from django.db.models import QuerySet
+lazy from rest_framework.request import Request
 
 from authentik.admin.utils import get_system_settings
 from authentik.api.search.ql import QLSearch
 from authentik.api.v3.schema.pagination import PAGINATION
 from authentik.api.v3.schema.search import AUTOCOMPLETE_SCHEMA
-
-if TYPE_CHECKING:
-    from django.db.models import QuerySet
-    from rest_framework.request import Request
+lazy from authentik.api.search.schema import AKQLSchemaSerializer
 
 
 class Pagination(pagination.PageNumberPagination):
@@ -61,8 +58,6 @@ class Pagination(pagination.PageNumberPagination):
         schema = QLSearch().get_schema(self.request, self.view)
         introspections = {}
         if hasattr(self.view, "get_ql_fields"):
-            from authentik.api.search.schema import AKQLSchemaSerializer
-
             introspections = AKQLSchemaSerializer().serialize(
                 schema(self.page.paginator.object_list.model)
             )

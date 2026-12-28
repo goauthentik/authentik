@@ -217,8 +217,8 @@ class TestFlowsEnroll(SeleniumTestCase):
 
         self.assert_user(User.objects.get(username=self.username))
 
+        # Confirming on the main tab used up the token, so the refresh plans the flow
+        # again, which denies the now logged-in user and follows the link's `next`
         self.driver.switch_to.window(confirm_tab)
         self.driver.refresh()
-        flow_executor = self.get_shadow_root("ak-flow-executor")
-        wait = WebDriverWait(flow_executor, self.wait_timeout)
-        wait.until(ec.presence_of_element_located((By.CSS_SELECTOR, "ak-stage-access-denied")))
+        self.wait_for_url(self.if_user_url())

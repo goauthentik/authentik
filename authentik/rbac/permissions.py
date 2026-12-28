@@ -1,22 +1,17 @@
 """RBAC Permissions"""
 
-from typing import TYPE_CHECKING
-
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model
 from guardian.shortcuts import assign_perm
 from rest_framework.permissions import DjangoObjectPermissions
 from rest_framework.request import Request
 from structlog.stdlib import get_logger
+lazy from rest_framework.views import APIView
 
 from authentik.lib.tracing import active_tracer
 from authentik.rbac.endpoint_checks import EndpointChecks
 from authentik.rbac.models import InitialPermissions
-
-if TYPE_CHECKING:
-    from rest_framework.views import APIView
-
-    from authentik.core.models import User
+lazy from authentik.core.models import User
 
 LOGGER = get_logger()
 

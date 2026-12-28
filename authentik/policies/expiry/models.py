@@ -11,6 +11,7 @@ from structlog.stdlib import get_logger
 from authentik.policies.models import Policy
 from authentik.policies.types import PolicyRequest, PolicyResult
 from authentik.stages.password.models import PasswordDevice
+lazy from authentik.policies.expiry.api import PasswordExpiryPolicySerializer
 
 LOGGER = get_logger()
 
@@ -24,8 +25,6 @@ class PasswordExpiryPolicy(Policy):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.expiry.api import PasswordExpiryPolicySerializer
-
         return PasswordExpiryPolicySerializer
 
     @property

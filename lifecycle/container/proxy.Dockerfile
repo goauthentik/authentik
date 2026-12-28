@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Stage: Build
-FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:cfc75111b4d813804119ade7669af321ecebeeb0a969ad930bdea0ce71d97227 AS builder
+FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:02a2039e8c3020500a197182e80bae0bdd192d94ad49feb42766623e3ca80c1c AS builder
 
 ARG TARGETARCH
 ARG TARGETVARIANT
@@ -43,7 +43,7 @@ RUN --mount=type=bind,target=rust-toolchain.toml,src=rust-toolchain.toml \
     cp ./target/release/authentik /bin/authentik
 
 # Stage: Run
-FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:cfc75111b4d813804119ade7669af321ecebeeb0a969ad930bdea0ce71d97227
+FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:02a2039e8c3020500a197182e80bae0bdd192d94ad49feb42766623e3ca80c1c
 
 # Release builds pass a new VERSION, so declaring it before the upgrade re-runs
 # the upgrade for every release instead of reusing main's cached layer

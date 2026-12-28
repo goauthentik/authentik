@@ -111,7 +111,7 @@ class TestWebAuthnOrigins(TestCase):
         self.plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = b"test challenge" * 3
         self.registration_stage = AuthenticatorWebAuthnStage.objects.create(name="registration")
         self.validation_stage = AuthenticatorValidateStage.objects.create(name="validation")
-        # ES256 (ECDSA P-256), since the OpenSSL FIPS provider has no Ed25519
+        # ES256 (ECDSA P-256)
         self.private_key = generate_private_key(SECP256R1())
         public_numbers = self.private_key.public_key().public_numbers()
         self.public_key = cbor_encode(

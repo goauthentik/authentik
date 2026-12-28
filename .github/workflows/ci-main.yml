@@ -307,7 +307,7 @@ jobs:
       - name: Setup authentik env
         uses: ./.github/actions/setup
         with:
-          dependencies: "system,python,go,node,node-web,postgres,rust-nightly"
+          dependencies: "system,python,go,node,web,postgres,rust-nightly"
       - name: generate schema
         run: make migrate gen-build
       - name: generate API clients
@@ -342,7 +342,7 @@ jobs:
       matrix:
         psql:
           - 14-alpine
-          - 18-alpine
+          - 19-alpine
         run_id: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     env:
       AUTHENTIK_MIGRATIONS__DANGEROUSLY_ALLOW_MULTIPLE_MAJOR_VERSION_UPGRADES: "true"
@@ -423,7 +423,7 @@ jobs:
       matrix:
         psql:
           - 14-alpine
-          - 18-alpine
+          - 19-alpine
         run_id: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -754,7 +754,7 @@ jobs:
           fi
       - name: Start authentik
         id: authentik
-        uses: goauthentik/action-setup-authentik@d6c4c8f677abc2a9839b855100ab6c56eddacab5 # v3.4.0
+        uses: goauthentik/action-setup-authentik@8bd31774f3d09450ad07b6040c20b7c9352ef29c # v3.5.0
         with:
           version: 127.0.0.1:5000/server:e2e
           blueprints_path: web/test/blueprints
@@ -793,7 +793,7 @@ jobs:
       # Test analytics only — no coverage is collected for the browser suite.
       - name: Upload Playwright results to codecov
         if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v5
         with:
           files: web/playwright-report/results.xml
           flags: e2e-web

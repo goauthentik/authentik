@@ -10,6 +10,7 @@ from django.utils.timezone import now
 
 from authentik.brands.models import SESSION_KEY_BRAND_SAFE_MODE
 from authentik.core.models import Token, TokenIntents, User
+lazy from authentik.recovery.management.commands.create_recovery_key import Command
 
 
 class TestRecovery(TestCase):
@@ -184,8 +185,6 @@ class TestRecovery(TestCase):
 
     def test_create_key_help_text(self):
         """Test that the help text correctly indicates minutes"""
-        from authentik.recovery.management.commands.create_recovery_key import Command
-
         command = Command()
         # Check that the help text mentions minutes
         parser = command.create_parser("test", "create_recovery_key")
