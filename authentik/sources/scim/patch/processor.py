@@ -63,8 +63,11 @@ class SCIMPatchProcessor:
                     data[attr][components[0]["sub_attribute"]] = {"value": value}
                 else:
                     data[attr][components[0]["sub_attribute"]] = value
-            elif attr in data:
-                data[attr].append(value)
+            elif attr in data and isinstance(data[attr], list):
+                if isinstance(value, list):
+                    data[attr].extend(value)
+                else:
+                    data[attr].append(value)
             else:
                 data[attr] = value
         else:
