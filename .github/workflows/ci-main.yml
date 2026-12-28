@@ -636,7 +636,7 @@ jobs:
       # Test analytics only — no coverage is collected for the browser suite.
       - name: Upload Playwright results to codecov
         if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v5
         with:
           files: web/playwright-report/results.xml
           flags: e2e-web
