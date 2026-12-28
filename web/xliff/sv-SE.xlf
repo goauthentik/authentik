@@ -1008,7 +1008,7 @@
 </trans-unit>
 <trans-unit id="sbe9a51f29a4a2c5b">
   <source>Successful</source>
-  <target>Lyckades</target>
+  <target>Lyckat</target>
 </trans-unit>
 <trans-unit id="s5f343a43e7ea9f91">
   <source>Error</source>
@@ -2032,7 +2032,7 @@
 </trans-unit>
 <trans-unit id="sd8f220c999726151">
   <source>Redirect</source>
-  <target>Omdirigera</target>
+  <target>Omdirigering</target>
 </trans-unit>
 <trans-unit id="sb357ea19a722d827">
   <source>Post</source>
@@ -3411,7 +3411,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s5c18f85cda6e89be">
   <source>Connections</source>
-  <target>Anslutningar</target>
+  <target>Kontakter</target>
 </trans-unit>
 <trans-unit id="s168565f5ac74a89f">
   <source>Update RAC Provider</source>
@@ -4589,7 +4589,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s9e24bec94ec23dc9">
   <source>This option will not be changed by this mapping.</source>
-  <target>Detta alternativ ändras inte av mappningen.</target>
+  <target>Det här alternativet ändras inte av mappningen.</target>
 </trans-unit>
 <trans-unit id="s9857d883d8eb98fc">
   <source>General settings</source>
@@ -8168,7 +8168,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sc92905d14a9421f3">
   <source>Idle</source>
-  <target>Vilande</target>
+  <target>Inaktiv</target>
 </trans-unit>
 <trans-unit id="s4b052cb287d81da7">
   <source>Connecting</source>
