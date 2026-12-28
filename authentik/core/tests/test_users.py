@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import PBKDF2PasswordHasher, make_password
 from django.http import HttpRequest
 from django.test.testcases import TestCase
 
@@ -113,7 +113,10 @@ class TestUsers(TestCase):
                     "UserKerberosSourceConnection.objects.select_related"
                 ) as kerberos_connections_select,
             ):
-                PasswordDevice.set_password_from_hash(user, make_password("new-password"))  # nosec
+                hasher = PBKDF2PasswordHasher()
+                PasswordDevice.set_password_from_hash(
+                    user, hasher.encode("new-password", hasher.salt())
+                )  # nosec
         finally:
             password_changed.disconnect(dispatch_uid=dispatch_uid)
             password_hash_changed.disconnect(dispatch_uid=hash_dispatch_uid)

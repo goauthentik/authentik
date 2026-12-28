@@ -285,6 +285,10 @@ jobs:
           CI_TEST_SEED: ${{ needs.test-make-seed.outputs.seed }}
           CI_RUN_ID: ${{ matrix.run_id }}
           CI_TOTAL_RUNS: "10"
+          CI_PYTEST_WORKERS: "2"
+          # func_only keeps each xdist worker's test DB creation, which runs in the first test's
+          # setup and can take over 2 minutes, out of the per-test timeout
+          PYTEST_ADDOPTS: "--timeout=120 -o timeout_func_only=true"
         run: |
           uv run make ci-test
       - uses: ./.github/actions/test-results
@@ -446,6 +450,7 @@ jobs:
           CI_TEST_SEED: ${{ needs.test-make-seed.outputs.seed }}
           CI_RUN_ID: ${{ matrix.run_id }}
           CI_TOTAL_RUNS: "10"
+          CI_PYTEST_WORKERS: "2"
           AUTHENTIK_COMPLIANCE__FIPS__ENABLED: ${{ matrix.fips }}
         run: ./scripts/test_docker.sh
   test-openid-conformance:

@@ -2,7 +2,7 @@ from http import HTTPStatus
 from os import environ
 from unittest.mock import patch
 
-from django.contrib.auth.hashers import PBKDF2PasswordHasher, make_password
+from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse
 
@@ -249,7 +249,8 @@ class TestSetup(APIFlowTestCase):
 
         environ.pop("AUTHENTIK_BOOTSTRAP_PASSWORD", None)
         password = generate_id()
-        password_hash = make_password(password)
+        hasher = PBKDF2PasswordHasher()
+        password_hash = hasher.encode(password, hasher.salt())
         environ["AUTHENTIK_BOOTSTRAP_PASSWORD_HASH"] = password_hash
         pre_startup.send(sender=self)
         post_startup.send(sender=self)

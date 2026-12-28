@@ -13,7 +13,11 @@ class KerberosTestCase(APITestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.realm = realm.K5Realm(start_kadmind=True)
+        # k5test binds ports portbase to portbase + 9, and each pytest-xdist worker starts its own
+        # KDC. Sharing the default portbase makes the second KDC fail to start, so give every
+        # worker its own range.
+        worker = int(os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw"))
+        cls.realm = realm.K5Realm(start_kadmind=True, portbase=61000 + worker * 10)
 
         cls.realm.http_princ = f"HTTP/testserver@{cls.realm.realm}"
         cls.realm.http_keytab = os.path.join(cls.realm.tmpdir, "http_keytab")

@@ -2,7 +2,7 @@
 
 from urllib.parse import urlencode
 
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from django.contrib.contenttypes.models import ContentType
 from django.test import RequestFactory, TestCase
 from django.views.debug import SafeExceptionReporterFilter
@@ -221,7 +221,8 @@ class TestEvents(TestCase):
         user = create_test_user()
         old_count = Event.objects.filter(action=EventAction.PASSWORD_SET, user__pk=user.pk).count()
 
-        PasswordDevice.set_password_from_hash(user, make_password(generate_id()))
+        hasher = PBKDF2PasswordHasher()
+        PasswordDevice.set_password_from_hash(user, hasher.encode(generate_id(), hasher.salt()))
 
         new_count = Event.objects.filter(action=EventAction.PASSWORD_SET, user__pk=user.pk).count()
         self.assertEqual(new_count, old_count + 1)
