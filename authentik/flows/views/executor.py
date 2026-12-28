@@ -196,6 +196,9 @@ class FlowExecutorView(APIView):
             self.execution.query = get_params
             # Don't check session again as we've either already loaded the plan or we need to plan
             if not self.plan:
+                # Clear the history before planning, so the inspector doesn't show the
+                # previous flow when this one can't be planned
+                self.execution.history = []
                 self._logger.debug("f(exec): No active Plan found, initiating planner")
                 try:
                     self.plan = self._initiate_plan()
