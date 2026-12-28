@@ -5,7 +5,7 @@ import Link from "@docusaurus/Link";
 import clsx from "clsx";
 import React from "react";
 
-const GUIDE_URL = `${DOCS_URL}/developer-docs/docs/writing-documentation/#write-or-modify-integration-guides`;
+const GUIDE_URL = `${DOCS_URL}/developer-docs/docs/writing-integration-guides/`;
 const TEMPLATE_URL =
     "https://github.com/goauthentik/authentik/blob/main/website/integrations/template/service.mdx";
 
