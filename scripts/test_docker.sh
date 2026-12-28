@@ -34,9 +34,13 @@ fi
 kit="$(mktemp -d)"
 # mktemp creates it 0700, but the image reads it as uid 1000
 chmod 755 "$kit"
-# A tar stream, as the local exporter can hang, https://github.com/moby/buildkit/issues/4453
-docker buildx build --target test-kit --output type=tar,dest=- -f lifecycle/container/Dockerfile . |
-    tar -x -C "$kit"
+if [ -n "${AUTHENTIK_TEST_KIT_TAR:-}" ] && [ -f "${AUTHENTIK_TEST_KIT_TAR}" ]; then
+    tar -xf "${AUTHENTIK_TEST_KIT_TAR}" -C "$kit"
+else
+    # A tar stream, as the local exporter can hang, https://github.com/moby/buildkit/issues/4453
+    docker buildx build --target test-kit --output type=tar,dest=- -f lifecycle/container/Dockerfile . |
+        tar -x -C "$kit"
+fi
 
 # Check that shipped code doesn't import a package only the test kit provides, because it would
 # pass the tests and fail in production. All shards would find the same, so the first one checks
