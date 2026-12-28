@@ -38,11 +38,20 @@ class TestApplicationsViews(APIFlowTestCase):
         with patch(
             "authentik.flows.stage.StageView.get_pending_user", MagicMock(return_value=self.user)
         ):
+            expected_url = f"https://goauthentik.io/{self.user.username}"
+            response = self.client.get(
+                reverse("authentik_api:flow-executor", kwargs={"flow_slug": empty_flow.slug})
+            )
+            self.assertEqual(response.status_code, 200)
+            body = self.assertStageRedirects(response, expected_url)
+            self.assertTrue(body["final_redirect"])
+
             response = self.client.post(
                 reverse("authentik_api:flow-executor", kwargs={"flow_slug": empty_flow.slug})
             )
             self.assertEqual(response.status_code, 200)
-            self.assertStageRedirects(response, f"https://goauthentik.io/{self.user.username}")
+            body = self.assertStageRedirects(response, expected_url)
+            self.assertTrue(body["final_redirect"])
 
     def test_check_redirect_auth(self):
         """Test redirect"""
