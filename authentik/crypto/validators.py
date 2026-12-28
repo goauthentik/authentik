@@ -4,6 +4,7 @@ from cryptography.hazmat.primitives.asymmetric.ec import (
     SECP256R1,
     SECP384R1,
     SECP521R1,
+    EllipticCurve,
 )
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
@@ -68,7 +69,7 @@ class KeyTypeValidator:
     be accepted here only to fail downstream (see JWT_EC_CURVES)."""
 
     allowed: list[KeyType]
-    ec_curves: tuple[type, ...] | None
+    ec_curves: tuple[type[EllipticCurve], ...] | None
     message = _("Key type {key_type} is not supported. Supported key types are: {allowed}.")
     unknown_message = _(
         "Unable to determine the key type of this certificate. "
@@ -80,7 +81,7 @@ class KeyTypeValidator:
         self,
         *allowed: KeyType,
         message: str | None = None,
-        ec_curves: tuple[type, ...] | None = None,
+        ec_curves: tuple[type[EllipticCurve], ...] | None = None,
     ) -> None:
         self.allowed = list(allowed)
         self.ec_curves = ec_curves
@@ -110,3 +111,9 @@ class KeyTypeValidator:
 
     def __repr__(self):
         return f"<{self.__class__.__name__}(allowed={smart_repr(self.allowed)})>"
+
+
+class JWTKeyTypeValidator(KeyTypeValidator):
+
+    def __init__(self, message=None):
+        super().__init__(*JWT_SIGNING_KEY_TYPES, message=message, ec_curves=JWT_EC_CURVES)

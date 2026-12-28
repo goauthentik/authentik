@@ -65,10 +65,9 @@ from authentik.crypto.tasks import (
     certificate_discovery,
 )
 from authentik.crypto.validators import (
-    JWT_EC_CURVES,
-    JWT_SIGNING_KEY_TYPES,
     TLS_KEY_TYPES,
     XML_SIGNING_KEY_TYPES,
+    JWTKeyTypeValidator,
     KeyTypeValidator,
 )
 from authentik.events.logs import capture_logs
@@ -343,7 +342,7 @@ class TestCrypto(APITestCase):
         """JOSE defines ECDSA algorithms only for the NIST P-256, P-384 and P-521 curves
         (RFC 7518 section 3.4). A signing key on any other curve must be a validation error
         at configuration time, rather than a server error when a token is signed"""
-        validator = KeyTypeValidator(*JWT_SIGNING_KEY_TYPES, ec_curves=JWT_EC_CURVES)
+        validator = JWTKeyTypeValidator()
         for curve in (SECP256R1(), SECP384R1(), SECP521R1()):
             with self.subTest(curve):
                 validator(create_test_cert(PrivateKeyAlg.ECDSA, curve))

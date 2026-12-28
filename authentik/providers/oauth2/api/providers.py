@@ -24,8 +24,7 @@ from authentik.core.api.utils import PassiveSerializer, PropertyMappingPreviewSe
 from authentik.core.models import Provider
 from authentik.crypto.validators import (
     JWE_ENCRYPTION_KEY_TYPES,
-    JWT_EC_CURVES,
-    JWT_SIGNING_KEY_TYPES,
+    JWTKeyTypeValidator,
     KeyTypeValidator,
 )
 from authentik.providers.oauth2.id_token import IDToken
@@ -106,9 +105,7 @@ class OAuth2ProviderSerializer(ProviderSerializer):
         secret_fields = ["client_secret"]
         extra_kwargs = {
             **ProviderSerializer.Meta.extra_write_kwargs,
-            "signing_key": {
-                "validators": [KeyTypeValidator(*JWT_SIGNING_KEY_TYPES, ec_curves=JWT_EC_CURVES)]
-            },
+            "signing_key": {"validators": [JWTKeyTypeValidator()]},
             "encryption_key": {"validators": [KeyTypeValidator(*JWE_ENCRYPTION_KEY_TYPES)]},
         }
 

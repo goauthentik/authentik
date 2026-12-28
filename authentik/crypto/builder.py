@@ -7,7 +7,6 @@ from cryptography import x509
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
-from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurve
 from cryptography.hazmat.primitives.asymmetric.ed448 import Ed448PrivateKey
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import (
@@ -50,7 +49,7 @@ class CertificateBuilder:
 
     common_name: str
     alg: PrivateKeyAlg
-    curve: EllipticCurve | None
+    curve: ec.EllipticCurve | None
 
     def __init__(self, name: str):
         self.alg = PrivateKeyAlg.RSA
