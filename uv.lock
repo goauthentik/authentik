@@ -513,9 +513,9 @@ dev = [
     { name = "selenium", specifier = "==4.55.0" },
     { name = "types-channels", specifier = "==4.3.0.20261204" },
     { name = "types-defusedxml", specifier = "==0.7.0.20260504" },
-    { name = "types-docker", specifier = "==7.2.0.20261217" },
+    { name = "types-docker", specifier = "==7.2.0.20261219" },
     { name = "types-jwcrypto", specifier = "==1.6.4.20261217" },
-    { name = "types-ldap3", specifier = "==2.9.13.20261122" },
+    { name = "types-ldap3", specifier = "==2.9.13.20261220" },
     { name = "types-requests", specifier = "==2.33.0.20261030" },
     { name = "types-zxcvbn", specifier = "==4.5.0.20261204" },
 ]
@@ -3968,15 +3968,15 @@ wheels = [
 
 [[package]]
 name = "types-docker"
-version = "7.2.0.20261217"
+version = "7.2.0.20261219"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7f/01/8d4db9c8f6fba21ff1d57d335ba6861b55627e2bf4d6489ec65d78604e32/types_docker-7.2.0.20261217.tar.gz", hash = "sha256:6ab6a24d9530a3eb79c68ad78c2b7c3898ef416a8796c7d44fc8110648f577c4", size = 37757, upload-time = "2026-12-17T07:53:22.049Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/96/0c/f96d7347db9f17ca06a90f7d681be39c1e157062c32b58ecb786017ad5a9/types_docker-7.2.0.20261219.tar.gz", hash = "sha256:7e90895e9733bccbaff5cc4cc964c3d97ea8e4b8ff79fc6e5baf5633140ec91b", size = 37813, upload-time = "2026-12-19T07:08:37.701Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/49/1f/d26945acff1543595e301bebc7a9a9311801a39ec6baafa0c3c2005bfb76/types_docker-7.2.0.20261217-py3-none-any.whl", hash = "sha256:4ed469d4ce35beecc160b5d74f64327c3a26d758b88d5217fb956135abb2576f", size = 51452, upload-time = "2026-12-17T07:53:21.222Z" },
+    { url = "https://files.pythonhosted.org/packages/2e/7c/a3758ebbeb143bcf4a3458e43cc82d8cb7d564569ffc5813cbdd7b2acabe/types_docker-7.2.0.20261219-py3-none-any.whl", hash = "sha256:82048e9e6271a9808939fe147cba32576796a9f6b5ab77d7f8619ca09a9c0543", size = 51461, upload-time = "2026-12-19T07:08:36.775Z" },
 ]
 
 [[package]]
@@ -4002,14 +4002,14 @@ wheels = [
 
 [[package]]
 name = "types-ldap3"
-version = "2.9.13.20261122"
+version = "2.9.13.20261220"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "types-pyasn1" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/74/61/544bb94cfdb60030ed253a6e03311f62cd81d37f50744ba6d7261a875801/types_ldap3-2.9.13.20261122.tar.gz", hash = "sha256:0dc949a0039012fcc6680f4f81075c269d59f4e5ed6c798663b0f3a3ef710b66", size = 34763, upload-time = "2026-11-22T09:00:34.378Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9c/31/e46788983c3c2a2ee5f8ee9a8978c4bcbe8b5958dcc1b6416e424a2b440c/types_ldap3-2.9.13.20261220.tar.gz", hash = "sha256:c436ce8ad790ad56a7d680b56c3646f6204e46c76de4199e2917cfcca530a89a", size = 35242, upload-time = "2026-12-20T07:18:16.484Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/60/ae/ceff733eececbb899090d39564f3c566e387627650a68f3896f46a41b65f/types_ldap3-2.9.13.20261122-py3-none-any.whl", hash = "sha256:fd901bd78dd7f8a92de8a2d2cd750e5815a0a0e5cb671a5ae5b46f739a4f2e16", size = 57470, upload-time = "2026-11-22T09:00:33.312Z" },
+    { url = "https://files.pythonhosted.org/packages/45/76/993bd8aef92e9777741b608f44adb990f1f79b624de9c807379f089cb628/types_ldap3-2.9.13.20261220-py3-none-any.whl", hash = "sha256:83613ad79bfbeed52ab8635d534680a9a20a7577a231d1a8560ee33b9deb44f7", size = 58021, upload-time = "2026-12-20T07:18:15.394Z" },
 ]
 
 [[package]]
