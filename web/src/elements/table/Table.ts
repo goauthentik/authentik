@@ -507,7 +507,10 @@ export abstract class Table<T extends object, D = T>
             this.page = getSearchParam(this.#pageParam, 1);
 
             if (this.searchEnabled) {
-                this.search = getSearchParam(this.searchParam, "");
+                // Search text is read raw, since `getSearchParam` would parse "0" or "false".
+                this.search =
+                    new URLSearchParams(window.location.search).get(this.searchParam) ?? "";
+
                 registerSearchParam(this.searchParam);
             }
         }
