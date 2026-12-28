@@ -4,8 +4,6 @@ sidebar_label: Nextcloud
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../_redirect-uri-2026-5-note.mdx";
-import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 
@@ -51,8 +49,6 @@ values={[
 ]}
 >
 <TabItem value="oidc">
-
-<RedirectURI20265Note />
 
 To support the integration of Nextcloud with authentik over OIDC, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair). If you want authentik to send Nextcloud storage quotas, group membership, or existing Nextcloud user IDs, also create a custom [scope mapping](/docs/add-secure-apps/providers/oauth2/#scope-mappings).
 
@@ -161,8 +157,6 @@ Administrators can still use Nextcloud's built-in authentication with `https://n
 
 </TabItem>
 <TabItem value="saml">
-
-<SAMLProvider20265Warning />
 
 To support the integration of Nextcloud with authentik over SAML, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair). If you want authentik to send Nextcloud storage quotas or group memberships, also create SAML [property mappings](/docs/add-secure-apps/providers/property-mappings/).
 

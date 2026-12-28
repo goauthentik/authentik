@@ -27,6 +27,7 @@ from authentik.events.models import Event, EventAction
 from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.models import PolicyBinding
+lazy from authentik.policies.types import PolicyResult
 
 
 class TestActivity(ExpirationTestCase):
@@ -405,8 +406,6 @@ class TestActivity(ExpirationTestCase):
         )
         UserOffboarding.objects.filter(pk=row.pk).update(created_at=now() - timedelta(days=110))
         with patch.object(DummyPolicy, "passes", autospec=True, wraps=None) as passes:
-            from authentik.policies.types import PolicyResult
-
             passes.return_value = PolicyResult(True)
             rule.apply()
             self.assertIsNotNone(_pending(user))

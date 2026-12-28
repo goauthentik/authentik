@@ -1252,7 +1252,7 @@
 </trans-unit>
 <trans-unit id="s1cffe58249b04669">
   <source>Internal application name used in URLs.</source>
-  <target>Nom intern de l&apos;aplicació, utilitzat en URLs.</target>
+  <target>Nom intern de l&apos;aplicació, utilitzat als URL.</target>
 </trans-unit>
 <trans-unit id="s98b1cb8fb62909ec">
   <source>Group</source>
@@ -9498,12 +9498,7 @@ Les vinculacions a grups/usuaris es comproven amb l&apos;usuari de l&apos;esdeve
 <trans-unit id="captcha.provider-link">
   <source>API keys can be obtained from the
                                             <x id="0" equiv-text="${html `&lt;a&#10;                                                    target=&quot;_blank&quot;&#10;                                                    rel=&quot;noopener noreferrer&quot;&#10;                                                    href=${keyURL}&#10;                                                    &gt;${formatAPISource()}&lt;/a&#10;                                                &gt;.`}"/></source>
-  <target>Les claus de l&apos;API es poden obtenir a l&apos;enllaç següent: <x id="0" equiv-text="${html `&lt;a
-                                                    target=&quot;_blank&quot;
-                                                    rel=&quot;noopener noreferrer&quot;
-                                                    href=${keyURL}
-                                                    &gt;${formatAPISource()}&lt;/a
-                                                &gt;.`}"/></target>
+  <target>Les claus de l&apos;API es poden obtenir a l&apos;enllaç següent: <x id="0" equiv-text="${html `&lt;a&#10;                                                    target=&quot;_blank&quot;&#10;                                                    rel=&quot;noopener noreferrer&quot;&#10;                                                    href=${keyURL}&#10;                                                    &gt;${formatAPISource()}&lt;/a&#10;                                                &gt;.`}"/></target>
   <note from="lit-localize">Supplementary help text with link to provider dashboard.</note>
 </trans-unit>
 <trans-unit id="s3934affe32f6a454">
@@ -11918,12 +11913,7 @@ Les vinculacions a grups/usuaris es comproven amb l&apos;usuari de l&apos;esdeve
   <source>Use the
                                             <x id="0" equiv-text="${html `&lt;a&#10;                                                target=&quot;_blank&quot;&#10;                                                rel=&quot;noopener noreferrer&quot;&#10;                                                href=${keyURL}&#10;                                                &gt;${formatAPISource()}&lt;/a&#10;                                            &gt;`}"/>
                                             to self-host Cap and configure the endpoint.</source>
-  <target>Consulteu la <x id="0" equiv-text="${html `&lt;a
-                                                target=&quot;_blank&quot;
-                                                rel=&quot;noopener noreferrer&quot;
-                                                href=${keyURL}
-                                                &gt;${formatAPISource()}&lt;/a
-                                            &gt;`}"/> per allotjar el Cap en un servidor propi i configurar l&apos;endpoint.</target>
+  <target>Consulteu la <x id="0" equiv-text="${html `&lt;a&#10;                                                target=&quot;_blank&quot;&#10;                                                rel=&quot;noopener noreferrer&quot;&#10;                                                href=${keyURL}&#10;                                                &gt;${formatAPISource()}&lt;/a&#10;                                            &gt;`}"/> per allotjar el Cap en un servidor propi i configurar l&apos;endpoint.</target>
   <note from="lit-localize">Supplementary help text with link to Cap documentation.</note>
 </trans-unit>
 <trans-unit id="s71fed01f96762c78">
@@ -13201,7 +13191,7 @@ Les vinculacions a grups/usuaris es comproven amb l&apos;usuari de l&apos;esdeve
 </trans-unit>
 <trans-unit id="agent.label.description">
   <source>Optional display name for this agent.</source>
-  <target>Nom de visualització opcional per a aquest agent.</target>
+  <target>Nom visible opcional per a aquest agent.</target>
 </trans-unit>
 <trans-unit id="agent.mirror.description">
   <source>This agent mirrors your access: it can act on exactly the applications you can, and never more.</source>
@@ -13472,7 +13462,8 @@ Les vinculacions a grups/usuaris es comproven amb l&apos;usuari de l&apos;esdeve
 </trans-unit>
 <trans-unit id="pagination.total-count.summary">
   <source><x id="0" equiv-text="&lt;b&gt;${start}"/> - <x id="1" equiv-text="${end}&lt;/b&gt;"/> of <x id="2" equiv-text="&lt;b&gt;${total}&lt;/b&gt;"/></source>
-  <target><x id="0" equiv-text="&lt;b&gt;${start}"/> - <x id="1" equiv-text="${end}&lt;/b&gt;"/> de <x id="2" equiv-text="&lt;b&gt;${total}&lt;/b&gt;"/></target>
+  <target><x id="0" equiv-text="&lt;b&gt;${start}"/> - <x id="1" equiv-text="${end}&lt;/b&gt;"/> de
+                    <x id="2" equiv-text="&lt;b&gt;${total}&lt;/b&gt;"/></target>
 </trans-unit>
 <trans-unit id="pagination.nav.aria-label.labelled">
   <source><x id="0" equiv-text="${this.label}"/> pagination</source>

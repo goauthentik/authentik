@@ -13,6 +13,9 @@ from django.utils.translation import gettext_lazy as _
 from dramatiq.actor import actor
 from structlog.stdlib import get_logger
 from yaml import safe_load
+lazy from docker.constants import DEFAULT_UNIX_SOCKET
+lazy from kubernetes.config.incluster_config import SERVICE_TOKEN_FILENAME
+lazy from kubernetes.config.kube_config import KUBE_CONFIG_DEFAULT_LOCATION
 
 from authentik.lib.config import CONFIG
 from authentik.outposts.consumer import build_outpost_group
@@ -26,6 +29,16 @@ from authentik.outposts.models import (
     ServiceConnectionInvalid,
 )
 from authentik.tasks.middleware import CurrentTask
+lazy from authentik.outposts.controllers.docker import DockerClient
+lazy from authentik.outposts.controllers.kubernetes import KubernetesClient
+lazy from authentik.providers.ldap.controllers.docker import LDAPDockerController
+lazy from authentik.providers.ldap.controllers.kubernetes import LDAPKubernetesController
+lazy from authentik.providers.proxy.controllers.docker import ProxyDockerController
+lazy from authentik.providers.proxy.controllers.kubernetes import ProxyKubernetesController
+lazy from authentik.providers.rac.controllers.docker import RACDockerController
+lazy from authentik.providers.rac.controllers.kubernetes import RACKubernetesController
+lazy from authentik.providers.radius.controllers.docker import RadiusDockerController
+lazy from authentik.providers.radius.controllers.kubernetes import RadiusKubernetesController
 
 LOGGER = get_logger()
 CACHE_KEY_OUTPOST_DOWN = "goauthentik.io/outposts/teardown/%s"
@@ -41,13 +54,7 @@ def controller_for_outpost(outpost: Outpost) -> type[BaseController] | None:
     if not outpost.service_connection:
         return None
     service_connection = outpost.service_connection
-    # Controllers pull in the docker or kubernetes client, only import the one in use
     if isinstance(service_connection, DockerServiceConnection):
-        from authentik.providers.ldap.controllers.docker import LDAPDockerController
-        from authentik.providers.proxy.controllers.docker import ProxyDockerController
-        from authentik.providers.rac.controllers.docker import RACDockerController
-        from authentik.providers.radius.controllers.docker import RadiusDockerController
-
         return {
             OutpostType.PROXY: ProxyDockerController,
             OutpostType.LDAP: LDAPDockerController,
@@ -55,11 +62,6 @@ def controller_for_outpost(outpost: Outpost) -> type[BaseController] | None:
             OutpostType.RAC: RACDockerController,
         }.get(outpost.type)
     if isinstance(service_connection, KubernetesServiceConnection):
-        from authentik.providers.ldap.controllers.kubernetes import LDAPKubernetesController
-        from authentik.providers.proxy.controllers.kubernetes import ProxyKubernetesController
-        from authentik.providers.rac.controllers.kubernetes import RACKubernetesController
-        from authentik.providers.radius.controllers.kubernetes import RadiusKubernetesController
-
         return {
             OutpostType.PROXY: ProxyKubernetesController,
             OutpostType.LDAP: LDAPKubernetesController,
@@ -79,12 +81,8 @@ def outpost_service_connection_monitor(connection_pk: Any):
         return
     cls = None
     if isinstance(connection, DockerServiceConnection):
-        from authentik.outposts.controllers.docker import DockerClient
-
         cls = DockerClient
     if isinstance(connection, KubernetesServiceConnection):
-        from authentik.outposts.controllers.kubernetes import KubernetesClient
-
         cls = KubernetesClient
     if not cls:
         LOGGER.warning("No class found for service connection", connection=connection)
@@ -164,9 +162,6 @@ def outpost_connection_discovery():
     if not CONFIG.get_bool("outposts.discover"):
         self.info("Outpost integration discovery is disabled")
         return
-    from docker.constants import DEFAULT_UNIX_SOCKET
-    from kubernetes.config.incluster_config import SERVICE_TOKEN_FILENAME
-    from kubernetes.config.kube_config import KUBE_CONFIG_DEFAULT_LOCATION
 
     # Explicitly check against token filename, as that's
     # only present when the integration is enabled

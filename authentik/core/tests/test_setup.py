@@ -168,7 +168,7 @@ class TestSetup(APIFlowTestCase):
         raw = self.assertStageResponse(res, component="ak-stage-prompt")
         self.assertIn("Enter a valid URL", str(raw["response_errors"]))
 
-        # Setup did not complete and no base_url was written to the tenant.
+        # Setup did not complete and no base_url was written to the system settings.
         self.assertFalse(Setup.get())
         self.assertEqual(get_system_settings().base_url, "")
 

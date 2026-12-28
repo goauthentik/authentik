@@ -2,10 +2,8 @@
 
 from json import loads
 from tempfile import TemporaryFile
-from unittest import skipIf
 from unittest.mock import patch
 
-from cryptography.hazmat.backends.openssl.backend import backend
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -19,6 +17,7 @@ from authentik.flows.models import FlowDesignation
 from authentik.lib.generators import generate_id
 from authentik.lib.tests.utils import load_fixture
 from authentik.providers.saml.models import SAMLPropertyMapping, SAMLProvider
+lazy from authentik.providers.saml.api.providers import _METADATA_CACHE
 
 
 class TestSAMLProviderAPI(APITestCase):
@@ -83,7 +82,6 @@ class TestSAMLProviderAPI(APITestCase):
         )
         self.assertEqual(response.status_code, 201)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
     def test_create_validate_unsupported_key_type(self):
         """Test validation rejects unsupported key types (Ed25519)"""
 
@@ -113,7 +111,6 @@ class TestSAMLProviderAPI(APITestCase):
             },
         )
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
     def test_create_validate_unsupported_key_type_verification_encryption(self):
         """Test validation rejects unsupported key types on the verification and encryption
         keypairs"""
@@ -216,8 +213,6 @@ class TestSAMLProviderAPI(APITestCase):
         )
         Application.objects.create(name=generate_id(), provider=provider, slug=generate_id())
         url = reverse("authentik_api:samlprovider-metadata", kwargs={"pk": provider.pk})
-
-        from authentik.providers.saml.api.providers import _METADATA_CACHE
 
         def metadata_db_queries(captured) -> list[str]:
             tables = (

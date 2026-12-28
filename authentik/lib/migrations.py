@@ -1,15 +1,12 @@
 """Migration helpers"""
 
 from collections.abc import Iterable
-from typing import TYPE_CHECKING
 
 from django.apps.registry import Apps
 from django.db.backends.base.schema import BaseDatabaseSchemaEditor
 
 from authentik.events.utils import cleanse_dict, sanitize_dict
-
-if TYPE_CHECKING:
-    from authentik.events.models import EventAction
+lazy from authentik.events.models import EventAction
 
 
 def fallback_names(app: str, model: str, field: str):
