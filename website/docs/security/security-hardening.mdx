@@ -53,6 +53,7 @@ Combine these controls to slow down credential stuffing:
 
 - Use a [Reputation policy](../customize/policies/types/reputation.mdx) to react to repeated failures from a username or client IP. Each failed login scores -1 and each success +1, and the policy passes when the score is at or **below** its threshold, so it passes for bad actors. Bind it to a [CAPTCHA stage](../add-secure-apps/flows-stages/stages/captcha/index.mdx) to challenge low-reputation requests, or to the authentication flow with **Negate** enabled to deny them. Binding it to a flow without **Negate** locks out everyone except the attacker. Score limits live under **System** > **Settings** as **Reputation: lower limit** and **Reputation: upper limit**.
 - Add a CAPTCHA stage unconditionally, either standalone or inline on the Identification stage, if you would rather not make it reputation-dependent.
+- Set **Failed attempts before lockout** on the Password stage to enable [password lockout](../add-secure-apps/flows-stages/stages/password/index.mdx#password-lockout) :ak-enterprise, available from authentik 2026.11. It locks password login after that many consecutive failures until an administrator unlocks it. Anyone who knows a username can lock that user out by submitting wrong passwords, so combine it with a CAPTCHA stage or a reputation policy.
 - Bind a [GeoIP policy](../customize/policies/types/geoip.mdx) to restrict sign-ins to expected countries, or to require extra verification elsewhere.
 - Configure [notification rules](../sys-mgmt/events/notifications.mdx) on `login_failed` and `suspicious_request` so spikes surface instead of only being recorded.
 - Create [honey users](./honey-user.mdx), decoy accounts that alert on any login attempt. A single attempt against a decoy is a stronger signal than a spike in `login_failed`, which also includes users who mistype their password.
@@ -86,6 +87,16 @@ Each binding type needs its own database: network binding uses the ASN database 
 :::warning
 A missing database fails the lookup, which counts as a broken binding and terminates the session. authentik only runs the check once a client's IP changes, never at login, so a missing database can stay hidden long after you enable binding.
 :::
+
+### Session cookie attributes
+
+authentik sets the session cookie's attributes itself, and they are not configurable:
+
+- `HttpOnly` is always set, so scripts running in the page cannot read the cookie.
+- Over HTTPS, the cookie is set with `Secure` and `SameSite=None`. `SameSite=None` is required for cross-site flows such as SAML POST bindings, where another site submits a form to authentik and the session must come with it.
+- Over plain HTTP, the cookie is set with `SameSite=Lax` and without `Secure`. Serve authentik over HTTPS only.
+
+`SameSite=None` does not weaken protection against cross-site request forgery (CSRF). authentik enforces CSRF protection separately and does not rely on the cookie's `SameSite` attribute for it.
 
 ## Administrative access
 
@@ -156,9 +167,11 @@ The CAPTCHA stage verifies a user while authenticating or authorizing an applica
 
 ### Trusted proxy headers
 
-[`AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`](../install-config/configuration/configuration.mdx#authentik_listen__trusted_proxy_cidrs) decides which source addresses may set proxy headers such as `X-Forwarded-For`. It defaults to loopback plus every private range, which is broader than most deployments need.
+[`AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS`](../install-config/configuration/configuration.mdx#authentik_listen__trusted_proxy_cidrs) decides which source addresses may set the proxy headers `X-Forwarded-For`, `X-Forwarded-Host`, and `X-Forwarded-Proto`, which authentik uses to determine the client IP, the original host, and the original scheme. From authentik 2026.8, authentik ignores these headers on connections from any other address; earlier versions did not enforce this consistently. It defaults to loopback plus every private range, which is broader than most deployments need.
 
-Narrow it to the addresses of your actual reverse proxies. Any untrusted client that can reach authentik directly from a listed range can spoof its own client IP, which undermines reputation policies, GeoIP policies, session binding, and the accuracy of the audit log all at once.
+Narrow it to the addresses of your actual reverse proxies. Any untrusted client that can reach authentik directly from a listed range can spoof its own client IP, which undermines reputation policies, GeoIP policies, session binding, and the accuracy of the audit log all at once. It can also spoof the host and scheme, which authentik uses to build the URLs it returns.
+
+The setting only establishes which proxies authentik trusts, not what they send. Configure each reverse proxy to overwrite `X-Forwarded-For`, `X-Forwarded-Host`, and `X-Forwarded-Proto` with its own values rather than passing through what the client supplied. A trusted proxy that forwards client-supplied headers unchanged defeats the setting. See [Trusted proxy networks](../install-config/reverse-proxy.mdx#trusted-proxy-networks).
 
 ### Database connections
 
@@ -172,6 +185,27 @@ The embedded outpost runs inside the authentik server and serves proxy provider 
 
 - Keep [`AUTHENTIK_LOG_LEVEL`](../install-config/configuration/configuration.mdx#authentik_log_level) at its `info` default in production. `trace` is a debugging level and can put session cookies and request headers into your logs.
 - [`AUTHENTIK_ERROR_REPORTING__ENABLED`](../install-config/configuration/configuration.mdx#authentik_error_reporting) is disabled by default. If you enable it, leave `AUTHENTIK_ERROR_REPORTING__SEND_PII` disabled, or point the DSN at a Sentry instance you control.
+
+### Unauthenticated endpoints
+
+A small set of endpoints is intentionally reachable without authentication. Scanners often report them, but each one has to be public for authentik to work:
+
+- `/api/v3/schema/` and the API browser at `/api/v3/` serve the OpenAPI schema. It is the same schema as the published API reference and contains no data from your instance.
+- `/api/v3/root/config/` returns the capabilities, error reporting configuration, and cache timeouts that the interfaces need before a user signs in.
+- `/api/v3/core/brands/current/` returns the branding for the current domain, including its custom CSS, so that the login page can be styled.
+- `/api/v3/flows/executor/<slug>/` returns the challenge for the current stage of a flow, so that the login page can render it.
+- `/-/health/live/` and `/-/health/ready/` report health to container and Kubernetes probes.
+- `/robots.txt` tells crawlers not to index any part of authentik.
+
+Every other API endpoint requires authentication and the relevant [permissions](../users-sources/access-control/index.mdx).
+
+Probes reach the health endpoints on the container or pod directly, so you can block `/-/health/` for external traffic at your [reverse proxy](../install-config/reverse-proxy.mdx).
+
+### Custom CSS
+
+A brand's [custom CSS](../customize/branding/custom-css.mdx) is served to unauthenticated clients, comments included, because the login page needs it. Keep internal notes and anything else you would not publish out of it.
+
+Hiding an interface element with CSS is not access control. The API behind a hidden button still responds to any user who holds the permission for it. To stop users from performing an action, remove the permission through [access control](../users-sources/access-control/index.mdx).
 
 ## HTTP headers
 
@@ -194,6 +228,8 @@ style-src 'self' 'unsafe-inline';    # Required due to Lit/ShadowDOM
 script-src 'self' 'unsafe-inline';   # Required for generated scripts
 ```
 
+`'unsafe-inline'` is required for both `script-src` and `style-src` in all current versions of authentik. A policy without it breaks the interfaces.
+
 Get this wrong and the client silently fails to load code it needs, so test before rolling it out. Your deployment may need more locations, for example:
 
 - when using a CAPTCHA service
@@ -207,8 +243,16 @@ Get this wrong and the client silently fails to load code it needs, so test befo
 
 ### Other headers
 
-authentik already sends `X-Frame-Options` on its own responses. At the reverse proxy, consider adding:
+authentik already sends these headers on its own responses, so you do not need to add them at the reverse proxy:
 
-- `Strict-Transport-Security`, once every host under the domain is served over HTTPS.
-- `Referrer-Policy: strict-origin-when-cross-origin` or stricter, so flow URLs carrying tokens do not leak in referrers.
+- `X-Frame-Options: DENY`, or `SAMEORIGIN` on the few views that permit same-origin framing, such as the flow executor.
 - `X-Content-Type-Options: nosniff`.
+- `Referrer-Policy: same-origin`, so flow URLs carrying tokens do not leak in referrers.
+
+Browsers that support the CSP `frame-ancestors` directive ignore `X-Frame-Options` when both are present. If you set a CSP at the reverse proxy, its `frame-ancestors` value is what decides framing.
+
+At the reverse proxy, consider these changes:
+
+- Add `Strict-Transport-Security`, once every host under the domain is served over HTTPS. authentik does not send it.
+- Remove `X-Powered-By`. authentik adds `X-Powered-By: authentik` to every response, which identifies the software to anyone probing the host, and has no setting to turn it off.
+- Add `Cache-Control` to the interface pages if your policy requires it. authentik sends none on them.
