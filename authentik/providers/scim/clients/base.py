@@ -25,7 +25,7 @@ from authentik.lib.sync.outgoing.exceptions import (
 )
 from authentik.lib.utils.http import get_http_session
 from authentik.providers.scim.clients.exceptions import SCIMRequestException
-from authentik.providers.scim.clients.schema import ServiceProviderConfiguration
+from authentik.providers.scim.clients.schema import Pagination, ServiceProviderConfiguration
 from authentik.providers.scim.models import SCIMCompatibilityMode, SCIMProvider
 
 # https://docs.aws.amazon.com/singlesignon/latest/developerguide/listusers.html
@@ -125,7 +125,7 @@ class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
         """Get Service provider config"""
         default_config = ServiceProviderConfiguration.default()
         timeout_seconds = self.provider.service_provider_config_cache_timeout_seconds
-        cache_key = f"goauthentik.io/providers/scim/{self.provider.pk}/service_provider_config"
+        cache_key = self.provider.service_provider_config_cache_key
 
         # Check cache first
         cached_config = cache.get(cache_key) if timeout_seconds > 0 else None
@@ -153,6 +153,15 @@ class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
                 exc=exc,
             )
             config = default_config
+        if self.provider.compatibility_mode == SCIMCompatibilityMode.AWS and not (
+            config.pagination and config.pagination.prefers_cursor
+        ):
+            # AWS only supports cursor-based pagination. It declares that in its
+            # ServiceProviderConfig, but the fallback configuration used when the
+            # ServiceProviderConfig can't be fetched doesn't.
+            config.pagination = Pagination(
+                cursor=True, index=False, maxPageSize=AWS_MAX_RESULTS_PER_PAGE
+            )
 
         # Cache the config (either successfully fetched or default)
         if timeout_seconds > 0:
@@ -162,8 +171,11 @@ class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
         return config
 
     def paginate_resources(self, path: str):
-        if self.provider.compatibility_mode == SCIMCompatibilityMode.AWS:
-            yield from self.paginate_resources_aws(path, count=AWS_MAX_RESULTS_PER_PAGE)
+        """Iterate over all resources at `path`, with cursor-based pagination (RFC 9865) when the
+        service provider defaults to or only supports that, and index-based pagination (RFC 7644)
+        otherwise"""
+        if self._config.pagination and self._config.pagination.prefers_cursor:
+            yield from self.paginate_resources_cursor(path)
             return
         start_index = 1
         while True:
@@ -183,17 +195,22 @@ class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
             if start_index >= total_items:
                 break
 
-    def paginate_resources_aws(self, path: str, **params):
-        """AWS IAM Identity Center ignores `startIndex` and only supports cursor-based pagination:
-        the first request must contain an empty `cursor`, every following one the `nextCursor` of
-        the previous response. The last page has no `nextCursor`. At most 100 results are
-        returned per page."""
+    def paginate_resources_cursor(self, path: str, **params):
+        """Iterate over all resources at `path` with cursor-based pagination, as defined by
+        RFC 9865: the first request contains an empty `cursor`, every following one the
+        `nextCursor` of the previous response, and the last page has no `nextCursor`. All other
+        query parameters, including `count`, must be the same for every page."""
+        count = self.provider.sync_page_size
+        if self._config.pagination and self._config.pagination.maxPageSize:
+            count = min(count, self._config.pagination.maxPageSize)
         cursor = ""
         while True:
             response: dict[str, Any] = self.lower_case_keys(
-                self._request("GET", path, params={"cursor": cursor, **params})
+                self._request("GET", path, params={"cursor": cursor, "count": count, **params})
             )
             yield from response.get("resources", [])
-            cursor = response.get("nextcursor")
-            if not cursor:
+            next_cursor = response.get("nextcursor")
+            # A service provider returning the same cursor again would never finish
+            if not next_cursor or next_cursor == cursor:
                 break
+            cursor = next_cursor

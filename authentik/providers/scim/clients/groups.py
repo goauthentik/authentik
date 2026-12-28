@@ -325,7 +325,7 @@ class SCIMGroupClient(SCIMClient[Group, SCIMProviderGroup, SCIMGroupSchema]):
         which are members of the group"""
         return [
             SCIMUserSchema.model_validate(user).id
-            for user in self.paginate_resources_aws(
+            for user in self.paginate_resources_cursor(
                 "/Users", filter=f'groups.value eq "{group_id}"'
             )
         ]
