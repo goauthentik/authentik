@@ -53,6 +53,7 @@ class CertificateBuilder:
 
     def __init__(self, name: str):
         self.alg = PrivateKeyAlg.RSA
+        self.curve = None
         self.__public_key = None
         self.__private_key = None
         self.__builder = None
