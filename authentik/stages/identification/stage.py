@@ -403,7 +403,7 @@ class IdentificationStageView(ChallengeStageView):
             challenge.initial_data["application_pre"] = self.executor.plan.context.get(
                 PLAN_CONTEXT_DEVICE, Device()
             ).name
-        get_qs = FlowExecution(self.request).query or self.request.GET
+        get_qs = FlowExecution(self.request).query
         # Check for related enrollment and recovery flow, add URL to view
         if current_stage.enrollment_flow:
             challenge.initial_data["enroll_url"] = reverse_with_qs(
