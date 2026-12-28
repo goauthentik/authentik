@@ -40,6 +40,7 @@
 @import "#elements/Label/Label.root.css" layer(components);
 @import "#elements/Paginator/Paginator.root.css" layer(components);
 @import "#elements/Progress/Progress.root.css" layer(components);
+@import "#elements/SparkBar/SparkBar.root.css" layer(components);
 @import "#elements/StructuredView/StructuredView.root.css" layer(components);
 @import "#elements/ToggleGroup/ToggleGroup.root.css" layer(components);
 @import "#elements/Tooltip/Tooltip.root.css" layer(components);
