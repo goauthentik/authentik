@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from copy import copy
 from multiprocessing import Pipe, current_process
 from multiprocessing.connection import Connection
+from typing import Any
 
 from django.core.cache import cache
 from django.db.models import Q, QuerySet
@@ -607,13 +608,20 @@ class FilterPolicyEngine[T: PolicyBindingModel](_PolicyEngineBase):
 class ListPolicyEngine[T: PolicyBindingModel](_PolicyEngineBase):
     """Check a single user against a QuerySet of PolicyBindingModels efficiently."""
 
-    def __init__(self, objs: QuerySet[T], user: User, request: HttpRequest = None):
+    def __init__(
+        self,
+        objs: QuerySet[T],
+        user: User,
+        request: HttpRequest = None,
+        context: dict[str, Any] | None = None,
+    ):
         self.logger = get_logger().bind()
         self.empty_result = True
         self.use_cache = True
         self.__objs = objs
         self.__user = effective_policy_user(user)
         self.__http_request = request
+        self.__context = context
         self.__result: QuerySet[T] | None = None
 
     def build(self) -> ListPolicyEngine[T]:
@@ -713,6 +721,8 @@ class ListPolicyEngine[T: PolicyBindingModel](_PolicyEngineBase):
             request = PolicyRequest(self.__user)
             if self.__http_request:
                 request.set_http_request(self.__http_request)
+            if self.__context:
+                request.context.update(self.__context)
             prefetched_cache = self._prefetch_cache(request, all_dynamic_bindings)
 
             for pk in bindings_by_target:
