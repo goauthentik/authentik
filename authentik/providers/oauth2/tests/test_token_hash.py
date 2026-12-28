@@ -21,7 +21,6 @@ from authentik.blueprints.tests import apply_blueprint
 from authentik.common.oauth.constants import GRANT_TYPE_AUTHORIZATION_CODE, GRANT_TYPE_REFRESH_TOKEN
 from authentik.core.models import Application
 from authentik.core.tests.utils import (
-    create_cert_from_key,
     create_test_admin_user,
     create_test_cert,
     create_test_flow,
@@ -134,13 +133,13 @@ CASES = [
         "ES384",
         JWTAlgorithms.ES384,
         lambda data: sha384(data).digest(),
-        lambda: create_cert_from_key(ec.generate_private_key(ec.SECP384R1())),
+        lambda: create_test_cert(PrivateKeyAlg.ECDSA, ec.SECP384R1()),
     ),
     SigningCase(
         "ES512",
         JWTAlgorithms.ES512,
         lambda data: sha512(data).digest(),
-        lambda: create_cert_from_key(ec.generate_private_key(ec.SECP521R1())),
+        lambda: create_test_cert(PrivateKeyAlg.ECDSA, ec.SECP521R1()),
     ),
     SigningCase(
         "Ed25519",

@@ -20,7 +20,6 @@ from authentik.core.models import Application
 from authentik.core.tests.utils import (
     create_test_admin_user,
     create_test_cert,
-    create_test_cert_ec_curve,
     create_test_flow,
 )
 from authentik.crypto.builder import PrivateKeyAlg
@@ -159,13 +158,13 @@ class TestAPI(APITestCase):
         The certificate builder only generates P-256 keys, so all curves are built directly."""
         for curve in (SECP256K1(), BrainpoolP256R1()):
             with self.subTest(curve):
-                cert = create_test_cert_ec_curve(curve)
+                cert = create_test_cert(PrivateKeyAlg.ECDSA, curve)
                 response = self.set_signing_key(cert)
                 self.assertEqual(response.status_code, 400)
                 self.assertIn(curve.name, loads(response.content)["signing_key"][0])
         for curve in (SECP384R1(), SECP521R1()):
             with self.subTest(curve):
-                response = self.set_signing_key(create_test_cert_ec_curve(curve))
+                response = self.set_signing_key(create_test_cert(PrivateKeyAlg.ECDSA, curve))
                 self.assertEqual(response.status_code, 200)
 
     def test_list_application_details(self):

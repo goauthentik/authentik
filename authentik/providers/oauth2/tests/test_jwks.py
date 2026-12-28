@@ -18,7 +18,6 @@ from jwt.algorithms import RSAAlgorithm
 from authentik.core.models import Application
 from authentik.core.tests.utils import (
     create_test_cert,
-    create_test_cert_ec_curve,
     create_test_flow,
 )
 from authentik.crypto.builder import PrivateKeyAlg
@@ -274,7 +273,7 @@ class TestJWKS(OAuthTestCase):
         """A signing key on a curve without a JOSE algorithm — one that was set before
         signing-key validators bounded EC curves — is skipped instead of failing the whole
         endpoint, so any remaining keys stay available"""
-        cert = create_test_cert_ec_curve(SECP256K1())
+        cert = create_test_cert(PrivateKeyAlg.ECDSA, SECP256K1())
         provider = OAuth2Provider.objects.create(
             name="test",
             client_id="test",
