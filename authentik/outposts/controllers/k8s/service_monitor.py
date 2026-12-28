@@ -1,7 +1,6 @@
 """Kubernetes Prometheus ServiceMonitor Reconciler"""
 
 from dataclasses import asdict, dataclass, field
-from typing import TYPE_CHECKING
 
 from dacite.core import from_dict
 from kubernetes.client import ApiextensionsV1Api, CustomObjectsApi
@@ -10,9 +9,7 @@ from authentik.outposts.controllers.base import FIELD_MANAGER
 from authentik.outposts.controllers.k8s.base import KubernetesObjectReconciler
 from authentik.outposts.controllers.k8s.service import MetricsServiceReconciler
 from authentik.outposts.controllers.k8s.triggers import NeedsUpdate
-
-if TYPE_CHECKING:
-    from authentik.outposts.controllers.kubernetes import KubernetesController
+lazy from authentik.outposts.controllers.kubernetes import KubernetesController
 
 
 @dataclass(slots=True)

@@ -1,7 +1,6 @@
 """Enterprise models"""
 
 from datetime import timedelta
-from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from django.contrib.postgres.indexes import HashIndex
@@ -11,9 +10,8 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer
 
 from authentik.lib.models import ExpiringModel, InternallyManagedMixin, SerializerModel
-
-if TYPE_CHECKING:
-    from authentik.enterprise.license import LicenseKey
+lazy from authentik.enterprise.api import LicenseSerializer
+lazy from authentik.enterprise.license import LicenseKey
 
 
 def usage_expiry():
@@ -44,15 +42,11 @@ class License(SerializerModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.api import LicenseSerializer
-
         return LicenseSerializer
 
     @property
     def status(self) -> LicenseKey:
         """Get parsed license status"""
-        from authentik.enterprise.license import LicenseKey
-
         return LicenseKey.validate(self.key, check_expiry=False)
 
     class Meta:

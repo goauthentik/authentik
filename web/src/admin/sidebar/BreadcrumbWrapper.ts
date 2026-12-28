@@ -1,4 +1,4 @@
-import { Breadcrumbs } from "#elements/Breadcrumbs";
+import { Breadcrumbs } from "#elements/ak-breadcrumbs";
 
 import { BreadcrumbContext, BreadcrumbEntries } from "#admin/sidebar/BreadcrumbController";
 

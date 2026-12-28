@@ -6,6 +6,8 @@ from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.flows.models import Stage
+lazy from authentik.enterprise.stages.account_lockdown.api import AccountLockdownStageSerializer
+lazy from authentik.enterprise.stages.account_lockdown.stage import AccountLockdownStageView
 
 
 class AccountLockdownStage(Stage):
@@ -43,14 +45,10 @@ class AccountLockdownStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.stages.account_lockdown.api import AccountLockdownStageSerializer
-
         return AccountLockdownStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.enterprise.stages.account_lockdown.stage import AccountLockdownStageView
-
         return AccountLockdownStageView
 
     @property

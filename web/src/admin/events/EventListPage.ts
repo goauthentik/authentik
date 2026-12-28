@@ -2,7 +2,7 @@ import "#admin/events/EventMap";
 import "#admin/events/EventVolumeChart";
 import "#admin/reports/ExportButton";
 import "#components/ak-event-info";
-import "#elements/Label";
+import "#elements/ak-label";
 import "#elements/Tabs";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
@@ -109,7 +109,7 @@ export class EventListPage extends WithLicenseSummary(TablePage<Event>) {
                     ${actionToLabel(item.action)}
                     ${
                         item.context.dry_run === true
-                            ? html`<ak-label color="pf-m-blue" icon="fa-vial">
+                            ? html`<ak-label color="blue" icon="fa-vial">
                                   ${msg("Dry-run", {
                                       id: "policies.bindings.dry-run.label",
                                   })}

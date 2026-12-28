@@ -31,7 +31,7 @@
 }
 
 .button:hover,
-.button:focus {
+.button:focus-visible {
     border-color: var(--ifm-color-primary-light);
     background: var(--ifm-color-emphasis-100);
     color: var(--ifm-color-primary-dark);
@@ -47,4 +47,17 @@
     .actions {
         margin-top: 0;
     }
+}
+
+.labels {
+    display: grid;
+}
+
+.label {
+    grid-area: 1 / 1;
+    text-align: center;
+}
+
+.label[aria-hidden="true"] {
+    visibility: hidden;
 }
