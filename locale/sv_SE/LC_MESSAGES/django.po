@@ -2332,8 +2332,8 @@ msgid ""
 "option has a higher priority than the `client_certificate` option on "
 "`Brand`."
 msgstr ""
-"Ställ in certifikatutfärdare som certifikatet ska valideras mot. Detta "
-"alternativ har högre prioritet än alternativet `client_certificate` på "
+"Ställ in certifikatutfärdare som certifikatet ska valideras mot. Det här "
+"alternativet har högre prioritet än alternativet `client_certificate` på "
 "`Brand`."
 
 #: authentik/enterprise/stages/mtls/models.py
