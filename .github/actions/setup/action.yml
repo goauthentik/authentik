@@ -45,7 +45,12 @@ runs:
         install-recommends: false
     - name: Make space on disk
       if: ${{ inputs.skip-system != 'true' && (contains(inputs.dependencies, 'system') || contains(inputs.dependencies, 'python')) }}
-      uses: ./.github/actions/free-disk-space
+      shell: bash
+      run: |
+        if [ -d /usr/local/lib/android ]; then
+          sudo mv /usr/local/lib/android /tmp/android-rm
+          RUNNER_TRACKING_ID="" nohup sudo ionice -c 3 rm -rf /tmp/android-rm </dev/null >/dev/null 2>&1 &
+        fi
     - name: Setup python
       id: setup-python
       if: ${{ contains(inputs.dependencies, 'python') }}

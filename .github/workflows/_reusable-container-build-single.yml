@@ -61,8 +61,8 @@ jobs:
       image-digest: "${{ steps.build.outputs.digest }}"
       artifact-id: "${{ steps.upload.outputs.artifact-id }}"
     steps:
-      # Inlined from .github/actions/free-disk-space: release-tag.yml checks out an
-      # older release branch below, which may not have that action
+      # Keep inline before checkout: release-tag.yml checks out an older release
+      # branch below, which may not have new local actions
       - name: Make space on disk
         run: |
           if [ -d /usr/local/lib/android ]; then
