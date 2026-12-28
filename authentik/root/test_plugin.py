@@ -11,13 +11,17 @@ import pytest
 from cryptography.hazmat.backends.openssl.backend import backend
 from pytest import Config, Item, TerminalReporter
 lazy from cryptography.x509.verification import PolicyBuilder
+lazy from django.test import TestCase, TransactionTestCase
 lazy from django.utils import translation
+lazy from pytest_django.plugin import blocking_manager_key
 
 from authentik import authentik_full_version
 from tests.decorators import get_local_ip
 lazy from authentik.admin.utils import get_system_settings
 lazy from authentik.brands.utils import get_brand_for_request
 lazy from authentik.enterprise.license import LicenseKey
+lazy from authentik.root.setup import setup
+lazy from authentik.root.test_runner import patched__get_ct_cached, setup_test_environment
 
 IS_CI = "CI" in environ
 _WORKER_BROKER_KEY = pytest.StashKey[Any]()
@@ -80,8 +84,6 @@ def pytest_runtest_setup(item: Item):
 
 
 def _is_transaction_test(item: Item) -> bool:
-    from django.test import TestCase, TransactionTestCase
-
     cls = getattr(item, "cls", None)
     return (
         isinstance(cls, type)
@@ -150,18 +152,12 @@ def pytest_collection_modifyitems(config: Config, items: list[Item]) -> None:
 def pytest_load_initial_conftests(*_, **__):
     """Run authentik process setup in xdist workers before Django/tests load."""
     if environ.get("PYTEST_XDIST_WORKER"):
-        from authentik.root.setup import setup
-
         setup()
 
 
 @pytest.hookimpl(trylast=True)
 def pytest_configure(config: Config):
     if environ.get("PYTEST_XDIST_WORKER"):
-        from pytest_django.plugin import blocking_manager_key
-
-        from authentik.root.test_runner import patched__get_ct_cached, setup_test_environment
-
         blocker = config.stash.get(blocking_manager_key, None)
         if blocker is not None:
             with blocker.unblock():
