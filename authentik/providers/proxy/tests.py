@@ -3,6 +3,9 @@
 from json import loads
 from unittest.mock import MagicMock, patch
 
+from django.apps import apps
+from django.db.models.signals import post_save
+from django.test import TestCase
 from django.urls import reverse
 from kubernetes.client import (
     ApiClient,
@@ -19,7 +22,7 @@ from authentik.core.tests.utils import create_test_admin_user, create_test_cert,
 from authentik.lib.generators import generate_id
 from authentik.outposts.controllers.kubernetes import KubernetesController
 from authentik.outposts.models import KubernetesServiceConnection, Outpost, OutpostType
-from authentik.providers.oauth2.models import ClientType
+from authentik.providers.oauth2.models import ClientType, ScopeMapping
 from authentik.providers.proxy.controllers.k8s.ingress import IngressReconciler
 from authentik.providers.proxy.models import ProxyMode, ProxyProvider
 
@@ -260,3 +263,80 @@ class ProxyIngressReconcilerTests(APITestCase):
         ):
             self.reconciler.up()
             patch_ingress.assert_not_called()
+
+
+class ProxySetDefaultsTests(TestCase):
+    """proxy_set_defaults reconciler tests"""
+
+    def _create_provider(self) -> ProxyProvider:
+        provider = ProxyProvider.objects.create(
+            name=generate_id(),
+            mode=ProxyMode.PROXY,
+            authorization_flow=create_test_flow(),
+            invalidation_flow=create_test_flow(),
+            external_host="http://localhost",
+            internal_host="http://localhost",
+        )
+        provider.set_oauth_defaults()
+        provider.save()
+        return provider
+
+    def _reconcile_and_record_saves(self) -> list[int]:
+        saves: list[int] = []
+
+        def on_save(instance, **_kwargs):
+            saves.append(instance.pk)
+
+        post_save.connect(on_save, sender=ProxyProvider, weak=False)
+        try:
+            apps.get_app_config("authentik_providers_proxy").proxy_set_defaults()
+        finally:
+            post_save.disconnect(on_save, sender=ProxyProvider)
+        return saves
+
+    def test_proxy_set_defaults_skips_unchanged_providers(self):
+        """Steady-state reconciliation must not save every provider on startup."""
+        self._create_provider()
+
+        self.assertEqual(self._reconcile_and_record_saves(), [])
+
+    def test_proxy_set_defaults_corrects_drift(self):
+        provider = self._create_provider()
+        provider.client_type = ClientType.PUBLIC
+        provider.save(update_fields=["client_type"])
+
+        saves = self._reconcile_and_record_saves()
+
+        self.assertEqual(saves, [provider.pk])
+        provider.refresh_from_db()
+        self.assertEqual(provider.client_type, ClientType.CONFIDENTIAL)
+
+    def test_proxy_set_defaults_restores_missing_scope_mappings(self):
+        scope_mapping, _ = ScopeMapping.objects.get_or_create(
+            managed="goauthentik.io/providers/proxy/scope-proxy",
+            defaults={
+                "name": generate_id(),
+                "scope_name": "ak_proxy",
+                "expression": "return {}",
+            },
+        )
+        provider = self._create_provider()
+        provider.property_mappings.remove(scope_mapping)
+
+        saves = self._reconcile_and_record_saves()
+
+        self.assertEqual(saves, [provider.pk])
+        provider.refresh_from_db()
+        self.assertTrue(provider.property_mappings.filter(pk=scope_mapping.pk).exists())
+
+    def test_proxy_set_defaults_restores_redirect_uris(self):
+        provider = self._create_provider()
+        expected_redirect_uris = list(provider.redirect_uris)
+        provider.redirect_uris = []
+        provider.save(update_fields=["_redirect_uris"])
+
+        saves = self._reconcile_and_record_saves()
+
+        self.assertEqual(saves, [provider.pk])
+        provider.refresh_from_db()
+        self.assertEqual(provider.redirect_uris, expected_redirect_uris)

@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 00:11+0000\n"
+"POT-Creation-Date: 2026-12-17 00:10+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/authentik/teams/119923/sv_SE/)\n"
@@ -232,7 +232,7 @@ msgstr "Användaren saknar behörighet att skapa {model}"
 #: authentik/blueprints/api.py
 #, python-brace-format
 msgid "Invalid blueprint file: {exc}"
-msgstr "Ogiltig konfigurationsmallfil: {exc}"
+msgstr "Ogiltig fil för konfigurationsmall: {exc}"
 
 #: authentik/blueprints/models.py
 msgid "Managed by authentik"
@@ -357,15 +357,16 @@ msgstr "Baserat på användarnamnet"
 #: authentik/common/oauth/constants.py
 msgid "Based on the User's Email. This is recommended over the UPN method."
 msgstr ""
-"Baserat på användarens e-post. Det här rekommenderas framför UPN-metoden."
+"Baserat på användarens e-postadress. Detta rekommenderas framför UPN-"
+"metoden."
 
 #: authentik/common/oauth/constants.py
 msgid ""
 "Based on the User's UPN, only works if user has a 'upn' attribute set. Use "
 "this method only if you have different UPN and Mail domains."
 msgstr ""
-"Baserat på användarens UPN; fungerar bara om användaren har attributet "
-"”upn”. Använd endast denna metod om UPN- och e-postdomänerna skiljer sig åt."
+"Baserat på användarens UPN. Fungerar bara om användaren har attributet ”upn”"
+" angivet. Använd metoden endast om UPN- och e-postdomänerna skiljer sig åt."
 
 #: authentik/common/saml/exceptions.py
 msgid "Cannot decode SAML request."
@@ -387,6 +388,15 @@ msgstr ""
 "ACS-URL:en i begäran stämmer inte överens med den ACS-URL som har "
 "konfigurerats hos leverantören."
 
+#: authentik/common/saml/metadata.py
+msgid "Metadata exceeds the maximum size."
+msgstr "Metadata överskrider den högsta tillåtna storleken."
+
+#: authentik/common/saml/metadata.py
+#, python-brace-format
+msgid "Failed to download metadata: {message}"
+msgstr "Det gick inte att hämta metadata: {message}"
+
 #: authentik/common/saml/parsers/logout_response.py
 msgid "Cannot decode SAML response."
 msgstr "Kan inte avkoda SAML-svaret."
@@ -406,7 +416,9 @@ msgstr ""
 #: authentik/core/api/applications.py
 #, python-brace-format
 msgid "The slug '{slug}' is reserved and cannot be used for applications."
-msgstr "Sluggen ”{slug}” är reserverad och kan inte användas för program."
+msgstr ""
+"Den korta identifieraren ”{slug}” är reserverad och får inte användas för "
+"program."
 
 #: authentik/core/api/groups.py
 #, python-brace-format
@@ -439,7 +451,7 @@ msgstr "Användaren har inte behörighet att tilldela roller."
 
 #: authentik/core/api/object_attributes.py
 msgid "Unique cannot be enabled for arrays."
-msgstr "Unik kan inte aktiveras för matriser."
+msgstr "Unikhet kan inte aktiveras för matriser."
 
 #: authentik/core/api/providers.py
 msgid ""
@@ -695,7 +707,7 @@ msgid ""
 "Link to a group with identical name. Can have security implications when a "
 "group name is used with another source."
 msgstr ""
-"Länka till en grupp med identiskt namn. Kan få säkerhetsföljder när ett "
+"Länka till en grupp med samma namn. Det kan medföra säkerhetsrisker när ett "
 "gruppnamn används med en annan källa."
 
 #: authentik/core/models.py
@@ -828,11 +840,11 @@ msgstr "Sessioner"
 
 #: authentik/core/models.py
 msgid "User Switching Session"
-msgstr "Session för användarväxling"
+msgstr "Session för användarbyte"
 
 #: authentik/core/models.py
 msgid "User Switching Sessions"
-msgstr "Sessioner för användarväxling"
+msgstr "Sessioner för användarbyte"
 
 #: authentik/core/models.py
 msgid "Authenticated Session"
@@ -892,9 +904,7 @@ msgstr "Policybeteendet kan inte ändras efter att policyn har skapats."
 
 #: authentik/core/sources/flow_manager.py
 msgid "New users can't enroll while adding a user."
-msgstr ""
-"Nya användare kan inte registreras i samband med att en användare läggs "
-"till."
+msgstr "Nya användare kan inte registreras när en användare läggs till."
 
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
@@ -954,7 +964,8 @@ msgstr "Lär dig mer &rsaquo;"
 
 #: authentik/core/templates/base/skeleton.html
 msgid "Recovery session is active. Custom branding is disabled."
-msgstr "Återställningssessionen är aktiv. Anpassat varumärke är inaktiverat."
+msgstr ""
+"Återställningssessionen är aktiv. Anpassad profilering är inaktiverad."
 
 #: authentik/core/templates/base/spinner.html
 msgid "Loading..."
@@ -1001,7 +1012,7 @@ msgstr "Användarväxling är inaktiverad"
 
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
-msgstr "Alternativt namn för innehavare"
+msgstr "Alternativt namn för subjekt"
 
 #: authentik/crypto/builder.py
 msgid "rsa"
@@ -1052,8 +1063,7 @@ msgid ""
 "Optional Private Key. If this is set, you can use this keypair for "
 "encryption."
 msgstr ""
-"Valfri privat nyckel. Om denna är satt kan du använda detta nyckelpar för "
-"kryptering."
+"Valfri privat nyckel. Om den anges kan nyckelparet användas för kryptering."
 
 #: authentik/crypto/models.py
 msgid "Key algorithm type detected from the certificate's public key"
@@ -1222,8 +1232,8 @@ msgid ""
 "Operating System version, must always be the version number but may contain "
 "build name"
 msgstr ""
-"Operativsystemets version måste alltid vara versionsnumret men kan innehålla"
-" byggets namn"
+"Operativsystemets version måste alltid anges som ett versionsnummer men kan "
+"även innehålla byggets namn."
 
 #: authentik/endpoints/models.py
 msgid "Device"
@@ -1251,11 +1261,11 @@ msgstr "Enhetsanslutningar"
 
 #: authentik/endpoints/models.py
 msgid "Device fact snapshot"
-msgstr "Ögonblicksbild av enhetsfakta"
+msgstr "Ögonblicksbild av enhetsuppgifter"
 
 #: authentik/endpoints/models.py
 msgid "Device fact snapshots"
-msgstr "Ögonblicksbilder av enhetsfakta"
+msgstr "Ögonblicksbilder av enhetsuppgifter"
 
 #: authentik/endpoints/models.py
 msgid "Device access group"
@@ -1414,7 +1424,7 @@ msgstr "En förvarningstid krävs för meddelanden."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be shorter than the inactivity duration."
-msgstr "Varningsperioden måste vara kortare än inaktivitetslängden."
+msgstr "Varningsperioden måste vara kortare än tiden för inaktivitet."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Last login"
@@ -1427,7 +1437,7 @@ msgstr "Senaste aktivitet"
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Measure inactivity from the last login or successful user activity."
 msgstr ""
-"Mät inaktivitet utifrån den senaste inloggningen eller lyckade "
+"Mät inaktivitet från den senaste inloggningen eller den senaste lyckade "
 "användaraktiviteten."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
@@ -1442,12 +1452,13 @@ msgstr ""
 msgid ""
 "Only expire users of these types. Service accounts are excluded by default."
 msgstr ""
-"Låt endast användare av dessa typer löpa ut. Tjänstekonton undantas som "
-"standard."
+"Låt endast konton av dessa användartyper upphöra att gälla. Tjänstekonton "
+"undantas som standard."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "How long a user may be inactive before they are expired."
-msgstr "Hur länge en användare får vara inaktiv innan kontot upphör."
+msgstr ""
+"Hur länge en användare får vara inaktiv innan kontot upphör att gälla."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid ""
@@ -1467,7 +1478,8 @@ msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "Never expire members of a superuser group."
-msgstr "Låt aldrig medlemmar i en superanvändargrupp löpa ut."
+msgstr ""
+"Låt aldrig konton för medlemmar i en superanvändargrupp upphöra att gälla."
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule"
@@ -1488,11 +1500,11 @@ msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transport"
-msgstr "Transport för meddelanden om användarutgångsregel"
+msgstr "Aviseringskanal för regel om användaravveckling"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transports"
-msgstr "Transporter för meddelanden om användarutgångsregel"
+msgstr "Aviseringskanaler för regler om användaravveckling"
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply all enabled user expiration rules."
@@ -1740,7 +1752,7 @@ msgstr ""
 
 #: authentik/enterprise/policies/unique_password/tasks.py
 msgid "Remove user password history that are too old."
-msgstr "Ta bort användarnas gamla lösenordshistorik."
+msgstr "Ta bort för gamla poster ur användarnas lösenordshistorik."
 
 #: authentik/enterprise/policy.py
 msgid "Enterprise required to access this feature."
@@ -1770,9 +1782,7 @@ msgstr "Grupper hos Google Workspace-leverantören"
 #: authentik/enterprise/providers/microsoft_entra/models.py
 #: authentik/providers/scim/models.py
 msgid "Group filters used to define sync-scope for groups."
-msgstr ""
-"Gruppfilter som används för att definiera synkroniseringsomfattning för "
-"grupper."
+msgstr "Gruppfilter som avgränsar vilka grupper som synkroniseras."
 
 #: authentik/enterprise/providers/google_workspace/models.py
 #: authentik/enterprise/providers/microsoft_entra/models.py
@@ -2412,8 +2422,8 @@ msgid ""
 "Only send notification once, for example when sending a webhook into a chat "
 "channel."
 msgstr ""
-"Skicka endast en notifikation, till exempel när det skickas en webhook till "
-"en chattkanal."
+"Skicka bara en avisering, till exempel när en webhook skickas till en "
+"chattkanal."
 
 #: authentik/events/models.py
 msgid ""
@@ -2445,11 +2455,11 @@ msgstr "Användare i händelsen"
 
 #: authentik/events/models.py
 msgid "Notification Transport"
-msgstr "Notifikationstransport"
+msgstr "Aviseringskanal"
 
 #: authentik/events/models.py
 msgid "Notification Transports"
-msgstr "Notifikationstransporter"
+msgstr "Aviseringskanaler"
 
 #: authentik/events/models.py
 msgid "Notice"
@@ -2504,11 +2514,11 @@ msgstr ""
 
 #: authentik/events/models.py
 msgid "Notification Rule"
-msgstr "Notifikationsregel"
+msgstr "Aviseringsregel"
 
 #: authentik/events/models.py
 msgid "Notification Rules"
-msgstr "Notifikationsregler"
+msgstr "Aviseringsregler"
 
 #: authentik/events/models.py
 msgid "Notification Rule Notification Transport"
@@ -2578,7 +2588,7 @@ msgstr "Visas i webbadressen."
 
 #: authentik/flows/models.py
 msgid "Shown as the Title in Flow pages."
-msgstr "Visas som titeln i flödessidorna."
+msgstr "Visas som titel på flödessidorna."
 
 #: authentik/flows/models.py
 msgid ""
@@ -2668,8 +2678,8 @@ msgid ""
 "Flow used by an authenticated user to configure this Stage. If empty, user "
 "will not be able to configure this stage."
 msgstr ""
-"Flöde som används av en autentiserad användare för att konfigurera den här "
-"fasen. Om det är tomt kan användaren inte konfigurera fasen."
+"Flöde som en autentiserad användare använder för att konfigurera det här "
+"steget. Om inget flöde anges kan användaren inte konfigurera steget."
 
 #: authentik/flows/models.py
 msgid "Flow Token"
@@ -3050,11 +3060,11 @@ msgstr "Policyer"
 
 #: authentik/policies/models.py
 msgid "View Policy's cache metrics"
-msgstr "Visa policycachemått"
+msgstr "Visa mätvärden för policyns cache"
 
 #: authentik/policies/models.py
 msgid "Clear Policy's cache metrics"
-msgstr "Rensa policycachemått"
+msgstr "Rensa mätvärden för policyns cache"
 
 #: authentik/policies/password/models.py
 msgid "How many times the password hash is allowed to be on haveibeenpwned"
@@ -3064,7 +3074,7 @@ msgstr "Hur många gånger lösenordets hash får förekomma på haveibeenpwned"
 msgid ""
 "If the zxcvbn score is equal or less than this value, the policy will fail."
 msgstr ""
-"Om zxcvbn-poängen är lika med eller lägre än detta värde nekas policyn."
+"Om zxcvbn-poängen är lika med eller lägre än detta värde underkänns policyn."
 
 #: authentik/policies/password/models.py
 msgid "Invalid password."
@@ -3246,11 +3256,11 @@ msgstr "Logga ut"
 
 #: authentik/providers/oauth2/models.py
 msgid "Back-channel"
-msgstr "Backchannel"
+msgstr "Bakkanal"
 
 #: authentik/providers/oauth2/models.py
 msgid "Front-channel"
-msgstr "Frontchannel"
+msgstr "Framkanal"
 
 #: authentik/providers/oauth2/models.py
 msgid "code (Authorization Code Flow)"
@@ -3369,8 +3379,8 @@ msgid ""
 "Backchannel logs out with server to server calls. Frontchannel uses iframes "
 "in your browser"
 msgstr ""
-"Backchannel loggar ut med anrop från server till server. Frontchannel "
-"använder iframes i webbläsaren."
+"Bakkanal loggar ut genom anrop mellan servrar. Frontkanal använder iframes i"
+" webbläsaren."
 
 #: authentik/providers/oauth2/models.py
 msgid "Include claims in id_token"
@@ -3389,7 +3399,7 @@ msgid ""
 "Access codes not valid on or after current time + this value (Format: "
 "hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Åtkomstkoder upphör att gälla efter den aktuella tiden plus detta värde "
+"Åtkomstkoder är ogiltiga från och med den aktuella tiden plus detta värde "
 "(format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
@@ -3397,7 +3407,7 @@ msgid ""
 "Tokens not valid on or after current time + this value (Format: "
 "hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Token upphör att gälla efter den aktuella tiden plus detta värde (format: "
+"Token är ogiltiga från och med den aktuella tiden plus detta värde (format: "
 "hours=1;minutes=2;seconds=3)."
 
 #: authentik/providers/oauth2/models.py
@@ -3547,7 +3557,7 @@ msgstr "OAuth2-uppdateringstoken"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Session Login"
-msgstr "OAuth2-sessionslogin"
+msgstr "OAuth2-sessionsinloggning"
 
 #: authentik/providers/oauth2/models.py
 msgid "OAuth2 Session Logins"
@@ -3641,7 +3651,7 @@ msgstr ""
 #: authentik/providers/oauth2/tasks.py
 msgid "Handle backchannel logout notifications dispatched via signal"
 msgstr ""
-"Hantera aviseringar om utloggning via backchannel som skickas med signal."
+"Hantera aviseringar om utloggning via bakkanal som skickas med signal."
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
 #: authentik/providers/saml/templates/if/saml_form_post.html
@@ -3671,7 +3681,7 @@ msgstr "GitHub-kompatibilitet: Åtkomst till din användarinformation"
 
 #: authentik/providers/oauth2/views/userinfo.py
 msgid "GitHub Compatibility: Access you Email addresses"
-msgstr "GitHub-kompatibilitet: få åtkomst till dina e-postadresser"
+msgstr "GitHub-kompatibilitet: åtkomst till dina e-postadresser"
 
 #: authentik/providers/oauth2/views/userinfo.py
 msgid "GitHub Compatibility: Access your Groups"
@@ -3884,6 +3894,7 @@ msgstr ""
 "”Signera intyg” och ”Signera svar” vara valt."
 
 #: authentik/providers/saml/api/providers.py
+#: authentik/sources/saml/api/source.py
 msgid "Invalid XML Syntax"
 msgstr "Ogiltig XML-syntax"
 
@@ -4317,7 +4328,7 @@ msgstr "SCIM-leverantörer"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Group Filter"
-msgstr "SCIM-leverantörsgruppfilter"
+msgstr "Gruppfilter för SCIM-leverantör"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Group Filters"
@@ -4333,7 +4344,7 @@ msgstr "Gruppegenskapsmappningar för SCIM-leverantör"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Mapping"
-msgstr "SCIM-leverantörsmappning"
+msgstr "Mappning för SCIM-leverantör"
 
 #: authentik/providers/scim/models.py
 msgid "SCIM Provider Mappings"
@@ -4531,7 +4542,7 @@ msgstr "Använde återställningslänken för att autentisera sig."
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos realm"
-msgstr "Kerberos-sfär"
+msgstr "Kerberos-realm"
 
 #: authentik/sources/kerberos/models.py
 msgid "Custom krb5.conf to use. Uses the system one by default"
@@ -4598,7 +4609,7 @@ msgid ""
 "the Kerberos password backend"
 msgstr ""
 "När alternativet är aktiverat uppdateras lösenordet som lagras i authentik "
-"vid inloggning via Kerberos-lösenordsbackend."
+"vid inloggning via Kerberos-lösenordsbakänden."
 
 #: authentik/sources/kerberos/models.py
 msgid "Kerberos Source"
@@ -4686,7 +4697,7 @@ msgstr "Enkel eller anonym bindning"
 
 #: authentik/sources/ldap/models.py
 msgid "SASL EXTERNAL"
-msgstr "EXTERN SASL"
+msgstr "SASL EXTERNAL"
 
 #: authentik/sources/ldap/models.py
 msgid "Server URI"
@@ -4873,7 +4884,7 @@ msgstr "Ingen PKCE"
 
 #: authentik/sources/oauth/models.py
 msgid "Plain"
-msgstr "Oformaterad"
+msgstr "Klartext"
 
 #: authentik/sources/oauth/models.py
 msgid "S256"
@@ -4897,8 +4908,7 @@ msgstr "Auktoriserings-URL"
 
 #: authentik/sources/oauth/models.py
 msgid "URL the user is redirect to to conest the flow."
-msgstr ""
-"URL som användaren omdirigeras till för att lämna sitt samtycke till flödet."
+msgstr "URL som användaren omdirigeras till för att godkänna flödet."
 
 #: authentik/sources/oauth/models.py
 msgid "Access Token URL"
@@ -5070,11 +5080,11 @@ msgstr "WeChat OAuth-källor"
 
 #: authentik/sources/oauth/models.py
 msgid "OAuth Source Property Mapping"
-msgstr "OAuth-källegenskapsmappning"
+msgstr "Egenskapsmappning för OAuth-källa"
 
 #: authentik/sources/oauth/models.py
 msgid "OAuth Source Property Mappings"
-msgstr "OAuth-källegenskapsmappningar"
+msgstr "Egenskapsmappningar för OAuth-källor"
 
 #: authentik/sources/oauth/models.py
 msgid "User OAuth Source Connection"
@@ -5162,12 +5172,24 @@ msgid "Check the validity of a Plex source."
 msgstr "Kontrollera giltigheten för en Plex-källa."
 
 #: authentik/sources/saml/api/source.py
+msgid "Failed to download metadata."
+msgstr "Det gick inte att hämta metadata."
+
+#: authentik/sources/saml/api/source.py
+msgid "Failed to parse metadata."
+msgstr "Det gick inte att tolka metadata."
+
+#: authentik/sources/saml/api/source.py
 msgid ""
 "With a Verification Certificate selected, at least one of 'Verify Assertion "
 "Signature' or 'Verify Response Signature' must be selected."
 msgstr ""
 "Om ett verifieringscertifikat har valts måste minst ett av alternativen "
 "”Verifiera intygets signatur” och ”Verifiera svarets signatur” vara valt."
+
+#: authentik/sources/saml/api/source.py
+msgid "Either an SSO URL or a metadata URL is required."
+msgstr "Antingen en SSO-URL eller en metadata-URL krävs."
 
 #: authentik/sources/saml/models.py
 msgid "Redirect Binding"
@@ -5188,6 +5210,18 @@ msgstr "Flöde som används före autentisering."
 #: authentik/sources/saml/models.py
 msgid "Also known as Entity ID. Defaults to the Metadata URL."
 msgstr "Kallas även Entity ID. Standardvärdet är metadata-URL:en."
+
+#: authentik/sources/saml/models.py
+msgid "Metadata URL"
+msgstr "Metadata-URL"
+
+#: authentik/sources/saml/models.py
+msgid ""
+"URL of the Identity Provider's metadata. When set, the source's settings are"
+" periodically updated from this metadata."
+msgstr ""
+"URL till identitetsutfärdarens metadata. När den anges uppdateras källans "
+"inställningar regelbundet från dessa metadata."
 
 #: authentik/sources/saml/models.py
 msgid "SSO URL"
@@ -5281,6 +5315,10 @@ msgstr "Gruppanslutning för SAML-källa"
 #: authentik/sources/saml/models.py
 msgid "Group SAML Source Connections"
 msgstr "Gruppanslutningar för SAML-källa"
+
+#: authentik/sources/saml/tasks.py
+msgid "Update SAML sources' settings from their metadata URL."
+msgstr "Uppdatera SAML-källornas inställningar från deras metadata-URL."
 
 #: authentik/sources/saml/views.py
 msgid "Failed to build the SAML request."
@@ -5387,11 +5425,11 @@ msgstr "Ett internt fel uppstod när enheterna importerades."
 
 #: authentik/stages/authenticator_duo/models.py
 msgid "Duo Authenticator Setup Stage"
-msgstr "Konfigurationsfas för Duo-autentiserare"
+msgstr "Konfigurationssteg för Duo-autentiserare"
 
 #: authentik/stages/authenticator_duo/models.py
 msgid "Duo Authenticator Setup Stages"
-msgstr "Konfigurationsfaser för Duo-autentiserare"
+msgstr "Konfigurationssteg för Duo-autentiserare"
 
 #: authentik/stages/authenticator_duo/models.py
 msgid "Duo Device"
@@ -5438,11 +5476,11 @@ msgstr "Inloggningskod för authentik"
 
 #: authentik/stages/authenticator_email/models.py
 msgid "Email Authenticator Setup Stage"
-msgstr "Konfigurationsfas för e-postautentiserare"
+msgstr "Konfigurationssteg för e-postautentiserare"
 
 #: authentik/stages/authenticator_email/models.py
 msgid "Email Authenticator Setup Stages"
-msgstr "Konfigurationsfaser för e-postautentiserare"
+msgstr "Konfigurationssteg för e-postautentiserare"
 
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/authenticator_email/stage.py
@@ -5554,11 +5592,11 @@ msgstr "Använd den här koden för att autentisera dig i authentik: {token}"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Authenticator Setup Stage"
-msgstr "Konfigurationsfas för SMS-autentiserare"
+msgstr "Konfigurationssteg för SMS-autentiserare"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Authenticator Setup Stages"
-msgstr "Konfigurationsfaser för SMS-autentiserare"
+msgstr "Konfigurationssteg för SMS-autentiserare"
 
 #: authentik/stages/authenticator_sms/models.py
 msgid "SMS Device"
@@ -5692,7 +5730,7 @@ msgid ""
 "will be skipped"
 msgstr ""
 "Om någon av användarens enheter har använts inom den här tidsgränsen hoppas "
-"fasen över."
+"steget över."
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Enforce user verification for WebAuthn devices."
@@ -5822,11 +5860,11 @@ msgstr ""
 
 #: authentik/stages/captcha/models.py
 msgid "Captcha Stage"
-msgstr "Captcha-fas"
+msgstr "Captcha-steg"
 
 #: authentik/stages/captcha/models.py
 msgid "Captcha Stages"
-msgstr "Captcha-faser"
+msgstr "Captcha-steg"
 
 #: authentik/stages/captcha/stage.py
 msgid "Invalid captcha response. Retrying may solve this issue."
@@ -5849,11 +5887,11 @@ msgstr ""
 
 #: authentik/stages/consent/models.py
 msgid "Consent Stage"
-msgstr "Samtyckesfas"
+msgstr "Samtyckessteg"
 
 #: authentik/stages/consent/models.py
 msgid "Consent Stages"
-msgstr "Samtyckesfaser"
+msgstr "Samtyckessteg"
 
 #: authentik/stages/consent/models.py
 msgid "User Consent"
@@ -5923,15 +5961,15 @@ msgstr ""
 
 #: authentik/stages/email/models.py
 msgid "Activate users upon completion of stage."
-msgstr "Aktivera användare när fasen är slutförd."
+msgstr "Aktivera användare när steget är slutfört."
 
 #: authentik/stages/email/models.py
 msgid "Email Stage"
-msgstr "E-postfas"
+msgstr "E-poststeg"
 
 #: authentik/stages/email/models.py
 msgid "Email Stages"
-msgstr "E-postfaser"
+msgstr "E-poststeg"
 
 #: authentik/stages/email/stage.py
 msgid "Successfully verified Email."
@@ -6179,8 +6217,8 @@ msgid ""
 "user entered will be shown"
 msgstr ""
 "När ett giltigt användarnamn eller en giltig e-postadress har angetts och "
-"alternativet är aktiverat visas användarens namn och avatar. Annars visas "
-"texten som användaren angav."
+"alternativet är aktiverat visas användarens användarnamn och avatar. Annars "
+"visas texten som användaren angav."
 
 #: authentik/stages/identification/models.py
 msgid ""
@@ -6216,11 +6254,11 @@ msgstr "Ange vilka källor som ska visas."
 
 #: authentik/stages/identification/models.py
 msgid "Identification Stage"
-msgstr "Identifieringsfas"
+msgstr "Identifieringssteg"
 
 #: authentik/stages/identification/models.py
 msgid "Identification Stages"
-msgstr "Identifieringsfaser"
+msgstr "Identifieringssteg"
 
 #: authentik/stages/identification/models.py
 msgid "Identification Stage Source"
@@ -6253,11 +6291,11 @@ msgstr ""
 
 #: authentik/stages/invitation/models.py
 msgid "Invitation Stage"
-msgstr "Inbjudningsfas"
+msgstr "Inbjudningssteg"
 
 #: authentik/stages/invitation/models.py
 msgid "Invitation Stages"
-msgstr "Inbjudningsfaser"
+msgstr "Inbjudningssteg"
 
 #: authentik/stages/invitation/models.py
 msgid "When set, only the configured flow can use this invitation."
@@ -6343,11 +6381,11 @@ msgstr ""
 
 #: authentik/stages/password/models.py
 msgid "Password Stage"
-msgstr "Lösenordsfas"
+msgstr "Lösenordssteg"
 
 #: authentik/stages/password/models.py
 msgid "Password Stages"
-msgstr "Lösenordsfaser"
+msgstr "Lösenordssteg"
 
 #: authentik/stages/password/models.py
 msgid "Password Device"
@@ -6409,11 +6447,11 @@ msgstr ""
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a group of radio buttons."
-msgstr "Fast valfält som visas som en grupp alternativknappar."
+msgstr "Fält med fasta val som visas som en grupp alternativknappar."
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a dropdown."
-msgstr "Fast valfält som visas som en listruta."
+msgstr "Fält med fasta val som visas som en listruta."
 
 #: authentik/stages/prompt/models.py
 msgid ""
@@ -6477,35 +6515,35 @@ msgstr ""
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt"
-msgstr "Fråga"
+msgstr "Inmatningsfråga"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompts"
-msgstr "Frågor"
+msgstr "Inmatningsfrågor"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage"
-msgstr "Frågefas"
+msgstr "Inmatningssteg"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stages"
-msgstr "Frågefaser"
+msgstr "Inmatningssteg"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Field"
-msgstr "Fält för frågefas"
+msgstr "Fält för inmatningssteg"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Fields"
-msgstr "Fält för frågefas"
+msgstr "Fält för inmatningssteg"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Validation Policy"
-msgstr "Valideringspolicy för frågefas"
+msgstr "Valideringspolicy för inmatningssteg"
 
 #: authentik/stages/prompt/models.py
 msgid "Prompt Stage Validation Policys"
-msgstr "Valideringspolicyer för frågefas"
+msgstr "Valideringspolicyer för inmatningssteg"
 
 #: authentik/stages/prompt/stage.py
 msgid "Passwords don't match."
@@ -6521,19 +6559,19 @@ msgstr "Målflöde måste anges när läget är flöde."
 
 #: authentik/stages/redirect/models.py
 msgid "Redirect Stage"
-msgstr "Omdirigeringsfas"
+msgstr "Omdirigeringssteg"
 
 #: authentik/stages/redirect/models.py
 msgid "Redirect Stages"
-msgstr "Omdirigeringsfaser"
+msgstr "Omdirigeringssteg"
 
 #: authentik/stages/user_delete/models.py
 msgid "User Delete Stage"
-msgstr "Fas för att ta bort användare"
+msgstr "Steg för att ta bort användare"
 
 #: authentik/stages/user_delete/models.py
 msgid "User Delete Stages"
-msgstr "Faser för att ta bort användare"
+msgstr "Steg för att ta bort användare"
 
 #: authentik/stages/user_delete/stage.py
 msgid "No Pending User."
@@ -6576,11 +6614,11 @@ msgstr ""
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stage"
-msgstr "Användarinloggningsfas"
+msgstr "Steg för användarinloggning"
 
 #: authentik/stages/user_login/models.py
 msgid "User Login Stages"
-msgstr "Användarinloggningsfaser"
+msgstr "Steg för användarinloggning"
 
 #: authentik/stages/user_login/stage.py
 msgid "No Pending user to login."
@@ -6596,11 +6634,11 @@ msgstr "Endast interna användare kan läggas till vid användarbyte."
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stage"
-msgstr "Användarutloggningsfas"
+msgstr "Steg för användarutloggning"
 
 #: authentik/stages/user_logout/models.py
 msgid "User Logout Stages"
-msgstr "Användarutloggningsfaser"
+msgstr "Steg för användarutloggning"
 
 #: authentik/stages/user_write/models.py
 msgid "When set, newly created users are inactive and cannot login."
@@ -6613,11 +6651,11 @@ msgstr "Lägg vid behov till nya användare i den här gruppen."
 
 #: authentik/stages/user_write/models.py
 msgid "User Write Stage"
-msgstr "Fas för att skriva användardata"
+msgstr "Steg för att skriva användardata"
 
 #: authentik/stages/user_write/models.py
 msgid "User Write Stages"
-msgstr "Faser för att skriva användardata"
+msgstr "Steg för att skriva användardata"
 
 #: authentik/stages/user_write/stage.py
 msgid "No Pending data."
@@ -6658,11 +6696,11 @@ msgstr "Uppgiftsloggar"
 
 #: authentik/tasks/models.py
 msgid "Worker status"
-msgstr "Arbetarstatus"
+msgstr "Arbetarprocessens status"
 
 #: authentik/tasks/models.py
 msgid "Worker statuses"
-msgstr "Arbetarstatusar"
+msgstr "Arbetarprocessernas status"
 
 #: authentik/tasks/schedules/models.py
 msgid "Unique schedule identifier"
@@ -6678,7 +6716,7 @@ msgstr "Starta ett schema manuellt"
 
 #: authentik/tasks/tasks.py
 msgid "Remove old worker statuses."
-msgstr "Ta bort gamla arbetarstatusar."
+msgstr "Ta bort gamla statusposter för arbetarprocesser."
 
 #: packages/ak-guardian/guardian/models.py
 msgid "object ID"
