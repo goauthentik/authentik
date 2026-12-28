@@ -59,13 +59,17 @@ class DataExport(SerializerModel):
         self.file = f"{model_verbose_name_plural.lower()}_{self.id}.csv"
 
         with get_file_manager(FileUsage.REPORTS).save_file_stream(self.file) as f:
-            with io.TextIOWrapper(f, encoding="utf-8", newline="") as text:
+            text = io.TextIOWrapper(f, encoding="utf-8", newline="")
+            try:
                 writer = csv.writer(text)
                 fields = [field.label for field in serializer.child.fields.values()]
                 writer.writerow(fields)
                 for record in queryset:
                     data = serializer.child.to_representation(record).values()
                     writer.writerow(data)
+                text.flush()
+            finally:
+                text.detach()
         self.completed = True
         self.save()
 

@@ -1,3 +1,7 @@
+from contextlib import contextmanager
+from tempfile import SpooledTemporaryFile
+from unittest.mock import patch
+
 from django.contrib.contenttypes.models import ContentType
 from django.test.testcases import TestCase
 
@@ -27,3 +31,34 @@ class TestEventExport(TestCase):
         records = list(export.get_queryset())
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0], self.e1)
+
+    def test_generate_leaves_underlying_stream_open_for_backend_upload(self):
+        """TextIOWrapper must detach instead of closing the backend stream before upload."""
+        export = DataExport.objects.create(
+            content_type=ContentType.objects.get_for_model(Event),
+            requested_by=self.user,
+            query_params={"actions": [EventAction.LOGIN]},
+        )
+        uploaded_bytes = bytearray()
+
+        @contextmanager
+        def fake_save_file_stream(name: str):
+            with SpooledTemporaryFile(mode="w+b") as tmp:
+                yield tmp
+                self.assertFalse(tmp.closed)
+                tmp.seek(0)
+                uploaded_bytes.extend(tmp.read())
+
+        class FakeFileManager:
+            save_file_stream = staticmethod(fake_save_file_stream)
+            file_url = staticmethod(lambda name: f"https://example.invalid/{name}")
+
+        with patch(
+            "authentik.enterprise.reports.models.get_file_manager",
+            return_value=FakeFileManager(),
+        ):
+            export.generate()
+
+        self.assertTrue(export.completed)
+        self.assertIn(b"Event", uploaded_bytes)
+
