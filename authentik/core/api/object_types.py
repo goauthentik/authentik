@@ -15,6 +15,7 @@ from authentik.admin.files.usage import FileUsage
 from authentik.core.api.utils import PassiveSerializer, ThemedUrlsSerializer
 from authentik.lib.models import DeprecatedMixin
 from authentik.lib.utils.reflection import all_subclasses
+lazy from authentik.enterprise.apps import EnterpriseConfig
 
 
 class TypeCreateSerializer(PassiveSerializer):
@@ -79,8 +80,6 @@ class TypesMixin:
                     "deprecated": isinstance(instance, DeprecatedMixin),
                 }
                 try:
-                    from authentik.enterprise.apps import EnterpriseConfig
-
                     type_signature["requires_enterprise"] = isinstance(
                         subclass._meta.app_config, EnterpriseConfig
                     )

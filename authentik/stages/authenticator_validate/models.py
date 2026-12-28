@@ -11,6 +11,8 @@ from authentik.lib.models import SimpleThroughModel
 from authentik.lib.utils.time import timedelta_string_validator
 from authentik.stages.authenticator_webauthn.models import UserVerification, WebAuthnHint
 from authentik.stages.authenticator_webauthn.utils import validate_webauthn_origin
+lazy from authentik.stages.authenticator_validate.api import AuthenticatorValidateStageSerializer
+lazy from authentik.stages.authenticator_validate.stage import AuthenticatorValidateStageView
 
 
 class DeviceClasses(models.TextChoices):
@@ -107,14 +109,10 @@ class AuthenticatorValidateStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_validate.api import AuthenticatorValidateStageSerializer
-
         return AuthenticatorValidateStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.authenticator_validate.stage import AuthenticatorValidateStageView
-
         return AuthenticatorValidateStageView
 
     @property

@@ -13,8 +13,7 @@ from django.test import SimpleTestCase
 
 @skipUnless(backend._fips_enabled, "FIPS mode is off")
 class TestFIPS(SimpleTestCase):
-    """FIPS mode refuses algorithms that no FIPS standard approves. Ed25519 and ML-DSA aren't
-    checked: they're approved, the current FIPS provider just doesn't have them."""
+    """FIPS mode refuses algorithms that no FIPS standard approves"""
 
     def test_hashlib_md5(self):
         """MD5 for security use"""

@@ -10,13 +10,26 @@ from dramatiq.actor import Actor
 from requests.auth import AuthBase
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
+lazy from django.core.cache import cache
 
 from authentik.core.models import BackchannelProvider, Group, PropertyMapping, User
 from authentik.lib.models import InternallyManagedMixin, SerializerModel, SimpleThroughModel
 from authentik.lib.sync.outgoing.base import BaseOutgoingSyncClient
-from authentik.lib.sync.outgoing.models import OutgoingSyncObjectQueryMixin, OutgoingSyncProvider
+from authentik.lib.sync.outgoing.models import (
+    OutgoingSyncDeleteAction,
+    OutgoingSyncObjectQueryMixin,
+    OutgoingSyncProvider,
+)
 from authentik.lib.utils.time import timedelta_from_string, timedelta_string_validator
 from authentik.providers.scim.clients.auth import SCIMBasicAuth, SCIMTokenAuth
+lazy from authentik.enterprise.providers.scim.auth_oauth2 import SCIMOAuthAuth
+lazy from authentik.providers.scim.api.groups import SCIMProviderGroupSerializer
+lazy from authentik.providers.scim.api.property_mappings import SCIMMappingSerializer
+lazy from authentik.providers.scim.api.providers import SCIMProviderSerializer
+lazy from authentik.providers.scim.api.users import SCIMProviderUserSerializer
+lazy from authentik.providers.scim.clients.groups import SCIMGroupClient
+lazy from authentik.providers.scim.clients.users import SCIMUserClient
+lazy from authentik.providers.scim.tasks import scim_sync
 
 LOGGER = get_logger()
 
@@ -32,8 +45,6 @@ class SCIMProviderUser(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.scim.api.users import SCIMProviderUserSerializer
-
         return SCIMProviderUserSerializer
 
     class Meta:
@@ -54,8 +65,6 @@ class SCIMProviderGroup(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.scim.api.groups import SCIMProviderGroupSerializer
-
         return SCIMProviderGroupSerializer
 
     class Meta:
@@ -126,6 +135,17 @@ class SCIMProvider(OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, Backchann
         "authentik_core.User", on_delete=models.SET_NULL, default=None, null=True
     )
 
+    user_delete_action = models.TextField(
+        choices=OutgoingSyncDeleteAction.choices,
+        default=OutgoingSyncDeleteAction.DELETE,
+        db_default=OutgoingSyncDeleteAction.DELETE,
+    )
+    group_delete_action = models.TextField(
+        choices=OutgoingSyncDeleteAction.choices,
+        default=OutgoingSyncDeleteAction.DELETE,
+        db_default=OutgoingSyncDeleteAction.DELETE,
+    )
+
     verify_certificates = models.BooleanField(default=True)
 
     property_mappings_group = models.ManyToManyField(
@@ -159,8 +179,6 @@ class SCIMProvider(OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, Backchann
             SCIMAuthenticationMode.OAUTH_INTERACTIVE,
         ]:
             try:
-                from authentik.enterprise.providers.scim.auth_oauth2 import SCIMOAuthAuth
-
                 return SCIMOAuthAuth(self)
             except ImportError:
                 LOGGER.warning("Failed to import SCIM OAuth Client")
@@ -172,26 +190,18 @@ class SCIMProvider(OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, Backchann
 
     @property
     def sync_actor(self) -> Actor:
-        from authentik.providers.scim.tasks import scim_sync
-
         return scim_sync
 
     def client_for_model(
         self, model: type[User | Group | SCIMProviderUser | SCIMProviderGroup]
     ) -> BaseOutgoingSyncClient[User | Group, Any, Any, Self]:
         if issubclass(model, User | SCIMProviderUser):
-            from authentik.providers.scim.clients.users import SCIMUserClient
-
             return SCIMUserClient(self)
         if issubclass(model, Group | SCIMProviderGroup):
-            from authentik.providers.scim.clients.groups import SCIMGroupClient
-
             return SCIMGroupClient(self)
         raise ValueError(f"Invalid model {model}")
 
     def save(self, *args, **kwargs):
-        from django.core.cache import cache
-
         cache_key = f"goauthentik.io/providers/scim/{self.pk}/service_provider_config"
         cache.delete(cache_key)
         super().save(*args, **kwargs)
@@ -217,8 +227,6 @@ class SCIMProvider(OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, Backchann
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.scim.api.providers import SCIMProviderSerializer
-
         return SCIMProviderSerializer
 
     def __str__(self):
@@ -280,8 +288,6 @@ class SCIMMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.scim.api.property_mappings import SCIMMappingSerializer
-
         return SCIMMappingSerializer
 
     def __str__(self):

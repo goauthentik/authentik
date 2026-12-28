@@ -1,4 +1,5 @@
 import { aki } from "#common/api/client";
+import { plural } from "#common/ui/locale/plurals";
 
 import { ChartCardStat, ChartCardWithStats } from "#elements/cards/ChartCardWithStats";
 
@@ -29,6 +30,7 @@ function weekOverWeek(
     data: EventVolume[],
     actions: EventActions[],
     direction: "up-good" | "up-bad",
+    locale: string,
 ): Pick<ChartCardStat, "value" | "delta" | "tone"> {
     const now = new Date();
     const thisWeekStart = new Date(now.getTime() - WEEK_MS);
@@ -38,14 +40,42 @@ function weekOverWeek(
     const previous = sumInWindow(data, actions, lastWeekStart, thisWeekStart);
     const diff = current - previous;
 
-    const delta =
-        previous === 0
-            ? diff === 0
-                ? msg("No change vs previous week")
-                : msg(str`${diff > 0 ? "+" : ""}${diff} vs previous week`)
-            : msg(
-                  str`${diff > 0 ? "+" : ""}${Math.round((diff / previous) * 100)}% vs previous week`,
-              );
+    let delta: string;
+
+    if (previous === 0) {
+        delta = plural(
+            diff,
+            {
+                0: () =>
+                    msg("No change vs previous week", {
+                        id: "admin-overview.logins.delta.none",
+                        desc: "Dashboard stat footnote when both this week and last week are zero.",
+                    }),
+                one: (formattedCount) =>
+                    msg(str`${formattedCount} vs previous week`, {
+                        id: "admin-overview.logins.delta.count.one",
+                        desc: "Dashboard stat footnote: signed change in count since last week, e.g. +1.",
+                    }),
+                other: (formattedCount) =>
+                    msg(str`${formattedCount} vs previous week`, {
+                        id: "admin-overview.logins.delta.count.other",
+                        desc: "Dashboard stat footnote: signed change in count since last week, e.g. +12.",
+                    }),
+            },
+            { locale, signDisplay: "exceptZero" },
+        );
+    } else {
+        const percent = new Intl.NumberFormat(locale, {
+            style: "percent",
+            signDisplay: "exceptZero",
+            maximumFractionDigits: 0,
+        });
+
+        delta = msg(str`${percent.format(diff / previous)} vs previous week`, {
+            id: "admin-overview.logins.delta.percent",
+            desc: "Dashboard stat footnote: signed percent change since last week, e.g. +12%.",
+        });
+    }
 
     const tone =
         diff === 0
@@ -54,14 +84,14 @@ function weekOverWeek(
               ? "success"
               : "danger";
 
-    return { value: `${current}`, delta, tone };
+    return { value: current, delta, tone };
 }
 
 @customElement("ak-charts-admin-login-authorization")
 export class AdminLoginAuthorizeChart extends ChartCardWithStats {
     public override label = msg("Logins and authorizations over the last week (per 8 hours)");
 
-    async apiRequest(): Promise<EventVolume[]> {
+    protected async apiRequest(): Promise<EventVolume[]> {
         return aki(EventsApi).eventsEventsVolumeList({
             actions: [
                 EventActions.AuthorizeApplication,
@@ -74,29 +104,34 @@ export class AdminLoginAuthorizeChart extends ChartCardWithStats {
         });
     }
 
-    getStats(data: EventVolume[]): ChartCardStat[] {
+    protected getStats(data: EventVolume[]): ChartCardStat[] {
         return [
             {
                 label: msg("Successful logins"),
-                ...weekOverWeek(data, [EventActions.Login], "up-good"),
+                ...weekOverWeek(data, [EventActions.Login], "up-good", this.activeLanguageTag),
             },
             {
                 label: msg("Failed logins"),
-                ...weekOverWeek(data, [EventActions.LoginFailed], "up-bad"),
+                ...weekOverWeek(data, [EventActions.LoginFailed], "up-bad", this.activeLanguageTag),
             },
             {
                 label: msg("Authorizations"),
-                ...weekOverWeek(data, [EventActions.AuthorizeApplication], "up-good"),
+                ...weekOverWeek(
+                    data,
+                    [EventActions.AuthorizeApplication],
+                    "up-good",
+                    this.activeLanguageTag,
+                ),
             },
             {
                 label: msg("Issues"),
-                ...weekOverWeek(data, issueActions, "up-bad"),
+                ...weekOverWeek(data, issueActions, "up-bad", this.activeLanguageTag),
                 tooltip: msg("System exceptions, exceptions in tasks/policies/property mappings"),
             },
         ];
     }
 
-    getChartDatasets(data: EventVolume[]): ChartData {
+    protected getChartDatasets(data: EventVolume[]): ChartData {
         const weekAgo = new Date(Date.now() - WEEK_MS);
 
         data = data.filter((v) => !issueActions.includes(v.action) && v.time >= weekAgo);

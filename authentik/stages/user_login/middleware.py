@@ -5,6 +5,7 @@ from django.contrib.auth.signals import user_logged_out
 from django.contrib.auth.views import redirect_to_login
 from django.http.request import HttpRequest
 from structlog.stdlib import get_logger
+lazy from django.contrib.auth.models import AnonymousUser
 
 from authentik.core.middleware import get_user
 from authentik.core.models import Session
@@ -67,8 +68,6 @@ def logout_extra(request: HttpRequest, exc: SessionBindingBroken):
     )
     request.session.flush()
     if hasattr(request, "user"):
-        from django.contrib.auth.models import AnonymousUser
-
         request.user = AnonymousUser()
 
 
