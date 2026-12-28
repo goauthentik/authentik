@@ -33,6 +33,7 @@ from authentik.blueprints.v1.common import (
     EntryInvalidError,
 )
 from authentik.blueprints.v1.meta.registry import BaseMetaModel, registry
+from authentik.core.apps import Setup
 from authentik.core.models import (
     AuthenticatedSession,
     GroupSourceConnection,
@@ -143,6 +144,7 @@ class Importer:
         context = {
             "goauthentik.io/rbac/models": rbac_models(),
             "goauthentik.io/enterprise/licensed": False,
+            "goauthentik.io/core/setup": bool(Setup.get()),
         }
         try:
             context["goauthentik.io/enterprise/licensed"] = LicenseKey.get_total().status().is_valid

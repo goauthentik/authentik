@@ -73,6 +73,7 @@ When a blueprint is applied, to ensure database consistency and prevent incomple
 
 All blueprints have access to these built-in context variables:
 
+- `goauthentik.io/core/setup`: boolean indicating if the initial setup of this authentik instance has been completed
 - `goauthentik.io/enterprise/licensed`: boolean indicating if an enterprise license is active
 - `goauthentik.io/rbac/models`: dictionary of available RBAC models
 
