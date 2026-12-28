@@ -155,7 +155,7 @@ jobs:
       - name: Setup authentik env
         uses: ./.github/actions/setup
         with:
-          dependencies: "system,python,go,node,node-web,postgres,rust-nightly"
+          dependencies: "system,python,go,node,web,postgres,rust-nightly"
       - name: generate schema
         run: make migrate gen-build
       - name: generate API clients
@@ -475,7 +475,7 @@ jobs:
       - name: Setup authentik env
         uses: ./.github/actions/setup
         with:
-          dependencies: "python,postgres,node-web"
+          dependencies: "python,postgres,web"
       - name: Setup e2e env (chrome, etc)
         env:
           COMPOSE_PROFILES: selenium
