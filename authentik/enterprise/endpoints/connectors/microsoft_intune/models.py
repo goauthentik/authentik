@@ -2,6 +2,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 lazy from azure.identity import ClientSecretCredential
 
+from authentik.admin.files.backends.static import source_icon_url
 from authentik.crypto.models import CertificateKeyPair
 from authentik.endpoints.models import Connector
 from authentik.lib.models import SimpleThroughModel
@@ -18,8 +19,6 @@ lazy from authentik.enterprise.endpoints.connectors.microsoft_intune.stage impor
 
 class MicrosoftIntuneConnector(Connector):
     """Sync device details from Microsoft Intune"""
-
-    icon_name = "entraid"
 
     client_id = models.TextField()
     client_secret = models.TextField()
@@ -55,6 +54,10 @@ class MicrosoftIntuneConnector(Connector):
     @property
     def stage(self):
         return MicrosoftIntuneStageView
+
+    @property
+    def icon_url(self) -> str | None:
+        return source_icon_url("entraid")
 
     @property
     def component(self) -> str:

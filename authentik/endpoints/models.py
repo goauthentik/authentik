@@ -11,7 +11,6 @@ from model_utils.managers import InheritanceManager
 from rest_framework.serializers import Serializer
 from structlog.stdlib import get_logger
 
-from authentik.admin.files.backends.static import source_icon_url
 from authentik.core.models import AttributesMixin
 from authentik.flows.models import Stage
 from authentik.flows.stage import StageView
@@ -211,13 +210,9 @@ class Connector(ScheduledModel, SerializerModel):
 
     objects = InheritanceManager()
 
-    icon_name: str | None = None
-
     @property
     def icon_url(self) -> str | None:
-        if not self.icon_name:
-            return None
-        return source_icon_url(self.icon_name)
+        return None
 
     @property
     def stage(self) -> type[StageView] | None:

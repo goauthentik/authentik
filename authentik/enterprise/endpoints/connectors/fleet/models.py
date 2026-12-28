@@ -2,6 +2,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import Serializer
 
+from authentik.admin.files.backends.static import source_icon_url
 from authentik.endpoints.models import Connector
 lazy from authentik.enterprise.endpoints.connectors.fleet.api import FleetConnectorSerializer
 lazy from authentik.enterprise.endpoints.connectors.fleet.controller import FleetController
@@ -10,8 +11,6 @@ lazy from authentik.enterprise.endpoints.connectors.fleet.stage import FleetStag
 
 class FleetConnector(Connector):
     """Ingest device data and policy compliance from a Fleet instance."""
-
-    icon_name = "fleet"
 
     url = models.URLField()
     token = models.TextField()
@@ -29,6 +28,10 @@ class FleetConnector(Connector):
 
     map_users = models.BooleanField(default=True)
     map_teams_access_group = models.BooleanField(default=False)
+
+    @property
+    def icon_url(self) -> str | None:
+        return source_icon_url("fleet")
 
     @property
     def serializer(self) -> type[Serializer]:
