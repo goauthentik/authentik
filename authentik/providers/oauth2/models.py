@@ -330,6 +330,15 @@ class OAuth2Provider(WebfingerProvider, Provider):
             "that don't access the userinfo endpoint."
         ),
     )
+    rfc9068_access_tokens = models.BooleanField(
+        default=False,
+        db_default=False,
+        verbose_name=_("Use RFC 9068 access token format"),
+        help_text=_(
+            "Issue access tokens with the at+jwt type and a client_id claim, and without the "
+            "nonce claim, so that resource servers can tell them apart from ID tokens."
+        ),
+    )
 
     access_code_validity = models.TextField(
         default="minutes=1",

@@ -91,6 +91,7 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             "refresh_token_revoke_family_on_reuse",
             "refresh_token_reuse_grace_period",
             "include_claims_in_id_token",
+            "rfc9068_access_tokens",
             "signing_key",
             "encryption_key",
             "redirect_uris",

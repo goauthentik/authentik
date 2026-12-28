@@ -181,7 +181,12 @@ class IDToken:
         final["azp"] = provider.client_id
         final["uid"] = generate_id()
         final.setdefault("scope", " ".join(token.scope))
-        return provider.encode(final)
+        if not provider.rfc9068_access_tokens:
+            return provider.encode(final)
+        final["client_id"] = provider.client_id
+        # Only defined for ID tokens, and used by some resource servers to detect them
+        final.pop("nonce", None)
+        return provider.encode(final, jwt_type="at+jwt")
 
     def to_jwt(self, provider: OAuth2Provider, jwt_type: str | None = None) -> str:
         """Shortcut to encode id_token to jwt, signed by self.provider"""

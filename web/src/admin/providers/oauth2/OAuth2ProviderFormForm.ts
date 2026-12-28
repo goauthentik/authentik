@@ -433,6 +433,17 @@ export function renderForm({
                         "Include User claims from scopes in the id_token, for applications that don't access the userinfo endpoint.",
                     )}
                 ></ak-switch-input>
+                <ak-switch-input
+                    name="rfc9068AccessTokens"
+                    label=${msg("Use RFC 9068 access token format", {
+                        id: "provider.oauth2.rfc9068-access-tokens.label",
+                    })}
+                    ?checked=${provider.rfc9068AccessTokens ?? false}
+                    help=${msg(
+                        "Issue access tokens with the at+jwt type and a client_id claim, and without the nonce claim, so that resource servers can tell them apart from ID tokens. ID tokens are not affected.",
+                        { id: "provider.oauth2.rfc9068-access-tokens.help" },
+                    )}
+                ></ak-switch-input>
                 <ak-radio-input
                     name="issuerMode"
                     label=${msg("Issuer mode")}

@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.timezone import now
 from freezegun import freeze_time
+from jwt import decode, get_unverified_header
 
 from authentik.blueprints.tests import apply_blueprint
 from authentik.common.oauth.constants import (
@@ -318,6 +319,74 @@ class TestToken(OAuthTestCase):
         self.validate_jwt(access, provider)
         # No refresh token was issued, so the access token has no family
         self.assertIsNone(access.family)
+
+    def _auth_code_tokens(self, **provider_kwargs) -> tuple[OAuth2Provider, AccessToken, str]:
+        """Redeem an authorization code with a nonce, returning the access and ID token"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid")],
+            signing_key=self.keypair,
+            **provider_kwargs,
+        )
+        # Needs to be assigned to an application for iss to be set
+        self.app.provider = provider
+        self.app.save()
+        code = AuthorizationCode.objects.create(
+            code=generate_id(),
+            provider=provider,
+            user=create_test_admin_user(),
+            auth_time=timezone.now(),
+            nonce="foo",
+        )
+        response = self.client.post(
+            reverse("authentik_providers_oauth2:token"),
+            data={
+                "grant_type": GRANT_TYPE_AUTHORIZATION_CODE,
+                "code": code.code,
+                "redirect_uri": "http://local.invalid",
+                "client_id": provider.client_id,
+                "client_secret": provider.client_secret,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        access = AccessToken.objects.get(provider=provider)
+        return provider, access, response.json()["id_token"]
+
+    def test_access_token_format_default(self):
+        """Access tokens keep their format unless RFC 9068 is enabled"""
+        provider, access, _ = self._auth_code_tokens()
+        self.assertEqual(get_unverified_header(access.token)["typ"], "JWT")
+        jwt = self.validate_jwt(access, provider)
+        self.assertNotIn("client_id", jwt)
+        self.assertEqual(jwt["nonce"], "foo")
+
+    def test_access_token_format_rfc9068(self):
+        """RFC 9068 access tokens are distinguishable from ID tokens, which don't change"""
+        provider, access, id_token = self._auth_code_tokens(rfc9068_access_tokens=True)
+        self.assertEqual(get_unverified_header(access.token)["typ"], "at+jwt")
+        jwt = self.validate_jwt(access, provider)
+        # Required by RFC 9068 section 2.2
+        for claim in ("iss", "exp", "aud", "sub", "client_id", "iat", "jti"):
+            self.assertIn(claim, jwt)
+        self.assertEqual(jwt["client_id"], provider.client_id)
+        self.assertEqual(jwt["azp"], provider.client_id)
+        self.assertNotIn("nonce", jwt)
+
+        self.assertEqual(get_unverified_header(id_token)["typ"], "JWT")
+        id_claims = decode(id_token, options={"verify_signature": False})
+        self.assertNotIn("client_id", id_claims)
+        self.assertEqual(id_claims["nonce"], "foo")
+
+    def test_access_token_format_rfc9068_encrypted(self):
+        """The type is set on the signed token nested in an encrypted access token"""
+        provider, access, _ = self._auth_code_tokens(
+            rfc9068_access_tokens=True, encryption_key=self.keypair
+        )
+        # Replaces the token with the decrypted one
+        self.validate_jwe(access, provider)
+        self.assertEqual(get_unverified_header(access.token)["typ"], "at+jwt")
 
     def test_auth_code_enc(self):
         """test request param"""
