@@ -52,7 +52,7 @@ class _FlowTestCase:
 
     def get_flow_execution(self) -> FlowExecution:
         """Flow execution of the test client,
-        call `.request.session.save()` after saving the execution"""
+        call `.request.session.save()` after changing the execution"""
         request = HttpRequest()
         # client.session returns a fresh store on every access, keep a single one
         request.session = self.client.session

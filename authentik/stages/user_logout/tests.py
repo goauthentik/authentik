@@ -1,5 +1,8 @@
 """logout tests"""
 
+from urllib.parse import urlencode
+
+from django.http import QueryDict
 from django.urls import reverse
 
 from authentik.core.models import AuthenticatedSession, Session
@@ -83,3 +86,25 @@ class TestUserLogoutStage(APIFlowTestCase):
             AuthenticatedSession.objects.filter(session__session_key=session_key).exists()
         )
         self.assertFalse(Session.objects.filter(session_key=session_key).exists())
+
+    def test_logout_drops_flow_state(self):
+        """Logging out must not carry the saved POST body and query parameters over
+        to the new session, otherwise a later SAML request uses the old POST body"""
+        self.client.force_login(self.user)
+        execution = self.get_flow_execution()
+        execution.post = QueryDict("SAMLRequest=foo")
+        execution.replace(
+            FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        )
+        execution.request.session.save()
+
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
+            data={"query": urlencode({"next": "/foo"})},
+        )
+
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+        execution = self.get_flow_execution()
+        self.assertIsNone(execution.plan)
+        self.assertIsNone(execution.post)
+        self.assertEqual(execution.query, QueryDict())

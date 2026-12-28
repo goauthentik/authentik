@@ -203,7 +203,6 @@ class TestTelegramViews(MockTelegramResponseMixin, APIFlowTestCase):
         # from an OIDC authorization request (e.g. next=/application/o/authorize/?...).
         execution = self.get_flow_execution()
         execution.query = QueryDict.fromkeys([NEXT_ARG_NAME], initial_redirect)
-        execution.save()
         execution.request.session.save()
 
         # TelegramStartView reads the stored GET params and saves it as PLAN_CONTEXT_REDIRECT

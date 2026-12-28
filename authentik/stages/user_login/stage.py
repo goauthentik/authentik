@@ -149,6 +149,7 @@ class UserLoginStageView(ChallengeStageView):
         """Move the flow to a new session while preserving the current login."""
         old_session = self.request.session
         execution = self.executor.execution
+        flow_query_params = execution.query
         # Move the active plan so audit events keep context and old logins cannot resume it.
         execution.clear()
         old_session.save()
@@ -157,8 +158,10 @@ class UserLoginStageView(ChallengeStageView):
             last_ip=old_session.get(session_keys.LAST_IP),
             last_user_agent=old_session.get(session_keys.LAST_USER_AGENT, ""),
         )
-        # The execution writes to the request's current session, which is now the new one
+        # The execution writes to the request's current session, which is now the new one.
+        # POST body and history belong to the previous login, so they aren't moved.
         execution.replace(self.executor.plan)
+        execution.query = flow_query_params
 
     def do_login(self, request: HttpRequest, remember: bool | None = None) -> HttpResponse:
         """Attach the currently pending user to the current session.

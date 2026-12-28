@@ -119,9 +119,7 @@ class RequiredActionsMiddleware(MiddlewareMixin):
                 resume_url = request.get_full_path()
                 # The page is opened again with GET, so keep a POST body for it (mostly SAML)
                 if request.method == "POST":
-                    execution = FlowExecution(request)
-                    execution.post = request.POST
-                    execution.save()
+                    FlowExecution(request).post = request.POST
             in_progress = plan and flow and plan.flow_pk == flow.pk.hex
             resume_plan = plan if in_progress else None
         plan_required_action(request, action, resume_url, resume_plan)

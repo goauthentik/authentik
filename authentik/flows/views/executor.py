@@ -194,7 +194,6 @@ class FlowExecutorView(APIView):
 
             # Initial flow request, check if we have an upstream query string passed in
             self.execution.query = get_params
-            self.execution.save()
             # Don't check session again as we've either already loaded the plan or we need to plan
             if not self.plan:
                 self._logger.debug("f(exec): No active Plan found, initiating planner")

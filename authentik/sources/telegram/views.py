@@ -92,9 +92,7 @@ class TelegramLoginView(ChallengeStageView):
         # Restore it from PLAN_CONTEXT_REDIRECT, which TelegramStartView saved before that
         # overwrite. Mirrors the same fix in the SAML source's ACSView.
         if plan_redirect := self.executor.plan.context.get(PLAN_CONTEXT_REDIRECT):
-            execution = FlowExecution(self.request)
-            execution.query = QueryDict.fromkeys([NEXT_ARG_NAME], plan_redirect)
-            execution.save()
+            FlowExecution(self.request).query = QueryDict.fromkeys([NEXT_ARG_NAME], plan_redirect)
         sfm = TelegramSourceFlowManager(
             source=source,
             request=self.request,

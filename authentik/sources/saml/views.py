@@ -176,7 +176,6 @@ class ACSView(View):
                 plan_redirect = plan.context.get(PLAN_CONTEXT_REDIRECT)
                 if plan_redirect:
                     execution.query = QueryDict.fromkeys([NEXT_ARG_NAME], plan_redirect)
-                    execution.save()
             return processor.prepare_flow_manager().get_flow()
         except (SAMLException, ValueError) as exc:
             return self.error_response(source, exc)

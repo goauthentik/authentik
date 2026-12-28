@@ -5,6 +5,7 @@ from typing import cast
 from unittest.mock import patch
 
 from django.conf import settings
+from django.http import QueryDict
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
@@ -150,7 +151,10 @@ class TestUserSwitch(APIFlowTestCase):
         plan = self.get_flow_plan()
         self.assertTrue(plan.context[PLAN_CONTEXT_USER_SWITCH_ADD_USER])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.other_user
-        self.set_flow_plan(plan)
+        execution = self.get_flow_execution()
+        execution.post = QueryDict("SAMLRequest=foo")
+        execution.replace(plan)
+        execution.request.session.save()
 
         self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -158,6 +162,8 @@ class TestUserSwitch(APIFlowTestCase):
 
         self.assertNotEqual(self.client.session.session_key, first_session_key)
         self.assertTrue(Session.objects.filter(session_key=first_session_key).exists())
+        # The first login's POST body stays with its own session
+        self.assertIsNone(self.get_flow_execution().post)
 
     def test_add_user_rejects_unauthenticated_only_flow(self):
         first_session_key = self._login_through_flow(self.user)

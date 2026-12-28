@@ -54,6 +54,23 @@ class TestFlowExecution(TestCase):
         self.assertEqual(execution.pop_post(), QueryDict("x=y"))
         self.assertIsNone(FlowExecution(self.request).post)
 
+    def test_session_replaced(self):
+        """State isn't carried over when the session is flushed or replaced"""
+        self.request.session = {"authentik/flows/post": QueryDict("x=y")}
+        execution = FlowExecution.start(self.request, self._plan(), query=QueryDict("next=/foo"))
+        plan = execution.plan
+        execution.advance(record_history=True)
+
+        self.request.session = {}
+        execution.replace(plan)
+        execution.advance()
+
+        execution = FlowExecution(self.request)
+        self.assertEqual(execution.plan, plan)
+        self.assertEqual(execution.query, QueryDict())
+        self.assertIsNone(execution.post)
+        self.assertEqual(execution.history, [])
+
     def test_start_drops_history(self):
         """Starting a fresh execution drops the previous history"""
         FlowExecution.start(self.request, self._plan()).advance()

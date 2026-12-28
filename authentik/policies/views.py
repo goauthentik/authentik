@@ -101,9 +101,7 @@ class PolicyAccessView(AccessMixin, View):
         # Because this view might get hit with a POST request, we need to preserve that data
         # since later views might need it (mostly SAML)
         if self.request.method.lower() == "post":
-            execution = FlowExecution(self.request)
-            execution.post = self.request.POST
-            execution.save()
+            FlowExecution(self.request).post = self.request.POST
             flow_context[PLAN_CONTEXT_POST] = self.request.POST
 
         if not authn_flow:
