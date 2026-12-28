@@ -20,6 +20,10 @@ from authentik.events.models import Event, EventAction
 from authentik.lib.models import ExpiringModel, InternallyManagedMixin
 from authentik.lib.utils.time import timedelta_string_validator
 from authentik.outposts.models import OutpostModel
+lazy from authentik.endpoints.connectors.agent.auth import agent_auth_issue_token
+lazy from authentik.endpoints.connectors.agent.models import AgentConnector
+lazy from authentik.providers.rac.api.property_mappings import RACPropertyMappingSerializer
+lazy from authentik.providers.rac.api.providers import RACProviderSerializer
 
 LOGGER = get_logger()
 
@@ -163,8 +167,6 @@ class RACProvider(OutpostModel, Provider):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.rac.api.providers import RACProviderSerializer
-
         return RACProviderSerializer
 
     class Meta:
@@ -195,10 +197,6 @@ class RACPropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.rac.api.property_mappings import (
-            RACPropertyMappingSerializer,
-        )
-
         return RACPropertyMappingSerializer
 
     class Meta:
@@ -286,9 +284,6 @@ class ConnectionToken(InternallyManagedMixin, ExpiringModel):
         """Log into a device managed by the authentik agent as the user this connection
         was authorized for. The outpost turns the token into an SSH certificate, which
         the agent on the device validates with authentik before accepting the login."""
-        from authentik.endpoints.connectors.agent.auth import agent_auth_issue_token
-        from authentik.endpoints.connectors.agent.models import AgentConnector
-
         if self.protocol != Protocols.SSH:
             return {}
         host_key = agent_ssh_host_key(self.device)

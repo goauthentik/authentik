@@ -16,6 +16,8 @@ This setting is required. The initial setup flow asks for it, and an [automated 
 Set this to the scheme and host only, without a path. All of authentik is served under [`AUTHENTIK_WEB__PATH`](../install-config/configuration/configuration.mdx#authentik_web__path) (`/` by default), and that prefix is already part of every link authentik generates. So even when you serve authentik under a subpath, for example `AUTHENTIK_WEB__PATH=/authentik/`, the base URL stays `https://authentik.company`, and generated links resolve under `https://authentik.company/authentik/`.
 :::
 
+The base URL is used to make links absolute in [notifications](./events/notifications.mdx) that are delivered outside of authentik, for example over the email and webhook notification transports.
+
 ### Avatars
 
 Configure how authentik should show avatars for users. The following values can be set:

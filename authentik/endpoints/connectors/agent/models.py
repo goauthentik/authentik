@@ -1,9 +1,9 @@
-from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from django.db import models
 from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
+from jwt import InvalidTokenError, PyJWTError, decode
 from rest_framework.serializers import Serializer
 
 from authentik.core.models import User, default_token_key
@@ -25,9 +25,12 @@ from authentik.lib.models import (
 )
 from authentik.lib.utils.time import timedelta_string_validator
 from authentik.stages.authenticator.models import Device as Authenticator
-
-if TYPE_CHECKING:
-    from authentik.endpoints.connectors.agent.controller import AgentConnectorController
+lazy from authentik.endpoints.connectors.agent.api.connectors import AgentConnectorSerializer
+lazy from authentik.endpoints.connectors.agent.api.enrollment_tokens import (
+    EnrollmentTokenSerializer,
+)
+lazy from authentik.endpoints.connectors.agent.controller import AgentConnectorController
+lazy from authentik.endpoints.connectors.agent.stage import AuthenticatorEndpointStageView
 
 
 class AgentConnector(Connector):
@@ -67,24 +70,14 @@ class AgentConnector(Connector):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.connectors.agent.api.connectors import (
-            AgentConnectorSerializer,
-        )
-
         return AgentConnectorSerializer
 
     @property
     def stage(self) -> type[StageView] | None:
-        from authentik.endpoints.connectors.agent.stage import (
-            AuthenticatorEndpointStageView,
-        )
-
         return AuthenticatorEndpointStageView
 
     @property
     def controller(self) -> type[AgentConnectorController]:
-        from authentik.endpoints.connectors.agent.controller import AgentConnectorController
-
         return AgentConnectorController
 
     @property
@@ -152,6 +145,30 @@ class DeviceToken(InternallyManagedMixin, ExpiringModel):
             models.Index(fields=["key"]),
         ]
 
+    @classmethod
+    def decode_device_jwt(
+        cls, raw: str, device: Device, connector: Connector, required: list[str]
+    ) -> dict:
+        """Decode a JWT signed by `device` with any of its tokens for `connector`,
+        raises the last validation error if no token validates it"""
+        last_exc: PyJWTError = InvalidTokenError("No device token for connector")
+        for key in cls.objects.filter(
+            device__device=device,
+            device__connector=connector,
+        ).values_list("key", flat=True):
+            try:
+                return decode(
+                    raw,
+                    key=key,
+                    algorithms=["HS512"],
+                    issuer=device.identifier,
+                    audience="goauthentik.io/platform/endpoint",
+                    options={"require": required},
+                )
+            except PyJWTError as exc:
+                last_exc = exc
+        raise last_exc
+
 
 class EnrollmentToken(ExpiringModel, SerializerModel):
     """Token used during enrollment, a device will receive
@@ -167,10 +184,6 @@ class EnrollmentToken(ExpiringModel, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.connectors.agent.api.enrollment_tokens import (
-            EnrollmentTokenSerializer,
-        )
-
         return EnrollmentTokenSerializer
 
     class Meta:

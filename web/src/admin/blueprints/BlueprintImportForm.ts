@@ -1,7 +1,7 @@
 import "#components/ak-status-label";
 import "#elements/events/LogViewer";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/ToggleGroup";
+import "#elements/ak-toggle-group";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 import PFAlignment from "@patternfly/patternfly/utilities/Alignment/alignment.css";
@@ -9,9 +9,9 @@ import PFAlignment from "@patternfly/patternfly/utilities/Alignment/alignment.cs
 import { aki } from "#common/api/client";
 import { PFSize } from "#common/enums";
 
+import { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import { Form } from "#elements/forms/Form";
 import { PreventFormSubmit } from "#elements/forms/helpers";
-import { ToggleGroupEvent } from "#elements/ToggleGroup";
 
 import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";

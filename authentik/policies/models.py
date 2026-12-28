@@ -17,6 +17,7 @@ from authentik.lib.models import (
 )
 from authentik.policies.exceptions import PolicyException
 from authentik.policies.types import PolicyRequest, PolicyResult
+lazy from authentik.policies.api.bindings import PolicyBindingSerializer
 
 
 class PolicyEngineMode(models.TextChoices):
@@ -131,8 +132,6 @@ class PolicyBinding(ExpiringModel, SerializerModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.api.bindings import PolicyBindingSerializer
-
         return PolicyBindingSerializer
 
     @property
@@ -161,7 +160,7 @@ class PolicyBinding(ExpiringModel, SerializerModel):
         suffix = f"{self.target_type.title()} {self.target_name}"
         try:
             return f"Binding from {self.target} #{self.order} to {suffix}"
-        except PolicyBinding.target.RelatedObjectDoesNotExist:
+        except PolicyBindingModel.DoesNotExist:
             return f"Binding - #{self.order} to {suffix}"
         return ""
 

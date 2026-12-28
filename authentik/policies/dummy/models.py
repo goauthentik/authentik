@@ -10,6 +10,7 @@ from structlog.stdlib import get_logger
 
 from authentik.policies.models import Policy
 from authentik.policies.types import PolicyRequest, PolicyResult
+lazy from authentik.policies.dummy.api import DummyPolicySerializer
 
 LOGGER = get_logger()
 
@@ -26,8 +27,6 @@ class DummyPolicy(Policy):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.dummy.api import DummyPolicySerializer
-
         return DummyPolicySerializer
 
     @property
