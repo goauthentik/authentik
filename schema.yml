@@ -36470,7 +36470,6 @@ components:
           items:
             type: string
           description: Slugs of flows with an endpoint stage bound to this connector
-          readOnly: true
         system_config:
           allOf:
           - $ref: '#/components/schemas/Config'
@@ -36484,7 +36483,6 @@ components:
       - auth_terminate_session_on_expiry
       - authorization_flow
       - device_id
-      - endpoint_flows
       - jwks_auth
       - jwks_challenge
       - license_status
