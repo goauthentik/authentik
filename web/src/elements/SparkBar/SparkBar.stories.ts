@@ -70,11 +70,11 @@ export const Inline: Story = {
     render: ({ size: _size, ...args }) => {
         const spark = akSparkBar({ ...args, size: "inline" });
 
-        return html`<div style="max-width: 30rem">
+        return html`<div style="max-width: 50em">
             <h2 style="font-size: var(--ak-global--font-size--2xl)">Logins ${spark}</h2>
             <p>
-                There were 116 logins ${spark} over the last seven days. The busiest day had 31, and
-                the quietest had 4 ${spark}, which is typical for a weekend.
+                Logins in the last week: 116. ${spark} Busiest day: 31 (Friday). Least busy: 4
+                (Saturday).
             </p>
         </div>`;
     },
