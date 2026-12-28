@@ -47,8 +47,10 @@ runs:
       if: ${{ inputs.skip-system != 'true' && (contains(inputs.dependencies, 'system') || contains(inputs.dependencies, 'python')) }}
       shell: bash
       run: |
-        sudo mkdir -p /tmp/empty/
-        sudo rsync -a --delete /tmp/empty/ /usr/local/lib/android/
+        if [ -d /usr/local/lib/android ]; then
+          sudo mv /usr/local/lib/android /tmp/android-rm
+          RUNNER_TRACKING_ID="" nohup sudo ionice -c 3 rm -rf /tmp/android-rm </dev/null >/dev/null 2>&1 &
+        fi
     - name: Setup python
       id: setup-python
       if: ${{ contains(inputs.dependencies, 'python') }}
