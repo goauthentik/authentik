@@ -371,3 +371,11 @@ class TestBrands(APITestCase):
         res = self.client.get(reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug}))
         self.assertEqual(res.status_code, 200)
         self.assertIn(b'lang="fr"', res.content)
+
+    def test_well_known_change_password(self):
+        """Well-known change-password URL points at the user settings page"""
+        create_test_brand()
+        res = self.client.get(reverse("authentik_brands:change-password"))
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(res["Location"], "/if/user/settings")
+
