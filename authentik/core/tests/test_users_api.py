@@ -14,6 +14,7 @@ from django.urls.base import reverse
 from django.utils.module_loading import import_string
 from django.utils.timezone import now
 from rest_framework.test import APITestCase
+lazy from django.utils import timezone
 
 from authentik.brands.models import Brand
 from authentik.core.models import (
@@ -1135,8 +1136,6 @@ class TestUsersAPI(APITestCase):
 
     def test_filter_last_login(self):
         """Test API filtering by last_login"""
-        from django.utils import timezone
-
         User.objects.all().delete()
         admin = create_test_admin_user()
         self.client.force_login(admin)
@@ -1178,8 +1177,6 @@ class TestUsersAPI(APITestCase):
 
     def test_sort_by_last_login(self):
         """Test API sorting by last_login"""
-        from django.utils import timezone
-
         User.objects.all().delete()
         admin = create_test_admin_user()
         self.client.force_login(admin)

@@ -4,15 +4,14 @@ from django.dispatch import receiver
 
 from authentik.enterprise.lifecycle.review.models import LifecycleRule, ReviewState
 from authentik.tasks.schedules.models import Schedule
+lazy from authentik.enterprise.lifecycle.review.tasks import (
+    apply_lifecycle_rule,
+    apply_lifecycle_rules,
+)
 
 
 @receiver(post_save, sender=LifecycleRule)
 def post_rule_save(sender, instance: LifecycleRule, created: bool, **_):
-    from authentik.enterprise.lifecycle.review.tasks import (
-        apply_lifecycle_rule,
-        apply_lifecycle_rules,
-    )
-
     apply_lifecycle_rule.send_with_options(
         args=(instance.id,),
         rel_obj=Schedule.objects.get(actor_name=apply_lifecycle_rules.actor_name),

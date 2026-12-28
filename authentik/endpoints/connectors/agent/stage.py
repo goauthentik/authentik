@@ -2,6 +2,7 @@ from datetime import timedelta
 from hashlib import sha256
 from hmac import compare_digest
 
+from django.core.cache import cache
 from django.http import HttpResponse
 from django.utils.timezone import now
 from jwt import PyJWTError, decode, encode
@@ -21,8 +22,16 @@ from authentik.lib.generators import generate_id
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.providers.oauth2.models import JWTAlgorithms
 
-PLAN_CONTEXT_DEVICE_AUTH_TOKEN = "goauthentik.io/endpoints/device_auth_token"  # nosec
+CACHE_KEY_ENDPOINT_TOKEN_JTI = "goauthentik.io/endpoints/connectors/agent/jti/%s"
+
+COOKIE_ENDPOINT_TOKEN = "authentik_platform_endpoint"
+
+ENDPOINT_TOKEN_MAX_LIFETIME = 300
+
+
 PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE = "goauthentik.io/endpoints/connectors/agent/challenge"
+PLAN_CONTEXT_DEVICE_AUTH_TOKEN = "goauthentik.io/endpoints/device_auth_token"  # nosec
+
 QS_CHALLENGE = "challenge"
 QS_CHALLENGE_RESPONSE = "response"
 
@@ -53,32 +62,25 @@ class EndpointAgentChallengeResponse(ChallengeResponse):
         except PyJWTError as exc:
             self.stage.logger.warning("Could not parse response", exc=exc)
             raise ValidationError("Invalid challenge response") from None
-        device = Device.objects.filter(identifier=raw["iss"]).first()
+        challenge = self.stage.executor.plan.context.get(PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE)
+        if not challenge:
+            self.stage.logger.warning("No challenge issued for response")
+            raise ValidationError("Invalid challenge response")
+        device = Device.objects.filter(identifier=raw.get("iss")).first()
         if not device:
             self.stage.logger.warning("Could not find device for challenge")
             raise ValidationError("Invalid challenge response")
-        for token in DeviceToken.objects.filter(
-            device__device=device,
-            device__connector=self.stage.executor.current_stage.connector,
-        ).values_list("key", flat=True):
-            try:
-                decoded = decode(
-                    response,
-                    key=token,
-                    algorithms="HS512",
-                    issuer=device.identifier,
-                    audience="goauthentik.io/platform/endpoint",
-                )
-                if not compare_digest(
-                    decoded["atc"],
-                    self.stage.executor.plan.context[PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE],
-                ):
-                    self.stage.logger.warning("mismatched challenge")
-                    raise ValidationError("Invalid challenge response")
-                return device
-            except PyJWTError as exc:
-                self.stage.logger.warning("failed to validate device challenge response", exc=exc)
-        raise ValidationError("Invalid challenge response")
+        try:
+            decoded = DeviceToken.decode_device_jwt(
+                response, device, self.stage.executor.current_stage.connector, required=["atc"]
+            )
+        except PyJWTError as exc:
+            self.stage.logger.warning("failed to validate device challenge response", exc=exc)
+            raise ValidationError("Invalid challenge response") from None
+        if not isinstance(decoded["atc"], str) or not compare_digest(decoded["atc"], challenge):
+            self.stage.logger.warning("mismatched challenge")
+            raise ValidationError("Invalid challenge response")
+        return device
 
 
 class AuthenticatorEndpointStageView(ChallengeStageView):
@@ -91,6 +93,10 @@ class AuthenticatorEndpointStageView(ChallengeStageView):
         # to prove which device is being used
         if response := self.check_device_ia():
             return response
+        if device := self.check_endpoint_token():
+            self.logger.debug("Setting device based on endpoint token")
+            self.executor.plan.context[PLAN_CONTEXT_DEVICE] = device
+            return self.executor.stage_ok()
         stage: EndpointStage = self.executor.current_stage
         keypair = CertificateKeyPair.objects.filter(pk=stage.connector.challenge_key_id).first()
         if not keypair:
@@ -116,6 +122,47 @@ class AuthenticatorEndpointStageView(ChallengeStageView):
         self.logger.debug("Setting device based on DTH header")
         self.executor.plan.context[PLAN_CONTEXT_DEVICE] = auth_token.device
         return self.executor.stage_ok()
+
+    def check_endpoint_token(self) -> Device | None:
+        """Check for a short-lived, single-use device-signed JWT in a cookie,
+        for clients that can't respond to the challenge (e.g. SSO extension webviews)"""
+        raw_token = self.request.COOKIES.get(COOKIE_ENDPOINT_TOKEN)
+        if not raw_token:
+            return None
+        try:
+            unverified = decode(raw_token, options={"verify_signature": False})
+        except PyJWTError as exc:
+            self.logger.debug("Could not parse endpoint token", exc=exc)
+            return None
+        device = Device.objects.filter(identifier=unverified.get("iss")).first()
+        if not device:
+            self.logger.debug("Could not find device for endpoint token")
+            return None
+        try:
+            decoded = DeviceToken.decode_device_jwt(
+                raw_token,
+                device,
+                self.executor.current_stage.connector,
+                required=["exp", "iat", "jti"],
+            )
+        except PyJWTError as exc:
+            self.logger.warning("Failed to validate endpoint token", exc=exc)
+            return None
+        # PyJWT has already checked both against server time (exp > now, iat <= now)
+        # and that they convert to int; bounding the lifetime keeps exp <= now + max lifetime
+        if int(decoded["exp"]) - int(decoded["iat"]) > ENDPOINT_TOKEN_MAX_LIFETIME:
+            self.logger.warning("Endpoint token lifetime too long")
+            return None
+        jti_hash = sha256(f"{device.pk}:{decoded['jti']}".encode()).hexdigest()
+        # Atomic set-if-not-exists; the token is unusable after exp anyway
+        if not cache.add(
+            CACHE_KEY_ENDPOINT_TOKEN_JTI % jti_hash,
+            True,
+            timeout=ENDPOINT_TOKEN_MAX_LIFETIME,
+        ):
+            self.logger.warning("Endpoint token replayed")
+            return None
+        return device
 
     def get_challenge(self, *args, **kwargs) -> Challenge:
         stage: EndpointStage = self.executor.current_stage

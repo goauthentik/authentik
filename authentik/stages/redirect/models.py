@@ -6,6 +6,8 @@ from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.flows.models import Flow, Stage
+lazy from authentik.stages.redirect.api import RedirectStageSerializer
+lazy from authentik.stages.redirect.stage import RedirectStageView
 
 
 class RedirectMode(models.TextChoices):
@@ -30,14 +32,10 @@ class RedirectStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.redirect.api import RedirectStageSerializer
-
         return RedirectStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.redirect.stage import RedirectStageView
-
         return RedirectStageView
 
     @property

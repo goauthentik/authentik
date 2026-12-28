@@ -1,14 +1,14 @@
 import pickle  # nosec
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import UUID
 
 from dramatiq.actor import Actor
 from psqlextra.types import ConflictAction
+lazy from django.contrib.contenttypes.models import ContentType
 
-if TYPE_CHECKING:
-    from authentik.tasks.schedules.models import Schedule
+lazy from authentik.tasks.schedules.models import Schedule
 
 
 @dataclass
@@ -42,10 +42,6 @@ class ScheduleSpec:
         return pickle.dumps(options)
 
     def update_or_create(self) -> Schedule:
-        from django.contrib.contenttypes.models import ContentType
-
-        from authentik.tasks.schedules.models import Schedule
-
         paused = self.paused
         update_values = {
             "_uid": self.uid,

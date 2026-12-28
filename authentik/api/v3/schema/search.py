@@ -1,10 +1,5 @@
-from typing import TYPE_CHECKING
-
 from drf_spectacular.plumbing import ResolvedComponent, build_object_type
-
-if TYPE_CHECKING:
-    from drf_spectacular.generators import SchemaGenerator
-
+lazy from drf_spectacular.generators import SchemaGenerator
 
 AUTOCOMPLETE_SCHEMA = ResolvedComponent(
     name="Autocomplete",

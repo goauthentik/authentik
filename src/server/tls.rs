@@ -1,6 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
-use ak_common::{Arbiter, Event};
+use ak_common::{Arbiter, Event, tls};
 use axum_server::tls_rustls::RustlsConfig;
 use eyre::Result;
 use rustls::{
@@ -12,12 +12,13 @@ use tracing::{debug, info, warn};
 
 use crate::{brands, server::Server};
 
-pub(super) fn make_initial_tls_config(server: Arc<Server>) -> RustlsConfig {
-    RustlsConfig::from_config(Arc::new(
-        ServerConfig::builder()
+pub(super) fn make_initial_tls_config(server: Arc<Server>) -> Result<RustlsConfig> {
+    Ok(RustlsConfig::from_config(Arc::new(
+        ServerConfig::builder_with_provider(tls::provider())
+            .with_safe_default_protocol_versions()?
             .with_no_client_auth()
             .with_cert_resolver(server),
-    ))
+    )))
 }
 
 impl ResolvesServerCert for Server {
@@ -57,13 +58,16 @@ async fn update_tls_config(config: &RustlsConfig, server: &Arc<Server>) -> Resul
         .brand_cert_resolver
         .store(Some(Arc::new(brand_core_resolver)));
 
+    let builder = ServerConfig::builder_with_provider(tls::provider())
+        .with_safe_default_protocol_versions()?;
     let server_config = if roots.is_empty() {
-        ServerConfig::builder().with_no_client_auth()
+        builder.with_no_client_auth()
     } else {
-        let client_cert_verifier = WebPkiClientVerifier::builder(Arc::new(roots))
-            .allow_unauthenticated()
-            .build()?;
-        ServerConfig::builder().with_client_cert_verifier(client_cert_verifier)
+        let client_cert_verifier =
+            WebPkiClientVerifier::builder_with_provider(Arc::new(roots), tls::provider())
+                .allow_unauthenticated()
+                .build()?;
+        builder.with_client_cert_verifier(client_cert_verifier)
     };
     let resolver: Arc<dyn ResolvesServerCert> = Arc::<Server>::clone(server);
     let server_config = server_config.with_cert_resolver(resolver);

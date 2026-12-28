@@ -27,7 +27,7 @@ class TestLocalSettingsAPI(APITestCase):
         self.settings.flags = {}
         self.settings.save()
 
-        class _TestFlag(Flag[bool], key="tenants_test_flag_bool"):
+        class _TestFlag(Flag[bool], key="admin_test_flag_bool"):
 
             default = False
             visibility = "public"
@@ -36,19 +36,19 @@ class TestLocalSettingsAPI(APITestCase):
         response = self.client.patch(
             reverse("authentik_api:system_settings"),
             data={
-                "flags": {"tenants_test_flag_bool": True},
+                "flags": {"admin_test_flag_bool": True},
             },
         )
         self.assertEqual(response.status_code, 200)
         self.settings.refresh_from_db()
-        self.assertEqual(self.settings.flags["tenants_test_flag_bool"], True)
+        self.assertEqual(self.settings.flags["admin_test_flag_bool"], True)
 
     def test_settings_flags_incorrect(self):
         """Test settings API"""
         self.settings.flags = {}
         self.settings.save()
 
-        class _TestFlag(Flag[bool], key="tenants_test_flag_incorrect"):
+        class _TestFlag(Flag[bool], key="admin_test_flag_incorrect"):
 
             default = False
             visibility = "public"
@@ -57,13 +57,13 @@ class TestLocalSettingsAPI(APITestCase):
         response = self.client.patch(
             reverse("authentik_api:system_settings"),
             data={
-                "flags": {"tenants_test_flag_incorrect": 123},
+                "flags": {"admin_test_flag_incorrect": 123},
             },
         )
         self.assertEqual(response.status_code, 400)
         self.assertJSONEqual(
             response.content,
-            {"flags": ["Value for flag tenants_test_flag_incorrect needs to be of type bool."]},
+            {"flags": ["Value for flag admin_test_flag_incorrect needs to be of type bool."]},
         )
         self.settings.refresh_from_db()
         self.assertEqual(self.settings.flags, {})
@@ -73,7 +73,7 @@ class TestLocalSettingsAPI(APITestCase):
         self.settings.flags = {}
         self.settings.save()
 
-        class _TestFlag(Flag[bool], key="tenants_test_flag_sys"):
+        class _TestFlag(Flag[bool], key="admin_test_flag_sys"):
 
             default = False
             visibility = "system"
@@ -82,19 +82,19 @@ class TestLocalSettingsAPI(APITestCase):
         response = self.client.patch(
             reverse("authentik_api:system_settings"),
             data={
-                "flags": {"tenants_test_flag_sys": 123},
+                "flags": {"admin_test_flag_sys": 123},
             },
         )
         self.assertEqual(response.status_code, 200)
         self.settings.refresh_from_db()
-        self.assertEqual(self.settings.flags, {"setup": False, "tenants_test_flag_sys": False})
+        self.assertEqual(self.settings.flags, {"setup": False, "admin_test_flag_sys": False})
 
     def test_settings_flags_system_empty_put(self):
         """Test settings API"""
         self.settings.flags = {}
         self.settings.save()
 
-        class _TestFlag(Flag[bool], key="tenants_test_flag_sys"):
+        class _TestFlag(Flag[bool], key="admin_test_flag_sys"):
 
             default = False
             visibility = "system"
@@ -108,7 +108,7 @@ class TestLocalSettingsAPI(APITestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.settings.refresh_from_db()
-        self.assertEqual(self.settings.flags, {"setup": False, "tenants_test_flag_sys": False})
+        self.assertEqual(self.settings.flags, {"setup": False, "admin_test_flag_sys": False})
 
     def test_command(self):
         self.settings.flags = {}

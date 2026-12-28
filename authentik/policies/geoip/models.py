@@ -8,6 +8,7 @@ from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
 from django_countries.fields import CountryField
 from rest_framework.serializers import BaseSerializer
+lazy from geopy import distance
 
 from authentik.events.context_processors.geoip import GeoIPDict
 from authentik.events.models import Event, EventAction
@@ -15,6 +16,7 @@ from authentik.policies.exceptions import PolicyException
 from authentik.policies.geoip.exceptions import GeoIPNotFoundException
 from authentik.policies.models import Policy
 from authentik.policies.types import PolicyRequest, PolicyResult
+lazy from authentik.policies.geoip.api import GeoIPPolicySerializer
 
 MAX_DISTANCE_HOUR_KM = 1000
 
@@ -37,8 +39,6 @@ class GeoIPPolicy(Policy):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.geoip.api import GeoIPPolicySerializer
-
         return GeoIPPolicySerializer
 
     @property
@@ -114,8 +114,6 @@ class GeoIPPolicy(Policy):
     def passes_distance(self, request: PolicyRequest) -> PolicyResult:
         """Check if current policy execution is out of distance range compared
         to previous authentication requests"""
-        from geopy import distance
-
         # Get previous login event and GeoIP data
         previous_logins = Event.objects.filter(
             action=EventAction.LOGIN,

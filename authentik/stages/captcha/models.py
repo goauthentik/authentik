@@ -6,6 +6,8 @@ from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.flows.models import Stage
+lazy from authentik.stages.captcha.api import CaptchaStageSerializer
+lazy from authentik.stages.captcha.stage import CaptchaStageView
 
 
 class CaptchaRequestContentType(models.TextChoices):
@@ -44,14 +46,10 @@ class CaptchaStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.captcha.api import CaptchaStageSerializer
-
         return CaptchaStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.captcha.stage import CaptchaStageView
-
         return CaptchaStageView
 
     @property
