@@ -1297,6 +1297,38 @@ class TestSCIMPatchProcessor(APITestCase):
         self.assertEqual(data_copy["organization"]["department"]["name"], "IT")
         self.assertEqual(data_copy["organization"]["department"]["head"], "John")
 
+    def test_apply_add_to_existing_scalar(self):
+        """SCIM PATCH add on an existing single-valued scalar attribute
+        replaces it (RFC 7644 §3.5.2.1)."""
+        data = {"displayName": "Old Name", "active": True}
+        patches = [
+            PatchOperation(op=PatchOp.add, path="displayName", value="New Name"),
+            PatchOperation(op=PatchOp.add, path="active", value=False),
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertEqual(result["displayName"], "New Name")
+        self.assertFalse(result["active"])
+
+    def test_apply_add_list_to_existing_array(self):
+        """SCIM PATCH add with a list value extends an existing multi-valued array."""
+        data = {"emails": [{"value": "a@example.com"}]}
+        patches = [
+            PatchOperation(
+                op=PatchOp.add,
+                path="emails",
+                value=[{"value": "b@example.com"}, {"value": "c@example.com"}],
+            )
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertEqual(
+            result["emails"],
+            [
+                {"value": "a@example.com"},
+                {"value": "b@example.com"},
+                {"value": "c@example.com"},
+            ],
+        )
+
     def test_apply_replace_filtered_primary_clears_previous_primary(self):
         """Setting primary=True via filtered path clears primary on
         sibling elements (RFC 7643 §2.4)."""
