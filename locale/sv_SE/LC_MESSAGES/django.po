@@ -1842,13 +1842,14 @@ msgid ""
 "Dispatch deletions for an object (user, group) for Google Workspace "
 "providers."
 msgstr ""
-"Skicka ut borttagningar för ett objekt (användare, grupp) till Google "
+"Skicka borttagningsjobb för ett objekt (användare eller grupp) till Google "
 "Workspace-leverantörer."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid "Delete an object (user, group) for Google Workspace provider."
 msgstr ""
-"Ta bort ett objekt (användare, grupp) för Google Workspace-leverantör."
+"Ta bort ett objekt (användare eller grupp) för Google Workspace-"
+"leverantören."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid ""
@@ -4371,12 +4372,13 @@ msgstr ""
 
 #: authentik/providers/scim/tasks.py
 msgid "Delete an object (user, group) for SCIM provider."
-msgstr "Ta bort ett objekt (användare, grupp) för SCIM-leverantören."
+msgstr "Ta bort ett objekt (användare eller grupp) för SCIM-leverantören."
 
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch deletions for an object (user, group) for SCIM providers."
 msgstr ""
-"Köa borttagning av ett objekt (användare eller grupp) för SCIM-leverantörer."
+"Köa borttagning av ett objekt (användare eller grupp) från SCIM-"
+"leverantörer."
 
 #: authentik/providers/scim/tasks.py
 msgid "Sync a related object (memberships) for SCIM provider."
