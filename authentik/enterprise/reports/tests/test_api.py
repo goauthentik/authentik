@@ -4,8 +4,9 @@ from rest_framework.test import APITestCase
 
 from authentik.core.models import User
 from authentik.core.tests.utils import create_test_admin_user
+from authentik.enterprise.reports.models import DataExport
 from authentik.enterprise.tests import enterprise_test
-from authentik.events.models import Event
+from authentik.events.models import Event, EventAction
 
 
 @enterprise_test()
@@ -51,3 +52,17 @@ class TestExportAPI(APITestCase):
             response.data["content_type"]["id"],
             ContentType.objects.get_for_model(Event).id,
         )
+
+    def test_event_export_actions(self):
+        """Replay single and repeated action filters from the export request."""
+        for action in (EventAction.LOGIN, EventAction.LOGOUT):
+            Event.new(action, user=self.user).save()
+        for actions in ([EventAction.LOGIN], [EventAction.LOGIN, EventAction.LOGOUT]):
+            with self.subTest(actions=actions):
+                response = self.client.post(
+                    reverse("authentik_api:event-export", query={"actions": actions})
+                )
+                export = DataExport.objects.get(pk=response.data["id"])
+                self.assertSetEqual(
+                    set(export.get_queryset().values_list("action", flat=True)), set(actions)
+                )
