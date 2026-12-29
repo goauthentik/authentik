@@ -53,34 +53,37 @@ class TestSAMLSSOViews(TestCase):
         )
         self.user = create_test_admin_user()
         self.client.force_login(self.user)
-
-    def deny_authorization_flow(self):
-        """Deny the provider's authorization flow to the user with a negated group binding"""
+        # Deny the authorization flow to the user with a negated group binding
         group = Group.objects.create(name=generate_id())
         group.users.add(self.user)
         self.flow.policy_engine_mode = PolicyEngineMode.MODE_ALL
         self.flow.save()
         PolicyBinding.objects.create(target=self.flow, group=group, negate=True, order=0)
 
-    def get_redirect_binding(self):
-        """Send an SP-initiated AuthnRequest using the HTTP-Redirect binding"""
+    def test_redirect_binding_flow_denied(self):
+        """A denied authorization flow shows the access denied page, not a 404"""
         params = RequestProcessor(
             self.source, self.request_factory.get("/"), "test_state"
         ).build_auth_n_detached()
-        return self.client.get(
+        response = self.client.get(
             reverse(
                 "authentik_providers_saml:sso-redirect",
                 kwargs={"application_slug": self.app.slug},
             ),
             params,
         )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "policies/denied.html")
+        self.assertFalse(response.context["policy_result"].passing)
+        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertFalse(SAMLSession.objects.filter(provider=self.provider).exists())
 
-    def post_post_binding(self):
-        """Send an SP-initiated AuthnRequest using the HTTP-POST binding"""
+    def test_post_binding_flow_denied(self):
+        """A denied authorization flow shows the access denied page, not a 404"""
         request = RequestProcessor(
             self.source, self.request_factory.get("/"), "test_state"
         ).build_auth_n()
-        return self.client.post(
+        response = self.client.post(
             reverse(
                 "authentik_providers_saml:sso-post",
                 kwargs={"application_slug": self.app.slug},
@@ -90,43 +93,38 @@ class TestSAMLSSOViews(TestCase):
                 "RelayState": "test_state",
             },
         )
-
-    def get_idp_initiated(self):
-        """Start an IdP-initiated sign-in"""
-        return self.client.get(
-            reverse(
-                "authentik_providers_saml:sso-init",
-                kwargs={"application_slug": self.app.slug},
-            ),
-        )
-
-    def assert_access_denied(self, response):
-        """Assert the access denied page, with the authorization flow's policy result"""
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "policies/denied.html")
         self.assertFalse(response.context["policy_result"].passing)
         self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
         self.assertFalse(SAMLSession.objects.filter(provider=self.provider).exists())
 
-    def test_redirect_binding_flow_denied(self):
-        """A denied authorization flow shows the access denied page, not a 404"""
-        self.deny_authorization_flow()
-        self.assert_access_denied(self.get_redirect_binding())
-
-    def test_post_binding_flow_denied(self):
-        """A denied authorization flow shows the access denied page, not a 404"""
-        self.deny_authorization_flow()
-        self.assert_access_denied(self.post_post_binding())
-
     def test_idp_initiated_flow_denied(self):
         """A denied authorization flow shows the access denied page, not a 404"""
-        self.deny_authorization_flow()
-        self.assert_access_denied(self.get_idp_initiated())
+        response = self.client.get(
+            reverse(
+                "authentik_providers_saml:sso-init",
+                kwargs={"application_slug": self.app.slug},
+            ),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "policies/denied.html")
+        self.assertFalse(response.context["policy_result"].passing)
+        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertFalse(SAMLSession.objects.filter(provider=self.provider).exists())
 
     def test_redirect_binding_flow_allowed(self):
         """The negated group binding doesn't deny users outside the group"""
-        self.deny_authorization_flow()
         self.user.groups.clear()
-        response = self.get_redirect_binding()
+        params = RequestProcessor(
+            self.source, self.request_factory.get("/"), "test_state"
+        ).build_auth_n_detached()
+        response = self.client.get(
+            reverse(
+                "authentik_providers_saml:sso-redirect",
+                kwargs={"application_slug": self.app.slug},
+            ),
+            params,
+        )
         self.assertEqual(response.status_code, 302)
         self.assertNotIn("policies/denied.html", [t.name for t in response.templates])
