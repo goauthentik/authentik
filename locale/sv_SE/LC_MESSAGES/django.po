@@ -1842,14 +1842,13 @@ msgid ""
 "Dispatch deletions for an object (user, group) for Google Workspace "
 "providers."
 msgstr ""
-"Skicka borttagningsjobb för ett objekt (användare eller grupp) till Google "
+"Skicka ut borttagningar för ett objekt (användare, grupp) till Google "
 "Workspace-leverantörer."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid "Delete an object (user, group) for Google Workspace provider."
 msgstr ""
-"Ta bort ett objekt (användare eller grupp) för Google Workspace-"
-"leverantören."
+"Ta bort ett objekt (användare, grupp) för Google Workspace-leverantör."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid ""
@@ -2333,8 +2332,8 @@ msgid ""
 "option has a higher priority than the `client_certificate` option on "
 "`Brand`."
 msgstr ""
-"Ställ in certifikatutfärdare som certifikatet ska valideras mot. Det här "
-"alternativet har högre prioritet än alternativet `client_certificate` på "
+"Ställ in certifikatutfärdare som certifikatet ska valideras mot. Detta "
+"alternativ har högre prioritet än alternativet `client_certificate` på "
 "`Brand`."
 
 #: authentik/enterprise/stages/mtls/models.py
@@ -4372,13 +4371,12 @@ msgstr ""
 
 #: authentik/providers/scim/tasks.py
 msgid "Delete an object (user, group) for SCIM provider."
-msgstr "Ta bort ett objekt (användare eller grupp) för SCIM-leverantören."
+msgstr "Ta bort ett objekt (användare, grupp) för SCIM-leverantören."
 
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch deletions for an object (user, group) for SCIM providers."
 msgstr ""
-"Köa borttagning av ett objekt (användare eller grupp) från SCIM-"
-"leverantörer."
+"Köa borttagning av ett objekt (användare eller grupp) för SCIM-leverantörer."
 
 #: authentik/providers/scim/tasks.py
 msgid "Sync a related object (memberships) for SCIM provider."
