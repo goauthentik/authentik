@@ -1520,7 +1520,7 @@
 </trans-unit>
 <trans-unit id="s319040353f479853">
   <source>Flow used for users to authenticate.</source>
-  <target>Flöde som används för användarnas autentisering</target>
+  <target>Flöde som används för att autentisera användare.</target>
 </trans-unit>
 <trans-unit id="s6773ec2a233bbf41">
   <source>Flow used for unbinding users.</source>
@@ -6582,7 +6582,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="s7d61705dfb120d7b">
   <source>The user in authentik this device will be assigned to.</source>
-  <target>Användaren i authentik som enheten ska tilldelas</target>
+  <target>Användaren i authentik som den här enheten ska tilldelas.</target>
 </trans-unit>
 <trans-unit id="s5eaf1d304e03ed4b">
   <source>Duo User ID</source>
@@ -9282,7 +9282,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s8e5d1a84bd559a27">
   <source>Select an object...</source>
-  <target>Välj ett objekt ...</target>
+  <target>Välj ett objekt…</target>
 </trans-unit>
 <trans-unit id="s69e44328a5b45aa2">
   <source>Rule Name</source>
