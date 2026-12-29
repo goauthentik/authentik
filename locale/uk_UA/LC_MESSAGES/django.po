@@ -7,15 +7,16 @@
 # Marc Schmitt, 2026
 # i p, 2026
 # Oleksandr Byba, 2026
+# Oles Mikula, 2026
 # 
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 00:12+0000\n"
+"POT-Creation-Date: 2026-12-29 00:09+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
-"Last-Translator: Oleksandr Byba, 2026\n"
+"Last-Translator: Oles Mikula, 2026\n"
 "Language-Team: Ukrainian (Ukraine) (https://app.transifex.com/authentik/teams/119923/uk_UA/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -109,10 +110,10 @@ msgstr "Дозволити користувачам змінювати своє 
 #: authentik/admin/models.py
 msgid ""
 "Events will be deleted after this duration.(Format: "
-"weeks=3;days=2;hours=3,seconds=2)."
+"weeks=3;days=2;hours=3;seconds=2)."
 msgstr ""
-"Події буде видалено після цієї тривалості. (Формат: "
-"weeks=3;days=2;hours=3,seconds=2)."
+"Події будуть видалені після вказаної тривалості.(Формат: "
+"тижні=3;дні=2;години=3;секунди=2)."
 
 #: authentik/admin/models.py
 msgid "Reputation cannot decrease lower than this value. Zero or negative."
@@ -388,6 +389,15 @@ msgid ""
 "The ACS URL in the request does not match the ACS URL configured on the "
 "provider."
 msgstr "ACS URL у запиті не збігається з ACS URL, налаштованим у провайдері."
+
+#: authentik/common/saml/metadata.py
+msgid "Metadata exceeds the maximum size."
+msgstr "Метедані перевищують максимальний розмір."
+
+#: authentik/common/saml/metadata.py
+#, python-brace-format
+msgid "Failed to download metadata: {message}"
+msgstr "Не вдалось завантажити метадані: {повідомлення}"
 
 #: authentik/common/saml/parsers/logout_response.py
 msgid "Cannot decode SAML response."
@@ -1005,10 +1015,6 @@ msgstr "Перемикання користувачів вимкнено"
 msgid "Subject-alt name"
 msgstr "Альтернативне ім'я суб'єкта"
 
-#: authentik/crypto/api.py
-msgid "The selected algorithm is not supported in the current configuration."
-msgstr "Вибраний алгоритм не підтримується в поточній конфігурації."
-
 #: authentik/crypto/builder.py
 msgid "rsa"
 msgstr "rsa"
@@ -1119,6 +1125,13 @@ msgid ""
 "are: {allowed}."
 msgstr ""
 "Не вдалося визначити тип ключа цього сертифіката. Підтримувані типи ключів: "
+"{allowed}."
+
+#: authentik/crypto/validators.py
+#, python-brace-format
+msgid "EC curve {curve} is not supported. Supported EC curves are: {allowed}."
+msgstr ""
+"Еліптична крива {curve} не підтримується. Підтримувані еліптичні криві: "
 "{allowed}."
 
 #: authentik/endpoints/api/stages.py
@@ -2476,12 +2489,14 @@ msgstr "Сповіщення"
 
 #: authentik/events/models.py
 msgid ""
-"Select which transports should be used to notify the user. If none are "
-"selected, the notification will only be shown in the authentik UI."
+"Select which transports should be used to notify the user. Select a "
+"transport in Local mode to show the notification in the authentik UI. If "
+"none are selected, no notification is created."
 msgstr ""
-"Виберіть, які транспорти слід використовувати для сповіщення користувача. "
-"Якщо жоден не вибрано, сповіщення відображатиметься лише в інтерфейсі "
-"authentik."
+"Виберіть, які способи доставки слід використовувати для сповіщення "
+"користувача. Виберіть транспорт у локальному режимі, щоб відображати "
+"сповіщення в інтерфейсі authentik. Якщо жоден не вибрано, сповіщення не "
+"створюється."
 
 #: authentik/events/models.py
 msgid "Controls which severity level the created notifications will have."
@@ -3414,6 +3429,29 @@ msgstr ""
 
 #: authentik/providers/oauth2/models.py
 msgid ""
+"When a refresh token which has already been rotated is used again, revoke "
+"all refresh and access tokens issued from the same authorization. Reuse "
+"indicates that the token may have been stolen."
+msgstr ""
+"Якщо refresh-токен, який уже було замінено, використано знову, відкликати "
+"всі refresh- і access-токени з тієї самої авторизації. Повторне використання"
+" свідчить, що токен міг бути викрадений."
+
+#: authentik/providers/oauth2/models.py
+msgid ""
+"Allow the most recently rotated refresh token to be used again for this "
+"duration without revoking its family, for clients which retry or send "
+"concurrent refresh requests. Only applies when revoking the family on reuse "
+"is enabled. (Format: hours=1;minutes=2;seconds=3)."
+msgstr ""
+"Дозволити повторно використати останній замінений refresh-токен протягом "
+"цього часу без відкликання його сімейства — для клієнтів, які повторюють "
+"запити або надсилають паралельні refresh-запити. Застосовується лише якщо "
+"ввімкнено відкликання сімейства при повторному використанні. (Формат: "
+"hours=1;minutes=2;seconds=3)."
+
+#: authentik/providers/oauth2/models.py
+msgid ""
 "Configure what data should be used as unique User Identifier. For most "
 "cases, the default should be fine."
 msgstr ""
@@ -3865,6 +3903,7 @@ msgstr ""
 "'Sign assertion' і 'Sign Response'."
 
 #: authentik/providers/saml/api/providers.py
+#: authentik/sources/saml/api/source.py
 msgid "Invalid XML Syntax"
 msgstr "Недійсний синтаксис XML"
 
@@ -5142,12 +5181,24 @@ msgid "Check the validity of a Plex source."
 msgstr "Перевірити дійсність джерела Plex."
 
 #: authentik/sources/saml/api/source.py
+msgid "Failed to download metadata."
+msgstr "Не вдалось завантажити метадані."
+
+#: authentik/sources/saml/api/source.py
+msgid "Failed to parse metadata."
+msgstr "Не вдалось прочитати метадані."
+
+#: authentik/sources/saml/api/source.py
 msgid ""
 "With a Verification Certificate selected, at least one of 'Verify Assertion "
 "Signature' or 'Verify Response Signature' must be selected."
 msgstr ""
 "Якщо вибрано сертифікат перевірки, потрібно вибрати принаймні одне з: "
 "'Verify Assertion Signature' і 'Verify Response Signature'."
+
+#: authentik/sources/saml/api/source.py
+msgid "Either an SSO URL or a metadata URL is required."
+msgstr "Потрібно вказати URL-адресу SSO або URL-адресу метаданих."
 
 #: authentik/sources/saml/models.py
 msgid "Redirect Binding"
@@ -5169,6 +5220,18 @@ msgstr "Потік, що використовується перед автен�
 msgid "Also known as Entity ID. Defaults to the Metadata URL."
 msgstr ""
 "Також відомо як Entity ID. За замовчуванням використовується URL метаданих."
+
+#: authentik/sources/saml/models.py
+msgid "Metadata URL"
+msgstr "URL метаданих"
+
+#: authentik/sources/saml/models.py
+msgid ""
+"URL of the Identity Provider's metadata. When set, the source's settings are"
+" periodically updated from this metadata."
+msgstr ""
+"URL-адреса метаданих постачальника ідентичності. Якщо її вказано, "
+"налаштування джерела періодично оновлюються з цих метаданих."
 
 #: authentik/sources/saml/models.py
 msgid "SSO URL"
@@ -5262,6 +5325,10 @@ msgstr "З'єднання групи з джерелом SAML"
 #: authentik/sources/saml/models.py
 msgid "Group SAML Source Connections"
 msgstr "З'єднання груп із джерелами SAML"
+
+#: authentik/sources/saml/tasks.py
+msgid "Update SAML sources' settings from their metadata URL."
+msgstr "Оновити налаштування джерел SAML з їхньої URL-адреси метаданих."
 
 #: authentik/sources/saml/views.py
 msgid "Failed to build the SAML request."
@@ -5406,10 +5473,10 @@ msgstr ""
 
 #: authentik/stages/authenticator_email/models.py
 #: authentik/stages/email/models.py
-msgid "Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."
+msgid "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
 msgstr ""
-"Час, протягом якого надісланий токен дійсний (формат: "
-"hours=3,minutes=17,seconds=300)."
+"Час, на який відправлений токен буде дійсним (Формат: "
+"години=3;хвилини=17;секунди=300)."
 
 #: authentik/stages/authenticator_email/models.py
 msgid "authentik Sign-in code"
@@ -5451,6 +5518,12 @@ msgstr "Недійсна адреса електронної пошти"
 #: authentik/stages/authenticator_email/stage.py
 msgid "The user already has an email address registered for MFA."
 msgstr "Користувач уже має зареєстровану адресу електронної пошти для MFA."
+
+#: authentik/stages/authenticator_email/stage.py
+msgid "This email address can't be used for MFA. Contact your administrator."
+msgstr ""
+"Ця email адреса не може бути використана для MFA. Зверніться до свого "
+"адміністратора."
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.html
 #: authentik/stages/email/templates/email/password_reset.html
