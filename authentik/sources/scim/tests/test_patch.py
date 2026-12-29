@@ -431,6 +431,12 @@ class TestSCIMPatchProcessor(APITestCase):
 
             self.assertEqual(result["userName"], "jane.doe")
 
+    def test_apply_replace_complex_attribute(self):
+        """Replacing part of a name preserves unspecified sub-attributes."""
+        patches = [PatchOperation(op=PatchOp.replace, path="name", value={"givenName": "Jane"})]
+        result = self.processor.apply_patches(self.sample_data, patches)
+        self.assertEqual(result["name"], {"givenName": "Jane", "familyName": "Doe"})
+
     def test_apply_replace_sub_attribute(self):
         """Test replacing a sub-attribute"""
         with patch.object(self.processor.parser, "parse_path") as mock_parse:
