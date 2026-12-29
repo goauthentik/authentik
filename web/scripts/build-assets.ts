@@ -4,6 +4,8 @@ import { cp, mkdir, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 
+import { withBuildLock } from "./build-lock.ts";
+
 import { ConsoleLogger } from "#logger/node";
 import { DistDirectory, EntryPoint, PackageRoot } from "#paths/node";
 
@@ -61,19 +63,9 @@ const assets: SourceDestinationPair[] = [
 const HEXWORLD_SRC = resolve(MonoRepoRoot, "packages", "geo", "tiles");
 const HEXWORLD_DEST = resolve(DistDirectory, "assets", "maps");
 
-const RETRYABLE_COPY_ERRORS = new Set(["ENOENT", "EEXIST", "EBUSY"]);
-
-export function isErrnoException(error: unknown): error is NodeJS.ErrnoException {
-    return Error.isError(error) && "code" in error && typeof error.code === "string";
-}
-
-function isRetryableCopyError(error: unknown): error is NodeJS.ErrnoException {
-    return isErrnoException(error) && !!error.code && RETRYABLE_COPY_ERRORS.has(error.code);
-}
-
 /**
  * Skip overwriting files whose destination already matches in size and is at least as new.
- * Avoids Node's `fs.cp` unlinking unchanged static assets on watch rebuilds or overlapping builds.
+ * Avoids Node's `fs.cp` unlinking unchanged static assets on watch rebuilds.
  */
 async function shouldCopyPath(source: string, destination: string): Promise<boolean> {
     try {
@@ -104,22 +96,10 @@ async function copyIfChanged(
 ): Promise<void> {
     await mkdir(dirname(to), { recursive: true });
 
-    const runCopy = () => {
-        return cp(from, to, {
-            recursive,
-            force: true,
-            filter: shouldCopyPath,
-        });
-    };
-
-    return runCopy().catch(async (error: unknown) => {
-        if (!isRetryableCopyError(error)) {
-            throw error;
-        }
-
-        // Another build may have cleaned or replaced the destination mid-copy; retry once.
-        await mkdir(dirname(to), { recursive: true });
-        await runCopy();
+    await cp(from, to, {
+        recursive,
+        force: true,
+        filter: shouldCopyPath,
     });
 }
 
@@ -150,28 +130,24 @@ async function copyHexworld() {
     logger.debug("📋 Bundled hexworld basemap");
 }
 
-let inFlightCopy: Promise<unknown> | null = null;
+export async function copyAssets(): Promise<void> {
+    await withBuildLock(
+        "assets",
+        async () => {
+            const copy = ([from, to]: SourceDestinationPair) => {
+                const resolvedDestination = resolve(DistDirectory, to);
 
-export async function copyAssets() {
-    if (inFlightCopy) {
-        return inFlightCopy;
-    }
+                logger.debug(`📋 Copying assets from ${from} to ${to}`);
 
-    const copy = ([from, to]: SourceDestinationPair) => {
-        const resolvedDestination = resolve(DistDirectory, to);
+                return copyIfChanged(from, resolvedDestination, {
+                    recursive: true,
+                }).catch((error) => {
+                    logger.error(`Failed to copy assets from ${from} to ${to}: ${error}`);
+                });
+            };
 
-        logger.debug(`📋 Copying assets from ${from} to ${to}`);
-
-        return copyIfChanged(from, resolvedDestination, {
-            recursive: true,
-        }).catch((error) => {
-            logger.error(`Failed to copy assets from ${from} to ${to}: ${error}`);
-        });
-    };
-
-    inFlightCopy = Promise.all([...assets.map(copy), copyHexworld()]).finally(() => {
-        inFlightCopy = null;
-    });
-
-    return inFlightCopy;
+            await Promise.all([...assets.map(copy), copyHexworld()]);
+        },
+        { logger },
+    );
 }
