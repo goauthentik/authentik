@@ -49,9 +49,11 @@ class CertificateBuilder:
 
     common_name: str
     alg: PrivateKeyAlg
+    curve: ec.EllipticCurve | None
 
     def __init__(self, name: str):
         self.alg = PrivateKeyAlg.RSA
+        self.curve = None
         self.__public_key = None
         self.__private_key = None
         self.__builder = None
@@ -72,7 +74,7 @@ class CertificateBuilder:
     def generate_private_key(self) -> PrivateKeyTypes:
         """Generate private key"""
         if self.alg == PrivateKeyAlg.ECDSA:
-            return ec.generate_private_key(curve=ec.SECP256R1())
+            return ec.generate_private_key(curve=self.curve or ec.SECP256R1())
         if self.alg == PrivateKeyAlg.RSA:
             return rsa.generate_private_key(
                 public_exponent=65537, key_size=4096, backend=default_backend()
