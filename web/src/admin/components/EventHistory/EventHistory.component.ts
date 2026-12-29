@@ -2,7 +2,7 @@
  * @file Implementation code for the EventHistory component
  */
 
-import "#components/ak-event-timeline";
+import "#admin/components/ak-event-timeline";
 import "#elements/ak-toggle-group";
 import "#elements/Alert";
 import "#elements/EmptyState";
@@ -18,7 +18,6 @@ import { AKRefreshEvent, EventWithContext } from "#common/events";
 import type { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import { AKElement } from "#elements/Base";
 import { listen } from "#elements/decorators/listen";
-import type { SlottedTemplateResult } from "#elements/types";
 
 import { EventActions, EventsApi } from "@goauthentik/api";
 
@@ -27,7 +26,9 @@ import { html, nothing } from "lit";
 import { state } from "lit/decorators.js";
 
 const PAGE_SIZE = 50;
-const POLL_INTERVAL_MS = 10_000; // Every ten seconds, only when "live"
+const POLL_INTERVAL_MS = 10_000;
+
+// Every ten seconds, only when "live"
 
 interface Category {
     label: string;
@@ -35,6 +36,7 @@ interface Category {
 }
 
 const EA = EventActions;
+
 const CATEGORIES: Record<string, Category> = {
     all: {
         label: msg("All", { id: "events.history.category.all.label" }),

@@ -1,6 +1,7 @@
 import "#admin/admin-overview/cards/TopApplicationsTable";
 import "#admin/admin-overview/cards/AdminStatusCard";
 import "#admin/admin-overview/cards/FipsStatusCard";
+import "#admin/components/ak-event-history";
 import "#admin/admin-overview/cards/RecentEventsCard";
 import "#admin/admin-overview/cards/SystemStatusCard";
 import "#admin/admin-overview/cards/VersionStatusCard";

@@ -1,7 +1,7 @@
-import "#components/ak-event-history";
+import "#admin/components/ak-event-history";
 import { createPaginatedResponse } from "#common/api/responses";
 
-import { timelineEvents } from "#components/EventTimeline/EventTimeline.fixtures";
+import { timelineEvents } from "#admin/components/EventTimeline/EventTimeline.fixtures";
 
 import { EventsApi } from "@goauthentik/api";
 

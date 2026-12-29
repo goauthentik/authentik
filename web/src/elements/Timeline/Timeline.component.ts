@@ -1,10 +1,6 @@
 import Styles from "./Timeline.styles";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFSwitch from "@patternfly/patternfly/components/Switch/switch.css";
 
 import { SlottedTemplateResult } from "#elements/types";
-
-import { ifDefined } from "lit-html/directives/if-defined.js";
 
 import { msg } from "@lit/localize";
 import { html, nothing, LitElement } from "lit";
@@ -40,6 +36,7 @@ export class Timeline<T extends AppEvent = AppEvent> extends LitElement {
     #eventsByDay(): DayEvents<T>[] {
         const sorted = this.events.toSorted((a, b) => b.created.getTime() - a.created.getTime());
         const days = Map.groupBy(sorted, ({ created }) => new Date(created).setHours(0, 0, 0, 0));
+
         return Array.from(days, ([day, events]) => [new Date(day), events]);
     }
 
@@ -59,6 +56,7 @@ export class Timeline<T extends AppEvent = AppEvent> extends LitElement {
     protected renderWithExpansion(event: T, time: string) {
         const expanded = this.expanded.has(event.id);
         const severity = event.severity ?? "";
+
         return html`<li part="event">
             ${
                 event.expansion
@@ -80,6 +78,7 @@ export class Timeline<T extends AppEvent = AppEvent> extends LitElement {
 
     protected renderPlainEvent(event: T, time: string) {
         const severity = event.severity ?? "";
+
         return html`<li part="event">
             <time part="time" datetime=${event.created.toISOString()}>${time}</time>
             <span part="marker ${severity}"></span>

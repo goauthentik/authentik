@@ -1,4 +1,4 @@
-import "#components/ak-event-info";
+import "#admin/components/ak-event-info";
 import "#elements/Tabs";
 import "#elements/buttons/Dropdown";
 import "#elements/buttons/ModalButton";

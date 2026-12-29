@@ -76,6 +76,7 @@ export class EventTimeline extends LitElement {
     private get eventsByDay(): DaysEvents[] {
         const sorted = this.events.toSorted((a, b) => b.created.getTime() - a.created.getTime());
         const days = Map.groupBy(sorted, ({ created }) => new Date(created).setHours(0, 0, 0, 0));
+
         return Array.from(days, ([day, events]) => [new Date(day), events] satisfies DaysEvents);
     }
 
