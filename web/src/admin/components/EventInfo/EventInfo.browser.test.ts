@@ -1,4 +1,4 @@
-import "#components/ak-event-info";
+import "#admin/components/ak-event-info";
 import { EventInfo } from "./EventInfo.component";
 import { fixtures } from "./EventInfo.fixtures";
 

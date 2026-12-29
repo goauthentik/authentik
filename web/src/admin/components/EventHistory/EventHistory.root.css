@@ -1,0 +1,8 @@
+/**
+ * @file Document-level CSS Custom Properties for EventHistory components.
+ */
+
+:root {
+    --ak-c-event-history--RowGap: var(--ak-global--spacer--lg);
+    --ak-c-event-history__toolbar--Gap: var(--ak-global--spacer--md);
+}
