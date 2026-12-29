@@ -7,7 +7,7 @@ from rest_framework.exceptions import ValidationError
 from structlog.stdlib import get_logger
 
 from authentik.crypto.api import CertificateKeyPairSerializer
-from authentik.crypto.models import CertificateKeyPair
+from authentik.crypto.models import CertificateKeyPair, certificate_matches_private_key
 
 LOGGER = get_logger()
 
@@ -40,6 +40,8 @@ class Command(BaseCommand):
             serializer.validate_certificate_data(keypair.certificate_data)
             if keypair.key_data != "":
                 serializer.validate_key_data(keypair.key_data)
+                if not certificate_matches_private_key(keypair.certificate_data, keypair.key_data):
+                    raise ValidationError({"key_data": "Certificate does not match private key."})
         except ValidationError as exc:
             self.stderr.write(str(exc))
             sys_exit(1)

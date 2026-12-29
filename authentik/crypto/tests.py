@@ -171,6 +171,34 @@ class TestCrypto(APITestCase):
             ).is_valid()
         )
 
+    def test_serializer_rejects_mismatched_key(self):
+        """Test API Validation rejects a private key that does not match the certificate"""
+        cert = create_test_cert()
+        other = CertificateBuilder(generate_id())
+        other.build(subject_alt_names=[], validity_days=3)
+        serializer = CertificateKeyPairSerializer(
+            data={
+                "name": generate_id(),
+                "certificate_data": cert.certificate_data,
+                "key_data": other.private_key,
+            }
+        )
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("key_data", serializer.errors)
+
+    def test_serializer_rejects_mismatched_key_update(self):
+        """Test API Validation rejects updating a key that does not match the certificate"""
+        cert = create_test_cert()
+        other = CertificateBuilder(generate_id())
+        other.build(subject_alt_names=[], validity_days=3)
+        serializer = CertificateKeyPairSerializer(
+            instance=cert,
+            data={"name": cert.name, "key_data": other.private_key},
+            partial=True,
+        )
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("key_data", serializer.errors)
+
     def test_builder(self):
         """Test Builder"""
         name = generate_id()
@@ -605,6 +633,23 @@ class TestCrypto(APITestCase):
         )
         self.assertFalse(
             CertificateKeyPair.objects.filter(managed=MANAGED_DISCOVERED % "tls-combined").exists()
+        )
+
+    def test_discovery_mismatched_key(self):
+        """Test certificate discovery skips a certificate and key that do not match"""
+        builder = CertificateBuilder(generate_id())
+        builder.build(subject_alt_names=[], validity_days=3)
+        other = CertificateBuilder(generate_id())
+        other.build(subject_alt_names=[], validity_days=3)
+        with TemporaryDirectory() as temp_dir:
+            with open(f"{temp_dir}/mismatched.pem", "w+", encoding="utf-8") as _cert:
+                _cert.write(builder.certificate)
+            with open(f"{temp_dir}/mismatched.key", "w+", encoding="utf-8") as _key:
+                _key.write(other.private_key)
+            with CONFIG.patch("cert_discovery_dir", temp_dir):
+                certificate_discovery.send()
+        self.assertFalse(
+            CertificateKeyPair.objects.filter(managed=MANAGED_DISCOVERED % "mismatched").exists()
         )
 
     def test_discovery_updating_same_private_key(self):

@@ -21,7 +21,7 @@ from watchdog.events import (
 )
 from watchdog.observers import Observer
 
-from authentik.crypto.models import CertificateKeyPair
+from authentik.crypto.models import CertificateKeyPair, certificate_matches_private_key
 from authentik.lib.config import CONFIG
 from authentik.tasks.middleware import CurrentTask, with_database_connection
 from authentik.tasks.models import Task
@@ -46,6 +46,24 @@ def ensure_certificate_valid(body: str):
     """Attempt loading of a PEM-encoded certificate"""
     load_pem_x509_certificate(body.encode("utf-8"), default_backend())
     return body
+
+
+def _valid_discovered_certificates(
+    certs: dict[str, str], private_keys: dict[str, str]
+) -> list[tuple[str, str]]:
+    """Filter out discovered certificates whose private key does not match."""
+    valid = []
+    for name, cert_data in certs.items():
+        if name in private_keys and not certificate_matches_private_key(
+            cert_data, private_keys[name]
+        ):
+            LOGGER.warning(
+                "Certificate does not match private key, skipping",
+                name=name,
+            )
+            continue
+        valid.append((name, cert_data))
+    return valid
 
 
 class CertificateWatcherMiddleware(Middleware):
@@ -144,7 +162,7 @@ def certificate_discovery():
             discovered += 1
         except (OSError, ValueError) as exc:
             LOGGER.warning("Failed to open file or invalid format", exc=exc, file=path)
-    for name, cert_data in certs.items():
+    for name, cert_data in _valid_discovered_certificates(certs, private_keys):
         # First, try to find by filename-based managed field
         cert = CertificateKeyPair.objects.filter(managed=MANAGED_DISCOVERED % name).first()
 

@@ -40,7 +40,11 @@ from authentik.crypto.builder import (
     CertificateBuilder,
     PrivateKeyAlg,
 )
-from authentik.crypto.models import CertificateKeyPair, KeyType
+from authentik.crypto.models import (
+    CertificateKeyPair,
+    KeyType,
+    certificate_matches_private_key,
+)
 from authentik.events.models import Event, EventAction
 from authentik.rbac.decorators import permission_required
 from authentik.rbac.filters import SecretKeyFilter
@@ -117,6 +121,25 @@ class CertificateKeyPairSerializer(ModelSerializer):
                     "configuration."
                 ) from None
         return value
+
+    def validate(self, attrs: dict) -> dict:
+        """Verify that the private key belongs to the certificate."""
+        if "certificate_data" in attrs or "key_data" in attrs:
+            certificate_data = attrs.get(
+                "certificate_data",
+                getattr(self.instance, "certificate_data", ""),
+            )
+            key_data = attrs.get(
+                "key_data",
+                getattr(self.instance, "key_data", ""),
+            )
+            if (
+                certificate_data
+                and key_data
+                and not certificate_matches_private_key(certificate_data, key_data)
+            ):
+                raise ValidationError({"key_data": _("Certificate does not match private key.")})
+        return attrs
 
     class Meta:
         model = CertificateKeyPair
