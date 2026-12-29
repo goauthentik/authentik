@@ -1292,7 +1292,8 @@ class TestSCIMPatchProcessor(APITestCase):
         self.assertEqual(data_copy["organization"]["department"]["head"], "John")
 
     def test_apply_add_to_existing_scalar(self):
-        """SCIM PATCH add on an existing single-valued scalar attribute replaces it (RFC 7644 §3.5.2.1)."""
+        """SCIM PATCH add on an existing single-valued scalar attribute
+        replaces it (RFC 7644 §3.5.2.1)."""
         data = {"displayName": "Old Name", "active": True}
         patches = [
             PatchOperation(op=PatchOp.add, path="displayName", value="New Name"),
@@ -1321,4 +1322,3 @@ class TestSCIMPatchProcessor(APITestCase):
                 {"value": "c@example.com"},
             ],
         )
-
