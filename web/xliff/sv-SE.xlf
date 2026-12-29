@@ -3663,7 +3663,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="sf96a86df0756bc7b">
   <source>Afterwards, select the enrollment token you want to use:</source>
-  <target>Välj sedan den registreringstoken du vill använda.</target>
+  <target>Välj sedan den registreringstoken du vill använda:</target>
 </trans-unit>
 <trans-unit id="s12f523a52b843ea2">
   <source>macOS</source>
