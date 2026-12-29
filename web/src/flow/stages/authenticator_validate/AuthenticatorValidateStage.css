@@ -1,4 +1,7 @@
-.ak-c-fieldset.ak-c-fieldset.pf-c-form__group.pf-m-action[name="device-challenges"] {
+.ak-c-fieldset.ak-c-fieldset.pf-c-form__group.pf-m-action:is(
+        [name="device-challenges"],
+        [name="stages"]
+    ) {
     --ak-c-fieldset--BorderWidth: thin;
 
     --ak-c-fieldset__legend--MarginInlineBase: var(--pf-global--spacer--sm);
@@ -6,6 +9,10 @@
 
     --ak-c-fieldset--RowGap: 0;
     --ak-c-fieldset--ColumnGap: var(--pf-global--spacer--sm);
+}
+
+#stages-description {
+    padding-inline: var(--pf-global--spacer--md);
 }
 
 .authenticator-button,

@@ -324,8 +324,24 @@ export class AuthenticatorValidateStage
             },
         );
 
-        return html`<fieldset class="ak-c-fieldset pf-c-form__group pf-m-action" name="stages">
-            <legend class="sr-only">${msg("Select a configuration stage")}</legend>
+        return html`<fieldset
+            class="ak-c-fieldset pf-c-form__group pf-m-action"
+            name="stages"
+            aria-describedby="stages-description"
+        >
+            <legend class="pf-c-title">
+                ${msg("Set up multi-factor authentication", {
+                    id: "stages.authenticator-validate.setup.label",
+                })}
+            </legend>
+            <p id="stages-description">
+                ${msg(
+                    "An additional authentication method is required to continue. Select the one you want to set up.",
+                    {
+                        id: "stages.authenticator-validate.setup.description",
+                    },
+                )}
+            </p>
             ${stageButtons}
         </fieldset>`;
     }
