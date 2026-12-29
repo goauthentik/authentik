@@ -640,7 +640,8 @@ class TestSCIMPatchProcessor(APITestCase):
         self.assertNotIn("phones", data_copy)
 
     def test_filtered_replace_no_match_raises_no_target_and_is_atomic(self):
-        """Filtered replace with no matching target raises SCIMNoTargetError without partial update"""
+        """Filtered replace with no matching target raises
+        SCIMNoTargetError without partial update"""
         user = {
             "userName": "demo",
             "displayName": "Alex",
