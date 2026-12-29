@@ -13,8 +13,8 @@ import { showMessage } from "#elements/messages/MessageContainer";
 import { UsedBy } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { html, TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { html, PropertyValues, TemplateResult } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
 
 /**
  * What confirming a {@linkcode DeleteBulkForm} does to the selected objects.
@@ -240,6 +240,22 @@ export class DeleteBulkForm<T> extends ModalButton {
     public delete!: (item: T) => Promise<unknown>;
 
     /**
+     * The objects that the last attempt failed on, or `null` before the first failure.
+     *
+     * Kept separately from {@linkcode objects} because the refresh after a partial success can
+     * make the table replace or clear its selection while the dialog is still open.
+     */
+    @state()
+    protected failedObjects: T[] | null = null;
+
+    /**
+     * The objects that confirming the dialog acts on.
+     */
+    protected get pendingObjects(): T[] {
+        return this.failedObjects ?? this.objects;
+    }
+
+    /**
      * The message arguments shared by every string of the current action.
      */
     protected get messageArgs(): [count: number, noun: string, nounPlural: string] {
@@ -247,7 +263,7 @@ export class DeleteBulkForm<T> extends ModalButton {
         const host = root instanceof ShadowRoot && isNamedEntity(root.host) ? root.host : null;
 
         return [
-            this.objects.length,
+            this.pendingObjects.length,
             this.verboseName ??
                 host?.verboseName ??
                 msg("Object", { id: "bulk-action.verbose-name.default.label" }),
@@ -257,35 +273,53 @@ export class DeleteBulkForm<T> extends ModalButton {
         ];
     }
 
+    protected override willUpdate(changedProperties: PropertyValues<this>): void {
+        super.willUpdate(changedProperties);
+
+        if (changedProperties.has("open")) {
+            this.failedObjects = null;
+        }
+    }
+
     protected async confirm(): Promise<void> {
         const messages = BulkActionMessageRecord[this.action];
-        const args = this.messageArgs;
+        const [, noun, nounPlural] = this.messageArgs;
+        const pending = this.pendingObjects;
 
-        return Promise.all(this.objects.map((item) => this.delete(item)))
-            .then(() => {
-                showMessage({
-                    message: messages.success(...args),
-                    level: MessageLevel.success,
-                });
+        const results = await Promise.allSettled(pending.map(async (item) => this.delete(item)));
+        const failed = pending.filter((_, index) => results[index].status === "rejected");
+        const successCount = pending.length - failed.length;
 
-                this.dispatchEvent(
-                    new CustomEvent(EVENT_REFRESH, {
-                        bubbles: true,
-                        composed: true,
-                    }),
-                );
-
-                this.open = false;
-            })
-            .catch((parsedError: unknown) => {
-                return parseAPIResponseError(parsedError).then(() => {
-                    showMessage({
-                        message: messages.error(...args),
-                        description: pluckErrorDetail(parsedError),
-                        level: MessageLevel.error,
-                    });
-                });
+        if (successCount || !failed.length) {
+            showMessage({
+                message: messages.success(successCount, noun, nounPlural),
+                level: MessageLevel.success,
             });
+
+            this.dispatchEvent(
+                new CustomEvent(EVENT_REFRESH, {
+                    bubbles: true,
+                    composed: true,
+                }),
+            );
+        }
+
+        if (!failed.length) {
+            this.open = false;
+
+            return;
+        }
+
+        this.failedObjects = failed;
+
+        const firstFailure = results.find((result) => result.status === "rejected");
+        const parsedError = await parseAPIResponseError(firstFailure?.reason);
+
+        showMessage({
+            message: messages.error(failed.length, noun, nounPlural),
+            description: pluckErrorDetail(parsedError),
+            level: MessageLevel.error,
+        });
     }
 
     renderModalInner(): TemplateResult {
@@ -307,7 +341,7 @@ export class DeleteBulkForm<T> extends ModalButton {
             </section>
             <section class="pf-c-modal-box__body pf-m-light">
                 <ak-used-by-table
-                    .items=${this.objects}
+                    .items=${this.pendingObjects}
                     .usedBy=${this.usedBy}
                     .metadata=${this.metadata}
                 >
