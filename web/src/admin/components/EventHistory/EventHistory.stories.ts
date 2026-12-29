@@ -6,12 +6,17 @@ import { timelineEvents } from "#admin/components/EventTimeline/EventTimeline.fi
 import { EventsApi } from "@goauthentik/api";
 
 import type { Meta, StoryObj } from "@storybook/web-components";
+import { ifDefined } from "lit-html/directives/if-defined.js";
 
 import { html } from "lit";
 
 type EventsList = EventsApi["eventsEventsList"];
 
-const metadata: Meta = {
+interface Args {
+    live: boolean;
+}
+
+const metadata: Meta<Args> = {
     title: "Components/<ak-event-history>",
     component: "ak-event-history",
     parameters: {
@@ -22,15 +27,15 @@ const metadata: Meta = {
             },
         },
     },
-    render: () =>
+    render: ({ live }) =>
         html`<div style="padding: 1rem; background: var(--ak-global--color--surface)">
-            <ak-event-history></ak-event-history>
+            <ak-event-history live=${ifDefined(live)}></ak-event-history>
         </div>`,
 };
 
 export default metadata;
 
-const story = (eventsEventsList: EventsList): StoryObj => ({
+const story = (eventsEventsList: EventsList, args = {}): StoryObj => ({
     beforeEach: () => {
         const original = EventsApi.prototype.eventsEventsList;
 
@@ -40,12 +45,21 @@ const story = (eventsEventsList: EventsList): StoryObj => ({
             EventsApi.prototype.eventsEventsList = original;
         };
     },
+    args: { ...args },
 });
 
 export const Default = story(async ({ actions } = {}) =>
     createPaginatedResponse(
         timelineEvents.filter(({ action }) => !actions || actions.includes(action)),
     ),
+);
+
+export const Live = story(
+    async ({ actions } = {}) =>
+        createPaginatedResponse(
+            timelineEvents.filter(({ action }) => !actions || actions.includes(action)),
+        ),
+    { live: true },
 );
 
 export const Loading = story(() => new Promise(() => {}));

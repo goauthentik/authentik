@@ -23,7 +23,7 @@ import { EventActions, EventsApi } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
 import { html, nothing } from "lit";
-import { state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
 
 const PAGE_SIZE = 50;
 const POLL_INTERVAL_MS = 10_000;
@@ -99,6 +99,9 @@ const CATEGORIES: Record<string, Category> = {
 export class EventHistory extends AKElement {
     static readonly styles = [PFButton, PFSwitch, Styles];
 
+    @property({ type: Boolean })
+    live = false;
+
     @state()
     protected events: EventWithContext[] | null = null;
 
@@ -109,7 +112,7 @@ export class EventHistory extends AKElement {
     protected category = "all";
 
     @state()
-    protected live = true;
+    protected liveActive = true;
 
     @state()
     protected hasOlder = false;
@@ -132,7 +135,7 @@ export class EventHistory extends AKElement {
         this.refresh();
 
         this.#pollTimer = window.setInterval(() => {
-            if (this.live && !document.hidden) this.refresh();
+            if (this.liveActive && !document.hidden) this.refresh();
         }, POLL_INTERVAL_MS);
     }
 
@@ -248,9 +251,9 @@ export class EventHistory extends AKElement {
     };
 
     #liveListener = (event: Event) => {
-        this.live = (event.target as HTMLInputElement).checked;
+        this.liveActive = (event.target as HTMLInputElement).checked;
 
-        if (this.live) this.refresh();
+        if (this.liveActive) this.refresh();
     };
 
     protected renderToolbar() {
@@ -272,19 +275,23 @@ export class EventHistory extends AKElement {
                     )}
                 </ak-toggle-group>
             </div>
-            <label class="pf-c-switch" part="live">
-                <input
-                    class="pf-c-switch__input"
-                    type="checkbox"
-                    role="switch"
-                    .checked=${this.live}
-                    @change=${this.#liveListener}
-                />
-                <span class="pf-c-switch__toggle"></span>
-                <span class="pf-c-switch__label"
-                    >${msg("Live", { id: "events.history.live.label" })}</span
-                >
-            </label>
+            ${
+                this.live
+                    ? html` <label class="pf-c-switch" part="live">
+                          <input
+                              class="pf-c-switch__input"
+                              type="checkbox"
+                              role="switch"
+                              .checked=${this.liveActive}
+                              @change=${this.#liveListener}
+                          />
+                          <span class="pf-c-switch__toggle"></span>
+                          <span class="pf-c-switch__label"
+                              >${msg("Live", { id: "events.history.live.label" })}</span
+                          >
+                      </label>`
+                    : nothing
+            }
         </div>`;
     }
 
