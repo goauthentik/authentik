@@ -124,12 +124,11 @@ class SCIMPatchProcessor:
             if filter_expr:
                 # Handle array with filter
                 if attr not in current:
-                    if operation == "add":
-                        current[attr] = []
-                    elif operation == "replace":
-                        raise SCIMNoTargetError(f"No matching target found for '{attr}'")
-                    else:
+                    if operation == "remove":
                         return
+                    # RFC 7644 §3.5.2.3: replace on a missing attribute is treated as add
+                    operation = "add"
+                    current[attr] = []
 
                 if not isinstance(current[attr], list):
                     if operation == "replace":

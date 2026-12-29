@@ -663,8 +663,8 @@ class TestSCIMPatchProcessor(APITestCase):
         self.assertEqual(ctx.exception.detail["scimType"], "noTarget")
         self.assertEqual(user, original)
 
-    def test_filtered_replace_nonexistent_attribute_raises_no_target(self):
-        """Filtered replace targeting a missing array attribute raises SCIMNoTargetError"""
+    def test_filtered_replace_nonexistent_attribute_adds(self):
+        """Filtered replace targeting a missing array attribute is treated as add"""
         ops = [
             {
                 "op": "replace",
@@ -672,10 +672,8 @@ class TestSCIMPatchProcessor(APITestCase):
                 "value": "+1-555-0100",
             }
         ]
-        with self.assertRaises(SCIMNoTargetError) as ctx:
-            self.processor.apply_patches(self.sample_data, ops)
-        self.assertEqual(ctx.exception.status_code, 400)
-        self.assertEqual(ctx.exception.detail["scimType"], "noTarget")
+        result = self.processor.apply_patches(self.sample_data, ops)
+        self.assertEqual(result["phones"], [{"type": "mobile", "value": "+1-555-0100"}])
 
     # Test filter matching methods
     def test_matches_filter_no_filter(self):
