@@ -26,8 +26,9 @@ let log: EventWithContext[] = [];
 
 const eventsEventsList = vi.fn<EventsApi["eventsEventsList"]>();
 
-function mount(): EventHistory {
+function mount({ live = false } = {}): EventHistory {
     const element = new EventHistory();
+    element.live = live;
     document.body.appendChild(element);
 
     return element;
@@ -199,15 +200,22 @@ describe("ak-event-history: live updates", () => {
     });
 
     it("polls while live", () => {
-        mount();
+        mount({ live: true });
         expect(eventsEventsList).toHaveBeenCalledTimes(1);
 
         vi.advanceTimersByTime(POLL_INTERVAL_MS);
         expect(eventsEventsList).toHaveBeenCalledTimes(2);
     });
 
+    it("never polls unless live", () => {
+        mount();
+
+        vi.advanceTimersByTime(3 * POLL_INTERVAL_MS);
+        expect(eventsEventsList).toHaveBeenCalledTimes(1);
+    });
+
     it("stops when switched off, and catches up when switched on", async () => {
-        const element = mount();
+        const element = mount({ live: true });
         await element.updateComplete;
         const live = element.renderRoot.querySelector<HTMLInputElement>('[role="switch"]')!;
 
@@ -220,7 +228,7 @@ describe("ak-event-history: live updates", () => {
     });
 
     it("stops when removed from the page", () => {
-        mount().remove();
+        mount({ live: true }).remove();
 
         vi.advanceTimersByTime(3 * POLL_INTERVAL_MS);
         expect(eventsEventsList).toHaveBeenCalledTimes(1);

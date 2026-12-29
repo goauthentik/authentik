@@ -25,7 +25,7 @@ import { msg } from "@lit/localize";
 import { html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 
-const PAGE_SIZE = 50;
+export const PAGE_SIZE = 50;
 const POLL_INTERVAL_MS = 10_000;
 
 // Every ten seconds, only when "live"
@@ -37,7 +37,7 @@ interface Category {
 
 const EA = EventActions;
 
-const CATEGORIES: Record<string, Category> = {
+export const CATEGORIES: Record<string, Category> = {
     all: {
         label: msg("All", { id: "events.history.category.all.label" }),
     },
@@ -81,10 +81,12 @@ const CATEGORIES: Record<string, Category> = {
 /**
  * Event History
  *
- * The event log as a searchable, filterable history, newest first. While "Live" is on, it checks
- * for new events every ten seconds. Renders the timeline using `ak-event-timeline`'
+ * The event log as a searchable, filterable history, newest first. Renders the timeline using
+ * `ak-event-timeline`.
  *
  * @element ak-event-history
+ *
+ * @attr live - Checks for new events every ten seconds, and shows a switch to pause that
  *
  * @csspart toolbar - The row holding the search field, the categories and the live switch
  * @csspart search - The search field
@@ -135,7 +137,7 @@ export class EventHistory extends AKElement {
         this.refresh();
 
         this.#pollTimer = window.setInterval(() => {
-            if (this.liveActive && !document.hidden) this.refresh();
+            if (this.live && this.liveActive && !document.hidden) this.refresh();
         }, POLL_INTERVAL_MS);
     }
 

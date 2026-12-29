@@ -6,7 +6,6 @@ import { timelineEvents } from "#admin/components/EventTimeline/EventTimeline.fi
 import { EventsApi } from "@goauthentik/api";
 
 import type { Meta, StoryObj } from "@storybook/web-components";
-import { ifDefined } from "lit-html/directives/if-defined.js";
 
 import { html } from "lit";
 
@@ -29,7 +28,7 @@ const metadata: Meta<Args> = {
     },
     render: ({ live }) =>
         html`<div style="padding: 1rem; background: var(--ak-global--color--surface)">
-            <ak-event-history live=${ifDefined(live)}></ak-event-history>
+            <ak-event-history ?live=${live}></ak-event-history>
         </div>`,
 };
 

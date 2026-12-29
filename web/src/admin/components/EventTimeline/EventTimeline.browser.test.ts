@@ -124,6 +124,41 @@ describe("ak-event-timeline: markers", () => {
     });
 });
 
+describe("ak-event-timeline: layout", () => {
+    const left = (node: Element) => Math.round(node.getBoundingClientRect().left);
+
+    it("aligns the markers of every day, whatever the width of the times", async () => {
+        const element = await mount();
+
+        expect(new Set($$(element, '[part~="marker"]').map(left)).size).toBe(1);
+    });
+
+    it("wraps the summary beneath the time only when narrow", async () => {
+        const element = await mount();
+        const [message] = $$(element, '[part="message"]');
+        const time = message.closest("li")!.querySelector("time")!;
+
+        expect(left(message)).toBeGreaterThan(left(time));
+
+        element.toggleAttribute("narrow", true);
+
+        expect(left(message)).toBe(left(time));
+    });
+
+    it.each([false, true])("aligns the details with the time (narrow: %s)", async (narrow) => {
+        // A single event, so that its time fills the column.
+        const element = await mount(timelineEvents.slice(0, 1));
+        element.toggleAttribute("narrow", narrow);
+
+        await page.getByRole("button", { name: /^Details of/ }).click();
+
+        const [time] = $$(element, '[part="time"]');
+        const [card] = $$(element, "ak-section-card");
+
+        expect(left(card)).toBe(left(time));
+    });
+});
+
 describe("ak-event-timeline: details", () => {
     it("renders an event's details only while it is expanded", async () => {
         const element = await mount();
@@ -152,5 +187,19 @@ describe("ak-event-timeline: details", () => {
         const [details] = $$(element, "ak-event-info");
 
         expect(details.closest("li")?.textContent).toContain("Model created");
+    });
+
+    it.each([false, true])("cannot be expanded with no-expansion (narrow: %s)", async (narrow) => {
+        const element = await mount();
+        element.toggleAttribute("narrow", narrow);
+
+        await page.getByRole("button", { name: /^Details of Model updated, 9:42/ }).click();
+        expect($$(element, "ak-event-info")).toHaveLength(1);
+
+        element.noExpansion = true;
+        await element.updateComplete;
+
+        expect($$(element, "ak-expansion-toggle")).toHaveLength(0);
+        expect($$(element, "ak-event-info")).toHaveLength(0);
     });
 });

@@ -1,15 +1,36 @@
 import { css } from "lit";
 
 export const styles = css`
+    /* The rows share these columns, so the time column is as wide as the widest time shown. */
     :host {
-        display: block;
+        display: grid;
+        grid-template-columns: auto auto auto minmax(0, 1fr);
+        column-gap: var(--ak-c-event-timeline__event--ColumnGap);
         color: var(--ak-c-event-timeline--Color);
         font-size: var(--ak-c-event-timeline--FontSize);
         line-height: var(--ak-c-event-timeline--LineHeight);
     }
 
+    :host([no-expansion]) {
+        grid-template-columns: auto auto minmax(0, 1fr);
+    }
+
     :host([hidden]) {
         display: none;
+    }
+
+    ak-empty-state,
+    [part="day-label"] {
+        grid-column: 1 / -1;
+        margin-top: 0;
+    }
+
+    [part="day"],
+    [part="events"],
+    [part="event"] {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
     }
 
     [part="day"] + [part="day"] {
@@ -32,12 +53,25 @@ export const styles = css`
 
     [part="event"] {
         position: relative;
-        display: grid;
-        grid-template-columns:
-            auto var(--ak-c-event-timeline__time--MinWidth) var(--ak-c-event-timeline__marker--Size)
-            minmax(0, 1fr);
-        column-gap: var(--ak-c-event-timeline__event--ColumnGap);
         padding-block: var(--ak-c-event-timeline__event--PaddingBlock);
+    }
+
+    :host([compact]) [part="day"] {
+        margin-block-start: var(--ak-c-event-timeline--m-compact--RowGap);
+    }
+
+    :host([compact]) [part="event"] {
+        padding-block: calc(var(--ak-c-event-timeline__event--PaddingBlock) / 2);
+    }
+
+    /* Narrow + compact is unreadable; use a different spacing when narrow is active */
+    :host([narrow][compact]) [part="event"] {
+        padding-block: calc(var(--ak-c-event-timeline__event--PaddingBlock) / 1.75);
+    }
+
+    [part="entry"] {
+        display: contents;
+        text-wrap: pretty;
     }
 
     [part="toggle"] {
@@ -49,7 +83,11 @@ export const styles = css`
     }
 
     [part="time"] {
+        display: inline-block;
         color: var(--ak-c-event-timeline__time--Color);
+        /* The next three guarantee that the ':' in the time are in-line, to give the impression of a column */
+        text-align: right;
+        width: 8ch; /* 00:00 PM */
         font-variant-numeric: tabular-nums;
         text-align: end;
         white-space: nowrap;
@@ -94,14 +132,63 @@ export const styles = css`
     [part="message"] {
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     [part="details"] {
-        grid-column: 4;
+        grid-column: 2 / -1;
         min-width: 0;
+        padding-block: var(--ak-c-event-timeline__event--PaddingBlock);
+    }
+
+    /* Unlike an expanded table row, the timeline has no tint behind the card to set it apart. */
+    ak-section-card::part(card) {
+        border: var(--ak-c-event-timeline__details--BorderWidth) solid
+            var(--ak-c-event-timeline__details--BorderColor);
+    }
+
+    /* Scroll inside the card; scrolling its container would clip the shadow. */
+    ak-event-info {
+        display: block;
         overflow-x: auto;
-        padding-block-start: var(--ak-c-event-timeline__event--PaddingBlock);
+    }
+
+    :host([narrow]) [part="entry"] {
+        display: block;
+        grid-column: 2 / -1;
+    }
+
+    :host([no-expansion]) [part="entry"] {
+        padding-left: var(--ak-c-event-timeline__entry--m-no-expansion-PaddingInlineStart);
+        text-indent: calc(
+            var(--ak-c-event-timeline__entry--m-no-expansion-PaddingInlineStart) * -1
+        );
+    }
+
+    :host([narrow][no-expansion]) [part="event"] {
+        grid-column: 1 / -1;
+        padding-inline-start: var(--ak-c-event-timeline__event--m-no-expansion-PaddingInlineStart);
+    }
+
+    :host([narrow]) [part~="marker"] {
+        display: inline-block;
+        margin-block-start: 0;
+        margin-inline: calc(var(--ak-c-event-timeline__event--ColumnGap) / 2);
+        vertical-align: middle;
+    }
+
+    :host([narrow]) [part="summary"] {
+        display: inline;
+    }
+
+    :host([narrow]) [part="message"] {
+        display: inline;
+        padding-left: 0.25em;
+    }
+
+    :host([narrow]) [part="message"]::before {
+        content: "·";
+        position: relative;
+        left: -0.25em;
     }
 `;
 

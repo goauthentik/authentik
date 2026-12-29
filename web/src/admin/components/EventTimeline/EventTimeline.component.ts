@@ -4,6 +4,7 @@
 
 import "#admin/components/ak-event-info";
 import "#elements/ak-expansion-toggle";
+import "#elements/cards/SectionCard";
 import "#elements/EmptyState";
 import Styles from "./EventTimeline.styles";
 import { actionSeverity, targetName } from "./helpers";
@@ -34,11 +35,16 @@ type DaysEvents = [Date, EventWithContext[]];
  *
  * @element ak-event-timeline
  *
+ * @attr compact - Halves the space between events
+ * @attr narrow - Wraps each summary beneath its time and marker, rather than in its own column
+ * @attr no-expansion - Removes the toggles and their column, so that no details can be shown
+ *
  * @csspart day - One day's heading and events
  * @csspart day-label - The heading naming the day
  * @csspart events - The list of one day's events
  * @csspart event - A single event
  * @csspart toggle - The button that shows an event's details
+ * @csspart entry - The time, marker and summary, which flow together as one block when `narrow`
  * @csspart time - The time of day at which the event happened
  * @csspart marker - The dot on the rail; also has the part `info`, `warning` or `danger`
  * @csspart summary - The one-sentence description of the event
@@ -58,6 +64,18 @@ export class EventTimeline extends LitElement {
 
     @property({ attribute: false })
     public events: EventWithContext[] = [];
+
+    /* CSS only property */
+    @property({ type: Boolean })
+    narrow = false;
+
+    /* CSS only property */
+    @property({ type: Boolean })
+    compact = false;
+
+    /* Reflected because the styles also use it, to remove the toggle's column */
+    @property({ type: Boolean, attribute: "no-expansion", reflect: true })
+    public noExpansion = false;
 
     @state()
     protected expanded: ReadonlySet<string> = new Set();
@@ -86,16 +104,12 @@ export class EventTimeline extends LitElement {
 
         return html`<div part="summary">
             <span part="actor">${renderEventUser(event)}</span>
-            &middot;
+            ·
             <a part="action" href=${toAdminInterface(`events/log/${event.pk}`)}
                 >${actionToLabel(event.action)}</a
             >
             ${target ? html`<span part="target">${target}</span>` : nothing}
-            ${
-                event.clientIp
-                    ? html`<span part="client-ip">&middot; ${event.clientIp}</span>`
-                    : nothing
-            }
+            ${event.clientIp ? html`<span part="client-ip">· ${event.clientIp}</span>` : nothing}
             ${
                 message && typeof message === "string"
                     ? html`<div part="message">${message}</div>`
@@ -105,27 +119,36 @@ export class EventTimeline extends LitElement {
     }
 
     protected renderEvent(event: EventWithContext, time: string): SlottedTemplateResult {
-        const expanded = this.expanded.has(event.pk);
+        const expanded = !this.noExpansion && this.expanded.has(event.pk);
 
         const label = msg(str`Details of ${actionToLabel(event.action)}, ${time}`, {
             id: "events.timeline.details.aria-label",
         });
 
         return html`<li part="event">
-            <ak-expansion-toggle
-                part="toggle"
-                open-label=${label}
-                close-label=${label}
-                ?expanded=${expanded}
-                @toggle=${(ev: ToggleEvent) => this.#toggle(event.pk, ev.newState === "open")}
-            ></ak-expansion-toggle>
-            <time part="time" datetime=${event.created.toISOString()}>${time}</time>
-            <span part="marker ${actionSeverity(event.action)}"></span>
-            ${this.renderSummary(event)}
+            ${
+                this.noExpansion
+                    ? nothing
+                    : html`<ak-expansion-toggle
+                          part="toggle"
+                          open-label=${label}
+                          close-label=${label}
+                          ?expanded=${expanded}
+                          @toggle=${(ev: ToggleEvent) =>
+                              this.#toggle(event.pk, ev.newState === "open")}
+                      ></ak-expansion-toggle>`
+            }
+            <div part="entry">
+                <time part="time" datetime=${event.created.toISOString()}>${time}</time>
+                <span part="marker ${actionSeverity(event.action)}"></span>
+                ${this.renderSummary(event)}
+            </div>
             ${
                 expanded
                     ? html`<div part="details">
-                          <ak-event-info .event=${event}></ak-event-info>
+                          <ak-section-card>
+                              <ak-event-info .event=${event}></ak-event-info>
+                          </ak-section-card>
                       </div>`
                     : nothing
             }
