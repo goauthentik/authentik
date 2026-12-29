@@ -147,7 +147,11 @@ class SCIMPatchProcessor:
                 # Apply operation to matching items
                 setting_primary = operation in {"add", "replace"} and (
                     (sub_attr == "primary" and value is True)
-                    or (sub_attr is None and isinstance(value, dict) and value.get("primary") is True)
+                    or (
+                        sub_attr is None
+                        and isinstance(value, dict)
+                        and value.get("primary") is True
+                    )
                 )
                 if setting_primary and matching_items:
                     for other in current[attr]:

@@ -1292,7 +1292,8 @@ class TestSCIMPatchProcessor(APITestCase):
         self.assertEqual(data_copy["organization"]["department"]["head"], "John")
 
     def test_apply_replace_filtered_primary_clears_previous_primary(self):
-        """Setting primary=True via filtered path clears primary on sibling elements (RFC 7643 §2.4)."""
+        """Setting primary=True via filtered path clears primary on
+        sibling elements (RFC 7643 §2.4)."""
         data = {
             "emails": [
                 {"value": "work@example.com", "type": "work", "primary": True},
@@ -1318,4 +1319,3 @@ class TestSCIMPatchProcessor(APITestCase):
         ]
         result = self.processor.apply_patches(data, patches)
         self.assertTrue(result["emails"][0]["primary"])
-
