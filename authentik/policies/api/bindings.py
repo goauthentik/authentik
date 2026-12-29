@@ -103,10 +103,10 @@ class PolicyBindingSerializer(ModelSerializer):
 
     def validate(self, attrs: OrderedDict) -> OrderedDict:
         """Check that either policy, group or user is set."""
-        target: PolicyBindingModel = attrs.get("target")
+        target: PolicyBindingModel = attrs.get("target", getattr(self.instance, "target", None))
         supported = target.supported_policy_binding_targets()
         supported.sort()
-        count = sum([bool(attrs.get(x, None)) for x in supported])
+        count = sum([bool(attrs.get(x, getattr(self.instance, x, None))) for x in supported])
         invalid = count > 1
         empty = count < 1
         warning = ", ".join(f"'{x}'" for x in supported)

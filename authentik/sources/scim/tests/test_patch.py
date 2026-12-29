@@ -431,6 +431,12 @@ class TestSCIMPatchProcessor(APITestCase):
 
             self.assertEqual(result["userName"], "jane.doe")
 
+    def test_apply_replace_complex_attribute(self):
+        """Replacing part of a name preserves unspecified sub-attributes."""
+        patches = [PatchOperation(op=PatchOp.replace, path="name", value={"givenName": "Jane"})]
+        result = self.processor.apply_patches(self.sample_data, patches)
+        self.assertEqual(result["name"], {"givenName": "Jane", "familyName": "Doe"})
+
     def test_apply_replace_sub_attribute(self):
         """Test replacing a sub-attribute"""
         with patch.object(self.processor.parser, "parse_path") as mock_parse:
@@ -1290,3 +1296,32 @@ class TestSCIMPatchProcessor(APITestCase):
         # Existing data should be preserved
         self.assertEqual(data_copy["organization"]["department"]["name"], "IT")
         self.assertEqual(data_copy["organization"]["department"]["head"], "John")
+
+    def test_apply_replace_filtered_primary_clears_previous_primary(self):
+        """Setting primary=True via filtered path clears primary on
+        sibling elements (RFC 7643 §2.4)."""
+        data = {
+            "emails": [
+                {"value": "work@example.com", "type": "work", "primary": True},
+                {"value": "home@example.com", "type": "home", "primary": False},
+            ]
+        }
+        patches = [
+            PatchOperation(op=PatchOp.replace, path='emails[type eq "home"].primary', value=True)
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertFalse(result["emails"][0]["primary"])
+        self.assertTrue(result["emails"][1]["primary"])
+
+    def test_apply_replace_filtered_primary_no_match_keeps_existing(self):
+        """When filter matches no element, existing primary flag must remain unchanged."""
+        data = {
+            "emails": [
+                {"value": "work@example.com", "type": "work", "primary": True},
+            ]
+        }
+        patches = [
+            PatchOperation(op=PatchOp.replace, path='emails[type eq "other"].primary', value=True)
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertTrue(result["emails"][0]["primary"])
