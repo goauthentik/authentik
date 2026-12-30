@@ -144,7 +144,7 @@ class TokenAuthentication(BaseAuthentication):
                 raise AuthenticationFailed("Token invalid/expired")
             CTX_AUTH_VIA.set("jwt")
             return jwt_token.user, jwt_token
-        # then try to auth via secret key (for embedded outpost/etc)
+        # then try to auth via IPC key
         user = self.token_ipc(auth_credentials)
         if user:
             CTX_AUTH_VIA.set("ipc")
@@ -154,7 +154,7 @@ class TokenAuthentication(BaseAuthentication):
     def token_ipc(self, value: str) -> tuple[User, None] | None:
         """Check if the token is the secret key
         and return the service account for the managed outpost"""
-        if not ipc_key or not compare_digest(value, ipc_key):
+        if not ipc_key or not compare_digest(value.encode(), ipc_key.encode()):
             return None
         return IPCUser(), None
 
