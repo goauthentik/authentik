@@ -50,9 +50,7 @@ class EndSessionView(PolicyAccessView):
 
     def resolve_provider_application(self):
         self.application = get_object_or_404(Application, slug=self.kwargs["application_slug"])
-        self.provider = self.application.get_provider()
-        if not self.provider:
-            raise Http404
+        self.provider = get_object_or_404(OAuth2Provider, pk=self.application.provider_id)
         self.flow = self.provider.invalidation_flow or self.request.brand.flow_invalidation
         if not self.flow:
             raise Http404
