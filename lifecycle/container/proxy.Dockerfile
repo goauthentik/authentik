@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Stage: Build
-FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:4bfcc3023d571904e2099a91d3004f140483c579495a9e827ce4078398f3bb84 AS builder
+FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:1ff7aed739039693f0a718df24fed6124f6f1a873f3b999ca1e299cc199dccc0 AS builder
 
 ARG TARGETARCH
 ARG TARGETVARIANT
@@ -41,7 +41,7 @@ RUN --mount=type=bind,target=rust-toolchain.toml,src=rust-toolchain.toml \
     cp ./target/release/authentik /bin/authentik
 
 # Stage: Run
-FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:4bfcc3023d571904e2099a91d3004f140483c579495a9e827ce4078398f3bb84
+FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:1ff7aed739039693f0a718df24fed6124f6f1a873f3b999ca1e299cc199dccc0
 
 ARG VERSION
 ARG GIT_BUILD_HASH

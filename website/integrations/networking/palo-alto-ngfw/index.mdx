@@ -4,8 +4,6 @@ sidebar_label: Palo Alto Networks NGFW
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
-
 ## What is Palo Alto Networks Next-Generation Firewall?
 
 > Palo Alto Networks Next-Generation Firewall runs PAN-OS and provides network security controls and a web interface for firewall administration.
@@ -28,11 +26,9 @@ Create an application and SAML provider in authentik. PAN-OS exports its service
 
 ### Create an application and provider
 
-<SAMLProvider20265Warning />
-
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application**.
-    - **Application**: provide a descriptive name. Note the **Slug** value.
+    - **Application**: provide a descriptive name.
     - **Choose a Provider type**: select **SAML Provider**.
     - **Configure the Provider**: provide a name and select an authorization flow. Set **ACS URL** to `https://temp.temp` for now. Under **Advanced protocol settings**, select a **Signing Certificate**, enable **Sign responses**, and add **authentik default SAML Mapping: Username** to **Selected User Property Mappings**.
     - **Configure Bindings** _(optional)_: bind users, groups, or policies to control access to the application.

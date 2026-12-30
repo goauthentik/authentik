@@ -12338,6 +12338,15 @@ doesn't pass when either or both of the selected options are equal or above the 
     <note from="lit-localize">Dashboard status badge: how many items are failing, e.g. 3 need attention.</note>
   </trans-unit>
 </group>
+<trans-unit id="s001fca4bfb383e71">
+  <source>Metadata URL</source>
+</trans-unit>
+<trans-unit id="sfb93bc7745fd41eb">
+  <source>URL of the Identity Provider's metadata. The SSO URL, SLO URL, binding, NameID policy and verification certificate are filled in from it and periodically updated.</source>
+</trans-unit>
+<trans-unit id="s0be509fcae72af45">
+  <source>Manual configuration</source>
+</trans-unit>
 </body>
 </file>
 </xliff>
