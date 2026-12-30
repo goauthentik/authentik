@@ -7,7 +7,7 @@ import { Table, type TableColumn } from "#elements/table/Table";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
-import { html, render } from "lit";
+import { html, LitElement, render } from "lit";
 
 interface DemoItem {
     pk: number;
@@ -39,6 +39,14 @@ class DemoSelectableTable extends Table<DemoItem> {
 
 customElements.define("test-table-select-demo-table", DemoSelectableTable);
 
+class TestInterfaceRoot extends LitElement {
+    protected override createRenderRoot() {
+        return this;
+    }
+}
+
+customElements.define("test-table-select-interface-root", TestInterfaceRoot);
+
 const containers: HTMLElement[] = [];
 
 afterEach(() => {
@@ -49,8 +57,8 @@ afterEach(() => {
     }
 });
 
-function mountTrigger(onConfirm: (items: DemoItem[]) => void, items: DemoItem[]) {
-    const container = document.createElement("div");
+function mountTrigger(onConfirm: (items: DemoItem[]) => void | Promise<void>, items: DemoItem[]) {
+    const container = document.createElement("test-table-select-interface-root");
     container.id = "interface-root";
     containers.push(container);
     document.body.append(container);
@@ -116,5 +124,36 @@ describe("ak-table-select-modal", () => {
         await page.getByRole("button", { name: "Cancel" }).click();
 
         expect(onConfirm).not.toHaveBeenCalled();
+    });
+
+    it("surfaces onConfirm failures and allows retrying or cancelling", async () => {
+        const onConfirm = vi
+            .fn<(items: DemoItem[]) => Promise<void>>()
+            .mockRejectedValueOnce(new Error("Network failure"))
+            .mockResolvedValueOnce(undefined);
+
+        const items: DemoItem[] = [
+            { pk: 1, name: "Alpha" },
+            { pk: 2, name: "Beta" },
+        ];
+
+        const trigger = mountTrigger(onConfirm, items);
+
+        trigger.click();
+
+        const dialog = page.getByRole("dialog", { name: "Select demo items" });
+
+        await expect.element(dialog).toBeVisible();
+
+        await page.getByRole("checkbox", { name: 'Select "Beta" row' }).click();
+        await page.getByRole("button", { name: "Confirm" }).click();
+
+        await expect.element(page.getByText("Network failure")).toBeVisible();
+        await expect.element(dialog).toBeVisible();
+
+        await page.getByRole("button", { name: "Confirm" }).click();
+
+        await expect.poll(() => onConfirm.mock.calls).toEqual([[[items[1]]], [[items[1]]]]);
+        await expect.element(dialog).not.toBeInTheDocument();
     });
 });

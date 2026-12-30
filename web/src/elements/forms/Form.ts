@@ -60,13 +60,6 @@ import { ifDefined } from "lit/directives/if-defined.js";
 //#region Form
 
 /**
- * A helper type, used for typing the submit event of forms that extends this base class.
- */
-export interface AKFormSubmitEvent<T> extends SubmitEvent {
-    target: Form<T>;
-}
-
-/**
  * Form
  *
  * The base form element for interacting with user inputs.

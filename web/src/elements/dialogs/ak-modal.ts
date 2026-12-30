@@ -20,6 +20,7 @@ import {
 } from "#elements/dialogs/shared";
 import { renderDialog } from "#elements/dialogs/utils";
 import { SlottedTemplateResult } from "#elements/types";
+import { ifPresent } from "#elements/utils/attributes";
 
 import { ConsoleLogger, Logger } from "#logger/browser";
 
@@ -601,6 +602,21 @@ export class AKModal extends AKElement implements TransclusionParentElement {
     }
 
     //#endregion
+}
+
+/**
+ * Renders a modal dialog with the given template.
+ *
+ * @param renderable The template to render inside the modal.
+ * @param init Initialization options for the modal.
+ *
+ * @returns A promise that resolves when the modal is closed.
+ */
+export function renderModal(renderable: unknown, init?: DialogInit): Promise<void> {
+    return renderDialog(
+        html`<ak-modal size=${ifPresent(init?.size)}>${renderable}</ak-modal>`,
+        init,
+    );
 }
 
 declare global {

@@ -1,10 +1,11 @@
 import { AKModal } from "#elements/dialogs/ak-modal";
 import { isFormField } from "#elements/forms/form-associated-element";
+import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { msg } from "@lit/localize";
 import { html, nothing, PropertyValues } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { createRef, ref } from "lit/directives/ref.js";
 
 export type TableSelectConfirmHandler<T = unknown> = {
@@ -41,6 +42,9 @@ export class TableSelectModal<T = unknown> extends AKModal {
     @property({ attribute: false })
     public onConfirm?: BivariantConfirmHandler<T>;
 
+    @state()
+    protected submitting = false;
+
     #bodyRef = createRef<HTMLDivElement>();
 
     public override updated(changedProperties: PropertyValues<this>): void {
@@ -54,12 +58,26 @@ export class TableSelectModal<T = unknown> extends AKModal {
     }
 
     #confirmListener = async (): Promise<void> => {
+        if (this.submitting) {
+            return;
+        }
+
         const table = Array.from(this.#bodyRef.value?.children ?? []).find(isFormField);
         const items = (table?.toJSON() as T[] | undefined) ?? [];
 
-        await this.onConfirm?.(items);
+        this.submitting = true;
 
-        this.close("confirm");
+        try {
+            await this.onConfirm?.(items);
+
+            this.close("confirm");
+        } catch (error: unknown) {
+            this.logger.error("Failed to confirm table selection", error);
+
+            await showAPIErrorMessage(error);
+        } finally {
+            this.submitting = false;
+        }
     };
 
     protected override renderActions(): SlottedTemplateResult {
@@ -73,6 +91,7 @@ export class TableSelectModal<T = unknown> extends AKModal {
             </button>
             <button
                 @click=${this.#confirmListener}
+                ?disabled=${this.submitting}
                 class="pf-c-button pf-m-primary"
                 type="button"
                 part="submit-button"
