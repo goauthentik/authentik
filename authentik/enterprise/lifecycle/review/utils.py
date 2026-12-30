@@ -1,5 +1,4 @@
 from datetime import datetime
-from urllib import parse
 
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model
@@ -32,11 +31,11 @@ def admin_link_for_model(model: Model) -> str:
         url = f"/identity/roles/{model.pk}"
     else:
         raise TypeError("Unsupported model")
-    return url + ";" + parse.quote('{"page":"page-lifecycle"}')
+    return url + "/lifecycle"
 
 
 def link_for_model(model: Model) -> str:
-    return f"{reverse("authentik_core:if-admin")}#{admin_link_for_model(model)}"
+    return reverse("authentik_core:if-admin") + admin_link_for_model(model).lstrip("/")
 
 
 def start_of_day(dt: datetime) -> datetime:

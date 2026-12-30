@@ -30,7 +30,7 @@ test.describe("ak-mdx renders compiled markdown", () => {
         const { fill, selectSearchValue } = form;
         const { click } = pointer;
 
-        await test.step("Authenticate", () => session.login({ to: "/if/admin/#/core/providers" }));
+        await test.step("Authenticate", () => session.login({ to: "/if/admin/core/providers" }));
 
         const dialog = page.getByRole("dialog", { name: "New Provider Wizard" });
 

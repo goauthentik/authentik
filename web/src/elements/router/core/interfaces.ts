@@ -15,7 +15,7 @@ import { ensureTrailingSlash, stripLeadingSlash, stripPrefix } from "#elements/r
  * Build the pathname prefix owned by an interface, e.g. `/auth/if/admin/`.
  *
  * The single source of truth for prefix construction — the href builders,
- * click interceptor, and hash shim must all agree byte-for-byte.
+ * and click interceptor must agree byte-for-byte.
  */
 export function formatInterfacePrefix(base: string, interfaceName: string): string {
     return `${ensureTrailingSlash(base)}if/${interfaceName}/`;

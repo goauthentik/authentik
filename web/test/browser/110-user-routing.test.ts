@@ -127,36 +127,6 @@ test.describe("User interface routing", () => {
         });
     });
 
-    test("Legacy hash URLs redirect through the shim", async ({ session, navigator, page }) => {
-        await test.step("Authenticate", async () => {
-            await session.login({ to: LIBRARY_PATHNAME });
-        });
-
-        await test.step("Open a legacy hash URL", async () => {
-            const legacyParams = encodeURIComponent(JSON.stringify({ page: "page-sources" }));
-
-            await page.goto(`/if/user/#/settings;${legacyParams}`);
-            await navigator.waitForPathname("/if/user/settings?page=page-sources");
-        });
-
-        // Shim-only compatibility (see the plan's compatibility decision): the boot
-        // shim translates the legacy hash to the page and carries `?page=` forward,
-        // but tabs are now tracked as path segments, not `?page=`. The shim is not
-        // extended to translate a legacy `?page=` into a path segment, so the tab is
-        // NOT auto-selected — a deliberate compatibility boundary. Assert the
-        // page-level redirect only.
-        await test.step("The settings page renders at the translated path", async () => {
-            await expect(
-                page.locator("ak-user-settings"),
-                "Settings page renders after the shim redirect",
-            ).toBeVisible();
-
-            expect(new URL(page.url()).search, "URL carries the forwarded ?page param").toBe(
-                "?page=page-sources",
-            );
-        });
-    });
-
     test("Cross-interface link to the admin interface is a full page load", async ({
         session,
         navigator,
