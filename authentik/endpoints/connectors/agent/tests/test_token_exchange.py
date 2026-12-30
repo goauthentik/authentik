@@ -326,3 +326,20 @@ class TestDeviceAuthTokenExchange(OAuthTestCase):
         self.assertEqual(loads(response.content.decode())["error"], "invalid_target")
         self.auth_token.refresh_from_db()
         self.assertFalse(self.auth_token.exchanged)
+
+    def test_jti_not_uuid(self):
+        """A token whose jti isn't a UUID is refused"""
+        raw_token, _ = agent_auth_issue_token(
+            self.device, self.connector, self.user, jti=generate_id()
+        )
+        response = self.client.post(self.token_url, self.data | {"subject_token": raw_token})
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+
+    def test_device_token_non_ascii(self):
+        """A non-ASCII device token is refused"""
+        response = self.client.post(self.token_url, self.data | {"actor_token": "ünicode"})
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(loads(response.content.decode())["error"], "invalid_grant")
+        self.auth_token.refresh_from_db()
+        self.assertFalse(self.auth_token.exchanged)
