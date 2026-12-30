@@ -57,6 +57,12 @@ Combine these controls to slow down credential stuffing:
 - Configure [notification rules](../sys-mgmt/events/notifications.mdx) on `login_failed` and `suspicious_request` so spikes surface instead of only being recorded.
 - Create [honey users](./honey-user.mdx), decoy accounts that alert on any login attempt. A single attempt against a decoy is a stronger signal than a spike in `login_failed`, which also includes users who mistype their password.
 
+### Password storage
+
+authentik defaults to PBKDF2-SHA256 for local passwords. Outside FIPS mode, consider Argon2id when your servers have enough memory for overlapping password checks during peak traffic. Its memory cost limits how many offline guesses a GPU can run in parallel. Follow [Evaluate login capacity](../core/password-hashes.mdx#evaluate-login-capacity) before enabling it or raising its memory cost.
+
+- None of this slows down online guessing against the login page. Use the controls in [Brute-force resistance](#brute-force-resistance) for that.
+
 ## Sessions
 
 ### Session lifetime
