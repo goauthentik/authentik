@@ -144,6 +144,7 @@ class TokenView(View):
             session=self.params.authorization_code.session,
             family=family,
         )
+        access_token.bind_client(self.client)
         access_id_token = IDToken.new(
             self.provider,
             access_token,
@@ -178,6 +179,7 @@ class TokenView(View):
                 dpop_jkt=self.params.authorization_code.dpop_jkt,
                 family=family,
             )
+            refresh_token.bind_client(self.client)
             id_token = IDToken.new(
                 self.provider,
                 refresh_token,
@@ -233,6 +235,7 @@ class TokenView(View):
             session=old_token.session,
             family=old_token.family,
         )
+        access_token.bind_client(self.client)
         access_id_token = IDToken.new(
             self.provider,
             access_token,
@@ -266,6 +269,7 @@ class TokenView(View):
                 dpop_jkt=old_token.dpop_jkt,
                 family=old_token.family,
             )
+            refresh_token.bind_client(self.client)
             id_token = IDToken.new(
                 self.provider,
                 refresh_token,
@@ -298,6 +302,7 @@ class TokenView(View):
             scope=self.params.scope,
             auth_time=now,
         )
+        access_token.bind_client(self.client)
         access_token.id_token = IDToken.new(
             self.provider,
             access_token,
@@ -332,6 +337,7 @@ class TokenView(View):
             session=self.params.device_code.session,
             family=family,
         )
+        access_token.bind_client(self.client)
         access_id_token = IDToken.new(
             self.provider,
             access_token,
@@ -364,6 +370,7 @@ class TokenView(View):
                 dpop_jkt=self.params.device_code.dpop_jkt,
                 family=family,
             )
+            refresh_token.bind_client(self.client)
             id_token = IDToken.new(
                 self.provider,
                 refresh_token,
@@ -412,6 +419,11 @@ class TokenView(View):
             expires=access_token_expiry,
             scope=self.params.scope,
             auth_time=now,
+        )
+        # A token issued on another provider (`audience`) is issued as that provider's
+        # registered client, as it always has been
+        access_token.bind_client(
+            self.client if provider == self.provider else OAuthClientContext.for_provider(provider)
         )
         access_token.id_token = IDToken.new(
             provider,
