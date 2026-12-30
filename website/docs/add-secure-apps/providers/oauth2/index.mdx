@@ -98,6 +98,18 @@ For advanced use cases, an authentik administrator can use regular expressions i
 
 When using regular expressions, remember that a period (`.`) matches any single character. To match a literal period in a URL, escape it as `\.`.
 
+### RFC 9068 access token format
+
+By default, authentik signs access tokens and ID tokens with the same `typ` header (`JWT`) and `aud` claim, so a resource server can't reliably tell them apart. To distinguish them, enable **Use RFC 9068 access token format** under the provider's **Advanced protocol settings**. Access tokens then follow the header and client claims of [RFC 9068](https://datatracker.ietf.org/doc/html/rfc9068):
+
+- The `typ` header is `at+jwt`.
+- The `client_id` claim contains the client ID. The `azp` claim is still included.
+- The `nonce` claim is omitted.
+
+ID tokens are not affected. The `aud` claim of access tokens is still the client ID, so resource servers must accept the client ID as an audience.
+
+Before enabling this setting, make sure that every resource server that validates the provider's access tokens accepts the `at+jwt` type.
+
 ### OAuth 2.0 and OpenID Connect logout
 
 Back-channel logout is a server-to-server notification mechanism that allows an identity provider to notify connected OAuth 2.0 or OpenID Connect clients when a user's session ends.

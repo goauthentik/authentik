@@ -47226,6 +47226,12 @@ components:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
             that don't access the userinfo endpoint.
+        rfc9068_access_tokens:
+          type: boolean
+          title: Use RFC 9068 access token format
+          description: Issue access tokens with the at+jwt type and a client_id claim,
+            and without the nonce claim, so that resource servers can tell them apart
+            from ID tokens.
         signing_key:
           type: string
           format: uuid
@@ -47368,6 +47374,12 @@ components:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
             that don't access the userinfo endpoint.
+        rfc9068_access_tokens:
+          type: boolean
+          title: Use RFC 9068 access token format
+          description: Issue access tokens with the at+jwt type and a client_id claim,
+            and without the nonce claim, so that resource servers can tell them apart
+            from ID tokens.
         signing_key:
           type: string
           format: uuid
@@ -53479,6 +53491,12 @@ components:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
             that don't access the userinfo endpoint.
+        rfc9068_access_tokens:
+          type: boolean
+          title: Use RFC 9068 access token format
+          description: Issue access tokens with the at+jwt type and a client_id claim,
+            and without the nonce claim, so that resource servers can tell them apart
+            from ID tokens.
         signing_key:
           type: string
           format: uuid

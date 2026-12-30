@@ -93,6 +93,11 @@ export interface OAuth2ProviderRequest {
      */
     includeClaimsInIdToken?: boolean;
     /**
+     * Issue access tokens with the at+jwt type and a client_id claim, and without the nonce claim,
+     * so that resource servers can tell them apart from ID tokens.
+     */
+    rfc9068AccessTokens?: boolean;
+    /**
      * Key used to sign the tokens.
      */
     signingKey?: string | null;
@@ -198,6 +203,8 @@ export function OAuth2ProviderRequestFromJSONTyped(
             json["include_claims_in_id_token"] == null
                 ? undefined
                 : json["include_claims_in_id_token"],
+        rfc9068AccessTokens:
+            json["rfc9068_access_tokens"] == null ? undefined : json["rfc9068_access_tokens"],
         signingKey:
             json["signing_key"] === undefined
                 ? undefined
@@ -258,6 +265,7 @@ export function OAuth2ProviderRequestToJSONTyped(
         refresh_token_revoke_family_on_reuse: value["refreshTokenRevokeFamilyOnReuse"],
         refresh_token_reuse_grace_period: value["refreshTokenReuseGracePeriod"],
         include_claims_in_id_token: value["includeClaimsInIdToken"],
+        rfc9068_access_tokens: value["rfc9068AccessTokens"],
         signing_key: value["signingKey"],
         encryption_key: value["encryptionKey"],
         redirect_uris: (value["redirectUris"] as Array<any>).map(RedirectURIRequestToJSON),
