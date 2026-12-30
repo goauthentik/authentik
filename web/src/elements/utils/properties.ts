@@ -11,12 +11,20 @@ export function ifPreviousValue<T = unknown>(this: unknown, value: T, oldValue: 
 }
 
 /**
- * A default property declaration for properties that are only bound,
- * and should not reflect to attributes or have other special behavior.
+ * A default property declaration for properties that are only bound via JavaScript
+ * and should not reflect to attributes or serialize from HTML.
  */
 export const onlyBinding: PropertyDeclaration<unknown> = {
     attribute: false,
     useDefault: true,
+};
+
+/**
+ * A property declaration for JS-only bindings that skip scheduling an update on
+ * initial assignment (when the previous value is `undefined`).
+ */
+export const subsequentBinding: PropertyDeclaration<unknown> = {
+    ...onlyBinding,
     hasChanged: ifPreviousValue,
 };
 
@@ -24,7 +32,7 @@ export const dateProperty: PropertyDeclaration<Date | null> = {
     attribute: false,
     hasChanged(value, previousValue) {
         if (value instanceof Date && previousValue instanceof Date) {
-            return value.getTime() !== previousValue.getTime();
+            return !Object.is(value.getTime(), previousValue.getTime());
         }
 
         return value !== previousValue;

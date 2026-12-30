@@ -2,6 +2,7 @@ import { AKModal } from "#elements/dialogs/ak-modal";
 import { isFormField } from "#elements/forms/form-associated-element";
 import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
 import { SlottedTemplateResult } from "#elements/types";
+import { onlyBinding } from "#elements/utils/properties";
 
 import { msg } from "@lit/localize";
 import { html, PropertyValues } from "lit";
@@ -36,13 +37,13 @@ export class TableSelectModal<T = unknown> extends AKModal {
     /**
      * Renders the selectable table element inside the modal body.
      */
-    @property({ attribute: false })
+    @property(onlyBinding)
     public renderTable?: () => SlottedTemplateResult;
 
     /**
      * Called with the selected items when the user confirms the selection.
      */
-    @property({ attribute: false })
+    @property(onlyBinding)
     public onConfirm?: BivariantConfirmHandler<T>;
 
     @state()
