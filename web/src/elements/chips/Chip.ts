@@ -30,6 +30,7 @@ export class Chip extends AKElement {
                         ? html`<button
                               class="pf-c-button pf-m-plain"
                               type="button"
+                              aria-label=${msg("Remove item")}
                               @click=${() => {
                                   this.dispatchEvent(
                                       new CustomEvent("remove", {
