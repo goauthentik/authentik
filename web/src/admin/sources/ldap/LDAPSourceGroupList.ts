@@ -10,20 +10,80 @@ import { LDAPSourceGroupForm } from "#admin/sources/ldap/LDAPSourceGroupForm";
 import { GroupLDAPSourceConnection, LDAPSource, SourcesApi } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { html, TemplateResult } from "lit";
+import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-source-ldap-groups-list")
 export class LDAPSourceGroupList extends Table<GroupLDAPSourceConnection> {
+    //#region Properties
+
     @property({ attribute: false })
-    source?: LDAPSource;
+    public source?: LDAPSource;
+
+    public override checkbox = true;
+    public override clearOnRefresh = true;
 
     protected override searchEnabled = true;
 
-    checkbox = true;
-    clearOnRefresh = true;
+    protected override get columns(): TableColumn[] {
+        return [
+            // ---
+            [msg("Name")],
+            [msg(str`Object Identifier (${this.source?.objectUniquenessField})`)],
+        ];
+    }
 
-    renderToolbarSelected(): TemplateResult {
+    //#endregion
+
+    //#region Event Listeners
+
+    protected dialogDisposeListener = (): void => {
+        this.fetch();
+    };
+
+    //#endregion
+
+    //#region Data
+
+    protected override async apiEndpoint(): Promise<PaginatedResponse<GroupLDAPSourceConnection>> {
+        return aki(SourcesApi).sourcesGroupConnectionsLdapList({
+            ...(await this.defaultEndpointConfig()),
+            sourceSlug: this.source?.slug,
+        });
+    }
+
+    protected override rowLabel(item: GroupLDAPSourceConnection): string {
+        return item.groupObj.name;
+    }
+
+    //#endregion
+
+    //#region Render
+
+    protected override renderToolbar(): SlottedTemplateResult {
+        return html`<button
+                type="button"
+                aria-haspopup="dialog"
+                class="pf-c-button pf-m-primary"
+                ${LDAPSourceGroupForm.asModalInvoker(
+                    {
+                        source: this.source,
+                        headline: msg("Connect Group"),
+                        submitLabel: msg("Connect"),
+                        cancelButtonLabel: msg("Close"),
+                    },
+                    {
+                        closedBy: "closerequest",
+                        onDispose: this.dialogDisposeListener,
+                    },
+                )}
+            >
+                ${msg("Connect")}
+            </button>
+            ${super.renderToolbar()}`;
+    }
+
+    protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
 
         return html`<ak-forms-delete-bulk
@@ -44,46 +104,7 @@ export class LDAPSourceGroupList extends Table<GroupLDAPSourceConnection> {
         </ak-forms-delete-bulk>`;
     }
 
-    protected override renderToolbar(): SlottedTemplateResult {
-        return html`<button
-                type="button"
-                aria-haspopup="dialog"
-                class="pf-c-button pf-m-primary"
-                ${LDAPSourceGroupForm.asModalInvoker(
-                    {
-                        source: this.source,
-                        headline: msg("Connect Group"),
-                        submitLabel: msg("Connect"),
-                        cancelButtonLabel: msg("Close"),
-                    },
-                    { closedBy: "closerequest" },
-                )}
-            >
-                ${msg("Connect")}
-            </button>
-            ${super.renderToolbar()}`;
-    }
-
-    async apiEndpoint(): Promise<PaginatedResponse<GroupLDAPSourceConnection>> {
-        return aki(SourcesApi).sourcesGroupConnectionsLdapList({
-            ...(await this.defaultEndpointConfig()),
-            sourceSlug: this.source?.slug,
-        });
-    }
-
-    protected override rowLabel(item: GroupLDAPSourceConnection): string {
-        return item.groupObj.name;
-    }
-
-    get columns(): TableColumn[] {
-        return [
-            // ---
-            [msg("Name")],
-            [msg(str`Object Identifier (${this.source?.objectUniquenessField})`)],
-        ];
-    }
-
-    row(item: GroupLDAPSourceConnection): SlottedTemplateResult[] {
+    protected override row(item: GroupLDAPSourceConnection): SlottedTemplateResult[] {
         return [
             html`<a href=${toAdminInterface(`identity/groups/${item.groupObj.pk}`)}>
                 <div>${item.groupObj.name}</div>
@@ -91,6 +112,8 @@ export class LDAPSourceGroupList extends Table<GroupLDAPSourceConnection> {
             html`<code>${item.identifier}</code>`,
         ];
     }
+
+    //#endregion
 }
 
 declare global {

@@ -10,20 +10,80 @@ import { LDAPSourceUserForm } from "#admin/sources/ldap/LDAPSourceUserForm";
 import { LDAPSource, SourcesApi, UserLDAPSourceConnection } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { html, TemplateResult } from "lit";
+import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-source-ldap-users-list")
 export class LDAPSourceUserList extends Table<UserLDAPSourceConnection> {
+    //#region Properties
+
     @property({ attribute: false })
-    source?: LDAPSource;
+    public source?: LDAPSource;
+
+    public override checkbox = true;
+    public override clearOnRefresh = true;
 
     protected override searchEnabled = true;
 
-    checkbox = true;
-    clearOnRefresh = true;
+    protected override get columns(): TableColumn[] {
+        return [
+            // ---
+            [msg("Name")],
+            [msg(str`Object Identifier (${this.source?.objectUniquenessField})`)],
+        ];
+    }
 
-    renderToolbarSelected(): TemplateResult {
+    //#endregion
+
+    //#region Event Listeners
+
+    protected dialogDisposeListener = (): void => {
+        this.fetch();
+    };
+
+    //#endregion
+
+    //#region Data
+
+    protected override async apiEndpoint(): Promise<PaginatedResponse<UserLDAPSourceConnection>> {
+        return aki(SourcesApi).sourcesUserConnectionsLdapList({
+            ...(await this.defaultEndpointConfig()),
+            sourceSlug: this.source?.slug,
+        });
+    }
+
+    protected override rowLabel(item: UserLDAPSourceConnection): string {
+        return item.userObj.name;
+    }
+
+    //#endregion
+
+    //#region Render
+
+    protected override renderToolbar(): SlottedTemplateResult {
+        return html`<button
+                type="button"
+                aria-haspopup="dialog"
+                class="pf-c-button pf-m-primary"
+                ${LDAPSourceUserForm.asModalInvoker(
+                    {
+                        source: this.source,
+                        headline: msg("Connect User"),
+                        submitLabel: msg("Connect"),
+                        cancelButtonLabel: msg("Close"),
+                    },
+                    {
+                        closedBy: "closerequest",
+                        onDispose: this.dialogDisposeListener,
+                    },
+                )}
+            >
+                ${msg("Connect")}
+            </button>
+            ${super.renderToolbar()}`;
+    }
+
+    protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
 
         return html`<ak-forms-delete-bulk
@@ -50,46 +110,7 @@ export class LDAPSourceUserList extends Table<UserLDAPSourceConnection> {
         </ak-forms-delete-bulk>`;
     }
 
-    protected override renderToolbar(): SlottedTemplateResult {
-        return html`<button
-                type="button"
-                aria-haspopup="dialog"
-                class="pf-c-button pf-m-primary"
-                ${LDAPSourceUserForm.asModalInvoker(
-                    {
-                        source: this.source,
-                        headline: msg("Connect User"),
-                        submitLabel: msg("Connect"),
-                        cancelButtonLabel: msg("Close"),
-                    },
-                    { closedBy: "closerequest" },
-                )}
-            >
-                ${msg("Connect")}
-            </button>
-            ${super.renderToolbar()}`;
-    }
-
-    async apiEndpoint(): Promise<PaginatedResponse<UserLDAPSourceConnection>> {
-        return aki(SourcesApi).sourcesUserConnectionsLdapList({
-            ...(await this.defaultEndpointConfig()),
-            sourceSlug: this.source?.slug,
-        });
-    }
-
-    protected override rowLabel(item: UserLDAPSourceConnection): string {
-        return item.userObj.name;
-    }
-
-    get columns(): TableColumn[] {
-        return [
-            // ---
-            [msg("Name")],
-            [msg(str`Object Identifier (${this.source?.objectUniquenessField})`)],
-        ];
-    }
-
-    row(item: UserLDAPSourceConnection): SlottedTemplateResult[] {
+    protected override row(item: UserLDAPSourceConnection): SlottedTemplateResult[] {
         return [
             html`<a href=${toAdminInterface(`identity/users/${item.userObj.pk}`)}>
                 <div>${item.userObj.username}</div>
@@ -98,6 +119,8 @@ export class LDAPSourceUserList extends Table<UserLDAPSourceConnection> {
             html`<code>${item.identifier}</code>`,
         ];
     }
+
+    //#endregion
 }
 
 declare global {
