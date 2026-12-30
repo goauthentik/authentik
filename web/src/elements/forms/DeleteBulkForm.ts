@@ -376,11 +376,11 @@ export class DeleteBulkForm<T> extends AKElement {
         });
     }
 
-    protected async confirm(): Promise<void> {
+    protected confirm(): Promise<void> {
         const deleteHandler = this.delete;
 
         if (this.submitting || !deleteHandler) {
-            return;
+            return Promise.resolve();
         }
 
         const messages = BulkActionMessageRecord[this.action];
@@ -388,33 +388,35 @@ export class DeleteBulkForm<T> extends AKElement {
 
         this.submitting = true;
 
-        try {
-            await Promise.all(this.objects.map((item) => deleteHandler(item)));
+        return Promise.resolve()
+            .then(() => Promise.all(this.objects.map((item) => deleteHandler(item))))
+            .then(() => {
+                showMessage({
+                    message: messages.success(...args),
+                    level: MessageLevel.success,
+                });
 
-            showMessage({
-                message: messages.success(...args),
-                level: MessageLevel.success,
+                this.dispatchEvent(
+                    new CustomEvent(EVENT_REFRESH, {
+                        bubbles: true,
+                        composed: true,
+                    }),
+                );
+
+                this.close();
+            })
+            .catch((error: unknown) => {
+                return parseAPIResponseError(error).then((parsedError) => {
+                    showMessage({
+                        message: messages.error(...args),
+                        description: pluckErrorDetail(parsedError),
+                        level: MessageLevel.error,
+                    });
+                });
+            })
+            .finally(() => {
+                this.submitting = false;
             });
-
-            this.dispatchEvent(
-                new CustomEvent(EVENT_REFRESH, {
-                    bubbles: true,
-                    composed: true,
-                }),
-            );
-
-            this.close();
-        } catch (error: unknown) {
-            const parsedError = await parseAPIResponseError(error);
-
-            showMessage({
-                message: messages.error(...args),
-                description: pluckErrorDetail(parsedError),
-                level: MessageLevel.error,
-            });
-        } finally {
-            this.submitting = false;
-        }
     }
 
     //#endregion
