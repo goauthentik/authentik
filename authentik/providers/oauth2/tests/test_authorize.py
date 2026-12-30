@@ -17,7 +17,7 @@ from authentik.common.oauth.constants import (
     SCOPE_OPENID,
     TOKEN_TYPE,
 )
-from authentik.core.models import Application
+from authentik.core.models import Application, Group
 from authentik.core.tests.utils import create_test_admin_user, create_test_brand, create_test_flow
 from authentik.events.models import Event, EventAction
 from authentik.flows.models import FlowStageBinding
@@ -25,6 +25,7 @@ from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER
 from authentik.flows.views.executor import SESSION_KEY_PLAN, SESSION_KEY_POST
 from authentik.lib.generators import generate_id
 from authentik.lib.utils.time import timedelta_from_string
+from authentik.policies.models import PolicyBinding, PolicyEngineMode
 from authentik.providers.oauth2.errors import AuthorizeError, ClientIdError, RedirectUriError
 from authentik.providers.oauth2.models import (
     AccessToken,
@@ -1429,3 +1430,33 @@ class TestAuthorize(OAuthTestCase):
         with self.assertRaises(AuthorizeError) as cm:
             OAuthAuthorizationParams.from_request(request)
         self.assertEqual(cm.exception.error, "invalid_request")
+
+    def test_authorization_flow_denied(self):
+        """A denied authorization flow shows the access denied page with its policy result"""
+        flow = create_test_flow(policy_engine_mode=PolicyEngineMode.MODE_ALL)
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id="test",
+            authorization_flow=flow,
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "foo://localhost")],
+            grant_types=[GrantType.AUTHORIZATION_CODE],
+        )
+        Application.objects.create(name=generate_id(), slug=generate_id(), provider=provider)
+        user = create_test_admin_user()
+        group = Group.objects.create(name=generate_id())
+        group.users.add(user)
+        PolicyBinding.objects.create(target=flow, group=group, negate=True, order=0)
+        self.client.force_login(user)
+        response = self.client.get(
+            reverse("authentik_providers_oauth2:authorize"),
+            data={
+                "response_type": "code",
+                "client_id": "test",
+                "state": generate_id(),
+                "redirect_uri": "foo://localhost",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "policies/denied.html")
+        self.assertFalse(response.context["policy_result"].passing)
+        self.assertFalse(AuthorizationCode.objects.filter(user=user).exists())

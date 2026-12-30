@@ -634,8 +634,8 @@ class AuthorizationFlowInitView(PolicyAccessView):
                     PLAN_CONTEXT_CONSENT_PERMISSIONS: scope_descriptions,
                 },
             )
-        except FlowNonApplicableException:
-            return self.handle_no_permission_authenticated()
+        except FlowNonApplicableException as exc:
+            return self.handle_no_permission_authenticated(exc.policy_result)
         # OpenID clients can specify a `prompt` parameter, and if its set to consent we
         # need to inject a consent stage
         if PROMPT_CONSENT in self.params.prompt:
