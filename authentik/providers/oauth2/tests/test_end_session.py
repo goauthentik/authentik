@@ -28,6 +28,7 @@ from authentik.providers.oauth2.models import (
 )
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 from authentik.providers.oauth2.views.end_session import EndSessionView
+from authentik.providers.saml.models import SAMLProvider
 from authentik.stages.dummy.models import DummyStage
 from authentik.stages.dummy.stage import DummyStageView
 from authentik.stages.user_login.models import UserLoginStage
@@ -427,6 +428,57 @@ class TestEndSessionView(OAuthTestCase):
                 HTTP_HOST=self.brand.domain,
             )
         self.assertEqual(response.status_code, 302)
+
+
+class TestEndSessionNonOAuth2Provider(OAuthTestCase):
+    """End session for an application whose provider isn't an OAuth2 provider"""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.user = create_test_admin_user()
+        self.invalidation_flow = create_test_flow(FlowDesignation.INVALIDATION)
+        self.provider = SAMLProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            invalidation_flow=self.invalidation_flow,
+        )
+        self.app = Application.objects.create(
+            name=generate_id(), slug=generate_id(), provider=self.provider
+        )
+        self.brand = create_test_brand()
+        self.brand.flow_invalidation = self.invalidation_flow
+        self.brand.save()
+
+    def end_session(self, **params):
+        return self.client.get(
+            reverse(
+                "authentik_providers_oauth2:end-session",
+                kwargs={"application_slug": self.app.slug},
+            ),
+            params,
+            HTTP_HOST=self.brand.domain,
+        )
+
+    def test_unauthenticated(self):
+        """No logout flow starts for an application without an OAuth2 provider"""
+        self.assertEqual(self.end_session().status_code, 404)
+
+    def test_id_token_hint(self):
+        """An id_token_hint is a 404, not a 500 from the OAuth2Provider lookup"""
+        self.assertEqual(self.end_session(id_token_hint=generate_id()).status_code, 404)
+
+    def test_post_logout_redirect_uri(self):
+        """A post_logout_redirect_uri is a 404, not a 500 from the SAML provider lacking
+        post_logout_redirect_uris"""
+        response = self.end_session(post_logout_redirect_uri="https://evil.example/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_authenticated(self):
+        """A logged-in user gets a 404 and stays logged in"""
+        self.client.force_login(self.user)
+        response = self.end_session()
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(AuthenticatedSession.objects.filter(user=self.user).exists())
 
 
 class TestEndSessionAPI(OAuthTestCase):
