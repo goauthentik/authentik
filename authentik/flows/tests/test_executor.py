@@ -4,13 +4,16 @@ from datetime import timedelta
 from unittest.mock import MagicMock, PropertyMock, patch
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
-from django.test import override_settings
+from django.middleware.csrf import _get_new_csrf_string
+from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils.timezone import now
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import ParseError
 
+from authentik.api.throttle import LocalAnonRateThrottle
 from authentik.brands.models import Brand
 from authentik.core.models import Group, User
 from authentik.core.tests.utils import RequestFactory, create_test_flow, create_test_user
@@ -827,6 +830,33 @@ class TestFlowExecutor(APIFlowTestCase):
             self.client.logout()
             response = self.client.post(url, data="{", content_type="application/json")
             self.assertEqual(response.status_code, 200)
+
+    def test_csrf_missing(self):
+        """A logged-in user's POST without a CSRF token is refused, not a server error"""
+        flow = create_test_flow()
+        FlowStageBinding.objects.create(
+            target=flow, stage=DummyStage.objects.create(name=generate_id()), order=0
+        )
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(create_test_user())
+        # Logging in sets the CSRF cookie; the request sends it, but not the header
+        client.cookies[settings.CSRF_COOKIE_NAME] = _get_new_csrf_string()
+        response = client.post(url, data={}, content_type="application/json")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json(), {"detail": "CSRF Failed: CSRF token missing."})
+
+    def test_throttled(self):
+        """A throttled request gets the throttle's response, not a server error"""
+        flow = create_test_flow()
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        with (
+            patch.object(LocalAnonRateThrottle, "allow_request", return_value=False),
+            patch.object(LocalAnonRateThrottle, "wait", return_value=30),
+        ):
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response["Retry-After"], "30")
 
     def test_cancel_next(self):
         """Test cancel URL with ?next param set"""
