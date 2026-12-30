@@ -41,14 +41,14 @@ class GroupLDAPForwardDeletion(BaseLDAPSynchronizer):
             for group in batch:
                 if not (attributes := self.get_attributes(group)):
                     continue
-                object_count += 1
                 if identifier := self.get_identifier(attributes):
+                    object_count += 1
                     identifiers.append(identifier)
             GroupLDAPSourceConnection.objects.filter(
                 source=self._source, identifier__in=identifiers
             ).update(validated_by=uuid)
 
-        if skip_empty_deletion(self._task, object_count, "group"):
+        if skip_empty_deletion(self._task, self._source, object_count, "group"):
             return iter(())
 
         return batched(

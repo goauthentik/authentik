@@ -816,6 +816,12 @@ class LDAPSyncTests(TestCase):
         with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
             ldap_sync.send(self.source.pk)
         self.assertTrue(User.objects.filter(username="not-in-the-source").exists())
+        self.assertTrue(
+            Event.objects.filter(
+                action=EventAction.CONFIGURATION_ERROR,
+                context__message__icontains="no users",
+            ).exists()
+        )
 
     def test_group_deletion_no_results(self):
         """Test that groups are NOT deleted when the LDAP group search returns no results
@@ -833,6 +839,59 @@ class LDAPSyncTests(TestCase):
         with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
             ldap_sync.send(self.source.pk)
         self.assertTrue(Group.objects.filter(name="not-in-the-source").exists())
+        self.assertTrue(
+            Event.objects.filter(
+                action=EventAction.CONFIGURATION_ERROR,
+                context__message__icontains="no groups",
+            ).exists()
+        )
+
+    def test_user_deletion_no_identifiers(self):
+        """Test that users are NOT deleted when the search returns entries but none of them
+        have the configured uniqueness attribute"""
+        user = User.objects.create_user(username=generate_id())
+        UserLDAPSourceConnection.objects.create(
+            user=user, source=self.source, identifier=user_in_slapd_uid
+        )
+        self.source.object_uniqueness_field = "employeeNumber"
+        self.source.delete_not_found_objects = True
+        self.source.save()
+
+        connection = MagicMock(return_value=mock_slapd_connection(LDAP_PASSWORD))
+        with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
+            pages = UserLDAPForwardDeletion(self.source, Task()).get_objects()
+            to_delete = [pk for page in pages for pk in page]
+        self.assertNotIn(user.pk, to_delete)
+        self.assertTrue(
+            Event.objects.filter(
+                action=EventAction.CONFIGURATION_ERROR,
+                context__message__icontains="no users",
+            ).exists()
+        )
+
+    def test_group_deletion_no_identifiers(self):
+        """Test that groups are NOT deleted when the search returns entries but none of them
+        have the configured uniqueness attribute"""
+        group = Group.objects.create(name=generate_id())
+        GroupLDAPSourceConnection.objects.create(
+            group=group, source=self.source, identifier=group_in_slapd_uid
+        )
+        self.source.object_uniqueness_field = "employeeNumber"
+        self.source.group_object_filter = "(objectClass=groupOfNames)"
+        self.source.delete_not_found_objects = True
+        self.source.save()
+
+        connection = MagicMock(return_value=mock_slapd_connection(LDAP_PASSWORD))
+        with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
+            pages = GroupLDAPForwardDeletion(self.source, Task()).get_objects()
+            to_delete = [pk for page in pages for pk in page]
+        self.assertNotIn(group.pk, to_delete)
+        self.assertTrue(
+            Event.objects.filter(
+                action=EventAction.CONFIGURATION_ERROR,
+                context__message__icontains="no groups",
+            ).exists()
+        )
 
     def test_batch_deletion(self):
         """Test batch deletion"""
@@ -889,6 +948,12 @@ class LDAPSyncTests(TestCase):
         UserLDAPSourceConnection.objects.create(
             user=other_user, source=other_source, identifier=user_in_slapd_uid
         )
+        # A connection whose identifier is genuinely absent from the directory, to prove the
+        # deletion path actually ran and produced output (and the guard did not fire).
+        absent_user = User.objects.create_user(username=generate_id())
+        UserLDAPSourceConnection.objects.create(
+            user=absent_user, source=self.source, identifier="not-in-the-directory"
+        )
 
         connection = MagicMock(return_value=mock_slapd_connection(LDAP_PASSWORD))
         with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
@@ -898,6 +963,7 @@ class LDAPSyncTests(TestCase):
             list(UserLDAPForwardDeletion(other_source, Task()).get_objects())
             to_delete = [pk for page in pages for pk in page]
         self.assertNotIn(user.pk, to_delete)
+        self.assertIn(absent_user.pk, to_delete)
 
     def test_group_deletion_overlapping_sources(self):
         """Test that a concurrent sync of another source with the same identifiers does not
@@ -911,6 +977,12 @@ class LDAPSyncTests(TestCase):
         GroupLDAPSourceConnection.objects.create(
             group=other_group, source=other_source, identifier=group_in_slapd_uid
         )
+        # A connection whose identifier is genuinely absent from the directory, to prove the
+        # deletion path actually ran and produced output (and the guard did not fire).
+        absent_group = Group.objects.create(name=generate_id())
+        GroupLDAPSourceConnection.objects.create(
+            group=absent_group, source=self.source, identifier="not-in-the-directory"
+        )
 
         connection = MagicMock(return_value=mock_slapd_connection(LDAP_PASSWORD))
         with patch("authentik.sources.ldap.models.LDAPSource.connection", connection):
@@ -920,6 +992,7 @@ class LDAPSyncTests(TestCase):
             list(GroupLDAPForwardDeletion(other_source, Task()).get_objects())
             to_delete = [pk for page in pages for pk in page]
         self.assertNotIn(group.pk, to_delete)
+        self.assertIn(absent_group.pk, to_delete)
 
     def test_membership_sync_special_chars_in_group_dn(self):
         """Test membership synchronization with special characters in group DN"""
