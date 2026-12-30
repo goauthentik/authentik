@@ -39,6 +39,7 @@ import Styles from "#elements/table/Table.css";
 import { TableSearchForm } from "#elements/table/TableSearch";
 import { SlottedTemplateResult } from "#elements/types";
 import { ifPresent } from "#elements/utils/attributes";
+import { FitCountController } from "#elements/utils/fit";
 import { isInteractiveElement } from "#elements/utils/interactivity";
 import { isEventTargetingListener } from "#elements/utils/pointer";
 import { dateProperty } from "#elements/utils/properties";
@@ -393,6 +394,38 @@ export abstract class Table<T extends object, D = T>
     @property({ type: Boolean })
     public expandable = false;
 
+    /**
+     * Size each page to the rows that fit the table's height, instead of the configured page size.
+     */
+    @property({ type: Boolean, attribute: "fit-rows", reflect: true })
+    public fitRows = false;
+
+    /**
+     * The rows that fit the table's height, once measured.
+     *
+     * @see {@linkcode fitRows}
+     */
+    protected fittedPageSize: number | null = null;
+
+    protected fit = new FitCountController(this, {
+        container: () =>
+            this.fitRows ? this.renderRoot.querySelector("[part='table-container']") : null,
+        itemSize: () => {
+            const rows = this.renderRoot.querySelectorAll("tbody tr[aria-selected]");
+
+            return Math.max(56, ...Array.from(rows, (row) => row.getBoundingClientRect().height));
+        },
+        reserved: () => this.renderRoot.querySelector("thead")?.getBoundingClientRect().height ?? 0,
+        max: 100,
+        onChange: (count) => {
+            if (count === this.fittedPageSize) return;
+
+            this.fittedPageSize = count;
+            this.page = 1;
+            this.fetch();
+        },
+    });
+
     @property({ type: String, attribute: "row-class" })
     public rowClassNames = `${this.checkbox || this.expandable ? "pf-m-hoverable" : ""}`;
 
@@ -573,7 +606,7 @@ export abstract class Table<T extends object, D = T>
         return {
             ordering: this.order,
             page: this.page,
-            pageSize: this.uiConfig.pagination.perPage,
+            pageSize: this.fittedPageSize ?? this.uiConfig.pagination.perPage,
             search: this.searchEnabled ? this.search || "" : undefined,
         };
     }

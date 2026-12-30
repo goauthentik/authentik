@@ -6,11 +6,13 @@
     justify-content: center;
     align-items: center;
     position: relative;
+    min-height: 8rem;
 }
 
+/* Out of flow, so the canvas Chart.js sized last time can't hold the container open. */
 canvas {
-    width: 100px;
-    height: 100px;
+    position: absolute;
+    inset: 0;
     z-index: 1;
     cursor: crosshair;
 }

@@ -17,6 +17,26 @@
     );
 }
 
+/* Fitted tables fill their host and scroll under a sticky header. */
+:host([fit-rows]) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    [part="table-container"] {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    thead {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: var(--pf-global--BackgroundColor--100);
+    }
+}
+
 .pf-c-table {
     --pf-global--primary-color--100: var(--pf-global--primary-color--300);
     --pf-c-table--m-compact__expandable-row-content--PaddingTop: var(--pf-global--spacer--sm);
