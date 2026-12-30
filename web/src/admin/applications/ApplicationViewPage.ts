@@ -30,6 +30,7 @@ import { modalInvoker } from "#elements/dialogs";
 import { WithLicenseSummary } from "#elements/mixins/license";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { setPageDetails } from "#elements/router/meta";
+import { SlottedTemplateResult } from "#elements/types";
 
 import renderDescriptionList from "#components/DescriptionList";
 
@@ -48,12 +49,12 @@ import {
 } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { css, CSSResult, html, nothing, PropertyValues, TemplateResult } from "lit";
+import { css, CSSResult, html, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 @customElement("ak-application-view")
 export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
-    static styles: CSSResult[] = [
+    public static styles: CSSResult[] = [
         PFList,
         PFBanner,
         PFPage,
@@ -74,6 +75,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
 
     @property({ type: String })
     public applicationSlug?: string;
+
     //#endregion
 
     //#region State
@@ -94,7 +96,29 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
 
     //#region Lifecycle
 
-    protected fetchIsMissingOutpost(providersByPk: Array<number>) {
+    public override willUpdate(changedProperties: PropertyValues<this>): void {
+        if (changedProperties.has("applicationSlug") && this.applicationSlug) {
+            this.fetchApplication(this.applicationSlug);
+        }
+    }
+
+    public override updated(changed: PropertyValues<this>): void {
+        super.updated(changed);
+
+        setPageDetails({
+            header: this.application?.name ?? msg("Loading application..."),
+            description: this.application?.metaPublisher,
+            icon: this.application?.metaIconUrl,
+            iconThemedUrls: this.application?.metaIconThemedUrls,
+            iconImage: true,
+        });
+    }
+
+    //#endregion
+
+    //#region Data
+
+    protected fetchIsMissingOutpost(providersByPk: Array<number>): void {
         aki(OutpostsApi)
             .outpostsInstancesList({
                 providersByPk,
@@ -107,7 +131,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
             });
     }
 
-    protected fetchApplication(slug: string) {
+    protected fetchApplication(slug: string): void {
         aki(CoreApi)
             .coreApplicationsRetrieve({ slug })
             .then((app) => {
@@ -142,17 +166,13 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
             });
     }
 
-    public override willUpdate(changedProperties: PropertyValues<this>) {
-        if (changedProperties.has("applicationSlug") && this.applicationSlug) {
-            this.fetchApplication(this.applicationSlug);
-        }
-    }
+    //#endregion
 
     //#region Render
 
-    renderTabOverview() {
+    protected renderTabOverview(): SlottedTemplateResult {
         if (!this.application) {
-            return nothing;
+            return null;
         }
 
         return html`<div class="pf-l-grid pf-m-gutter">
@@ -200,6 +220,8 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                         [
                             msg("Related actions"),
                             html`<button
+                                    type="button"
+                                    aria-haspopup="dialog"
                                     class="pf-c-button pf-m-secondary pf-m-block"
                                     ${modalInvoker(ApplicationForm, {
                                         instancePk: this.application.slug,
@@ -208,6 +230,8 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                                     ${msg("Edit")}
                                 </button>
                                 <button
+                                    type="button"
+                                    aria-haspopup="dialog"
                                     class="pf-c-button pf-m-secondary pf-m-block"
                                     ${modalInvoker(
                                         ApplicationCheckAccessForm,
@@ -226,7 +250,6 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                                         ? html`<a
                                               target="_blank"
                                               href=${this.application.launchUrl}
-                                              slot="trigger"
                                               class="pf-c-button pf-m-secondary pf-m-block"
                                           >
                                               ${msg("Launch")}
@@ -288,7 +311,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
         </div>`;
     }
 
-    render(): TemplateResult {
+    protected override render(): SlottedTemplateResult {
         if (this.error) {
             return html`<ak-empty-state icon="fa-ban"
                 ><span>${msg(str`Failed to fetch application "${this.applicationSlug}".`)}</span>
@@ -329,7 +352,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                                   </div>
                               </div>
                           `
-                        : nothing
+                        : null
                 }
                 <section
                     role="tabpanel"
@@ -435,23 +458,13 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                                   model=${ContentTypeEnum.AuthentikCoreApplication}
                                   object-pk=${this.application.pk}
                               ></ak-object-lifecycle-page>`
-                        : nothing
+                        : null
                 }
             </ak-tabs>
         </main>`;
     }
 
-    updated(changed: PropertyValues<this>) {
-        super.updated(changed);
-
-        setPageDetails({
-            header: this.application?.name ?? msg("Loading application..."),
-            description: this.application?.metaPublisher,
-            icon: this.application?.metaIconUrl,
-            iconThemedUrls: this.application?.metaIconThemedUrls,
-            iconImage: true,
-        });
-    }
+    //#endregion
 }
 
 declare global {
