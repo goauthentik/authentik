@@ -104,46 +104,49 @@ export class ConfirmationForm extends AKModal {
 
     //#region Actions
 
-    async #runOnOpen(): Promise<void> {
-        try {
-            await this.onOpen?.();
+    #runOnOpen(): Promise<void> {
+        return Promise.resolve()
+            .then(() => this.onOpen?.())
+            .then(() => {
+                if (this.isConnected) {
+                    this.requestUpdate();
+                }
+            })
+            .catch((error: unknown) => {
+                this.logger.error("Failed to open confirmation modal", error);
 
-            if (this.isConnected) {
-                this.requestUpdate();
-            }
-        } catch (error: unknown) {
-            this.logger.error("Failed to open confirmation modal", error);
-
-            await showAPIErrorMessage(error);
-        }
+                return showAPIErrorMessage(error);
+            });
     }
 
-    public async confirm(): Promise<void> {
+    public confirm(): Promise<void> {
         const confirmHandler = this.onConfirm;
 
         if (this.submitting || !confirmHandler) {
-            return;
+            return Promise.resolve();
         }
 
         this.submitting = true;
 
-        try {
-            await confirmHandler();
+        return Promise.resolve()
+            .then(() => confirmHandler())
+            .then(() => {
+                const successMessage = this.formatAPISuccessMessage();
 
-            const successMessage = this.formatAPISuccessMessage();
+                if (successMessage) {
+                    showMessage(successMessage);
+                }
 
-            if (successMessage) {
-                showMessage(successMessage);
-            }
-
-            this.close("submitted");
-        } catch (error: unknown) {
-            const parsedError = await parseAPIResponseError(error);
-
-            showMessage(this.formatAPIErrorMessage(parsedError));
-        } finally {
-            this.submitting = false;
-        }
+                this.close("submitted");
+            })
+            .catch((error: unknown) => {
+                return parseAPIResponseError(error).then((parsedError) => {
+                    showMessage(this.formatAPIErrorMessage(parsedError));
+                });
+            })
+            .finally(() => {
+                this.submitting = false;
+            });
     }
 
     //#endregion
