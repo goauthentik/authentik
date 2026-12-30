@@ -57,10 +57,6 @@ export const EntryPoint = {
         in: resolve(PackageRoot, "src", "admin", "index.entrypoint.ts"),
         out: resolve(DistDirectory, "admin", "AdminInterface"),
     },
-    AdminNext: {
-        in: resolve(PackageRoot, "src", "admin-next", "index.entrypoint.ts"),
-        out: resolve(DistDirectory, "admin-next", "AdminNext"),
-    },
     User: {
         in: resolve(PackageRoot, "src", "user", "index.entrypoint.ts"),
         out: resolve(DistDirectory, "user", "UserInterface"),

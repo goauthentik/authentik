@@ -56,16 +56,6 @@ urlpatterns = [
         name="if-admin-path",
     ),
     path(
-        "if/admin-next/",
-        BrandDefaultRedirectView.as_view(template_name="if/admin-next.html"),
-        name="if-admin-next",
-    ),
-    path(
-        "if/admin-next/<path:path>",
-        BrandDefaultRedirectView.as_view(template_name="if/admin-next.html"),
-        name="if-admin-next-path",
-    ),
-    path(
         "if/user/",
         BrandDefaultRedirectView.as_view(template_name="if/user.html"),
         name="if-user",
