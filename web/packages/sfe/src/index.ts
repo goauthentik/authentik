@@ -59,6 +59,30 @@ function ak(): GlobalAuthentik {
     });
 }
 
+function getCookie(name: string): string {
+    const cookies = document.cookie ? document.cookie.split(";") : [];
+
+    for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+
+        if (cookie.substring(0, name.length + 1) === name + "=") {
+            return decodeURIComponent(cookie.substring(name.length + 1));
+        }
+    }
+
+    return "";
+}
+
+/**
+ * The API enforces CSRF for logged-in users, for example when an SP requires them to log in
+ * again, so send the token like the default flow executor does.
+ */
+function csrfHeaders(): { [key: string]: string } {
+    const token = getCookie("authentik_csrf");
+
+    return token ? { "X-authentik-CSRF": token } : {};
+}
+
 // The SFE is rendered without dark mode support, so always use the light variant.
 function brandLogo(): string {
     const brand = ak().brand;
@@ -123,6 +147,7 @@ class SimpleFlowExecutor {
         $.ajax({
             type: "POST",
             url: this.apiURL,
+            headers: csrfHeaders(),
             data: JSON.stringify(finalData),
             success: (data) => {
                 this.challenge = ChallengeTypesFromJSON(data);

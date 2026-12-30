@@ -72,6 +72,27 @@ class TestFlowsLoginSFE(SeleniumTestCase):
         "default/flow-default-authentication-flow.yaml",
         "default/flow-default-invalidation-flow.yaml",
     )
+    def test_login_again(self):
+        """test logging in again while logged in, which requires a CSRF token"""
+        flow_url = self.url(
+            "authentik_core:if-flow",
+            flow_slug="default-authentication-flow",
+            query={"sfe": True},
+        )
+        self.driver.get(flow_url)
+        login_sfe(self.driver, self.user)
+        self.wait_for_url(self.if_user_url("/library"))
+        # Like a provider that requires a new login, such as with SAML ForceAuthn
+        self.driver.get(flow_url)
+        login_sfe(self.driver, self.user)
+        self.wait_for_url(self.if_user_url("/library"))
+        self.assert_user(self.user)
+
+    @retry()
+    @apply_blueprint(
+        "default/flow-default-authentication-flow.yaml",
+        "default/flow-default-invalidation-flow.yaml",
+    )
     def test_login_mfa_static_deny(self):
         """test default login flow"""
         mfa = AuthenticatorValidateStage.objects.get(
