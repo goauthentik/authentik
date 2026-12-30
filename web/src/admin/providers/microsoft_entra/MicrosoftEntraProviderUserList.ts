@@ -13,27 +13,64 @@ import {
     ProvidersApi,
     ProvidersMicrosoftEntraSyncObjectCreateRequest,
     SyncObjectModelEnum,
+    SyncObjectResult,
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, TemplateResult } from "lit";
+import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-provider-microsoft-entra-users-list")
 export class MicrosoftEntraProviderUserList extends Table<MicrosoftEntraProviderUser> {
-    @property({ type: Number })
-    providerId?: number;
+    //#region Properties
 
-    expandable = true;
+    @property({ type: Number })
+    public providerId?: number;
+
+    public override expandable = true;
+    public override checkbox = true;
+    public override clearOnRefresh = true;
 
     protected override searchEnabled = true;
 
-    checkbox = true;
-    clearOnRefresh = true;
+    protected override columns: TableColumn[] = [
+        // ---
+        [msg("Username")],
+        [msg("ID")],
+    ];
 
-    protected syncUserListener = (data: ProvidersMicrosoftEntraSyncObjectCreateRequest) => {
+    //#endregion
+
+    //#region Event Listeners
+
+    protected syncUserListener = (
+        data: ProvidersMicrosoftEntraSyncObjectCreateRequest,
+    ): Promise<SyncObjectResult> => {
         return aki(ProvidersApi).providersMicrosoftEntraSyncObjectCreate(data);
     };
+
+    protected dialogDisposeListener = (): void => {
+        this.fetch();
+    };
+
+    //#endregion
+
+    //#region Data
+
+    protected override async apiEndpoint(): Promise<PaginatedResponse<MicrosoftEntraProviderUser>> {
+        return aki(ProvidersApi).providersMicrosoftEntraUsersList({
+            ...(await this.defaultEndpointConfig()),
+            providerId: this.providerId,
+        });
+    }
+
+    protected override rowLabel(item: MicrosoftEntraProviderUser): string {
+        return formatUserDisplayName(item.userObj);
+    }
+
+    //#endregion
+
+    //#region Render
 
     protected override renderToolbar(): SlottedTemplateResult {
         return html`<button
@@ -47,7 +84,10 @@ export class MicrosoftEntraProviderUserList extends Table<MicrosoftEntraProvider
                         sync: this.syncUserListener,
                         headline: msg("Sync User"),
                     },
-                    { closedBy: "closerequest" },
+                    {
+                        closedBy: "closerequest",
+                        onDispose: this.dialogDisposeListener,
+                    },
                 )}
             >
                 ${msg("Sync")}
@@ -55,7 +95,7 @@ export class MicrosoftEntraProviderUserList extends Table<MicrosoftEntraProvider
             ${super.renderToolbar()}`;
     }
 
-    renderToolbarSelected(): TemplateResult {
+    protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
 
         return html`<ak-forms-delete-bulk
@@ -78,24 +118,7 @@ export class MicrosoftEntraProviderUserList extends Table<MicrosoftEntraProvider
         </ak-forms-delete-bulk>`;
     }
 
-    async apiEndpoint(): Promise<PaginatedResponse<MicrosoftEntraProviderUser>> {
-        return aki(ProvidersApi).providersMicrosoftEntraUsersList({
-            ...(await this.defaultEndpointConfig()),
-            providerId: this.providerId,
-        });
-    }
-
-    protected override rowLabel(item: MicrosoftEntraProviderUser): string {
-        return formatUserDisplayName(item.userObj);
-    }
-
-    protected columns: TableColumn[] = [
-        // ---
-        [msg("Username")],
-        [msg("ID")],
-    ];
-
-    row(item: MicrosoftEntraProviderUser): SlottedTemplateResult[] {
+    protected override row(item: MicrosoftEntraProviderUser): SlottedTemplateResult[] {
         return [
             html`<a href=${toAdminInterface(`identity/users/${item.userObj.pk}`)}>
                 <div>${item.userObj.username}</div>
@@ -105,9 +128,11 @@ export class MicrosoftEntraProviderUserList extends Table<MicrosoftEntraProvider
         ];
     }
 
-    renderExpanded(item: MicrosoftEntraProviderUser): TemplateResult {
+    protected override renderExpanded(item: MicrosoftEntraProviderUser): SlottedTemplateResult {
         return html`<pre>${JSON.stringify(item.attributes, null, 4)}</pre>`;
     }
+
+    //#endregion
 }
 
 declare global {

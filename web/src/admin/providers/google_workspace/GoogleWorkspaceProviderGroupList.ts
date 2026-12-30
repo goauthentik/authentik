@@ -12,27 +12,66 @@ import {
     ProvidersApi,
     ProvidersGoogleWorkspaceSyncObjectCreateRequest,
     SyncObjectModelEnum,
+    SyncObjectResult,
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, TemplateResult } from "lit";
+import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-provider-google-workspace-groups-list")
 export class GoogleWorkspaceProviderGroupList extends Table<GoogleWorkspaceProviderGroup> {
-    @property({ type: Number })
-    providerId?: number;
+    //#region Properties
 
-    expandable = true;
+    @property({ type: Number })
+    public providerId?: number;
+
+    public override expandable = true;
+    public override checkbox = true;
+    public override clearOnRefresh = true;
 
     protected override searchEnabled = true;
 
-    checkbox = true;
-    clearOnRefresh = true;
+    protected override columns: TableColumn[] = [
+        // ---
+        [msg("Name")],
+        [msg("ID")],
+    ];
 
-    protected syncGroupListener = (data: ProvidersGoogleWorkspaceSyncObjectCreateRequest) => {
+    //#endregion
+
+    //#region Event Listeners
+
+    protected syncGroupListener = (
+        data: ProvidersGoogleWorkspaceSyncObjectCreateRequest,
+    ): Promise<SyncObjectResult> => {
         return aki(ProvidersApi).providersGoogleWorkspaceSyncObjectCreate(data);
     };
+
+    protected dialogDisposeListener = (): void => {
+        this.fetch();
+    };
+
+    //#endregion
+
+    //#region Data
+
+    protected override async apiEndpoint(): Promise<
+        PaginatedResponse<GoogleWorkspaceProviderGroup>
+    > {
+        return aki(ProvidersApi).providersGoogleWorkspaceGroupsList({
+            ...(await this.defaultEndpointConfig()),
+            providerId: this.providerId,
+        });
+    }
+
+    protected override rowLabel(item: GoogleWorkspaceProviderGroup): string {
+        return item.groupObj.name;
+    }
+
+    //#endregion
+
+    //#region Render
 
     protected override renderToolbar(): SlottedTemplateResult {
         return html`<button
@@ -46,7 +85,10 @@ export class GoogleWorkspaceProviderGroupList extends Table<GoogleWorkspaceProvi
                         sync: this.syncGroupListener,
                         headline: msg("Sync Group"),
                     },
-                    { closedBy: "closerequest" },
+                    {
+                        closedBy: "closerequest",
+                        onDispose: this.dialogDisposeListener,
+                    },
                 )}
             >
                 ${msg("Sync")}
@@ -54,7 +96,7 @@ export class GoogleWorkspaceProviderGroupList extends Table<GoogleWorkspaceProvi
             ${super.renderToolbar()}`;
     }
 
-    renderToolbarSelected(): TemplateResult {
+    protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
 
         return html`<ak-forms-delete-bulk
@@ -77,24 +119,7 @@ export class GoogleWorkspaceProviderGroupList extends Table<GoogleWorkspaceProvi
         </ak-forms-delete-bulk>`;
     }
 
-    async apiEndpoint(): Promise<PaginatedResponse<GoogleWorkspaceProviderGroup>> {
-        return aki(ProvidersApi).providersGoogleWorkspaceGroupsList({
-            ...(await this.defaultEndpointConfig()),
-            providerId: this.providerId,
-        });
-    }
-
-    protected override rowLabel(item: GoogleWorkspaceProviderGroup): string {
-        return item.groupObj.name;
-    }
-
-    protected columns: TableColumn[] = [
-        // ---
-        [msg("Name")],
-        [msg("ID")],
-    ];
-
-    row(item: GoogleWorkspaceProviderGroup): SlottedTemplateResult[] {
+    protected override row(item: GoogleWorkspaceProviderGroup): SlottedTemplateResult[] {
         return [
             html`<a href=${toAdminInterface(`identity/groups/${item.groupObj.pk}`)}>
                 <div>${item.groupObj.name}</div>
@@ -103,9 +128,11 @@ export class GoogleWorkspaceProviderGroupList extends Table<GoogleWorkspaceProvi
         ];
     }
 
-    renderExpanded(item: GoogleWorkspaceProviderGroup): TemplateResult {
-        return html` <pre>${JSON.stringify(item.attributes, null, 4)}</pre>`;
+    protected override renderExpanded(item: GoogleWorkspaceProviderGroup): SlottedTemplateResult {
+        return html`<pre>${JSON.stringify(item.attributes, null, 4)}</pre>`;
     }
+
+    //#endregion
 }
 
 declare global {
