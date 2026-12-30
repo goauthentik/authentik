@@ -201,9 +201,15 @@ class SCIMProvider(OutgoingSyncObjectQueryMixin, OutgoingSyncProvider, Backchann
             return SCIMGroupClient(self)
         raise ValueError(f"Invalid model {model}")
 
+    @property
+    def service_provider_config_cache_key(self) -> str:
+        """Cache key of the remote ServiceProviderConfig. The version is increased whenever the
+        cached schema changes, so that configurations cached by a previous version, which lack
+        new attributes, aren't used."""
+        return f"goauthentik.io/providers/scim/{self.pk}/service_provider_config/v2"
+
     def save(self, *args, **kwargs):
-        cache_key = f"goauthentik.io/providers/scim/{self.pk}/service_provider_config"
-        cache.delete(cache_key)
+        cache.delete(self.service_provider_config_cache_key)
         super().save(*args, **kwargs)
 
     @classmethod

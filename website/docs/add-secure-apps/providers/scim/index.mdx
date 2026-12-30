@@ -148,7 +148,7 @@ Compatibility modes adjust authentik behavior for vendor-specific SCIM implement
 Available compatibility modes are:
 
 - **Default**: Standard SCIM 2.0 implementation
-- **AWS**: Disables PATCH operations for AWS Identity Center compatibility
+- **AWS**: Adapts synchronization to AWS IAM Identity Center: group members are managed with PATCH requests of up to 100 members each, current group members are read by listing users filtered by group, and results are paginated with cursors, even when the `ServiceProviderConfig` can't be fetched
 - **Slack**: Enables filtering support for Slack's SCIM implementation
 - **Salesforce**: Uses the non-standard `/ServiceProviderConfigs` endpoint
 - **GitLab**: Skips the `ServiceProviderConfig` endpoint because GitLab's SCIM implementation does not expose it
@@ -176,6 +176,10 @@ The `ServiceProviderConfig` is cached for 1 hour after it is fetched. The cache 
 - Patch updates
 
     If the service provider supports [PATCH updates](https://datatracker.ietf.org/doc/html/rfc7644#section-3.5.2), authentik will use patch requests to add/remove members of groups. For all other updates, such as user updates and other group updates, PUT requests are used.
+
+- Pagination
+
+    If the service provider defaults to or supports only [cursor-based pagination](https://datatracker.ietf.org/doc/html/rfc9865) (`pagination` with `defaultPaginationMethod` set to `cursor`, or with `cursor` set to `true` and `index` not set to `true`), authentik uses cursors to list remote users and groups, with at most `maxPageSize` results per page. Otherwise, authentik uses [index-based pagination](https://datatracker.ietf.org/doc/html/rfc7644#section-3.4.2.4).
 
 ### Using in conjunction with other providers
 

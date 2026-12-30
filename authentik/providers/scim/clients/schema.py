@@ -5,7 +5,16 @@ from typing import Any, Self
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from pydantic import AnyUrl, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AnyUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidatorFunctionWrapHandler,
+    field_validator,
+    model_validator,
+)
+from pydantic import ValidationError as PydanticValidationError
 from pydanticscim.group import Group as BaseGroup
 from pydanticscim.group import GroupMember as BaseGroupMember
 from pydanticscim.responses import PatchOperation as BasePatchOperation
@@ -193,11 +202,58 @@ class Bulk(BaseBulk):
     maxOperations: int = Field(default=0)
 
 
+class Pagination(BaseModel):
+    """Pagination options of a service provider, as defined by RFC 9865 Section 4"""
+
+    # RFC 9865 marks `cursor` and `index` as REQUIRED; a missing value is read as
+    # "not supported", so that a provider that only declares `"cursor": true` is paginated
+    # with cursors.
+    cursor: bool = Field(
+        default=False, description="Specifies whether cursor-based pagination is supported."
+    )
+    index: bool = Field(
+        default=False, description="Specifies whether index-based pagination is supported."
+    )
+    defaultPaginationMethod: str | None = Field(
+        default=None,
+        description="The pagination method used when the client doesn't specify one.",
+    )
+    defaultPageSize: int | None = Field(
+        default=None, description="The number of results returned when no count is specified."
+    )
+    maxPageSize: int | None = Field(
+        default=None, description="The maximum number of results returned in a page."
+    )
+    cursorTimeout: int | None = Field(
+        default=None, description="The minimum number of seconds a cursor is valid for."
+    )
+
+    @property
+    def prefers_cursor(self) -> bool:
+        """Check if the service provider should be paginated with cursors: it defaults to
+        cursor-based pagination, or it supports only that"""
+        return self.defaultPaginationMethod == "cursor" or (self.cursor and not self.index)
+
+
 class ServiceProviderConfiguration(BaseServiceProviderConfiguration):
     """ServiceProviderConfig with fallback"""
 
     _is_fallback: bool | None = False
     bulk: Bulk = Field(..., description="A complex type that specifies bulk configuration options.")
+    pagination: Pagination | None = Field(
+        default=None,
+        description="A complex type that specifies pagination options, as defined by RFC 9865.",
+    )
+
+    @field_validator("pagination", mode="wrap")
+    @classmethod
+    def ignore_invalid_pagination(cls, value: Any, handler: ValidatorFunctionWrapHandler):
+        """An invalid `pagination` object is ignored, so it doesn't send the whole configuration
+        to the fallback, which reports `patch` and `filter` as unsupported"""
+        try:
+            return handler(value)
+        except PydanticValidationError:
+            return None
 
     @property
     def is_fallback(self) -> bool:
