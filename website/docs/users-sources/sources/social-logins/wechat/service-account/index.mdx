@@ -1,0 +1,110 @@
+---
+title: Log in to authentik with a WeChat Service Account
+sidebar_label: WeChat Service Account
+description: "Let users log in to authentik from inside the WeChat app with a WeChat Service Account."
+tags:
+    - source
+    - wechat
+    - oauth
+---
+
+This source lets users log in to authentik from inside the WeChat app by configuring a WeChat Service Account (服务号) as a federated identity provider with OAuth 2.0. It uses WeChat's [web authorization](https://developers.weixin.qq.com/doc/service/guide/h5/auth.html) (网页授权) flow.
+
+:::warning
+The web authorization flow only works in the WeChat app's built-in browser. In any other browser, WeChat shows an error page instead of the consent screen. If your users log in from a desktop browser, use a [WeChat Website Application](../website-application/index.mdx) instead.
+:::
+
+## Preparation
+
+The following placeholders are used in this guide:
+
+- `authentik.company` is the FQDN of the authentik installation.
+
+This guide requires a verified Service Account (已认证的服务号). WeChat does not offer web authorization to unverified Service Accounts, Mini Programs, Website Applications, or Mobile Applications. Among other Official Accounts (公众号), only verified government, public institution, and media accounts are eligible.
+
+## WeChat configuration
+
+To integrate a WeChat Service Account with authentik, you need the credentials of the Service Account, and you need to allow WeChat to redirect users back to authentik.
+
+1. Log in to the [WeChat Official Accounts Platform](https://mp.weixin.qq.com/) with a verified Service Account.
+2. Navigate to **Settings and Development** (设置与开发) > **Basic Configuration** (基本配置) and take note of the **AppID** and **AppSecret**.
+3. Navigate to **Settings and Development** (设置与开发) > **Account Settings** (账号设置) > **Function Settings** (功能设置) and set the **Web authorization domain** (网页授权域名) to `authentik.company`. WeChat asks you to serve a verification file from that domain to prove ownership.
+
+:::info
+Enter the web authorization domain as a domain only, without `https://` or a path. WeChat matches the full domain: `authentik.company` covers pages on `authentik.company`, but not on `sso.authentik.company`. If the **Web authorization domain** setting is missing, the account is not eligible for web authorization.
+:::
+
+## authentik configuration
+
+To support the integration of a WeChat Service Account with authentik, you need to create a WeChat Service Account OAuth source in authentik.
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Directory** > **Federation and Social login**, click **New Source**, and then configure the following settings:
+    - **Choose Source Type**: select **WeChat Service Account OAuth Source** as the source type.
+    - **WeChat Service Account OAuth Source Details**: provide a **Source Name**, a **Slug** (e.g. `wechat-service-account`), and set the following required configurations, then click **Next**:
+        - **Protocol settings**
+            - **Consumer key**: enter the **AppID** from the WeChat Official Accounts Platform.
+            - **Consumer secret**: enter the **AppSecret** from the WeChat Official Accounts Platform.
+            - **Scopes**: leave empty. authentik requests the required `snsapi_userinfo` scope automatically.
+    - **Show on login page**: optionally select the identification stages where you want the source to appear on the login page.
+3. Click **Finish**.
+
+:::info Display new source on login screen
+For instructions on how to display the new source on the authentik login page, refer to the [Add sources to default login page documentation](../../../index.mdx#add-sources-to-default-login-page).
+:::
+
+:::info Embed new source in flow :ak-enterprise
+For instructions on embedding the new source within a flow, such as an authorization flow, refer to the [Source Stage documentation](../../../../../add-secure-apps/flows-stages/stages/source/index.mdx).
+:::
+
+## Optional additional configuration
+
+### Use both WeChat sources
+
+By default, authentik matches returning users per source. A person who has already enrolled through a [WeChat Website Application](../website-application/index.mdx) source is therefore not recognized when they log in through this source, and authentik tries to enroll them as a new user.
+
+To have both sources resolve to the same authentik user:
+
+1. Bind the Service Account and the Website Application to the same [WeChat Open Platform account](https://developers.weixin.qq.com/doc/oplatform/Website_App/WeChat_Login/Union_ID.html), so that WeChat returns the same `unionid` to both.
+2. In authentik, edit both sources and set **User matching mode** to **Link to a user with identical username. Can have security implications when a username is used with another source**.
+
+:::warning
+Linking by username is only safe if no other source can create users with the same username. For more information, see [Log in to authentik with external identity providers](../../index.mdx#how-it-works).
+:::
+
+## Source property mappings
+
+Source property mappings allow you to modify or gather extra information from sources. See the [overview](../../../property-mappings/index.mdx) for more information.
+
+The following data is retrieved from WeChat and mapped to the user in authentik:
+
+| WeChat field            | authentik attribute     | Description                                                            |
+| :---------------------- | :---------------------- | :--------------------------------------------------------------------- |
+| `unionid` (or `openid`) | `username`              | Used as the primary identifier.                                        |
+| `nickname`              | `name`                  | The user's display name.                                               |
+| `headimgurl`            | `attributes.headimgurl` | URL to the user's avatar.                                              |
+| `unionid`               | `attributes.unionid`    | Empty if the Service Account is not bound to an Open Platform account. |
+| `openid`                | `attributes.openid`     | The user's identifier for this Service Account.                        |
+
+:::info
+WeChat does not provide the user's email address. WeChat also no longer returns the user's gender or region to Service Accounts, so the `sex`, `city`, `province`, and `country` attributes are empty.
+:::
+
+### User matching
+
+authentik identifies WeChat users by their `unionid` if WeChat returns one, and by their `openid` otherwise. This value is also used as the username.
+
+- **UnionID**: the same for all applications that are bound to the same WeChat Open Platform account. WeChat only returns a `unionid` if the Service Account is bound to an Open Platform account.
+- **OpenID**: unique to a single application. The `openid` that a Service Account returns for a person is different from the one that a Website Application returns.
+
+## Troubleshooting
+
+- **WeChat shows an error page instead of the consent screen**: the user opened the login page outside the WeChat app. The web authorization flow only works in the WeChat app's built-in browser.
+- **The page loads but the consent screen never appears**: WeChat shows a restricted "webpage snapshot" (网页快照) when it considers a page's use of the `snsapi_userinfo` scope non-compliant, for example when a page forces users to log in before they interact with it.
+- **The login fails after the scope was changed**: the silent `snsapi_base` scope is not supported. It only returns an `openid`, and WeChat then rejects the request for the user's profile. Clear the **Scopes** field on the source so that authentik requests `snsapi_userinfo`.
+
+## Resources
+
+- [WeChat Official Accounts Platform](https://mp.weixin.qq.com/)
+- [WeChat web authorization documentation](https://developers.weixin.qq.com/doc/service/guide/h5/auth.html)
+- [WeChat UnionID documentation](https://developers.weixin.qq.com/doc/oplatform/Website_App/WeChat_Login/Union_ID.html)
