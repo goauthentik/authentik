@@ -101,7 +101,7 @@ SSH uses the first `IdentityAgent` value that matches a host, so add specific ho
 
 When `IdentityAgent` points to the authentik Agent, your SSH client no longer uses your other SSH agent, such as the system SSH agent, 1Password, or a hardware key agent. Connections to hosts that aren't managed by authentik, such as Git hosting services, then fail.
 
-To continue using your other keys, configure a fallback agent. The `ssh_fallback_agent` setting requires authentik Agent 0.63 or later, and the **Fallback agent** form in the app requires 0.70 or later. The authentik Agent then handles connections as follows:
+To continue using your other keys, configure a fallback agent. The `ssh_fallback_agent` setting requires authentik Agent 0.63 or later, and configuring it in the app requires 0.70 or later. The authentik Agent then handles connections as follows:
 
 1. If the host is a passthrough host, the Agent sends the request directly to the fallback agent, without a prompt.
 2. Otherwise, the Agent prompts you to approve the login and requests a certificate from authentik.
@@ -111,17 +111,20 @@ By default, github.com and gitlab.com are passthrough hosts. To avoid prompts fo
 
 To configure a fallback agent:
 
-1. Open the [authentik Agent app](../desktop-app.mdx) and open the **SSH Agent** page.
-2. Under **Fallback agent**, configure the following settings:
+1. Open the [authentik Agent app](../desktop-app.mdx) and open the **Settings** page.
+2. Under **SSH agent**, configure the following settings:
     - **Fallback agent socket**: the absolute path of the other SSH agent's socket. The field suggests the SSH agent that was in use when the app started.
     - **Extra passthrough hosts** _(optional)_: one `known_hosts` line per host, for example the output of `ssh-keyscan git.company`.
-3. Click **Save**.
+
+Changes are saved as soon as you make them. The **SSH Agent** page shows the fallback agent and the passthrough hosts that are in use.
 
 Passthrough hosts are matched by their host key. If the host key of a passthrough host changes, update its line.
 
-To stop using a fallback agent, clear **Fallback agent socket** and click **Save**.
+To stop using a fallback agent, clear **Fallback agent socket**.
 
-Alternatively, configure the fallback agent with the `ssh_fallback_agent` setting. Refer to [Agent settings and policies](../settings.mdx). If your administrator enforces this setting, the form is read-only.
+With authentik Agent 0.70 to 0.74, these settings are on the **SSH Agent** page under **Fallback agent** instead, and you need to click **Save**.
+
+Alternatively, configure the fallback agent with the `ssh_fallback_agent` setting. Refer to [Agent settings and policies](../settings.mdx). If your administrator enforces this setting, the options are read-only.
 
 ## Agent forwarding
 

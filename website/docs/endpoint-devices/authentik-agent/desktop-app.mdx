@@ -1,13 +1,23 @@
 ---
 title: authentik Agent app
 sidebar_label: Agent app
-tags: [authentik Agent, desktop, app, tray, profiles]
+tags:
+    [
+        authentik Agent,
+        desktop,
+        app,
+        tray,
+        profiles,
+        domain,
+        settings,
+        diagnostics,
+    ]
 sidebar_position: 2.5
 ---
 
 The authentik Agent app is the desktop application of the [authentik Agent](./index.mdx) on Linux, macOS, and Windows. It runs the user agent, which means that the [`ak` CLI](./authentik-cli.mdx), the SSH agent, and the browser extension only work while the app is running.
 
-Use the app to manage profiles, review which programs requested access to your authentik account, and set up SSH and MCP clients.
+Use the app to manage profiles, review which programs requested access to your authentik account, set up SSH and MCP clients, join the device to an authentik domain, and change the Agent's settings.
 
 :::info Agent version
 This page describes authentik Agent 0.73 and later.
@@ -48,14 +58,14 @@ The app registers the `io.goauthentik.platform://` URL scheme, which you can use
 | `io.goauthentik.platform://open?page=profiles`       | **Profiles**       |
 | `io.goauthentik.platform://open?page=ssh`            | **SSH Agent**      |
 | `io.goauthentik.platform://open?page=mcp`            | **MCP Server**     |
+| `io.goauthentik.platform://open?page=domains`        | **Domain**         |
+| `io.goauthentik.platform://open?page=settings`       | **Settings**       |
 
 ## Window layout
 
-The window has four pages: **Authorizations**, **Profiles**, **SSH Agent**, and **MCP Server**.
+The window has the following pages: **Authorizations**, **Profiles**, **SSH Agent**, **MCP Server**, **Domain**, and **Settings**. The **Diagnostics** page is only listed while [debug mode](#diagnostics) is enabled.
 
 The footer shows the version of the app (**Desktop**) and of the system service (**System**). **System: disconnected** means that the app can't reach `ak-sysd`. When a newer authentik Agent release exists, the footer also shows **Update available** with the new version, which links to the changelog, unless the update check is disabled. The app doesn't update itself.
-
-The app has no general settings page. The SSH fallback agent is configured on the [**SSH Agent**](#ssh-agent) page. All other settings are configured in a file or enforced by an administrator. Refer to [Agent settings and policies](./settings.mdx).
 
 ## Authorizations
 
@@ -147,17 +157,141 @@ The page has the following sections:
 
 - **SSH Agent**: the `IdentityAgent` line to add to `~/.ssh/config` and the `SSH_AUTH_SOCK` variable to set for the current shell.
 - **Profile agents**: an `IdentityAgent` line for each profile. Refer to [Use a specific profile for a host](./device-authentication/ssh-authentication.mdx#use-a-specific-profile-for-a-host).
-- **Fallback agent**: another SSH agent to use for hosts that aren't managed by authentik. Refer to [Use other SSH keys with a fallback agent](./device-authentication/ssh-authentication.mdx#use-other-ssh-keys-with-a-fallback-agent).
+- **Fallback agent**: the SSH agent that is used for hosts that aren't managed by authentik, and the hosts that are always sent to it. To change it, open the [**Settings**](#settings) page. Refer to [Use other SSH keys with a fallback agent](./device-authentication/ssh-authentication.mdx#use-other-ssh-keys-with-a-fallback-agent).
 
 ## MCP Server
 
 This page shows how to add the [authentik Agent MCP server](./mcp-server.mdx) (`ak mcp`) to AI clients. It has instructions for Claude Code, Claude Desktop, Codex CLI, Cursor, VS Code, Gemini CLI, Zed, and OpenCode.
 
+## Domain
+
+This page shows the authentik domain that the device is joined to, and lets you join or leave a domain without a terminal. Joining a domain enrolls the device with an authentik deployment, which is required for [device compliance](../device-compliance/index.mdx) and [local device login](./device-authentication/local-device-login/index.mdx).
+
+:::info Agent version
+The **Domain** page requires authentik Agent 0.80 or later. With earlier versions, or with the headless `authentik-agent` package on Linux, use the [`ak-sysd domains`](./authentik-cli.mdx#domains) commands.
+:::
+
+A profile and a domain are independent. A [profile](#profiles) is a user's login to authentik, and a domain is the device's enrollment. The **Domain** page works without a profile.
+
+When the device is joined to a domain, the page shows the name of the domain, the URL of the authentik deployment, and the following badges:
+
+| Badge         | Meaning                                                                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Healthy**   | The system service (`ak-sysd`) reached the authentik deployment with the device's token the last time it checked.                                                      |
+| **Unhealthy** | The last check failed, for example because the authentik deployment is unreachable or the device was deleted in authentik.                                             |
+| **Managed**   | The domain was configured by your organization through [automated deployment](./agent-deployment/automated.mdx#how-automated-enrollment-works). It can't be left here. |
+
+**Open authentik** opens the authentik deployment in your default browser. If the device is joined to more than one domain, the page only shows the active domain. To list all of them, run [`ak-sysd domains list`](./authentik-cli.mdx#domains).
+
+### Join a domain
+
+You need an enrollment token from your authentik administrator and the credentials of an administrator of the device. To create a token, refer to the deployment documentation for your platform: [Linux](./agent-deployment/linux.mdx#create-an-enrollment-token), [macOS](./agent-deployment/macos.mdx#create-an-enrollment-token), or [Windows](./agent-deployment/windows.mdx#create-an-enrollment-token).
+
+1. Open the **Domain** page and click **Join domain**. The button is only shown while the device isn't joined to a domain.
+2. Configure the following settings:
+    - **Name**: a name that identifies the authentik deployment on the device, for example `ak`. Use only letters, digits, and `-`. The name must start with a letter or digit.
+    - **authentik URL**: the URL of your authentik deployment, for example `https://authentik.company`.
+    - **Enrollment token**: the enrollment token.
+3. Click **Join**. The button shows **Waiting for an administrator…** and the operating system asks for an administrator:
+    - **macOS**: enter the name and password of an administrator in the dialog.
+    - **Windows**: enter the credentials of an administrator account in the credential dialog.
+    - **Linux**: authenticate in the polkit dialog of your desktop environment.
+4. After an administrator approves the request, authentik enrolls the device and the page shows the domain. The device appears on the [Devices page](../manage-devices.mdx) after it [checks in](../device-compliance/device-reporting.mdx).
+
+If joining fails, for example because the enrollment token is invalid or the dialog was cancelled, the error is shown in the **Join domain** dialog and the device isn't joined.
+
+### Leave a domain
+
+Click **Leave**, then click **Click again to leave**, and authenticate as an administrator in the operating system's dialog.
+
+Leaving a domain removes the domain and its device token from the device. Features that authenticate as the device, such as device compliance and local device login, stop working for that domain. The device isn't deleted in authentik and remains on the [Devices page](../manage-devices.mdx).
+
+A **Managed** domain can't be left and its **Leave** button is disabled, because the system service would join the device again from the enrollment configuration. Remove the enrollment configuration through your MDM tool instead.
+
+### Allow users to join and leave domains on Linux
+
+On Linux, the system service asks polkit whether the user may perform the `io.goauthentik.sysd.manage-domains` action. By default, polkit requires an administrator to authenticate. To change this, add a polkit rule. For example, the following rule lets members of the `wheel` group join and leave domains without a password:
+
+```js title="/etc/polkit-1/rules.d/50-authentik-sysd.rules"
+polkit.addRule(function (action, subject) {
+    if (
+        action.id == "io.goauthentik.sysd.manage-domains" &&
+        subject.isInGroup("wheel") &&
+        subject.local &&
+        subject.active
+    ) {
+        return polkit.Result.YES;
+    }
+});
+```
+
+## Settings
+
+This page changes the user's [Agent settings](./settings.mdx), which apply to all profiles on the device. A change is saved to the Agent's configuration file as soon as you make it.
+
+:::info Agent version
+The **Settings** page requires authentik Agent 0.75 or later. With earlier versions, the SSH fallback agent is configured on the **SSH Agent** page, and all other settings in the [configuration file](./settings.mdx#user-settings).
+:::
+
+The page has the following sections:
+
+| Section                | Option                                      | Setting                                                       |
+| ---------------------- | ------------------------------------------- | ------------------------------------------------------------- |
+| **Remember decisions** | **Allowed** and **Denied** for each request | `authorization.remember.<operation>.allow` and `.deny`        |
+| **SSH agent**          | **Serve the SSH agent**                     | `ssh.enabled`. Takes effect after the app restarts.           |
+| **SSH agent**          | **Agent tunnel**                            | `ssh.agent_tunnel`                                            |
+| **SSH agent**          | **Fallback agent socket**                   | `ssh_fallback_agent.socket_path`                              |
+| **SSH agent**          | **Extra passthrough hosts**                 | `ssh_fallback_agent.extra_passthrough_hosts`                  |
+| **SSH agent**          | **Pass through github.com and gitlab.com**  | `ssh.builtin_passthrough_hosts`                               |
+| **General**            | **Check for updates**                       | `telemetry.update_check`                                      |
+| **General**            | **Debug mode**                              | `debug`. Also shows the [**Diagnostics**](#diagnostics) page. |
+| **Experimental**       | **authentik prompt (preview)**              | `experimental.custom_prompt`. Only available on macOS.        |
+
+For a description of each setting and its default, refer to the [settings reference](./settings.mdx#settings-reference).
+
+Note the following:
+
+- **Remember decisions** sets how many seconds an answer to an [authorization prompt](./settings.mdx#authorization-prompts) is reused for the same program. The requests correspond to the operations as follows: **Reading account info** is `whoami`, **Handing out the session token** is `current_token`, **Getting a token for an application** is `token_exchange`, **Logging in to an SSH host** is `ssh_login`, and **Other approvals** is `authorize`. Leave a field empty to use the default, which is shown in the field.
+- **Extra passthrough hosts** can only be edited after **Fallback agent socket** is set. Refer to [Use other SSH keys with a fallback agent](./device-authentication/ssh-authentication.mdx#use-other-ssh-keys-with-a-fallback-agent).
+- A setting that is enforced by a [policy](./settings.mdx#enforce-settings-with-a-policy) shows **Managed by your administrator** and can't be changed. For **Remember decisions**, the field shows the longest time that the policy allows instead, for example **At most 60s**.
+- The `profile_management` settings, `authorization.allowed_exchange_audiences`, and `telemetry.error_reporting` can't be changed in the app. Configure them in the configuration file or with a policy.
+
+On macOS, **Experimental** also has a **Show test prompt** button, which shows the authorization prompt as it's currently configured without granting anything. Experimental features may change or be removed in any release.
+
+## Diagnostics
+
+This page collects status information about the authentik Agent for troubleshooting. It's only listed while debug mode is enabled: open the **Settings** page and enable **Debug mode** under **General**. Debug mode also makes the Agent log at trace level.
+
+:::info Agent version
+The **Diagnostics** page requires authentik Agent 0.81 or later.
+:::
+
+The page has the following sections:
+
+- **Checks**: health checks with an **OK**, **Warning**, or **Error** badge and a description of what to fix. The checks depend on the platform, for example the NSS and PAM configuration on Linux, and the Platform SSO configuration on macOS.
+- **This app** and **sysd**: the versions and build details of the app and the system service, and whether the app can reach the system service.
+- **Domains**: every domain that the device is joined to, whether it's active, healthy, and managed, and the difference between the device's clock and the clock of the authentik deployment.
+- **DPoP keys**: for each profile, whether it's [key-bound](./configuration.mdx#key-binding) and whether the key is hardware-protected.
+- **Platform SSO** and **Extensible SSO** on macOS, **NSS and PAM** on Linux, or **Credential provider** on Windows: the state of the components for [local device login](./device-authentication/local-device-login/index.mdx).
+- **Files and sockets**: the paths that the Agent uses and whether they exist.
+- **Recent logs**: click **Load logs** to show the Agent's logs of the last 15 minutes. On macOS and Linux, you can include related operating system logs. On Linux, users outside the `systemd-journal` and `adm` groups only see the logs of their own processes.
+
+Click **Run again** to repeat the checks. Click **Copy report** to copy the report as JSON, for example to attach it to a bug report. The report doesn't include keys or tokens, and it doesn't include the logs.
+
 ## Troubleshooting
+
+To collect details about a problem, enable debug mode and open the [**Diagnostics**](#diagnostics) page.
 
 ### The footer shows "System: disconnected"
 
 The app can't reach the system service (`ak-sysd`). Check that the service is running and review its logs. Refer to the deployment documentation for your platform: [Linux](./agent-deployment/linux.mdx), [macOS](./agent-deployment/macos.mdx), or [Windows](./agent-deployment/windows.mdx).
+
+### Joining or leaving a domain fails without an administrator dialog
+
+The **Domain** page shows an error and the operating system never asks for an administrator:
+
+- On Linux, polkit must be installed and a polkit authentication agent must be running in your session. Most desktop environments start one. Otherwise, join the domain from a terminal with [`ak-sysd domains join`](./authentik-cli.mdx#domains).
+- If the footer shows **System: disconnected**, the app can't reach the system service. Refer to [The footer shows "System: disconnected"](#the-footer-shows-system-disconnected).
 
 ### No window appears
 

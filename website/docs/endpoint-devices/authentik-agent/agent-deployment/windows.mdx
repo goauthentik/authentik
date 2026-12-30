@@ -79,6 +79,14 @@ It's recommended to deploy the Agent via [MDM or automation tools](./automated.m
 
 Joining the device to an authentik domain is what enrolls it with your authentik deployment and issues it a device token. This step is required for [device compliance features](../../device-compliance/index.mdx) and for local device login.
 
+### Join with the authentik Agent app
+
+With authentik Agent 0.80 and later, you can join the device from the authentik Agent app instead of a terminal. Open the app, select **Domain**, click **Join domain**, and enter a name for the deployment, the URL of your authentik deployment, and the [enrollment token](#create-an-enrollment-token). The operating system then asks for an administrator. Refer to [Join a domain](../desktop-app.mdx#join-a-domain).
+
+### Join from the command line
+
+`ak-sysd.exe` isn't added to `PATH`, so run it with its full path.
+
 1. Open a Terminal session as Administrator and run the following command:
 
 ```sh
@@ -90,6 +98,16 @@ Joining the device to an authentik domain is what enrolls it with your authentik
 
 2. Enter your [enrollment token](#create-an-enrollment-token) when prompted.
 3. After you enter the token, authentik enrolls the device. The device appears on the [Devices page](../../manage-devices.mdx) after it [checks in](../../device-compliance/device-reporting.mdx).
+
+## Remove the device from an authentik domain
+
+With authentik Agent 0.80 and later, you can remove the device from a domain. Either open the authentik Agent app, select **Domain**, and click **Leave**, or run the following command in a Terminal session as Administrator:
+
+```sh
+"C:\Program Files\Authentik Security Inc\sysd\ak-sysd.exe" domains leave <deployment_name>
+```
+
+Leaving a domain removes the domain and its device token from the device. The device isn't deleted in authentik and remains on the [Devices page](../../manage-devices.mdx). A domain that was joined through [automated deployment](./automated.mdx#how-automated-enrollment-works) can't be left. Remove the enrollment configuration from the device instead.
 
 ## Enable SSH client authentication and CLI application authentication
 

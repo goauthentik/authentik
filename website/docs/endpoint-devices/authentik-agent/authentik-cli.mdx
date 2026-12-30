@@ -163,7 +163,12 @@ ak-sysd domains <command>
 ```
 
 - `join` - Join an authentik domain, for example `ak-sysd domains join <name_for_authentik_domain> -a <authentik_URL>`. The command prompts for the enrollment token, or reads it from the `AK_SYS_INSECURE_ENV_TOKEN` environment variable.
+- `leave` - Remove the device from an authentik domain, for example `ak-sysd domains leave <name_for_authentik_domain>`. A domain that was joined through [automated deployment](./agent-deployment/automated.mdx#how-automated-enrollment-works) can't be left. Requires authentik Agent 0.80 or later.
 - `list` - List the domains that the device has joined, and which one is active.
+
+`join` and `leave` need an administrator. Run them as an administrator, for example with `sudo`. With authentik Agent 0.80 and later, if you run them as another user, the operating system asks for an administrator's credentials instead.
+
+You can also join and leave a domain on the [**Domain** page of the authentik Agent app](./desktop-app.mdx#domain).
 
 ### help
 
