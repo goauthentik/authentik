@@ -10,6 +10,7 @@ import { type AKModal, renderDialog } from "#elements/dialogs";
 import { BulkDeleteMetadata } from "#elements/entities/UsedByTable";
 import { showMessage } from "#elements/messages/MessageContainer";
 import { SlottedTemplateResult } from "#elements/types";
+import { onlyBinding } from "#elements/utils/properties";
 
 import { UsedBy } from "@goauthentik/api";
 
@@ -209,7 +210,7 @@ export class DeleteBulkForm<T> extends AKElement {
     @property({ type: Boolean, useDefault: true })
     public open = false;
 
-    @property({ attribute: false })
+    @property(onlyBinding)
     public objects: T[] = [];
 
     @property({ type: String, useDefault: true })
@@ -239,14 +240,14 @@ export class DeleteBulkForm<T> extends AKElement {
     @property({ type: String, attribute: "action-subtext", useDefault: true })
     public actionSubtext: string | null = null;
 
-    @property({ attribute: false })
+    @property(onlyBinding)
     public metadata: (item: T) => BulkDeleteMetadata[] = defaultMetadata;
 
-    @property({ attribute: false })
+    @property(onlyBinding)
     public usedBy?: (item: T) => Promise<UsedBy[]>;
 
-    @property({ attribute: false })
-    public delete!: (item: T) => Promise<unknown>;
+    @property(onlyBinding)
+    public delete?: (item: T) => Promise<unknown>;
 
     @state()
     protected submitting = false;
@@ -376,7 +377,9 @@ export class DeleteBulkForm<T> extends AKElement {
     }
 
     protected async confirm(): Promise<void> {
-        if (this.submitting) {
+        const deleteHandler = this.delete;
+
+        if (this.submitting || !deleteHandler) {
             return;
         }
 
@@ -386,7 +389,7 @@ export class DeleteBulkForm<T> extends AKElement {
         this.submitting = true;
 
         try {
-            await Promise.all(this.objects.map((item) => this.delete(item)));
+            await Promise.all(this.objects.map((item) => deleteHandler(item)));
 
             showMessage({
                 message: messages.success(...args),
@@ -453,7 +456,7 @@ export class DeleteBulkForm<T> extends AKElement {
             <button
                 slot="actions"
                 type="button"
-                ?disabled=${this.submitting}
+                ?disabled=${this.submitting || !this.delete}
                 @click=${this.confirmListener}
                 class="pf-c-button pf-m-danger"
             >
