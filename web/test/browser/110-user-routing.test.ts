@@ -54,9 +54,18 @@ test.describe("User interface routing", () => {
             await navigator.waitForPathname(`${SETTINGS_PATHNAME}/credentials`);
         });
 
-        await test.step("The default tab drops back to the bare settings path", async () => {
+        await test.step("The default tab has a segment of its own", async () => {
             await page.getByRole("tab", { name: "User details" }).click();
-            await navigator.waitForPathname(SETTINGS_PATHNAME);
+            await navigator.waitForPathname(`${SETTINGS_PATHNAME}/details`);
+        });
+
+        await test.step("The bare settings path still selects the default tab", async () => {
+            await navigator.navigate(SETTINGS_PATHNAME);
+
+            await expect(
+                page.getByRole("tab", { name: "User details" }),
+                "User details is selected from the bare path",
+            ).toHaveAttribute("aria-selected", "true");
         });
     });
 

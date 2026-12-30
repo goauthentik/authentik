@@ -1,4 +1,10 @@
-import { activeSlotForPath, segmentToSlot, slotToSegment, tabHref } from "./tab-path.js";
+import {
+    activeSlotForPath,
+    pluckPathSegments,
+    segmentToSlot,
+    slotToSegment,
+    tabHref,
+} from "./tab-path.js";
 
 import { describe, expect, it } from "vitest";
 
@@ -74,29 +80,77 @@ describe("activeSlotForPath", () => {
     });
 });
 
-describe("tabHref", () => {
-    const settings = ["page-details", "page-sessions"];
-    const [first] = settings;
-
-    it("links the first (default) tab to the bare base", () => {
-        expect(tabHref("/if/user/settings", "page-details", first)).toBe("/if/user/settings");
+describe("pluckPathSegments", () => {
+    it("names no segment at the bare base", () => {
+        expect(pluckPathSegments("/if/user/settings", "/if/user/settings")).toStrictEqual([]);
     });
 
-    it("links a non-default tab to base/segment", () => {
-        expect(tabHref("/if/user/settings", "page-sessions", first)).toBe(
-            "/if/user/settings/sessions",
+    it("names no segment for a trailing slash on the location", () => {
+        expect(pluckPathSegments("/if/user/settings", "/if/user/settings/")).toStrictEqual([]);
+    });
+
+    it("names no segment for a path outside the group's subtree", () => {
+        expect(pluckPathSegments("/if/user/settings", "/if/user/library")).toStrictEqual([]);
+    });
+
+    it("returns the segment the location names", () => {
+        expect(pluckPathSegments("/if/user/settings", "/if/user/settings/sessions")).toStrictEqual([
+            "sessions",
+        ]);
+    });
+
+    it("reports an unknown segment, which the caller resolves", () => {
+        expect(pluckPathSegments("/if/user/settings", "/if/user/settings/nope")).toStrictEqual([
+            "nope",
+        ]);
+    });
+
+    it("returns every segment past the base, the nested group's included", () => {
+        expect(
+            pluckPathSegments(
+                "/if/admin/identity/users/22",
+                "/if/admin/identity/users/22/credentials/tokens",
+            ),
+        ).toStrictEqual(["credentials", "tokens"]);
+    });
+
+    it("tolerates a trailing slash on the base", () => {
+        expect(pluckPathSegments("/if/user/settings/", "/if/user/settings/sessions")).toStrictEqual(
+            ["sessions"],
         );
+    });
+});
+
+describe("tabHref", () => {
+    it("gives the first tab its own segment, leaving the base to mean the index", () => {
+        expect(tabHref("/if/user/settings", "page-details")).toBe("/if/user/settings/details");
+    });
+
+    it("links a tab to base/segment", () => {
+        expect(tabHref("/if/user/settings", "page-sessions")).toBe("/if/user/settings/sessions");
     });
 
     it("normalizes a trailing slash on the base", () => {
-        expect(tabHref("/if/user/settings/", "page-sessions", first)).toBe(
-            "/if/user/settings/sessions",
-        );
+        expect(tabHref("/if/user/settings/", "page-sessions")).toBe("/if/user/settings/sessions");
     });
 
     it("builds a nested tab href from the deeper base", () => {
-        expect(
-            tabHref("/if/admin/identity/users/22/credentials", "page-tokens", "page-sessions"),
-        ).toBe("/if/admin/identity/users/22/credentials/tokens");
+        expect(tabHref("/if/admin/identity/users/22/credentials", "page-tokens")).toBe(
+            "/if/admin/identity/users/22/credentials/tokens",
+        );
+    });
+
+    it("round-trips: the href it builds resolves back to the same tab", () => {
+        const settings = ["page-details", "page-sessions"];
+
+        for (const slot of settings) {
+            expect(
+                activeSlotForPath(
+                    "/if/user/settings",
+                    tabHref("/if/user/settings", slot),
+                    settings,
+                ),
+            ).toBe(slot);
+        }
     });
 });

@@ -60,3 +60,87 @@ ak-tabs[vertical] {
 .pf-c-tabs__link {
     --pf-c-tabs__link--Color: var(--pf-global--Color--100);
 }
+
+/* Revealed only where the group behaves as an index. */
+.ak-tabs__back,
+.ak-tabs__chevron {
+    display: none;
+}
+
+/*
+ * Narrow viewports present a vertical group as an index: the list is a menu of
+ * pages, and opening one replaces it. The bare base is the index and each tab
+ * its own location, so the back button and the back control agree.
+ * The breakpoint matches the one PatternFly stacks horizontal forms at.
+ */
+@media screen and (max-width: 767px) {
+    :host([vertical][index-mode]) {
+        --pf-c-tabs--inset: 0;
+        --pf-c-tabs--m-vertical--m-box--inset: 0;
+
+        grid-template-columns: 1fr;
+    }
+
+    /* The index is the page here, not a rail beside one, so drop PatternFly's
+       vertical rail cap. Set on the element: `.pf-c-tabs` redefines the
+       variable itself, which shadows a value inherited from the host. */
+    :host([vertical][index-mode]) .pf-c-tabs__list {
+        max-width: none;
+    }
+
+    :host([vertical][index-mode]:not([at-index])) .pf-c-tabs,
+    :host([vertical][index-mode][at-index]) .ak-tabs__panel {
+        display: none;
+    }
+
+    :host([vertical][index-mode]:not([at-index])) .ak-tabs__back {
+        display: flex;
+        align-items: center;
+        gap: var(--pf-global--spacer--sm);
+        padding: var(--pf-global--spacer--sm) var(--pf-global--spacer--md);
+        color: var(--pf-global--link--Color);
+        font-size: var(--pf-global--FontSize--sm);
+        text-decoration: none;
+
+        &::before {
+            content: "";
+            flex: none;
+            width: 0.5em;
+            height: 0.5em;
+            border-block-end: 2px solid currentcolor;
+            border-inline-start: 2px solid currentcolor;
+            transform: rotate(45deg);
+        }
+
+        &:dir(rtl)::before {
+            transform: rotate(-135deg);
+        }
+    }
+
+    /* Each tab reads as a row that opens a page. */
+    :host([vertical][index-mode]) .pf-c-tabs__link {
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    :host([vertical][index-mode]) .ak-tabs__chevron {
+        display: block;
+        flex: none;
+        width: 0.5em;
+        height: 0.5em;
+        margin-inline-start: var(--pf-global--spacer--sm);
+        border-block-start: 2px solid currentcolor;
+        border-inline-end: 2px solid currentcolor;
+        opacity: 0.4;
+        transform: rotate(45deg);
+
+        &:dir(rtl) {
+            transform: rotate(-135deg);
+        }
+    }
+
+    /* Nothing is open at the index, so nothing is current. */
+    :host([vertical][index-mode][at-index]) .pf-c-tabs__item.pf-m-current .pf-c-tabs__link::after {
+        border-color: transparent;
+    }
+}
