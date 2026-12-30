@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     "authentik.admin.files.apps.AuthentikFilesConfig",
     "authentik.flows.apps.AuthentikFlowsConfig",
     "authentik.outposts.apps.AuthentikOutpostConfig",
+    "authentik.policies.conditional.apps.AuthentikPolicyConditionalConfig",
     "authentik.policies.dummy.apps.AuthentikPolicyDummyConfig",
     "authentik.policies.event_matcher.apps.AuthentikPoliciesEventMatcherConfig",
     "authentik.policies.expiry.apps.AuthentikPolicyExpiryConfig",
@@ -171,6 +172,9 @@ SPECTACULAR_SETTINGS = {
     },
     "ENUM_NAME_OVERRIDES": {
         "ActivityBasisEnum": "authentik.enterprise.lifecycle.expiration.models.ActivityBasis",
+        "ConditionOperandShapeEnum": "authentik.policies.conditional.operators.OperandShape",
+        "ConditionParamKindEnum": "authentik.policies.conditional.registry.ParamKind",
+        "ConditionTypeKindEnum": "authentik.policies.conditional.types.TypeKind",
         "AppEnum": "authentik.lib.api.Apps",
         "AuthenticationEnum": "authentik.flows.models.FlowAuthenticationRequirement",
         "ClientTypeEnum": "authentik.providers.oauth2.models.ClientType",
