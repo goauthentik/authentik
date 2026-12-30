@@ -504,7 +504,7 @@ test.describe("Applications", () => {
             const row = entitlementsPanel.getByRole("row", { name: entitlementName });
             const editDialog = page.getByRole("dialog", { name: "Update Entitlement" });
 
-            await row.getByRole("button", { name: "Edit", exact: true }).click();
+            await row.getByRole("button", { name: /^Edit/ }).click();
             await expect(editDialog, "Update entitlement dialog opens").toBeVisible();
 
             await fill(/^Entitlement Name/, updatedEntitlementName, editDialog);

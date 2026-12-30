@@ -1,4 +1,3 @@
-import "#admin/applications/entitlements/ApplicationEntitlementForm";
 import "#admin/rbac/ObjectPermissionModal";
 import "#components/ak-status-label";
 import "#elements/Tabs";
@@ -6,6 +5,7 @@ import "#elements/forms/DeleteBulkForm";
 import { aki } from "#common/api/client";
 import { PolicyBindingCheckTarget } from "#common/policies/utils";
 
+import { IconEditButton } from "#elements/dialogs";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -15,7 +15,7 @@ import { renderBoundPoliciesExpansion } from "#admin/policies/renderPolicyBindin
 import { ApplicationEntitlement, CoreApi, ModelEnum } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, TemplateResult } from "lit";
+import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-application-entitlements-list")
@@ -27,31 +27,41 @@ export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
         id: "application-entitlements.verbose-name-plural.label",
     });
 
+    //#region Properties
+
     @property()
-    app?: string;
+    public app?: string;
 
-    checkbox = true;
-    clearOnRefresh = true;
-    expandable = true;
+    public override checkbox = true;
+    public override clearOnRefresh = true;
+    public override expandable = true;
 
-    order = "order";
+    public override order = "order";
 
     protected override searchEnabled = true;
 
-    async apiEndpoint(): Promise<PaginatedResponse<ApplicationEntitlement>> {
+    protected override columns: TableColumn[] = [
+        // ---
+        [msg("Name"), "name"],
+        [msg("Actions"), null, msg("Row Actions")],
+    ];
+
+    //#endregion
+
+    //#region Data
+
+    protected override async apiEndpoint(): Promise<PaginatedResponse<ApplicationEntitlement>> {
         return aki(CoreApi).coreApplicationEntitlementsList({
             ...(await this.defaultEndpointConfig()),
             app: this.app || "",
         });
     }
 
-    protected columns: TableColumn[] = [
-        // ---
-        [msg("Name"), "name"],
-        [msg("Actions"), null, msg("Row Actions")],
-    ];
+    //#endregion
 
-    renderToolbarSelected(): TemplateResult {
+    //#region Render
+
+    protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
 
         return html`<ak-forms-delete-bulk
@@ -76,25 +86,19 @@ export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
     protected override row(item: ApplicationEntitlement): SlottedTemplateResult[] {
         return [
             html`${item.name}`,
-            html`<button
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-label=${msg("Edit")}
-                    class="pf-c-button pf-m-plain"
-                    ${ApplicationEntitlementForm.asInstanceInvoker(item.pbmUuid, {
+            html`<div class="ak-c-table__actions">
+                ${IconEditButton(ApplicationEntitlementForm, item.pbmUuid, item.name, {
+                    modalProps: {
                         targetPk: this.app,
                         headline: msg("Update Entitlement"),
-                    })}
-                >
-                    <pf-tooltip position="top" content=${msg("Edit")}>
-                        <i class="fas fa-edit" aria-hidden="true"></i>
-                    </pf-tooltip>
-                </button>
+                    },
+                })}
                 <ak-rbac-object-permission-modal
                     model=${ModelEnum.AuthentikCoreApplicationentitlement}
                     objectPk=${item.pbmUuid}
                 >
-                </ak-rbac-object-permission-modal>`,
+                </ak-rbac-object-permission-modal>
+            </div>`,
         ];
     }
 
@@ -134,6 +138,8 @@ export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
             ${msg("Create entitlement")}
         </button>`;
     }
+
+    //#endregion
 }
 
 declare global {
