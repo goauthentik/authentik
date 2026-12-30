@@ -22,7 +22,25 @@ env:
   POSTGRES_PASSWORD: "EK-5jnKfjrGRm<77"
 
 jobs:
+  changes:
+    runs-on: ubuntu-26.04
+    outputs:
+      code: ${{ fromJSON(steps.changes.outputs.matches).code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+      - id: changes
+        uses: ./.github/actions/changes
+        with:
+          filters: |
+            # Everything except PRs that only touch the docs sites.
+            code: * !website/* !.github/workflows/ci-docs.yml !.github/workflows/ci-api-docs.yml
   lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -53,6 +71,8 @@ jobs:
         run: pnpm --dir web run lit-analyse
 
   build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -81,15 +101,19 @@ jobs:
   ci-web-mark:
     if: always()
     needs:
+      - changes
       - build
       - lint
     runs-on: ubuntu-26.04
     steps:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
         with:
+          allowed-skips: lint, build
           jobs: ${{ toJSON(needs) }}
   test:
+    if: needs.changes.outputs.code == 'true'
     needs:
+      - changes
       - ci-web-mark
     runs-on: ubuntu-26.04
     timeout-minutes: 30
