@@ -2,14 +2,13 @@ import "#admin/users/ak-user-group-table";
 import "#components/ak-status-label";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/HorizontalFormElement";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import { aki } from "#common/api/client";
 import { APIMessage, MessageLevel } from "#common/messages";
 import { plural } from "#common/ui/locale/plurals";
 
 import { modalInvoker, renderModal } from "#elements/dialogs";
-import { AKFormSubmitEvent, Form } from "#elements/forms/Form";
+import { Form } from "#elements/forms/Form";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
@@ -20,28 +19,20 @@ import { CoreApi, Group, User } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
 import { html, nothing, TemplateResult } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
-import { ifDefined } from "lit/directives/if-defined.js";
+import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-group-related-add")
-export class RelatedGroupAdd extends Form<{ groups: string[] }> {
-    public static override verboseName = msg("Group");
-    public static override submitVerb = msg("Add");
-    public static override submittingVerb = msg("Adding");
-    public static override createLabel = msg("Add");
+export class RelatedGroupAdd extends Form<Group[]> {
+    public override headline = msg("Add to existing group");
+    public override submitLabel = msg("Add");
 
     @property({ attribute: false })
     public user?: User;
 
-    @state()
-    public groupsToAdd: Group[] = [];
-
-    protected override formatAPISuccessMessage(data: { groups: string[] }): APIMessage {
-        const count = data.groups.length;
-
+    protected override formatAPISuccessMessage(groups: Group[]): APIMessage {
         return {
             level: MessageLevel.success,
-            message: plural(count, {
+            message: plural(groups.length, {
                 one: (formattedCount) =>
                     msg(str`Successfully added user to ${formattedCount} group.`, {
                         id: "groups.add-user.success.one",
@@ -54,68 +45,19 @@ export class RelatedGroupAdd extends Form<{ groups: string[] }> {
         };
     }
 
-    protected async send(data: { groups: string[] }): Promise<{ groups: string[] }> {
+    protected override async send(groups: Group[]): Promise<Group[]> {
         await Promise.all(
-            data.groups.map((group) => {
-                return aki(CoreApi).coreGroupsAddUserCreate({
-                    groupUuid: group,
+            groups.map((group) =>
+                aki(CoreApi).coreGroupsAddUserCreate({
+                    groupUuid: group.pk,
                     userAccountRequest: {
                         pk: this.user?.pk || 0,
                     },
-                });
-            }),
+                }),
+            ),
         );
 
-        return data;
-    }
-
-    protected openUserGroupSelectModal = () => {
-        return renderModal(html`
-            <ak-form
-                headline=${msg("Select Groups")}
-                submit-label=${msg("Confirm")}
-                @submit=${(event: AKFormSubmitEvent<Group[]>) => {
-                    this.groupsToAdd = event.target.toJSON();
-                }}
-                ><ak-user-group-table></ak-user-group-table>
-            </ak-form>
-        `);
-    };
-
-    protected override renderForm(): TemplateResult {
-        return html`<ak-form-element-horizontal label=${msg("Groups to add")} name="groups">
-            <div class="pf-c-input-group">
-                <button
-                    class="pf-c-button pf-m-control"
-                    type="button"
-                    @click=${this.openUserGroupSelectModal}
-                >
-                    <pf-tooltip position="top" content=${msg("Add group")}>
-                        <i class="fas fa-plus" aria-hidden="true"></i>
-                    </pf-tooltip>
-                </button>
-                <div class="pf-c-form-control">
-                    <ak-chip-group
-                        @click=${this.openUserGroupSelectModal}
-                        placeholder=${msg("Select one or more groups...")}
-                    >
-                        ${this.groupsToAdd.map((group) => {
-                            return html`<ak-chip
-                                removable
-                                value=${ifDefined(group.pk)}
-                                @remove=${() => {
-                                    const idx = this.groupsToAdd.indexOf(group);
-                                    this.groupsToAdd.splice(idx, 1);
-                                    this.requestUpdate();
-                                }}
-                            >
-                                ${group.name}
-                            </ak-chip>`;
-                        })}
-                    </ak-chip-group>
-                </div>
-            </div>
-        </ak-form-element-horizontal>`;
+        return groups;
     }
 }
 
@@ -191,13 +133,21 @@ export class RelatedGroupList extends Table<Group> {
         ];
     }
 
+    protected openAddToGroupModal = () => {
+        return renderModal(
+            html`<ak-group-related-add .user=${this.targetUser}>
+                <ak-user-group-table></ak-user-group-table>
+            </ak-group-related-add>`,
+        );
+    };
+
     renderToolbar(): TemplateResult {
         return html`
             ${
                 this.targetUser
                     ? html`<button
                           class="pf-c-button pf-m-primary"
-                          ${modalInvoker(RelatedGroupAdd, { user: this.targetUser })}
+                          @click=${this.openAddToGroupModal}
                       >
                           ${msg("Add to existing group")}
                       </button>`

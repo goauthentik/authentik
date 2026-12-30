@@ -9,7 +9,6 @@ import "#components/ak-status-label";
 import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/Dropdown";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/HorizontalFormElement";
 import "#elements/forms/ModalForm";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import "#elements/table/ak-table-filter-select";
@@ -19,10 +18,9 @@ import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList
 import { aki } from "#common/api/client";
 import { APIMessage, MessageLevel } from "#common/messages";
 import { plural } from "#common/ui/locale/plurals";
-import { formatDisambiguatedUserDisplayName } from "#common/users";
 
 import { IconEditButton, renderModal } from "#elements/dialogs";
-import { AKFormSubmitEvent, Form } from "#elements/forms/Form";
+import { Form } from "#elements/forms/Form";
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
 import { toAdminInterface } from "#elements/router/core/interfaces";
@@ -30,8 +28,6 @@ import { getSearchParam, updateSearchParams } from "#elements/router/core/search
 import { FilterOption } from "#elements/table/ak-table-filter-select";
 import { PaginatedResponse, Table, TableColumn, Timestamp } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { AKLabel } from "#components/ak-label";
 
 import { RecoveryButtons } from "#admin/users/recovery";
 import { ToggleUserActivationButton } from "#admin/users/UserActiveForm";
@@ -50,11 +46,10 @@ import {
 
 import { msg, str } from "@lit/localize";
 import { CSSResult, html, nothing, TemplateResult } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
-import { ifDefined } from "lit/directives/if-defined.js";
+import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-add-related-user-form")
-export class AddRelatedUserForm extends Form<{ users: number[] }> {
+export class AddRelatedUserForm extends Form<User[]> {
     public override headline = msg("Assign Additional Users");
     public override submitLabel = msg("Assign");
 
@@ -64,15 +59,10 @@ export class AddRelatedUserForm extends Form<{ users: number[] }> {
     @property({ attribute: false })
     public targetRole: Role | null = null;
 
-    @state()
-    usersToAdd: User[] = [];
-
-    protected override formatAPISuccessMessage(data: { users: number[] }): APIMessage {
-        const count = data.users.length;
-
+    protected override formatAPISuccessMessage(users: User[]): APIMessage {
         return {
             level: MessageLevel.success,
-            message: plural(count, {
+            message: plural(users.length, {
                 one: (formattedCount) =>
                     msg(str`Successfully added ${formattedCount} user.`, {
                         id: "users.add-related.success.one",
@@ -85,14 +75,14 @@ export class AddRelatedUserForm extends Form<{ users: number[] }> {
         };
     }
 
-    protected override async send(data: { users: number[] }): Promise<{ users: number[] }> {
+    protected override async send(users: User[]): Promise<User[]> {
         await Promise.all(
-            data.users.map((userPk) => {
+            users.map((user) => {
                 if (this.targetGroup) {
                     return aki(CoreApi).coreGroupsAddUserCreate({
                         groupUuid: this.targetGroup.pk,
                         userAccountRequest: {
-                            pk: userPk,
+                            pk: user.pk,
                         },
                     });
                 } else if (this.targetRole) {
@@ -100,7 +90,7 @@ export class AddRelatedUserForm extends Form<{ users: number[] }> {
                         uuid: this.targetRole.pk,
                         // TODO: Rename this.
                         userAccountSerializerForRoleRequest: {
-                            pk: userPk,
+                            pk: user.pk,
                         },
                     });
                 }
@@ -109,86 +99,7 @@ export class AddRelatedUserForm extends Form<{ users: number[] }> {
             }),
         );
 
-        return data;
-    }
-
-    #groupMemberSubmitListener = (event: AKFormSubmitEvent<User[]>) => {
-        const pending = new Map(this.usersToAdd.map((user) => [user.pk, user]));
-
-        for (const user of event.target.toJSON()) {
-            pending.set(user.pk, user);
-        }
-
-        this.usersToAdd = Array.from(pending.values());
-    };
-
-    protected openUserSelectionModal = (event?: Event) => {
-        if (event?.defaultPrevented) {
-            return;
-        }
-
-        return renderModal(html`
-            <ak-form
-                headline=${msg("Select users")}
-                submit-label=${msg("Confirm")}
-                @submit=${this.#groupMemberSubmitListener}
-                ><ak-group-member-table></ak-group-member-table>
-            </ak-form>
-        `);
-    };
-
-    //#region Rendering
-
-    protected override renderForm(): TemplateResult {
-        // TODO: The `form-control-sibling` container is a workaround to get the
-        // table to allow the table to appear as an inline-block element next to the input group.
-        // This should be fixed by moving the `@container` query off `:host`.
-
-        return html`<ak-form-element-horizontal name="users">
-            ${AKLabel(
-                {
-                    slot: "label",
-                    className: "pf-c-form__group-label",
-                    htmlFor: "assign-users-button",
-                },
-                msg("Users"),
-            )}
-            <div class="pf-c-input-group">
-                <div class="form-control-sibling">
-                    <button
-                        class="pf-c-button pf-m-control"
-                        type="button"
-                        id="assign-users-button"
-                        aria-haspopup="dialog"
-                        aria-label=${msg("Open user selection dialog")}
-                        @click=${this.openUserSelectionModal}
-                    >
-                        <pf-tooltip position="right" content=${msg("Add users")}>
-                            <i class="fas fa-plus" aria-hidden="true"></i>
-                        </pf-tooltip>
-                    </button>
-                </div>
-                <div class="pf-c-form-control">
-                    <ak-chip-group
-                        @click=${this.openUserSelectionModal}
-                        placeholder=${msg("Select one or more users to assign...")}
-                        >${this.usersToAdd.map((user) => {
-                            return html`<ak-chip
-                                removable
-                                value=${ifDefined(user.pk)}
-                                @remove=${() => {
-                                    const idx = this.usersToAdd.indexOf(user);
-                                    this.usersToAdd.splice(idx, 1);
-                                    this.requestUpdate();
-                                }}
-                            >
-                                ${formatDisambiguatedUserDisplayName(user)}
-                            </ak-chip>`;
-                        })}</ak-chip-group
-                    >
-                </div>
-            </div>
-        </ak-form-element-horizontal>`;
+        return users;
     }
 }
 
@@ -387,6 +298,7 @@ export class RelatedUserList extends WithBrandConfig(WithCapabilitiesConfig(Tabl
 
         return renderModal(
             html`${banner}<ak-add-related-user-form .targetGroup=${this.targetGroup}>
+                    <ak-group-member-table></ak-group-member-table>
                 </ak-add-related-user-form>`,
         );
     };
@@ -394,6 +306,7 @@ export class RelatedUserList extends WithBrandConfig(WithCapabilitiesConfig(Tabl
     protected openAddUserToTargetRoleModal = () => {
         return renderModal(
             html`<ak-add-related-user-form .targetRole=${this.targetRole}>
+                <ak-group-member-table></ak-group-member-table>
             </ak-add-related-user-form>`,
         );
     };
