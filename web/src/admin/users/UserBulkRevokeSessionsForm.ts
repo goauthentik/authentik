@@ -138,37 +138,33 @@ export class UserBulkRevokeSessionsForm extends AKModal {
 
     //#region Actions
 
-    public async confirm(): Promise<void> {
+    public confirm(): Promise<void> {
         if (this.submitting) {
-            return;
+            return Promise.resolve();
         }
-
-        let revokedCount = 0;
 
         this.submitting = true;
 
-        try {
-            // Get user IDs
-            const userIds = this.users
-                .map((user) => user.pk)
-                .filter((pk): pk is number => pk !== undefined);
+        const userIds = this.users
+            .map((user) => user.pk)
+            .filter((pk): pk is number => pk !== undefined);
 
-            // Delete all sessions for these users in a single API call
-            if (userIds.length > 0) {
-                const response = await aki(CoreApi).coreAuthenticatedSessionsBulkDeleteDestroy({
-                    userPks: userIds,
-                });
+        const request =
+            userIds.length > 0
+                ? aki(CoreApi)
+                      .coreAuthenticatedSessionsBulkDeleteDestroy({ userPks: userIds })
+                      .then((response) => response.deleted || 0)
+                : Promise.resolve(0);
 
-                revokedCount = response.deleted || 0;
-            }
-
-            this.onSuccess(revokedCount);
-            this.close("submitted");
-        } catch (error: unknown) {
-            await this.onError(error);
-        } finally {
-            this.submitting = false;
-        }
+        return request
+            .then((revokedCount) => {
+                this.onSuccess(revokedCount);
+                this.close("submitted");
+            })
+            .catch((error: unknown) => this.onError(error))
+            .finally(() => {
+                this.submitting = false;
+            });
     }
 
     public onSuccess(revokedCount: number): void {
@@ -198,12 +194,12 @@ export class UserBulkRevokeSessionsForm extends AKModal {
         });
     }
 
-    public async onError(error: unknown): Promise<void> {
-        const parsedError = await parseAPIResponseError(error);
-
-        showMessage({
-            message: msg(str`Failed to revoke sessions: ${pluckErrorDetail(parsedError)}`),
-            level: MessageLevel.error,
+    public onError(error: unknown): Promise<void> {
+        return parseAPIResponseError(error).then((parsedError) => {
+            showMessage({
+                message: msg(str`Failed to revoke sessions: ${pluckErrorDetail(parsedError)}`),
+                level: MessageLevel.error,
+            });
         });
     }
 
