@@ -1,7 +1,6 @@
 import "#admin/users/UserActiveForm";
 import "#admin/users/UserForm";
 import "#admin/users/UserImpersonateForm";
-import "#admin/users/UserOffboardingForm";
 import "#admin/users/UserPasswordForm";
 import "#admin/users/UserPasswordLockForm";
 import "#components/ak-status-label";
@@ -43,11 +42,15 @@ import {
 } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { CSSResult, html, nothing, PropertyValues } from "lit";
+import { CSSResult, html, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 @customElement("ak-user-info-card")
 export class UserInfoCard extends AKElement {
+    public static styles: CSSResult[] = [PFButton, PFCard, PFContent, keyValueListStyles, Styles];
+
+    //#region Properties
+
     @property({ attribute: false })
     public user?: User;
 
@@ -69,42 +72,11 @@ export class UserInfoCard extends AKElement {
     #api = aki(CoreApi);
     #lifecycleApi = aki(LifecycleApi);
 
-    static styles: CSSResult[] = [PFButton, PFCard, PFContent, keyValueListStyles, Styles];
+    //#endregion
 
-    protected override updated(changed: PropertyValues<this>) {
-        super.updated(changed);
+    //#region Event Listeners
 
-        if (changed.has("user") || changed.has("hasEnterpriseLicense")) {
-            this.#loadOffboarding();
-        }
-    }
-
-    #loadOffboarding = async (): Promise<void> => {
-        if (
-            !this.user ||
-            !this.hasEnterpriseLicense ||
-            this.user.type === UserTypeEnum.InternalServiceAccount
-        ) {
-            this.pendingOffboarding = null;
-
-            return;
-        }
-
-        try {
-            const offboardings = await this.#lifecycleApi.lifecycleUserOffboardingList({
-                userUuid: this.user.uuid,
-                status: OffboardingStatusEnum.Pending,
-            });
-
-            this.pendingOffboarding = offboardings.results.at(0) ?? null;
-        } catch (error) {
-            // Don't swallow: a transient failure must not flip the button to
-            // "Schedule" and hide a real pending offboarding.
-            showAPIErrorMessage(error);
-        }
-    };
-
-    protected lockdownUser = async () => {
+    protected lockdownUser = async (): Promise<void> => {
         if (!this.user) {
             return;
         }
@@ -135,7 +107,54 @@ export class UserInfoCard extends AKElement {
         await this.#loadOffboarding();
     };
 
-    protected renderActionButtons(user: User) {
+    //#endregion
+
+    //#region Lifecycle
+
+    protected override updated(changed: PropertyValues<this>): void {
+        super.updated(changed);
+
+        if (changed.has("user") || changed.has("hasEnterpriseLicense")) {
+            void this.#loadOffboarding();
+        }
+    }
+
+    //#endregion
+
+    //#region Data
+
+    #loadOffboarding = async (): Promise<void> => {
+        if (
+            !this.user ||
+            !this.hasEnterpriseLicense ||
+            this.user.type === UserTypeEnum.InternalServiceAccount
+        ) {
+            this.pendingOffboarding = null;
+
+            return;
+        }
+
+        try {
+            const offboardings = await this.#lifecycleApi.lifecycleUserOffboardingList({
+                userUuid: this.user.uuid,
+                status: OffboardingStatusEnum.Pending,
+            });
+
+            if (this.isConnected) {
+                this.pendingOffboarding = offboardings.results.at(0) ?? null;
+            }
+        } catch (error) {
+            // Don't swallow: a transient failure must not flip the button to
+            // "Schedule" and hide a real pending offboarding.
+            showAPIErrorMessage(error);
+        }
+    };
+
+    //#endregion
+
+    //#region Render
+
+    protected renderActionButtons(user: User): SlottedTemplateResult {
         const showImpersonate = this.canImpersonate && user.pk !== this.currentUserPk;
 
         const showEnterpriseActions =
@@ -168,9 +187,9 @@ export class UserInfoCard extends AKElement {
                       >
                           ${msg("Account Lockdown")}
                       </button>`
-                    : nothing
+                    : null
             }
-            ${showEnterpriseActions ? this.renderOffboardingButton(user) : nothing}
+            ${showEnterpriseActions ? this.renderOffboardingButton(user) : null}
             <ak-forms-delete-bulk
                 verbose-name=${msg("User", { id: "users.verbose-name.label" })}
                 verbose-name-plural=${msg("Users", { id: "users.verbose-name-plural.label" })}
@@ -192,7 +211,7 @@ export class UserInfoCard extends AKElement {
                                   { id: "users.delete.self-warning.description" },
                               )}
                           </ak-label>`
-                        : nothing
+                        : null
                 }
                 <button slot="trigger" class="pf-c-button pf-m-danger pf-m-block" type="button">
                     ${msg("Delete")}
@@ -213,12 +232,12 @@ export class UserInfoCard extends AKElement {
                               <span>${msg("Impersonate")}</span>
                           </pf-tooltip>
                       </button>`
-                    : nothing
+                    : null
             }
         </div> `;
     }
 
-    protected renderOffboardingButton(user: User) {
+    protected renderOffboardingButton(user: User): SlottedTemplateResult {
         if (this.pendingOffboarding) {
             const offboarding = this.pendingOffboarding;
 
@@ -297,7 +316,7 @@ export class UserInfoCard extends AKElement {
                                       })}</strong
                                   >
                               </li>`
-                            : nothing
+                            : null
                     }
                 </ul>
                 ${
@@ -308,7 +327,7 @@ export class UserInfoCard extends AKElement {
                                   { id: "user-expiration.cancel.exemption.description" },
                               )}
                           </p>`
-                        : nothing
+                        : null
                 }`;
 
             return html`<button
@@ -349,7 +368,7 @@ export class UserInfoCard extends AKElement {
         </button>`;
     }
 
-    protected renderRecoveryButtons(user: User) {
+    protected renderRecoveryButtons(user: User): SlottedTemplateResult {
         return html`<div class="ak-user-button-collection">
             ${RecoveryButtons({
                 user,
@@ -360,17 +379,17 @@ export class UserInfoCard extends AKElement {
         </div>`;
     }
 
-    protected renderEmpty() {
+    protected renderEmpty(): SlottedTemplateResult {
         return html`<span class="ak-user-info-empty">-</span>`;
     }
 
-    protected renderDate(value?: Date | null) {
+    protected renderDate(value?: Date | null): SlottedTemplateResult {
         return value ? Timestamp(value) : this.renderEmpty();
     }
 
     protected override render(): SlottedTemplateResult {
         if (!this.user) {
-            return nothing;
+            return null;
         }
 
         const user = this.user;
@@ -410,6 +429,8 @@ export class UserInfoCard extends AKElement {
             </div>
         `;
     }
+
+    //#endregion
 }
 
 declare global {

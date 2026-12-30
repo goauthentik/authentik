@@ -1,15 +1,14 @@
-import "#elements/buttons/SpinnerButton/index";
 import { PFSize } from "#common/enums";
 import { parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
 import { MessageLevel } from "#common/messages";
 
 import { AKModal } from "#elements/dialogs/ak-modal";
-import { showMessage } from "#elements/messages/MessageContainer";
+import { showAPIErrorMessage, showMessage } from "#elements/messages/MessageContainer";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { msg, str } from "@lit/localize";
-import { html, nothing } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { html } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
 
 @customElement("ak-forms-confirm")
 export class ConfirmationForm extends AKModal {
@@ -41,11 +40,14 @@ export class ConfirmationForm extends AKModal {
     @property({ attribute: false })
     public onOpen?: () => void | Promise<void>;
 
+    @state()
+    protected submitting = false;
+
     //#endregion
 
     //#region Event Listeners
 
-    protected cancelListener = async (): Promise<void> => {
+    protected cancelListener = (): void => {
         this.close("close");
     };
 
@@ -61,11 +63,7 @@ export class ConfirmationForm extends AKModal {
         super.connectedCallback();
 
         if (this.onOpen) {
-            Promise.resolve(this.onOpen()).then(() => {
-                if (this.isConnected) {
-                    this.requestUpdate();
-                }
-            });
+            void this.#runOnOpen();
         }
     }
 
@@ -73,16 +71,36 @@ export class ConfirmationForm extends AKModal {
 
     //#region Actions
 
-    public confirm(): Promise<void> {
-        return this.onConfirm()
-            .then(() => {
-                this.onSuccess();
-                this.close("submitted");
-            })
-            .catch(async (error: unknown) => {
-                await this.onError(error);
-                throw error;
-            });
+    async #runOnOpen(): Promise<void> {
+        try {
+            await this.onOpen?.();
+
+            if (this.isConnected) {
+                this.requestUpdate();
+            }
+        } catch (error: unknown) {
+            this.logger.error("Failed to open confirmation modal", error);
+
+            await showAPIErrorMessage(error);
+        }
+    }
+
+    public async confirm(): Promise<void> {
+        if (this.submitting) {
+            return;
+        }
+
+        this.submitting = true;
+
+        try {
+            await this.onConfirm();
+            this.onSuccess();
+            this.close("submitted");
+        } catch (error: unknown) {
+            await this.onError(error);
+        } finally {
+            this.submitting = false;
+        }
     }
 
     public onSuccess(): void {
@@ -92,12 +110,12 @@ export class ConfirmationForm extends AKModal {
         });
     }
 
-    public onError(error: unknown): Promise<void> {
-        return parseAPIResponseError(error).then((parsedError) => {
-            showMessage({
-                message: msg(str`${this.errorMessage}: ${pluckErrorDetail(parsedError)}`),
-                level: MessageLevel.error,
-            });
+    public async onError(error: unknown): Promise<void> {
+        const parsedError = await parseAPIResponseError(error);
+
+        showMessage({
+            message: msg(str`${this.errorMessage}: ${pluckErrorDetail(parsedError)}`),
+            level: MessageLevel.error,
         });
     }
 
@@ -111,17 +129,20 @@ export class ConfirmationForm extends AKModal {
             class="ak-c-dialog__footer"
             part="actions"
         >
-            <ak-spinner-button .callAction=${this.cancelListener} class="pf-m-plain">
+            <button @click=${this.cancelListener} class="pf-c-button pf-m-plain" type="button">
                 ${msg("Cancel")}
-            </ak-spinner-button>
+            </button>
             ${
                 this.nonSubmittable
-                    ? nothing
-                    : html`<ak-spinner-button
-                          .callAction=${this.confirmListener}
-                          class=${this.actionLevel}
-                          >${this.action}</ak-spinner-button
-                      >`
+                    ? null
+                    : html`<button
+                          @click=${this.confirmListener}
+                          ?disabled=${this.submitting}
+                          class="pf-c-button ${this.actionLevel}"
+                          type="button"
+                      >
+                          ${this.action}
+                      </button>`
             }
         </footer>`;
     }
@@ -135,7 +156,7 @@ export class ConfirmationForm extends AKModal {
             role="region"
             aria-label=${msg("Dialog content")}
         >
-            <div class="pf-c-form pf-m-horizontal pf-c-content">${content ?? nothing}</div>
+            <div class="pf-c-form pf-m-horizontal pf-c-content">${content ?? null}</div>
         </div>`;
     }
 

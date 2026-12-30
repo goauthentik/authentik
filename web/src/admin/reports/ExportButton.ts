@@ -3,13 +3,11 @@ import PFContent from "@patternfly/patternfly/components/Content/content.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 
 import { PFSize } from "#common/enums";
-import { parseAPIResponseError } from "#common/errors/network";
 import { docLink } from "#common/global";
 
 import { AKElement } from "#elements/Base";
 import { modalInvoker } from "#elements/dialogs";
 import { ConfirmationForm } from "#elements/forms/ConfirmationForm";
-import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { CapabilitiesEnum, WithCapabilitiesConfig } from "#elements/mixins/capabilities";
 import { WithLicenseSummary } from "#elements/mixins/license";
@@ -18,7 +16,7 @@ import { SlottedTemplateResult } from "#elements/types";
 import renderDescriptionList, { DescriptionPair } from "#components/DescriptionList";
 
 import { msg, str } from "@lit/localize";
-import { CSSResult, html, nothing, PropertyValues } from "lit";
+import { CSSResult, html, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 @customElement("ak-reports-export-button")
@@ -47,15 +45,12 @@ export class ExportButton extends WithCapabilitiesConfig(
 
     //#region Event Listeners
 
-    protected confirmListener = () => {
+    protected confirmListener = (): Promise<void> => {
         if (typeof this.createExport !== "function") {
             throw new TypeError("`createExport` property must be a function");
         }
 
-        return this.createExport(this.params).catch(async (error) => {
-            const apiError = await parseAPIResponseError(error);
-            showAPIErrorMessage(apiError);
-        });
+        return this.createExport(this.params);
     };
 
     protected openListener = async (): Promise<void> => {
@@ -67,7 +62,7 @@ export class ExportButton extends WithCapabilitiesConfig(
     //#region Lifecycle
 
     // memoize what the button would be if it were visible:
-    public override connectedCallback() {
+    public override connectedCallback(): void {
         super.connectedCallback();
         const detectedDisplay = getComputedStyle(this).display;
 
@@ -77,7 +72,7 @@ export class ExportButton extends WithCapabilitiesConfig(
     }
 
     // Take it out of the DOM flow if it's not enabled
-    protected override willUpdate(changed: PropertyValues<this>) {
+    protected override willUpdate(changed: PropertyValues<this>): void {
         super.willUpdate(changed);
         this.style.display = this.hasEnterpriseLicense ? this.cachedDisplay : "none";
     }
@@ -120,7 +115,7 @@ export class ExportButton extends WithCapabilitiesConfig(
 
     protected override render(): SlottedTemplateResult {
         if (!this.hasEnterpriseLicense) {
-            return nothing;
+            return null;
         }
 
         return html`<button

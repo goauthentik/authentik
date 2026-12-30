@@ -3,7 +3,7 @@ import { EVENT_REFRESH } from "#common/constants";
 
 import { modalInvoker } from "#elements/dialogs";
 import { ConfirmationForm } from "#elements/forms/ConfirmationForm";
-import { showMessage } from "#elements/messages/MessageContainer";
+import { showAPIErrorMessage, showMessage } from "#elements/messages/MessageContainer";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -16,6 +16,7 @@ vi.mock("#elements/messages/MessageContainer", async (importOriginal) => {
     return {
         ...actual,
         showMessage: vi.fn(),
+        showAPIErrorMessage: vi.fn(() => Promise.resolve()),
         findMessageContainer: vi.fn(() => null),
     };
 });
@@ -30,6 +31,7 @@ afterEach(() => {
     }
 
     vi.mocked(showMessage).mockClear();
+    vi.mocked(showAPIErrorMessage).mockClear();
 });
 
 function mountTrigger(props: Partial<ConfirmationForm>) {
@@ -110,7 +112,7 @@ describe("ak-forms-confirm", () => {
         expect(onConfirm).not.toHaveBeenCalled();
     });
 
-    it("shows error toast and stays open when onConfirm rejects", async () => {
+    it("shows a single error toast and stays open when onConfirm rejects", async () => {
         const onConfirm = vi.fn(() => Promise.reject(new Error("boom")));
         const { trigger } = mountTrigger({ onConfirm });
 
@@ -122,12 +124,55 @@ describe("ak-forms-confirm", () => {
         await page.getByRole("button", { name: "Proceed" }).click();
 
         await vi.waitFor(() => {
+            expect(showMessage).toHaveBeenCalledTimes(1);
+
             expect(showMessage).toHaveBeenCalledWith(
                 expect.objectContaining({ message: expect.stringContaining("Action failed") }),
             );
         });
 
         await expect.element(dialog).toBeVisible();
+    });
+
+    it("handles synchronous throws from onConfirm without unhandled errors", async () => {
+        const onConfirm = vi.fn(() => {
+            throw new TypeError("sync failure");
+        });
+
+        const { trigger } = mountTrigger({ onConfirm });
+
+        trigger.click();
+
+        const dialog = page.getByRole("dialog", { name: "Confirm action" });
+
+        await expect.element(dialog).toBeVisible();
+        await page.getByRole("button", { name: "Proceed" }).click();
+
+        await vi.waitFor(() => {
+            expect(showMessage).toHaveBeenCalledTimes(1);
+
+            expect(showMessage).toHaveBeenCalledWith(
+                expect.objectContaining({ message: expect.stringContaining("sync failure") }),
+            );
+        });
+
+        await expect.element(dialog).toBeVisible();
+    });
+
+    it("catches sync and async errors from onOpen and reports them via showAPIErrorMessage", async () => {
+        const openError = new Error("open failed");
+        const onOpen = vi.fn(() => Promise.reject(openError));
+        const { trigger } = mountTrigger({ onOpen });
+
+        trigger.click();
+
+        const dialog = page.getByRole("dialog", { name: "Confirm action" });
+
+        await expect.element(dialog).toBeVisible();
+
+        await vi.waitFor(() => {
+            expect(showAPIErrorMessage).toHaveBeenCalledWith(openError);
+        });
     });
 
     it("hides the confirm button when nonSubmittable is set", async () => {
