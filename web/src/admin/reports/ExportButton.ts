@@ -4,11 +4,9 @@ import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 
-import { parseAPIResponseError } from "#common/errors/network";
 import { docLink } from "#common/global";
 
 import { AKElement } from "#elements/Base";
-import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { CapabilitiesEnum, WithCapabilitiesConfig } from "#elements/mixins/capabilities";
 import { WithLicenseSummary } from "#elements/mixins/license";
@@ -61,10 +59,7 @@ export class ExportButton extends WithCapabilitiesConfig(
             throw new TypeError("`createExport` property must be a function");
         }
 
-        return this.createExport(this.params).catch(async (error) => {
-            const apiError = await parseAPIResponseError(error);
-            showAPIErrorMessage(apiError);
-        });
+        return this.createExport(this.params);
     };
 
     renderBody() {
