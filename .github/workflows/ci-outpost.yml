@@ -25,7 +25,7 @@ jobs:
   changes:
     runs-on: ubuntu-26.04
     outputs:
-      code: ${{ fromJSON(steps.changes.outputs.matches).code }}
+      go: ${{ fromJSON(steps.changes.outputs.matches).go }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
         with:
@@ -36,11 +36,11 @@ jobs:
         uses: ./.github/actions/changes
         with:
           filters: |
-            # Everything except PRs that only touch the docs sites.
-            code: * !website/* !.github/workflows/ci-docs.yml !.github/workflows/ci-api-docs.yml
+            # Go tests run against a migrated database, so Python changes count.
+            go: go.mod go.sum cmd/* internal/* .golangci* authentik/* lifecycle/* blueprints/* tests/* schemas/* locale/* scripts/* manage.py pyproject.toml uv.lock .python-version schema.yml packages/ak-guardian/* packages/django-* packages/client-* .github/workflows/ci-outpost.yml .github/actions/setup/* .github/actions/changes/* Makefile
   lint-golint:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -60,7 +60,7 @@ jobs:
           skip-cache: true
   test-unittest:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -89,7 +89,7 @@ jobs:
           jobs: ${{ toJSON(needs) }}
   build-binary:
     timeout-minutes: 120
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.go == 'true'
     needs:
       - changes
       - ci-outpost-mark
