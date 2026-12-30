@@ -91,3 +91,24 @@ export const DuoDeviceChallenge = flowFactory("ak-stage-authenticator-validate",
     ],
     configurationStages: [],
 });
+
+export const SetupRequired = flowFactory("ak-stage-authenticator-validate", {
+    flowInfo: {
+        title: "<ak-stage-authenticator-validate>",
+    },
+    deviceChallenges: [],
+    configurationStages: [
+        {
+            pk: "totp",
+            name: "Authenticator app",
+            verboseName: "TOTP Authenticator",
+            metaModelName: "authentik_stages_authenticator_totp.authenticatortotpstage",
+        },
+        {
+            pk: "webauthn",
+            name: "Passkey",
+            verboseName: "WebAuthn Authenticator",
+            metaModelName: "authentik_stages_authenticator_webauthn.authenticatorwebauthnstage",
+        },
+    ],
+});
