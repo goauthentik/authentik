@@ -7,7 +7,12 @@ from django.urls.base import reverse
 from rest_framework.test import APITestCase
 
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow
-from authentik.flows.models import FlowDesignation, FlowStageBinding, InvalidResponseAction
+from authentik.flows.models import (
+    FlowAuthenticationRequirement,
+    FlowDesignation,
+    FlowStageBinding,
+    InvalidResponseAction,
+)
 from authentik.lib.generators import generate_id
 from authentik.stages.dummy.models import DummyStage
 from authentik.stages.identification.models import IdentificationStage, UserFields
@@ -100,3 +105,35 @@ class TestFlowInspector(APITestCase):
         self.assertEqual(
             content["current_plan"]["plan_context"]["pending_user"]["username"], self.admin.username
         )
+
+    def test_not_applicable(self):
+        """The previous flow isn't shown for a flow that can't be planned"""
+        previous_flow = create_test_flow()
+        for order in range(2):
+            FlowStageBinding.objects.create(
+                target=previous_flow,
+                stage=DummyStage.objects.create(name=generate_id()),
+                order=order,
+            )
+        self.client.post(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": previous_flow.slug}),
+            {},
+            follow=True,
+        )
+        ins = self.client.get(
+            reverse("authentik_api:flow-inspector", kwargs={"flow_slug": previous_flow.slug}),
+        )
+        self.assertEqual(len(loads(ins.content)["plans"]), 1)
+
+        flow = create_test_flow(
+            authentication=FlowAuthenticationRequirement.REQUIRE_UNAUTHENTICATED
+        )
+        res = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        self.assertEqual(loads(res.content)["component"], "ak-stage-access-denied")
+
+        ins = self.client.get(
+            reverse("authentik_api:flow-inspector", kwargs={"flow_slug": flow.slug}),
+        )
+        self.assertEqual(ins.status_code, 400)
