@@ -55,9 +55,9 @@ export class TableSelectModal<T = unknown> extends AKModal {
 
     //#region Event Listeners
 
-    #confirmListener = async (): Promise<void> => {
+    #confirmListener = (): Promise<void> => {
         if (this.submitting) {
-            return;
+            return Promise.resolve();
         }
 
         const table = Array.from(this.#bodyRef.value?.children ?? []).find(isFormField);
@@ -65,17 +65,19 @@ export class TableSelectModal<T = unknown> extends AKModal {
 
         this.submitting = true;
 
-        try {
-            await this.onConfirm?.(items);
+        return Promise.resolve()
+            .then(() => this.onConfirm?.(items))
+            .then(() => {
+                this.close("confirm");
+            })
+            .catch((error: unknown) => {
+                this.logger.error("Failed to confirm table selection", error);
 
-            this.close("confirm");
-        } catch (error: unknown) {
-            this.logger.error("Failed to confirm table selection", error);
-
-            await showAPIErrorMessage(error);
-        } finally {
-            this.submitting = false;
-        }
+                return showAPIErrorMessage(error);
+            })
+            .finally(() => {
+                this.submitting = false;
+            });
     };
 
     //#endregion
