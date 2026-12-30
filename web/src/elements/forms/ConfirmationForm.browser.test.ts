@@ -127,7 +127,10 @@ describe("ak-forms-confirm", () => {
             expect(showMessage).toHaveBeenCalledTimes(1);
 
             expect(showMessage).toHaveBeenCalledWith(
-                expect.objectContaining({ message: expect.stringContaining("Action failed") }),
+                expect.objectContaining({
+                    message: "Action failed",
+                    description: "boom",
+                }),
             );
         });
 
@@ -152,11 +155,46 @@ describe("ak-forms-confirm", () => {
             expect(showMessage).toHaveBeenCalledTimes(1);
 
             expect(showMessage).toHaveBeenCalledWith(
-                expect.objectContaining({ message: expect.stringContaining("sync failure") }),
+                expect.objectContaining({
+                    message: "Action failed",
+                    description: "sync failure",
+                }),
             );
         });
 
         await expect.element(dialog).toBeVisible();
+    });
+
+    it("handles omitted successMessage and errorMessage cleanly", async () => {
+        const onConfirm = vi
+            .fn<() => Promise<void>>()
+            .mockRejectedValueOnce(new Error("network down"))
+            .mockResolvedValueOnce(undefined);
+
+        const { trigger } = mountTrigger({
+            onConfirm,
+            successMessage: null,
+            errorMessage: null,
+        });
+
+        trigger.click();
+
+        const dialog = page.getByRole("dialog", { name: "Confirm action" });
+
+        await expect.element(dialog).toBeVisible();
+        await page.getByRole("button", { name: "Proceed" }).click();
+
+        await vi.waitFor(() => {
+            expect(showMessage).toHaveBeenCalledWith(
+                expect.objectContaining({ message: "network down" }),
+            );
+        });
+
+        vi.mocked(showMessage).mockClear();
+
+        await page.getByRole("button", { name: "Proceed" }).click();
+        await expect.element(dialog).not.toBeInTheDocument();
+        expect(showMessage).not.toHaveBeenCalled();
     });
 
     it("catches sync and async errors from onOpen and reports them via showAPIErrorMessage", async () => {

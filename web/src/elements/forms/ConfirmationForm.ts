@@ -1,12 +1,13 @@
 import { PFSize } from "#common/enums";
-import { parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
-import { MessageLevel } from "#common/messages";
+import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
+import { APIMessage, MessageLevel } from "#common/messages";
 
 import { AKModal } from "#elements/dialogs/ak-modal";
 import { showAPIErrorMessage, showMessage } from "#elements/messages/MessageContainer";
 import { SlottedTemplateResult } from "#elements/types";
+import { onlyBinding } from "#elements/utils/properties";
 
-import { msg, str } from "@lit/localize";
+import { msg } from "@lit/localize";
 import { html } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
@@ -16,28 +17,28 @@ export class ConfirmationForm extends AKModal {
 
     public override size: PFSize = PFSize.Small;
 
-    @property({ type: String, attribute: "success-message" })
-    public successMessage!: string;
+    @property({ type: String, attribute: "success-message", useDefault: true })
+    public successMessage: string | null = null;
 
-    @property({ type: String, attribute: "error-message" })
-    public errorMessage!: string;
+    @property({ type: String, attribute: "error-message", useDefault: true })
+    public errorMessage: string | null = null;
 
     @property({ type: Boolean, attribute: "non-submittable", useDefault: true })
     public nonSubmittable = false;
 
-    @property({ type: String })
-    public action!: string;
+    @property({ type: String, useDefault: true })
+    public action: string = msg("Confirm", { id: "common.actions.confirm" });
 
     @property({ type: String, attribute: "action-level", useDefault: true })
     public actionLevel = "pf-m-danger";
 
-    @property({ attribute: false })
+    @property(onlyBinding)
     public body?: SlottedTemplateResult | (() => SlottedTemplateResult);
 
-    @property({ attribute: false })
-    public onConfirm!: () => Promise<unknown>;
+    @property(onlyBinding)
+    public onConfirm?: () => Promise<unknown>;
 
-    @property({ attribute: false })
+    @property(onlyBinding)
     public onOpen?: () => void | Promise<void>;
 
     @state()
@@ -69,6 +70,38 @@ export class ConfirmationForm extends AKModal {
 
     //#endregion
 
+    //#region Formatters
+
+    protected formatAPISuccessMessage(): APIMessage | null {
+        if (!this.successMessage) {
+            return null;
+        }
+
+        return {
+            level: MessageLevel.success,
+            message: this.successMessage,
+        };
+    }
+
+    protected formatAPIErrorMessage(error: APIError): APIMessage {
+        const detail = pluckErrorDetail(error);
+
+        if (this.errorMessage) {
+            return {
+                level: MessageLevel.error,
+                message: this.errorMessage,
+                description: detail,
+            };
+        }
+
+        return {
+            level: MessageLevel.error,
+            message: detail,
+        };
+    }
+
+    //#endregion
+
     //#region Actions
 
     async #runOnOpen(): Promise<void> {
@@ -86,37 +119,31 @@ export class ConfirmationForm extends AKModal {
     }
 
     public async confirm(): Promise<void> {
-        if (this.submitting) {
+        const confirmHandler = this.onConfirm;
+
+        if (this.submitting || !confirmHandler) {
             return;
         }
 
         this.submitting = true;
 
         try {
-            await this.onConfirm();
-            this.onSuccess();
+            await confirmHandler();
+
+            const successMessage = this.formatAPISuccessMessage();
+
+            if (successMessage) {
+                showMessage(successMessage);
+            }
+
             this.close("submitted");
         } catch (error: unknown) {
-            await this.onError(error);
+            const parsedError = await parseAPIResponseError(error);
+
+            showMessage(this.formatAPIErrorMessage(parsedError));
         } finally {
             this.submitting = false;
         }
-    }
-
-    public onSuccess(): void {
-        showMessage({
-            message: this.successMessage,
-            level: MessageLevel.success,
-        });
-    }
-
-    public async onError(error: unknown): Promise<void> {
-        const parsedError = await parseAPIResponseError(error);
-
-        showMessage({
-            message: msg(str`${this.errorMessage}: ${pluckErrorDetail(parsedError)}`),
-            level: MessageLevel.error,
-        });
     }
 
     //#endregion
@@ -137,7 +164,7 @@ export class ConfirmationForm extends AKModal {
                     ? null
                     : html`<button
                           @click=${this.confirmListener}
-                          ?disabled=${this.submitting}
+                          ?disabled=${this.submitting || !this.onConfirm}
                           class="pf-c-button ${this.actionLevel}"
                           type="button"
                       >
