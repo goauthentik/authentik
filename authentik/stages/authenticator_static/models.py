@@ -14,6 +14,11 @@ from authentik.core.types import UserSettingSerializer
 from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.lib.models import SerializerModel
 from authentik.stages.authenticator.models import Device, ThrottlingMixin
+lazy from authentik.stages.authenticator_static.api import (
+    AuthenticatorStaticStageSerializer,
+    StaticDeviceSerializer,
+)
+lazy from authentik.stages.authenticator_static.stage import AuthenticatorStaticStageView
 
 # Tokens are displayed in hyphenated groups and are often typed by hand, so separators
 # are accepted on input. Generated tokens are alphanumeric, so removing these never
@@ -29,14 +34,10 @@ class AuthenticatorStaticStage(ConfigurableStage, FriendlyNamedStage, Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_static.api import AuthenticatorStaticStageSerializer
-
         return AuthenticatorStaticStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.authenticator_static.stage import AuthenticatorStaticStageView
-
         return AuthenticatorStaticStageView
 
     @property
@@ -79,8 +80,6 @@ class StaticDevice(SerializerModel, ThrottlingMixin, Device):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_static.api import StaticDeviceSerializer
-
         return StaticDeviceSerializer
 
     def verify_token(self, token):

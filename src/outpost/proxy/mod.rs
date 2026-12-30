@@ -95,7 +95,8 @@ impl Outpost for ProxyOutpost {
 
             for addr in config::get().listen.https.iter().copied() {
                 let resolver = Arc::clone(&self);
-                let server_config = ServerConfig::builder()
+                let server_config = ServerConfig::builder_with_provider(tls::provider())
+                    .with_safe_default_protocol_versions()?
                     .with_no_client_auth()
                     .with_cert_resolver(resolver);
                 let rustls_config = RustlsConfig::from_config(Arc::new(server_config));

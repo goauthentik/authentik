@@ -1,6 +1,7 @@
 """identification tests"""
 
 from json import loads
+from unittest.mock import patch
 
 from django.urls import reverse
 from requests_mock import Mocker
@@ -55,8 +56,6 @@ class TestIdentificationStagePasskey(APIFlowTestCase):
 
     def test_passkey_auth_success(self):
         """Test passkey sets device, user, backend and updates last_used"""
-        from unittest.mock import patch
-
         # Get challenge to initialize session
         url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
         self.client.get(url)
@@ -728,6 +727,30 @@ class TestIdentificationStage(APIFlowTestCase):
         url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
         response = self.client.post(url, form_data)
         self.assertEqual(response.status_code, 200)
+
+    def test_related_flow_query(self):
+        """Related flow URLs only contain the query parameters the flow was started with"""
+        flow = create_test_flow()
+        self.stage.enrollment_flow = flow
+        self.stage.recovery_flow = flow
+        self.stage.passwordless_flow = flow
+        self.stage.save()
+        flow_url = reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug})
+
+        for query, expected in (("", flow_url), ("foo=bar", f"{flow_url}?foo=bar")):
+            with self.subTest(query=query):
+                response = self.client.get(
+                    reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
+                    # The web UI always sends `query`, even when it's empty
+                    data={"query": query},
+                )
+                self.assertStageResponse(
+                    response,
+                    self.flow,
+                    enroll_url=expected,
+                    recovery_url=expected,
+                    passwordless_url=expected,
+                )
 
     def test_api_validate(self):
         """Test API validation"""

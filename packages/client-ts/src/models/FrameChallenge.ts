@@ -10,9 +10,11 @@
  * Do not edit the class manually.
  */
 
+import { mapValues } from "../runtime.js";
 import type { ContextualFlowInfo } from "./ContextualFlowInfo.js";
 import { ContextualFlowInfoFromJSON, ContextualFlowInfoToJSON } from "./ContextualFlowInfo.js";
 import type { ErrorDetail } from "./ErrorDetail.js";
+import { ErrorDetailFromJSON, ErrorDetailToJSON } from "./ErrorDetail.js";
 
 /**
  * Challenge type to render a frame
@@ -59,7 +61,12 @@ export function FrameChallengeFromJSONTyped(
         flowInfo:
             json["flow_info"] == null ? undefined : ContextualFlowInfoFromJSON(json["flow_info"]),
         component: json["component"] == null ? undefined : json["component"],
-        responseErrors: json["response_errors"] == null ? undefined : json["response_errors"],
+        responseErrors:
+            json["response_errors"] == null
+                ? undefined
+                : mapValues(json["response_errors"], (v0: any) =>
+                      v0 == null ? v0 : (v0 as Array<any>).map(ErrorDetailFromJSON),
+                  ),
         url: json["url"],
         loadingOverlay: json["loading_overlay"] == null ? undefined : json["loading_overlay"],
         loadingText: json["loading_text"],
@@ -81,7 +88,12 @@ export function FrameChallengeToJSONTyped(
     return {
         flow_info: ContextualFlowInfoToJSON(value["flowInfo"]),
         component: value["component"],
-        response_errors: value["responseErrors"],
+        response_errors:
+            value["responseErrors"] == null
+                ? undefined
+                : mapValues(value["responseErrors"], (v0: any) =>
+                      v0 == null ? v0 : (v0 as Array<any>).map(ErrorDetailToJSON),
+                  ),
         url: value["url"],
         loading_overlay: value["loadingOverlay"],
         loading_text: value["loadingText"],

@@ -25,7 +25,7 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 from authentik.core.api.users import UserSerializer
 from authentik.core.models import User
-from tests.decorators import IS_CI, RETRIES, SHADOW_ROOT_RETRIES, JSONType
+from tests.decorators import IS_CI, RETRIES, JSONType
 from tests.live import ChannelsE2ETestCase, E2ETestMixin
 
 
@@ -64,6 +64,8 @@ class SeleniumTestMixin(E2ETestMixin):
             except WebDriverException as exc:
                 self.logger.warning("Failed to setup webdriver", exc=str(exc))
                 count += 1
+                # Grid may still be releasing the previous session's slot
+                sleep(2 * count)
         raise ValueError(f"Webdriver failed after {RETRIES}.")
 
     @cached_property
@@ -211,38 +213,34 @@ class SeleniumTestMixin(E2ETestMixin):
         """Get the shadow root of a web component specified by `selector`."""
         if not container:
             container = self.driver
-        wait = WebDriverWait(container, timeout)
-        host: WebElement | None = None
-
-        try:
-            host = wait.until(lambda c: c.find_element(By.CSS_SELECTOR, selector))
-        except TimeoutException:
-            self.fail(f"Timed out waiting for shadow host {selector} to appear")
-
-        attempts = 0
-
-        while attempts < SHADOW_ROOT_RETRIES:
-            try:
-                host = container.find_element(By.CSS_SELECTOR, selector)
-                return host.shadow_root
-            except (
+        # The host is often server-rendered and present immediately, but its shadow root only
+        # exists once the custom element is defined, which can wait on lazily-loaded chunks.
+        wait = WebDriverWait(
+            container,
+            timeout,
+            ignored_exceptions=(
                 NoSuchElementException,
                 NoSuchShadowRootException,
                 DetachedShadowRootException,
                 StaleElementReferenceException,
-            ):
-                attempts += 1
-                sleep(0.2)
+            ),
+        )
+        try:
+            return wait.until(lambda c: c.find_element(By.CSS_SELECTOR, selector).shadow_root)
+        except TimeoutException:
+            pass
 
-        inner_html = "<no host>"
-        if host is not None:
-            try:
-                inner_html = host.get_attribute("innerHTML") or "<no host>"
-            except DetachedShadowRootException, StaleElementReferenceException:
-                inner_html = "<stale host>"
+        try:
+            inner_html = container.find_element(By.CSS_SELECTOR, selector).get_attribute(
+                "innerHTML"
+            )
+        except NoSuchElementException:
+            inner_html = "<no host>"
+        except DetachedShadowRootException, StaleElementReferenceException:
+            inner_html = "<stale host>"
 
         raise RuntimeError(
-            f"Failed to obtain shadow root for {selector} after {attempts} attempts. "
+            f"Failed to obtain shadow root for {selector} after {timeout}s. "
             f"Host innerHTML: {inner_html}"
         )
 

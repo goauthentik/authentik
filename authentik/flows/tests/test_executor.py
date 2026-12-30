@@ -26,13 +26,7 @@ from authentik.flows.models import (
 from authentik.flows.planner import FlowPlan, FlowPlanner
 from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER, StageView
 from authentik.flows.tests import APIFlowTestCase
-from authentik.flows.views.executor import (
-    NEXT_ARG_NAME,
-    QS_KEY_TOKEN,
-    QS_QUERY,
-    SESSION_KEY_PLAN,
-    FlowExecutorView,
-)
+from authentik.flows.views.executor import NEXT_ARG_NAME, QS_KEY_TOKEN, QS_QUERY, FlowExecutorView
 from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.models import PolicyBinding
@@ -88,9 +82,7 @@ class TestFlowExecutor(APIFlowTestCase):
         stage = DummyStage.objects.create(name=generate_id())
         binding = FlowStageBinding(target=flow, stage=stage, order=0)
         plan = FlowPlan(flow_pk=flow.pk.hex + "a", bindings=[binding], markers=[StageMarker()])
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         cancel_mock = MagicMock()
         with patch("authentik.flows.views.executor.FlowExecutorView.cancel", cancel_mock):
@@ -144,6 +136,51 @@ class TestFlowExecutor(APIFlowTestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, reverse("authentik_core:root-redirect"))
+
+    @patch(
+        "authentik.flows.views.executor.to_stage_response",
+        TO_STAGE_RESPONSE_MOCK,
+    )
+    @patch(
+        "authentik.policies.engine.PolicyEngine.result",
+        POLICY_RETURN_FALSE,
+    )
+    def test_invalid_non_applicable_flow_next(self):
+        """Test that a non-applicable flow continues to the `next` the web UI sends in `query`"""
+        flow = create_test_flow(FlowDesignation.ENROLLMENT)
+        self.client.force_login(create_test_user())
+
+        dest = "/unique-string"
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        response = self.client.get(
+            url + f"?{urlencode({QS_QUERY: urlencode({NEXT_ARG_NAME: dest})})}"
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, dest)
+
+    @patch(
+        "authentik.flows.views.executor.to_stage_response",
+        TO_STAGE_RESPONSE_MOCK,
+    )
+    @patch(
+        "authentik.policies.engine.PolicyEngine.result",
+        POLICY_RETURN_FALSE,
+    )
+    def test_invalid_non_applicable_flow_next_anonymous(self):
+        """Test that a non-applicable flow ignores `next` for a logged-out user, since `next`
+        usually leads back to the login flow"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        response = self.client.get(
+            url + f"?{urlencode({QS_QUERY: urlencode({NEXT_ARG_NAME: '/'})})}"
+        )
+        self.assertStageResponse(
+            response,
+            flow=flow,
+            error_message="foo",
+            component="ak-stage-access-denied",
+        )
 
     @patch(
         "authentik.flows.views.executor.to_stage_response",
@@ -286,8 +323,7 @@ class TestFlowExecutor(APIFlowTestCase):
         response = self.client.get(exec_url)
         self.assertEqual(response.status_code, 200)
         # Check that two stages are in plan
-        session = self.client.session
-        plan: FlowPlan = session[SESSION_KEY_PLAN]
+        plan = self.get_flow_plan()
         self.assertEqual(len(plan.bindings), 2)
         # Second request, submit form, one stage left
         response = self.client.post(exec_url)
@@ -295,8 +331,7 @@ class TestFlowExecutor(APIFlowTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, exec_url)
         # Check that two stages are in plan
-        session = self.client.session
-        plan: FlowPlan = session[SESSION_KEY_PLAN]
+        plan = self.get_flow_plan()
         self.assertEqual(len(plan.bindings), 1)
 
     @patch(
@@ -335,7 +370,7 @@ class TestFlowExecutor(APIFlowTestCase):
             response = self.client.get(exec_url)
             self.assertEqual(response.status_code, 200)
 
-            plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+            plan: FlowPlan = self.get_flow_plan()
 
             self.assertEqual(plan.bindings[0], binding)
             self.assertEqual(plan.bindings[1], binding2)
@@ -392,7 +427,7 @@ class TestFlowExecutor(APIFlowTestCase):
             response = self.client.get(exec_url)
 
             self.assertEqual(response.status_code, 200)
-            plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+            plan: FlowPlan = self.get_flow_plan()
 
             self.assertEqual(plan.bindings[0], binding)
             self.assertEqual(plan.bindings[1], binding2)
@@ -406,7 +441,7 @@ class TestFlowExecutor(APIFlowTestCase):
             response = self.client.post(exec_url)
             self.assertEqual(response.status_code, 302)
 
-            plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+            plan: FlowPlan = self.get_flow_plan()
 
             self.assertEqual(plan.bindings[0], binding2)
             self.assertEqual(plan.bindings[1], binding3)
@@ -459,7 +494,7 @@ class TestFlowExecutor(APIFlowTestCase):
             response = self.client.get(exec_url)
 
             self.assertEqual(response.status_code, 200)
-            plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+            plan: FlowPlan = self.get_flow_plan()
 
             self.assertEqual(plan.bindings[0], binding)
             self.assertEqual(plan.bindings[1], binding2)
@@ -473,7 +508,7 @@ class TestFlowExecutor(APIFlowTestCase):
             response = self.client.post(exec_url)
             self.assertEqual(response.status_code, 302)
 
-            plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+            plan: FlowPlan = self.get_flow_plan()
 
             self.assertEqual(plan.bindings[0], binding2)
             self.assertEqual(plan.bindings[1], binding3)
@@ -485,7 +520,7 @@ class TestFlowExecutor(APIFlowTestCase):
             response = self.client.post(exec_url)
             self.assertEqual(response.status_code, 302)
 
-            plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+            plan: FlowPlan = self.get_flow_plan()
 
             self.assertEqual(plan.bindings[0], binding3)
 
@@ -528,7 +563,7 @@ class TestFlowExecutor(APIFlowTestCase):
         binding4 = FlowStageBinding.objects.create(
             target=flow,
             stage=DummyStage.objects.create(name=generate_id()),
-            order=2,
+            order=3,
             evaluate_on_plan=True,
             re_evaluate_policies=False,
         )
@@ -544,7 +579,7 @@ class TestFlowExecutor(APIFlowTestCase):
             self.assertEqual(response.status_code, 200)
             self.assertStageResponse(response, flow, component="ak-stage-dummy")
 
-            plan: FlowPlan = self.client.session[SESSION_KEY_PLAN]
+            plan: FlowPlan = self.get_flow_plan()
 
             self.assertEqual(plan.bindings[0], binding)
             self.assertEqual(plan.bindings[1], binding2)
@@ -845,7 +880,7 @@ class TestFlowExecutor(APIFlowTestCase):
         )
         body = self.assertStageResponse(res, flow, component="ak-stage-access-denied")
         self.assertEqual(body["flow_info"]["cancel_url"], "/flows/-/cancel/?next=%2Ffoo")
-        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertIsNone(self.get_flow_plan())
 
         res = self.client.get(body["flow_info"]["cancel_url"])
         self.assertRedirects(res, "/foo", fetch_redirect_response=False)

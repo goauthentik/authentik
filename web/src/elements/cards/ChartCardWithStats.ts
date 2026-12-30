@@ -3,19 +3,21 @@ import PFFlex from "@patternfly/patternfly/layouts/Flex/flex.css";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 
 import CardStyles from "#elements/cards/AggregateCard.css";
+import Styles from "#elements/cards/ChartCardWithStats.css";
 import { EventChart } from "#elements/charts/EventChart";
+import { WithLocale } from "#elements/mixins/locale";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { EventVolume } from "@goauthentik/api";
 
 import { ChartData } from "chart.js";
 
-import { css, CSSResult, html, nothing, TemplateResult } from "lit";
+import { CSSResult, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 
 export interface ChartCardStat {
     label: string;
-    value: string;
+    value: number;
     delta?: string;
     tone?: "success" | "danger" | "warning";
     tooltip?: string;
@@ -28,7 +30,16 @@ export interface ChartCardStat {
  * Subclasses implement `apiRequest`/`getStats`/`getChartDatasets` the same
  * way an `EventChart` subclass implements `apiRequest`/`getChartData`.
  */
-export abstract class ChartCardWithStats extends EventChart {
+export abstract class ChartCardWithStats extends WithLocale(EventChart) {
+    public static styles: CSSResult[] = [
+        // ---
+        ...EventChart.styles,
+        PFCard,
+        PFFlex,
+        CardStyles,
+        Styles,
+    ];
+
     @property({ type: String })
     public icon: string | null = null;
 
@@ -41,68 +52,16 @@ export abstract class ChartCardWithStats extends EventChart {
     @state()
     protected stats: ChartCardStat[] = [];
 
-    abstract getStats(data: EventVolume[]): ChartCardStat[];
-    abstract getChartDatasets(data: EventVolume[]): ChartData;
+    protected abstract getStats(data: EventVolume[]): ChartCardStat[];
+    protected abstract getChartDatasets(data: EventVolume[]): ChartData;
 
-    getChartData(data: EventVolume[]): ChartData {
+    protected getChartData(data: EventVolume[]): ChartData {
         this.stats = this.getStats(data);
 
         return this.getChartDatasets(data);
     }
 
-    public static styles: CSSResult[] = [
-        ...super.styles,
-        PFCard,
-        PFFlex,
-        CardStyles,
-        css`
-            .chart-card-body {
-                display: flex;
-                flex-direction: column;
-            }
-            .chart-slot {
-                display: flex;
-                flex: 1;
-                flex-direction: column;
-                min-height: 0;
-            }
-            .stats-row {
-                display: grid;
-                grid-auto-flow: column;
-                gap: var(--pf-global--spacer--2xl);
-                padding-left: var(--pf-global--spacer--xs);
-                padding-bottom: var(--pf-global--spacer--md);
-                margin-bottom: var(--pf-global--spacer--md);
-                border-bottom: 1px solid var(--pf-global--BorderColor--100);
-            }
-            .stat {
-                display: flex;
-                flex-direction: column;
-                gap: var(--pf-global--spacer--xs);
-            }
-            .stat-label {
-                font-size: var(--pf-global--FontSize--sm);
-                color: var(--pf-global--Color--200);
-            }
-            .stat-value {
-                font-size: var(--pf-global--FontSize--2xl);
-            }
-            .stat-delta {
-                font-size: var(--pf-global--FontSize--xs);
-            }
-            .stat-delta.pf-m-success {
-                color: var(--pf-global--success-color--100);
-            }
-            .stat-delta.pf-m-danger {
-                color: var(--pf-global--danger-color--100);
-            }
-            .stat-delta.pf-m-warning {
-                color: var(--pf-global--warning-color--100);
-            }
-        `,
-    ];
-
-    renderStats(): SlottedTemplateResult {
+    protected renderStats(): SlottedTemplateResult {
         if (!this.stats.length) {
             // Reserve the row's height while loading so the chart doesn't jump
             return html`<div class="stats-row" aria-hidden="true" style="visibility: hidden">
@@ -113,6 +72,8 @@ export abstract class ChartCardWithStats extends EventChart {
                 </div>
             </div>`;
         }
+
+        const formatter = new Intl.NumberFormat(this.activeLanguageTag);
 
         return html`<div class="stats-row">
             ${this.stats.map(
@@ -125,7 +86,7 @@ export abstract class ChartCardWithStats extends EventChart {
                                   </pf-tooltip>`
                                 : html`<span class="stat-label">${stat.label}</span>`
                         }
-                        <span class="stat-value">${stat.value}</span>
+                        <span class="stat-value">${formatter.format(stat.value)}</span>
                         ${
                             stat.delta
                                 ? html`<span
@@ -139,8 +100,8 @@ export abstract class ChartCardWithStats extends EventChart {
         </div>`;
     }
 
-    render(): TemplateResult {
-        return html`<section class="pf-c-card pf-c-card-aggregate">
+    protected override render(): SlottedTemplateResult {
+        return html`<section class="pf-c-card">
             <header class="pf-c-card__header pf-l-flex pf-m-justify-content-space-between">
                 <h1 class="pf-c-card__title">
                     ${this.icon ? html`<i aria-hidden="true" class="${this.icon}"></i>` : nothing}
