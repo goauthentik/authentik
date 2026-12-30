@@ -18,6 +18,9 @@ import { customElement } from "lit/decorators.js";
 export class SCIMProviderResourceTypeTable extends StaticTable<SCIMResourceType> {
     static styles = [...super.styles, PFDescriptionList, PFList];
     public expandable = true;
+    protected override emptyStateMessage = msg("The destination advertised no resource types.", {
+        id: "scim.resource-types.empty.description",
+    });
     protected columns: TableColumn[] = [
         [msg("Name", { id: "scim.resource-types.name.label" })],
         [
