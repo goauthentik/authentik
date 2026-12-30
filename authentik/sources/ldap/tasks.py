@@ -1,6 +1,5 @@
 """LDAP Sync tasks"""
 
-from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from django.core.cache import cache
@@ -9,6 +8,7 @@ from dramatiq.actor import actor
 from dramatiq.composition import group
 from dramatiq.message import Message
 from structlog.stdlib import get_logger
+lazy from ldap3.core.exceptions import LDAPException
 
 from authentik.lib.config import CONFIG
 from authentik.lib.sync.incoming.models import SyncOutgoingTriggerMode
@@ -19,13 +19,22 @@ from authentik.lib.utils.reflection import all_subclasses, class_to_path, path_t
 from authentik.sources.ldap.models import LDAPSource
 from authentik.tasks.middleware import CurrentTask
 from authentik.tasks.models import Task
-
-if TYPE_CHECKING:
-    from authentik.sources.ldap.sync.base import BaseLDAPSynchronizer
+lazy from authentik.sources.ldap.sync.base import BaseLDAPSynchronizer
+lazy from authentik.sources.ldap.sync.forward_delete_groups import GroupLDAPForwardDeletion
+lazy from authentik.sources.ldap.sync.forward_delete_users import UserLDAPForwardDeletion
+lazy from authentik.sources.ldap.sync.groups import GroupLDAPSynchronizer
+lazy from authentik.sources.ldap.sync.membership import (
+    GroupHierarchyLDAPSynchronizer,
+    MembershipLDAPSynchronizer,
+)
+lazy from authentik.sources.ldap.sync.users import UserLDAPSynchronizer
 
 LOGGER = get_logger()
 CACHE_KEY_PREFIX = "goauthentik.io/sources/ldap/page/"
 CACHE_KEY_STATUS = "goauthentik.io/sources/ldap/status/"
+CACHE_KEY_SYNC_REQUESTED = "goauthentik.io/sources/ldap/sync_requested/"
+# A request outlives the longest sync it can wait for (the time limit of ldap_sync)
+SYNC_REQUESTED_TIMEOUT = int(60 * 60 * CONFIG.get_int("ldap.task_timeout_hours") * 3.5)
 
 
 @actor(description=_("Check connectivity for LDAP source."))
@@ -48,67 +57,72 @@ def ldap_connectivity_check(pk: str | None = None):
 )
 def ldap_sync(source_pk: str):
     """Sync a single source"""
-    # Sync classes pull in ldap3, only import them when an LDAP source is synced
-    from authentik.sources.ldap.sync.forward_delete_groups import GroupLDAPForwardDeletion
-    from authentik.sources.ldap.sync.forward_delete_users import UserLDAPForwardDeletion
-    from authentik.sources.ldap.sync.groups import GroupLDAPSynchronizer
-    from authentik.sources.ldap.sync.membership import (
-        GroupHierarchyLDAPSynchronizer,
-        MembershipLDAPSynchronizer,
-    )
-    from authentik.sources.ldap.sync.users import UserLDAPSynchronizer
-
     task = CurrentTask.get_task()
     source: LDAPSource = LDAPSource.objects.filter(pk=source_pk, enabled=True).first()
     if not source:
         return
-    with source.sync_lock as lock_acquired:
-        if not lock_acquired:
-            task.info("Synchronization is already running. Skipping")
-            LOGGER.debug("Failed to acquire lock for LDAP sync, skipping task", source=source.slug)
-            return
+    sync_requested_key = CACHE_KEY_SYNC_REQUESTED + source.slug
+    # Set before trying the lock: if a sync holds it, that sync has not released it yet, so its
+    # check after the release is sure to see this request
+    cache.set(sync_requested_key, True, timeout=SYNC_REQUESTED_TIMEOUT)
+    lock_acquired = False
+    try:
+        with source.sync_lock as lock_acquired:
+            if not lock_acquired:
+                task.info("Synchronization is already running. Another one runs after it")
+                LOGGER.debug(
+                    "Failed to acquire lock for LDAP sync, will run again", source=source.slug
+                )
+                return
+            # This run covers every request made before it started
+            cache.delete(sync_requested_key)
 
-        user_group_tasks = group(
-            ldap_sync_paginator(task, source, UserLDAPSynchronizer)
-            + ldap_sync_paginator(task, source, GroupLDAPSynchronizer)
-        )
+            user_group_tasks = group(
+                ldap_sync_paginator(task, source, UserLDAPSynchronizer)
+                + ldap_sync_paginator(task, source, GroupLDAPSynchronizer)
+            )
 
-        membership_tasks = group(
-            ldap_sync_paginator(task, source, MembershipLDAPSynchronizer)
-            + ldap_sync_paginator(task, source, GroupHierarchyLDAPSynchronizer)
-        )
+            membership_tasks = group(
+                ldap_sync_paginator(task, source, MembershipLDAPSynchronizer)
+                + ldap_sync_paginator(task, source, GroupHierarchyLDAPSynchronizer)
+            )
 
-        deletion_tasks = group(
-            ldap_sync_paginator(task, source, UserLDAPForwardDeletion)
-            + ldap_sync_paginator(task, source, GroupLDAPForwardDeletion),
-        )
+            deletion_tasks = group(
+                ldap_sync_paginator(task, source, UserLDAPForwardDeletion)
+                + ldap_sync_paginator(task, source, GroupLDAPForwardDeletion),
+            )
 
-        # User and group sync can happen at once, they have no dependencies on each other
-        user_group_tasks.run().wait(
-            timeout=60 * 60 * CONFIG.get_int("ldap.task_timeout_hours") * 1000
-        )
-        # Membership sync needs to run afterwards
-        membership_tasks.run().wait(
-            timeout=60 * 60 * CONFIG.get_int("ldap.task_timeout_hours") * 1000
-        )
-        # Finally, deletions. What we'd really like to do here is something like
-        # ```
-        # user_identifiers = <ldap query>
-        # User.objects.exclude(
-        #     usersourceconnection__identifier__in=user_uniqueness_identifiers,
-        # ).delete()
-        # ```
-        # This runs into performance issues in large installations. So instead we spread the
-        # work out into three steps:
-        # 1. Get every object from the LDAP source.
-        # 2. Mark every object as "safe" in the database. This is quick, but any error could
-        #    mean deleting users which should not be deleted, so we do it immediately, in
-        #    large chunks, and only queue the deletion step afterwards.
-        # 3. Delete every unmarked item. This is slow, so we spread it over many tasks in
-        #    small chunks.
-        deletion_tasks.run().wait(
-            timeout=60 * 60 * CONFIG.get_int("ldap.task_timeout_hours") * 1000,
-        )
+            # User and group sync can happen at once, they have no dependencies on each other
+            user_group_tasks.run().wait(
+                timeout=60 * 60 * CONFIG.get_int("ldap.task_timeout_hours") * 1000
+            )
+            # Membership sync needs to run afterwards
+            membership_tasks.run().wait(
+                timeout=60 * 60 * CONFIG.get_int("ldap.task_timeout_hours") * 1000
+            )
+            # Finally, deletions. What we'd really like to do here is something like
+            # ```
+            # user_identifiers = <ldap query>
+            # User.objects.exclude(
+            #     usersourceconnection__identifier__in=user_uniqueness_identifiers,
+            # ).delete()
+            # ```
+            # This runs into performance issues in large installations. So instead we spread the
+            # work out into three steps:
+            # 1. Get every object from the LDAP source.
+            # 2. Mark every object as "safe" in the database. This is quick, but any error could
+            #    mean deleting users which should not be deleted, so we do it immediately, in
+            #    large chunks, and only queue the deletion step afterwards.
+            # 3. Delete every unmarked item. This is slow, so we spread it over many tasks in
+            #    small chunks.
+            deletion_tasks.run().wait(
+                timeout=60 * 60 * CONFIG.get_int("ldap.task_timeout_hours") * 1000,
+            )
+    finally:
+        # After the lock is released, and also when the sync failed: a request made while it
+        # ran may need data it did not read
+        if lock_acquired and cache.delete(sync_requested_key):
+            ldap_sync.send_with_options(args=(source.pk,), rel_obj=task.rel_obj)
 
     if source.sync_outgoing_trigger_mode == SyncOutgoingTriggerMode.DEFERRED_END:
         for outgoing_sync_provider_cls in all_subclasses(OutgoingSyncProvider):
@@ -141,8 +155,6 @@ def ldap_sync_paginator(
 )
 def ldap_sync_page(source_pk: str, sync_class: str, page_cache_key: str):
     """Synchronization of an LDAP Source"""
-    from ldap3.core.exceptions import LDAPException
-
     self = CurrentTask.get_task()
     source: LDAPSource = LDAPSource.objects.filter(pk=source_pk).first()
     if not source:

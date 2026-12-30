@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurve
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages.middleware import MessageMiddleware
 from django.contrib.sessions.middleware import SessionMiddleware
@@ -87,10 +88,13 @@ def create_test_brand(**kwargs) -> Brand:
     return Brand.objects.create(domain=uid, default=True, **kwargs)
 
 
-def create_test_cert(alg=PrivateKeyAlg.RSA) -> CertificateKeyPair:
+def create_test_cert(
+    alg=PrivateKeyAlg.RSA, curve: EllipticCurve | None = None
+) -> CertificateKeyPair:
     """Generate a certificate for testing"""
     builder = CertificateBuilder(f"{generate_id()}.self-signed.goauthentik.io")
     builder.alg = alg
+    builder.curve = curve
     builder.build(
         subject_alt_names=[f"{generate_id()}.self-signed.goauthentik.io"],
         validity_days=360,

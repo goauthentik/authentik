@@ -15,6 +15,8 @@ from authentik.lib.sync.outgoing.base import BaseOutgoingSyncClient
 from authentik.lib.utils.time import fqdn_rand, timedelta_from_string, timedelta_string_validator
 from authentik.tasks.schedules.common import ScheduleSpec
 from authentik.tasks.schedules.models import ScheduledModel
+lazy from authentik.core.apps import AppAccessWithoutBindings
+lazy from authentik.policies.engine import FilterPolicyEngine
 
 
 class OutgoingSyncDeleteAction(TextChoices):
@@ -148,9 +150,6 @@ class OutgoingSyncObjectQueryMixin:
                 )
             # Filter users by their access to the backchannel application if an application is set
             if self.backchannel_application:
-                from authentik.core.apps import AppAccessWithoutBindings
-                from authentik.policies.engine import FilterPolicyEngine
-
                 engine = FilterPolicyEngine(self.backchannel_application, base)
                 engine.empty_result = AppAccessWithoutBindings.get()
                 base = engine.build().result

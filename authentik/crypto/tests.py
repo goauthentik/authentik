@@ -5,17 +5,33 @@ from math import isnan
 from os import makedirs
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import skipIf
 from unittest.mock import patch
 
 from cryptography.exceptions import InternalError
+from cryptography.hazmat.backends.openssl.backend import backend
+from cryptography.hazmat.primitives.asymmetric.ec import (
+    SECP256K1,
+    SECP256R1,
+    SECP384R1,
+    SECP521R1,
+    BrainpoolP256R1,
+)
 from cryptography.hazmat.primitives.serialization import (
     load_pem_private_key as cryptography_load_pem_private_key,
 )
 from cryptography.x509 import (
     load_pem_x509_certificate as cryptography_load_pem_x509_certificate,
 )
-from cryptography.x509.extensions import SubjectAlternativeName
+from cryptography.x509.extensions import (
+    AuthorityKeyIdentifier,
+    BasicConstraints,
+    ExtensionNotFound,
+    SubjectAlternativeName,
+    SubjectKeyIdentifier,
+)
 from cryptography.x509.general_name import DNSName
+from cryptography.x509.verification import PolicyBuilder, Store
 from django.db import OperationalError, connection
 from django.test import TransactionTestCase
 from django.urls import reverse
@@ -48,7 +64,12 @@ from authentik.crypto.tasks import (
     CertificateEventHandler,
     certificate_discovery,
 )
-from authentik.crypto.validators import TLS_KEY_TYPES, XML_SIGNING_KEY_TYPES, KeyTypeValidator
+from authentik.crypto.validators import (
+    TLS_KEY_TYPES,
+    XML_SIGNING_KEY_TYPES,
+    JWTKeyTypeValidator,
+    KeyTypeValidator,
+)
 from authentik.events.logs import capture_logs
 from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id, generate_key
@@ -175,8 +196,7 @@ class TestCrypto(APITestCase):
         )
         key = CertificateKeyPair.objects.filter(name=name).first()
         self.assertIsNotNone(key)
-        ext: SubjectAlternativeName = key.certificate.extensions[0].value
-        self.assertIsInstance(ext, SubjectAlternativeName)
+        ext = key.certificate.extensions.get_extension_for_class(SubjectAlternativeName).value
         self.assertIsInstance(ext[0], DNSName)
         self.assertEqual(ext[0].value, "bar")
         self.assertIsInstance(ext[1], DNSName)
@@ -203,7 +223,8 @@ class TestCrypto(APITestCase):
         )
         key = CertificateKeyPair.objects.filter(name=name).first()
         self.assertIsNotNone(key)
-        self.assertEqual(len(key.certificate.extensions), 0)
+        with self.assertRaises(ExtensionNotFound):
+            key.certificate.extensions.get_extension_for_class(SubjectAlternativeName)
 
     def test_builder_api_empty_san_multiple(self):
         """Test Builder (via API)"""
@@ -215,7 +236,8 @@ class TestCrypto(APITestCase):
         )
         key = CertificateKeyPair.objects.filter(name=name).first()
         self.assertIsNotNone(key)
-        self.assertEqual(len(key.certificate.extensions), 0)
+        with self.assertRaises(ExtensionNotFound):
+            key.certificate.extensions.get_extension_for_class(SubjectAlternativeName)
 
     def test_builder_api_invalid(self):
         """Test Builder (via API) (invalid)"""
@@ -225,6 +247,28 @@ class TestCrypto(APITestCase):
             data={},
         )
         self.assertEqual(response.status_code, 400)
+
+    def test_builder_self_issued(self):
+        """Generated certificates are issued by themselves and are not CAs, so clients can
+        trust them directly"""
+        for alg in PrivateKeyAlg:
+            with self.subTest(alg=alg):
+                builder = CertificateBuilder(generate_id())
+                builder.alg = alg
+                builder.build(subject_alt_names=["self-signed.example"], validity_days=3)
+                cert = builder.save().certificate
+                self.assertEqual(cert.issuer, cert.subject)
+                cert.verify_directly_issued_by(cert)
+                self.assertFalse(cert.extensions.get_extension_for_class(BasicConstraints).value.ca)
+                self.assertEqual(
+                    cert.extensions.get_extension_for_class(
+                        AuthorityKeyIdentifier
+                    ).value.key_identifier,
+                    cert.extensions.get_extension_for_class(SubjectKeyIdentifier).value.digest,
+                )
+                PolicyBuilder().store(Store([cert])).time(now()).build_server_verifier(
+                    DNSName("self-signed.example")
+                ).verify(cert, [])
 
     def test_builder_mldsa(self):
         """Test Builder with the ML-DSA (FIPS 204) parameter sets"""
@@ -289,6 +333,26 @@ class TestCrypto(APITestCase):
         KeyTypeValidator(*TLS_KEY_TYPES)(keypair)
         with self.assertRaises(ValidationError):
             KeyTypeValidator(*XML_SIGNING_KEY_TYPES)(keypair)
+
+    @skipIf(
+        backend._fips_enabled,
+        "FIPS mode can't create certificates on non-NIST curves",
+    )
+    def test_jwt_ec_curve_validation(self):
+        """JOSE defines ECDSA algorithms only for the NIST P-256, P-384 and P-521 curves
+        (RFC 7518 section 3.4). A signing key on any other curve must be a validation error
+        at configuration time, rather than a server error when a token is signed"""
+        validator = JWTKeyTypeValidator()
+        for curve in (SECP256R1(), SECP384R1(), SECP521R1()):
+            with self.subTest(curve):
+                validator(create_test_cert(PrivateKeyAlg.ECDSA, curve))
+        for curve in (SECP256K1(), BrainpoolP256R1()):
+            with self.subTest(curve):
+                with self.assertRaises(ValidationError) as cm:
+                    validator(create_test_cert(PrivateKeyAlg.ECDSA, curve))
+                self.assertIn("curve", str(cm.exception).lower())
+        # The curve bound is JOSE-specific: TLS certificates are not restricted this way
+        KeyTypeValidator(*TLS_KEY_TYPES)(create_test_cert(PrivateKeyAlg.ECDSA, SECP256K1()))
 
     def test_list(self):
         """Test API List"""

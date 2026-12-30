@@ -4,8 +4,6 @@ sidebar_label: Kimai
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
-
 ## What is Kimai?
 
 > Kimai is a free and open source time-tracking application for recording work time and reporting it by customer, project, activity, and user.
@@ -31,8 +29,6 @@ To support the integration of Kimai with authentik, you need to create an [appli
 Kimai imports SAML users during their first login. To assign Kimai roles from authentik group membership, configure the role mappings in the Kimai `local.yaml` file in the next section.
 
 ### Create an application and provider
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.

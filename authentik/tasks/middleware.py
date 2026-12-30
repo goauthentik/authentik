@@ -4,11 +4,9 @@ from typing import Any, cast
 
 from django.conf import settings
 from django.db import OperationalError, close_old_connections, connections
+from django_dramatiq_postgres.metrics import MetricsMiddleware as BaseMetricsMiddleware
 from django_dramatiq_postgres.middleware import (
     CurrentTask as BaseCurrentTask,
-)
-from django_dramatiq_postgres.middleware import (
-    MetricsMiddleware as BaseMetricsMiddleware,
 )
 from dramatiq.broker import Broker
 from dramatiq.message import Message
@@ -17,6 +15,8 @@ from prometheus_client import CollectorRegistry
 from psycopg.errors import Error
 from structlog.stdlib import get_logger
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
+lazy from prometheus_client import multiprocess, values
+lazy from prometheus_client.values import MultiProcessValue
 
 from authentik.events.models import Event, EventAction
 from authentik.lib.tracing.exceptions import should_ignore_exception
@@ -205,9 +205,6 @@ class MetricsMiddleware(BaseMetricsMiddleware):
         if settings.TEST:
             return super().before_worker_boot(broker, worker)
 
-        from prometheus_client import values
-        from prometheus_client.values import MultiProcessValue
-
         values.ValueClass = MultiProcessValue(lambda: worker.worker_id)
 
         return super().before_worker_boot(broker, worker)
@@ -215,7 +212,5 @@ class MetricsMiddleware(BaseMetricsMiddleware):
     def after_worker_shutdown(self, broker: Broker, worker: Any) -> None:
         if settings.TEST:
             return
-
-        from prometheus_client import multiprocess
 
         multiprocess.mark_process_dead(worker.worker_id)

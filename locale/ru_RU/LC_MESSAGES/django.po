@@ -15,7 +15,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 00:12+0000\n"
+"POT-Creation-Date: 2026-12-17 00:10+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Mikhail Frolov, 2026\n"
 "Language-Team: Russian (Russia) (https://app.transifex.com/authentik/teams/119923/ru_RU/)\n"
@@ -389,6 +389,15 @@ msgid ""
 "provider."
 msgstr ""
 "URL ACS в запросе не совпадает с URL ACS, указанным в настройках провайдера."
+
+#: authentik/common/saml/metadata.py
+msgid "Metadata exceeds the maximum size."
+msgstr "Размер метаданных превышает допустимый предел."
+
+#: authentik/common/saml/metadata.py
+#, python-brace-format
+msgid "Failed to download metadata: {message}"
+msgstr "Не удалось загрузить метаданные: {message}"
 
 #: authentik/common/saml/parsers/logout_response.py
 msgid "Cannot decode SAML response."
@@ -1007,10 +1016,6 @@ msgstr "Переключение между пользователями отк�
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
 msgstr "Альтернативное имя субъекта"
-
-#: authentik/crypto/api.py
-msgid "The selected algorithm is not supported in the current configuration."
-msgstr "Выбранный алгоритм не поддерживается в текущей конфигурации."
 
 #: authentik/crypto/builder.py
 msgid "rsa"
@@ -3913,6 +3918,7 @@ msgstr ""
 "вариантов: 'Подписывать утверждение' или 'Подписывать ответ'."
 
 #: authentik/providers/saml/api/providers.py
+#: authentik/sources/saml/api/source.py
 msgid "Invalid XML Syntax"
 msgstr "Некорректный синтаксис XML"
 
@@ -5199,12 +5205,24 @@ msgid "Check the validity of a Plex source."
 msgstr "Проверить действительность источника Plex."
 
 #: authentik/sources/saml/api/source.py
+msgid "Failed to download metadata."
+msgstr "Не удалось загрузить метаданные."
+
+#: authentik/sources/saml/api/source.py
+msgid "Failed to parse metadata."
+msgstr "Не удалось разобрать метаданные."
+
+#: authentik/sources/saml/api/source.py
 msgid ""
 "With a Verification Certificate selected, at least one of 'Verify Assertion "
 "Signature' or 'Verify Response Signature' must be selected."
 msgstr ""
 "При выбранном сертификате верификации необходимо выбрать хотя бы один из "
 "«Verify Assertion Signature» или «Verify Response Signature»."
+
+#: authentik/sources/saml/api/source.py
+msgid "Either an SSO URL or a metadata URL is required."
+msgstr "Укажите URL SSO или URL метаданных."
 
 #: authentik/sources/saml/models.py
 msgid "Redirect Binding"
@@ -5225,6 +5243,18 @@ msgstr "Поток, используемый перед аутентификац
 #: authentik/sources/saml/models.py
 msgid "Also known as Entity ID. Defaults to the Metadata URL."
 msgstr "Также известен как Entity ID. По умолчанию — Metadata URL."
+
+#: authentik/sources/saml/models.py
+msgid "Metadata URL"
+msgstr "URL метаданных"
+
+#: authentik/sources/saml/models.py
+msgid ""
+"URL of the Identity Provider's metadata. When set, the source's settings are"
+" periodically updated from this metadata."
+msgstr ""
+"URL метаданных поставщика удостоверений. Если URL указан, настройки "
+"источника будут периодически обновляться по этим метаданным."
 
 #: authentik/sources/saml/models.py
 msgid "SSO URL"
@@ -5321,6 +5351,10 @@ msgstr "Групповое подключение к источнику SAML"
 #: authentik/sources/saml/models.py
 msgid "Group SAML Source Connections"
 msgstr "Групповые подключения к источнику SAML"
+
+#: authentik/sources/saml/tasks.py
+msgid "Update SAML sources' settings from their metadata URL."
+msgstr "Обновить настройки источников SAML по указанным URL метаданных."
 
 #: authentik/sources/saml/views.py
 msgid "Failed to build the SAML request."
@@ -5510,6 +5544,12 @@ msgid "The user already has an email address registered for MFA."
 msgstr ""
 "У пользователя уже зарегистрирован адрес электронной почты для "
 "многофакторной аутентификации."
+
+#: authentik/stages/authenticator_email/stage.py
+msgid "This email address can't be used for MFA. Contact your administrator."
+msgstr ""
+"Этот адрес электронной почты нельзя использовать для многофакторной "
+"аутентификации. Обратитесь к администратору."
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.html
 #: authentik/stages/email/templates/email/password_reset.html

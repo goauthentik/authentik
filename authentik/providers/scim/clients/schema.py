@@ -1,7 +1,7 @@
 """Custom SCIM schemas"""
 
 from enum import StrEnum
-from typing import Self
+from typing import Any, Self
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -25,6 +25,7 @@ from pydanticscim.user import User as BaseUser
 SCIM_USER_SCHEMA = "urn:ietf:params:scim:schemas:core:2.0:User"
 SCIM_GROUP_SCHEMA = "urn:ietf:params:scim:schemas:core:2.0:Group"
 SCIM_LIST_RESPONSE_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+SCIM_PATCH_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:PatchOp"
 
 
 class ResourceType(BaseResourceType):
@@ -43,6 +44,16 @@ class ResourceTypeListResponse(BaseListResponse):
     startIndex: int | None = Field(default=None, ge=1)
     itemsPerPage: int | None = Field(default=None, ge=0)
     Resources: list[ResourceType] = Field(default_factory=list)
+
+
+class _ForceIncludeSchema(BaseModel):
+    """Make sure the `schemas` field is always marked as manually set so its included
+    even if `exclude_unset` is used."""
+
+    def model_post_init(self, context: Any) -> None:
+        # Always serialize schemas, even with exclude_unset=True
+        self.model_fields_set.add("schemas")
+        super().model_post_init(context)
 
 
 class Address(BaseModel):
@@ -143,7 +154,7 @@ class Email(BaseModel):
         return self
 
 
-class User(BaseUser):
+class User(_ForceIncludeSchema, BaseUser):
     """Modified User schema with added externalId field"""
 
     model_config = ConfigDict(serialize_by_alias=True, extra="allow")
@@ -174,7 +185,7 @@ class User(BaseUser):
     )
 
 
-class Group(BaseGroup):
+class Group(_ForceIncludeSchema, BaseGroup):
     """Modified Group schema with added externalId field"""
 
     model_config = ConfigDict(extra="allow")
@@ -246,10 +257,10 @@ class PatchOp(StrEnum):
         return None
 
 
-class PatchRequest(BasePatchRequest):
+class PatchRequest(_ForceIncludeSchema, BasePatchRequest):
     """PatchRequest which correctly sets schemas"""
 
-    schemas: tuple[str] = ("urn:ietf:params:scim:api:messages:2.0:PatchOp",)
+    schemas: tuple[str] = (SCIM_PATCH_SCHEMA,)
     Operations: list[PatchOperation]
 
 

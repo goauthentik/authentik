@@ -2,7 +2,7 @@ import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/forms/DeleteBulkForm";
 import "#elements/forms/ModalForm";
-import "#elements/Crontab";
+import "#elements/ak-crontab";
 import "#components/tasks/ScheduleForm";
 import "#components/tasks/TaskStatus";
 import "#elements/table/ak-table-filter-select";
