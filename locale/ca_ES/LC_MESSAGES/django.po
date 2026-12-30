@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 00:10+0000\n"
+"POT-Creation-Date: 2026-12-29 00:09+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Isaac Roca, 2026\n"
 "Language-Team: Catalan (Spain) (https://app.transifex.com/authentik/teams/119923/ca_ES/)\n"
@@ -1134,6 +1134,13 @@ msgid ""
 msgstr ""
 "No s'ha pogut determinar el tipus de clau d'aquest certificat. Els tipus de "
 "clau compatibles són: {allowed}."
+
+#: authentik/crypto/validators.py
+#, python-brace-format
+msgid "EC curve {curve} is not supported. Supported EC curves are: {allowed}."
+msgstr ""
+"La corba EC {curve} no és compatible. Les corbes EC compatibles són: "
+"{allowed}."
 
 #: authentik/endpoints/api/stages.py
 msgid "Selected connector is not compatible with this stage."
