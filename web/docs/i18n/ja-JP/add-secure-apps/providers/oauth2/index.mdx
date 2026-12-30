@@ -1,0 +1,69 @@
+---
+title: OAuth 2.0 プロバイダー
+---
+
+このプロバイダーにより、authentik は関連付けられたアプリケーションに対する OAuth 2.0 および OpenID Connect（OIDC）の ID プロバイダーとして機能します。外部プロバイダーを使って authentik にログインする場合は、代わりに [OAuth ソース](../../../users-sources/sources/protocols/oauth/index.mdx)を使用してください。プロトコルの詳細については、[OAuth 2.0 プロバイダーのドキュメント](./index.mdx)を参照してください。
+
+## 追加のエンドポイント
+
+上に表示されているプロバイダー URL に加えて、authentik は次のグローバル OAuth 2.0 エンドポイントを提供しています。
+
+| エンドポイント | パス                         |
+| -------------- | ---------------------------- |
+| トークン失効   | `/application/o/revoke/`     |
+| トークン検証   | `/application/o/introspect/` |
+| デバイス認可   | `/application/o/device/`     |
+
+:::caution 予約済みのアプリケーションスラッグ
+`authorize`、`token`、`device`、`userinfo`、`introspect`、`revoke` はアプリケーションスラッグとして使用しないでください。グローバルな OAuth 2.0 エンドポイントと競合します。
+:::
+
+- **リバースプロキシとファイアウォール**：クライアントはディスカバリーおよび JWKS エンドポイントをサーバー間通信で取得します。リバースプロキシ、CDN、ボット対策が対話的なチャレンジなしでこれらのリクエストを許可するように設定してください。JWKS エンドポイントが公開するのは公開鍵のみです。
+- **プロバイダー間のトークン検証と失効**：各プロバイダーは自身が発行したトークンをイントロスペクション（コンフィデンシャルクライアントのみ）および失効（両方）できます。別のコンフィデンシャルプロバイダーにこのプロバイダーのトークンの検証や失効を許可するには、**連携 OAuth2/OpenID プロバイダー（Federated OAuth2/OpenID Providers）**に追加します。
+
+## リダイレクト URI
+
+初期設定時に**リダイレクト URI/オリジン（正規表現）（Redirect URIs/Origins (RegEx)）**を空のままにすると、アプリケーションが最初に送信したリダイレクト URI が自動的に保存されます。正規表現を使う場合、リテラルのピリオドは `\.` とエスケープしてください。
+
+## 発行者モード
+
+**発行者モード（Issuer mode）**（**詳細プロトコル設定（Advanced protocol settings）**内）は、署名済みトークンの `iss` クレームとディスカバリードキュメントの `issuer` フィールドを設定します。
+
+- **Each provider has a different issuer, based on the application slug**（デフォルト）：`https://authentik.company/application/o/<application_slug>/`
+- **Same identifier is used for all providers**（グローバル）：`https://authentik.company/`
+
+グローバルモードでも、ディスカバリードキュメントは引き続き `/application/o/<application_slug>/.well-known/openid-configuration` で提供されます。
+
+## グラントタイプとフロー
+
+許可するグラントは**グラントタイプ（Grant Types）**で設定します（デフォルトではすべて有効）。
+
+- **認可コード（Authorization code）**：Web アプリおよびネイティブアプリに推奨されます（パブリッククライアントには PKCE を使用）。リフレッシュトークンを受け取るには、`offline_access` スコープをリクエストし、`offline_access` スコープマッピングを含めてください。
+- **インプリシット（Implicit）**（レガシー）：新規アプリケーションでは避け、代わりに PKCE 付きの認可コードを使用してください。
+- **ハイブリッド（Hybrid）**：認可エンドポイントから ID トークンを返しつつ、トークンエンドポイント用の認可コードも発行します。
+- **クライアントクレデンシャル（Client credentials）**：サーバー間認証向けです。[マシン間認証](./machine_to_machine.mdx)を参照してください。
+- **デバイスコード（Device code）**：ブラウザーを持たない入力制限のあるデバイス向けです。[デバイスコードフロー](./device_code.mdx)を参照してください。
+- **トークン交換（Token exchange）**：RFC 8693 に基づくなりすましおよび代理（OBO）委任です。[トークン交換](./token_exchange.mdx)を参照してください。
+
+フロントチャネルおよびバックチャネルのログアウトについては、[OAuth 2.0 および OpenID Connect のログアウト](./frontchannel_and_backchannel_logout.mdx)を参照してください。
+
+## スコープ
+
+認可リクエストで `scope` が省略された場合、authentik はプロバイダーに設定されているすべてのスコープがリクエストされたものとして扱います（特殊スコープおよびトークン交換には適用されません）。
+
+- **デフォルトスコープ**：`openid`、`profile`、`email`（`email_verified` のデフォルトは `False` です。[メールアドレスの検証](./verify-email-address.mdx)を参照）、`entitlements`、`offline_access`、`bound_key`（ID トークンをクライアント鍵にバインドします。[OpenID Connect キーバインディング](./key-binding.mdx)を参照）。
+- **authentik スコープ**：`goauthentik.io/api`（ユーザーの代理での API アクセス）および `goauthentik.io/oidc/dcr`（[動的クライアント登録](./dynamic-client-registration.mdx)）。
+- **GitHub 互換スコープ**：`user`、`read:user`、`user:email`、`read:org`。[GitHub 互換性](./github-compatibility.mdx)を参照してください。
+
+トークンクレームのカスタマイズには[スコープマッピング](../property-mappings/index.mdx#scope-mappings-with-oauth2)を使用します。ユーザーごとに特定のスコープを制限するには、アプリケーションに式ポリシーをバインドし、`request.context["oauth_scopes"]` を検査します。
+
+```python
+if "my-admin-scope" in request.context["oauth_scopes"]:
+    return ak_is_group_member(request.user, name="my-admin-group")
+return True
+```
+
+## 署名と暗号化
+
+- **署名**：**署名キー（Signing Key）**を選択すると、authentik は JWT に非対称署名を行い、JWKS URL を通じて公開鍵を公開します。選択しない場合は、**クライアントシークレット（Client Secret）**を使って `HS256` で署名し、JWKS 鍵は公開されません。
+- **暗号化**：**暗号化キー（Encryption Key）**を選択すると、`RSA-OAEP-256` と `A256CBC-HS512` を用いた JWE トークンを発行します。

@@ -1,0 +1,69 @@
+---
+title: Proveedor OAuth 2.0
+---
+
+Este proveedor permite que authentik actúe como proveedor de identidad OAuth 2.0 y OpenID Connect (OIDC) para una aplicación. Para permitir que los usuarios inicien sesión en authentik con un proveedor externo, usa en su lugar una [fuente OAuth](../../../users-sources/sources/protocols/oauth/index.mdx). Para ver todos los detalles del protocolo, consulta la [documentación del proveedor OAuth 2.0](./index.mdx).
+
+## Endpoints adicionales
+
+Además de las URL del proveedor mostradas arriba, authentik expone estos endpoints globales de OAuth 2.0:
+
+| Endpoint                     | Ruta                         |
+| ---------------------------- | ---------------------------- |
+| Revocación de tokens         | `/application/o/revoke/`     |
+| Introspección de tokens      | `/application/o/introspect/` |
+| Autorización de dispositivos | `/application/o/device/`     |
+
+:::caution Slugs de aplicación reservados
+No uses `authorize`, `token`, `device`, `userinfo`, `introspect` ni `revoke` como slug de aplicación. Entran en conflicto con los endpoints globales de OAuth 2.0.
+:::
+
+- **Proxies inversos y firewalls**: los clientes obtienen los endpoints de descubrimiento y JWKS de servidor a servidor. Asegúrate de que los proxies inversos, las CDN y la protección contra bots permitan estas solicitudes sin desafíos interactivos. El endpoint JWKS solo publica claves públicas.
+- **Introspección y revocación entre proveedores**: los proveedores pueden introspeccionar y revocar sus propios tokens (clientes confidenciales para introspección; ambos tipos para revocación). Para permitir que otro proveedor confidencial introspeccione o revoque tokens emitidos aquí, añádelo en **Federated OAuth2/OpenID Providers**.
+
+## URI de redirección
+
+Deja vacío **Redirigir los URI** en la configuración inicial para guardar el primer URI de redirección que envíe la aplicación. Al escribir expresiones regulares, escapa los puntos literales como `\.`.
+
+## Modo emisor
+
+**Modo emisor** (en **Configuración de protocolo avanzada**) define la reclamación `iss` en los tokens firmados y el campo `issuer` en el documento de descubrimiento:
+
+- **Cada proveedor tiene un emisor diferente, según el slug de la aplicación.** (predeterminado): `https://authentik.company/application/o/<application_slug>/`
+- **Se usa el mismo identificador para todos los proveedores** (global): `https://authentik.company/`
+
+Incluso en modo global, el documento de descubrimiento sigue disponible en `/application/o/<application_slug>/.well-known/openid-configuration`.
+
+## Tipos de concesión y flujos
+
+Configura las concesiones permitidas en **Grant Types** (todas están habilitadas de forma predeterminada):
+
+- **Código de autorización**: recomendado para aplicaciones web y nativas; usa PKCE para clientes públicos. Solicita el ámbito `offline_access` (e incluye la asignación de ámbito `offline_access`) para recibir tokens de actualización.
+- **Implícito** (heredado): evítalo en nuevas aplicaciones; usa el código de autorización con PKCE en su lugar.
+- **Híbrido**: devuelve un token de ID desde el endpoint de autorización junto con un código de autorización para el endpoint de tokens.
+- **Credenciales de cliente**: autenticación de servidor a servidor. Consulta [Autenticación máquina a máquina](./machine_to_machine.mdx).
+- **Código de dispositivo**: dispositivos con entrada limitada y sin navegador. Consulta [Flujo de código de dispositivo](./device_code.mdx).
+- **Intercambio de tokens**: suplantación y delegación on-behalf-of (OBO) según RFC 8693. Consulta [Intercambio de tokens](./token_exchange.mdx).
+
+Para el cierre de sesión front-channel y back-channel, consulta [Cierre de sesión en OAuth 2.0 y OpenID Connect](./frontchannel_and_backchannel_logout.mdx).
+
+## Ámbitos
+
+Cuando una solicitud de autorización omite `scope`, authentik la trata como si solicitara todos los ámbitos configurados en el proveedor (esto no se aplica a ámbitos especiales ni al intercambio de tokens).
+
+- **Ámbitos predeterminados**: `openid`, `profile`, `email` (`email_verified` es `False` de forma predeterminada; consulta [Verificar direcciones de correo electrónico](./verify-email-address.mdx)), `entitlements`, `offline_access` y `bound_key` (vincula el token de ID a una clave del cliente; consulta [Vinculación de claves de OpenID Connect](./key-binding.mdx)).
+- **Ámbitos de authentik**: `goauthentik.io/api` (acceso a la API en nombre del usuario) y `goauthentik.io/oidc/dcr` ([Registro dinámico de clientes](./dynamic-client-registration.mdx)).
+- **Compatibilidad con GitHub**: `user`, `read:user`, `user:email` y `read:org`. Consulta [Compatibilidad con GitHub](./github-compatibility.mdx).
+
+Personaliza las reclamaciones de los tokens con [asignaciones de ámbitos](../property-mappings/index.mdx#scope-mappings-with-oauth2). Para restringir ámbitos concretos por usuario, vincula una política de expresión a la aplicación e inspecciona `request.context["oauth_scopes"]`:
+
+```python
+if "my-admin-scope" in request.context["oauth_scopes"]:
+    return ak_is_group_member(request.user, name="my-admin-group")
+return True
+```
+
+## Firma y cifrado
+
+- **Firma**: con una **Clave de firma** seleccionada, authentik firma los JWT de forma asimétrica y publica la clave pública en la URL JWKS. Sin ella, firma con `HS256` usando el **Client Secret** y no publica ninguna clave JWKS.
+- **Cifrado**: selecciona una **Llave de Encriptación** para emitir tokens JWE con `RSA-OAEP-256` y `A256CBC-HS512`.

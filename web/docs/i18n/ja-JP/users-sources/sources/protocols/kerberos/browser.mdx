@@ -1,0 +1,41 @@
+---
+title: SPNEGO のブラウザー設定
+---
+
+ブラウザーが Kerberos（SPNEGO）チケットを送信するには、対象ドメインを明示的に信頼するよう設定する必要があります。セットアップの詳細は [Kerberos ソースのドキュメント](./index.mdx)を参照してください。
+
+## Firefox
+
+1. `about:config` を開き、`negotiate` で絞り込みます。
+2. `network.negotiate-auth.trusted-uris` を編集し、ドメインを入力します（例：`.example.com`）。
+
+展開を自動化するには、Windows では[グループポリシー](https://support.mozilla.org/en-US/kb/customizing-firefox-using-group-policy-windows)、Linux および macOS では [`policies.json`](https://support.mozilla.org/en-US/kb/customizing-firefox-using-policiesjson) を使用します。
+
+## Chrome および Chromium（macOS と Linux）
+
+1. 管理対象ポリシー用のディレクトリを作成します。
+
+    ```shell
+    mkdir -p /etc/opt/chrome/policies/managed/
+    ```
+
+    Chromium の場合は `/etc/chromium/policies/managed/` を使用します。
+
+2. root またはシステム管理者のみが書き込み可能な `/etc/opt/chrome/policies/managed/mydomain.json` を作成します。
+
+    ```json
+    {
+        "AuthServerAllowlist": "*.example.com"
+    }
+    ```
+
+展開を自動化するには、[Chrome エンタープライズポリシー](https://support.google.com/chrome/a/answer/187202)を使用します。
+
+## Windows（Edge および Chrome）
+
+Kerberos レルムのアカウントでログインし、Windows の検索またはコントロールパネルから**インターネット オプション（Internet Options）**を開きます。
+
+1. **セキュリティ（Security）** → **ローカル イントラネット（Local intranet）** → **サイト（Sites）** → **詳細設定（Advanced）** を開き、ドメインを追加します。
+2. **セキュリティ（Security）** → **ローカル イントラネット（Local intranet）** → **レベルのカスタマイズ（Custom Level）** で、**イントラネット ゾーンでのみ自動的にログオンする（Automatic login only in Intranet zone）** を選択します。
+
+展開を自動化するには、[グループポリシー](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/administration/how-to-configure-group-policy-preference-settings)を使用します。

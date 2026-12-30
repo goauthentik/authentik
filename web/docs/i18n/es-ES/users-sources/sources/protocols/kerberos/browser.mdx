@@ -1,0 +1,41 @@
+---
+title: Configuración del navegador para SPNEGO
+---
+
+Los navegadores requieren configurar explícitamente la confianza en el dominio antes de enviar tickets Kerberos (SPNEGO). Consulta la [documentación de la fuente Kerberos](./index.mdx) para ver todos los detalles de configuración.
+
+## Firefox
+
+1. Abre `about:config` y filtra por `negotiate`.
+2. Edita `network.negotiate-auth.trusted-uris` e introduce tu dominio (por ejemplo, `.example.com`).
+
+Automatiza el despliegue con [políticas de grupo](https://support.mozilla.org/en-US/kb/customizing-firefox-using-group-policy-windows) en Windows o con [`policies.json`](https://support.mozilla.org/en-US/kb/customizing-firefox-using-policiesjson) en Linux y macOS.
+
+## Chrome y Chromium (macOS y Linux)
+
+1. Crea el directorio de políticas administradas:
+
+    ```shell
+    mkdir -p /etc/opt/chrome/policies/managed/
+    ```
+
+    Para Chromium, usa `/etc/chromium/policies/managed/`.
+
+2. Crea `/etc/opt/chrome/policies/managed/mydomain.json`, con permisos de escritura solo para root o el administrador del sistema:
+
+    ```json
+    {
+        "AuthServerAllowlist": "*.example.com"
+    }
+    ```
+
+Automatiza el despliegue con [políticas empresariales de Chrome](https://support.google.com/chrome/a/answer/187202).
+
+## Windows (Edge y Chrome)
+
+Inicia sesión con una cuenta de tu realm de Kerberos y abre **Opciones de Internet** (**Internet Options**) desde la búsqueda de Windows o el Panel de control:
+
+1. Ve a **Seguridad** (**Security**) → **Intranet local** (**Local intranet**) → **Sitios** (**Sites**) → **Opciones avanzadas** (**Advanced**) y añade tu dominio.
+2. En **Seguridad** → **Intranet local** → **Nivel personalizado** (**Custom Level**), selecciona **Inicio de sesión automático solo en la zona de intranet** (**Automatic login only in Intranet zone**).
+
+Automatiza el despliegue con [políticas de grupo](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/administration/how-to-configure-group-policy-preference-settings).
