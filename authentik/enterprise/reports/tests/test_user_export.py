@@ -6,7 +6,7 @@ from django.test.testcases import TestCase
 from authentik.admin.files.tests.utils import FileTestFileBackendMixin
 from authentik.core.models import User
 from authentik.core.tests.utils import create_test_user
-from authentik.enterprise.reports.models import DataExport
+from authentik.enterprise.reports.models import DataExport, _ordered_chunked_queryset
 from authentik.enterprise.tests import enterprise_test
 
 
@@ -73,3 +73,40 @@ class TestUserExport(FileTestFileBackendMixin, TestCase):
         )
         records = list(export.get_queryset())
         self.assertLess(records[0].username, records[-1].username)
+
+    def test_generate_preserves_ordering(self):
+        create_test_user(username="c")
+
+        desc_export = DataExport.objects.create(
+            content_type=ContentType.objects.get_for_model(User),
+            requested_by=self.u1,
+            query_params={"ordering": "-username"},
+        )
+        desc_export.generate()
+        desc_usernames = [row["Username"] for row in self._read_export(desc_export.file)]
+        self.assertEqual(
+            desc_usernames,
+            [user.username for user in desc_export.get_queryset()],
+        )
+        self.assertGreater(desc_usernames.index("a"), desc_usernames.index("c"))
+
+        asc_export = DataExport.objects.create(
+            content_type=ContentType.objects.get_for_model(User),
+            requested_by=self.u1,
+            query_params={"ordering": "username"},
+        )
+        asc_export.generate()
+        asc_usernames = [row["Username"] for row in self._read_export(asc_export.file)]
+        self.assertEqual(
+            asc_usernames,
+            [user.username for user in asc_export.get_queryset()],
+        )
+        self.assertLess(asc_usernames.index("a"), asc_usernames.index("c"))
+
+    def test_ordered_chunked_queryset_across_chunks(self):
+        create_test_user(username="c")
+        qs = User.objects.order_by("-username")
+        self.assertEqual(
+            list(_ordered_chunked_queryset(qs, chunk_size=1)),
+            list(qs.order_by("-username", "pk")),
+        )
