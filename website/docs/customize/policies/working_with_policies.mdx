@@ -14,7 +14,7 @@ authentik provides several [built-in policy types](./types/index.mdx), which can
 You can add expressions to built-in policies to further customize them.
 :::
 
-To learn more, see [Bindings in authentik](../../add-secure-apps/bindings-overview/index.mdx) and [bind a policy to a new application when the application is created](../../add-secure-apps/applications/manage_apps.mdx#create-an-application-and-provider-pair).
+To learn more, see [About bindings](../../add-secure-apps/bindings/index.mdx) and [bind a policy to a new application when the application is created](../../add-secure-apps/applications/manage_apps.mdx#create-an-application-and-provider-pair).
 
 ## Create a policy
 
@@ -38,9 +38,9 @@ After creating the policy, you can bind it to either a:
 - [Application](../../add-secure-apps/applications/index.mdx)
 - [Source](../../users-sources/sources/index.mdx)
 
-For background about policy bindings, stage bindings, and why policies on stages are bound to flow-stage bindings, see [Bindings in authentik](../../add-secure-apps/bindings-overview/index.mdx).
+For background about policy bindings, stage bindings, and why policies on stages are bound to flow-stage bindings, see [About bindings](../../add-secure-apps/bindings/index.mdx).
 
-To evaluate a binding without enforcing it, turn on **Dry-run**; see [Dry-run](./bindings.mdx#dry-run) for configuration steps and evaluation behavior.
+To evaluate a binding without enforcing it, turn on **Dry-run**; see [Dry-run](../../add-secure-apps/bindings/evaluation.mdx#dry-run) for configuration steps and evaluation behavior.
 
 ### Bind a policy to a flow
 
@@ -89,4 +89,4 @@ These bindings control which users or groups see the source in their user settin
 4. Click the **Policy Bindings** tab at the top of the page.
 5. Either create and bind a new policy, or bind an existing policy, group, or user.
 
-For background on policy ordering, engine mode, and binding options, see [Policy bindings and evaluation](./bindings.mdx).
+For background on policy ordering, engine mode, and binding options, see [Policy bindings and evaluation](../../add-secure-apps/bindings/evaluation.mdx).

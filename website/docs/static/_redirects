@@ -31,6 +31,8 @@
 /add-secure-apps/providers/rac/how-to-rac/                  /add-secure-apps/providers/rac/create-rac-provider/ 301!
 /providers/*                                                /add-secure-apps/providers/:splat 301!
 /providers                                                  /add-secure-apps/providers/ 301!
+/add-secure-apps/bindings-overview/*                        /add-secure-apps/bindings/:splat 301!
+/add-secure-apps/bindings-overview                          /add-secure-apps/bindings/ 301!
 #endregion
 
 #region Core
@@ -53,6 +55,7 @@
 /customize/policies/expression/whitelist_email             /customize/policies/types/expression/whitelist_email/ 301!
 /customize/policies/working_with_policies/unique_email	    /customize/policies/types/expression/unique_email/ 301!
 /customize/policies/working_with_policies/whitelist_email   /customize/policies/types/expression/whitelist_email/ 301!
+/customize/policies/bindings                                /add-secure-apps/bindings/evaluation/ 301!
 /customize/policies/event_matcher                          /customize/policies/types/event-matcher/ 301!
 /customize/policies/geoip                                  /customize/policies/types/geoip/ 301!
 /customize/policies/password                               /customize/policies/types/password/ 301!

@@ -109,7 +109,7 @@ LDAP sources can now preserve the source directory's nested group hierarchy in a
 
 ### Expiring policy bindings
 
-[Policy, group, and user bindings](../../customize/policies/bindings.mdx) can now have an expiration date and time. An expired binding no longer grants access or contributes a successful policy result, which makes temporary application, flow, and stage access possible without requiring an administrator to remove the binding later.
+[Policy, group, and user bindings](../../add-secure-apps/bindings/evaluation.mdx#expiring-bindings) can now expire. authentik sets the expiry itself, for example on the user binding that it creates when an [access request](../../add-secure-apps/access-requests/index.mdx) is approved, so that temporary access ends without an administrator removing the binding. Administrators cannot set an expiry through the Admin interface or the API. After a binding expires, authentik ignores it, and a cleanup task deletes it.
 
 ### Base URL system setting
 

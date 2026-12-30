@@ -42,12 +42,12 @@ To enable DCR on an OAuth2/OIDC provider:
         - **Access token validity**: Set the maximum validity period for access tokens.
         - **Refresh token validity**: Set the maximum validity period for refresh tokens.
         - **Allowed grant types**: Restrict which OAuth2 grant types a client is allowed to request. If left empty, all grant types are allowed.
-        - **Policy engine mode**: Set whether `ANY` or `ALL` policies must match to grant access.
+        - **Policy engine mode**: The **Policy engine mode** that each dynamically created application gets, `ANY` or `ALL`. It does not affect who can register clients.
 4. Click **Create Dynamic Client Registration**.
 
 ### Configure DCR policy bindings
 
-Policy bindings configured for DCR determine which bindings are copied to each dynamically created application.
+Policy bindings configured for DCR determine which bindings are copied to each dynamically created application. They do not decide who can register a client; the parent application's bindings do. See [Authorization and policy evaluation](#authorization-and-policy-evaluation).
 
 - When the DCR configuration has its own bindings, authentik copies those bindings to each dynamically created application.
 - When the DCR configuration has no bindings, authentik copies the parent application's bindings instead.
@@ -74,13 +74,13 @@ When a client sends a request to the registration endpoint:
 
 1. authentik validates the Bearer access token.
 2. authentik identifies the user associated with the token.
-3. authentik evaluates the policies and bindings configured for the parent application and DCR configuration.
+3. authentik evaluates the bindings of the parent application, with the parent application's **Policy engine mode**. The DCR configuration's own bindings are not evaluated.
 4. If registration is allowed, authentik creates the child application and provider.
-5. authentik copies the applicable bindings to the newly created application.
+5. authentik copies the DCR configuration's bindings to the newly created application, or the parent application's bindings if the DCR configuration has none.
 
 If the user is not authorized to register a client, authentik returns `403 Forbidden` with the error code `access_denied`.
 
-A successful registration is therefore not an anonymous or open registration unless the configured policies explicitly allow that behavior.
+If the parent application has no bindings, it follows the [**Allow application access with no policies**](../../bindings/index.mdx#applications-with-no-bindings) setting. By default, any user with a valid access token that has the DCR scope can then register clients.
 
 ## Requests
 
@@ -197,13 +197,13 @@ Error responses include a JSON object with an `error` field and, where available
 
 Error responses include:
 
-| HTTP status | Error                     | Meaning                                                                                    |
-| ----------- | ------------------------- | ------------------------------------------------------------------------------------------ |
-| `400`       | `invalid_client_metadata` | The request body is invalid, is not a JSON object, or contains invalid client metadata.    |
-| `400`       | `invalid_redirect_uri`    | `redirect_uris` is missing, empty, not an array, or contains a non-string value.           |
-| `401`       | `invalid_token`           | The Bearer token is missing, invalid, expired, or does not include the required DCR scope. |
-| `403`       | `access_denied`           | The authenticated user is not authorized by the DCR configuration's policies and bindings. |
-| `404`       | `not_found`               | DCR is not enabled for the provider associated with the requested application.             |
+| HTTP status | Error                     | Meaning                                                                                     |
+| ----------- | ------------------------- | ------------------------------------------------------------------------------------------- |
+| `400`       | `invalid_client_metadata` | The request body is invalid, is not a JSON object, or contains invalid client metadata.     |
+| `400`       | `invalid_redirect_uri`    | `redirect_uris` is missing, empty, not an array, or contains a non-string value.            |
+| `401`       | `invalid_token`           | The Bearer token is missing, invalid, expired, or does not include the required DCR scope.  |
+| `403`       | `access_denied`           | The authenticated user is not authorized by the parent application's policies and bindings. |
+| `404`       | `not_found`               | DCR is not enabled for the provider associated with the requested application.              |
 
 ## Lifecycle and cleanup
 
@@ -229,7 +229,8 @@ An example of an event log showing an application registration:
 
 DCR can create applications without an administrator manually reviewing each request. Before enabling it in production:
 
-- Restrict the DCR configuration with explicit policy bindings.
+- Bind policies, groups, or users to the parent application to limit who can register clients.
+- Bind policies, groups, or users to the DCR configuration to limit who can use the clients that are registered.
 - Avoid allowing unrestricted registration for general users.
 - Use a dedicated parent application and provider for DCR.
 - Limit the allowed grant types to those required by the client population.
