@@ -87,12 +87,15 @@ class SoftwareCredential:
             },
         }
 
-    def assertion_response(self, challenge: bytes) -> dict:
+    def assertion_response(self, challenge: bytes, user_verified: bool = True) -> dict:
         """Build a `navigator.credentials.get()` response signed with the software key"""
         self.sign_count += 1
+        flags = AuthenticatorData.FLAG.UP
+        if user_verified:
+            flags |= AuthenticatorData.FLAG.UV
         auth_data = AuthenticatorData.create(
             sha256(self.rp_id.encode("utf-8")).digest(),
-            AuthenticatorData.FLAG.UP | AuthenticatorData.FLAG.UV,
+            flags,
             self.sign_count,
         )
         client_data = _client_data("webauthn.get", challenge, self.origin)

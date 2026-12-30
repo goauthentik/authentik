@@ -37,6 +37,7 @@ from authentik.stages.authenticator_webauthn.stage import PLAN_CONTEXT_WEBAUTHN_
 from authentik.stages.authenticator_webauthn.tasks import webauthn_mds_import
 from authentik.stages.authenticator_webauthn.tests.credentials import SoftwareCredential
 from authentik.stages.identification.models import IdentificationStage, UserFields
+from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
 from authentik.stages.user_login.models import UserLoginStage
 
 
@@ -721,6 +722,60 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
 
         self.assertEqual(validate_challenge_webauthn(assertion, stage_view, self.user), device)
         self.assertNotIn(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, plan.context)
+
+    def test_login_event_user_verified(self):
+        """Test that the login event has the assertion's user verification result"""
+        for user_verified in (True, False):
+            with self.subTest(user_verified=user_verified):
+                self.client.logout()
+                credential = SoftwareCredential(
+                    rp_id="localhost",
+                    origin="http://localhost:9000",
+                    alg=COSEAlgorithmIdentifier.EDDSA,
+                )
+                device = WebAuthnDevice.objects.create(
+                    user=self.user,
+                    confirmed=True,
+                    public_key=bytes_to_base64url(credential.cose_public_key),
+                    credential_id=bytes_to_base64url(credential.credential_id),
+                    rp_id="localhost",
+                )
+                flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+                plan = FlowPlan(flow_pk=flow.pk.hex)
+                plan.append_stage(
+                    AuthenticatorValidateStage.objects.create(
+                        name=generate_id(),
+                        not_configured_action=NotConfiguredAction.DENY,
+                        device_classes=[DeviceClasses.WEBAUTHN],
+                        webauthn_user_verification=UserVerification.PREFERRED,
+                    )
+                )
+                plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
+                plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+                plan.context[PLAN_CONTEXT_METHOD] = "password"
+                session = self.client.session
+                session[SESSION_KEY_PLAN] = plan
+                session.save()
+
+                challenge = self._render_stage(flow)[PLAN_CONTEXT_WEBAUTHN_CHALLENGE]
+                url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+                response = self.client.post(
+                    url,
+                    data={"webauthn": credential.assertion_response(challenge, user_verified)},
+                    SERVER_NAME="localhost",
+                    SERVER_PORT="9000",
+                )
+                self.assertEqual(response.status_code, 302)
+                response = self.client.get(url)
+                self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+
+                event = Event.objects.filter(action=EventAction.LOGIN).latest("created")
+                self.assertEqual(event.context[PLAN_CONTEXT_METHOD], "password")
+                method_args = event.context[PLAN_CONTEXT_METHOD_ARGS]
+                self.assertIs(method_args["user_verified"], user_verified)
+                self.assertEqual(
+                    [str(used["pk"]) for used in method_args["mfa_devices"]], [str(device.pk)]
+                )
 
     def test_validate_challenge_invalid(self):
         """Test webauthn"""
