@@ -1086,9 +1086,12 @@ export interface ProvidersSamlDestroyRequest {
 
 export interface ProvidersSamlImportMetadataCreateRequest {
     name: string;
-    authorizationFlow: string;
-    invalidationFlow: string;
     file: Blob;
+    provider?: number | null;
+    authorizationFlow?: string | null;
+    invalidationFlow?: string | null;
+    signingCertificate?: string | null;
+    createMissingRings?: boolean;
 }
 
 export interface ProvidersSamlListRequest {
@@ -1105,12 +1108,17 @@ export interface ProvidersSamlListRequest {
     digestAlgorithm?: DigestAlgorithmEnum;
     encryptionAlgorithm?: EncryptionAlgorithmEnum;
     encryptionKp?: string;
+    encryptionKpRing?: string;
     ignoreForceAuthn?: boolean;
     invalidationFlow?: string;
     isBackchannel?: boolean;
     issuerOverride?: string;
     jwtFederationProviders?: Array<number>;
     logoutMethod?: SAMLLogoutMethods;
+    metadataAcceptPublishedCerts?: boolean;
+    metadataPeriodicUpdate?: boolean;
+    metadataTrustKp?: string;
+    metadataUrl?: string;
     name?: string;
     nameIdMapping?: string;
     /**
@@ -1137,10 +1145,12 @@ export interface ProvidersSamlListRequest {
     signResponse?: boolean;
     signatureAlgorithm?: SignatureAlgorithmEnum;
     signingKp?: string;
+    signingKpRing?: string;
     slsBinding?: SAMLBindingsEnum;
     slsUrl?: string;
     spBinding?: SAMLBindingsEnum;
     verificationKp?: string;
+    verificationKpRing?: string;
 }
 
 export interface ProvidersSamlMetadataRetrieveRequest {
@@ -1450,12 +1460,17 @@ export interface ProvidersWsfedListRequest {
     digestAlgorithm?: DigestAlgorithmEnum;
     encryptionAlgorithm?: EncryptionAlgorithmEnum;
     encryptionKp?: string;
+    encryptionKpRing?: string;
     ignoreForceAuthn?: boolean;
     invalidationFlow?: string;
     isBackchannel?: boolean;
     issuerOverride?: string;
     jwtFederationProviders?: Array<number>;
     logoutMethod?: SAMLLogoutMethods;
+    metadataAcceptPublishedCerts?: boolean;
+    metadataPeriodicUpdate?: boolean;
+    metadataTrustKp?: string;
+    metadataUrl?: string;
     name?: string;
     nameIdMapping?: string;
     /**
@@ -1483,10 +1498,12 @@ export interface ProvidersWsfedListRequest {
     signResponse?: boolean;
     signatureAlgorithm?: SignatureAlgorithmEnum;
     signingKp?: string;
+    signingKpRing?: string;
     slsBinding?: SAMLBindingsEnum;
     slsUrl?: string;
     spBinding?: SAMLBindingsEnum;
     verificationKp?: string;
+    verificationKpRing?: string;
 }
 
 export interface ProvidersWsfedMetadataRetrieveRequest {
@@ -7744,20 +7761,6 @@ export class ProvidersApi extends runtime.BaseAPI {
             );
         }
 
-        if (requestParameters["authorizationFlow"] == null) {
-            throw new runtime.RequiredError(
-                "authorizationFlow",
-                'Required parameter "authorizationFlow" was null or undefined when calling providersSamlImportMetadataCreate().',
-            );
-        }
-
-        if (requestParameters["invalidationFlow"] == null) {
-            throw new runtime.RequiredError(
-                "invalidationFlow",
-                'Required parameter "invalidationFlow" was null or undefined when calling providersSamlImportMetadataCreate().',
-            );
-        }
-
         if (requestParameters["file"] == null) {
             throw new runtime.RequiredError(
                 "file",
@@ -7791,6 +7794,10 @@ export class ProvidersApi extends runtime.BaseAPI {
             formParams = new URLSearchParams();
         }
 
+        if (requestParameters["provider"] != null) {
+            formParams.append("provider", requestParameters["provider"] as any);
+        }
+
         if (requestParameters["name"] != null) {
             formParams.append("name", requestParameters["name"] as any);
         }
@@ -7807,6 +7814,20 @@ export class ProvidersApi extends runtime.BaseAPI {
             formParams.append("file", requestParameters["file"] as any);
         }
 
+        if (requestParameters["signingCertificate"] != null) {
+            formParams.append(
+                "signing_certificate",
+                requestParameters["signingCertificate"] as any,
+            );
+        }
+
+        if (requestParameters["createMissingRings"] != null) {
+            formParams.append(
+                "create_missing_rings",
+                requestParameters["createMissingRings"] as any,
+            );
+        }
+
         const urlPath = `/providers/saml/import_metadata/`;
 
         return {
@@ -7819,7 +7840,7 @@ export class ProvidersApi extends runtime.BaseAPI {
     }
 
     /**
-     * Create provider from SAML Metadata
+     * Create provider from SAML Metadata, or apply to an existing provider.
      */
     async providersSamlImportMetadataCreateRaw(
         requestParameters: ProvidersSamlImportMetadataCreateRequest,
@@ -7835,7 +7856,7 @@ export class ProvidersApi extends runtime.BaseAPI {
     }
 
     /**
-     * Create provider from SAML Metadata
+     * Create provider from SAML Metadata, or apply to an existing provider.
      */
     async providersSamlImportMetadataCreate(
         requestParameters: ProvidersSamlImportMetadataCreateRequest,
@@ -7912,6 +7933,10 @@ export class ProvidersApi extends runtime.BaseAPI {
             queryParameters["encryption_kp"] = requestParameters["encryptionKp"];
         }
 
+        if (requestParameters["encryptionKpRing"] != null) {
+            queryParameters["encryption_kp_ring"] = requestParameters["encryptionKpRing"];
+        }
+
         if (requestParameters["ignoreForceAuthn"] != null) {
             queryParameters["ignore_force_authn"] = requestParameters["ignoreForceAuthn"];
         }
@@ -7935,6 +7960,24 @@ export class ProvidersApi extends runtime.BaseAPI {
 
         if (requestParameters["logoutMethod"] != null) {
             queryParameters["logout_method"] = requestParameters["logoutMethod"];
+        }
+
+        if (requestParameters["metadataAcceptPublishedCerts"] != null) {
+            queryParameters["metadata_accept_published_certs"] =
+                requestParameters["metadataAcceptPublishedCerts"];
+        }
+
+        if (requestParameters["metadataPeriodicUpdate"] != null) {
+            queryParameters["metadata_periodic_update"] =
+                requestParameters["metadataPeriodicUpdate"];
+        }
+
+        if (requestParameters["metadataTrustKp"] != null) {
+            queryParameters["metadata_trust_kp"] = requestParameters["metadataTrustKp"];
+        }
+
+        if (requestParameters["metadataUrl"] != null) {
+            queryParameters["metadata_url"] = requestParameters["metadataUrl"];
         }
 
         if (requestParameters["name"] != null) {
@@ -7994,6 +8037,10 @@ export class ProvidersApi extends runtime.BaseAPI {
             queryParameters["signing_kp"] = requestParameters["signingKp"];
         }
 
+        if (requestParameters["signingKpRing"] != null) {
+            queryParameters["signing_kp_ring"] = requestParameters["signingKpRing"];
+        }
+
         if (requestParameters["slsBinding"] != null) {
             queryParameters["sls_binding"] = requestParameters["slsBinding"];
         }
@@ -8008,6 +8055,10 @@ export class ProvidersApi extends runtime.BaseAPI {
 
         if (requestParameters["verificationKp"] != null) {
             queryParameters["verification_kp"] = requestParameters["verificationKp"];
+        }
+
+        if (requestParameters["verificationKpRing"] != null) {
+            queryParameters["verification_kp_ring"] = requestParameters["verificationKpRing"];
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -10409,6 +10460,10 @@ export class ProvidersApi extends runtime.BaseAPI {
             queryParameters["encryption_kp"] = requestParameters["encryptionKp"];
         }
 
+        if (requestParameters["encryptionKpRing"] != null) {
+            queryParameters["encryption_kp_ring"] = requestParameters["encryptionKpRing"];
+        }
+
         if (requestParameters["ignoreForceAuthn"] != null) {
             queryParameters["ignore_force_authn"] = requestParameters["ignoreForceAuthn"];
         }
@@ -10432,6 +10487,24 @@ export class ProvidersApi extends runtime.BaseAPI {
 
         if (requestParameters["logoutMethod"] != null) {
             queryParameters["logout_method"] = requestParameters["logoutMethod"];
+        }
+
+        if (requestParameters["metadataAcceptPublishedCerts"] != null) {
+            queryParameters["metadata_accept_published_certs"] =
+                requestParameters["metadataAcceptPublishedCerts"];
+        }
+
+        if (requestParameters["metadataPeriodicUpdate"] != null) {
+            queryParameters["metadata_periodic_update"] =
+                requestParameters["metadataPeriodicUpdate"];
+        }
+
+        if (requestParameters["metadataTrustKp"] != null) {
+            queryParameters["metadata_trust_kp"] = requestParameters["metadataTrustKp"];
+        }
+
+        if (requestParameters["metadataUrl"] != null) {
+            queryParameters["metadata_url"] = requestParameters["metadataUrl"];
         }
 
         if (requestParameters["name"] != null) {
@@ -10495,6 +10568,10 @@ export class ProvidersApi extends runtime.BaseAPI {
             queryParameters["signing_kp"] = requestParameters["signingKp"];
         }
 
+        if (requestParameters["signingKpRing"] != null) {
+            queryParameters["signing_kp_ring"] = requestParameters["signingKpRing"];
+        }
+
         if (requestParameters["slsBinding"] != null) {
             queryParameters["sls_binding"] = requestParameters["slsBinding"];
         }
@@ -10509,6 +10586,10 @@ export class ProvidersApi extends runtime.BaseAPI {
 
         if (requestParameters["verificationKp"] != null) {
             queryParameters["verification_kp"] = requestParameters["verificationKp"];
+        }
+
+        if (requestParameters["verificationKpRing"] != null) {
+            queryParameters["verification_kp_ring"] = requestParameters["verificationKpRing"];
         }
 
         const headerParameters: runtime.HTTPHeaders = {};

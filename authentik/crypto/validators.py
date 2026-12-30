@@ -72,8 +72,7 @@ class KeyTypeValidator:
     ec_curves: tuple[type[EllipticCurve], ...] | None
     message = _("Key type {key_type} is not supported. Supported key types are: {allowed}.")
     unknown_message = _(
-        "Unable to determine the key type of this certificate. "
-        "Supported key types are: {allowed}."
+        "Unable to determine the key type of this certificate. Supported key types are: {allowed}."
     )
     curve_message = _("EC curve {curve} is not supported. Supported EC curves are: {allowed}.")
 

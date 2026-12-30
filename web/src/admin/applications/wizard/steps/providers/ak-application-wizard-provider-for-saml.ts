@@ -1,4 +1,5 @@
 import "#elements/forms/FormGroup";
+import type { ToggleGroupEvent } from "#elements/ak-toggle-group";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 
 import { ApplicationWizardProviderForm } from "#admin/applications/wizard/steps/providers/ApplicationWizardProviderForm";
@@ -18,6 +19,9 @@ import { html } from "lit";
 
 @customElement("ak-application-wizard-provider-for-saml")
 export class ApplicationWizardProviderSamlForm extends ApplicationWizardProviderForm<SAMLProvider> {
+    @state()
+    protected configurationMode: "manual" | "metadata" = "manual";
+
     label = msg("Configure SAML Provider");
 
     @state()
@@ -97,6 +101,13 @@ export class ApplicationWizardProviderSamlForm extends ApplicationWizardProvider
                 ${renderForm({
                     provider: this.wizard.provider,
                     errors: this.wizard.errors?.provider,
+                    configurationMode: this.configurationMode,
+                    setConfigurationMode: (ev: Event) => {
+                        this.configurationMode = (
+                            ev as ToggleGroupEvent<"manual" | "metadata">
+                        ).value;
+                    },
+                    allowedModes: ["manual", "metadata"],
                     setHasSigningKp,
                     hasSigningKp: this.hasSigningKp,
                     signingKeyType: this.signingKeyType,

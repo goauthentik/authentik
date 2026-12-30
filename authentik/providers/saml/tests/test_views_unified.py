@@ -83,7 +83,8 @@ class TestDetectSAMLMessageType(SimpleTestCase):
         request = deflate_and_base64_encode(
             '<samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" '
             'ID="_1" Version="2.0" IssueInstant="2026-05-19T01:01:53.461Z"/>'
-            + " " * (32 * 1024 * 1024)
+            + " "
+            * (32 * 1024 * 1024)
         )
 
         tracemalloc.start()

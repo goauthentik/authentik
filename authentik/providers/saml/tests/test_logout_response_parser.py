@@ -17,7 +17,8 @@ class TestLogoutResponse(SimpleTestCase):
         response = deflate_and_base64_encode(
             '<samlp:LogoutResponse xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" '
             'ID="_1" Version="2.0" IssueInstant="2022-02-21T22:50:33.999Z"/>'
-            + " " * (32 * 1024 * 1024)
+            + " "
+            * (32 * 1024 * 1024)
         )
 
         tracemalloc.start()

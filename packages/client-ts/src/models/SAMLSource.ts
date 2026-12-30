@@ -124,6 +124,21 @@ export interface SAMLSource {
      */
     metadataUrl?: string;
     /**
+     * Optional. When set, the metadata must be signed by this certificate, also on periodic
+     * updates.
+     */
+    metadataTrustKp?: string | null;
+    /**
+     * When turned off, the metadata URL is not checked again. The current settings stay as they
+     * are.
+     */
+    metadataPeriodicUpdate?: boolean;
+    /**
+     * If no trust certificate is set, check the signature against the certificates in the metadata
+     * itself. When turned off, the metadata is accepted only with a trust certificate.
+     */
+    metadataAcceptPublishedCerts?: boolean;
+    /**
      * URL that the initial Login request is sent to.
      */
     ssoUrl?: string;
@@ -155,6 +170,14 @@ export interface SAMLSource {
      * Keypair used to sign outgoing Responses going to the Identity Provider.
      */
     signingKp?: string | null;
+    verificationKpRing?: string | null;
+    signingKpRing?: string | null;
+    /**
+     * When selected, incoming assertions are encrypted by the IdP using the public key of the
+     * encryption keypair. The assertion is decrypted by the SP using the the private key.
+     */
+    encryptionKp?: string | null;
+    encryptionKpRing?: string | null;
     digestAlgorithm?: DigestAlgorithmEnum;
     signatureAlgorithm?: SignatureAlgorithmEnum;
     /**
@@ -163,11 +186,6 @@ export interface SAMLSource {
      * hours=1;minutes=2;seconds=3).
      */
     temporaryUserDeleteAfter?: string;
-    /**
-     * When selected, incoming assertions are encrypted by the IdP using the public key of the
-     * encryption keypair. The assertion is decrypted by the SP using the the private key.
-     */
-    encryptionKp?: string | null;
     signedAssertion?: boolean;
     signedResponse?: boolean;
 }
@@ -289,6 +307,18 @@ export function SAMLSourceFromJSONTyped(json: any, ignoreDiscriminator: boolean)
         issuerOverride: json["issuer_override"] == null ? undefined : json["issuer_override"],
         urlIssuer: json["url_issuer"],
         metadataUrl: json["metadata_url"] == null ? undefined : json["metadata_url"],
+        metadataTrustKp:
+            json["metadata_trust_kp"] === undefined
+                ? undefined
+                : json["metadata_trust_kp"] === null
+                  ? null
+                  : json["metadata_trust_kp"],
+        metadataPeriodicUpdate:
+            json["metadata_periodic_update"] == null ? undefined : json["metadata_periodic_update"],
+        metadataAcceptPublishedCerts:
+            json["metadata_accept_published_certs"] == null
+                ? undefined
+                : json["metadata_accept_published_certs"],
         ssoUrl: json["sso_url"] == null ? undefined : json["sso_url"],
         sloUrl:
             json["slo_url"] === undefined
@@ -319,6 +349,30 @@ export function SAMLSourceFromJSONTyped(json: any, ignoreDiscriminator: boolean)
                 : json["signing_kp"] === null
                   ? null
                   : json["signing_kp"],
+        verificationKpRing:
+            json["verification_kp_ring"] === undefined
+                ? undefined
+                : json["verification_kp_ring"] === null
+                  ? null
+                  : json["verification_kp_ring"],
+        signingKpRing:
+            json["signing_kp_ring"] === undefined
+                ? undefined
+                : json["signing_kp_ring"] === null
+                  ? null
+                  : json["signing_kp_ring"],
+        encryptionKp:
+            json["encryption_kp"] === undefined
+                ? undefined
+                : json["encryption_kp"] === null
+                  ? null
+                  : json["encryption_kp"],
+        encryptionKpRing:
+            json["encryption_kp_ring"] === undefined
+                ? undefined
+                : json["encryption_kp_ring"] === null
+                  ? null
+                  : json["encryption_kp_ring"],
         digestAlgorithm:
             json["digest_algorithm"] == null
                 ? undefined
@@ -331,12 +385,6 @@ export function SAMLSourceFromJSONTyped(json: any, ignoreDiscriminator: boolean)
             json["temporary_user_delete_after"] == null
                 ? undefined
                 : json["temporary_user_delete_after"],
-        encryptionKp:
-            json["encryption_kp"] === undefined
-                ? undefined
-                : json["encryption_kp"] === null
-                  ? null
-                  : json["encryption_kp"],
         signedAssertion: json["signed_assertion"] == null ? undefined : json["signed_assertion"],
         signedResponse: json["signed_response"] == null ? undefined : json["signed_response"],
     };
@@ -382,6 +430,9 @@ export function SAMLSourceToJSONTyped(
         pre_authentication_flow: value["preAuthenticationFlow"],
         issuer_override: value["issuerOverride"],
         metadata_url: value["metadataUrl"],
+        metadata_trust_kp: value["metadataTrustKp"],
+        metadata_periodic_update: value["metadataPeriodicUpdate"],
+        metadata_accept_published_certs: value["metadataAcceptPublishedCerts"],
         sso_url: value["ssoUrl"],
         slo_url: value["sloUrl"],
         allow_idp_initiated: value["allowIdpInitiated"],
@@ -390,10 +441,13 @@ export function SAMLSourceToJSONTyped(
         binding_type: BindingTypeEnumToJSON(value["bindingType"]),
         verification_kp: value["verificationKp"],
         signing_kp: value["signingKp"],
+        verification_kp_ring: value["verificationKpRing"],
+        signing_kp_ring: value["signingKpRing"],
+        encryption_kp: value["encryptionKp"],
+        encryption_kp_ring: value["encryptionKpRing"],
         digest_algorithm: DigestAlgorithmEnumToJSON(value["digestAlgorithm"]),
         signature_algorithm: SignatureAlgorithmEnumToJSON(value["signatureAlgorithm"]),
         temporary_user_delete_after: value["temporaryUserDeleteAfter"],
-        encryption_kp: value["encryptionKp"],
         signed_assertion: value["signedAssertion"],
         signed_response: value["signedResponse"],
     };

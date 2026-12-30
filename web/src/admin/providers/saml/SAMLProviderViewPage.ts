@@ -385,7 +385,7 @@ export class SAMLProviderViewPage extends AKElement {
                                 ${msg("Edit")}
                             </button>
                         </ak-forms-modal>
-                    </div>
+                            </div>
                 </div>
                 ${this.renderRelatedObjects()}
                 ${

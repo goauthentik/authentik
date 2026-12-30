@@ -33,7 +33,8 @@ def extract_certificate_metadata(certificate: Certificate) -> dict[str, str | da
         metadata["cert_subject"] = certificate.subject.rfc4514_string()
         metadata["fingerprint_sha256"] = fingerprint_sha256(certificate)
         metadata["fingerprint_sha1"] = hexlify(
-            certificate.fingerprint(hashes.SHA1()), ":"  # nosec
+            certificate.fingerprint(hashes.SHA1()),
+            ":",  # nosec
         ).decode("utf-8")
     except (ValueError, TypeError, AttributeError) as exc:
         raise CertificateError(f"Invalid certificate metadata: {exc}") from exc

@@ -19,7 +19,9 @@ def update_saml_source_metadata(source_pk: str | None = None):
     """Re-fetch the Identity Provider metadata of enabled sources with a metadata URL and
     apply any changes. Updates a single source when `source_pk` is given, otherwise all."""
     self = CurrentTask.get_task()
-    sources = SAMLSource.objects.filter(enabled=True).exclude(metadata_url="")
+    sources = SAMLSource.objects.filter(enabled=True, metadata_periodic_update=True).exclude(
+        metadata_url=""
+    )
     if source_pk is not None:
         sources = sources.filter(pk=source_pk)
         if not sources.exists():
@@ -28,7 +30,10 @@ def update_saml_source_metadata(source_pk: str | None = None):
     for source in sources:
         try:
             raw_metadata = fetch_metadata(source.metadata_url)
-            metadata = IdentityProviderMetadataParser().parse(raw_metadata)
+            metadata = IdentityProviderMetadataParser(
+                signing_certificate=source.metadata_trust_kp,
+                accept_published_certs=source.metadata_accept_published_certs,
+            ).parse(raw_metadata)
             changed = metadata.apply_to_source(source)
         except (MetadataFetchError, ValueError, KeyError, XMLSyntaxError) as exc:
             LOGGER.warning("Failed to update source from metadata", source=source, exc=exc)
