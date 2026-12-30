@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 00:10+0000\n"
+"POT-Creation-Date: 2026-12-29 00:09+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/authentik/teams/119923/sv_SE/)\n"
@@ -1125,6 +1125,11 @@ msgid ""
 msgstr ""
 "Det går inte att avgöra certifikatets nyckeltyp. Typer som stöds: {allowed}."
 
+#: authentik/crypto/validators.py
+#, python-brace-format
+msgid "EC curve {curve} is not supported. Supported EC curves are: {allowed}."
+msgstr "Elliptiska kurvan {curve} stöds inte. Kurvor som stöds är {allowed}."
+
 #: authentik/endpoints/api/stages.py
 msgid "Selected connector is not compatible with this stage."
 msgstr "Den valda anslutningen är inte kompatibel med detta steg."
@@ -1842,13 +1847,14 @@ msgid ""
 "Dispatch deletions for an object (user, group) for Google Workspace "
 "providers."
 msgstr ""
-"Skicka ut borttagningar för ett objekt (användare, grupp) till Google "
+"Skicka borttagningsjobb för ett objekt (användare eller grupp) till Google "
 "Workspace-leverantörer."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid "Delete an object (user, group) for Google Workspace provider."
 msgstr ""
-"Ta bort ett objekt (användare, grupp) för Google Workspace-leverantör."
+"Ta bort ett objekt (användare eller grupp) för Google Workspace-"
+"leverantören."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid ""
@@ -2332,8 +2338,8 @@ msgid ""
 "option has a higher priority than the `client_certificate` option on "
 "`Brand`."
 msgstr ""
-"Ställ in certifikatutfärdare som certifikatet ska valideras mot. Detta "
-"alternativ har högre prioritet än alternativet `client_certificate` på "
+"Ställ in certifikatutfärdare som certifikatet ska valideras mot. Det här "
+"alternativet har högre prioritet än alternativet `client_certificate` på "
 "`Brand`."
 
 #: authentik/enterprise/stages/mtls/models.py
@@ -4371,12 +4377,13 @@ msgstr ""
 
 #: authentik/providers/scim/tasks.py
 msgid "Delete an object (user, group) for SCIM provider."
-msgstr "Ta bort ett objekt (användare, grupp) för SCIM-leverantören."
+msgstr "Ta bort ett objekt (användare eller grupp) för SCIM-leverantören."
 
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch deletions for an object (user, group) for SCIM providers."
 msgstr ""
-"Köa borttagning av ett objekt (användare eller grupp) för SCIM-leverantörer."
+"Köa borttagning av ett objekt (användare eller grupp) från SCIM-"
+"leverantörer."
 
 #: authentik/providers/scim/tasks.py
 msgid "Sync a related object (memberships) for SCIM provider."

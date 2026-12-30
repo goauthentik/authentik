@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 00:10+0000\n"
+"POT-Creation-Date: 2026-12-29 00:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1027,6 +1027,11 @@ msgstr ""
 msgid ""
 "Unable to determine the key type of this certificate. Supported key types "
 "are: {allowed}."
+msgstr ""
+
+#: authentik/crypto/validators.py
+#, python-brace-format
+msgid "EC curve {curve} is not supported. Supported EC curves are: {allowed}."
 msgstr ""
 
 #: authentik/endpoints/api/stages.py
