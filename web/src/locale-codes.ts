@@ -33,6 +33,7 @@ export const targetLocales = [
   `sk-SK`,
   `sv-SE`,
   `tr-TR`,
+  `vi-VN`,
   `zh-Hans`,
   `zh-Hant`,
 ] as const;
@@ -64,6 +65,7 @@ export const allLocales = [
   `sk-SK`,
   `sv-SE`,
   `tr-TR`,
+  `vi-VN`,
   `zh-Hans`,
   `zh-Hant`,
 ] as const;
