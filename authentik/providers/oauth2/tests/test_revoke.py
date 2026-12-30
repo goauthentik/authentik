@@ -3,6 +3,7 @@
 import json
 from base64 import b64encode
 from dataclasses import asdict
+from unittest.mock import patch
 
 from django.urls import reverse
 from django.utils import timezone
@@ -150,6 +151,35 @@ class TesOAuth2Revoke(OAuthTestCase):
             },
         )
         self.assertEqual(res.status_code, 200)
+
+    def test_revoke_missing_token(self):
+        """Test revoke without a token is rejected before any token lookup"""
+        self.provider.client_type = ClientType.PUBLIC
+        self.provider.save()
+        for data in ({"client_id": self.provider.client_id}, {"token": ""}):
+            with (
+                self.subTest(data=data),
+                patch("authentik.providers.oauth2.views.token_revoke.AccessToken.objects") as at,
+                patch("authentik.providers.oauth2.views.token_revoke.RefreshToken.objects") as rt,
+            ):
+                res = self.client.post(
+                    reverse("authentik_providers_oauth2:token-revoke"),
+                    data=data
+                    | ({} if "client_id" in data else {"client_id": self.provider.client_id}),
+                )
+                self.assertEqual(res.status_code, 400)
+                self.assertEqual(res.json()["error"], "invalid_request")
+                at.filter.assert_not_called()
+                rt.filter.assert_not_called()
+
+    def test_revoke_missing_token_confidential(self):
+        """Test revoke without a token from a confidential client"""
+        res = self.client.post(
+            reverse("authentik_providers_oauth2:token-revoke"),
+            HTTP_AUTHORIZATION=f"Basic {self.auth}",
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json()["error"], "invalid_request")
 
     def test_revoke_logout(self):
         """Test revoke on logout"""
