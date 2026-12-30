@@ -34,7 +34,7 @@ class VerifiedDeviceAuth:
         self.auth_token.save(update_fields=["exchanged"])
 
     @staticmethod
-    def _parse_device_auth_token(raw_token: str) -> DeviceAuthenticationToken | None:
+    def _parse_device_auth_token(raw_token: str) -> DeviceAuthenticationToken:
         try:
             unverified = decode(raw_token, options={"verify_signature": False})
         except PyJWTError as exc:
@@ -107,9 +107,6 @@ class VerifiedDeviceAuth:
             raise TokenExchangeError("invalid_grant").with_cause("provider_not_federated")
 
         # User & access
-        if not auth_token.user:
-            LOGGER.warning("Auth token does not have a user")
-            raise TokenExchangeError("invalid_grant").with_cause("no_user")
         if not auth_token.user.is_active:
             LOGGER.warning("User is not active")
             raise TokenExchangeError("invalid_grant").with_cause("user_inactive")
