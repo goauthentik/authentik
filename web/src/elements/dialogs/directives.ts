@@ -40,7 +40,10 @@ type ModalDirectiveParameters = [
  * @see {@linkcode modalInvoker} for the Lit HTML variation.
  */
 export class ModalInvokerDirective extends Directive {
-    constructor(partInfo: PartInfo) {
+    #cleanup: (() => void) | null = null;
+    #prevProps: LitPropertyRecord<object> | null = null;
+
+    public constructor(partInfo: PartInfo) {
         super(partInfo);
 
         if (partInfo.type !== PartType.ELEMENT) {
@@ -48,10 +51,10 @@ export class ModalInvokerDirective extends Directive {
         }
     }
 
-    #cleanup: (() => void) | null = null;
-    #prevProps: LitPropertyRecord<object> | null = null;
-
-    public update(part: ElementPart, [factory, props, options]: ModalDirectiveParameters): void {
+    public override update(
+        part: ElementPart,
+        [factory, props, options]: ModalDirectiveParameters,
+    ): void {
         if (props && checkObjectShallowEquality(props, this.#prevProps)) {
             // Skip rebind
             return;
@@ -68,7 +71,7 @@ export class ModalInvokerDirective extends Directive {
             Object.prototype.isPrototypeOf.call(AKModal, factory);
 
         const invoker = isModalConstructor
-            ? () => {
+            ? (): Promise<void> => {
                   const tagName = customElements.getName(factory);
 
                   if (!tagName) {
@@ -77,10 +80,15 @@ export class ModalInvokerDirective extends Directive {
                       );
                   }
 
+                  const modalProps =
+                      options?.size && !(props && "size" in props)
+                          ? { ...props, size: options.size }
+                          : props;
+
                   return renderDialog(
                       StrictUnsafe(
                           tagName,
-                          props as unknown as LitPropertyRecord<ModelFormLikeConstructor>,
+                          modalProps as unknown as LitPropertyRecord<ModelFormLikeConstructor>,
                       ),
                       options,
                   );
@@ -104,7 +112,7 @@ export class ModalInvokerDirective extends Directive {
                   );
               }, options);
 
-        const listener = (event: Event) => {
+        const listener = (event: Event): Promise<void> | void => {
             if (event.defaultPrevented) {
                 return;
             }
@@ -114,7 +122,7 @@ export class ModalInvokerDirective extends Directive {
 
         part.element.addEventListener("click", listener);
 
-        const cleanup = () => {
+        const cleanup = (): void => {
             part.element.removeEventListener("click", listener);
             // Null out prevDeps so that the next render cycle always rebinds.
             // This handles the case where an AbortSignal fires between renders.
@@ -129,7 +137,7 @@ export class ModalInvokerDirective extends Directive {
         this.#prevProps = props ?? null;
     }
 
-    render(..._args: ModalDirectiveParameters) {
+    public override render(..._args: ModalDirectiveParameters): typeof noChange {
         return noChange;
     }
 }

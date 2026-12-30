@@ -4,8 +4,9 @@ import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { msg } from "@lit/localize";
-import { html, nothing, PropertyValues } from "lit";
+import { html, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { guard } from "lit/directives/guard.js";
 import { createRef, ref } from "lit/directives/ref.js";
 
 export type TableSelectConfirmHandler<T = unknown> = {
@@ -24,6 +25,8 @@ type BivariantConfirmHandler<T> = {
  */
 @customElement("ak-table-select-modal")
 export class TableSelectModal<T = unknown> extends AKModal {
+    //#region Properties
+
     @property({ type: String, attribute: "submit-label", useDefault: true })
     public submitLabel: string = msg("Confirm", { id: "table-select-modal.confirm" });
 
@@ -47,15 +50,9 @@ export class TableSelectModal<T = unknown> extends AKModal {
 
     #bodyRef = createRef<HTMLDivElement>();
 
-    public override updated(changedProperties: PropertyValues<this>): void {
-        super.updated(changedProperties);
+    //#endregion
 
-        const table = Array.from(this.#bodyRef.value?.children ?? []).find(isFormField);
-
-        if (table && "visible" in table && !table.visible) {
-            table.visible = true;
-        }
-    }
+    //#region Event Listeners
 
     #confirmListener = async (): Promise<void> => {
         if (this.submitting) {
@@ -79,6 +76,24 @@ export class TableSelectModal<T = unknown> extends AKModal {
             this.submitting = false;
         }
     };
+
+    //#endregion
+
+    //#region Lifecycle
+
+    public override updated(changedProperties: PropertyValues<this>): void {
+        super.updated(changedProperties);
+
+        const table = Array.from(this.#bodyRef.value?.children ?? []).find(isFormField);
+
+        if (table && "visible" in table && !table.visible) {
+            table.visible = true;
+        }
+    }
+
+    //#endregion
+
+    //#region Render
 
     protected override renderActions(): SlottedTemplateResult {
         return html`<footer
@@ -109,10 +124,12 @@ export class TableSelectModal<T = unknown> extends AKModal {
             role="region"
             aria-label=${msg("Dialog content")}
         >
-            ${this.help ? html`<p class="pf-c-form__helper-text">${this.help}</p>` : nothing}
-            ${this.renderTable?.() ?? nothing}
+            ${this.help ? html`<p class="pf-c-form__helper-text">${this.help}</p>` : null}
+            ${guard([this.renderTable], () => this.renderTable?.() ?? null)}
         </div>`;
     }
+
+    //#endregion
 }
 
 declare global {

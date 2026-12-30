@@ -52,7 +52,7 @@ import { instanceOfValidationError } from "@goauthentik/api";
 import { createRef, ref } from "lit-html/directives/ref.js";
 
 import { msg, str } from "@lit/localize";
-import { CSSResult, html, nothing, PropertyValues } from "lit";
+import { CSSResult, html, PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import { guard } from "lit/directives/guard.js";
 import { ifDefined } from "lit/directives/if-defined.js";
@@ -626,7 +626,18 @@ export abstract class Form<T = Record<string, unknown>, D = T>
                 this.dispatchEvent(new AKFormSubmittedEvent(response));
 
                 // Re-dispatch the submit event so that parent components can listen for it.
-                this.dispatchEvent(submitEvent);
+                // Native form submissions (e.g. pressing Enter) are non-composed and would
+                // otherwise stop at #interface-root's shadow boundary before reaching window.
+                const forwardedSubmitEvent = submitEvent.composed
+                    ? submitEvent
+                    : new SubmitEvent("submit", {
+                          submitter: submitEvent.submitter,
+                          cancelable: submitEvent.cancelable,
+                          bubbles: true,
+                          composed: true,
+                      });
+
+                this.dispatchEvent(forwardedSubmitEvent);
 
                 return response as T;
             })
@@ -757,7 +768,7 @@ export abstract class Form<T = Record<string, unknown>, D = T>
     protected renderNonFieldErrors(): SlottedTemplateResult {
         return guard([this.nonFieldErrors], () => {
             if (!this.nonFieldErrors) {
-                return nothing;
+                return null;
             }
 
             return html`<div class="pf-c-form__alert">
@@ -841,11 +852,11 @@ export abstract class Form<T = Record<string, unknown>, D = T>
 
     protected override render(): SlottedTemplateResult {
         if (!this.visible) {
-            return nothing;
+            return null;
         }
 
         return [
-            this.submitting ? this.sendingOverlay : nothing,
+            this.submitting ? this.sendingOverlay : null,
             this.renderHeader(),
             this.renderNonFieldErrors(),
             this.renderFormWrapper(),
