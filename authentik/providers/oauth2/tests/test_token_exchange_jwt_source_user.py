@@ -16,6 +16,7 @@ from authentik.common.oauth.constants import (
 from authentik.core.models import Application, User, UserTypes
 from authentik.core.tests.utils import create_test_admin_user, create_test_cert, create_test_flow
 from authentik.lib.generators import generate_id
+from authentik.providers.oauth2.client import OAuthClientContext
 from authentik.providers.oauth2.errors import TokenError
 from authentik.providers.oauth2.models import (
     AccessToken,
@@ -117,7 +118,7 @@ class TestTokenExchangeJWTSourceUser(OAuthTestCase):
         )
         with self.assertRaises(TokenError) as cm:
             parse_token_request(
-                request, self.provider, self.provider.client_id, self.provider.client_secret
+                request, OAuthClientContext.for_provider(self.provider), self.provider.client_secret
             )
         self.assertEqual(cm.exception.error, "invalid_grant")
         self.assertEqual(cm.exception.cause, "conflicting_user_exists")
