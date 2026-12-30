@@ -1,4 +1,4 @@
-from typing import Any
+from typing import TYPE_CHECKING, Any  # noqa: TID251
 
 from django.db.models import Model
 from django.http import HttpResponseBadRequest, HttpResponseNotFound
@@ -7,7 +7,6 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import Error, HttpError
 from googleapiclient.http import BatchHttpRequest, HttpRequest
 from httplib2 import HttpLib2Error, HttpLib2ErrorWithResponse
-lazy from googleapiclient._apis.admin.directory_v1 import DirectoryResource
 
 from authentik.enterprise.providers.google_workspace.models import GoogleWorkspaceProvider
 from authentik.lib.sync.outgoing import HTTP_CONFLICT
@@ -21,6 +20,11 @@ from authentik.lib.sync.outgoing.exceptions import (
     StopSync,
     TransientSyncException,
 )
+
+# `googleapiclient._apis` only exists in google-api-python-client-stubs, so a lazy import of it
+# can never resolve, and pdoc's attribute walk fails on it.
+if TYPE_CHECKING:
+    from googleapiclient._apis.admin.directory_v1 import DirectoryResource
 
 # https://developers.google.com/workspace/admin/directory/v1/guides/batch
 MAX_BATCH_SIZE = 1000

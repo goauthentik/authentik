@@ -41,6 +41,7 @@ from authentik.enterprise.endpoints.connectors.agent.http import JWEResponse
 from authentik.events.models import Event, EventAction
 from authentik.events.signals import SESSION_LOGIN_EVENT
 from authentik.flows.planner import PLAN_CONTEXT_DEVICE
+from authentik.lib.generators import generate_id
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import JWTAlgorithms
@@ -230,6 +231,8 @@ class TokenView(View):
             connector=self.connector,
             user=user,
             device_token=self.nonce.device_token,
+            # Identifies the user in key requests, which only the device signs
+            token=generate_id(64),
         )
         body = {
             "refresh_token": auth_token.token,
@@ -319,10 +322,17 @@ class TokenView(View):
         return HttpResponse(status=400)
 
     def validate_refresh_token(self) -> DeviceAuthenticationToken:
+        """Get the user's login from the refresh token of a key request"""
+        refresh_token = self.jwt_request.get("refresh_token")
+        # Unfinished interactive logins are stored with an empty token
+        if not refresh_token or not isinstance(refresh_token, str):
+            raise ValidationError("Invalid refresh token")
         auth_token = (
             DeviceAuthenticationToken.objects.filter(
-                token=self.jwt_request.get("refresh_token"),
+                token=refresh_token,
                 device=self.device_connection.device,
+                connector=self.connector,
+                user__isnull=False,
             )
             .select_related("user")
             .first()
