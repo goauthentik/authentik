@@ -1,8 +1,10 @@
 import "@goauthentik/core/environment/load/node";
 import { existsSync } from "node:fs";
-import { mkdir, cp } from "node:fs/promises";
+import { cp, mkdir, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { join, dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+
+import { withBuildLock } from "./build-lock.ts";
 
 import { ConsoleLogger } from "#logger/node";
 import { DistDirectory, EntryPoint, PackageRoot } from "#paths/node";
@@ -61,6 +63,46 @@ const assets: SourceDestinationPair[] = [
 const HEXWORLD_SRC = resolve(MonoRepoRoot, "packages", "geo", "tiles");
 const HEXWORLD_DEST = resolve(DistDirectory, "assets", "maps");
 
+/**
+ * Skip overwriting files whose destination already matches in size and is at least as new.
+ * Avoids Node's `fs.cp` unlinking unchanged static assets on watch rebuilds.
+ */
+async function shouldCopyPath(source: string, destination: string): Promise<boolean> {
+    try {
+        const sourceStat = await stat(source);
+
+        if (sourceStat.isDirectory()) {
+            return true;
+        }
+
+        const destinationStat = await stat(destination);
+
+        if (destinationStat.isDirectory()) {
+            return true;
+        }
+
+        return (
+            sourceStat.size !== destinationStat.size || sourceStat.mtimeMs > destinationStat.mtimeMs
+        );
+    } catch {
+        return true;
+    }
+}
+
+async function copyIfChanged(
+    from: string,
+    to: string,
+    { recursive = false }: { recursive?: boolean } = {},
+): Promise<void> {
+    await mkdir(dirname(to), { recursive: true });
+
+    await cp(from, to, {
+        recursive,
+        force: true,
+        filter: shouldCopyPath,
+    });
+}
+
 async function copyHexworld() {
     const archive = resolve(HEXWORLD_SRC, "hexworld.pmtiles");
 
@@ -82,24 +124,30 @@ async function copyHexworld() {
     }
 
     await mkdir(HEXWORLD_DEST, { recursive: true });
-    await cp(archive, resolve(HEXWORLD_DEST, "hexworld.pmtiles"));
-    await cp(fonts, resolve(HEXWORLD_DEST, "fonts"), { recursive: true });
+    await copyIfChanged(archive, resolve(HEXWORLD_DEST, "hexworld.pmtiles"));
+    await copyIfChanged(fonts, resolve(HEXWORLD_DEST, "fonts"), { recursive: true });
 
     logger.debug("📋 Bundled hexworld basemap");
 }
 
-export async function copyAssets() {
-    const copy = ([from, to]: SourceDestinationPair) => {
-        const resolvedDestination = resolve(DistDirectory, to);
+export async function copyAssets(): Promise<void> {
+    await withBuildLock(
+        "assets",
+        async () => {
+            const copy = ([from, to]: SourceDestinationPair) => {
+                const resolvedDestination = resolve(DistDirectory, to);
 
-        logger.debug(`📋 Copying assets from ${from} to ${to}`);
+                logger.debug(`📋 Copying assets from ${from} to ${to}`);
 
-        return cp(from, resolvedDestination, {
-            recursive: true,
-        }).catch((error) => {
-            logger.error(`Failed to copy assets from ${from} to ${to}: ${error}`);
-        });
-    };
+                return copyIfChanged(from, resolvedDestination, {
+                    recursive: true,
+                }).catch((error) => {
+                    logger.error(`Failed to copy assets from ${from} to ${to}: ${error}`);
+                });
+            };
 
-    return await Promise.all([...assets.map(copy), copyHexworld()]);
+            await Promise.all([...assets.map(copy), copyHexworld()]);
+        },
+        { logger },
+    );
 }

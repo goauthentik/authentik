@@ -7,6 +7,13 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import { copyAssets } from "./build-assets.ts";
+import {
+    acquireBuildLock,
+    acquireLock,
+    BuildLockError,
+    WatchLockPath,
+    withBuildLock,
+} from "./build-lock.ts";
 
 import { localeManifestPlugin } from "#bundler/locale-manifest-plugin/node";
 import { mdxPlugin } from "#bundler/mdx-plugin/node";
@@ -146,12 +153,47 @@ export function createESBuildOptions(
     };
 }
 
+/**
+ * Serializes active watch rebuilds against other processes writing to `web/dist`.
+ * Must be registered last so its `onEnd` releases the lock after `copy` and `locale-manifest`.
+ */
+function buildLockPlugin(): Plugin {
+    let release: (() => Promise<void>) | null = null;
+
+    const releaseCurrent = async () => {
+        const current = release;
+        release = null;
+        await current?.();
+    };
+
+    return {
+        name: "build-lock",
+        setup(build) {
+            build.onStart(async () => {
+                if (!release) {
+                    release = await acquireBuildLock("watch", { logger });
+                }
+            });
+
+            build.onEnd(async () => {
+                await releaseCurrent();
+            });
+
+            build.onDispose(async () => {
+                await releaseCurrent();
+            });
+        },
+    };
+}
+
 async function cleanDistDirectory() {
     logger.info(`♻️ Cleaning previous builds...`);
 
     await fs.rm(DistDirectory, {
         recursive: true,
         force: true,
+        maxRetries: 5,
+        retryDelay: 100,
     });
 
     await fs.mkdir(DistDirectory, {
@@ -175,74 +217,108 @@ function doHelp() {
  * @returns Dispose
  */
 async function doWatch(): Promise<() => Promise<void>> {
-    logger.info(`🤖 Watching entry points:\n\t${entryPointsDescription}`);
+    const releaseWatchLock = await acquireLock(WatchLockPath, {
+        mode: "watch",
+        wait: false,
+        logger,
+    });
 
-    const developmentPlugins = await import("@goauthentik/esbuild-plugin-live-reload/plugin")
-        .then(({ liveReloadPlugin }) => [
-            liveReloadPlugin({
-                relativeRoot: PackageRoot,
-                logger: logger.child({
-                    name: "Live Reload",
+    try {
+        await withBuildLock("watch", cleanDistDirectory, { logger });
+
+        logger.info(`🤖 Watching entry points:\n\t${entryPointsDescription}`);
+
+        const developmentPlugins = await import("@goauthentik/esbuild-plugin-live-reload/plugin")
+            .then(({ liveReloadPlugin }) => [
+                liveReloadPlugin({
+                    relativeRoot: PackageRoot,
+                    logger: logger.child({
+                        name: "Live Reload",
+                    }),
                 }),
-            }),
-        ])
-        .catch(() => []);
+            ])
+            .catch(() => []);
 
-    const buildOptions = createESBuildOptions(entryPoints, [
-        ...developmentPlugins,
-        styleLoaderPlugin({ logger, watch: true }),
-        localeManifestPlugin({ logger }),
-    ]);
+        const buildOptions = createESBuildOptions(entryPoints, [
+            ...developmentPlugins,
+            styleLoaderPlugin({ logger, watch: true }),
+            localeManifestPlugin({ logger }),
+            buildLockPlugin(),
+        ]);
 
-    const buildContext = await esbuild.context(buildOptions);
+        const buildContext = await esbuild.context(buildOptions);
 
-    await buildContext.watch();
+        await buildContext.watch();
 
-    const httpURL = new URL("http://localhost");
-    httpURL.port = process.env.COMPOSE_PORT_HTTP ?? "9000";
+        const httpURL = new URL("http://localhost");
+        httpURL.port = process.env.COMPOSE_PORT_HTTP ?? "9000";
 
-    const httpsURL = new URL("https://localhost");
-    httpsURL.port = process.env.COMPOSE_PORT_HTTPS ?? "9443";
+        const httpsURL = new URL("https://localhost");
+        httpsURL.port = process.env.COMPOSE_PORT_HTTPS ?? "9443";
 
-    logger.info(`🚀 Server running`);
+        logger.info(`🚀 Server running`);
 
-    logger.info(`🔓 ${httpURL.href}`);
-    logger.info(`🔒 ${httpsURL.href}`);
+        logger.info(`🔓 ${httpURL.href}`);
+        logger.info(`🔒 ${httpsURL.href}`);
 
-    return () => {
-        logger.flush();
+        return async () => {
+            logger.flush();
 
-        console.info("");
-        console.info("🛑 Stopping file watcher...");
+            console.info("");
+            console.info("🛑 Stopping file watcher...");
 
-        return buildContext.dispose();
-    };
+            try {
+                await buildContext.dispose();
+            } finally {
+                await releaseWatchLock();
+            }
+        };
+    } catch (error) {
+        await releaseWatchLock();
+        throw error;
+    }
 }
 
 async function doBuild() {
-    logger.info(`🤖 Building entry points:\n\t${entryPointsDescription}`);
+    await withBuildLock(
+        "build",
+        async () => {
+            await cleanDistDirectory();
 
-    const buildOptions = createESBuildOptions(entryPoints, [
-        styleLoaderPlugin({ logger }),
-        localeManifestPlugin({ logger }),
-    ]);
+            logger.info(`🤖 Building entry points:\n\t${entryPointsDescription}`);
 
-    await esbuild.build(buildOptions);
+            const buildOptions = createESBuildOptions(entryPoints, [
+                styleLoaderPlugin({ logger }),
+                localeManifestPlugin({ logger }),
+            ]);
 
-    logger.info("Build complete");
+            await esbuild.build(buildOptions);
+
+            logger.info("Build complete");
+        },
+        { logger },
+    );
 }
 
 async function doProxy() {
-    const entryPoints = [
-        EntryPoint.InterfaceStyles,
-        EntryPoint.StaticStyles,
-        EntryPoint.FlowStyles,
-    ];
+    await withBuildLock(
+        "styles-only",
+        async () => {
+            await cleanDistDirectory();
 
-    const buildOptions = createESBuildOptions(entryPoints, [styleLoaderPlugin({ logger })]);
+            const entryPoints = [
+                EntryPoint.InterfaceStyles,
+                EntryPoint.StaticStyles,
+                EntryPoint.FlowStyles,
+            ];
 
-    await esbuild.build(buildOptions);
-    logger.info("Proxy build complete");
+            const buildOptions = createESBuildOptions(entryPoints, [styleLoaderPlugin({ logger })]);
+
+            await esbuild.build(buildOptions);
+            logger.info("Proxy build complete");
+        },
+        { logger },
+    );
 }
 
 async function delegateCommand(): Promise<(() => Promise<void>) | void> {
@@ -264,45 +340,54 @@ async function delegateCommand(): Promise<(() => Promise<void>) | void> {
     }
 }
 
-await cleanDistDirectory()
-    // ---
-    .then(() =>
-        delegateCommand()
-            .then((dispose) => {
-                if (!dispose) {
-                    process.exit(0);
+await delegateCommand()
+    .then((dispose) => {
+        if (!dispose) {
+            process.exit(0);
+        }
+
+        const signalListener = new Promise<void>((resolve) => {
+            // We prevent multiple attempts to dispose the context
+            // because ESBuild will repeatedly restart its internal clean-up logic.
+            // However, sending a second SIGINT will still exit the process immediately.
+            let signalCount = 0;
+
+            const shutdown = () => {
+                signalCount++;
+
+                if (signalCount === 1) {
+                    dispose().finally(() => {
+                        console.log("✅ Done!");
+
+                        resolve();
+                    });
+
+                    return;
                 }
 
-                const signalListener = new Promise<void>((resolve) => {
-                    // We prevent multiple attempts to dispose the context
-                    // because ESBuild will repeatedly restart its internal clean-up logic.
-                    // However, sending a second SIGINT will still exit the process immediately.
-                    let signalCount = 0;
+                if (signalCount > 3) {
+                    // Something is taking too long and the user wants to exit now.
+                    console.log("🛑 Forcing exit...");
 
-                    process.on("SIGINT", () => {
-                        if (signalCount > 3) {
-                            // Something is taking too long and the user wants to exit now.
-                            console.log("🛑 Forcing exit...");
+                    process.exit(0);
+                }
+            };
 
-                            process.exit(0);
-                        }
-                    });
+            process.on("SIGINT", shutdown);
+            process.on("SIGTERM", shutdown);
 
-                    process.once("SIGINT", () => {
-                        signalCount++;
+            logger.info("🚪 Press Ctrl+C to exit.");
+        });
 
-                        dispose().finally(() => {
-                            console.log("✅ Done!");
+        return signalListener;
+    })
+    .then(() => process.exit(0))
+    .catch((error: unknown) => {
+        if (error instanceof BuildLockError) {
+            logger.error(error.message);
+        } else if (error instanceof Error && !("errors" in error)) {
+            logger.error(error);
+        }
 
-                            resolve();
-                        });
-                    });
-
-                    logger.info("🚪 Press Ctrl+C to exit.");
-                });
-
-                return signalListener;
-            })
-            .then(() => process.exit(0))
-            .catch(() => process.exit(1)),
-    );
+        process.exit(1);
+    });
