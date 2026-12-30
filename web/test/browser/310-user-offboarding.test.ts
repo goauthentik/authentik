@@ -652,20 +652,19 @@ test.describe("User offboarding", () => {
 
         await pointer.click("Cancel Offboardings", "button", list);
 
-        const bulk = modalContent(page, "ak-forms-delete-bulk").first();
-        const dialog = page.getByRole("dialog").filter({ hasText: "Cancel 2 Offboardings" });
+        const dialog = page.getByRole("dialog", { name: "Cancel 2 Offboardings" });
 
         await expect(dialog, "Bulk cancellation dialog opens").toBeVisible();
 
-        await expect(bulk, "Bulk cancellation includes both users").toContainText(
+        await expect(dialog, "Bulk cancellation includes both users").toContainText(
             users[0].username,
         );
 
-        await expect(bulk, "Bulk cancellation includes both users").toContainText(
+        await expect(dialog, "Bulk cancellation includes both users").toContainText(
             users[1].username,
         );
 
-        await bulk.getByRole("button", { name: "Cancel 2 Offboardings" }).last().click();
+        await dialog.getByRole("button", { name: "Cancel 2 Offboardings" }).click();
         await expect(dialog, "Bulk cancellation dialog closes").toBeHidden({ timeout: 10_000 });
 
         await expect(rows, "Canceled offboardings leave the pending list").toHaveCount(0, {

@@ -1,4 +1,3 @@
-import "#elements/buttons/SpinnerButton/index";
 import "#elements/entities/UsedByTable";
 import { isNamedEntity } from "#common/api/entities";
 import { EVENT_REFRESH } from "#common/constants";
@@ -16,7 +15,7 @@ import { UsedBy } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
 import { html, PropertyValues, render } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { createRef, ref } from "lit/directives/ref.js";
 
 /**
@@ -249,6 +248,9 @@ export class DeleteBulkForm<T> extends AKElement {
     @property({ attribute: false })
     public delete!: (item: T) => Promise<unknown>;
 
+    @state()
+    protected submitting = false;
+
     #modalRef = createRef<AKModal>();
     #dialogAbortController: AbortController | null = null;
 
@@ -289,13 +291,20 @@ export class DeleteBulkForm<T> extends AKElement {
             return;
         }
 
-        this.#modalRef.value?.close("close");
+        const modal = this.#modalRef.value;
+
+        if (modal?.parentElement?.isConnected) {
+            modal.close("close");
+
+            return;
+        }
+
         this.#dialogAbortController?.abort();
         this.#dialogAbortController = null;
         this.open = false;
     };
 
-    protected cancelListener = async (): Promise<void> => {
+    protected cancelListener = (): void => {
         this.close();
     };
 
@@ -321,9 +330,14 @@ export class DeleteBulkForm<T> extends AKElement {
             if (this.open) {
                 this.#openDialog();
             } else {
-                this.#modalRef.value?.close("close");
-                this.#dialogAbortController?.abort();
-                this.#dialogAbortController = null;
+                const modal = this.#modalRef.value;
+
+                if (modal?.parentElement?.isConnected) {
+                    modal.close("close");
+                } else {
+                    this.#dialogAbortController?.abort();
+                    this.#dialogAbortController = null;
+                }
             }
 
             return;
@@ -362,34 +376,42 @@ export class DeleteBulkForm<T> extends AKElement {
     }
 
     protected async confirm(): Promise<void> {
+        if (this.submitting) {
+            return;
+        }
+
         const messages = BulkActionMessageRecord[this.action];
         const args = this.messageArgs;
 
-        return Promise.all(this.objects.map((item) => this.delete(item)))
-            .then(() => {
-                showMessage({
-                    message: messages.success(...args),
-                    level: MessageLevel.success,
-                });
+        this.submitting = true;
 
-                this.dispatchEvent(
-                    new CustomEvent(EVENT_REFRESH, {
-                        bubbles: true,
-                        composed: true,
-                    }),
-                );
+        try {
+            await Promise.all(this.objects.map((item) => this.delete(item)));
 
-                this.close();
-            })
-            .catch((parsedError: unknown) => {
-                return parseAPIResponseError(parsedError).then(() => {
-                    showMessage({
-                        message: messages.error(...args),
-                        description: pluckErrorDetail(parsedError),
-                        level: MessageLevel.error,
-                    });
-                });
+            showMessage({
+                message: messages.success(...args),
+                level: MessageLevel.success,
             });
+
+            this.dispatchEvent(
+                new CustomEvent(EVENT_REFRESH, {
+                    bubbles: true,
+                    composed: true,
+                }),
+            );
+
+            this.close();
+        } catch (error: unknown) {
+            const parsedError = await parseAPIResponseError(error);
+
+            showMessage({
+                message: messages.error(...args),
+                description: pluckErrorDetail(parsedError),
+                level: MessageLevel.error,
+            });
+        } finally {
+            this.submitting = false;
+        }
     }
 
     //#endregion
@@ -420,16 +442,23 @@ export class DeleteBulkForm<T> extends AKElement {
                 .metadata=${this.metadata}
             >
             </ak-used-by-table>
-            <ak-spinner-button slot="actions" .callAction=${this.cancelListener} class="pf-m-plain">
-                ${msg("Cancel")}
-            </ak-spinner-button>
-            <ak-spinner-button
+            <button
                 slot="actions"
-                .callAction=${this.confirmListener}
-                class="pf-m-danger"
+                type="button"
+                @click=${this.cancelListener}
+                class="pf-c-button pf-m-plain"
+            >
+                ${msg("Cancel")}
+            </button>
+            <button
+                slot="actions"
+                type="button"
+                ?disabled=${this.submitting}
+                @click=${this.confirmListener}
+                class="pf-c-button pf-m-danger"
             >
                 ${messages.submitLabel(...args)}
-            </ak-spinner-button>
+            </button>
         </ak-modal>`;
     }
 
