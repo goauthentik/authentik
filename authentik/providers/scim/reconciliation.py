@@ -100,12 +100,16 @@ def reconcile_scope(provider_pk: int, user_pks: list[int], *, on_create, on_erro
     in_scope = set(
         provider.get_object_qs(User, pk__in=user_pks, use_cache=False).values_list("pk", flat=True)
     )
-    mapped = set(
-        SCIMProviderUser.objects.filter(provider=provider, user_id__in=user_pks).values_list(
+    connections = SCIMProviderUser.objects.filter(provider=provider, user_id__in=user_pks)
+    mapped = set(connections.values_list("user_id", flat=True))
+    # Suspending a user keeps its mapping, so regaining access has to reactivate it.
+    # Users which are inactive in authentik are expected to be inactive remotely.
+    suspended = set(
+        connections.filter(attributes__active=False, user__is_active=True).values_list(
             "user_id", flat=True
         )
     )
-    changed = in_scope ^ mapped
+    changed = (in_scope ^ mapped) | (in_scope & suspended)
     if not changed:
         return
     client = provider.client_for_model(User)
@@ -115,7 +119,7 @@ def reconcile_scope(provider_pk: int, user_pks: list[int], *, on_create, on_erro
                 allowed = provider.get_object_qs(User, pk=user.pk, use_cache=False).exists()
                 connection = SCIMProviderUser.objects.filter(provider=provider, user=user).first()
                 if allowed:
-                    if connection is None:
+                    if connection is None or connection.attributes.get("active") is False:
                         with transaction.atomic():
                             connection, created = client.write(user)
                             if connection is not None and created:

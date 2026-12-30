@@ -25,6 +25,7 @@ from authentik.core.models import (
 )
 from authentik.lib.generators import generate_id
 from authentik.lib.sync.outgoing.exceptions import BaseSyncException
+from authentik.lib.sync.outgoing.models import OutgoingSyncDeleteAction
 from authentik.lib.sync.outgoing.signals import (
     sync_outgoing_dispatch_is_inhibited,
     sync_outgoing_inhibit_dispatch,
@@ -378,6 +379,63 @@ class SCIMScopeTests(TestCase):
         self._drain()
         self.assertTrue(self._mapped())
         self.assertFalse(any(request.method == "DELETE" for request in self.http.request_history))
+
+    def _suspend(self):
+        """Suspend a mapped user by removing their access, returning the remote user"""
+        SCIMProvider.objects.filter(pk=self.provider.pk).update(
+            user_delete_action=OutgoingSyncDeleteAction.SUSPEND
+        )
+        self._map()
+        url = f"https://localhost/Users/remote-{self.user.username}"
+        remote = {
+            "id": f"remote-{self.user.username}",
+            "userName": self.user.username,
+            "active": True,
+        }
+
+        def put(request, _):
+            remote.update(request.json())
+            return remote
+
+        self.http.get(url, json=lambda *_: remote)
+        self.http.put(url, json=put)
+        self.group.users.remove(self.user)
+        self._drain()
+        self.assertTrue(self._mapped())
+        self.assertIs(remote["active"], False)
+        return remote
+
+    def test_suspended_user_reactivated(self):
+        remote = self._suspend()
+        self.group.users.add(self.user)
+        self._drain()
+        self.assertIs(remote["active"], True)
+        self.assertFalse(
+            any(request.method in {"POST", "DELETE"} for request in self.http.request_history)
+        )
+        # The user was not provisioned again, and further sweeps have nothing to write
+        self.memberships.assert_not_called()
+        count = self.http.call_count
+        scim_sync_scope(self.provider.pk, [self.user.pk])
+        self.assertEqual(self.http.call_count, count)
+
+    def test_suspended_user_deleted_remotely(self):
+        self._suspend()
+        self.http.put(f"https://localhost/Users/remote-{self.user.username}", status_code=404)
+        self.group.users.add(self.user)
+        self._drain()
+        self.assertEqual(self.http.request_history[-1].method, "POST")
+        self.assertTrue(self._mapped())
+        self.memberships.assert_called_once()
+
+    def test_inactive_user_stays_suspended(self):
+        remote = self._suspend()
+        User.objects.filter(pk=self.user.pk).update(is_active=False)
+        count = self.http.call_count
+        self.group.users.add(self.user)
+        self._drain()
+        self.assertIs(remote["active"], False)
+        self.assertEqual(self.http.call_count, count)
 
     def test_failed_delete_retains_mapping(self):
         self._map()
