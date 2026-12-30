@@ -90,7 +90,7 @@ export class PropertyMappingTestForm extends Form<PropertyMappingTestRequest> {
                 this.result?.successful
                     ? html`<ak-code-editor
                           id="result"
-                          mode="javascript"
+                          mode="json"
                           readonly
                           value="${ifDefined(this.result?.result)}"
                       >
