@@ -1,4 +1,3 @@
-import "#elements/buttons/SpinnerButton/index";
 import { aki } from "#common/api/client";
 import { createPaginatedResponse } from "#common/api/responses";
 import { parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
@@ -79,7 +78,9 @@ export class UserBulkRevokeSessionsTable extends StaticTable<User> {
             }),
         );
 
-        this.sessionCounts = new Map(entries);
+        if (this.isConnected) {
+            this.sessionCounts = new Map(entries);
+        }
 
         return createPaginatedResponse(this.items);
     }
@@ -118,11 +119,14 @@ export class UserBulkRevokeSessionsForm extends AKModal {
     @property({ attribute: false })
     public users: User[] = [];
 
+    @state()
+    protected submitting = false;
+
     //#endregion
 
     //#region Event Listeners
 
-    protected cancelListener = async (): Promise<void> => {
+    protected cancelListener = (): void => {
         this.close("close");
     };
 
@@ -135,7 +139,13 @@ export class UserBulkRevokeSessionsForm extends AKModal {
     //#region Actions
 
     public async confirm(): Promise<void> {
+        if (this.submitting) {
+            return;
+        }
+
         let revokedCount = 0;
+
+        this.submitting = true;
 
         try {
             // Get user IDs
@@ -156,11 +166,12 @@ export class UserBulkRevokeSessionsForm extends AKModal {
             this.close("submitted");
         } catch (error: unknown) {
             await this.onError(error);
-            throw error;
+        } finally {
+            this.submitting = false;
         }
     }
 
-    onSuccess(revokedCount: number): void {
+    public onSuccess(revokedCount: number): void {
         const userCount = this.users.length;
 
         const users = plural(userCount, {
@@ -187,7 +198,7 @@ export class UserBulkRevokeSessionsForm extends AKModal {
         });
     }
 
-    async onError(error: unknown): Promise<void> {
+    public async onError(error: unknown): Promise<void> {
         const parsedError = await parseAPIResponseError(error);
 
         showMessage({
@@ -206,12 +217,17 @@ export class UserBulkRevokeSessionsForm extends AKModal {
             class="ak-c-dialog__footer"
             part="actions"
         >
-            <ak-spinner-button .callAction=${this.cancelListener} class="pf-m-plain"
-                >${msg("Cancel")}</ak-spinner-button
+            <button @click=${this.cancelListener} class="pf-c-button pf-m-plain" type="button">
+                ${msg("Cancel")}
+            </button>
+            <button
+                @click=${this.confirmListener}
+                ?disabled=${this.submitting}
+                class="pf-c-button pf-m-warning"
+                type="button"
             >
-            <ak-spinner-button .callAction=${this.confirmListener} class="pf-m-warning"
-                >${msg("Revoke Sessions")}</ak-spinner-button
-            >
+                ${msg("Revoke Sessions")}
+            </button>
         </footer>`;
     }
 
@@ -247,6 +263,8 @@ export class UserBulkRevokeSessionsForm extends AKModal {
             </ak-user-bulk-revoke-sessions-table>
         </div>`;
     }
+
+    //#endregion
 }
 
 declare global {

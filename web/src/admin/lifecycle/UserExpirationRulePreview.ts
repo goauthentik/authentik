@@ -19,7 +19,7 @@ import {
 } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { html, nothing, PropertyValues } from "lit";
+import { html, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 /**
@@ -28,6 +28,8 @@ import { customElement, property, state } from "lit/decorators.js";
  */
 @customElement("ak-user-expiration-rule-preview")
 export class UserExpirationRulePreviewModal extends AKModal {
+    //#region Properties
+
     public override headline = msg("Expiration preview", {
         id: "user-expiration.preview.header",
     });
@@ -46,13 +48,21 @@ export class UserExpirationRulePreviewModal extends AKModal {
 
     #api = aki(LifecycleApi);
 
+    //#endregion
+
+    //#region Lifecycle
+
     protected override willUpdate(changedProperties: PropertyValues<this>): void {
         super.willUpdate(changedProperties);
 
         if (changedProperties.has("rule") && this.rule?.pk) {
-            this.#fetchPreview();
+            void this.#fetchPreview();
         }
     }
+
+    //#endregion
+
+    //#region Data
 
     #fetchPreview = async (): Promise<void> => {
         if (!this.rule?.pk) {
@@ -63,18 +73,28 @@ export class UserExpirationRulePreviewModal extends AKModal {
         this.preview = null;
 
         try {
-            this.preview = this.getRequest
+            const preview = this.getRequest
                 ? await this.#api.lifecycleUserExpirationRulesPreviewCreate({
                       id: this.rule.pk,
                       userExpirationRuleRequest: this.getRequest(),
                   })
                 : await this.#api.lifecycleUserExpirationRulesPreviewRetrieve({ id: this.rule.pk });
+
+            if (this.isConnected) {
+                this.preview = preview;
+            }
         } catch (error) {
             showAPIErrorMessage(error);
         } finally {
-            this.loading = false;
+            if (this.isConnected) {
+                this.loading = false;
+            }
         }
     };
+
+    //#endregion
+
+    //#region Render
 
     protected renderUsers(preview: UserExpirationRulePreview): SlottedTemplateResult {
         if (preview.count === 0) {
@@ -97,7 +117,7 @@ export class UserExpirationRulePreviewModal extends AKModal {
                             <a href=${toAdminInterface(`identity/users/${user.pk}`)}
                                 >${user.username}</a
                             >
-                            ${user.name ? html`<span> &mdash; ${user.name}</span>` : nothing}
+                            ${user.name ? html`<span> &mdash; ${user.name}</span>` : null}
                         </li>`,
                 )}
             </ul>
@@ -106,7 +126,7 @@ export class UserExpirationRulePreviewModal extends AKModal {
                     ? html`<p>
                           ${msg(str`and ${hidden} more`, { id: "user-expiration.preview.more" })}
                       </p>`
-                    : nothing
+                    : null
             }`;
     }
 
@@ -141,7 +161,7 @@ export class UserExpirationRulePreviewModal extends AKModal {
         group: UserExpirationRulePendingPreviewGroup,
     ): SlottedTemplateResult {
         if (!group.count) {
-            return nothing;
+            return null;
         }
 
         const hidden = group.count - group.offboardings.length;
@@ -184,7 +204,7 @@ export class UserExpirationRulePreviewModal extends AKModal {
                     ? html`<p>
                           ${msg(str`and ${hidden} more`, { id: "user-expiration.preview.more" })}
                       </p>`
-                    : nothing
+                    : null
             }`;
     }
 
@@ -278,10 +298,12 @@ export class UserExpirationRulePreviewModal extends AKModal {
             role="region"
             aria-label=${msg("Dialog content")}
         >
-            ${this.rule ? html`<p id="modal-description">${this.rule.name}</p>` : nothing}
+            ${this.rule ? html`<p id="modal-description">${this.rule.name}</p>` : null}
             ${this.renderBody()}
         </div>`;
     }
+
+    //#endregion
 }
 
 declare global {

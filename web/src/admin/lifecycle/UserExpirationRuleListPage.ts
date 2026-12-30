@@ -1,6 +1,5 @@
 import "#admin/lifecycle/LifecyclePreviewBanner";
 import "#admin/lifecycle/UserExpirationRuleForm";
-import "#admin/lifecycle/UserExpirationRulePreview";
 import "#admin/policies/BoundPoliciesList";
 import "#admin/rbac/ObjectPermissionModal";
 import "#components/ak-status-label";
@@ -31,6 +30,8 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
         id: "user-expiration.verbose-name-plural.label",
     });
 
+    //#region Properties
+
     public override checkbox = true;
     public override clearOnRefresh = true;
     public override expandable = true;
@@ -54,16 +55,6 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
 
     protected override searchEnabled = true;
 
-    protected async apiEndpoint(): Promise<PaginatedResponse<UserExpirationRule>> {
-        return aki(LifecycleApi).lifecycleUserExpirationRulesList(
-            await this.defaultEndpointConfig(),
-        );
-    }
-
-    protected override renderSectionBefore(): SlottedTemplateResult {
-        return html`<ak-lifecycle-preview-banner></ak-lifecycle-preview-banner>`;
-    }
-
     protected override columns: TableColumn[] = [
         [msg("Name", { id: "user-expiration.field.name.label" }), "name"],
         [msg("Enabled", { id: "user-expiration.field.enabled.label" }), "enabled"],
@@ -76,6 +67,24 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
         [msg("Action", { id: "offboarding.field.action.label" }), "action"],
         [msg("Actions", { id: "common.table.actions" }), null, msg("Row Actions")],
     ];
+
+    //#endregion
+
+    //#region Data
+
+    protected override async apiEndpoint(): Promise<PaginatedResponse<UserExpirationRule>> {
+        return aki(LifecycleApi).lifecycleUserExpirationRulesList(
+            await this.defaultEndpointConfig(),
+        );
+    }
+
+    //#endregion
+
+    //#region Render
+
+    protected override renderSectionBefore(): SlottedTemplateResult {
+        return html`<ak-lifecycle-preview-banner></ak-lifecycle-preview-banner>`;
+    }
 
     protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
@@ -146,6 +155,8 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
     protected override renderObjectCreate(): SlottedTemplateResult {
         return ModalInvokerButton(UserExpirationRuleForm);
     }
+
+    //#endregion
 }
 
 declare global {

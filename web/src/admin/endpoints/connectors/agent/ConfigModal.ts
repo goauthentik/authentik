@@ -37,7 +37,7 @@ export class ConfigModal extends AKModal {
 
     //#region Event Listeners
 
-    protected copyConfigListener = () => {
+    protected copyConfigListener = (): Promise<unknown> => {
         if (!navigator.clipboard) {
             return Promise.resolve(
                 showMessage({
@@ -50,7 +50,7 @@ export class ConfigModal extends AKModal {
         return navigator.clipboard.writeText(this.config?.config || "");
     };
 
-    protected downloadConfigListener = async () => {
+    protected downloadConfigListener = async (): Promise<void> => {
         if (!this.config) {
             return;
         }
@@ -79,10 +79,12 @@ export class ConfigModal extends AKModal {
         if (changedProperties.has("request") && this.request) {
             aki(EndpointsApi)
                 .endpointsAgentsConnectorsMdmConfigCreate(this.request)
-                .then((e) => {
-                    this.config = e;
+                .then((config) => {
+                    if (this.isConnected) {
+                        this.config = config;
+                    }
                 })
-                .catch(async (error) => {
+                .catch(async (error: unknown) => {
                     const parsedError = await parseAPIResponseError(error);
 
                     showMessage({
@@ -106,10 +108,18 @@ export class ConfigModal extends AKModal {
             <button class="pf-c-button pf-m-plain" type="button" @click=${this.closeListener}>
                 ${msg("Close")}
             </button>
-            <ak-action-button class="pf-m-secondary" .apiRequest=${this.copyConfigListener}>
+            <ak-action-button
+                class="pf-m-secondary"
+                ?disabled=${!this.config}
+                .apiRequest=${this.copyConfigListener}
+            >
                 ${msg("Copy")}
             </ak-action-button>
-            <ak-action-button class="pf-m-primary" .apiRequest=${this.downloadConfigListener}>
+            <ak-action-button
+                class="pf-m-primary"
+                ?disabled=${!this.config}
+                .apiRequest=${this.downloadConfigListener}
+            >
                 ${msg("Download")}
             </ak-action-button>
         </footer>`;
