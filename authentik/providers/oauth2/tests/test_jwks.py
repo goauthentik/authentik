@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.backends.openssl.backend import backend
+from cryptography.hazmat.primitives.asymmetric.ec import SECP256K1
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateNumbers
 from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
 from cryptography.x509 import load_der_x509_certificate
@@ -15,7 +16,10 @@ from jwt import PyJWKSet, decode
 from jwt.algorithms import RSAAlgorithm
 
 from authentik.core.models import Application
-from authentik.core.tests.utils import create_test_cert, create_test_flow
+from authentik.core.tests.utils import (
+    create_test_cert,
+    create_test_flow,
+)
 from authentik.crypto.builder import PrivateKeyAlg
 from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.generators import generate_id
@@ -166,7 +170,6 @@ class TestJWKS(OAuthTestCase):
         self.assertEqual(len(body["keys"]), 1)
         PyJWKSet.from_dict(body)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no EdDSA")
     def test_eddsa(self):
         """Test JWKS request with EdDSA, for both Edwards curves"""
         for alg, crv in [(PrivateKeyAlg.ED25519, "Ed25519"), (PrivateKeyAlg.ED448, "Ed448")]:
@@ -197,7 +200,6 @@ class TestJWKS(OAuthTestCase):
                 # key is actually usable by a relying party rather than merely well-shaped.
                 PyJWKSet.from_dict(body)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no Ed25519")
     def test_eddsa_sign_verify(self):
         """Test a token signed with EdDSA verifies against the published JWKS"""
         provider = OAuth2Provider.objects.create(
@@ -263,7 +265,32 @@ class TestJWKS(OAuthTestCase):
         self.assertEqual(len(body["keys"]), 1)
         PyJWKSet.from_dict(body)
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
+    @skipIf(
+        backend._fips_enabled,
+        "FIPS mode can't create certificates on non-NIST curves",
+    )
+    def test_unsupported_ec_curve_skipped(self):
+        """A signing key on a curve without a JOSE algorithm — one that was set before
+        signing-key validators bounded EC curves — is skipped instead of failing the whole
+        endpoint, so any remaining keys stay available"""
+        cert = create_test_cert(PrivateKeyAlg.ECDSA, SECP256K1())
+        provider = OAuth2Provider.objects.create(
+            name="test",
+            client_id="test",
+            authorization_flow=create_test_flow(),
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid")],
+            signing_key=cert,
+            encryption_key=create_test_cert(),
+        )
+        app = Application.objects.create(name="test", slug="test", provider=provider)
+        response = self.client.get(
+            reverse("authentik_providers_oauth2:jwks", kwargs={"application_slug": app.slug})
+        )
+        self.assertEqual(response.status_code, 200)
+        body = json.loads(response.content.decode())
+        self.assertEqual(len(body["keys"]), 1)
+        self.assertEqual(body["keys"][0]["alg"], "RSA-OAEP-256")
+
     def test_mldsa(self):
         """Test JWKS request with ML-DSA (RFC 9964 AKP keys), for all parameter sets"""
         for alg, jose_alg in [
@@ -303,7 +330,6 @@ class TestJWKS(OAuthTestCase):
                     provider.signing_key.private_key.public_key().public_bytes_raw(),
                 )
 
-    @skipIf(backend._fips_enabled, "The FIPS provider has no ML-DSA")
     def test_mldsa_sign_verify(self):
         """Test a token signed with ML-DSA verifies against the published JWKS"""
         provider = OAuth2Provider.objects.create(

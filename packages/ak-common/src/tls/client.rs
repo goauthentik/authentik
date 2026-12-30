@@ -9,11 +9,12 @@ use rustls::{
 };
 
 /// Build a client config that accepts any server certificate, for `AUTHENTIK_INSECURE`.
-pub fn insecure_config() -> ClientConfig {
-    ClientConfig::builder()
+pub fn insecure_config() -> Result<ClientConfig, RustlsError> {
+    Ok(ClientConfig::builder_with_provider(super::provider())
+        .with_safe_default_protocol_versions()?
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(NoCertificateVerification))
-        .with_no_client_auth()
+        .with_no_client_auth())
 }
 
 /// Certificate verifier that accepts any server certificate.

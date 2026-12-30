@@ -4,8 +4,6 @@ sidebar_label: GlobalProtect
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
-
 ## What is GlobalProtect?
 
 > GlobalProtect simplifies remote access management with identity-aware authentication and client or clientless deployment methods for mobile users.
@@ -40,8 +38,6 @@ To support the integration of GlobalProtect with authentik, you need to create a
 If multiple GlobalProtect portals or gateways initiate SAML requests with different FQDNs, create a separate application/provider pair for each FQDN. Each provider must use the matching FQDN in the **ACS URL** and **Audience**.
 
 ### Create an application and provider in authentik
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.

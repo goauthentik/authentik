@@ -1,9 +1,13 @@
 """authentik events app"""
 
+lazy from django.db import connection
+
 from authentik.blueprints.apps import ManagedAppConfig
 from authentik.lib.config import CONFIG, ENV_PREFIX
 from authentik.lib.utils.time import fqdn_rand
 from authentik.tasks.schedules.common import ScheduleSpec
+lazy from authentik.events.models import Event, EventAction
+lazy from authentik.events.tasks import notification_cleanup
 
 
 class AuthentikEventsConfig(ManagedAppConfig):
@@ -16,8 +20,6 @@ class AuthentikEventsConfig(ManagedAppConfig):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.events.tasks import notification_cleanup
-
         return [
             ScheduleSpec(
                 actor=notification_cleanup,
@@ -28,8 +30,6 @@ class AuthentikEventsConfig(ManagedAppConfig):
     @ManagedAppConfig.reconcile
     def check_deprecations(self):
         """Check for config deprecations"""
-        from authentik.events.models import Event, EventAction
-
         for key_replace, msg in CONFIG.deprecations.items():
             key, replace = key_replace
             key_env = f"{ENV_PREFIX}_{key.replace('.', '__')}".upper()
@@ -50,10 +50,6 @@ class AuthentikEventsConfig(ManagedAppConfig):
     @ManagedAppConfig.reconcile
     def check_db_encoding(self):
         """Check for deprecated database encoding"""
-        from django.db import connection
-
-        from authentik.events.models import Event
-
         for message in connection.validation.check():
             if message.id != "ak.db.W002":
                 continue

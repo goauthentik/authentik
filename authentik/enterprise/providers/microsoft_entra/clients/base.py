@@ -1,6 +1,7 @@
 from asyncio import run
 from collections.abc import Coroutine
 from dataclasses import asdict
+from http import HTTPStatus
 from typing import Any
 
 import httpx
@@ -23,6 +24,7 @@ from msgraph.generated.models.o_data_errors.o_data_error import ODataError
 from msgraph.graph_request_adapter import GraphRequestAdapter, options
 from msgraph.graph_service_client import GraphServiceClient
 from msgraph_core import GraphClientFactory
+from msgraph_core.requests.batch_request_content import BatchRequestContent
 from opentelemetry import trace
 
 from authentik.enterprise.providers.microsoft_entra.models import MicrosoftEntraProvider
@@ -31,6 +33,7 @@ from authentik.lib.sync.outgoing import HTTP_CONFLICT
 from authentik.lib.sync.outgoing.base import SAFE_METHODS, BaseOutgoingSyncClient
 from authentik.lib.sync.outgoing.exceptions import (
     BadRequestSyncException,
+    BaseSyncException,
     DryRunRejected,
     NotFoundSyncException,
     ObjectExistsSyncException,
@@ -118,13 +121,40 @@ class MicrosoftEntraSyncClient[TModel: Model, TConnection: Model, TSchema: dict]
             detail = exc
             if isinstance(exc, ODataError) and exc.error and exc.error.message:
                 detail = exc.error.message
-            if exc.response_status_code == HttpResponseNotFound.status_code:
-                raise NotFoundSyncException(detail) from exc
-            if exc.response_status_code == HttpResponseBadRequest.status_code:
-                raise BadRequestSyncException(detail) from exc
-            if exc.response_status_code == HTTP_CONFLICT:
-                raise ObjectExistsSyncException(detail) from exc
-            raise StopSync(exc, None, None) from exc
+            raise self._status_exception(
+                exc.response_status_code, detail, StopSync(exc, None, None)
+            ) from exc
+
+    def _status_exception(
+        self, status: int | None, detail: Any, default: BaseSyncException
+    ) -> BaseSyncException:
+        """Map a Graph response status to a sync exception"""
+        if status == HttpResponseNotFound.status_code:
+            return NotFoundSyncException(detail)
+        if status == HttpResponseBadRequest.status_code:
+            return BadRequestSyncException(detail)
+        if status == HTTP_CONFLICT:
+            return ObjectExistsSyncException(detail)
+        return default
+
+    def _batch(self, requests: list[RequestInformation]) -> list[BaseSyncException]:
+        """Send requests as JSON batches, returning per-request errors to the caller"""
+        errors: list[BaseSyncException] = []
+        client = self.client
+        for page in range(0, len(requests), BatchRequestContent.MAX_REQUESTS):
+            content = BatchRequestContent()
+            for request in requests[page : page + BatchRequestContent.MAX_REQUESTS]:
+                content.add_request_information(request)
+            response = self._request(client.batch.post(content))
+            for request_id, status in response.get_response_status_codes().items():
+                if HTTPStatus(status).is_success:
+                    continue
+                item = content.requests[request_id]
+                detail = f"{item.method} {item.url} failed with status {status}"
+                errors.append(
+                    self._status_exception(status, detail, TransientSyncException(detail))
+                )
+        return errors
 
     def __prefetch_domains(self):
         self.domains = []

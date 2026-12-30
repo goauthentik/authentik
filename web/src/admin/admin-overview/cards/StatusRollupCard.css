@@ -1,0 +1,74 @@
+.rollup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-global--spacer--sm);
+    text-align: start;
+    font-size: var(--pf-global--FontSize--sm);
+}
+
+.summary {
+    display: flex;
+    align-items: baseline;
+    gap: var(--pf-global--spacer--sm);
+    color: var(--pf-global--Color--200);
+}
+
+.summary strong {
+    font-family: var(--pf-global--FontFamily--heading--sans-serif);
+    font-size: var(--pf-global--FontSize--3xl);
+    font-weight: var(--pf-global--FontWeight--normal);
+    color: var(--pf-global--Color--100);
+}
+
+.bar {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+}
+
+.groups .bar {
+    height: 8px;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-global--spacer--md);
+    font-size: var(--pf-global--FontSize--xs);
+    color: var(--pf-global--Color--200);
+}
+
+.legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-global--spacer--xs);
+}
+
+.swatch {
+    width: 10px;
+    height: 10px;
+}
+
+.groups li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-global--spacer--sm);
+    padding-block: var(--pf-global--spacer--sm);
+    border-top: var(--pf-global--BorderWidth--sm) solid var(--pf-global--BorderColor--100);
+}
+
+.group-header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--pf-global--spacer--sm);
+}
+
+.group-header .detail {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--pf-global--FontSize--xs);
+    color: var(--pf-global--Color--200);
+}
