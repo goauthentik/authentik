@@ -40,8 +40,6 @@ RUN --mount=type=bind,target=/work/.npmrc,src=./.npmrc \
 
 COPY ./package.json /work
 COPY ./web /work/web/
-# TODO: Update this after moving website to docs
-COPY ./website /work/website/
 
 RUN pnpm run build && \
     pnpm run build:sfe

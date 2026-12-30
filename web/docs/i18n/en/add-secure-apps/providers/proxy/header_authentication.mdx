@@ -1,0 +1,41 @@
+---
+title: Header authentication
+---
+
+Proxy providers can send HTTP Basic credentials to an upstream application and accept HTTP Basic or Bearer credentials on incoming requests. See the [Header authentication documentation](./header_authentication.mdx) for full details.
+
+## Sending HTTP Basic authentication
+
+Enable **Send HTTP-Basic Authentication** on the proxy provider and configure **HTTP-Basic Username Key** and **HTTP-Basic Password Key** (for example, `app_username` and `app_password`). Set those attributes on a user or on a group that the user belongs to:
+
+```yaml
+app_username: admin
+app_password: admin-password
+```
+
+authentik reads these attributes when the user authenticates to the proxy. If the username attribute is missing, authentik falls back to the user's email address; if the password attribute is missing, the password is empty.
+
+## Receiving authentication
+
+Access control uses the policies bound to the application. When credentials are valid, authentik strips the `Authorization` header before forwarding the request to the upstream application.
+
+When **Intercept header authentication** is enabled (default), an invalid `Authorization` header returns HTTP `401`, while requests without one follow the normal login flow. Disable it if the upstream application requires its own `Authorization` header; authentik still attempts to interpret valid credentials and falls back when it cannot.
+
+### HTTP Basic
+
+Use an authentik username and an [app password](../../../users-sources/user/user-interface.mdx#tokens-and-app-passwords) (this does not require **Send HTTP-Basic Authentication** or user attributes):
+
+```shell
+curl --user '<username>' https://app.company/api
+```
+
+- With forward auth, ensure that your reverse proxy passes the `Authorization` header to the outpost.
+- Log in with the reserved username `goauthentik.io/token` and a bearer token as the password for clients that only support Basic authentication.
+
+### HTTP Bearer
+
+Send an OAuth 2.0 JWT issued for this provider's **Client ID** (shown above) via the [OAuth2 machine-to-machine authentication flow](../oauth2/machine_to_machine.mdx) (static or JWT authentication). App passwords and authentik API tokens cannot be sent directly as Bearer tokens.
+
+:::danger Persist outpost cookies
+Clients using HTTP Basic or Bearer authentication should persist the cookies returned by the outpost. Without cookie persistence, every request re-authenticates with authentik, which increases server load (especially for HTTP Basic).
+:::

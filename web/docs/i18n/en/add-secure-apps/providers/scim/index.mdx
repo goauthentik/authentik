@@ -1,0 +1,33 @@
+---
+title: SCIM provider
+---
+
+The SCIM provider provisions users and groups from authentik to an external SCIM 2.0 endpoint (usually ending in `/v2`). Attach it to an application as a [backchannel provider](../../applications/manage_apps.mdx#backchannel-providers). To provision users into authentik from an external system, use a [SCIM source](../../../users-sources/sources/protocols/scim/index.mdx) instead. For full details, see the [SCIM provider documentation](./index.mdx).
+
+## Authentication modes
+
+- **Static token** (default): Sends a static bearer token provided by the target application.
+- **Basic**: Sends an HTTP Basic `Authorization` header for endpoints that do not accept bearer tokens.
+- **OAuth token** (Enterprise): Obtains short-lived tokens from a connected [OAuth source](../../../users-sources/sources/protocols/oauth/index.mdx) using **Silent OAuth** (automatic) or **Interactive OAuth** (initial administrator authorization).
+
+## Sync behavior and filtering
+
+Changes to users and groups sync as they happen, and a full sync runs every hour in worker batches of 100.
+
+- **User filtering**: Controlled by the policies bound to the attached application. If no policies are bound, all users sync. Users who lose access to the application are deprovisioned on the next sync. Enable **Exclude service accounts** to omit service accounts.
+- **Synced groups**: Limits which groups sync without restricting which users sync. Leave empty to sync all groups. Changing **Synced groups** does not delete previously synced groups or memberships.
+- **Existing remote objects (`409 Conflict`)**: When the remote system supports filtering, authentik links existing users by `userName` and groups by `displayName` (case-insensitive). Otherwise, it skips the conflicting object and logs a warning in the sync tasks above.
+
+## Property mappings
+
+Selected mappings run in alphabetical order by name and deep-merge onto the outgoing payload before SCIM schema validation. See [Synchronization property mappings](../property-mappings/index.mdx#synchronization-property-mappings) for merge rules and custom schema extensions. Raise `SkipObject` in a mapping to exclude specific users or groups ([Skip objects during synchronization](../property-mappings/index.mdx#skip-objects-during-synchronization)).
+
+:::warning Property mapping errors
+If a property mapping fails to evaluate, authentik stops the synchronization and does not evaluate the remaining mappings.
+:::
+
+## Compatibility and capabilities
+
+- **Compatibility Mode**: Adjusts behavior for vendor-specific implementations (**Default**, **AWS**, **Slack**, **Salesforce**, **GitLab**, **Webex**, **vCenter**).
+- **Remote capabilities**: authentik queries `ServiceProviderConfig` to detect filtering, bulk (`maxOperations`), and group `PATCH` support. Results are cached for 1 hour and cleared automatically when you update the provider.
+- **SSO user matching**: By default, `externalId` matches the OAuth/OIDC **Based on the User's hashed ID** subject mode and the SAML `persistent` NameID format, allowing target applications to match provisioned users with SSO logins.
