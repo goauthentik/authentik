@@ -40,6 +40,14 @@ class LDAPPasswordTests(TestCase):
         self.assertTrue(pwc.ad_password_complexity("test1!"))  # 2 categories
 
     @patch("authentik.sources.ldap.models.LDAPSource.connection", LDAP_CONNECTION_PATCH)
+    def test_domain_root_dn_child_domain(self):
+        """Test that the connected domain is used, not the forest root"""
+        pwc = LDAPPasswordChanger(self.source)
+        info = pwc._connection.server.info
+        with patch.dict(info.other, {"rootDomainNamingContext": ["DC=goauthentik,DC=io"]}):
+            self.assertEqual(pwc.get_domain_root_dn(), "DC=t,DC=goauthentik,DC=io")
+
+    @patch("authentik.sources.ldap.models.LDAPSource.connection", LDAP_CONNECTION_PATCH)
     def test_password_complexity_user(self):
         """test password with user"""
         pwc = LDAPPasswordChanger(self.source)

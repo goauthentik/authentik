@@ -64,8 +64,8 @@ class LDAPPasswordChanger:
     def get_domain_root_dn(self) -> str:
         """Attempt to get root DN via MS specific fields or generic LDAP fields"""
         info = self._connection.server.info
-        if "rootDomainNamingContext" in info.other:
-            return info.other["rootDomainNamingContext"][0]
+        if "defaultNamingContext" in info.other:
+            return info.other["defaultNamingContext"][0]
         naming_contexts = info.naming_contexts
         naming_contexts.sort(key=len)
         return naming_contexts[0]
