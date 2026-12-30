@@ -33,6 +33,10 @@ export interface AstNode {
     object?: AstNode;
     /** An identifier's name. */
     name?: string;
+    /** An import declaration's source literal. */
+    source?: { value?: unknown };
+    /** `"type"` for an `import type` declaration, `"value"` otherwise. */
+    importKind?: string;
 }
 
 export interface SourceCode {

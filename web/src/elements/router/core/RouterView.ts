@@ -15,6 +15,7 @@ import { sentryReporting } from "#common/sentry/tracing";
 
 import { AKElement } from "#elements/Base";
 import { getRouterConfig } from "#elements/router/core/config";
+import { mayNavigate } from "#elements/router/core/guards";
 import { applyHashRedirect } from "#elements/router/core/hash-shim";
 import { matchRoute, type RouteMatch, sameRouteMatch } from "#elements/router/core/matcher";
 import {
@@ -127,7 +128,28 @@ export class RouterView extends AKElement {
         (url) => navigate(url),
     );
 
-    #onPopState = (): void => this.#syncRoute();
+    /**
+     * The URL this outlet last rendered, so a guarded `popstate` can be put back.
+     */
+    #committedHref = window.location.href;
+
+    /**
+     * A history traversal has already moved the URL by the time it is observed, so a guard
+     * refusing it is honored by pushing the committed URL back on top.
+     */
+    #onPopState = (): void => {
+        if (!mayNavigate(new URL(window.location.href))) {
+            history.pushState(null, "", this.#committedHref);
+
+            return;
+        }
+
+        this.#syncRoute();
+    };
+
+    /**
+     * Programmatic navigation has already cleared the guards in `navigate`.
+     */
     #onNavigate = (): void => this.#syncRoute();
 
     public override connectedCallback(): void {
@@ -205,6 +227,8 @@ export class RouterView extends AKElement {
         // (a search-param-only change — a tab, a table filter). Reassigning would
         // hand `until()` a new promise and flash the loading state over a view
         // that is already mounted.
+        this.#committedHref = window.location.href;
+
         if (sameRouteMatch(this.current, next)) return;
 
         this.current = next;

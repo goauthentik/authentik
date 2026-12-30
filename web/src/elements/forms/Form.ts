@@ -99,6 +99,11 @@ export interface AKFormSubmitEvent<T> extends SubmitEvent {
  * @slot - Where the form goes if `renderForm()` returns undefined.
  * @csspart partname - description
  */
+/**
+ * Who renders a form's header and actions: the form itself, or the host it sits in.
+ */
+export type FormChrome = "self" | "host";
+
 @customElement("ak-form")
 export class Form<T = Record<string, unknown>, D = T>
     extends AKElement
@@ -238,6 +243,20 @@ export class Form<T = Record<string, unknown>, D = T>
      */
     @intersectionObserver()
     public visible = false;
+
+    /**
+     * Who renders the form's header and actions.
+     *
+     * A host that has somewhere better to put them — a modal's title bar and footer, a page's
+     * navbar and sticky action bar — sets `host` and calls {@linkcode renderHeader} and
+     * {@linkcode renderActions} itself with `force`.
+     *
+     * @remarks
+     *   Left unset, it is inferred from the form's slot, so a form transcluded into a dialog
+     *   needs no wiring.
+     */
+    @property({ type: String, useDefault: true })
+    public chrome: FormChrome | null = null;
 
     @property({ type: String })
     public successMessage?: string;
@@ -782,21 +801,35 @@ export class Form<T = Record<string, unknown>, D = T>
     }
 
     /**
+     * Whether something other than this form renders its header and actions.
+     *
+     * @param force Set by a host pulling the chrome out to render itself, which is never
+     *   suppressed.
+     */
+    protected hostRendersChrome(force?: boolean): boolean {
+        if (force) return false;
+
+        if (this.chrome) return this.chrome === "host";
+
+        const { assignedSlot } = this;
+
+        // A form transcluded into a dialog lands in its default or "form" slot, and the dialog
+        // renders the chrome in its title bar and footer.
+        return !!assignedSlot && (assignedSlot.name === "form" || assignedSlot.name === "");
+    }
+
+    /**
      * An overridable method for rendering the form header.
      *
      * @remarks
-     *   If this form is slotted, such as in a modal, this method will not render anything,
-     *   allowing the slot parent to provide the header in a more visually appropriate manner.
+     *   If a host renders the chrome — a dialog, or a page that sets {@linkcode chrome} — this
+     *   method renders nothing unless forced.
      */
     public renderHeader(force?: boolean): SlottedTemplateResult {
-        const { headline, assignedSlot, verboseName } = this;
+        const { headline, assignedSlot, chrome, verboseName } = this;
 
-        return guard([force, assignedSlot, verboseName, headline], () => {
-            if (
-                !force &&
-                assignedSlot &&
-                (assignedSlot.name === "form" || assignedSlot.name === "")
-            ) {
+        return guard([force, assignedSlot, chrome, verboseName, headline], () => {
+            if (this.hostRendersChrome(force)) {
                 return null;
             }
 
@@ -822,18 +855,14 @@ export class Form<T = Record<string, unknown>, D = T>
      * An overridable method for rendering the form actions.
      *
      * @remarks
-     *   If this form is slotted, such as in a modal, this method will not render anything,
-     *   allowing the slot parent to provide the actions in a more visually appropriate manner.
+     *   If a host renders the chrome — a dialog, or a page that sets {@linkcode chrome} — this
+     *   method renders nothing unless forced.
      */
     public renderActions(force?: boolean): SlottedTemplateResult {
-        const { submitLabel, assignedSlot } = this;
+        const { submitLabel, assignedSlot, chrome } = this;
 
-        return guard([force, assignedSlot, submitLabel], () => {
-            if (
-                !force &&
-                assignedSlot &&
-                (assignedSlot.name === "form" || assignedSlot.name === "")
-            ) {
+        return guard([force, assignedSlot, chrome, submitLabel], () => {
+            if (this.hostRendersChrome(force)) {
                 return null;
             }
 

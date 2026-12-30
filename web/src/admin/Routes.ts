@@ -1,7 +1,11 @@
 import "#admin/admin-overview/AdminOverviewPage";
+import { routeTable } from "#elements/router/core/define";
 import { toUserInterface } from "#elements/router/core/interfaces";
 import { navigate } from "#elements/router/core/navigation";
 import { Route, type RouteLike } from "#elements/router/core/Route";
+
+import { ProviderRoutes } from "#admin/providers/provider.routes";
+import { InvitationRoutes } from "#admin/stages/invitation/invitation.routes";
 
 import { html } from "lit";
 
@@ -55,24 +59,7 @@ export const ROUTES: RouteLike[] = [
         "system-tasks",
     ),
 
-    new Route(
-        "/core/providers",
-        async () => {
-            await import("#admin/providers/ProviderListPage");
-
-            return html`<ak-provider-list></ak-provider-list>`;
-        },
-        "providers",
-    ),
-    new Route<{ id: string }>(
-        "/core/providers/:id{/*}?",
-        async (args) => {
-            await import("#admin/providers/ProviderViewPage");
-
-            return html`<ak-provider-view .providerID=${parseInt(args.id, 10)}></ak-provider-view>`;
-        },
-        "provider-view",
-    ),
+    ...routeTable(ProviderRoutes),
 
     new Route(
         "/core/applications",
@@ -329,15 +316,7 @@ export const ROUTES: RouteLike[] = [
         "role-view",
     ),
 
-    new Route(
-        "/flow/stages/invitations",
-        async () => {
-            await import("#admin/stages/invitation/InvitationListPage");
-
-            return html`<ak-stage-invitation-list></ak-stage-invitation-list>`;
-        },
-        "stage-invitations",
-    ),
+    ...routeTable(InvitationRoutes),
     new Route(
         "/flow/stages/prompts",
         async () => {

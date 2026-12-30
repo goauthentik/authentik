@@ -7,6 +7,7 @@ import { consolePaddingRule } from "./console-padding-plugin.js";
 import { multilineStatementPaddingRule } from "./multiline-statement-plugin.js";
 import { paddingRule } from "./padding-plugin.js";
 import type { Plugin } from "./plugin-types.js";
+import { staticImportAllowlistRule } from "./static-import-allowlist-plugin.js";
 
 const authentikPlugin: Plugin = {
     meta: { name: "goauthentik" },
@@ -14,6 +15,7 @@ const authentikPlugin: Plugin = {
         "padding-lines": paddingRule,
         "console-padding": consolePaddingRule,
         "multiline-statement-padding": multilineStatementPaddingRule,
+        "static-import-allowlist": staticImportAllowlistRule,
     },
 };
 
