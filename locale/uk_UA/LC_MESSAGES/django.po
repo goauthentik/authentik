@@ -5481,7 +5481,7 @@ msgstr ""
 msgid "Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."
 msgstr ""
 "Час, на який відправлений токен буде дійсним (Формат: "
-"години=3;хвилини=17;секунди=300)."
+"hours=3;minutes=17;seconds=300)."
 
 #: authentik/stages/authenticator_email/models.py
 msgid "authentik Sign-in code"
