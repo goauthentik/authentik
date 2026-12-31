@@ -97,9 +97,15 @@ test("Distinguishes an empty listing from unavailable discovery and failed reque
 
     const card = await mount();
     button(card).click();
+
     await expect
         .poll(() => getTableRoot(card)?.textContent)
         .toContain("advertised no resource types");
+
+    expect(getTableRoot(card)!.querySelector("table")!.getAttribute("aria-label")).toContain(
+        "Advertised resource types",
+    );
+
     button(card).click();
     await expect.poll(() => card.shadowRoot!.textContent).toContain("HTTP 404");
     expect(getTableRoot(card)).toBeUndefined();
@@ -139,8 +145,10 @@ test("Discards pending results when the selected provider changes", async () => 
     expect(card.shadowRoot!.textContent).not.toContain("Old provider result");
     expect(card.shadowRoot!.textContent).toContain("Not queried");
     button(card).click();
+
     await expect
         .poll(() => getTableRoot(card)?.textContent)
         .toContain("advertised no resource types");
+
     expect(fetch).toHaveBeenLastCalledWith({ id: 2, refresh: false });
 });
