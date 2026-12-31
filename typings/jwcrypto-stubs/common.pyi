@@ -1,4 +1,4 @@
-# Vendored from types-jwcrypto 1.6.1.20260928 (jwcrypto-stubs/common.pyi). Changes:
+# Vendored from types-jwcrypto 1.6.4.20261217 (jwcrypto-stubs/common.pyi). Changes:
 # - `json_encode()` takes any JSON value, it calls json.dumps()
 # Keep in sync when bumping; see typings/README.md
 from collections.abc import Callable, Iterator, MutableMapping
@@ -54,3 +54,20 @@ class JWSEHeaderRegistry(MutableMapping[str, JWSEHeaderParameter]):
     def __delitem__(self, key: str) -> None: ...
     def __setitem__(self, h: str, jwse_header_param: JWSEHeaderParameter) -> None: ...
     def __len__(self) -> int: ...
+
+class InvalidJWSEHeader(JWException):
+    def __init__(self, message: str | None = None, exception: BaseException | None = None) -> None: ...
+
+def merge_headers(
+    protected: dict[str, Any] | None, *unprotected: dict[str, Any] | None, registry: JWSEHeaderRegistry | None = None
+) -> dict[str, Any]: ...
+def check_crit(merged: dict[str, Any], protected: dict[str, Any] | None, registry: JWSEHeaderRegistry | None = None) -> None: ...
+def validate_headers(
+    merged: dict[str, Any], registry: JWSEHeaderRegistry | None = None, target: JWS | JWE | None = None
+) -> None: ...
+def merge_and_check_headers(
+    protected: dict[str, Any] | None,
+    *unprotected: dict[str, Any] | None,
+    registry: JWSEHeaderRegistry | None = None,
+    target: JWS | JWE | None = None,
+) -> dict[str, Any]: ...

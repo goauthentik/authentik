@@ -4,17 +4,17 @@ sidebar_label: Service Name
 support_level: community
 ---
 
-## What is Service-Name?
+## What is Service Name?
 
-> Insert a quick overview of what `<service-name>` is and what it does. Simply describe the product and what it is, how it is used, and do not include marketing or sales-oriented content.
+> Insert a brief, factual overview of what `<service_name>` is and what it does. Do not include marketing or sales-oriented content.
 >
-> -- https://service.xyz
+> -- https://example.com
 
 ## Preparation
 
 The following placeholders are used in this guide:
 
-- `service.company` is the FQDN of the `<service-name>` installation. (Remove this for SaaS)
+- `<app-name>.company` is the FQDN of the `<service_name>` installation. (Remove this line for SaaS services.)
 - `authentik.company` is the FQDN of the authentik installation.
 
 :::info
@@ -23,41 +23,34 @@ This documentation lists only the settings that you need to change from their de
 
 ## authentik configuration
 
-To support the integration of `<service-name>` with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
+To support the integration of `<service_name>` with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 
-_Any specific info about this integration can go here._
+_Add any integration-specific notes or prerequisite steps (such as custom property mappings) here._
 
 ### Create an application and provider in authentik
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
     - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings.
-        - _If there are any specific settings required, list them here. Refer to the [ownCloud integration documentation](https://github.com/goauthentik/authentik/blob/main/website/integrations/chat-communication-collaboration/owncloud/index.mdx) for a complex requirements example._
-    - **Choose a Provider type**: _If there is a specific provider type required, state that here._
+        - _List any required application settings here. Refer to the [ownCloud integration documentation](https://github.com/goauthentik/authentik/blob/main/website/integrations/chat-communication-collaboration/owncloud/index.mdx) for a complex requirements example._
+    - **Choose a Provider type**: select **OAuth2/OpenID Connect** as the provider type. _(Replace with the exact provider type, such as **SAML Provider**, **LDAP Provider**, **Proxy Provider**, **SCIM Provider**, or **RADIUS Provider** — the integrations directory uses this phrase to detect protocols.)_
     - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
-        - _If there are any specific settings required, list them here. Refer to the [ownCloud integration documentation](https://github.com/goauthentik/authentik/blob/main/website/integrations/chat-communication-collaboration/owncloud/index.mdx) for a complex requirements example._
+        - _List any required provider settings here._
     - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
 
 3. Click **Submit** to save the new application and provider.
 
-## Service configuration
+## Service Name configuration
 
-Insert service configuration
-
-1. Write first step here...
-
-2. Continue with steps....
+1. Write the first configuration step here.
+2. Continue with the remaining steps.
 
 ## Configuration verification
 
-Template sentence that you can typically use here: "To confirm that authentik is properly configured with `<service-name>`, log out and log back in via authentik."
+To confirm that authentik is properly configured with `<service_name>`, log out and log back in through authentik.
 
-If there are more specific validation methods for the Service (e.g., clicking a button), include these instructions for clarity.
+_Include any additional verification steps (such as testing SCIM provisioning) if applicable._
 
 ## Resources
 
-List the external sources (official docs, community articles, blogs, videos) that were used to create this guide.
-
-```text
-- [Bitwarden Help - OIDC Configuration](https://bitwarden.com/help/configure-sso-oidc/)
-```
+- [Service Name documentation - SSO configuration](https://example.com/docs/sso)

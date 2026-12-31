@@ -84,7 +84,11 @@ class TokenView(View):
                 op="authentik.providers.oauth2.post.parse",
             ):
                 client_id, client_secret = extract_client_auth(request)
-                self.provider = self.provider_class.objects.filter(client_id=client_id).first()
+                self.provider = (
+                    self.provider_class.objects.select_related("application", "signing_key")
+                    .filter(client_id=client_id)
+                    .first()
+                )
                 if not self.provider:
                     LOGGER.warning("OAuth2Provider does not exist", client_id=client_id)
                     raise TokenError("invalid_client")
@@ -437,6 +441,55 @@ class TokenView(View):
             ),
         }
 
+    def create_agent_device_auth_exchange_response(
+        self,
+        provider: OAuth2Provider,
+        params: TokenExchangeTokenRequest,
+    ) -> dict[str, Any]:
+        """Token exchange of an agent's device authentication token, with a refresh token"""
+        now = timezone.now()
+        # Shared by the access and refresh token, so both are revoked when reuse is detected
+        family = uuid4() if SCOPE_OFFLINE_ACCESS in params.scope else None
+        access_token = AccessToken(
+            provider=provider,
+            user=params.user,
+            expires=now + timedelta_from_string(provider.access_token_validity),
+            scope=params.scope,
+            auth_time=now,
+            family=family,
+        )
+        access_id_token = IDToken.new(provider, access_token, self.request)
+        self._add_cnf_to_id_token(access_id_token, params)
+        access_token.id_token = access_id_token
+        access_token.save()
+
+        response = {
+            "access_token": access_token.token,
+            "issued_token_type": params.requested_token_type,
+            "token_type": TOKEN_TYPE,
+            "scope": " ".join(access_token.scope),
+            "expires_in": int(
+                timedelta_from_string(provider.access_token_validity).total_seconds()
+            ),
+        }
+        if SCOPE_OFFLINE_ACCESS in params.scope:
+            refresh_token = RefreshToken(
+                user=params.user,
+                scope=params.scope,
+                expires=now + timedelta_from_string(provider.refresh_token_validity),
+                provider=provider,
+                auth_time=now,
+                dpop_jkt=params.dpop_jkt,
+                family=family,
+            )
+            id_token = IDToken.new(provider, refresh_token, self.request)
+            id_token.at_hash = access_token.at_hash
+            self._add_cnf_to_id_token(id_token, params)
+            refresh_token.id_token = id_token
+            refresh_token.save()
+            response["refresh_token"] = refresh_token.token
+        return response
+
     def create_token_exchange_response(
         self,
         provider: OAuth2Provider,
@@ -448,6 +501,8 @@ class TokenView(View):
             raise TokenError("invalid_grant")
         if params.saml_provider:
             return self.create_saml_token_exchange_response(params)
+        if params.agent_device_auth:
+            return self.create_agent_device_auth_exchange_response(provider, params)
         # Issued on the `audience` target, else on the client's own provider
         provider = params.token_provider
         now = timezone.now()
