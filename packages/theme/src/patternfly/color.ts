@@ -1,4 +1,4 @@
-import { createPfGlobal, instance, ref, theme, variable } from "../shared.js";
+import { createPfGlobal, instance, ref, variable } from "../shared.js";
 
 const usePfColor = createPfGlobal("Color");
 const usePfBackgroundColor = createPfGlobal("BackgroundColor");
@@ -40,7 +40,6 @@ usePfBorderColor(instance, {
     "200": "@color.border.edge",
     "300": "@color.border.subtle",
     "400": "#aaabac",
-    "light-100": "@color.border.pin-dark",
 });
 
 const pfvar = (pfKey: string, akKey: string) => variable(`pf-global.${pfKey}`, `${akKey}`);
@@ -71,11 +70,4 @@ const pfvar = (pfKey: string, akKey: string) => variable(`pf-global.${pfKey}`, `
     pfvar("danger-color.100",        "@color.danger");
     pfvar("danger-color.200",        "@color.danger.deep");
     pfvar("danger-color.300",        "#470000");
-    pfvar("link.Color",              "@color.link");
-    pfvar("link.Color.hover",        "@color.link.hover");
 }
-
-theme("dark", (ctx) => {
-    ctx.variable("pf-global.BackgroundColor.300", "@color.surface.above");
-    ctx.variable("pf-global.BorderColor.light-100", "@color.border.edge");
-});
