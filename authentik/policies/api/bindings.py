@@ -3,7 +3,7 @@
 from collections import OrderedDict
 
 from django.core.exceptions import ObjectDoesNotExist
-from django.db.models import Subquery
+from django.db.models import Prefetch, Subquery
 from django.db.models.constants import LOOKUP_SEP
 from django.db.models.functions import Coalesce
 from django_filters.filters import BooleanFilter, ModelMultipleChoiceFilter
@@ -53,8 +53,11 @@ class PolicyBindingModelForeignKey(PrimaryKeyRelatedField):
             self.fail("incorrect_type", data_type=type(data).__name__)
 
     def to_representation(self, value):
-        correct_model = PolicyBindingModel.objects.get_subclass(pbm_uuid=value.pbm_uuid)
-        return correct_model.pk
+        # Other callers can still supply a base object via select_related("target").
+        # Its primary key is not necessarily the concrete target's primary key.
+        if type(value) is PolicyBindingModel:
+            value = PolicyBindingModel.objects.get_subclass(pbm_uuid=value.pbm_uuid)
+        return value.pk
 
 
 class PolicyBindingSerializer(ModelSerializer):
@@ -100,10 +103,10 @@ class PolicyBindingSerializer(ModelSerializer):
 
     def validate(self, attrs: OrderedDict) -> OrderedDict:
         """Check that either policy, group or user is set."""
-        target: PolicyBindingModel = attrs.get("target")
+        target: PolicyBindingModel = attrs.get("target", getattr(self.instance, "target", None))
         supported = target.supported_policy_binding_targets()
         supported.sort()
-        count = sum([bool(attrs.get(x, None)) for x in supported])
+        count = sum([bool(attrs.get(x, getattr(self.instance, x, None))) for x in supported])
         invalid = count > 1
         empty = count < 1
         warning = ", ".join(f"'{x}'" for x in supported)
@@ -133,12 +136,18 @@ class PolicyBindingViewSet(UsedByMixin, ModelViewSet):
     """PolicyBinding Viewset"""
 
     queryset = (
-        PolicyBinding.objects.all()
-        .select_related("target", "group", "user")
-        .prefetch_related("policy")
-    )  # prefetching policy so we resolve the subclass
+        PolicyBinding.objects.all().select_related("group", "user").prefetch_related("policy")
+    )  # Prefetch policy so we resolve its subclass.
     serializer_class = PolicyBindingSerializer
     search_fields = ["policy__name"]
     filterset_class = PolicyBindingFilter
     ordering = ["order", "pk"]
     ordering_fields = ["order", "target__uuid", "pk"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.action in ("list", "retrieve"):
+            return queryset.prefetch_related(
+                Prefetch("target", queryset=PolicyBindingModel.objects.select_subclasses()),
+            )
+        return queryset.select_related("target")

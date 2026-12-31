@@ -135,8 +135,6 @@ INSTALLED_APPS = [
     "authentik.stages.user_logout.apps.AuthentikStageUserLogoutConfig",
     "authentik.stages.user_write.apps.AuthentikStageUserWriteConfig",
     "authentik.tasks.schedules.apps.AuthentikTasksSchedulesConfig",
-    # TODO: remove in 2027
-    "authentik.tenants.apps.AuthentikTenantsConfig",
     "authentik.brands.apps.AuthentikBrandsConfig",
     "authentik.blueprints.apps.AuthentikBlueprintsConfig",
     "guardian",

@@ -4,8 +4,6 @@ sidebar_label: Mattermost
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../_redirect-uri-2026-5-note.mdx";
-import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 
@@ -39,8 +37,6 @@ Mattermost Team Edition can use OAuth 2.0. SAML is available only in Mattermost 
   <TabItem value="team">
 
 ## authentik configuration
-
-<RedirectURI20265Note />
 
 To support the integration of Mattermost Team Edition with authentik, you need to create a [property mapping](/docs/add-secure-apps/providers/property-mappings/) and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 
@@ -115,8 +111,6 @@ If new Mattermost users should be created on first login, log in to Mattermost a
   <TabItem value="enterprise">
 
 ## authentik configuration
-
-<SAMLProvider20265Warning />
 
 To support the integration of Mattermost Enterprise Edition with authentik via SAML, you need a certificate-key pair for Mattermost and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 

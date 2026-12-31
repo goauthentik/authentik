@@ -12,8 +12,8 @@ from authentik.lib.sync.outgoing.models import OutgoingSyncProvider
 from authentik.lib.sync.outgoing.signals import sync_outgoing_inhibit_dispatch
 from authentik.lib.utils.reflection import all_subclasses
 from authentik.sources.kerberos.models import KerberosSource
-from authentik.sources.kerberos.sync import KerberosSync
 from authentik.tasks.middleware import CurrentTask
+lazy from authentik.sources.kerberos.sync import KerberosSync
 
 LOGGER = get_logger()
 CACHE_KEY_STATUS = "goauthentik.io/sources/kerberos/status/"

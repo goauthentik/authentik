@@ -9,7 +9,6 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("authentik_core", "0033_alter_user_options"),
-        ("authentik_tenants", "0002_tenant_default_token_duration_and_more"),
     ]
 
     operations = [

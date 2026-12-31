@@ -39,6 +39,12 @@ from authentik.lib.utils.time import fqdn_rand
 from authentik.stages.password.models import PasswordDevice
 from authentik.tasks.schedules.common import ScheduleSpec
 from authentik.tasks.schedules.models import ScheduledModel
+lazy from authentik.outposts.api.outposts import OutpostSerializer
+lazy from authentik.outposts.api.service_connections import (
+    DockerServiceConnectionSerializer,
+    KubernetesServiceConnectionSerializer,
+)
+lazy from authentik.outposts.tasks import outpost_controller, outpost_service_connection_monitor
 
 OUR_VERSION = parse(authentik_version())
 OUTPOST_HELLO_INTERVAL = 10
@@ -160,8 +166,6 @@ class OutpostServiceConnection(ScheduledModel, models.Model):
     @property
     def state(self) -> OutpostServiceConnectionState:
         """Get state of service connection"""
-        from authentik.outposts.tasks import outpost_service_connection_monitor
-
         state = cache.get(self.state_key, None)
         if not state:
             outpost_service_connection_monitor.send_with_options(args=(self.pk,), rel_obj=self)
@@ -177,8 +181,6 @@ class OutpostServiceConnection(ScheduledModel, models.Model):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.outposts.tasks import outpost_service_connection_monitor
-
         return [
             ScheduleSpec(
                 actor=outpost_service_connection_monitor,
@@ -232,8 +234,6 @@ class DockerServiceConnection(SerializerModel, OutpostServiceConnection):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.outposts.api.service_connections import DockerServiceConnectionSerializer
-
         return DockerServiceConnectionSerializer
 
     @property
@@ -264,8 +264,6 @@ class KubernetesServiceConnection(SerializerModel, OutpostServiceConnection):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.outposts.api.service_connections import KubernetesServiceConnectionSerializer
-
         return KubernetesServiceConnectionSerializer
 
     @property
@@ -298,8 +296,6 @@ class Outpost(ScheduledModel, SerializerModel, ManagedModel):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.outposts.api.outposts import OutpostSerializer
-
         return OutpostSerializer
 
     @property
@@ -329,8 +325,6 @@ class Outpost(ScheduledModel, SerializerModel, ManagedModel):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.outposts.tasks import outpost_controller
-
         return [
             ScheduleSpec(
                 actor=outpost_controller,
