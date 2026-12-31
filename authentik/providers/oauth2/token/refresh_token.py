@@ -23,9 +23,11 @@ class RefreshTokenTokenRequest(TokenRequest):
             self.logger.warning("Missing refresh token")
             raise TokenError("invalid_grant")
 
-        refresh_token = RefreshToken.objects.filter(
-            RefreshToken.token_query(raw_token), provider=self.provider
-        ).first()
+        refresh_token = (
+            RefreshToken.objects.select_related("user", "session")
+            .filter(RefreshToken.token_query(raw_token), provider=self.provider)
+            .first()
+        )
         if not refresh_token:
             self.logger.warning("Refresh token does not exist")
             raise TokenError("invalid_grant")
