@@ -65,11 +65,10 @@
                     <h2>Color</h2>
                     <span class="section__count" id="color-count">—</span>
                     <p class="section__note">
-                        We keep our colors in <code>oklch</code>, but include the hex as a comment
-                        to assist IDEs. Contrast is computed from the <code>oklch</code> triplet —
-                        converted through Oklab to linear sRGB, gamut-clamped, then measured per
-                        WCAG 2.1 — against the surface token appropriate to each role, and
-                        re-measured whenever the theme changes. Tokens marked
+                        We keep our colors in hex, or <code>rgba()</code> where they need
+                        transparency. Contrast is computed from those values — converted to linear
+                        sRGB, then measured per WCAG 2.1 — against the surface token appropriate to
+                        each role, and re-measured whenever the theme changes. Tokens marked
                         <span class="badge badge--fallthrough">no dark override</span> keep their
                         light value in dark mode. Most of these are fine in dark mode, but you
                         should double-check.
