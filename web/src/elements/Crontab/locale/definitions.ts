@@ -1,4 +1,4 @@
-import { createLocaleMatcher } from "@goauthentik/core/locale";
+import { LocaleMatcher } from "@goauthentik/core/locale";
 
 import type * as CronstrueLocaleModule from "cronstrue/dist/i18n/allLocales";
 
@@ -52,7 +52,7 @@ export const CronstrueLocaleRecord = {
 
 export type CrontabLanguageTag = keyof typeof CronstrueLocaleRecord;
 
-export const crontabLocaleMatcher = createLocaleMatcher<CrontabLanguageTag>({
+export const crontabLocaleMatcher = new LocaleMatcher<CrontabLanguageTag>({
     supportedLocales: Object.keys(CronstrueLocaleRecord) as CrontabLanguageTag[],
     sourceLocale: "en",
 });
@@ -93,7 +93,7 @@ export function createCronstrueLocaleLoader<
     R extends CronstrueLocaleRegistry,
     T extends keyof R & string = keyof R & string,
 >(registry: R, sourceLocale: T): CronstrueLocaleLoader<T> {
-    const matcher = createLocaleMatcher<T>({
+    const matcher = new LocaleMatcher<T>({
         supportedLocales: Object.keys(registry) as T[],
         sourceLocale,
     });
