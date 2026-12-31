@@ -21,8 +21,8 @@ export class FormWizardPage<S extends WizardPageState = WizardPageState> extends
         // A Form renders nothing until `visible`, and that flag is driven by an
         // IntersectionObserver on the form itself. Rendering nothing leaves the element
         // 0x0, so the observer never reports it as intersecting and it never becomes
-        // visible -- a step that lands in that state stays blank for good. `ModalForm`
-        // and `ak-modal` set the flag for the same reason when they slot a form in;
+        // visible -- a step that lands in that state stays blank for good. `ak-modal`
+        // sets the flag for the same reason when it slots a form in;
         // nothing did so for a form slotted into a wizard.
         const form = Iterator.from(this.children).find((childElement) => {
             return childElement instanceof Form;

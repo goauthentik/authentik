@@ -2,7 +2,6 @@ import "#components/ak-event-info";
 import "#elements/Tabs";
 import "#elements/timestamp/ak-timestamp";
 import "#elements/buttons/Dropdown";
-import "#elements/buttons/ModalButton";
 import "#elements/buttons/SpinnerButton/index";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 

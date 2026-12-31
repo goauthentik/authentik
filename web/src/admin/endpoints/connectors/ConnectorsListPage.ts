@@ -4,7 +4,6 @@ import "#admin/endpoints/connectors/fleet/FleetConnectorForm";
 import "#admin/endpoints/connectors/gdtc/GoogleChromeConnectorForm";
 import "#admin/endpoints/connectors/microsoft_intune/MicrosoftIntuneConnectorForm";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import { aki } from "#common/api/client";
 
 import { IconEditButtonByTagName, ModalInvokerButton } from "#elements/dialogs";

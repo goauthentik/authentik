@@ -106,12 +106,7 @@ td ak-mdx::part(content) {
  * but this will at least get the buttons in a grid-like layout.
  */
 td:has(ak-action-button),
-td:has(ak-forms-modal),
 td:has(ak-rbac-object-permission-modal) {
-    button[slot="trigger"]:has(i) {
-        padding-inline: 0.5em !important;
-    }
-
     button.pf-m-tertiary {
         margin-inline-start: 0.25em;
     }

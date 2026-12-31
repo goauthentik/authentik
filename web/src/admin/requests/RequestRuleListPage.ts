@@ -1,7 +1,6 @@
 import "#admin/rbac/ObjectPermissionModal";
 import "#admin/requests/RequestRuleForm";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import { aki } from "#common/api/client";
 import "#elements/cards/SectionCard";
 
