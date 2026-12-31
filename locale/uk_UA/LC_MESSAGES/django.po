@@ -398,7 +398,7 @@ msgstr "Метедані перевищують максимальний роз�
 #: authentik/common/saml/metadata.py
 #, python-brace-format
 msgid "Failed to download metadata: {message}"
-msgstr "Не вдалось завантажити метадані: {повідомлення}"
+msgstr "Не вдалось завантажити метадані: {message}"
 
 #: authentik/common/saml/parsers/logout_response.py
 msgid "Cannot decode SAML response."
