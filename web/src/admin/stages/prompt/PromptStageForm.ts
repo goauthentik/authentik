@@ -1,9 +1,7 @@
-import "#admin/stages/prompt/PromptForm";
 import "#elements/ak-dual-select/ak-dual-select-dynamic-selected-provider";
 import "#elements/forms/FormGroup";
 import "#components/ak-text-input";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/forms/ModalForm";
 import {
     policiesProvider,
     policiesSelector,
@@ -14,12 +12,15 @@ import {
 import { aki } from "#common/api/client";
 import { PFSize } from "#common/enums";
 
+import { SlottedTemplateResult } from "#elements/types";
+
 import { BaseStageForm } from "#admin/stages/BaseStageForm";
+import { PromptForm } from "#admin/stages/prompt/PromptForm";
 
 import { PromptStage, StagesApi } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, nothing, TemplateResult } from "lit";
+import { html, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 
 @customElement("ak-stage-prompt-form")
@@ -32,7 +33,7 @@ export class PromptStageForm extends BaseStageForm<PromptStage> {
             aki(StagesApi).stagesPromptStagesUpdate({ stageUuid, promptStageRequest }),
     };
 
-    protected override renderForm(): TemplateResult {
+    protected override renderForm(): SlottedTemplateResult {
         return html`<p>
                 ${msg(
                     html`Show arbitrary input fields to the user, for example during enrollment.
@@ -63,18 +64,17 @@ export class PromptStageForm extends BaseStageForm<PromptStage> {
                         ></ak-dual-select-dynamic-selected>
                         ${
                             this.instance
-                                ? html`<ak-forms-modal size=${PFSize.XLarge}>
-                                      <span slot="submit">${msg("Create")}</span>
-                                      <span slot="header">${msg("Create Prompt")}</span>
-                                      <ak-prompt-form slot="form"> </ak-prompt-form>
-                                      <button
-                                          type="button"
-                                          slot="trigger"
-                                          class="pf-c-button pf-m-primary"
-                                      >
-                                          ${msg("Create")}
-                                      </button>
-                                  </ak-forms-modal>`
+                                ? html`<button
+                                      type="button"
+                                      aria-haspopup="dialog"
+                                      class="pf-c-button pf-m-primary"
+                                      ${PromptForm.asModalInvoker(
+                                          { headline: msg("Create Prompt") },
+                                          { size: PFSize.XLarge },
+                                      )}
+                                  >
+                                      ${msg("Create")}
+                                  </button>`
                                 : nothing
                         }
                     </ak-form-element-horizontal>

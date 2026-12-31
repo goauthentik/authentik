@@ -7,7 +7,6 @@ import { aki } from "#common/api/client";
 import { dateTimeLocal } from "#common/temporal";
 
 import { Form } from "#elements/forms/Form";
-import { ModalForm } from "#elements/forms/ModalForm";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { AKLabel } from "#components/ak-label";
@@ -66,10 +65,7 @@ export class ServiceAccountForm extends Form<UserServiceAccountRequest> {
         });
 
         this.result = result;
-
-        if (this.parentElement instanceof ModalForm) {
-            this.parentElement.showSubmitButton = false;
-        }
+        this.submittable = false;
 
         if (this.targetGroup) {
             await aki(CoreApi).coreGroupsAddUserCreate({
@@ -97,10 +93,7 @@ export class ServiceAccountForm extends Form<UserServiceAccountRequest> {
         this.result = null;
 
         this.expiresAt = new Date(Date.now() + EXPIRATION_DURATION);
-
-        if (this.parentElement instanceof ModalForm) {
-            this.parentElement.showSubmitButton = true;
-        }
+        this.submittable = true;
     }
 
     //#region Event Listeners
