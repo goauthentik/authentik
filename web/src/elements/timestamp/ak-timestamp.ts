@@ -8,6 +8,8 @@ import { localeCode } from "#elements/decorators/locale";
 import { ifPresent } from "#elements/utils/attributes";
 import { dateProperty } from "#elements/utils/properties";
 
+import { getRegionalLocale } from "@goauthentik/core/locale/browser";
+
 import { SlotController } from "@patternfly/pfe-core/controllers/slot-controller.js";
 
 import { msg } from "@lit/localize";
@@ -143,6 +145,7 @@ export class AKTimestamp extends AKElement {
         }
 
         const elapsed = formatElapsedTime(this.timestamp, undefined, this.activeLanguageTag);
+        const regionalLocale = getRegionalLocale(this.activeLanguageTag);
 
         return html` <time
             datetime=${this.timestamp.toISOString()}
@@ -163,8 +166,8 @@ export class AKTimestamp extends AKElement {
                     ? html`<small part="datetime" id="datetime"
                           >${
                               this.dateOnly
-                                  ? this.timestamp.toLocaleDateString()
-                                  : this.timestamp.toLocaleString()
+                                  ? this.timestamp.toLocaleDateString(regionalLocale)
+                                  : this.timestamp.toLocaleString(regionalLocale)
                           }</small
                       >`
                     : null

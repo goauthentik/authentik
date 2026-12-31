@@ -25,6 +25,7 @@ import { setPageDetails } from "#elements/router/meta";
 import { AdminSettingsForm } from "#admin/admin-settings/AdminSettingsForm";
 
 import { AdminApi, Settings } from "@goauthentik/api";
+import { getDocumentLocale } from "@goauthentik/core/locale/browser";
 
 import { msg, str } from "@lit/localize";
 import { html, nothing, PropertyValues } from "lit";
@@ -67,7 +68,7 @@ export class AdminSettingsPage extends AKElement {
         // Double the delta to account for variance in multiple server instances
         const delta = globalAK().config.cacheTimeoutSystemSettings * 2;
 
-        const formatted = new Intl.DurationFormat("default", {
+        const formatted = new Intl.DurationFormat(getDocumentLocale(), {
             style: "long",
         }).format({
             seconds: delta,

@@ -564,17 +564,37 @@ describe("ak-timestamp: document visibility", () => {
 });
 
 describe("ak-timestamp: localization", () => {
-    it("formats elapsed time in the element's inherited lang attribute", async () => {
+    it("shows the elapsed time and the date in the page's language", async () => {
         const container = document.body.appendChild(document.createElement("section"));
         container.setAttribute("lang", "de-DE");
         mounted.add(container);
 
         const element = new AKTimestamp();
         element.timestamp = new Date(NOW.getTime() - 2 * HOUR);
+        element.datetime = true;
 
         container.append(element);
         await element.updateComplete;
 
         expect(text(element, "elapsed")).toBe("vor 2 Stunden");
+        expect(text(element, "datetime")).toMatch(/^15\.6\.2026, /);
+    });
+
+    it("shows a British visitor day-first dates on an English page", async () => {
+        const languages = vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB", "en"]);
+
+        const container = document.body.appendChild(document.createElement("section"));
+        container.setAttribute("lang", "en");
+        mounted.add(container);
+
+        const element = new AKTimestamp();
+        element.timestamp = NOW;
+        element.datetime = true;
+
+        container.append(element);
+        await element.updateComplete;
+        languages.mockRestore();
+
+        expect(text(element, "datetime")).toMatch(/^15\/06\/2026, /);
     });
 });

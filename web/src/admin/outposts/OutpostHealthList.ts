@@ -5,6 +5,7 @@ import { TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { OutpostHealth } from "@goauthentik/api";
+import { getRegionalLocale } from "@goauthentik/core/locale/browser";
 
 import { msg, str } from "@lit/localize";
 import { html } from "lit";
@@ -37,7 +38,7 @@ export class OutpostHealthList extends StaticTable<OutpostHealth> {
             }`,
             html`<ak-label status="success" compact>
                 ${msg(
-                    str`${formatElapsedTime(item.lastSeen)} (${item.lastSeen?.toLocaleTimeString()})`,
+                    str`${formatElapsedTime(item.lastSeen)} (${item.lastSeen?.toLocaleTimeString(getRegionalLocale())})`,
                 )}
             </ak-label>`,
         ];

@@ -18,6 +18,7 @@ import { SlottedTemplateResult } from "#elements/types";
 import { BrandForm } from "#admin/brands/BrandForm";
 
 import { Brand, CoreApi, ModelEnum } from "@goauthentik/api";
+import { getDocumentLocale } from "@goauthentik/core/locale/browser";
 
 import { msg, str } from "@lit/localize";
 import { CSSResult, html } from "lit";
@@ -87,7 +88,7 @@ export class BrandListPage extends TablePage<Brand> {
         // Double the delta to account for variance in multiple server instances
         const delta = globalAK().config.cacheTimeoutBrands * 2;
 
-        const formatted = new Intl.DurationFormat("default", {
+        const formatted = new Intl.DurationFormat(getDocumentLocale(), {
             style: "long",
         }).format({
             seconds: delta,

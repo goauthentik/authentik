@@ -9,6 +9,7 @@ import { SlottedTemplateResult } from "#elements/types";
 import { dateProperty } from "#elements/utils/properties";
 
 import { OutpostHealth, OutpostsApi } from "@goauthentik/api";
+import { getRegionalLocale } from "@goauthentik/core/locale/browser";
 
 import { msg, str } from "@lit/localize";
 import { html } from "lit";
@@ -77,7 +78,7 @@ export class OutpostHealthSimpleElement extends AKElement {
 
         return html`<ak-label status="success">
             ${msg(
-                str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString()})`,
+                str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString(getRegionalLocale())})`,
             )}</ak-label
         >`;
     }
