@@ -1,9 +1,6 @@
 import "#elements/buttons/Dropdown";
-import "#elements/buttons/ModalButton";
 import "#elements/buttons/TokenCopyButton/index";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
-import "#user/user-settings/mfa/MFADeviceForm";
 import "#elements/ak-tooltip";
 import { aki } from "#common/api/client";
 import { withNext } from "#common/api/config";
@@ -14,6 +11,8 @@ import { SentryIgnoredError } from "#common/sentry/error";
 import { toUserInterface } from "#elements/router/core/interfaces";
 import { PaginatedResponse, Table, TableColumn, Timestamp } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { MFADeviceForm } from "#user/user-settings/mfa/MFADeviceForm";
 
 import { AuthenticatorsApi, Device, UserSetting } from "@goauthentik/api";
 
@@ -171,20 +170,21 @@ export class MFADevicesPage extends Table<Device> {
             Timestamp(item.created),
             Timestamp(item.lastUsed),
             html`
-                <ak-forms-modal>
-                    <span slot="submit">${msg("Save Changes")}</span>
-                    <span slot="header">${msg("Update Device")}</span>
-                    <ak-user-mfa-form slot="form" deviceType=${item.type} .instancePk=${item.pk}>
-                    </ak-user-mfa-form>
-                    <span slot="trigger">
-                        <ak-tooltip placement="top">
-                            <button aria-label=${msg("Edit device")} class="pf-c-button pf-m-plain">
-                                <i class="fas fa-edit" aria-hidden="true"></i>
-                            </button>
-                            <span slot="tooltip">${msg("Edit")}</span>
-                        </ak-tooltip>
-                    </span>
-                </ak-forms-modal>
+                <ak-tooltip placement="top">
+                    <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-label=${msg("Edit device")}
+                        class="pf-c-button pf-m-plain"
+                        ${MFADeviceForm.asInstanceInvoker(item.pk, {
+                            deviceType: item.type,
+                            headline: msg("Update Device"),
+                        })}
+                    >
+                        <i class="fas fa-edit" aria-hidden="true"></i>
+                    </button>
+                    <span slot="tooltip">${msg("Edit")}</span>
+                </ak-tooltip>
             `,
         ];
     }

@@ -1,37 +1,41 @@
 import "#elements/forms/HorizontalFormElement";
 import "#components/ak-text-input";
 import { aki } from "#common/api/client";
+import { PFSize } from "#common/enums";
 import { dateTimeLocal } from "#common/temporal";
 
 import { ModelForm } from "#elements/forms/ModelForm";
+import { SlottedTemplateResult } from "#elements/types";
 
 import { AKLabel } from "#components/ak-label";
 
 import { CoreApi, IntentEnum, Token } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, nothing, TemplateResult } from "lit";
+import { html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 @customElement("ak-user-token-form")
 export class UserTokenForm extends ModelForm<Token, string> {
-    @property()
-    intent: IntentEnum = IntentEnum.Api;
+    public override size: PFSize = PFSize.Small;
 
-    loadInstance(pk: string): Promise<Token> {
+    @property({ type: String, useDefault: true })
+    public intent: IntentEnum = IntentEnum.Api;
+
+    protected override loadInstance(pk: string): Promise<Token> {
         return aki(CoreApi).coreTokensRetrieve({
             identifier: pk,
         });
     }
 
-    getSuccessMessage(): string {
+    public override getSuccessMessage(): string {
         return this.instance
             ? msg("Successfully updated token.")
             : msg("Successfully created token.");
     }
 
-    async send(data: Token): Promise<Token> {
+    protected override async send(data: Token): Promise<Token> {
         if (this.instance) {
             data.intent = this.instance.intent;
 
@@ -48,7 +52,7 @@ export class UserTokenForm extends ModelForm<Token, string> {
         });
     }
 
-    protected override renderForm(): TemplateResult {
+    protected override renderForm(): SlottedTemplateResult {
         const now = new Date();
 
         const expiringDate = this.instance?.expires

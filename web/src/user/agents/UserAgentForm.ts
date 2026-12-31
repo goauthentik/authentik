@@ -4,7 +4,6 @@ import "#elements/forms/HorizontalFormElement";
 import { aki } from "#common/api/client";
 
 import { Form } from "#elements/forms/Form";
-import { ModalForm } from "#elements/forms/ModalForm";
 import { WithSession } from "#elements/mixins/session";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -40,10 +39,7 @@ export class UserAgentForm extends WithSession(Form<AgentCreateRequest>) {
         });
 
         this.result = result;
-
-        if (this.parentElement instanceof ModalForm) {
-            this.parentElement.showSubmitButton = false;
-        }
+        this.submittable = false;
 
         return result;
     }
@@ -51,10 +47,7 @@ export class UserAgentForm extends WithSession(Form<AgentCreateRequest>) {
     public override reset(): void {
         super.reset();
         this.result = null;
-
-        if (this.parentElement instanceof ModalForm) {
-            this.parentElement.showSubmitButton = true;
-        }
+        this.submittable = true;
     }
 
     protected override renderForm(): SlottedTemplateResult {
