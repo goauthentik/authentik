@@ -3,6 +3,7 @@ import { type APIResult, isAPIResultReady } from "#common/api/responses";
 import { applyThemeChoice, formatColorScheme } from "#common/theme";
 import { createUIConfig, DefaultUIConfig } from "#common/ui/config";
 import { applyLocaleChange } from "#common/ui/locale/persist";
+import { getActiveLocale } from "#common/ui/locale/runtime";
 import { autoDetectLanguage } from "#common/ui/locale/utils";
 import { me } from "#common/users";
 
@@ -13,7 +14,6 @@ import {
 } from "#elements/commands/shared";
 import { ReactiveContextController } from "#elements/controllers/ReactiveContextController";
 import { AKConfigMixin, kAKConfig } from "#elements/mixins/config";
-import { kAKLocale, type LocaleMixin } from "#elements/mixins/locale";
 import {
     canAccessAdmin,
     SessionContext,
@@ -40,7 +40,7 @@ import { msg } from "@lit/localize";
 export class SessionContextController extends ReactiveContextController<APIResult<SessionUser>> {
     protected static override logPrefix = "session";
 
-    public host: ReactiveElementHost<LocaleMixin & SessionMixin & AKConfigMixin>;
+    public host: ReactiveElementHost<SessionMixin & AKConfigMixin>;
     public context: ContextProvider<SessionContext>;
 
     protected uiConfigContext: ContextProvider<UIConfigContext>;
@@ -84,7 +84,7 @@ export class SessionContextController extends ReactiveContextController<APIResul
 
         if (localeHint) {
             const locale = autoDetectLanguage(localeHint);
-            const activeLocale = this.host[kAKLocale]?.getLocale();
+            const activeLocale = getActiveLocale();
 
             // Locale is fixed per page load. On a normal load the server has already
             // resolved the user's saved locale into this page, so this is a no-op.

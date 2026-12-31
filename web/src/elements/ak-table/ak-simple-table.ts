@@ -7,12 +7,12 @@ import PFTable from "@patternfly/patternfly/components/Table/table.css";
 import type { NamedEntityElement } from "#common/api/entities";
 
 import { AKElement } from "#elements/Base";
+import { localeCode } from "#elements/decorators/locale";
 import {
     isTransclusionParentElement,
     TransclusionChildElement,
     TransclusionChildSymbol,
 } from "#elements/dialogs/shared";
-import { WithLocale } from "#elements/mixins/locale";
 import { SlottedTemplateResult } from "#elements/types";
 import { randomId } from "#elements/utils/randomId";
 
@@ -80,14 +80,14 @@ export interface ISimpleTable {
  *   which is zero-indexed
  */
 @customElement("ak-simple-table")
-export class SimpleTable
-    extends WithLocale(AKElement)
-    implements ISimpleTable, TransclusionChildElement
-{
+export class SimpleTable extends AKElement implements ISimpleTable, TransclusionChildElement {
     declare ["constructor"]: Required<NamedEntityElement>;
 
     public static verboseName: string = msg("Object");
     public static verboseNamePlural: string = msg("Objects");
+
+    @localeCode()
+    public activeLanguageTag = "en";
 
     public static styles = [
         PFTable,

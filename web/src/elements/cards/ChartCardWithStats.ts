@@ -5,14 +5,14 @@ import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
 import CardStyles from "#elements/cards/AggregateCard.css";
 import Styles from "#elements/cards/ChartCardWithStats.css";
 import { EventChart } from "#elements/charts/EventChart";
-import { WithLocale } from "#elements/mixins/locale";
+import { localeCode } from "#elements/decorators/locale";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { EventVolume } from "@goauthentik/api";
 
 import { ChartData } from "chart.js";
 
-import { CSSResult, html, nothing } from "lit";
+import { CSSResult, html } from "lit";
 import { property, state } from "lit/decorators.js";
 
 export interface ChartCardStat {
@@ -30,7 +30,7 @@ export interface ChartCardStat {
  * Subclasses implement `apiRequest`/`getStats`/`getChartDatasets` the same
  * way an `EventChart` subclass implements `apiRequest`/`getChartData`.
  */
-export abstract class ChartCardWithStats extends WithLocale(EventChart) {
+export abstract class ChartCardWithStats extends EventChart {
     public static styles: CSSResult[] = [
         // ---
         ...EventChart.styles,
@@ -39,6 +39,9 @@ export abstract class ChartCardWithStats extends WithLocale(EventChart) {
         CardStyles,
         Styles,
     ];
+
+    @localeCode()
+    public activeLanguageTag = "en";
 
     @property({ type: String })
     public icon: string | null = null;
@@ -93,7 +96,7 @@ export abstract class ChartCardWithStats extends WithLocale(EventChart) {
                                       class="stat-delta ${stat.tone ? `pf-m-${stat.tone}` : ""}"
                                       >${stat.delta}</span
                                   >`
-                                : nothing
+                                : null
                         }
                     </div>`,
             )}
@@ -104,14 +107,14 @@ export abstract class ChartCardWithStats extends WithLocale(EventChart) {
         return html`<section class="pf-c-card">
             <header class="pf-c-card__header pf-l-flex pf-m-justify-content-space-between">
                 <h1 class="pf-c-card__title">
-                    ${this.icon ? html`<i aria-hidden="true" class="${this.icon}"></i>` : nothing}
-                    <span>${this.label || nothing}</span>
+                    ${this.icon ? html`<i aria-hidden="true" class="${this.icon}"></i>` : null}
+                    <span>${this.label || null}</span>
                     ${
                         this.headerLink
                             ? html`<a href="${this.headerLink}"
                                   ><i aria-hidden="true" class="fa fa-link"></i
                               ></a>`
-                            : nothing
+                            : null
                     }
                 </h1>
             </header>

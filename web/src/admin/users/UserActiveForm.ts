@@ -3,9 +3,9 @@ import { aki } from "#common/api/client";
 import { PFSize } from "#common/enums";
 import { formatDisambiguatedUserDisplayName } from "#common/users";
 
+import { localeCode } from "#elements/decorators/locale";
 import { modalInvoker } from "#elements/dialogs";
 import { DestructiveModelForm } from "#elements/forms/DestructiveModelForm";
-import { WithLocale } from "#elements/mixins/locale";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { CoreApi, User } from "@goauthentik/api";
@@ -19,9 +19,12 @@ import { customElement } from "lit/decorators.js";
  * A form for activating/deactivating a user.
  */
 @customElement("ak-user-activation-toggle-form")
-export class UserActivationToggleForm extends WithLocale(DestructiveModelForm<User>) {
+export class UserActivationToggleForm extends DestructiveModelForm<User> {
     public static override verboseName = msg("User");
     public static override verboseNamePlural = msg("Users");
+
+    @localeCode()
+    public activeLanguageTag = "en";
 
     public override size = PFSize.Small;
 

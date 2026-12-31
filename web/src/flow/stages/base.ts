@@ -3,7 +3,7 @@ import { pluckErrorDetail } from "#common/errors/network";
 
 import { AKElement } from "#elements/Base";
 import { intersectionObserver } from "#elements/decorators/intersection-observer";
-import { WithLocale } from "#elements/mixins/locale";
+import { localeCode } from "#elements/decorators/locale";
 import { findEmptyFocusCandidate, FocusTarget } from "#elements/utils/focus";
 
 import { FlowUserDetails } from "#flow/FormStatic";
@@ -39,7 +39,7 @@ export function readFileAsync(file: Blob) {
  * @property {Tin} challenge The challenge provided to this stage.
  */
 export abstract class BaseStage<Tin extends StageChallengeLike | FlowErrorChallenge, Tout = unknown>
-    extends WithLocale(AKElement)
+    extends AKElement
     implements IBaseStage<Tin, Tout>
 {
     static shadowRootOptions: ShadowRootInit = {
@@ -48,6 +48,9 @@ export abstract class BaseStage<Tin extends StageChallengeLike | FlowErrorChalle
     };
 
     protected logger = ConsoleLogger.prefix(`flow:${this.localName}`);
+
+    @localeCode()
+    public activeLanguageTag = "en";
 
     @property({ type: Object, attribute: false })
     public host!: StageHost;

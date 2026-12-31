@@ -3,10 +3,10 @@ import { PageChangeEvent } from "./events";
 import Styles from "./Paginator.styles";
 
 import { AKElement } from "#elements/Base";
-import { WithLocale } from "#elements/mixins/locale";
+import { localeCode } from "#elements/decorators/locale";
 
 import { msg, str } from "@lit/localize";
-import { html, nothing, PropertyValues } from "lit";
+import { html, PropertyValues } from "lit";
 import { property, query, state } from "lit/decorators.js";
 
 // TODO: Implement compact / bottom strictly in CSS!
@@ -41,8 +41,11 @@ const VALID_KEYS = new Set([
     "End",
 ]);
 
-export class Paginator extends WithLocale(AKElement) {
+export class Paginator extends AKElement {
     static readonly styles = [Styles];
+
+    @localeCode()
+    public activeLanguageTag = "en";
 
     @property({ type: Number, attribute: "item-count" })
     itemCount = 0;
@@ -226,11 +229,11 @@ export class Paginator extends WithLocale(AKElement) {
         return html`<nav part="pagination" aria-label="${this.navAriaLabel}">
             ${this.renderTotalItems(startIndex, endIndex, this.itemCount)}
             <div part="pagination-nav">
-                ${this.compact ? nothing : this.renderControl("first", 1, atStart)}
+                ${this.compact ? null : this.renderControl("first", 1, atStart)}
                 ${this.renderControl("prev", page - 1, atStart)}
-                ${this.compact ? nothing : this.renderPageSelect(this.bounds)}
+                ${this.compact ? null : this.renderPageSelect(this.bounds)}
                 ${this.renderControl("next", page + 1, atEnd)}
-                ${this.compact ? nothing : this.renderControl("last", totalPages, atEnd)}
+                ${this.compact ? null : this.renderControl("last", totalPages, atEnd)}
             </div>
         </nav>`;
     }

@@ -1,7 +1,7 @@
 import "#elements/forms/DeleteBulkForm";
 import { aki } from "#common/api/client";
 
-import { WithLocale } from "#elements/mixins/locale";
+import { localeCode } from "#elements/decorators/locale";
 import { PaginatedResponse, Table, TableColumn, Timestamp } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -10,13 +10,16 @@ import { AuthenticatedSession, AuthenticatedSessionGeoIp, CoreApi } from "@goaut
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
 
 import { msg } from "@lit/localize";
-import { html, nothing, TemplateResult } from "lit";
+import { html, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-user-session-list")
-export class AuthenticatedSessionList extends WithLocale(Table<AuthenticatedSession>) {
+export class AuthenticatedSessionList extends Table<AuthenticatedSession> {
     public static override verboseName = msg("Session");
     public static override verboseNamePlural = msg("Sessions");
+
+    @localeCode()
+    public activeLanguageTag = "en";
 
     @property()
     targetUser!: string;
@@ -102,10 +105,9 @@ export class AuthenticatedSessionList extends WithLocale(Table<AuthenticatedSess
                     ${
                         item.geoIp?.country
                             ? html`${getUnicodeFlagIcon(item.geoIp.country)}&nbsp;`
-                            : nothing
+                            : null
                     }
-                    ${item.current ? html`${msg("(Current session)")}&nbsp;` : nothing}
-                    ${item.lastIp}
+                    ${item.current ? html`${msg("(Current session)")}&nbsp;` : null} ${item.lastIp}
                 </div>
                 <small>${[location, device].filter(Boolean).join(" — ")}</small>`,
             Timestamp(item.lastUsed),

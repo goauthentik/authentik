@@ -8,7 +8,6 @@ import { createCommonCommands, PaletteCommandNamespace } from "#elements/command
 import { BrandingContextController } from "#elements/controllers/BrandContextController";
 import { ConfigContextController } from "#elements/controllers/ConfigContextController";
 import { ContextControllerRegistry } from "#elements/controllers/ContextControllerRegistry";
-import { LocaleContextController } from "#elements/controllers/LocaleContextController";
 import { ModalOrchestrationController } from "#elements/controllers/ModalOrchestrationController";
 import { ReactiveContextController } from "#elements/controllers/ReactiveContextController";
 import { BrandingContext } from "#elements/mixins/branding";
@@ -50,7 +49,6 @@ export abstract class Interface extends AKElement {
         createUIThemeEffect(applyDocumentTheme);
         applyScrollbarClass(this.ownerDocument);
 
-        this.addController(new LocaleContextController(this));
         this.addController(new ConfigContextController(this, config), AuthentikConfigContext);
         this.addController(new BrandingContextController(this, brand), BrandingContext);
         this.addController(new ModalOrchestrationController());

@@ -16,11 +16,11 @@ import { formatDisambiguatedUserDisplayName } from "#common/users";
 
 import { AKElement } from "#elements/Base";
 import { listen } from "#elements/decorators/listen";
+import { localeCode } from "#elements/decorators/locale";
 import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
 import { WithLazyTabs } from "#elements/mixins/lazy-tabs";
-import { WithLocale } from "#elements/mixins/locale";
 import { WithSession } from "#elements/mixins/session";
 import { setPageDetails } from "#elements/router/meta";
 
@@ -32,9 +32,12 @@ import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-user-view")
 export class UserViewPage extends WithLazyTabs(
-    WithLocale(WithBrandConfig(WithCapabilitiesConfig(WithSession(AKElement)))),
+    WithBrandConfig(WithCapabilitiesConfig(WithSession(AKElement))),
 ) {
     #api = aki(CoreApi);
+
+    @localeCode()
+    public activeLanguageTag = "en";
 
     @property({ type: Number, useDefault: true })
     public userId: number | null = null;

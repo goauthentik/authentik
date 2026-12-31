@@ -3,19 +3,21 @@ import { PFSize } from "#common/enums";
 import { APIMessage, MessageLevel } from "#common/messages";
 import { formatDisambiguatedUserDisplayName } from "#common/users";
 
+import { localeCode } from "#elements/decorators/locale";
 import { modalInvoker } from "#elements/dialogs";
 import { DestructiveModelForm } from "#elements/forms/DestructiveModelForm";
-import { WithLocale } from "#elements/mixins/locale";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { AuthenticatorsApi, User, UserTypeEnum } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { html, nothing } from "lit";
+import { html } from "lit";
 import { customElement } from "lit/decorators.js";
 
 @customElement("ak-user-password-lock-form")
-export class UserPasswordLockForm extends WithLocale(DestructiveModelForm<User>) {
+export class UserPasswordLockForm extends DestructiveModelForm<User> {
+    @localeCode()
+    public activeLanguageTag = "en";
     public override size = PFSize.Small;
 
     protected authenticatorsAPI = aki(AuthenticatorsApi);
@@ -109,7 +111,7 @@ export function ToggleUserPasswordLockButton(
 
     // Unlock remains available without a license.
     if (!user.passwordDevice || (!locked && (!hasEnterpriseLicense || serviceAccount))) {
-        return nothing;
+        return null;
     }
 
     const label = locked

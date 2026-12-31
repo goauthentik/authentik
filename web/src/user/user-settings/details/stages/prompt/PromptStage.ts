@@ -2,6 +2,7 @@ import "#elements/forms/HorizontalFormElement";
 import "#flow/components/ak-flow-card";
 import { globalAK } from "#common/global";
 import { applyLocaleChange } from "#common/ui/locale/persist";
+import { getActiveLocale } from "#common/ui/locale/runtime";
 import { autoDetectLanguage } from "#common/ui/locale/utils";
 
 import { SlottedTemplateResult } from "#elements/types";
@@ -13,7 +14,7 @@ import { PromptStage } from "#flow/stages/prompt/PromptStage";
 import { PromptTypeEnum, StagePrompt } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, nothing } from "lit";
+import { html } from "lit";
 import { customElement } from "lit/decorators.js";
 
 /**
@@ -80,7 +81,7 @@ export class UserSettingsPromptStage extends PromptStage {
                               >
                                   ${msg("Delete account")}
                               </a>`
-                            : nothing
+                            : null
                     }
                 </div>
             </div>
@@ -123,7 +124,7 @@ export class UserSettingsPromptStage extends PromptStage {
 
         const nextLanguageTag = autoDetectLanguage(languageTag);
 
-        if (nextLanguageTag !== this.activeLanguageTag) {
+        if (nextLanguageTag !== getActiveLocale()) {
             this.logger.info("A prompt stage changed the locale", {
                 languageTag,
                 previousLanguageTag,
