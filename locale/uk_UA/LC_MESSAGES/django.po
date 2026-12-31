@@ -114,7 +114,7 @@ msgid ""
 "weeks=3;days=2;hours=3;seconds=2)."
 msgstr ""
 "Події будуть видалені після вказаної тривалості.(Формат: "
-"тижні=3;дні=2;години=3;секунди=2)."
+"weeks=3;days=2;hours=3;seconds=2)."
 
 #: authentik/admin/models.py
 msgid "Reputation cannot decrease lower than this value. Zero or negative."
