@@ -1,5 +1,5 @@
 import "#admin/applications/components/ak-application-summary";
-import type { ApplicationSummaryData } from "#admin/applications/components/ApplicationSummary/application-summary";
+import type { ApplicationSummaryData } from "#admin/applications/components/ApplicationSummary/applicationIssues";
 
 import {
     type Application,

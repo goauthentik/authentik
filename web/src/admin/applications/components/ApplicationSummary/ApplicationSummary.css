@@ -6,61 +6,61 @@
 .pf-c-card__header {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--pf-global--spacer--sm);
+    gap: var(--ak-global--spacer--sm);
     align-items: center;
     justify-content: space-between;
 }
 
 .pf-c-card__title {
     margin: 0;
-    font-size: var(--pf-global--FontSize--lg);
+    font-size: var(--ak-global--font-size--lg);
 }
 
 .toolbar,
 .labels {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--pf-global--spacer--sm);
+    gap: var(--ak-global--spacer--sm);
 }
 
 .muted {
-    color: var(--pf-global--Color--200);
+    color: var(--ak-global--color--ink--muted);
 }
 
 p,
 ul,
 dl {
-    margin-block: 0 var(--pf-global--spacer--sm);
+    margin-block: 0 var(--ak-global--spacer--sm);
 }
 
 ul {
-    padding-inline-start: var(--pf-global--spacer--md);
+    padding-inline-start: var(--ak-global--spacer--md);
 }
 
 /* #region Issues */
 
 .issues {
-    margin-block-end: var(--pf-global--spacer--lg);
-    padding: var(--pf-global--spacer--sm) var(--pf-global--spacer--md);
-    border-inline-start: 4px solid var(--pf-global--success-color--100);
-    background: var(--pf-global--BackgroundColor--200);
+    margin-block-end: var(--ak-global--spacer--lg);
+    padding: var(--ak-global--spacer--sm) var(--ak-global--spacer--md);
+    border-inline-start: 4px solid var(--ak-global--color--success);
+    background: var(--ak-global--color--surface--muted);
 }
 
 .issues[data-severity="warning"] {
-    border-inline-start-color: var(--pf-global--warning-color--100);
+    border-inline-start-color: var(--ak-global--color--warning);
 }
 
 .issues[data-severity="blocking"] {
-    border-inline-start-color: var(--pf-global--danger-color--100);
+    border-inline-start-color: var(--ak-global--color--danger);
 }
 
 .issues li + li {
-    margin-block-start: var(--pf-global--spacer--xs);
+    margin-block-start: var(--ak-global--spacer--xs);
 }
 
 .incomplete {
     margin-block-end: 0;
-    color: var(--pf-global--Color--200);
+    color: var(--ak-global--color--ink--muted);
 }
 
 /* #endregion */
@@ -68,7 +68,7 @@ ul {
 /* #region Path */
 
 .path {
-    --application-summary-gap: var(--pf-global--spacer--lg);
+    --application-summary-gap: var(--ak-global--spacer--lg);
 
     display: grid;
     gap: var(--application-summary-gap);
@@ -80,30 +80,30 @@ ul {
 
 .step {
     position: relative;
-    padding: var(--pf-global--spacer--md);
-    border: var(--pf-global--BorderWidth--sm) solid var(--pf-global--BorderColor--100);
-    border-radius: var(--pf-global--BorderRadius--sm);
+    padding: var(--ak-global--spacer--md);
+    border: var(--ak-global--border-width--sm) solid var(--ak-global--color--border);
+    border-radius: var(--ak-global--radius--sm);
 }
 
 .step h3 {
     display: flex;
-    gap: var(--pf-global--spacer--sm);
+    gap: var(--ak-global--spacer--sm);
     align-items: baseline;
-    margin-block: 0 var(--pf-global--spacer--sm);
-    font-size: var(--pf-global--FontSize--md);
-    font-weight: var(--pf-global--FontWeight--bold);
+    margin-block: 0 var(--ak-global--spacer--sm);
+    font-size: var(--ak-global--font-size--md);
+    font-weight: var(--ak-global--font-weight--bold);
 }
 
 .step .index {
-    color: var(--pf-global--Color--200);
+    color: var(--ak-global--color--ink--muted);
 }
 
 .step dl > div + div {
-    margin-block-start: var(--pf-global--spacer--xs);
+    margin-block-start: var(--ak-global--spacer--xs);
 }
 
 .step dt {
-    font-weight: var(--pf-global--FontWeight--bold);
+    font-weight: var(--ak-global--font-weight--bold);
 }
 
 .step dd {
@@ -111,16 +111,16 @@ ul {
 }
 
 .blocking {
-    color: var(--pf-global--danger-color--200);
+    color: var(--ak-global--color--danger--deep);
 }
 
 /* Decorative connectors between steps: downward when stacked, rightward in columns. */
 .step:not(:last-child)::after {
     position: absolute;
     inset-block-start: 100%;
-    inset-inline-start: var(--pf-global--spacer--lg);
+    inset-inline-start: var(--ak-global--spacer--lg);
     block-size: var(--application-summary-gap);
-    border-inline-start: 2px solid var(--pf-global--BorderColor--100);
+    border-inline-start: 2px solid var(--ak-global--color--border);
     content: "";
 }
 
@@ -132,12 +132,12 @@ ul {
     }
 
     .step:not(:last-child)::after {
-        inset-block-start: var(--pf-global--spacer--lg);
+        inset-block-start: var(--ak-global--spacer--lg);
         inset-inline-start: 100%;
         block-size: 0;
         inline-size: var(--application-summary-gap);
         border-inline-start: 0;
-        border-block-start: 2px solid var(--pf-global--BorderColor--100);
+        border-block-start: 2px solid var(--ak-global--color--border);
     }
 }
 

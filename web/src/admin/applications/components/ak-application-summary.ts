@@ -3,12 +3,7 @@ import "#elements/ak-label";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 
-import { aki } from "#common/api/client";
-import {
-    isCausedByAbortError,
-    isResponseErrorLike,
-    pluckErrorDetail,
-} from "#common/errors/network";
+import { pluckErrorDetail } from "#common/errors/network";
 import { formatElapsedTime } from "#common/temporal";
 import { plural } from "#common/ui/locale/plurals";
 
@@ -18,7 +13,6 @@ import { toAdminInterface } from "#elements/router/core/interfaces";
 
 import { ApplicationCheckAccessForm } from "#admin/applications/ApplicationCheckAccessForm";
 import { ApplicationForm } from "#admin/applications/ApplicationForm";
-import Styles from "#admin/applications/components/ApplicationSummary/ak-application-summary.css";
 import {
     ApplicationSummaryData,
     certificateState,
@@ -30,23 +24,25 @@ import {
     OutpostEntry,
     Issue,
     IssueSeverities,
-} from "#admin/applications/components/ApplicationSummary/application-summary";
+} from "#admin/applications/components/ApplicationSummary/applicationIssues";
+import {
+    BINDINGS_SHOWN,
+    loadApplicationSummary,
+    type ApplicationSummaryLoader,
+} from "#admin/applications/components/ApplicationSummary/applicationLoader";
+import Styles from "#admin/applications/components/ApplicationSummary/ApplicationSummary.css";
 
 import {
     Application,
     CertificateKeyPair,
-    CoreApi,
-    CryptoApi,
     Flow,
-    FlowsApi,
-    ModelEnum,
     Outpost,
     OutpostHealth,
-    OutpostsApi,
-    PoliciesApi,
+    PartialGroup,
+    PartialUser,
+    Policy,
     PolicyBinding,
     PolicyEngineMode,
-    ProvidersApi,
 } from "@goauthentik/api";
 
 import { match, P } from "ts-pattern";
@@ -56,159 +52,13 @@ import { Task, TaskStatus } from "@lit/task";
 import { html, nothing, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
+/**
+ * The `PolicyBinding` fields that hold a binding's target. Derived from the generated client, so
+ * that a new target type fails to compile until `renderBinding` handles it.
+ */
+type BindingTargetKey = Extract<keyof PolicyBinding, `${string}Obj`>;
+
 //#region Loading
-
-type CertificateRefs = Array<string | null | undefined>;
-
-/** Certificate references per provider type. Types not listed get no certificate checks. */
-const ProviderCertificates: Partial<
-    Record<string, (id: number, init: RequestInit) => Promise<CertificateRefs>>
-> = {
-    [ModelEnum.AuthentikProvidersOauth2Oauth2provider]: (id, init) =>
-        aki(ProvidersApi)
-            .providersOauth2Retrieve({ id }, init)
-            .then((p) => [p.signingKey, p.encryptionKey]),
-    [ModelEnum.AuthentikProvidersProxyProxyprovider]: (id, init) =>
-        aki(ProvidersApi)
-            .providersProxyRetrieve({ id }, init)
-            .then((p) => [p.certificate]),
-    [ModelEnum.AuthentikProvidersSamlSamlprovider]: (id, init) =>
-        aki(ProvidersApi)
-            .providersSamlRetrieve({ id }, init)
-            .then((p) => [p.signingKp, p.verificationKp, p.encryptionKp]),
-    [ModelEnum.AuthentikProvidersWsFederationWsfederationprovider]: (id, init) =>
-        aki(ProvidersApi)
-            .providersWsfedRetrieve({ id }, init)
-            .then((p) => [p.signingKp, p.encryptionKp]),
-    [ModelEnum.AuthentikProvidersLdapLdapprovider]: (id, init) =>
-        aki(ProvidersApi)
-            .providersLdapRetrieve({ id }, init)
-            .then((p) => [p.certificate]),
-    [ModelEnum.AuthentikProvidersRadiusRadiusprovider]: (id, init) =>
-        aki(ProvidersApi)
-            .providersRadiusRetrieve({ id }, init)
-            .then((p) => [p.certificate]),
-};
-
-/** Provider types that only work when an outpost serves them. */
-const OutpostBackedProviders: ReadonlySet<string> = new Set([
-    ModelEnum.AuthentikProvidersProxyProxyprovider,
-    ModelEnum.AuthentikProvidersLdapLdapprovider,
-    ModelEnum.AuthentikProvidersRadiusRadiusprovider,
-    ModelEnum.AuthentikProvidersRacRacprovider,
-]);
-
-async function settle<T>(promise: Promise<T>): Promise<Loaded<T>> {
-    try {
-        return { status: "ok", value: await promise };
-    } catch (error) {
-        if (isCausedByAbortError(error)) throw error;
-
-        if (isResponseErrorLike(error) && error.response.status === 403) {
-            return { status: "forbidden" };
-        }
-
-        return { status: "error", error };
-    }
-}
-
-const findFlow = (uuid: string, init: RequestInit): Promise<Flow | null> =>
-    aki(FlowsApi)
-        .flowsInstancesList({ flowUuid: uuid }, init)
-        .then((response) => response.results[0] ?? null);
-
-export type ApplicationSummaryLoader = (
-    application: Application,
-    signal: AbortSignal,
-) => Promise<ApplicationSummaryData>;
-
-// Loads every step in two phases, because the latter needs info from the former. A failed request
-// only affects its own step.
-//
-export const loadApplicationSummary: ApplicationSummaryLoader = async (application, signal) => {
-    const init: RequestInit = { signal };
-    const provider = application.providerObj;
-    const certificateRefs = provider ? ProviderCertificates[provider.metaModelName] : undefined;
-    const outpostBacked = !!provider && OutpostBackedProviders.has(provider.metaModelName);
-
-    const [bindings, refs, outposts, brandFlowUuid] = await Promise.all([
-        settle(
-            aki(PoliciesApi)
-                .policiesBindingsList({ target: application.pbmUuid, pageSize: 100 }, init)
-                .then((response) => response.results),
-        ),
-        provider && certificateRefs ? settle(certificateRefs(provider.pk, init)) : null,
-        provider && outpostBacked
-            ? settle(
-                  aki(OutpostsApi)
-                      .outpostsInstancesList({ providersByPk: [provider.pk] }, init)
-                      .then((response) => response.results),
-              )
-            : null,
-        provider && !provider.authenticationFlow
-            ? settle(
-                  aki(CoreApi)
-                      .coreBrandsList({ _default: true }, init)
-                      .then((response) => response.results[0]?.flowAuthentication ?? null),
-              )
-            : null,
-    ]);
-
-    const roles: [FlowRole, string | null | undefined][] = provider
-        ? [
-              ["authentication", provider.authenticationFlow],
-              ["authorization", provider.authorizationFlow],
-              ["invalidation", provider.invalidationFlow],
-          ]
-        : [];
-
-    const [flows, brandAuthenticationFlow, certificates, outpostEntries] = await Promise.all([
-        provider
-            ? settle(
-                  Promise.all(
-                      roles.map(async ([role, uuid]): Promise<FlowSlot> => ({
-                          role,
-                          uuid: uuid || null,
-                          flow: uuid ? await findFlow(uuid, init) : null,
-                      })),
-                  ),
-              )
-            : null,
-        brandFlowUuid?.status === "ok"
-            ? settle(
-                  brandFlowUuid.value ? findFlow(brandFlowUuid.value, init) : Promise.resolve(null),
-              )
-            : brandFlowUuid,
-        refs?.status === "ok"
-            ? settle(
-                  Promise.all(
-                      [...new Set(refs.value.filter((ref): ref is string => !!ref))].map((kpUuid) =>
-                          aki(CryptoApi).cryptoCertificatekeypairsRetrieve({ kpUuid }, init),
-                      ),
-                  ),
-              )
-            : refs,
-        outposts?.status === "ok"
-            ? settle(
-                  Promise.all(
-                      outposts.value.map(async (outpost): Promise<OutpostEntry> => ({
-                          outpost,
-                          health: await aki(OutpostsApi).outpostsInstancesHealthList(
-                              { uuid: outpost.pk },
-                              init,
-                          ),
-                      })),
-                  ),
-              )
-            : outposts,
-    ]);
-
-    return { bindings, flows, brandAuthenticationFlow, certificates, outposts: outpostEntries };
-};
-
-//#endregion
-
-const BINDINGS_SHOWN = 5;
 
 /**
  * The route a person takes to reach an application, with the issues that would stop them.
@@ -465,12 +315,10 @@ export class AKApplicationSummary extends AKElement {
     }
 
     protected renderBinding(binding: PolicyBinding): unknown {
-        const { negate } = binding;
+        const { negate, groupObj, userObj, policyObj } = binding;
 
-        if (binding.groupObj) {
-            const link = html`<a href=${toAdminInterface(`identity/groups/${binding.groupObj.pk}`)}
-                >${binding.groupObj.name}</a
-            >`;
+        const renderGroup = ({ pk, name }: PartialGroup) => {
+            const link = html`<a href=${toAdminInterface(`identity/groups/${pk}`)}>${name}</a>`;
 
             return negate
                 ? msg(html`Not in group ${link}`, {
@@ -479,12 +327,10 @@ export class AKApplicationSummary extends AKElement {
                 : msg(html`Group ${link}`, {
                       id: "applications.application-summary.who.binding.group",
                   });
-        }
+        };
 
-        if (binding.userObj) {
-            const link = html`<a href=${toAdminInterface(`identity/users/${binding.userObj.pk}`)}
-                >${binding.userObj.username}</a
-            >`;
+        const renderUser = ({ pk, username }: PartialUser) => {
+            const link = html`<a href=${toAdminInterface(`identity/users/${pk}`)}>${username}</a>`;
 
             return negate
                 ? msg(html`Not user ${link}`, {
@@ -493,20 +339,29 @@ export class AKApplicationSummary extends AKElement {
                 : msg(html`User ${link}`, {
                       id: "applications.application-summary.who.binding.user",
                   });
-        }
+        };
 
-        // Policies have no detail page; link the list.
-        const link = html`<a href=${toAdminInterface("policy/policies")}
-            >${binding.policyObj?.name ?? binding.policy}</a
-        >`;
+        const renderPolicy = ({ name }: Policy) => {
+            // Policies have no detail page; link the list.
+            const link = html`<a href=${toAdminInterface("policy/policies")}>${name}</a>`;
 
-        return negate
-            ? msg(html`Fails policy ${link}`, {
-                  id: "applications.application-summary.who.binding.policy.negated",
-              })
-            : msg(html`Policy ${link}`, {
-                  id: "applications.application-summary.who.binding.policy",
-              });
+            return negate
+                ? msg(html`Fails policy ${link}`, {
+                      id: "applications.application-summary.who.binding.policy.negated",
+                  })
+                : msg(html`Policy ${link}`, {
+                      id: "applications.application-summary.who.binding.policy",
+                  });
+        };
+
+        // The API sets exactly one of these.
+        const targets: Record<BindingTargetKey, unknown> = {
+            groupObj: groupObj && renderGroup(groupObj),
+            userObj: userObj && renderUser(userObj),
+            policyObj: policyObj && renderPolicy(policyObj),
+        };
+
+        return Object.values(targets).find(Boolean) ?? "-";
     }
 
     protected renderWho(application: Application, data: ApplicationSummaryData): TemplateResult {

@@ -4,7 +4,7 @@ import {
     describeApplicationIssues,
     Loaded,
     OutpostEntry,
-} from "#admin/applications/components/ApplicationSummary/application-summary";
+} from "#admin/applications/components/ApplicationSummary/applicationIssues";
 
 import {
     type Application,

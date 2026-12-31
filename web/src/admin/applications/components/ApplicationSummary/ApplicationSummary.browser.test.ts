@@ -12,6 +12,7 @@ import {
     type OAuth2Provider,
     OutpostsApi,
     PoliciesApi,
+    type PolicyBinding,
     PolicyEngineMode,
     type ProxyProvider,
     ProvidersApi,
@@ -138,6 +139,30 @@ describe("ak-application-summary", () => {
         );
 
         expect(link?.textContent?.trim()).toBe(flow.name);
+    });
+
+    it.each([
+        [{ groupObj: { pk: "g1", name: "Eng" } }, "Group Eng", "identity/groups/g1"],
+        [{ groupObj: { pk: "g1", name: "Eng" }, negate: true }, "Not in group Eng", "groups/g1"],
+        [{ userObj: { pk: 4, username: "ada" } }, "User ada", "identity/users/4"],
+        [{ userObj: { pk: 4, username: "ada" }, negate: true }, "Not user ada", "users/4"],
+        [{ policyObj: { name: "mfa" } }, "Policy mfa", "policy/policies"],
+        [{ policyObj: { name: "mfa" }, negate: true }, "Fails policy mfa", "policy/policies"],
+    ])("describes and links the binding target %j", async (binding, text, path) => {
+        vi.spyOn(PoliciesApi.prototype, "policiesBindingsList").mockResolvedValue(
+            createPaginatedResponse([
+                { policyObj: null, groupObj: null, userObj: null, ...binding } as PolicyBinding,
+            ]),
+        );
+
+        const { element } = await mount(
+            makeApplication(ModelEnum.AuthentikProvidersOauth2Oauth2provider),
+        );
+
+        const item = element.renderRoot.querySelector('[data-step="who"] li');
+
+        expect(item?.textContent?.replace(/\s+/g, " ").trim()).toBe(text);
+        expect(item?.querySelector("a")?.getAttribute("href")).toContain(path);
     });
 
     it("keeps the toolbar in reading order before the path", async () => {
