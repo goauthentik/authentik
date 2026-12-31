@@ -67,8 +67,11 @@ class OAuth2ProviderSerializer(ProviderSerializer):
 
     def validate_redirect_uris(self, data: list) -> list:
         for entry in data:
-            if entry.get("matching_mode") == RedirectURIMatchingMode.REGEX:
-                url = entry.get("url")
+            # On PATCH, DRF doesn't enforce required fields of nested serializers either
+            if "matching_mode" not in entry or "url" not in entry:
+                raise ValidationError(_("This field is required."))
+            if entry["matching_mode"] == RedirectURIMatchingMode.REGEX:
+                url = entry["url"]
                 try:
                     compile(url)
                 except RegexError:
