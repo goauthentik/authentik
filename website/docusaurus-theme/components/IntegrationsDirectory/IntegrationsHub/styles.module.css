@@ -1,0 +1,193 @@
+.hub {
+    position: relative;
+}
+
+.hubStage {
+    position: relative;
+    /* Rotated rings would otherwise widen the page with their corners. */
+    overflow: clip;
+    /* Outer ring fades into the page instead of ending on a hard edge. */
+    mask-image: radial-gradient(circle closest-side, #000 80%, transparent 100%);
+}
+
+.orbits,
+.spokes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.orbits circle {
+    fill: none;
+    stroke: var(--ifm-color-emphasis-300);
+    stroke-dasharray: 2 6;
+    stroke-width: 1;
+}
+
+/* Every ring covers the whole stage; only the icons should catch the pointer. */
+.ring {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: ak-spin var(--spin) linear infinite var(--direction);
+}
+
+.spoke {
+    stroke: var(--ifm-color-emphasis-200);
+    stroke-opacity: 0.7;
+    stroke-width: 1;
+}
+
+.spokeLit {
+    stroke: var(--ifm-color-primary);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    animation: ak-draw 520ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    animation-delay: calc(var(--ring) * 90ms);
+}
+
+.hubNode {
+    position: absolute;
+    pointer-events: auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    animation: ak-fade-in 700ms ease-out both;
+    animation-delay: calc(var(--ring) * 140ms + 120ms);
+    transition:
+        opacity 250ms ease,
+        filter 250ms ease;
+}
+
+/* Turns against the ring so icons stay upright. */
+.hubNodeUpright {
+    display: grid;
+    place-items: center;
+    animation: ak-spin var(--spin) linear infinite var(--counter);
+}
+
+.hubNodeIcon.hubNodeIcon {
+    width: 1.875rem;
+    height: 1.875rem;
+    transition: transform var(--ifm-transition-fast) ease;
+}
+
+.hubNode:hover .hubNodeIcon {
+    transform: scale(1.2);
+}
+
+.hub:hover .ring,
+.hub:hover .hubNodeUpright {
+    animation-play-state: paused;
+}
+
+.hubNodeDim {
+    opacity: 0.18;
+    filter: grayscale(1);
+}
+
+/* A disc gives the off-balance mark a center that reads as the middle of the rings. */
+.hubCenter {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 4.75rem;
+    height: 4.75rem;
+    background: var(--ifm-background-surface-color);
+    border: 1px solid var(--ifm-color-emphasis-200);
+    border-radius: 50%;
+    box-shadow: 0 8px 24px -12px rgb(0 0 0 / 30%);
+    transform: translate(-50%, -50%);
+}
+
+/* The mark's head sits right of its bounding box; nudge it back. */
+.hubCenter img {
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translateX(-6%);
+}
+
+.hubCaption {
+    margin: 0;
+    font-weight: var(--ifm-font-weight-semibold);
+    position: absolute;
+    inset-inline: 0;
+    bottom: -1.25rem;
+    display: flex;
+    gap: 0.375rem;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+    pointer-events: none;
+}
+
+@keyframes ak-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes ak-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes ak-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+}
+
+@media (max-width: 1199px) {
+    .hub {
+        zoom: 0.82;
+    }
+}
+
+/* Narrow screens: the hub turns into a faded backdrop at the hero's top-right edge. */
+@media (max-width: 996px) {
+    .hub {
+        position: absolute;
+        top: -1.5rem;
+        right: calc(-1 * var(--ifm-spacing-horizontal));
+        z-index: -1;
+        width: 9.5rem;
+        height: 9rem;
+        overflow: clip;
+        pointer-events: none;
+        opacity: 0.35;
+        zoom: 1;
+        mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    }
+
+    .hubStage {
+        transform: scale(0.5);
+        transform-origin: top left;
+    }
+
+    .hubCaption {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ring,
+    .hubNode,
+    .hubNodeUpright,
+    .spokeLit {
+        animation: none;
+    }
+
+    .hubNode,
+    .hubNodeIcon {
+        transition: none;
+    }
+}

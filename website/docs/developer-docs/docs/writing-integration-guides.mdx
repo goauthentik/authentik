@@ -1,0 +1,200 @@
+---
+title: Write an integration guide
+description: Learn how to write, format, test, and submit an integration guide and icon for authentik.
+---
+
+Integration guides live at [integrations.goauthentik.io](https://integrations.goauthentik.io/) and are sourced from the `website/integrations/` directory of the [goauthentik/authentik](https://github.com/goauthentik/authentik) repository. Every guide explains how to connect a third-party application or service to authentik using a supported protocol such as OAuth2/OIDC, SAML, LDAP, Proxy, SCIM, RADIUS, WS-Federation, or Webhooks.
+
+Contributions from both community members and service vendors are welcome. If you are affiliated with the vendor of the service that you are documenting, please disclose that relationship in your pull request description as noted in [Contributing to authentik](../contributing.mdx#integration-guides).
+
+## File location and naming
+
+Place each integration guide in its own folder under `website/integrations/`:
+
+```text
+website/integrations/<category>/<slug>/index.mdx
+```
+
+- **`<category>`**: Choose the closest matching category folder from [`website/integrations/categories.mjs`](https://github.com/goauthentik/authentik/blob/main/website/integrations/categories.mjs). Do not edit `website/integrations/sidebar.mjs` — both the sidebar and the integrations directory are generated automatically from `categories.mjs`.
+- **`<slug>`**: Use a lowercase, URL-safe identifier for the service (for example, `nextcloud`, `hashicorp-vault`, or `proxmox-ve`). This folder name becomes both the guide URL (`https://integrations.goauthentik.io/<category>/<slug>/`) and the icon slug used to load the service icon from [goauthentik/integration-icons](https://github.com/goauthentik/integration-icons).
+
+:::warning Keep existing URLs stable
+Avoid renaming or moving an existing guide folder. If a rename is unavoidable, add a `301!` redirect rule to [`website/integrations/static/_redirects`](https://github.com/goauthentik/authentik/blob/main/website/integrations/static/_redirects). See [Page routing and URLs](./writing-documentation.mdx#page-routing-and-urls) for details.
+:::
+
+## Start from the template
+
+Start every new integration guide from [`website/integrations/template/service.mdx`](https://github.com/goauthentik/authentik/blob/main/website/integrations/template/service.mdx).
+
+From the root of your `authentik` clone:
+
+```shell
+mkdir -p website/integrations/<category>/<slug>
+cp website/integrations/template/service.mdx website/integrations/<category>/<slug>/index.mdx
+```
+
+### Front matter
+
+Every guide requires the following front matter fields:
+
+```yaml
+---
+title: Integrate with <Service Name>
+sidebar_label: <Service Name>
+support_level: community
+---
+```
+
+- **`title`**: Use `Integrate with <Service Name>`. This is rendered as the page heading in the guide header.
+- **`sidebar_label`**: The short service name shown on the directory tile, search results, and breadcrumbs.
+- **`support_level`**: Sets the support badge rendered in the guide header:
+    - `community`: Community-maintained (use this by default for external contributions).
+    - `vendor`: Maintained by the service vendor.
+    - `authentik`: Regularly tested by the authentik team (set by maintainers only).
+    - `deprecated`: Deprecated and may be removed.
+
+Do not add an `# H1` heading or icon markup in the Markdown body. The integrations site automatically generates the guide header (service icon, `title` heading, detected protocols, website link, and support badge) from your front matter and guide content; adding an `# H1` heading in the body breaks the header and fails badge validation.
+
+## Structure your guide
+
+Follow the [Style guide](./style-guide.mdx) for voice, capitalization, and formatting. Keep the sections from the template in order so readers and the integrations directory build can parse each guide consistently.
+
+### What is `<Service Name>`?
+
+Start with a brief, factual blockquote describing what the service is and does, with no marketing or sales language. End the blockquote with `-- https://<service-website>` on its own line:
+
+```mdx
+## What is Example App?
+
+> Example App is an open-source project tracker for software teams.
+>
+> -- https://example.com
+```
+
+The integrations directory plugin extracts the `> -- https://...` URL at build time to display the service website link in the guide header.
+
+### Preparation
+
+List the placeholders used in the guide:
+
+- Use `authentik.company` for the FQDN of the authentik installation.
+- Use `<app-name>.company` for the FQDN of a self-hosted service installation (omit this bullet for SaaS services).
+- Use `example.company` when the guide references a claimed email domain.
+- Use hyphens inside DNS-label placeholders (`<app-name>.company`) because underscores are not valid in hostnames, and use underscores for other multiword placeholders (`<application_slug>`, `<client_id>`).
+
+Keep the standard `:::info` callout noting that only non-default settings are listed. Add a second `:::info` callout if the service has prerequisites such as a paid plan tier, a verified email domain, or self-hosted-only SSO support.
+
+### authentik configuration
+
+Document only the settings that differ from their default values, matching UI labels in **bold** exactly as they appear in the authentik Admin interface.
+
+- **Automatic protocol detection**: At build time, the integrations directory scans each guide to tag it with the protocols that it configures (`OAuth2/OIDC`, `SAML`, `LDAP`, `Proxy`, `SCIM`, `RADIUS`, `WS-Fed`, and `Webhook`). In the provider creation step, use the exact phrasing `select **<Provider Type>** as the provider type` (for example, `select **OAuth2/OpenID Connect** as the provider type` or `select **SAML Provider** as the provider type`) so your guide is tagged and filterable automatically.
+- **Multiple protocols**: If a service supports more than one authentication protocol (for example, OIDC and SAML), use `<Tabs>` as described in [Tabs for multiple configurations](./style-guide.mdx#tabs-for-multiple-configurations) and default to the simpler or more common protocol.
+- **Property mappings and SCIM**: Put custom property mappings, optional SCIM provisioning, or other secondary providers in their own subsections.
+
+### `<Service Name>` configuration
+
+Provide clear, numbered steps for configuring the third-party service.
+
+- If the service lets you configure an icon for the authentik login button, reference the icon from the reader's own authentik instance (`https://authentik.company/static/dist/assets/icons/icon.svg`) to avoid external network requests.
+- Use screenshots sparingly and only when the third-party UI is unusually complex.
+
+### Configuration verification
+
+Explain how to confirm that authentication works end-to-end (for example, logging out, signing back in through authentik, and verifying SCIM user or group synchronization when configured).
+
+### Resources
+
+Include a bullet list of the official vendor documentation and external references that you used to write and verify the guide.
+
+## Add an integration icon
+
+Service icons displayed on the integrations directory and guide headers are hosted from a separate repository, [goauthentik/integration-icons](https://github.com/goauthentik/integration-icons), and served at:
+
+```text
+https://integration-icons.goauthentik.io/icons/<slug>/icon_<theme>
+```
+
+`<slug>` must match your guide's folder name in `website/integrations/<category>/<slug>/index.mdx`, and `<theme>` is `light` or `dark`. If an icon does not exist yet, the directory displays a fallback monogram using the service's first letter, so you can open your guide pull request and icon pull request independently or in parallel.
+
+### Submit an icon
+
+You do not need to install any local tools or touch `icons/`. You can submit an icon directly in the GitHub web UI or from a fork:
+
+1. Open the [goauthentik/integration-icons](https://github.com/goauthentik/integration-icons) repository.
+2. Add your image file(s) in `manual/<slug>/`, using the exact `<slug>` from your integration guide:
+    - **`icon_light.svg`** (or `.png`) — **required**. Square brand icon for light backgrounds.
+    - **`icon_dark.svg`** (or `.png`) — _optional_. Square brand icon for dark backgrounds. Omit this file if `icon_light` already has good contrast on dark backgrounds.
+    - **`logo_light.svg`** (or `.png`) — _optional_. Horizontal wordmark or full brand logo for light backgrounds.
+    - **`logo_dark.svg`** (or `.png`) — _optional_. Horizontal wordmark or full brand logo for dark backgrounds.
+3. Open a pull request against `goauthentik/integration-icons`. Leave **Allow edits by maintainers** enabled so CI can push the generated files onto your pull request. If your guide pull request in `goauthentik/authentik` is still open, link to it in the pull request description.
+
+CI validates your files in `manual/<slug>/` and pushes a bot commit to your pull request with the rebuilt `icons/<slug>/`, `_redirects`, `manifest.json`, and `index.html`, so you can verify the icon in the pull request's Netlify Deploy Preview before merge.
+
+:::warning Do not edit `icons/` directly
+The `icons/` directory in `goauthentik/integration-icons` is generated output and is overwritten on every build. Always place your source files in `manual/<slug>/`.
+:::
+
+### Image requirements
+
+- **Format**: SVG is strongly preferred. Transparent PNG is accepted (other raster formats such as WebP or ICO are converted to PNG during the build, though SVG or PNG gives the best result).
+- **Transparency**: Raster images must have a transparent background. CI rejects PNGs with an opaque background or a baked-in checkerboard grid.
+- **Resolution**: Provide PNG icons at 256×256 px or larger (the build trims, square-pads, and resizes PNG icons to 256×256 px, and fails validation if a raster has to be upscaled more than 1.5×). Provide PNG logos with a short side of at least 128 px (resized to 128–256 px).
+- **SVG `viewBox`**: SVG files must include a valid `viewBox` (or numeric `width` and `height` attributes). Non-square icon SVGs are automatically centered in a square `viewBox`.
+- **Dark backgrounds**: If an icon is mostly black or very dark, include an `icon_dark` variant designed for dark backgrounds so it stays visible in dark mode. Avoid relying on CSS `@media (prefers-color-scheme: dark)` inside an SVG because the docs site uses an explicit light/dark theme toggle rather than the OS preference alone.
+- **Shared brands**: When multiple guides share the same brand (for example, `aws` and `aws-alb`), you can either upload the same files under `manual/<slug>/` or symlink `manual/<new-slug>` to an existing folder in `manual/`.
+
+### Local validation and maintenance
+
+If you want to validate or build `goauthentik/integration-icons` locally (requires [uv](https://docs.astral.sh/uv/)):
+
+- Validate specific slugs in `manual/`:
+
+    ```shell
+    uv run fetch.py --validate <slug>
+    ```
+
+- Run a dry-run build check without modifying generated files:
+
+    ```shell
+    uv run fetch.py --check
+    ```
+
+- Rebuild `icons/`, `_redirects`, `manifest.json`, and `index.html` locally:
+
+    ```shell
+    uv run fetch.py
+    ```
+
+Icons are built from `manual/<slug>/` (which always takes precedence) and cached upstream fetches in `src/raw/<slug>/` (from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons), [Simple Icons](https://simpleicons.org), or the service's favicon). Maintainers can also run `uv run fetch.py --sync /path/to/authentik/website/integrations` to fetch missing icons for newly added guides.
+
+## Preview, lint, and submit
+
+If you have not already installed the documentation build tools, follow [Set up a docs development environment](./writing-documentation.mdx#set-up-a-docs-development-environment) and run `make docs-install` from the repository root.
+
+### Preview locally
+
+```shell
+make integrations-watch
+```
+
+This command starts a local Docusaurus development server for `website/integrations/` and reloads as you edit your guide.
+
+### Lint, spellcheck, and build
+
+Before pushing your branch, run:
+
+```shell
+make integrations
+```
+
+This command runs the spell checker (`cspell`), linter (`oxlint`), formatter (`oxfmt`), and production Docusaurus build.
+
+- Spell checking runs in typo-only mode: product names and technical identifiers pass silently, so you do not need to add new product names to a dictionary.
+- If the spell checker flags an intentional spelling (for example, a third-party API field), scope an inline ignore comment as tightly as possible with `<!-- spellchecker:ignore <word> -->` or `<!-- spellchecker:disable-next-line -->`.
+
+### Open a pull request
+
+1. Create a feature branch from `main` (do not open pull requests from your `main` branch).
+2. Use a pull request title in the format `website/integrations: add <Service Name>` or `website/integrations: update <Service Name>`.
+3. Submit the service icon in [goauthentik/integration-icons](https://github.com/goauthentik/integration-icons) if one does not already exist.
