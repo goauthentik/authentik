@@ -8,6 +8,8 @@ from tempfile import TemporaryDirectory
 from unittest import skipIf
 from unittest.mock import MagicMock, patch
 
+from authentik.tasks.middleware import CurrentTask
+
 from cryptography.exceptions import InternalError, UnsupportedAlgorithm
 from cryptography.hazmat.backends.openssl.backend import backend
 from cryptography.hazmat.primitives.asymmetric.ec import (
@@ -35,7 +37,6 @@ from cryptography.x509.verification import PolicyBuilder, Store
 from django.db import OperationalError, connection
 from django.core.management import call_command
 from django.test import TransactionTestCase
-from django_dramatiq_postgres.models import TaskState
 from django.urls import reverse
 from django.utils.timezone import now
 from prometheus_client import REGISTRY
@@ -77,7 +78,7 @@ from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id, generate_key
 from authentik.providers.oauth2.models import OAuth2Provider, RedirectURI, RedirectURIMatchingMode
 from authentik.root.monitoring import monitoring_set
-from authentik.tasks.models import Task, TaskStatus
+from authentik.tasks.models import Task
 
 
 class TestCrypto(APITestCase):
@@ -648,16 +649,14 @@ class TestCrypto(APITestCase):
                 _cert.write(builder.certificate)
             with open(f"{temp_dir}/mismatched.key", "w+", encoding="utf-8") as _key:
                 _key.write(other.private_key)
-            with CONFIG.patch("cert_discovery_dir", temp_dir):
-                message = certificate_discovery.send()
-            task = Task.objects.get(message_id=message.message_id)
-            self.assertTrue(
-                task.tasklogs.filter(log_level=TaskStatus.WARNING).exists(),
-                list(task.tasklogs.values("event", "log_level")),
-            )
-            Task.objects.filter(message_id=message.message_id).update(state=TaskState.DONE)
-            task.refresh_from_db()
-            self.assertEqual(task.aggregated_status, TaskStatus.WARNING)
+            task_mock = MagicMock()
+            with (
+                CONFIG.patch("cert_discovery_dir", temp_dir),
+                patch.object(CurrentTask, "get_task", return_value=task_mock),
+            ):
+                certificate_discovery.fn()
+            task_mock.warning.assert_called_once()
+            task_mock.info.assert_called_once_with("Successfully imported 0 certificates.")
         self.assertFalse(
             CertificateKeyPair.objects.filter(managed=MANAGED_DISCOVERED % "mismatched").exists()
         )
@@ -701,9 +700,13 @@ class TestCrypto(APITestCase):
         with TemporaryDirectory() as temp_dir:
             with open(f"{temp_dir}/{name}.pem", "w+", encoding="utf-8") as _cert:
                 _cert.write(other.certificate)
-            with CONFIG.patch("cert_discovery_dir", temp_dir):
-                message = certificate_discovery.send()
-            Task.objects.filter(message_id=message.message_id).update(state=TaskState.DONE)
+            task_mock = MagicMock()
+            with (
+                CONFIG.patch("cert_discovery_dir", temp_dir),
+                patch.object(CurrentTask, "get_task", return_value=task_mock),
+            ):
+                certificate_discovery.fn()
+            task_mock.warning.assert_called_once()
         keypair.refresh_from_db()
         self.assertEqual(keypair.certificate_data, builder.certificate)
         self.assertEqual(keypair.key_data, builder.private_key)
