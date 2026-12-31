@@ -2,13 +2,13 @@ import { allLocales, sourceLocale as SourceLanguageTag } from "../../../locale-c
 
 import { TargetLanguageTag } from "#common/ui/locale/definitions";
 
-import { createLocaleMatcher, safeParseLocale } from "@goauthentik/core/locale";
+import { LocaleMatcher, safeParseLocale } from "@goauthentik/core/locale";
 
 export { safeParseLocale };
 
 //#region Locale Matching
 
-export const authentikLocaleMatcher = createLocaleMatcher<TargetLanguageTag>({
+export const authentikLocaleMatcher = new LocaleMatcher<TargetLanguageTag>({
     supportedLocales: allLocales,
     sourceLocale: SourceLanguageTag,
 });

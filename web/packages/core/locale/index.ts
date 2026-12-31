@@ -149,70 +149,52 @@ export interface LocaleMatcherOptions<T extends string> {
     readonly sourceLocale: T;
 }
 
-export interface LocaleMatcher<T extends string> {
-    readonly supportedLocales: readonly T[];
-    readonly sourceLocale: T;
-    /**
-     * Find the best matching supported locale for a single candidate tag.
-     */
-    match(candidate: string): T | null;
-    /**
-     * Find the first candidate that matches a supported locale.
-     */
-    find(candidates: Iterable<string>): T | null;
-    /**
-     * Find the best supported locale from candidates, falling back to `sourceLocale`.
-     */
-    resolve(candidates: Iterable<string>): T;
-    /**
-     * Type guard checking whether a string is one of the exact supported locale tags.
-     */
-    supports(candidate: string): candidate is T;
-}
-
 /**
- * Create a reusable locale matcher for a fixed set of supported BCP 47 locale tags.
+ * Matches BCP 47 language tags against a fixed set of supported locales.
  *
  * Matches in priority order:
  *
- * 1. Exact canonical tag match (case-insensitive)
- * 2. Language + script match (including Chinese region-to-script inference)
- * 3. Language + region match
- * 4. Primary language match (including macro-language aliases like `no` -> `nb`)
+ * 1. Exact tag (case-insensitive)
+ * 2. Language + script (including Chinese region-to-script inference)
+ * 3. Language + region
+ * 4. Primary language (including macro-language aliases like `no` -> `nb`)
  *
- * Private-use pseudo-locales (`*-XA`) are only matched when explicitly requested.
+ * Pseudo-locales (`*-XA`) are only matched when explicitly requested.
  */
-export function createLocaleMatcher<T extends string>(
-    options: LocaleMatcherOptions<T>,
-): LocaleMatcher<T> {
-    const supportedLocales = [...options.supportedLocales];
-    const { sourceLocale } = options;
+export class LocaleMatcher<T extends string> {
+    public readonly supportedLocales: readonly T[];
+    public readonly sourceLocale: T;
 
-    const supportedSet = new Set<string>(supportedLocales);
-    const exactByLower = new Map<string, T>();
-    const parsedSupported: ParsedSupportedLocale<T>[] = [];
+    readonly #exactMatches = new Map<string, T>();
+    readonly #parsedLocales: readonly ParsedSupportedLocale<T>[];
 
-    for (const tag of supportedLocales) {
-        const normalized = normalizeLocaleTag(tag);
-        const parsed = safeParseLocale(normalized);
+    public constructor({ supportedLocales, sourceLocale }: LocaleMatcherOptions<T>) {
+        this.supportedLocales = [...supportedLocales];
+        this.sourceLocale = sourceLocale;
 
-        exactByLower.set(normalized.toLowerCase(), tag);
+        this.#parsedLocales = this.supportedLocales.map((tag) => {
+            const normalized = normalizeLocaleTag(tag);
+            const parsed = safeParseLocale(normalized);
 
-        if (parsed) {
-            exactByLower.set(parsed.baseName.toLowerCase(), tag);
-        }
+            this.#exactMatches.set(normalized.toLowerCase(), tag);
 
-        const parts = normalized.split("-");
+            if (parsed) {
+                this.#exactMatches.set(parsed.baseName.toLowerCase(), tag);
+            }
 
-        parsedSupported.push({
-            tag,
-            language: parsed?.language ?? (parts[0] ?? normalized).toLowerCase(),
-            script: parsed?.script,
-            region: parsed?.region,
+            return {
+                tag,
+                language: parsed?.language ?? normalized.split("-", 1)[0].toLowerCase(),
+                script: parsed?.script,
+                region: parsed?.region,
+            };
         });
     }
 
-    function match(candidate: string): T | null {
+    /**
+     * Find the best matching supported locale for a single candidate tag.
+     */
+    public match(candidate: string): T | null {
         const normalized = normalizeLocaleTag(candidate);
 
         if (!normalized) {
@@ -221,105 +203,40 @@ export function createLocaleMatcher<T extends string>(
 
         const parsed = safeParseLocale(normalized);
 
-        // 1. Exact canonical match (handles `en-XA`, `pt-BR`, `zh-Hans`, etc.)
         const exact =
-            exactByLower.get(normalized.toLowerCase()) ??
-            (parsed ? exactByLower.get(parsed.baseName.toLowerCase()) : undefined);
+            this.#exactMatches.get(normalized.toLowerCase()) ??
+            this.#exactMatches.get(parsed?.baseName.toLowerCase() ?? "");
 
         if (exact) {
             return exact;
         }
 
-        const parts = normalized.split("-");
-        const rawLanguage = (parsed?.language ?? parts[0] ?? normalized).toLowerCase();
+        const [languagePart, regionPart] = normalized.split("-");
+        const language = parsed?.language ?? languagePart.toLowerCase();
 
         const region =
-            parsed?.region ?? (parts[1]?.length === 2 ? parts[1].toUpperCase() : undefined);
+            parsed?.region ?? (regionPart?.length === 2 ? regionPart.toUpperCase() : null);
 
-        const requestedPseudo = region === PSEUDO_REGION;
+        let script = parsed?.script ?? null;
 
-        const eligible = parsedSupported.filter(
-            (entry) => requestedPseudo || entry.region !== PSEUDO_REGION,
+        if (language === "zh") {
+            script = parsed ? resolveChineseScript(parsed) : resolveChineseScriptLegacy(normalized);
+        }
+
+        const alias = MacroLanguageAliases.get(language);
+
+        return (
+            this.#matchLanguage(language, script, region) ??
+            (alias ? this.#matchLanguage(alias, script, region) : null)
         );
-
-        // 2. Chinese Han script matching (`zh-TW` -> `zh-Hant`, `zh-SG` -> `zh-Hans`, etc.)
-        if (rawLanguage === "zh") {
-            const script = parsed
-                ? resolveChineseScript(parsed)
-                : resolveChineseScriptLegacy(normalized);
-
-            const byScript =
-                eligible.find(
-                    (entry) =>
-                        entry.language === "zh" &&
-                        entry.script === script &&
-                        (!region || entry.region === region),
-                ) ?? eligible.find((entry) => entry.language === "zh" && entry.script === script);
-
-            if (byScript) {
-                return byScript.tag;
-            }
-        }
-
-        const languagesToTry = [rawLanguage];
-        const alias = MacroLanguageAliases.get(rawLanguage);
-
-        if (alias) {
-            languagesToTry.push(alias);
-        }
-
-        for (const language of languagesToTry) {
-            // 3. Explicit script match
-            if (parsed?.script) {
-                const byScript =
-                    eligible.find(
-                        (entry) =>
-                            entry.language === language &&
-                            entry.script === parsed.script &&
-                            (!region || entry.region === region),
-                    ) ??
-                    eligible.find(
-                        (entry) => entry.language === language && entry.script === parsed.script,
-                    );
-
-                if (byScript) {
-                    return byScript.tag;
-                }
-            }
-
-            // 4. Language + region match
-            if (region) {
-                const byRegion = eligible.find(
-                    (entry) => entry.language === language && entry.region === region,
-                );
-
-                if (byRegion) {
-                    return byRegion.tag;
-                }
-            }
-
-            // 5. Primary language match (prefer entries without a region or script over regional variants)
-            const bareLanguage = eligible.find(
-                (entry) => entry.language === language && !entry.script && !entry.region,
-            );
-
-            if (bareLanguage) {
-                return bareLanguage.tag;
-            }
-
-            const anyLanguage = eligible.find((entry) => entry.language === language);
-
-            if (anyLanguage) {
-                return anyLanguage.tag;
-            }
-        }
-
-        return null;
     }
 
-    function find(candidates: Iterable<string>): T | null {
+    /**
+     * Find the first candidate that matches a supported locale.
+     */
+    public find(candidates: Iterable<string>): T | null {
         for (const candidate of candidates) {
-            const matched = match(candidate);
+            const matched = this.match(candidate);
 
             if (matched) {
                 return matched;
@@ -329,22 +246,39 @@ export function createLocaleMatcher<T extends string>(
         return null;
     }
 
-    function resolve(candidates: Iterable<string>): T {
-        return find(candidates) ?? sourceLocale;
+    /**
+     * Find the best supported locale from candidates, falling back to `sourceLocale`.
+     */
+    public resolve(candidates: Iterable<string>): T {
+        return this.find(candidates) ?? this.sourceLocale;
     }
 
-    function supports(candidate: string): candidate is T {
-        return supportedSet.has(candidate);
+    /**
+     * Type guard checking whether a string is one of the exact supported locale tags.
+     */
+    public supports(candidate: string): candidate is T {
+        return this.supportedLocales.includes(candidate as T);
     }
 
-    return {
-        supportedLocales,
-        sourceLocale,
-        match,
-        find,
-        resolve,
-        supports,
-    };
+    #matchLanguage(language: string, script: string | null, region: string | null): T | null {
+        const entries = this.#parsedLocales.filter((entry) => {
+            return (
+                entry.language === language &&
+                (entry.region !== PSEUDO_REGION || region === PSEUDO_REGION)
+            );
+        });
+
+        const byScript = script ? entries.filter((entry) => entry.script === script) : [];
+
+        const matched =
+            byScript.find((entry) => entry.region === region) ??
+            byScript[0] ??
+            (region ? entries.find((entry) => entry.region === region) : null) ??
+            entries.find((entry) => !entry.script && !entry.region) ??
+            entries[0];
+
+        return matched?.tag ?? null;
+    }
 }
 
 //#endregion
