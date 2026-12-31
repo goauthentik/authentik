@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 00:09+0000\n"
+"POT-Creation-Date: 2026-12-31 00:09+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/authentik/teams/119923/sv_SE/)\n"
@@ -1187,6 +1187,10 @@ msgstr "Registreringstoken"
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Enrollment Tokens"
 msgstr "Registreringstoken"
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Whether the token was exchanged for tokens of a federated provider."
+msgstr "Anger om tokenen utbyttes mot token från en federerad leverantör."
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Device authentication token"
@@ -5724,8 +5728,8 @@ msgid ""
 "again."
 msgstr ""
 "Faser som används för att konfigurera en autentiserare när användaren saknar"
-" kompatibla enheter. När användaren har slutfört konfigurationen uppmanas "
-"hen inte igen."
+" kompatibla enheter. När konfigurationsfasen har slutförts tillfrågas "
+"användaren inte igen."
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Device classes which can be used to authenticate"
@@ -5759,7 +5763,7 @@ msgstr "Valideringsfaser för autentiserare"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validate Stage Configuration Stage"
-msgstr "Konfigurationsfas för valideringsfas för autentiserare"
+msgstr "Konfigurationsfas för valideringsfasen för autentiserare"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validate Stage Configuration Stages"
