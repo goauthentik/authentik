@@ -19,7 +19,7 @@ from authentik.flows.models import (
 )
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan, FlowPlanner
 from authentik.flows.stage import StageView
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.storage import FlowExecution
 
 # Flows that create or end a session cannot run as a required action
 DISALLOWED_DESIGNATIONS = [FlowDesignation.AUTHENTICATION, FlowDesignation.INVALIDATION]
@@ -67,7 +67,7 @@ def plan_required_action(
             resume_plan=resume_plan,
         )
     )
-    request.session[SESSION_KEY_PLAN] = plan
+    FlowExecution(request).replace(plan)
 
 
 def get_completion_stage(plan: FlowPlan | None) -> Stage | None:
@@ -102,5 +102,5 @@ class RequiredActionCompleteStageView(StageView):
                 ).from_http(request, user=user)
         self.executor.cancel()
         if stage.resume_plan:
-            request.session[SESSION_KEY_PLAN] = stage.resume_plan
+            self.executor.execution.replace(stage.resume_plan)
         return redirect(stage.resume_url)
