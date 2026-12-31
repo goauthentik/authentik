@@ -4,6 +4,7 @@ import re
 from importlib.metadata import files as installed_files
 from importlib.metadata import version
 from pathlib import Path
+from unittest import skipUnless
 
 from django.test import SimpleTestCase
 
@@ -28,6 +29,7 @@ def headers():
         yield stub, match
 
 
+@skipUnless(TYPINGS_DIR.exists(), "Requires the repository checkout")
 class TestVendoredStubs(SimpleTestCase):
     """A vendored stub silently goes stale when its package is bumped, because ty keeps
     reading the copy here instead of the new one"""
