@@ -138,3 +138,21 @@ class TestProviderInfo(OAuthTestCase):
         one = count_queries()
         self.provider.property_mappings.add(mapping(), mapping(), mapping())
         self.assertEqual(count_queries(), one)
+
+    def test_authorization_server_metadata_path(self):
+        """Test RFC 8414 metadata, at the path that removes the issuer's trailing slash, and
+        at the trailing-slash path served before"""
+        issuer = self.get_info()["issuer"]
+        base = f"/.well-known/oauth-authorization-server/application/o/{self.app.slug}"
+        for name, expected in (
+            ("providers-oauth2-authorization-server-metadata-rfc8414", base),
+            ("providers-oauth2-authorization-server-metadata", f"{base}/"),
+        ):
+            url = reverse(
+                f"authentik_providers_oauth2_root:{name}",
+                kwargs={"application_slug": self.app.slug},
+            )
+            self.assertEqual(url, expected)
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, url)
+            self.assertEqual(response.json()["issuer"], issuer)
