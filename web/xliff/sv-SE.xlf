@@ -15049,7 +15049,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="scim.resource-types.no-extensions.label">
   <source>None advertised</source>
-  <target>Inga annonserade</target>
+  <target>Inga anges</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.request.error">
   <source>Unable to load resource-type diagnostics. Try again.</source>
@@ -15077,7 +15077,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="scim.resource-types.discovery.label">
   <source>Discovery</source>
-  <target>Upptäckt</target>
+  <target>Resursidentifiering</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.last-checked.label">
   <source>Last checked</source>
@@ -15097,7 +15097,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="scim.resource-types.title.label">
   <source>Advertised resource types</source>
-  <target>Annonserade resurstyper</target>
+  <target>Angivna resurstyper</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.purpose.description">
   <source>Inspect the destination's ResourceTypes response. This diagnostic does not change synchronization behavior.</source>
