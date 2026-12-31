@@ -33,43 +33,93 @@ const releaseEnvironment = prepareReleaseEnvironment();
 
 const redirectPlugins = await createRedirectPlugins(resolve(packageStaticDirectory, "_redirects"));
 
+const ADVISORIES_DIR = "security/advisories";
+
 /**
- * Generate Sidebar structure for CVEs. Items are grouped by year and sorted newest to old.
+ * Build the security advisories sidebar: one category per `published` year, newest first, with
+ * each page labeled by its GHSA ID.
  *
- * @param {SidebarItemsGeneratorArgs} args
+ * @param {SidebarItemsGeneratorArgs["docs"]} docs
  *
- * @returns {NormalizedSidebar}
+ * @returns {NormalizedSidebarItemCategory[]}
  */
-export function generateCVESidebar(args) {
-    /** @type {{ [key: string]: NormalizedSidebarItemCategory }} */
-    const yearCategories = {};
-    args.docs
-        .filter((item) => item.sourceDirName === "security/cves")
-        .forEach((item) => {
-            const matches = item.title.match(/CVE-(\d+)-/);
-            if (!matches) {
-                console.warn(`Could not extract year from CVE title: ${item.title}`);
-                return;
+function createAdvisoryYearCategories(docs) {
+    const advisories = docs
+        .filter((doc) => doc.sourceDirName === ADVISORIES_DIR && !doc.id.endsWith("/index"))
+        .map((doc) => {
+            const { published } = doc.frontMatter;
+            // YAML parses an unquoted date into a Date object.
+            const date =
+                published instanceof Date ? published.toISOString().slice(0, 10) : published;
+
+            if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+                throw new TypeError(`${doc.id}: "published" must be a YYYY-MM-DD date`);
             }
-            const year = matches[1] || "";
-            if (!Object.hasOwn(yearCategories, year)) {
-                yearCategories[year] = {
-                    type: "category",
-                    label: year,
-                    items: [],
-                };
-            }
-            yearCategories[year]?.items.push({
-                type: "doc",
-                id: item.id,
-            });
-        });
-    const categories = Object.values(yearCategories);
-    categories.forEach((item) => {
-        item.items.reverse();
+
+            return {
+                published: date,
+                item: {
+                    type: /** @type {const} */ ("doc"),
+                    id: doc.id,
+                    label: doc.id.slice(ADVISORIES_DIR.length + 1),
+                },
+            };
+        })
+        .sort(
+            (a, b) =>
+                b.published.localeCompare(a.published) || a.item.label.localeCompare(b.item.label),
+        );
+
+    /** @type {Map<string, NormalizedSidebarItemCategory>} */
+    const years = new Map();
+
+    for (const { published, item } of advisories) {
+        const year = published.slice(0, 4);
+        let category = years.get(year);
+
+        if (!category) {
+            category = {
+                type: "category",
+                label: year,
+                collapsible: true,
+                collapsed: true,
+                items: [],
+            };
+            years.set(year, category);
+        }
+
+        category.items.push(item);
+    }
+
+    return [...years.values()];
+}
+
+/**
+ * Replace the items of the category whose index page is the advisories landing page.
+ *
+ * @param {NormalizedSidebar} items
+ * @param {NormalizedSidebarItemCategory[]} advisoryItems
+ *
+ * @returns {{ items: NormalizedSidebar; found: boolean }}
+ */
+function replaceAdvisoryItems(items, advisoryItems) {
+    let found = false;
+
+    const replaced = items.map((item) => {
+        if (item.type !== "category") return item;
+
+        if (item.link?.type === "doc" && item.link.id === `${ADVISORIES_DIR}/index`) {
+            found = true;
+            return { ...item, items: advisoryItems };
+        }
+
+        const nested = replaceAdvisoryItems(item.items, advisoryItems);
+        found ||= nested.found;
+
+        return { ...item, items: nested.items };
     });
-    categories.reverse();
-    return categories;
+
+    return { items: replaced, found };
 }
 
 //#region Configuration
@@ -93,10 +143,21 @@ export default /** @type {import("@docusaurus/types").Config} */ (
                             ...args
                         }) => {
                             const sidebarItems = await defaultSidebarItemsGenerator(args);
-                            if (args.item.dirName === "security/cves") {
-                                return generateCVESidebar(args);
+
+                            if (args.item.dirName !== "security") return sidebarItems;
+
+                            const { items, found } = replaceAdvisoryItems(
+                                sidebarItems,
+                                createAdvisoryYearCategories(args.docs),
+                            );
+
+                            if (!found) {
+                                throw new Error(
+                                    `Sidebar category for ${ADVISORIES_DIR}/index not found`,
+                                );
                             }
-                            return sidebarItems;
+
+                            return items;
                         },
                         exclude: [
                             /**

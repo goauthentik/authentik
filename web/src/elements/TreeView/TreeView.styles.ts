@@ -72,6 +72,7 @@ export const styles = css`
     }
 
     [part="node-toggle"] {
+        background-color: var(--ak-c-tree-view__node-toggle--BackgroundColor);
         position: absolute;
         top: var(--ak-c-tree-view__node--PaddingTop);
         left: var(--ak-c-tree-view__node--PaddingLeft);
@@ -114,6 +115,7 @@ export const styles = css`
     }
 
     [part="node-text"] {
+        background-color: var(--ak-c-tree-view__node-text--BackgroundColor);
         font-weight: inherit;
         color: inherit;
         text-align: left;

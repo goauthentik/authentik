@@ -32,7 +32,6 @@ from authentik.flows.models import FlowDesignation, FlowStageBinding
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
 from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.tests.test_executor import TO_STAGE_RESPONSE_MOCK
-from authentik.flows.views.executor import SESSION_KEY_PLAN
 from authentik.lib.generators import generate_id
 from authentik.sources.kerberos.models import KerberosSource, UserKerberosSourceConnection
 from authentik.sources.ldap.models import LDAP_DISTINGUISHED_NAME, LDAPSource
@@ -72,9 +71,7 @@ class TestPasswordStage(APIFlowTestCase):
     def test_without_user(self):
         """Test without user"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
@@ -97,9 +94,7 @@ class TestPasswordStage(APIFlowTestCase):
         brand.save()
 
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
@@ -111,9 +106,7 @@ class TestPasswordStage(APIFlowTestCase):
         """Test with a valid pending user and valid password"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
@@ -130,9 +123,7 @@ class TestPasswordStage(APIFlowTestCase):
         self.user.save()
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
@@ -151,9 +142,7 @@ class TestPasswordStage(APIFlowTestCase):
         """Test with a valid pending user and invalid password"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
@@ -166,9 +155,7 @@ class TestPasswordStage(APIFlowTestCase):
         """Test with a valid pending user and invalid password (trigger logout counter)"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         res = self.client.get(
             reverse(
@@ -199,8 +186,8 @@ class TestPasswordStage(APIFlowTestCase):
             {"password": self.user.username + "test"},
         )
         self.assertEqual(response.status_code, 200)
-        # To ensure the plan has been cancelled, check SESSION_KEY_PLAN
-        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        # To ensure the plan has been cancelled, check there's no plan
+        self.assertIsNone(self.get_flow_plan())
         self.assertStageResponse(response, flow=self.flow, error_message="Invalid password")
 
     @patch(
@@ -216,9 +203,7 @@ class TestPasswordStage(APIFlowTestCase):
         Backend is patched to return PermissionError"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
@@ -394,9 +379,7 @@ class TestPasswordLockout(APIFlowTestCase):
         """Put a plan with the test user pending into the session"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
     def submit(self, password: str):
         return self.client.post(
@@ -614,7 +597,7 @@ class TestPasswordLockout(APIFlowTestCase):
 
         response = self.submit("wrong")
 
-        self.assertNotIn(SESSION_KEY_PLAN, self.client.session)
+        self.assertIsNone(self.get_flow_plan())
         self.assertStageResponse(
             response,
             self.flow,
