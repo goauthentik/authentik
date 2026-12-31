@@ -97,7 +97,8 @@ class AssertionProcessor:
     @property
     def _session_key(self) -> str:
         # Sessionless requests (e.g. token exchange) fall back to a per-response value
-        return self.http_request.session.session_key or self._response_id
+        session_key: str | None = self.http_request.session.session_key
+        return session_key or self._response_id
 
     @property
     def _user(self) -> User:

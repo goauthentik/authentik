@@ -29,7 +29,7 @@ def decode_base64_and_inflate(encoded: str, encoding="utf-8") -> str:
     return inflated.decode(encoding)
 
 
-def deflate_and_base64_encode(inflated: str, encoding="utf-8"):
+def deflate_and_base64_encode(inflated: str, encoding: str = "utf-8") -> str:
     """Base64 and ZLib Compress b64string"""
     zlibbed_str = zlib.compress(inflated.encode())
     compressed_string = zlibbed_str[2:-4]

@@ -2,7 +2,7 @@
 
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
-from typing import Any
+from typing import Any, cast
 
 from django.http import HttpRequest
 from django.utils import timezone
@@ -161,13 +161,13 @@ class IDToken:
         if provider.sub_mode == SubModes.USER_USERNAME:
             return user.username
         if provider.sub_mode == SubModes.USER_UPN:
-            return user.attributes.get("upn", user.uid)
+            return cast(str, user.attributes.get("upn", user.uid))
         raise ValueError(f"Provider {provider} has invalid sub_mode selected: {provider.sub_mode}")
 
     @property
     def effective_sub(self) -> str | None:
         """The `sub` as issued to the RP, which a scope mapping might have overridden"""
-        return self.claims.get("sub", self.sub)
+        return cast(str | None, self.claims.get("sub", self.sub))
 
     def to_dict(self) -> dict[str, Any]:
         """Convert dataclass to dict, and update with keys from `claims`"""

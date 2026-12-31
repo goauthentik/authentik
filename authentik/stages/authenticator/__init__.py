@@ -1,5 +1,7 @@
 """Authenticator devices helpers"""
 
+from collections.abc import Iterator
+
 from django.db import transaction
 lazy from django.apps import apps as django_apps
 
@@ -66,7 +68,9 @@ def match_token(user, token):
     return device
 
 
-def devices_for_user(user: User, confirmed: bool | None = True, for_verify: bool = False):
+def devices_for_user(
+    user: User, confirmed: bool | None = True, for_verify: bool = False
+) -> Iterator[Device]:
     """
     Return an iterable of all devices registered to the given user.
 

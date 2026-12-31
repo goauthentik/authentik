@@ -53,7 +53,7 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
 
     def post_init_client_credentials_creds(
         self, request: HttpRequest, username: str, password: str | None
-    ):
+    ) -> None:
         # Authenticate user based on credentials
         user = User.objects.filter(username=username, is_active=True).first()
         if not user:
@@ -79,7 +79,7 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
         }
         Event.new(action=EventAction.LOGIN, **context).from_http(request, user=user)
 
-    def post_init_client_credentials_jwt(self, request: HttpRequest):
+    def post_init_client_credentials_jwt(self, request: HttpRequest) -> None:
         assertion_type = request.POST.get(CLIENT_ASSERTION_TYPE, "")
         if assertion_type != CLIENT_ASSERTION_TYPE_JWT:
             self.logger.warning("Invalid assertion type", assertion_type=assertion_type)
@@ -126,7 +126,7 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
         }
         Event.new(action=EventAction.LOGIN, **context).from_http(request, user=self.user)
 
-    def post_init_client_credentials_generated(self, request: HttpRequest):
+    def post_init_client_credentials_generated(self, request: HttpRequest) -> None:
         # Authorize user access
         app = Application.objects.filter(provider=self.provider).first()
         if not app or not app.provider:

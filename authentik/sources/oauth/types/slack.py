@@ -1,6 +1,6 @@
 """Slack OAuth Views"""
 
-from typing import Any
+from typing import Any, cast
 
 from django.http import Http404
 
@@ -118,7 +118,7 @@ class SlackOAuth2Callback(OAuthCallback):
 
     def get_user_id(self, info: dict[str, Any]) -> str | None:
         """Return unique identifier from Slack profile info."""
-        return info.get("sub")
+        return cast(str | None, info.get("sub"))
 
 
 @registry.register()

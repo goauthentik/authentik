@@ -144,7 +144,8 @@ PO_LANGUAGE = re.compile(r'^"Language: ([^"\\]*)\\n"$', re.M)
 
 def po_language(po: Path) -> str | None:
     match = PO_LANGUAGE.search(po.read_text())
-    return match.group(1) if match else None
+    language: str | None = match.group(1) if match else None
+    return language
 
 
 def set_po_language(po: Path, name: str) -> bool:
@@ -292,7 +293,8 @@ TARGET_LANGUAGE = re.compile(r'target-language="([^"]*)"')
 
 def xliff_language(path: Path) -> str | None:
     match = TARGET_LANGUAGE.search(path.read_text())
-    return match.group(1) if match else None
+    language: str | None = match.group(1) if match else None
+    return language
 
 
 def set_xliff_language(path: Path, tag: str) -> bool:
@@ -332,7 +334,7 @@ def normalize_xliff_files(registry: list[Locale]) -> list[str]:
 
 
 def check(registry: list[Locale]) -> list[str]:
-    errors = []
+    errors: list[str] = []
     tags = Counter(row.tag for row in registry)
     errors += [f"locales.yaml: duplicate tag {tag}" for tag, n in tags.items() if n > 1]
 

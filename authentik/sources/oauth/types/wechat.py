@@ -128,7 +128,7 @@ class WeChatOAuth2Callback(OAuthCallback):
     client_class = WeChatOAuth2Client
 
     def get_user_id(self, info: dict[str, Any]) -> str | None:
-        return info.get("unionid", info.get("openid"))
+        return cast(str | None, info.get("unionid", info.get("openid")))
 
 
 @registry.register()

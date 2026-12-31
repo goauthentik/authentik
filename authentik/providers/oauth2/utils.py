@@ -130,7 +130,7 @@ def extract_access_token(request: HttpRequest) -> str | None:
 
     Return a string.
     """
-    auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+    auth_header: str = request.META.get("HTTP_AUTHORIZATION", "")
 
     if re.compile(r"^[Bb]earer\s{1}.+$").match(auth_header):
         return auth_header.split()[1]

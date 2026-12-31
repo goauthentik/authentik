@@ -64,7 +64,7 @@ class PasswordDeviceViewSet(
         return super().get_queryset().filter(user__in=users)
 
     def get_object(self) -> PasswordDevice:
-        device = super().get_object()
+        device: PasswordDevice = super().get_object()
         permission = "authentik_core.reset_user_password"
         if not (
             self.request.user.has_perm(permission)

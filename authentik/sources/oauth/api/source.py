@@ -2,7 +2,7 @@
 
 from typing import Any, cast
 
-from django.urls.base import reverse_lazy
+from django.urls.base import reverse
 from django_filters.filters import BooleanFilter
 from django_filters.filterset import FilterSet
 from drf_spectacular.types import OpenApiTypes
@@ -46,16 +46,17 @@ class OAuthSourceSerializer(SourceSerializer):
 
     def get_callback_url(self, instance: OAuthSource) -> str:
         """Get OAuth Callback URL"""
-        relative_url = reverse_lazy(
+        relative_url = reverse(
             "authentik_sources_oauth:oauth-client-callback",
             kwargs={"source_slug": instance.slug},
         )
         if "request" not in self.context:
             return relative_url
-        return self.context["request"].build_absolute_uri(relative_url)
+        request: Request = self.context["request"]
+        return request.build_absolute_uri(relative_url)
 
     @extend_schema_field(SourceTypeSerializer)
-    def get_type(self, instance: OAuthSource) -> SourceTypeSerializer:
+    def get_type(self, instance: OAuthSource) -> dict[str, Any]:
         """Get source's type configuration"""
         return SourceTypeSerializer(instance.source_type).data
 

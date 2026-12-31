@@ -1,6 +1,6 @@
 """Patreon OAuth Views"""
 
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlencode
 
 from authentik.sources.oauth.clients.oauth2 import UserprofileHeaderAuthClient
@@ -26,7 +26,7 @@ class PatreonOAuthCallback(OAuthCallback):
     client_class = UserprofileHeaderAuthClient
 
     def get_user_id(self, info: dict[str, Any]) -> str | None:
-        return info.get("data", {}).get("id")
+        return cast(str | None, info.get("data", {}).get("id"))
 
 
 @registry.register()

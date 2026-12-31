@@ -6,7 +6,7 @@ from struct import pack
 from time import time
 
 
-def hotp(key: bytes, counter: int, digits=6) -> int:
+def hotp(key: bytes, counter: int, digits: int = 6) -> int:
     """
     Implementation of the HOTP algorithm from `RFC 4226
     <http://tools.ietf.org/html/rfc4226#section-5>`_.
@@ -40,7 +40,9 @@ def hotp(key: bytes, counter: int, digits=6) -> int:
     bin_code = (
         (hs[offset] & 0x7F) << 24 | hs[offset + 1] << 16 | hs[offset + 2] << 8 | hs[offset + 3]
     )
-    return bin_code % pow(10, digits)
+    # typeshed returns Any, as pow() with a negative exponent would be a float
+    code: int = bin_code % pow(10, digits)
+    return code
 
 
 def totp(key: bytes, step=30, t0=0, digits=6, drift=0) -> int:
@@ -136,7 +138,7 @@ class TOTP:
         self.drift = drift
         self._time = None
 
-    def token(self):
+    def token(self) -> int:
         """The computed TOTP token."""
         return hotp(self.key, self.t(), digits=self.digits)
 

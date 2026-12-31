@@ -189,12 +189,10 @@ class PasswordStageView(ChallengeStageView):
         return challenge
 
     def get_reputation_score(self) -> int:
-        return (
-            Reputation.objects.filter(identifier=self.get_pending_user().username).aggregate(
-                total_score=Sum("score")
-            )["total_score"]
-            or 0
-        )
+        score: int | None = Reputation.objects.filter(
+            identifier=self.get_pending_user().username
+        ).aggregate(total_score=Sum("score"))["total_score"]
+        return score or 0
 
     # response_class guarantees the narrower response type
     def challenge_invalid(  # ty: ignore[incompatible-method-override]

@@ -113,7 +113,7 @@ class IdentityProviderMetadataParser:
         """Select the endpoint authentik should use out of `endpoints`, ignoring any endpoint
         with a binding we don't support. Endpoints are picked by `BINDING_PREFERENCE` first,
         then by the order they're listed in."""
-        supported = []
+        supported: list[tuple[str, str]] = []
         for endpoint in endpoints:
             binding = endpoint.attrib.get("Binding")
             location = endpoint.attrib.get("Location")

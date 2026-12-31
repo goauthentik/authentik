@@ -918,12 +918,12 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         update, so that it fails rather than issuing a second successor when the token was
         changed by something which doesn't hold the lock (such as the previous version during a
         rolling upgrade). Then it returns False, and the request must be treated as reuse."""
-        consumed = (
+        updated: int = (
             RefreshToken.objects.including_expired()
             .filter(pk=self.pk, revoked=False)
             .update(revoked=True, rotated_at=now)
-            == 1
         )
+        consumed = updated == 1
         if consumed:
             self.revoked = True
             self.rotated_at = now
@@ -941,7 +941,7 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
             # Never compare with `family=None`, which would match every token without a family
             return False
         family = RefreshToken.objects.filter(family=OuterRef("family"))
-        return (
+        updated: int = (
             RefreshToken.objects.including_expired()
             .filter(
                 pk=self.pk,
@@ -955,8 +955,8 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
                 Exists(family.filter(revoked=False)),
             )
             .update(rotated_at=F("rotated_at"))
-            == 1
         )
+        return updated == 1
 
     def revoke_family(self) -> None:
         """Revoke all refresh and access tokens of this token's family, when reuse of a rotated

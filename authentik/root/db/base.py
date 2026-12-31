@@ -62,7 +62,8 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
     @property
     def schema_name(self) -> str:
-        return CONFIG.get("postgresql.default_schema")
+        schema: str = CONFIG.get("postgresql.default_schema")
+        return schema
 
     def get_connection_params(self):
         """Refresh host/port/user/password from CONFIG on each connection open.

@@ -397,7 +397,8 @@ class ThrottlingMixin(models.Model):
         """
         Returns the throttling factor.
         """
-        return getattr(self, "_throttle_factor", 1.0)
+        factor: float = getattr(self, "_throttle_factor", 1.0)
+        return factor
 
     def set_throttle_factor(self, throttle_factor: float) -> None:
         """

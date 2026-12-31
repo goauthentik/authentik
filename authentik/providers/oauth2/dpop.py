@@ -4,7 +4,7 @@ import hashlib
 import re
 import time
 from hmac import compare_digest
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlparse
 
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
@@ -295,7 +295,7 @@ class DPoPValidator:
                 # Malformed key, or ML-DSA unavailable in this OpenSSL configuration (FIPS)
                 raise DPoPError(f"Invalid AKP JWK: {exc}") from exc
 
-        return key
+        return cast(PublicKeyTypes | None, key)
 
     def _htu_matches(self, proof_htu: str, expected_htu: str) -> bool:
         """Compare htu values ignoring query string and fragment"""

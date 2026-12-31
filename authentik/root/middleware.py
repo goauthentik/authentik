@@ -78,7 +78,7 @@ class SessionMiddleware(UpstreamSessionMiddleware):
             return session_key
         try:
             session_payload = decode(key, SIGNING_HASH, algorithms=["HS256"])
-            session_key = session_payload["sid"]
+            session_key = cast(str, session_payload["sid"])
         except KeyError, PyJWTError:
             pass
         return session_key
@@ -311,7 +311,8 @@ class ClientIPMiddleware:
     @staticmethod
     def get_outpost_user(request: HttpRequest) -> User | None:
         """Get outpost user that authenticated this request"""
-        return getattr(request, ClientIPMiddleware.request_attr_outpost_user, None)
+        user: User | None = getattr(request, ClientIPMiddleware.request_attr_outpost_user, None)
+        return user
 
     @staticmethod
     def get_client_ip(request: HttpRequest) -> str:
@@ -319,9 +320,10 @@ class ClientIPMiddleware:
         have the permission to do so"""
         if request and not hasattr(request, ClientIPMiddleware.request_attr_client_ip):
             ClientIPMiddleware(lambda _: HttpResponse()).set_ip(request)
-        return getattr(
+        client_ip: str = getattr(
             request, ClientIPMiddleware.request_attr_client_ip, ClientIPMiddleware.default_ip
         )
+        return client_ip
 
     def set_ip(self, request: HttpRequest):
         """Set the IP"""

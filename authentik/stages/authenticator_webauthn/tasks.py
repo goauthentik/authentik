@@ -4,6 +4,7 @@ from base64 import b64decode
 from functools import lru_cache
 from json import loads
 from pathlib import Path
+from typing import cast
 
 from cryptography import x509
 from django.core.cache import cache
@@ -59,7 +60,7 @@ def parse_mds_blob(blob: bytes, trust_root: bytes) -> MetadataBlobPayload:
             if statement.get(key) is None:
                 statement[key] = []
 
-    return MetadataBlobPayload.from_dict(payload)
+    return cast(MetadataBlobPayload, MetadataBlobPayload.from_dict(payload))
 
 
 @actor(description=_("Background task to import FIDO Alliance MDS blob and AAGUIDs into database."))
