@@ -24,7 +24,7 @@ askama = "= 0.16.1"
 axum-server = { version = "= 0.9.2", features = ["tls-rustls-no-provider"] }
 aws-lc-rs = { version = "= 1.20.0", features = ["fips"] }
 axum = { version = "= 0.8.9", features = ["http2", "macros", "ws"] }
-axum-extra = { version = "= 0.12.6", default-features = false, features = [
+axum-extra = { version = "= 0.12.7", default-features = false, features = [
   "cookie-signed",
   "cookie-key-expansion",
 ] }
@@ -126,9 +126,9 @@ sqlx = { version = "= 0.9.1", default-features = false, features = [
   "json",
 ] }
 tempfile = "= 3.27.0"
-thiserror = "= 2.0.21"
+thiserror = "= 2.0.24"
 time = { version = "= 0.3.55", features = ["macros"] }
-tokio = { version = "= 1.54.2", features = ["full", "tracing"] }
+tokio = { version = "= 1.55.0", features = ["full", "tracing"] }
 tokio-retry2 = "= 0.9.1"
 tokio-tungstenite = { version = "= 0.30.0", features = [
   "rustls-tls-webpki-roots",
@@ -151,7 +151,7 @@ tracing-subscriber = { version = "= 0.3.24", features = [
   "tracing-log",
 ] }
 url = "= 2.5.9"
-uuid = { version = "= 1.29.3", features = ["serde", "v4"] }
+uuid = { version = "= 1.30.0", features = ["serde", "v4"] }
 
 ak-axum = { package = "authentik-axum", version = "2027.2.0-rc1", path = "./packages/ak-axum" }
 ak-client = { package = "authentik-client", version = "2027.2.0-rc1", path = "./packages/client-rust" }

@@ -431,6 +431,12 @@ class TestSCIMPatchProcessor(APITestCase):
 
             self.assertEqual(result["userName"], "jane.doe")
 
+    def test_apply_replace_complex_attribute(self):
+        """Replacing part of a name preserves unspecified sub-attributes."""
+        patches = [PatchOperation(op=PatchOp.replace, path="name", value={"givenName": "Jane"})]
+        result = self.processor.apply_patches(self.sample_data, patches)
+        self.assertEqual(result["name"], {"givenName": "Jane", "familyName": "Doe"})
+
     def test_apply_replace_sub_attribute(self):
         """Test replacing a sub-attribute"""
         with patch.object(self.processor.parser, "parse_path") as mock_parse:
@@ -1290,3 +1296,64 @@ class TestSCIMPatchProcessor(APITestCase):
         # Existing data should be preserved
         self.assertEqual(data_copy["organization"]["department"]["name"], "IT")
         self.assertEqual(data_copy["organization"]["department"]["head"], "John")
+
+    def test_apply_add_to_existing_scalar(self):
+        """SCIM PATCH add on an existing single-valued scalar attribute
+        replaces it (RFC 7644 §3.5.2.1)."""
+        data = {"displayName": "Old Name", "active": True}
+        patches = [
+            PatchOperation(op=PatchOp.add, path="displayName", value="New Name"),
+            PatchOperation(op=PatchOp.add, path="active", value=False),
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertEqual(result["displayName"], "New Name")
+        self.assertFalse(result["active"])
+
+    def test_apply_add_list_to_existing_array(self):
+        """SCIM PATCH add with a list value extends an existing multi-valued array."""
+        data = {"emails": [{"value": "a@example.com"}]}
+        patches = [
+            PatchOperation(
+                op=PatchOp.add,
+                path="emails",
+                value=[{"value": "b@example.com"}, {"value": "c@example.com"}],
+            )
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertEqual(
+            result["emails"],
+            [
+                {"value": "a@example.com"},
+                {"value": "b@example.com"},
+                {"value": "c@example.com"},
+            ],
+        )
+
+    def test_apply_replace_filtered_primary_clears_previous_primary(self):
+        """Setting primary=True via filtered path clears primary on
+        sibling elements (RFC 7643 §2.4)."""
+        data = {
+            "emails": [
+                {"value": "work@example.com", "type": "work", "primary": True},
+                {"value": "home@example.com", "type": "home", "primary": False},
+            ]
+        }
+        patches = [
+            PatchOperation(op=PatchOp.replace, path='emails[type eq "home"].primary', value=True)
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertFalse(result["emails"][0]["primary"])
+        self.assertTrue(result["emails"][1]["primary"])
+
+    def test_apply_replace_filtered_primary_no_match_keeps_existing(self):
+        """When filter matches no element, existing primary flag must remain unchanged."""
+        data = {
+            "emails": [
+                {"value": "work@example.com", "type": "work", "primary": True},
+            ]
+        }
+        patches = [
+            PatchOperation(op=PatchOp.replace, path='emails[type eq "other"].primary', value=True)
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertTrue(result["emails"][0]["primary"])
