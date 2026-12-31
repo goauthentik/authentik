@@ -113,7 +113,7 @@ msgid ""
 "Events will be deleted after this duration.(Format: "
 "weeks=3;days=2;hours=3;seconds=2)."
 msgstr ""
-"Події будуть видалені після вказаної тривалості.(Формат: "
+"Події будуть видалені після вказаної тривалості. (Формат: "
 "weeks=3;days=2;hours=3;seconds=2)."
 
 #: authentik/admin/models.py
