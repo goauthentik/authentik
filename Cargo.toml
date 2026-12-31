@@ -126,7 +126,7 @@ sqlx = { version = "= 0.9.1", default-features = false, features = [
   "json",
 ] }
 tempfile = "= 3.27.0"
-thiserror = "= 2.0.24"
+thiserror = "= 2.0.26"
 time = { version = "= 0.3.55", features = ["macros"] }
 tokio = { version = "= 1.55.1", features = ["full", "tracing"] }
 tokio-retry2 = "= 0.9.1"
