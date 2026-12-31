@@ -1,17 +1,12 @@
 import "#elements/EmptyState";
 import "#flow/FormStatic";
 import "#flow/components/ak-flow-card";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { BaseStage } from "#flow/stages/base";
 
 import { EndpointAgentChallenge, EndpointAgentChallengeResponseRequest } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { css, CSSResult, html, PropertyValues, TemplateResult } from "lit";
+import { html, PropertyValues, TemplateResult } from "lit";
 import { customElement } from "lit/decorators.js";
 
 interface BrowserExtensionData {
@@ -24,8 +19,6 @@ export class EndpointAgentStage extends BaseStage<
     EndpointAgentChallenge,
     EndpointAgentChallengeResponseRequest
 > {
-    static styles: CSSResult[] = [PFLogin, PFForm, PFFormControl, PFTitle, css``];
-
     #timeout: ReturnType<typeof setTimeout> | null = null;
 
     #messageHandler = (ev: MessageEvent<BrowserExtensionData>) => {

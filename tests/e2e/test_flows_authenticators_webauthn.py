@@ -11,7 +11,9 @@ from selenium.webdriver.common.virtual_authenticator import (
 from selenium.webdriver.support.wait import WebDriverWait
 
 from authentik.blueprints.tests import apply_blueprint
-from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage
+from authentik.stages.authenticator_validate.models import (
+    AuthenticatorValidateStage,
+)
 from authentik.stages.authenticator_webauthn.models import (
     AuthenticatorWebAuthnStage,
     WebAuthnDevice,
@@ -87,8 +89,7 @@ class TestFlowsAuthenticatorWebAuthn(SeleniumTestCase):
 
         self.start_enrollment()
 
-        flow_executor = self.get_shadow_root("ak-flow-executor")
-        stage = self.get_shadow_root("ak-stage-authenticator-webauthn", flow_executor)
+        stage = self.find_light_element("ak-stage-authenticator-webauthn")
         WebDriverWait(stage, 10).until(
             lambda s: "already registered" in s.find_element(By.CSS_SELECTOR, "ak-empty-state").text
         )
@@ -127,7 +128,12 @@ class TestFlowsAuthenticatorWebAuthn(SeleniumTestCase):
         self.register()
         self.driver.delete_all_cookies()
 
-        self.driver.get(self.url("authentik_core:if-flow", flow_slug="default-authentication-flow"))
+        self.driver.get(
+            self.url(
+                "authentik_core:if-flow",
+                flow_slug="default-authentication-flow",
+            )
+        )
         self.login()
 
         self.wait_for_url(self.if_user_url("/library"))
@@ -177,11 +183,15 @@ class TestFlowsAuthenticatorWebAuthn(SeleniumTestCase):
         self.driver.delete_all_cookies()
 
         # Navigate to login page
-        self.driver.get(self.url("authentik_core:if-flow", flow_slug="default-authentication-flow"))
+        self.driver.get(
+            self.url(
+                "authentik_core:if-flow",
+                flow_slug="default-authentication-flow",
+            )
+        )
 
         # Wait for identification stage to load (ensures passkey challenge is triggered)
-        flow_executor = self.get_shadow_root("ak-flow-executor")
-        self.get_shadow_root("ak-stage-identification", flow_executor)
+        self.find_light_element("ak-stage-identification")
 
         # The virtual authenticator should automatically respond to the conditional WebAuthn request
         # triggered by the identification stage when passkey_challenge is present.

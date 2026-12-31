@@ -58,7 +58,7 @@
 
 /* On sidebar layouts (where there's room to render as a sidebar), the overlay becomes a full-height column. */
 @media (width >= 70rem) and (height > 27.5rem) {
-    ak-flow-executor[data-layout^="sidebar"] {
+    ak-flow[data-layout^="sidebar"] {
         --ak-c-flow-overlay--Card--Display: none;
         --ak-c-flow-overlay--Main--Display: flex;
     }

@@ -1,4 +1,5 @@
 import { injectBrand } from "#common/brand";
+import { ThemeChangeEvent } from "#common/theme";
 
 import { AKElement } from "#elements/Base";
 
@@ -14,13 +15,25 @@ class TestParent extends AKElement {
     }
 }
 
+class LightThemeTestElement extends AKElement {
+    protected override createRenderRoot() {
+        return this;
+    }
+
+    protected override render() {
+        return html`<span>${this.activeTheme}</span>`;
+    }
+}
+
 customElements.define("ak-test-base-child", TestChild);
 customElements.define("ak-test-base-parent", TestParent);
+customElements.define("ak-test-light-theme-element", LightThemeTestElement);
 
 declare global {
     interface HTMLElementTagNameMap {
         "ak-test-base-child": TestChild;
         "ak-test-base-parent": TestParent;
+        "ak-test-light-theme-element": LightThemeTestElement;
     }
 }
 
@@ -30,6 +43,8 @@ afterEach(() => {
     for (const element of mounted.splice(0)) {
         element.remove();
     }
+
+    delete document.documentElement.dataset.theme;
 });
 
 async function mountParent(): Promise<TestParent> {
@@ -87,5 +102,27 @@ describe("AKElement brand CSS", () => {
         expect(sheetWithSelector(after, ".brand-before")).toBeUndefined();
         expect(sheetWithSelector(after, ".brand-after")).toBeInstanceOf(CSSStyleSheet);
         expect(sheetWithSelector(before, ".brand-before")).toBeInstanceOf(CSSStyleSheet);
+    });
+});
+
+describe("AKElement light-DOM activeTheme", () => {
+    it("tracks activeTheme reactively without reflecting the theme attribute", async () => {
+        document.documentElement.dataset.theme = "light";
+
+        const element = document.createElement("ak-test-light-theme-element");
+        document.body.append(element);
+        mounted.push(element);
+        await element.updateComplete;
+
+        expect(element.activeTheme).toBe("light");
+        expect(element.hasAttribute("theme")).toBe(false);
+        expect(element.textContent).toBe("light");
+
+        document.dispatchEvent(new ThemeChangeEvent("dark"));
+        await element.updateComplete;
+
+        expect(element.activeTheme).toBe("dark");
+        expect(element.hasAttribute("theme")).toBe(false);
+        expect(element.textContent).toBe("dark");
     });
 });

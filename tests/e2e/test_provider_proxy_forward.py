@@ -113,8 +113,7 @@ class TestProviderProxyForward(SeleniumTestCase):
 
         self.driver.get("http://localhost/outpost.goauthentik.io/sign_out")
         sleep(2)
-        flow_executor = self.get_shadow_root("ak-flow-executor")
-        session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
+        session_end_stage = self.find_light_element("ak-stage-session-end")
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
         self.assertIn("You've logged out of", title)
@@ -153,8 +152,7 @@ class TestProviderProxyForward(SeleniumTestCase):
 
         self.driver.get("http://localhost/outpost.goauthentik.io/sign_out")
         sleep(2)
-        flow_executor = self.get_shadow_root("ak-flow-executor")
-        session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
+        session_end_stage = self.find_light_element("ak-stage-session-end")
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
         self.assertIn("You've logged out of", title)
@@ -194,8 +192,7 @@ class TestProviderProxyForward(SeleniumTestCase):
 
         self.driver.get("http://localhost/outpost.goauthentik.io/sign_out")
         sleep(2)
-        flow_executor = self.get_shadow_root("ak-flow-executor")
-        session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
+        session_end_stage = self.find_light_element("ak-stage-session-end")
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
         self.assertIn("You've logged out of", title)
@@ -235,8 +232,7 @@ class TestProviderProxyForward(SeleniumTestCase):
 
         self.driver.get("http://localhost/outpost.goauthentik.io/sign_out")
         sleep(2)
-        flow_executor = self.get_shadow_root("ak-flow-executor")
-        session_end_stage = self.get_shadow_root("ak-stage-session-end", flow_executor)
+        session_end_stage = self.find_light_element("ak-stage-session-end")
         flow_card = self.get_shadow_root("ak-flow-card", session_end_stage)
         title = flow_card.find_element(By.CSS_SELECTOR, ".pf-c-title.pf-m-3xl").text
         self.assertIn("You've logged out of", title)

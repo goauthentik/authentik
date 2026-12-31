@@ -1,11 +1,4 @@
 import "#flow/components/ak-flow-card";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFProgress from "@patternfly/patternfly/components/Progress/progress.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { BaseStage } from "#flow/stages/base";
 
 import {
@@ -16,7 +9,7 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { css, CSSResult, html, nothing, PropertyValues, TemplateResult } from "lit";
+import { html, nothing, PropertyValues, TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 
 enum LogoutStatusStatus {
@@ -64,47 +57,6 @@ export class IFrameLogoutStage extends BaseStage<
 
         clearTimeout(this.#moveOnTimeout);
     }
-
-    public static styles: CSSResult[] = [
-        PFLogin,
-        PFForm,
-        PFButton,
-        PFFormControl,
-        PFTitle,
-        PFProgress,
-        css`
-            .provider-status {
-                margin-bottom: 1rem;
-                display: flex;
-                align-items: center;
-                gap: 0.5rem;
-            }
-            .status-icon {
-                width: 1.5rem;
-                height: 1.5rem;
-            }
-            .status-pending {
-                color: var(--pf-c-spinner--Color);
-            }
-            .status-success {
-                color: var(--pf-global--success-color--100);
-            }
-            .status-error {
-                color: var(--pf-global--danger-color--100);
-            }
-            .pf-c-spinner {
-                animation: spin 1s linear infinite;
-            }
-            @keyframes spin {
-                from {
-                    transform: rotate(0deg);
-                }
-                to {
-                    transform: rotate(360deg);
-                }
-            }
-        `,
-    ];
 
     public override firstUpdated(changedProperties: PropertyValues<this>): void {
         super.firstUpdated(changedProperties);

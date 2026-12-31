@@ -165,24 +165,37 @@ export class AKElement extends LitElement implements AKElementProps {
     public override connectedCallback(): void {
         super.connectedCallback();
 
-        if (this.#themeAbortController?.signal.aborted) {
-            this.#subscribeToTheme();
-        }
+        const isShadow = this.renderRoot !== this;
 
-        if (this.renderRoot !== this) {
-            property({
-                attribute: "theme",
-                type: String,
-                reflect: true,
-            })(this, "activeTheme");
+        property({
+            attribute: "theme",
+            type: String,
+            reflect: isShadow,
+        })(this, "activeTheme");
 
-            const hint =
-                this.ownerDocument.documentElement.dataset.theme || globalAK().brand.uiTheme;
+        const hint =
+            (!isShadow ? this.getAttribute("theme") : null) ||
+            this.ownerDocument.documentElement.dataset.theme ||
+            globalAK().brand.uiTheme;
 
-            const preferredColorScheme = resolveUITheme(hint);
+        this.activeTheme = resolveUITheme(hint);
 
-            this.activeTheme = preferredColorScheme;
-        }
+        this.#themeAbortController?.abort();
+        this.#themeAbortController = new AbortController();
+
+        document.addEventListener(
+            ThemeChangeEvent.eventName,
+            (event) => {
+                if (this.#styleRoot) {
+                    applyUITheme(this.#styleRoot, this.#customCSSStyleSheet);
+                }
+
+                this.activeTheme = event.theme;
+            },
+            {
+                signal: this.#themeAbortController.signal,
+            },
+        );
 
         const rootNode = this.getRootNode();
 
@@ -263,32 +276,8 @@ export class AKElement extends LitElement implements AKElementProps {
 
     protected set styleRoot(nextStyleRoot: StyleRoot | undefined) {
         this.#styleRoot = nextStyleRoot;
-        this.#subscribeToTheme();
-    }
-
-    /**
-     * Follow theme changes into the style root, until the element is disconnected.
-     */
-    #subscribeToTheme(): void {
-        this.#themeAbortController?.abort();
-
-        const nextStyleRoot = this.#styleRoot;
 
         if (!nextStyleRoot) return;
-
-        this.#themeAbortController = new AbortController();
-
-        document.addEventListener(
-            ThemeChangeEvent.eventName,
-            (event) => {
-                applyUITheme(nextStyleRoot, this.#customCSSStyleSheet);
-
-                this.activeTheme = event.theme;
-            },
-            {
-                signal: this.#themeAbortController.signal,
-            },
-        );
 
         if (this.#customCSSStyleSheet) {
             applyUITheme(nextStyleRoot, this.#customCSSStyleSheet);

@@ -2,7 +2,7 @@
    instructs the flow layout on what to do *before* that happens, to avoid any flashes of unstyled
    content (FOUC).
  */
-ak-flow-executor:not(:defined) {
+ak-flow:not(:defined) {
     display: grid;
     place-items: center;
     width: 100%;
@@ -11,6 +11,6 @@ ak-flow-executor:not(:defined) {
 
 /* Don't show anything else except the spinner until the Javascript has done its job. */
 
-ak-flow-executor:not(:defined) > :not([slot="placeholder"]) {
+ak-flow:not(:defined) > :not([slot="placeholder"]) {
     display: none;
 }

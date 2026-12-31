@@ -37,9 +37,24 @@
 @import "#styles/global/locales/zh/globals.css" layer(components);
 /* `vendor` because it's from Patternfly and we need it to be easily overridable. */
 @import "@patternfly/patternfly/components/Alert/alert.css" layer(vendor);
+@import "@patternfly/patternfly/components/Button/button.css" layer(vendor);
+@import "@patternfly/patternfly/components/Check/check.css" layer(vendor);
+@import "@patternfly/patternfly/components/Content/content.css" layer(vendor);
+@import "@patternfly/patternfly/components/Form/form.css" layer(vendor);
+@import "@patternfly/patternfly/components/FormControl/form-control.css" layer(vendor);
+@import "@patternfly/patternfly/components/HelperText/helper-text.css" layer(vendor);
+@import "@patternfly/patternfly/components/InputGroup/input-group.css" layer(vendor);
+@import "@patternfly/patternfly/components/List/list.css" layer(vendor);
+@import "@patternfly/patternfly/components/Login/login.css" layer(vendor);
+@import "@patternfly/patternfly/components/Progress/progress.css" layer(vendor);
+@import "@patternfly/patternfly/components/Switch/switch.css" layer(vendor);
+@import "@patternfly/patternfly/components/Title/title.css" layer(vendor);
+@import "@patternfly/patternfly/utilities/Spacing/spacing.css" layer(vendor);
+@import "@patternfly/patternfly/utilities/Text/text.css" layer(vendor);
 @import "#elements/locale/ak-locale-select.css" layer(components);
 @import "#elements/Tooltip/Tooltip.root.css" layer(components);
 @import "#styles/if/flow/login.css" layer(components);
 @import "#styles/if/flow/tokens.css" layer(components);
 @import "#styles/if/flow/pre-registration.css" layer(components);
 @import "#styles/if/flow/overlay.css" layer(components);
+@import "#styles/if/flow/stages.css" layer(components);

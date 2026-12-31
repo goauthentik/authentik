@@ -1,12 +1,6 @@
 import "#elements/EmptyState";
 import "#flow/components/ak-flow-card";
 import "#flow/FormStatic";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
 import {
     Assertion,
@@ -26,7 +20,7 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { CSSResult, html, nothing, PropertyValues, TemplateResult } from "lit";
+import { html, nothing, PropertyValues, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 export interface WebAuthnAuthenticatorRegisterChallengeResponse {
@@ -38,8 +32,6 @@ export class WebAuthnAuthenticatorRegisterStage extends BaseStage<
     AuthenticatorWebAuthnChallenge,
     AuthenticatorWebAuthnChallengeResponseRequest
 > {
-    static styles: CSSResult[] = [PFLogin, PFFormControl, PFForm, PFTitle, PFButton];
-
     @property({ type: Boolean })
     public registerRunning = false;
 

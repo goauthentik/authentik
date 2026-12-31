@@ -1,11 +1,9 @@
-:host,
-ak-stage-captcha.style-scope {
+ak-stage-captcha {
     --captcha-background-to: var(--pf-global--BackgroundColor--light-100);
     --captcha-background-from: var(--pf-global--BackgroundColor--light-300);
 }
 
-:host([theme="dark"]),
-ak-stage-captcha[theme="dark"].style-scope {
+[data-theme="dark"] ak-stage-captcha {
     --captcha-background-to: var(--ak-dark-background-light);
     --captcha-background-from: var(--pf-global--BackgroundColor--300);
 }

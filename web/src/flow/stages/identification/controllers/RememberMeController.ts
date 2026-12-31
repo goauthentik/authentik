@@ -11,7 +11,7 @@ import { ConsoleLogger } from "#logger/browser";
 import { createRef, Ref } from "lit-html/directives/ref.js";
 
 import { msg } from "@lit/localize";
-import { css, html, ReactiveController } from "lit";
+import { html, ReactiveController } from "lit";
 
 // TODO: Remove in 2027.2 or later. See #27036
 const LEGACY_USER_KEY = "authentik-remember-me-user" as PersistenceKey;
@@ -57,16 +57,6 @@ export interface RememberMeControllerInit {
  *   {@linkcode RememberMeStorage.reset}.
  */
 export class RememberMeController implements ReactiveController {
-    static readonly styles = [
-        css`
-            .remember-me-switch {
-                display: flex;
-                padding-top: var(--pf-global--spacer--sm);
-                gap: var(--pf-global--spacer--sm);
-            }
-        `,
-    ];
-
     //#region Lifecycle
 
     public readonly identificationFieldRef: Ref<HTMLInputElement>;
@@ -293,6 +283,7 @@ export class RememberMeController implements ReactiveController {
                 @change=${this.toggleChangeListener}
                 ?checked=${this.defaultChecked}
             />
+            <span class="pf-c-switch__toggle"></span>
             <span class="pf-c-form__label">${msg("Remember me on this device")}</span>
         </label>`;
     };

@@ -7,6 +7,11 @@
     min-height: 100dvh;
 }
 
+/* The executor is slotted in from the light DOM, so PatternFly's last-child padding misses it. */
+.pf-c-login__main > slot[name="flow-executor"]:last-child::slotted(*) {
+    padding-bottom: var(--pf-c-login__main-footer--PaddingBottom);
+}
+
 ak-flow-inspector-button {
     position: absolute;
     inset-inline-end: var(--pf-global--spacer--md);

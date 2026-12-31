@@ -1,4 +1,5 @@
-import "#flow/FlowExecutor";
+import "#flow/Flow";
+import "#styles/if/flow/index.global.css";
 import { resolveUITheme } from "#common/theme";
 import { DeepPartial } from "#common/types";
 
@@ -53,10 +54,13 @@ export class StoryFlowInterface extends AKElement {
                     <div class="pf-c-drawer__main">
                         <div class="pf-c-drawer__content">
                             <div class="pf-c-drawer__body">
-                                <ak-flow-executor
-                                    class="pf-c-login"
-                                    .challenge=${this.challenge}
-                                ></ak-flow-executor>
+                                <ak-flow slug=${this.flowSlug}>
+                                    <ak-flow-executor
+                                        slot="flow-executor"
+                                        slug=${this.flowSlug}
+                                        .challenge=${this.challenge}
+                                    ></ak-flow-executor>
+                                </ak-flow>
                             </div>
                         </div>
                     </div>

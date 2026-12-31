@@ -1,12 +1,5 @@
 import "#flow/FormStatic";
 import "#flow/components/ak-flow-card";
-import PFButton from "@patternfly/patternfly/components/Button/button.css";
-import PFForm from "@patternfly/patternfly/components/Form/form.css";
-import PFFormControl from "@patternfly/patternfly/components/FormControl/form-control.css";
-import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
-import PFLogin from "@patternfly/patternfly/components/Login/login.css";
-import PFTitle from "@patternfly/patternfly/components/Title/title.css";
-
 import { SlottedTemplateResult } from "#elements/types";
 
 import { FlowUserDetails } from "#flow/FormStatic";
@@ -18,7 +11,7 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { css, CSSResult, html, nothing } from "lit";
+import { html, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 
 /**
@@ -34,29 +27,6 @@ export class AuthenticatorStaticStage extends BaseStage<
     AuthenticatorStaticChallenge,
     AuthenticatorStaticChallengeResponseRequest
 > {
-    static styles: CSSResult[] = [
-        PFLogin,
-        PFForm,
-        PFFormControl,
-        PFInputGroup,
-        PFTitle,
-        PFButton,
-        css`
-            /* Static OTP Tokens */
-            .token-list {
-                list-style: disc;
-                padding-left: var(--pf-global--spacer--lg);
-                margin: var(--pf-global--spacer--sm) 0;
-            }
-            .token-list li {
-                font-family: var(--pf-global--FontFamily--monospace);
-                font-size: var(--pf-global--FontSize--md);
-                margin-bottom: var(--pf-global--spacer--xs);
-                word-break: break-all;
-            }
-        `,
-    ];
-
     protected render(): SlottedTemplateResult {
         if (!this.challenge) {
             return nothing;
