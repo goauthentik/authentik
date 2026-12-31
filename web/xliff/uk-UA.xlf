@@ -9105,12 +9105,7 @@ doesn&apos;t pass when either or both of the selected options are equal or above
   <source>API keys can be obtained from the
                                             <x id="0" equiv-text="${html `&lt;a&#10;                                                    target=&quot;_blank&quot;&#10;                                                    rel=&quot;noopener noreferrer&quot;&#10;                                                    href=${keyURL}&#10;                                                    &gt;${apiSourceLabel}&lt;/a&#10;                                                &gt;.`}"/></source>
   <target>API-ключі можна отримати в
-                                            <x id="0" equiv-text="${html `&lt;a
-                                                    target=&quot;_blank&quot;
-                                                    rel=&quot;noopener noreferrer&quot;
-                                                    href=${keyURL}
-                                                    &gt;${apiSourceLabel}&lt;/a
-                                                &gt;.`}"/></target>
+                                            <x id="0" equiv-text="${html `&lt;a&#10;                                                    target=&quot;_blank&quot;&#10;                                                    rel=&quot;noopener noreferrer&quot;&#10;                                                    href=${keyURL}&#10;                                                    &gt;${apiSourceLabel}&lt;/a&#10;                                                &gt;.`}"/></target>
   <note from="lit-localize">Supplementary help text with link to provider dashboard.</note>
 </trans-unit>
 <trans-unit id="sa5d4a82c5daae3de">
@@ -11429,12 +11424,7 @@ doesn&apos;t pass when either or both of the selected options are equal or above
                                             <x id="0" equiv-text="${html `&lt;a&#10;                                                target=&quot;_blank&quot;&#10;                                                rel=&quot;noopener noreferrer&quot;&#10;                                                href=${keyURL}&#10;                                                &gt;${apiSourceLabel}&lt;/a&#10;                                            &gt;`}"/>
                                             to self-host Cap and configure the endpoint.</source>
   <target>Використовуйте
-                                            <x id="0" equiv-text="${html `&lt;a
-                                                target=&quot;_blank&quot;
-                                                rel=&quot;noopener noreferrer&quot;
-                                                href=${keyURL}
-                                                &gt;${apiSourceLabel}&lt;/a
-                                            &gt;`}"/>
+                                            <x id="0" equiv-text="${html `&lt;a&#10;                                                target=&quot;_blank&quot;&#10;                                                rel=&quot;noopener noreferrer&quot;&#10;                                                href=${keyURL}&#10;                                                &gt;${apiSourceLabel}&lt;/a&#10;                                            &gt;`}"/>
                                             щоб самостійно розгорнути Cap і налаштувати точку доступу.</target>
   <note from="lit-localize">Supplementary help text with link to Cap documentation.</note>
 </trans-unit>
@@ -14336,7 +14326,7 @@ doesn&apos;t pass when either or both of the selected options are equal or above
 </trans-unit>
 <trans-unit id="user-expiration.field.warn-before.placeholder">
   <source>e.g. days=7</source>
-  <target>напр. днів=7</target>
+  <target>напр. days=7</target>
 </trans-unit>
 <trans-unit id="user-expiration.field.warn-before.description">
   <source>Schedule the offboarding and notify the user this long before they expire. Leave empty to expire users without warning. Must be shorter than the inactivity duration.</source>
