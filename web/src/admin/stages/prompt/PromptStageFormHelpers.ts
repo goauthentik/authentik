@@ -13,6 +13,13 @@ const promptToSelect = (p: Prompt) => [
     p,
 ];
 
+/**
+ * The pair for a selected entry whose lookup failed. Keeping its key in the selected list
+ * means saving the form preserves the entry instead of silently dropping it; the editor can
+ * still remove it by hand.
+ */
+const failedToLoadPair = (id: string) => [id, msg(str`Failed to load (${id})`), id, undefined];
+
 export async function promptFieldsProvider(page = 1, search = "") {
     const prompts = await aki(StagesApi).stagesPromptPromptsList({
         ordering: "field_name,order",
@@ -42,10 +49,11 @@ export function promptFieldsSelector(instanceFields: string[] | undefined) {
             ),
         );
 
-        return prompts
-            .filter((p) => p.status === "fulfilled")
-            .map((p) => p.value)
-            .map(promptToSelect);
+        return prompts.map((p, index) =>
+            p.status === "fulfilled"
+                ? promptToSelect(p.value)
+                : failedToLoadPair(instanceFields[index]),
+        );
     };
 }
 
@@ -80,9 +88,10 @@ export function policiesSelector(instancePolicies: string[] | undefined) {
             ),
         );
 
-        return policies
-            .filter((p) => p.status === "fulfilled")
-            .map((p) => p.value)
-            .map(policyToSelect);
+        return policies.map((p, index) =>
+            p.status === "fulfilled"
+                ? policyToSelect(p.value)
+                : failedToLoadPair(instancePolicies[index]),
+        );
     };
 }
