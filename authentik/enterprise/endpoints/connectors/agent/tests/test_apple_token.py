@@ -20,6 +20,7 @@ from authentik.endpoints.connectors.agent.models import (
     AppleIndependentSecureEnclave,
     AppleNonce,
     AppleUnlockKey,
+    DeviceAuthenticationToken,
     DeviceToken,
     EnrollmentToken,
 )
@@ -116,6 +117,13 @@ class TestAppleToken(TestCase):
         )
 
         self.assertEqual(res.status_code, 200)
+        parsed = JWE()
+        parsed.deserialize(res.content.decode(), JWK.from_pyca(self.enc_key))
+        body = loads(parsed.payload)
+        self.assertGreaterEqual(len(body["refresh_token"]), 64)
+        auth_token = DeviceAuthenticationToken.objects.get(token=body["refresh_token"])
+        self.assertEqual(auth_token.user, self.user)
+        self.assertEqual(auth_token.device, self.device)
         event = Event.objects.filter(
             action=EventAction.LOGIN,
             app="authentik.endpoints.connectors.agent",
@@ -490,3 +498,132 @@ class TestAppleToken(TestCase):
         )
         self.assertEqual(res.status_code, 400)
         self.assertTrue(AppleAuthorizationCode.objects.filter(pk=auth_code.pk).exists())
+
+    def _key_request(self, **claims):
+        """Platform SSO 2.0 key request or exchange, signed only by the device"""
+        nonce = generate_id()
+        AppleNonce.objects.create(device_token=self.device_token, nonce=nonce)
+        assertion = encode(
+            {
+                "iss": str(self.connector.pk),
+                "request_nonce": nonce,
+                "jwe_crypto": {"apv": "AAAABUFwcGxl"},
+                **claims,
+            },
+            self.apple_sign_key.private_key,
+            headers={"kid": self.apple_sign_key.kid, "typ": "platformsso-key-request+jwt"},
+            algorithm=JWTAlgorithms.from_private_key(self.apple_sign_key.private_key),
+        )
+        return self.client.post(
+            reverse("authentik_enterprise_endpoints_connectors_agent:psso-token"),
+            data={
+                "assertion": assertion,
+                "platform_sso_version": "2.0",
+                "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            },
+        )
+
+    def test_key_request_invalid_refresh_token(self):
+        """Key requests need a refresh token of this device; empty stored tokens never match"""
+        DeviceAuthenticationToken.objects.create(
+            device=self.device,
+            connector=self.connector,
+            device_token=self.device_token,
+        )
+        DeviceAuthenticationToken.objects.create(
+            device=self.device,
+            connector=self.connector,
+            device_token=self.device_token,
+            user=self.user,
+            token="",
+        )
+        other_device_token = generate_id(64)
+        DeviceAuthenticationToken.objects.create(
+            device=Device.objects.create(name=generate_id(), identifier=generate_id()),
+            connector=self.connector,
+            device_token=self.device_token,
+            user=self.user,
+            token=other_device_token,
+        )
+        for refresh_token in ["", None, ["x"], generate_id(64), other_device_token]:
+            with self.subTest(refresh_token=refresh_token):
+                res = self._key_request(request_type="key_request", refresh_token=refresh_token)
+                self.assertEqual(res.status_code, 400)
+        self.assertFalse(AppleUnlockKey.objects.exists())
+
+    def test_key_exchange_invalid_refresh_token(self):
+        """Key exchanges without a valid refresh token are rejected"""
+        DeviceAuthenticationToken.objects.create(
+            device=self.device,
+            connector=self.connector,
+            device_token=self.device_token,
+            user=self.user,
+            token="",
+        )
+        unlock_key = AppleUnlockKey.objects.create(
+            device_user=AgentDeviceUserBinding.objects.get(target=self.device, user=self.user),
+            private_key=ec.generate_private_key(curve=ec.SECP256R1())
+            .private_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PrivateFormat.PKCS8,
+                encryption_algorithm=serialization.NoEncryption(),
+            )
+            .decode(),
+        )
+        numbers = ec.generate_private_key(curve=ec.SECP256R1()).public_key().public_numbers()
+        point = b"\x04" + numbers.x.to_bytes(32, "big") + numbers.y.to_bytes(32, "big")
+        for refresh_token in ["", None, generate_id(64)]:
+            with self.subTest(refresh_token=refresh_token):
+                res = self._key_request(
+                    request_type="key_exchange",
+                    refresh_token=refresh_token,
+                    key_context=str(unlock_key.identifier),
+                    other_publickey=urlsafe_b64encode(point).rstrip(b"=").decode(),
+                )
+                self.assertEqual(res.status_code, 400)
+
+    def test_key_request_multiple_users(self):
+        """Each refresh token only gets its own user's unlock key on a shared device"""
+        other_user = create_test_user()
+        AgentDeviceUserBinding.objects.create(target=self.device, user=other_user, order=0)
+        tokens = {}
+        for user in [self.user, other_user]:
+            tokens[user.pk] = DeviceAuthenticationToken.objects.create(
+                device=self.device,
+                connector=self.connector,
+                device_token=self.device_token,
+                user=user,
+                token=generate_id(64),
+            ).token
+
+        for user in [other_user, self.user]:
+            res = self._key_request(request_type="key_request", refresh_token=tokens[user.pk])
+            self.assertEqual(res.status_code, 200)
+            parsed = JWE()
+            parsed.deserialize(res.content.decode(), JWK.from_pyca(self.enc_key))
+            body = loads(parsed.payload)
+            unlock_key = AppleUnlockKey.objects.get(
+                device_user__user=user, device_user__target=self.device
+            )
+            self.assertEqual(body["key_context"], str(unlock_key.identifier))
+            self.assertEqual(body["certificate"], unlock_key.certificate_der)
+
+        numbers = ec.generate_private_key(curve=ec.SECP256R1()).public_key().public_numbers()
+        point = b"\x04" + numbers.x.to_bytes(32, "big") + numbers.y.to_bytes(32, "big")
+        for token_user, key_user, status in [
+            (self.user, self.user, 200),
+            (other_user, other_user, 200),
+            (self.user, other_user, 400),
+            (other_user, self.user, 400),
+        ]:
+            with self.subTest(token_user=token_user.username, key_user=key_user.username):
+                unlock_key = AppleUnlockKey.objects.get(
+                    device_user__user=key_user, device_user__target=self.device
+                )
+                res = self._key_request(
+                    request_type="key_exchange",
+                    refresh_token=tokens[token_user.pk],
+                    key_context=str(unlock_key.identifier),
+                    other_publickey=urlsafe_b64encode(point).rstrip(b"=").decode(),
+                )
+                self.assertEqual(res.status_code, status)

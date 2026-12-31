@@ -1,6 +1,6 @@
 import "#elements/CodeEditor";
 import "#elements/buttons/ActionButton/index";
-import "#elements/Expand";
+import "#elements/ak-expand";
 import { aki } from "#common/api/client";
 import { downloadFile } from "#common/download";
 import { parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";

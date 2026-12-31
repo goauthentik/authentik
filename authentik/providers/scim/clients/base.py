@@ -1,13 +1,16 @@
 """SCIM Client"""
 
-from typing import TYPE_CHECKING, Any
+from functools import cached_property
+from typing import Any
 
 from django.core.cache import cache
 from django.http import HttpResponseBadRequest, HttpResponseNotFound
 from django.utils.http import urlencode
 from msgspec.json import Encoder as JSONEncoder
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from requests import JSONDecodeError, RequestException, Session
+from requests.auth import AuthBase
+lazy from django.db.models import Model
 
 from authentik.lib.sync.outgoing import (
     HTTP_CONFLICT,
@@ -27,12 +30,8 @@ from authentik.providers.scim.clients.exceptions import SCIMRequestException
 from authentik.providers.scim.clients.schema import ServiceProviderConfiguration
 from authentik.providers.scim.models import SCIMCompatibilityMode, SCIMProvider
 
-if TYPE_CHECKING:
-    from django.db.models import Model
-    from pydantic import BaseModel
 
-
-class SCIMClient[TModel: "Model", TConnection: "Model", TSchema: "BaseModel"](
+class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
     BaseOutgoingSyncClient[TModel, TConnection, TSchema, SCIMProvider]
 ):
     """SCIM Client"""
@@ -44,19 +43,29 @@ class SCIMClient[TModel: "Model", TConnection: "Model", TSchema: "BaseModel"](
 
     can_discover = True
 
-    def __init__(self, provider: SCIMProvider):
+    def __init__(self, provider: SCIMProvider, *, initialize: bool = True):
+        """Metadata diagnostics defer authentication and configuration until after cache lookup."""
         super().__init__(provider)
         self._json_encoder = JSONEncoder(order="deterministic")
         self._session = get_http_session()
         self._session.verify = provider.verify_certificates
         self.provider = provider
-        self.auth = provider.scim_auth()
+        if initialize:
+            _ = self.auth
         # Remove trailing slashes as we assume the URL doesn't have any
         base_url = provider.url
         if base_url.endswith("/"):
             base_url = base_url[:-1]
         self.base_url = base_url
-        self._config = self.get_service_provider_config()
+        self._config = (
+            self.get_service_provider_config()
+            if initialize
+            else ServiceProviderConfiguration.default()
+        )
+
+    @cached_property
+    def auth(self) -> AuthBase:
+        return self.provider.scim_auth()
 
     def _request(self, method: str, path: str, **kwargs) -> dict:
         """Wrapper to send a request to the full URL"""
@@ -80,7 +89,7 @@ class SCIMClient[TModel: "Model", TConnection: "Model", TSchema: "BaseModel"](
             if response.status_code == HttpResponseNotFound.status_code:
                 raise NotFoundSyncException(response)
             if response.status_code in [HTTP_TOO_MANY_REQUESTS, HTTP_SERVICE_UNAVAILABLE]:
-                raise TransientSyncException()
+                raise TransientSyncException(response)
             if response.status_code == HTTP_CONFLICT:
                 raise ObjectExistsSyncException(response)
             self.logger.warning(

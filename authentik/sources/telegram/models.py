@@ -19,6 +19,14 @@ from authentik.core.models import (
 from authentik.core.types import UILoginButton, UserSettingSerializer
 from authentik.flows.challenge import RedirectChallenge
 from authentik.flows.models import Flow
+lazy from authentik.sources.telegram.api.property_mappings import (
+    TelegramSourcePropertyMappingSerializer,
+)
+lazy from authentik.sources.telegram.api.source import TelegramSourceSerializer
+lazy from authentik.sources.telegram.api.source_connection import (
+    GroupTelegramSourceConnectionSerializer,
+    UserTelegramSourceConnectionSerializer,
+)
 
 
 class TelegramSource(Source):
@@ -51,8 +59,6 @@ class TelegramSource(Source):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.sources.telegram.api.source import TelegramSourceSerializer
-
         return TelegramSourceSerializer
 
     def ui_login_button(self, request: HttpRequest) -> UILoginButton:
@@ -125,10 +131,6 @@ class TelegramSourcePropertyMapping(PropertyMapping):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.telegram.api.property_mappings import (
-            TelegramSourcePropertyMappingSerializer,
-        )
-
         return TelegramSourcePropertyMappingSerializer
 
     class Meta:
@@ -141,10 +143,6 @@ class UserTelegramSourceConnection(UserSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.telegram.api.source_connection import (
-            UserTelegramSourceConnectionSerializer,
-        )
-
         return UserTelegramSourceConnectionSerializer
 
     class Meta:
@@ -157,10 +155,6 @@ class GroupTelegramSourceConnection(GroupSourceConnection):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.telegram.api.source_connection import (
-            GroupTelegramSourceConnectionSerializer,
-        )
-
         return GroupTelegramSourceConnectionSerializer
 
     class Meta:

@@ -69,13 +69,7 @@ class UpdateVersionInfo(BaseModel):
     def cache_invalid():
         cache.set(
             VERSION_CACHE_KEY,
-            UpdateVersionInfo(
-                version="0.0.0",
-                changelog="",
-                changelog_url="",
-                reason=UpdateVersionReason.other,
-                valid=False,
-            ),
+            UpdateVersionInfo.get_invalid(),
             VERSION_CACHE_TIMEOUT,
         )
 

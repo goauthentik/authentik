@@ -1,7 +1,5 @@
 """Kubernetes Service Reconciler"""
 
-from typing import TYPE_CHECKING
-
 from kubernetes.client import CoreV1Api, V1ObjectMeta, V1Service, V1ServicePort, V1ServiceSpec
 
 from authentik.outposts.controllers.base import FIELD_MANAGER
@@ -9,9 +7,7 @@ from authentik.outposts.controllers.k8s.base import KubernetesObjectReconciler
 from authentik.outposts.controllers.k8s.deployment import DeploymentReconciler
 from authentik.outposts.controllers.k8s.triggers import NeedsUpdate
 from authentik.outposts.controllers.k8s.utils import compare_ports
-
-if TYPE_CHECKING:
-    from authentik.outposts.controllers.kubernetes import KubernetesController
+lazy from authentik.outposts.controllers.kubernetes import KubernetesController
 
 
 class ServiceReconciler(KubernetesObjectReconciler[V1Service]):

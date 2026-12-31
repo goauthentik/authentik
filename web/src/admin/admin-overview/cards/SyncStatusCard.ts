@@ -1,4 +1,5 @@
 import { aki } from "#common/api/client";
+import { createPaginatedResponse } from "#common/api/responses";
 import { plural } from "#common/ui/locale/plurals";
 
 import { PaginatedResponse } from "#elements/table/Table";
@@ -12,18 +13,14 @@ import { customElement } from "lit/decorators.js";
 
 type SyncState = "synced" | "syncing" | "overdue" | "failed";
 
-const emptyResponse = {
-    pagination: {
-        next: 0,
-        previous: 0,
-        count: 0,
-        current: 1,
-        totalPages: 1,
-        startIndex: 1,
-        endIndex: 0,
-    },
-    results: [],
-};
+/**
+ * One kind of syncing integration: how to list its objects and fetch each one's sync status.
+ */
+interface SyncTarget<T> {
+    label: string;
+    list: () => Promise<PaginatedResponse<T>>;
+    status: (element: T) => Promise<SyncStatus>;
+}
 
 @customElement("ak-admin-status-card-sync")
 export class SyncStatusCard extends StatusRollupCard<SyncState> {
@@ -49,21 +46,20 @@ export class SyncStatusCard extends StatusRollupCard<SyncState> {
             color: "var(--pf-global--danger-color--100)",
         },
     };
-    protected okKinds: SyncState[] = ["synced", "syncing"];
-    protected emptyMessage = msg("Nothing configured to sync.");
 
-    protected summary(total: number) {
+    protected override okKinds: SyncState[] = ["synced", "syncing"];
+    protected override emptyMessage = msg("Nothing configured to sync.");
+
+    protected override summary(total: number) {
         return msg(str`of ${total} synced on schedule`, { id: "admin-overview.sync.summary" });
     }
 
-    async fetchStatus<T>(
-        listObjects: () => Promise<PaginatedResponse<T>>,
-        fetchSyncStatus: (element: T) => Promise<SyncStatus>,
-        label: string,
-    ): Promise<StatusGroup<SyncState>> {
-        const objects = await listObjects().catch(() => {
-            return emptyResponse;
-        });
+    protected async fetchStatus<T>({
+        label,
+        list,
+        status,
+    }: SyncTarget<T>): Promise<StatusGroup<SyncState>> {
+        const objects = await list().catch(() => createPaginatedResponse<T>());
 
         const counts: Record<SyncState, number> = { synced: 0, syncing: 0, overdue: 0, failed: 0 };
 
@@ -73,23 +69,23 @@ export class SyncStatusCard extends StatusRollupCard<SyncState> {
                 let state: SyncState = "synced";
 
                 try {
-                    const status = await fetchSyncStatus(element);
+                    const syncStatus = await status(element);
 
                     const now = new Date().getTime();
                     // 12 hours in milliseconds.
                     const maxDelta = 12 * 60 * 60 * 1000;
 
                     if (
-                        status.lastSyncStatus === TaskAggregatedStatusEnum.Error ||
-                        status.lastSyncStatus === TaskAggregatedStatusEnum.Rejected ||
-                        status.lastSyncStatus === TaskAggregatedStatusEnum.Warning
+                        syncStatus.lastSyncStatus === TaskAggregatedStatusEnum.Error ||
+                        syncStatus.lastSyncStatus === TaskAggregatedStatusEnum.Rejected ||
+                        syncStatus.lastSyncStatus === TaskAggregatedStatusEnum.Warning
                     ) {
                         state = "failed";
-                    } else if (status.isRunning) {
+                    } else if (syncStatus.isRunning) {
                         state = "syncing";
                     } else if (
-                        !status.lastSuccessfulSync ||
-                        now - status.lastSuccessfulSync.getTime() > maxDelta
+                        !syncStatus.lastSuccessfulSync ||
+                        now - syncStatus.lastSuccessfulSync.getTime() > maxDelta
                     ) {
                         state = "overdue";
                     }
@@ -114,64 +110,38 @@ export class SyncStatusCard extends StatusRollupCard<SyncState> {
         };
     }
 
-    async getPrimaryValue(): Promise<StatusGroup<SyncState>[]> {
-        return [
-            await this.fetchStatus(
-                () => {
-                    return aki(ProvidersApi).providersScimList();
-                },
-                (element) => {
-                    return aki(ProvidersApi).providersScimSyncStatusRetrieve({
-                        id: element.pk,
-                    });
-                },
-                msg("SCIM Provider"),
-            ),
-            await this.fetchStatus(
-                () => {
-                    return aki(ProvidersApi).providersGoogleWorkspaceList();
-                },
-                (element) => {
-                    return aki(ProvidersApi).providersGoogleWorkspaceSyncStatusRetrieve({
-                        id: element.pk,
-                    });
-                },
-                msg("Google Workspace Provider"),
-            ),
-            await this.fetchStatus(
-                () => {
-                    return aki(ProvidersApi).providersMicrosoftEntraList();
-                },
-                (element) => {
-                    return aki(ProvidersApi).providersMicrosoftEntraSyncStatusRetrieve({
-                        id: element.pk,
-                    });
-                },
-                msg("Microsoft Entra Provider"),
-            ),
-            await this.fetchStatus(
-                () => {
-                    return aki(SourcesApi).sourcesLdapList();
-                },
-                (element) => {
-                    return aki(SourcesApi).sourcesLdapSyncStatusRetrieve({
-                        slug: element.slug,
-                    });
-                },
-                msg("LDAP Source"),
-            ),
-            await this.fetchStatus(
-                () => {
-                    return aki(SourcesApi).sourcesKerberosList();
-                },
-                (element) => {
-                    return aki(SourcesApi).sourcesKerberosSyncStatusRetrieve({
-                        slug: element.slug,
-                    });
-                },
-                msg("Kerberos Source"),
-            ),
-        ];
+    protected override getPrimaryValue(): Promise<StatusGroup<SyncState>[]> {
+        const providers = aki(ProvidersApi);
+        const sources = aki(SourcesApi);
+
+        return Promise.all([
+            this.fetchStatus({
+                label: msg("SCIM Provider"),
+                list: () => providers.providersScimList(),
+                status: ({ pk }) => providers.providersScimSyncStatusRetrieve({ id: pk }),
+            }),
+            this.fetchStatus({
+                label: msg("Google Workspace Provider"),
+                list: () => providers.providersGoogleWorkspaceList(),
+                status: ({ pk }) =>
+                    providers.providersGoogleWorkspaceSyncStatusRetrieve({ id: pk }),
+            }),
+            this.fetchStatus({
+                label: msg("Microsoft Entra Provider"),
+                list: () => providers.providersMicrosoftEntraList(),
+                status: ({ pk }) => providers.providersMicrosoftEntraSyncStatusRetrieve({ id: pk }),
+            }),
+            this.fetchStatus({
+                label: msg("LDAP Source"),
+                list: () => sources.sourcesLdapList(),
+                status: ({ slug }) => sources.sourcesLdapSyncStatusRetrieve({ slug }),
+            }),
+            this.fetchStatus({
+                label: msg("Kerberos Source"),
+                list: () => sources.sourcesKerberosList(),
+                status: ({ slug }) => sources.sourcesKerberosSyncStatusRetrieve({ slug }),
+            }),
+        ]);
     }
 }
 

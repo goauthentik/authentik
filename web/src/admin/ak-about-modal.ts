@@ -1,4 +1,4 @@
-import "#elements/Progress";
+import "#elements/ak-progress";
 import PFAbout from "@patternfly/patternfly/components/AboutModalBox/about-modal-box.css";
 
 import { aki } from "#common/api/client";

@@ -14,6 +14,7 @@ from django.db.models.signals import m2m_changed, post_save, pre_delete
 from django.http import HttpRequest, HttpResponse
 from django_postgres_cache.models import CacheEntry
 from structlog.stdlib import BoundLogger, get_logger
+lazy from guardian.shortcuts import get_anonymous_user
 
 from authentik.blueprints.v1.importer import excluded_models
 from authentik.core.models import Group, User
@@ -118,7 +119,6 @@ class AuditMiddleware(SignalMiddleware):
         """Defer fetching anonymous user until we have to"""
         if self.anonymous_user:
             return
-        from guardian.shortcuts import get_anonymous_user
 
         self.anonymous_user = get_anonymous_user()
 

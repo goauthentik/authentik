@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 00:12+0000\n"
+"POT-Creation-Date: 2026-12-29 00:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -339,6 +339,15 @@ msgstr ""
 msgid ""
 "The ACS URL in the request does not match the ACS URL configured on the "
 "provider."
+msgstr ""
+
+#: authentik/common/saml/metadata.py
+msgid "Metadata exceeds the maximum size."
+msgstr ""
+
+#: authentik/common/saml/metadata.py
+#, python-brace-format
+msgid "Failed to download metadata: {message}"
 msgstr ""
 
 #: authentik/common/saml/parsers/logout_response.py
@@ -913,10 +922,6 @@ msgstr ""
 msgid "Subject-alt name"
 msgstr ""
 
-#: authentik/crypto/api.py
-msgid "The selected algorithm is not supported in the current configuration."
-msgstr ""
-
 #: authentik/crypto/builder.py
 msgid "rsa"
 msgstr ""
@@ -1022,6 +1027,11 @@ msgstr ""
 msgid ""
 "Unable to determine the key type of this certificate. Supported key types "
 "are: {allowed}."
+msgstr ""
+
+#: authentik/crypto/validators.py
+#, python-brace-format
+msgid "EC curve {curve} is not supported. Supported EC curves are: {allowed}."
 msgstr ""
 
 #: authentik/endpoints/api/stages.py
@@ -3569,6 +3579,7 @@ msgid ""
 msgstr ""
 
 #: authentik/providers/saml/api/providers.py
+#: authentik/sources/saml/api/source.py
 msgid "Invalid XML Syntax"
 msgstr ""
 
@@ -4754,9 +4765,21 @@ msgid "Check the validity of a Plex source."
 msgstr ""
 
 #: authentik/sources/saml/api/source.py
+msgid "Failed to download metadata."
+msgstr ""
+
+#: authentik/sources/saml/api/source.py
+msgid "Failed to parse metadata."
+msgstr ""
+
+#: authentik/sources/saml/api/source.py
 msgid ""
 "With a Verification Certificate selected, at least one of 'Verify Assertion "
 "Signature' or 'Verify Response Signature' must be selected."
+msgstr ""
+
+#: authentik/sources/saml/api/source.py
+msgid "Either an SSO URL or a metadata URL is required."
 msgstr ""
 
 #: authentik/sources/saml/models.py
@@ -4777,6 +4800,16 @@ msgstr ""
 
 #: authentik/sources/saml/models.py
 msgid "Also known as Entity ID. Defaults to the Metadata URL."
+msgstr ""
+
+#: authentik/sources/saml/models.py
+msgid "Metadata URL"
+msgstr ""
+
+#: authentik/sources/saml/models.py
+msgid ""
+"URL of the Identity Provider's metadata. When set, the source's settings are "
+"periodically updated from this metadata."
 msgstr ""
 
 #: authentik/sources/saml/models.py
@@ -4857,6 +4890,10 @@ msgstr ""
 
 #: authentik/sources/saml/models.py
 msgid "Group SAML Source Connections"
+msgstr ""
+
+#: authentik/sources/saml/tasks.py
+msgid "Update SAML sources' settings from their metadata URL."
 msgstr ""
 
 #: authentik/sources/saml/views.py
@@ -5036,6 +5073,10 @@ msgstr ""
 
 #: authentik/stages/authenticator_email/stage.py
 msgid "The user already has an email address registered for MFA."
+msgstr ""
+
+#: authentik/stages/authenticator_email/stage.py
+msgid "This email address can't be used for MFA. Contact your administrator."
 msgstr ""
 
 #: authentik/stages/authenticator_email/templates/email/email_otp.html
