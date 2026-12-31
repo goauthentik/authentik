@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 00:14+0000\n"
+"POT-Creation-Date: 2026-12-17 00:10+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
 "Last-Translator: Daeho Ro, 2026\n"
 "Language-Team: Korean (Korea) (https://app.transifex.com/authentik/teams/119923/ko_KR/)\n"
@@ -356,6 +356,15 @@ msgid ""
 "The ACS URL in the request does not match the ACS URL configured on the "
 "provider."
 msgstr "요청의 ACS URL이 공급자에 구성된 ACS URL과 일치하지 않습니다."
+
+#: authentik/common/saml/metadata.py
+msgid "Metadata exceeds the maximum size."
+msgstr "메타데이터가 최대 크기를 초과합니다."
+
+#: authentik/common/saml/metadata.py
+#, python-brace-format
+msgid "Failed to download metadata: {message}"
+msgstr "메타데이터를 다운로드하지 못했습니다: {message}"
 
 #: authentik/common/saml/parsers/logout_response.py
 msgid "Cannot decode SAML response."
@@ -934,10 +943,6 @@ msgstr "사용자 전환 비활성화됨"
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
 msgstr "주체 대체 이름"
-
-#: authentik/crypto/api.py
-msgid "The selected algorithm is not supported in the current configuration."
-msgstr "선택한 알고리즘은 현재 구성에서 지원되지 않습니다."
 
 #: authentik/crypto/builder.py
 msgid "rsa"
@@ -3641,6 +3646,7 @@ msgid ""
 msgstr "서명 키 쌍을 선택한 경우 'Sign assertion'과 'Sign Response' 중 하나 이상을 선택해야 합니다."
 
 #: authentik/providers/saml/api/providers.py
+#: authentik/sources/saml/api/source.py
 msgid "Invalid XML Syntax"
 msgstr "잘못된 XML 구문"
 
@@ -4846,12 +4852,24 @@ msgid "Check the validity of a Plex source."
 msgstr "Plex 소스의 유효성을 확인합니다."
 
 #: authentik/sources/saml/api/source.py
+msgid "Failed to download metadata."
+msgstr "메타데이터를 다운로드하지 못했습니다."
+
+#: authentik/sources/saml/api/source.py
+msgid "Failed to parse metadata."
+msgstr "메타데이터를 구문 분석하지 못했습니다."
+
+#: authentik/sources/saml/api/source.py
 msgid ""
 "With a Verification Certificate selected, at least one of 'Verify Assertion "
 "Signature' or 'Verify Response Signature' must be selected."
 msgstr ""
 "검증 인증서를 선택한 경우 'Verify Assertion Signature' 또는 'Verify Response Signature' 중"
 " 하나 이상을 선택해야 합니다."
+
+#: authentik/sources/saml/api/source.py
+msgid "Either an SSO URL or a metadata URL is required."
+msgstr "SSO URL 또는 메타데이터 URL 중 하나가 필요합니다."
 
 #: authentik/sources/saml/models.py
 msgid "Redirect Binding"
@@ -4872,6 +4890,16 @@ msgstr "인증 전에 사용되는 플로우입니다."
 #: authentik/sources/saml/models.py
 msgid "Also known as Entity ID. Defaults to the Metadata URL."
 msgstr "Entity ID라고도 합니다. 기본값은 메타데이터 URL입니다."
+
+#: authentik/sources/saml/models.py
+msgid "Metadata URL"
+msgstr "메타데이터 URL"
+
+#: authentik/sources/saml/models.py
+msgid ""
+"URL of the Identity Provider's metadata. When set, the source's settings are"
+" periodically updated from this metadata."
+msgstr "ID 공급자의 메타데이터 URL입니다. 설정하면 소스의 설정이 이 메타데이터로 주기적으로 업데이트됩니다."
 
 #: authentik/sources/saml/models.py
 msgid "SSO URL"
@@ -4958,6 +4986,10 @@ msgstr "그룹 SAML 소스 연결"
 #: authentik/sources/saml/models.py
 msgid "Group SAML Source Connections"
 msgstr "그룹 SAML 소스 연결"
+
+#: authentik/sources/saml/tasks.py
+msgid "Update SAML sources' settings from their metadata URL."
+msgstr "메타데이터 URL에서 SAML 소스의 설정을 업데이트합니다."
 
 #: authentik/sources/saml/views.py
 msgid "Failed to build the SAML request."

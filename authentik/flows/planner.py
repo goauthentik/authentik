@@ -29,7 +29,8 @@ from authentik.policies.engine import PolicyEngine
 from authentik.policies.types import PolicyResult
 from authentik.root.middleware import ClientIPMiddleware
 lazy from authentik.flows.stage import RedirectStage, StageView
-lazy from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_PLAN, FlowExecutorView
+lazy from authentik.flows.storage import FlowExecution
+lazy from authentik.flows.views.executor import NEXT_ARG_NAME, FlowExecutorView
 
 LOGGER = get_logger()
 PLAN_CONTEXT_PENDING_USER = "pending_user"
@@ -166,7 +167,7 @@ class FlowPlan:
             stage = final_stage(request=request, executor=temp_exec)
             return stage.dispatch(request)
 
-        request.session[SESSION_KEY_PLAN] = self
+        FlowExecution(request).replace(self)
         get_qs = request.GET.copy()
         if request.user.is_authenticated and (
             # Object-scoped permission or global permission
