@@ -3,7 +3,7 @@
 //!
 //! Also manages signals sent to the main process.
 
-use std::{net, os::unix, sync::Arc, time::Duration};
+use std::{io, net, os::unix, sync::Arc, time::Duration};
 
 use axum_server::Handle;
 use eyre::{Report, Result};
@@ -194,15 +194,51 @@ impl Arbiter {
     /// Add a new [`Handle`] to be managed, specifically for [`net::SocketAddr`] addresses.
     ///
     /// This handle will be shutdown when this arbiter is shutdown.
-    pub async fn add_net_handle(&self, handle: Handle<net::SocketAddr>) {
-        self.net_handles.lock().await.push(handle);
+    ///
+    /// `bind` creates the listener. It runs only if shutdown has not started, and shutdown waits
+    /// for it, so `bind` must not use this arbiter. Returns `None` if shutdown has already started.
+    /// The server must not start then.
+    ///
+    /// # Errors
+    ///
+    /// Errors if `bind` fails. The handle is not added then.
+    pub async fn add_net_handle<L, F: Future<Output = io::Result<L>>>(
+        &self,
+        handle: Handle<net::SocketAddr>,
+        bind: F,
+    ) -> io::Result<Option<L>> {
+        let mut handles = self.net_handles.lock().await;
+        if self.shutdown.is_cancelled() {
+            return Ok(None);
+        }
+        let listener = bind.await?;
+        handles.push(handle);
+        Ok(Some(listener))
     }
 
     /// Add a new [`Handle`] to be managed, specifically for [`unix::net::SocketAddr`] addresses.
     ///
     /// This handle will be shutdown when this arbiter is shutdown.
-    pub async fn add_unix_handle(&self, handle: Handle<unix::net::SocketAddr>) {
-        self.unix_handles.lock().await.push(handle);
+    ///
+    /// `bind` creates the listener. It runs only if shutdown has not started, and shutdown waits
+    /// for it, so `bind` must not use this arbiter. Returns `None` if shutdown has already started.
+    /// The server must not start then.
+    ///
+    /// # Errors
+    ///
+    /// Errors if `bind` fails. The handle is not added then.
+    pub async fn add_unix_handle<L, F: Future<Output = io::Result<L>>>(
+        &self,
+        handle: Handle<unix::net::SocketAddr>,
+        bind: F,
+    ) -> io::Result<Option<L>> {
+        let mut handles = self.unix_handles.lock().await;
+        if self.shutdown.is_cancelled() {
+            return Ok(None);
+        }
+        let listener = bind.await?;
+        handles.push(handle);
+        Ok(Some(listener))
     }
 
     /// Future that will complete when the application needs to shutdown immediately.
@@ -237,16 +273,11 @@ impl Arbiter {
     /// Shutdown the application immediately.
     pub async fn do_fast_shutdown(&self) {
         info!("arbiter has been told to shutdown immediately");
-        self.unix_handles
-            .lock()
-            .await
-            .iter()
-            .for_each(Handle::shutdown);
-        self.net_handles
-            .lock()
-            .await
-            .iter()
-            .for_each(Handle::shutdown);
+        // Hold both locks until shutdown is signalled, so a late registration sees it.
+        let unix = self.unix_handles.lock().await;
+        let net = self.net_handles.lock().await;
+        unix.iter().for_each(Handle::shutdown);
+        net.iter().for_each(Handle::shutdown);
         info!("all webservers have been shutdown, shutting down the other tasks immediately");
         self.fast_shutdown.cancel();
         self.shutdown.cancel();
@@ -257,15 +288,11 @@ impl Arbiter {
         info!("arbiter has been told to shutdown gracefully");
         // Match the value in lifecycle/gunicorn.conf.py for graceful shutdown
         let timeout = Some(Duration::from_secs(30 + 5));
-        self.unix_handles
-            .lock()
-            .await
-            .iter()
+        let unix = self.unix_handles.lock().await;
+        let net = self.net_handles.lock().await;
+        unix.iter()
             .for_each(|handle| handle.graceful_shutdown(timeout));
-        self.net_handles
-            .lock()
-            .await
-            .iter()
+        net.iter()
             .for_each(|handle| handle.graceful_shutdown(timeout));
         info!("all webservers have been shutdown, shutting down the other tasks gracefully");
         self.graceful_shutdown.cancel();
@@ -428,6 +455,57 @@ mod tests {
                 events_rx2.recv().await.expect("failed to receive event"),
                 Event::ConfigChanged,
             );
+        }
+    }
+
+    mod handles {
+        use std::pin::pin;
+
+        use futures::FutureExt as _;
+
+        use super::super::*;
+
+        #[tokio::test]
+        async fn shutdown_waits_for_net_bind() {
+            let arbiter = Tasks::new()
+                .expect("tasks to create successfully")
+                .arbiter();
+            let mut shutdown = pin!(arbiter.do_graceful_shutdown());
+            let bind = async {
+                assert!(shutdown.as_mut().now_or_never().is_none());
+                assert!(!arbiter.shutdown.is_cancelled());
+                // No Unix socket server can start during the wait.
+                arbiter
+                    .unix_handles
+                    .try_lock()
+                    .expect_err("shutdown should hold both locks");
+                Ok(())
+            };
+            let bound = arbiter.add_net_handle(Handle::new(), bind).await;
+            assert!(bound.expect("bind should succeed").is_some());
+
+            shutdown.await;
+            assert!(arbiter.shutdown.is_cancelled());
+            assert_eq!(arbiter.net_handles.lock().await.len(), 1);
+        }
+
+        #[tokio::test]
+        async fn shutdown_waits_for_unix_bind() {
+            let arbiter = Tasks::new()
+                .expect("tasks to create successfully")
+                .arbiter();
+            let mut shutdown = pin!(arbiter.do_graceful_shutdown());
+            let bind = async {
+                assert!(shutdown.as_mut().now_or_never().is_none());
+                assert!(!arbiter.shutdown.is_cancelled());
+                Ok(())
+            };
+            let bound = arbiter.add_unix_handle(Handle::new(), bind).await;
+            assert!(bound.expect("bind should succeed").is_some());
+
+            shutdown.await;
+            assert!(arbiter.shutdown.is_cancelled());
+            assert_eq!(arbiter.unix_handles.lock().await.len(), 1);
         }
     }
 
