@@ -1,0 +1,87 @@
+---
+title: Integrate with NPMpro
+sidebar_label: NPMpro
+support_level: community
+---
+
+## What is NPMpro?
+
+> NPMpro is a self-hosted reverse proxy with a web UI. It manages nginx proxy hosts, redirections, streams, access lists, and TLS certificates, and runs as a single Docker container.
+>
+> -- https://github.com/TheBlackBush/NPMpro
+
+## Preparation
+
+The following placeholders are used in this guide:
+
+- `npmpro.company` is the FQDN of the NPMpro web UI.
+- `authentik.company` is the FQDN of the authentik installation.
+
+:::info
+This documentation lists only the settings that you need to change from their default values. Be aware that any changes other than those explicitly mentioned in this guide could cause issues accessing your application.
+:::
+
+Before you start, make sure that:
+
+- The NPMpro web UI is available at `https://npmpro.company`, for example through a proxy host in NPMpro itself.
+- The NPMpro container can reach `https://authentik.company` and trusts its certificate.
+- Your NPMpro user has the same email address as your authentik user. NPMpro matches users by email address on their first login.
+
+## authentik configuration
+
+To support the integration of NPMpro with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
+
+### Create an application and provider in authentik
+
+1. Log in to authentik as an administrator and open the authentik Admin interface.
+2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
+    - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings. Note the **Slug** value because it will be required later.
+    - **Choose a Provider type**: select **OAuth2/OpenID Connect** as the provider type.
+    - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
+        - Note the **Client ID** and **Client Secret** values because they will be required later.
+        - Add a **Redirect URI** of type `Strict` `Authorization` as `https://npmpro.company/api/oidc/callback`.
+        - Select any available signing key.
+    - **Configure Bindings** _(optional)_: you can create a [binding](/docs/add-secure-apps/bindings-overview/) (policy, group, or user) to manage the listing and access to applications on a user's **Application Dashboard** page.
+
+3. Click **Submit** to save the new application and provider.
+
+## NPMpro configuration
+
+1. Log in to NPMpro as an administrator and navigate to **Settings** > **Authentication**.
+2. Under **Provider**, configure the following settings:
+    - **Enable OIDC sign-in**: enable this option.
+    - **Issuer URL**: `https://authentik.company/application/o/<application_slug>/`. The trailing slash is required. The provider page in authentik shows this URL as **OpenID Configuration Issuer**.
+    - **Client ID**: enter the Client ID from authentik.
+    - **Client secret**: enter the Client Secret from authentik.
+    - **Redirect domain**: `npmpro.company`
+3. Under **Login button**, set **Display name** to `authentik`. Optionally, select **Authentik** as the **Icon**.
+4. Under **Sign-in rules**, disable **Require a verified email**. If your authentik instance verifies email addresses, keep it enabled instead and return the claim as described in [Email verification](#email-verification).
+5. Click **Save**, and then click **Test connection** to check that NPMpro can reach authentik.
+
+### Email verification
+
+By default, NPMpro only accepts logins with the `email_verified` claim set to `true`, while the default authentik email scope mapping returns `false`.
+
+:::warning
+Only disable **Require a verified email** if you control the email addresses of your authentik users. NPMpro links accounts by email address on the first login, so a user who can set an unverified address in authentik could gain access to the NPMpro account with that address.
+:::
+
+If your authentik instance verifies email addresses, keep the option enabled and follow [Verify email addresses](/docs/add-secure-apps/providers/oauth2/verify-email-address/) so that authentik returns the claim as `true`.
+
+### Create users on their first login _(optional)_
+
+By default, only users who already exist in NPMpro can log in. To create the others automatically:
+
+1. In **Settings** > **Authentication**, under **New users**, enable **Create users on their first sign-in**.
+2. Set **Allowed email domains** to the domains that your users have, for example `example.com`. If the field is empty, any domain is allowed.
+3. Under **Default permissions for new users**, select what new users can see and manage. New users are never administrators.
+4. Click **Save**.
+
+## Configuration verification
+
+To confirm that authentik is properly configured with NPMpro, log out of NPMpro, open `https://npmpro.company`, and click **Sign in with authentik**. You should be redirected to authentik, and then returned to NPMpro after a successful login.
+
+## Resources
+
+- [NPMpro documentation - OIDC login](https://github.com/TheBlackBush/NPMpro/wiki/Authentication#oidc-login)
+- [NPMpro documentation - Protect proxy hosts with authentik forward authentication](https://github.com/TheBlackBush/NPMpro/wiki/Forward-Authentication-Providers#authentik)
