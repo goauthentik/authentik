@@ -13823,6 +13823,16 @@
                     ],
                     "title": "Binding type"
                 },
+                "login_hint_mode": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "subject",
+                        "query_parameter"
+                    ],
+                    "title": "Login hint mode",
+                    "description": "Where to include the user identifier entered earlier in the flow, if available, in the IdP request."
+                },
                 "verification_kp": {
                     "type": "string",
                     "format": "uuid",

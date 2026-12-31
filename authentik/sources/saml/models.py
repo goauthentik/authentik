@@ -74,6 +74,14 @@ class SAMLBindingTypes(models.TextChoices):
         }[self]
 
 
+class SAMLLoginHintMode(models.TextChoices):
+    """SAML Login Hint Mode"""
+
+    NONE = "none", _("No login hint")
+    SUBJECT = "subject", _("AuthnRequest Subject")
+    QUERY_PARAMETER = "query_parameter", _("login_hint query parameter")
+
+
 class SAMLNameIDPolicy(models.TextChoices):
     """SAML NameID Policies"""
 
@@ -151,6 +159,14 @@ class SAMLSource(Source):
         max_length=100,
         choices=SAMLBindingTypes.choices,
         default=SAMLBindingTypes.REDIRECT,
+    )
+    login_hint_mode = models.TextField(
+        choices=SAMLLoginHintMode.choices,
+        default=SAMLLoginHintMode.NONE,
+        help_text=_(
+            "Where to include the user identifier entered earlier in the flow, if available, "
+            "in the IdP request."
+        ),
     )
 
     temporary_user_delete_after = models.TextField(

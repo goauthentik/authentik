@@ -19,6 +19,8 @@ import {
     GroupMatchingModeEnumFromJSON,
     GroupMatchingModeEnumToJSON,
 } from "./GroupMatchingModeEnum.js";
+import type { LoginHintModeEnum } from "./LoginHintModeEnum.js";
+import { LoginHintModeEnumFromJSON, LoginHintModeEnumToJSON } from "./LoginHintModeEnum.js";
 import type { PolicyEngineMode } from "./PolicyEngineMode.js";
 import { PolicyEngineModeFromJSON, PolicyEngineModeToJSON } from "./PolicyEngineMode.js";
 import type { SAMLNameIDPolicyEnum } from "./SAMLNameIDPolicyEnum.js";
@@ -146,6 +148,11 @@ export interface SAMLSource {
      */
     nameIdPolicy?: SAMLNameIDPolicyEnum;
     bindingType?: BindingTypeEnum;
+    /**
+     * Where to include the user identifier entered earlier in the flow, if available, in the IdP
+     * request.
+     */
+    loginHintMode?: LoginHintModeEnum;
     /**
      * When selected, incoming assertion's Signatures will be validated against this certificate. To
      * allow unsigned Requests, leave on default.
@@ -307,6 +314,10 @@ export function SAMLSourceFromJSONTyped(json: any, ignoreDiscriminator: boolean)
             json["binding_type"] == null
                 ? undefined
                 : BindingTypeEnumFromJSON(json["binding_type"]),
+        loginHintMode:
+            json["login_hint_mode"] == null
+                ? undefined
+                : LoginHintModeEnumFromJSON(json["login_hint_mode"]),
         verificationKp:
             json["verification_kp"] === undefined
                 ? undefined
@@ -388,6 +399,7 @@ export function SAMLSourceToJSONTyped(
         force_authn: value["forceAuthn"],
         name_id_policy: SAMLNameIDPolicyEnumToJSON(value["nameIdPolicy"]),
         binding_type: BindingTypeEnumToJSON(value["bindingType"]),
+        login_hint_mode: LoginHintModeEnumToJSON(value["loginHintMode"]),
         verification_kp: value["verificationKp"],
         signing_kp: value["signingKp"],
         digest_algorithm: DigestAlgorithmEnumToJSON(value["digestAlgorithm"]),

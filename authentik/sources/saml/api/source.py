@@ -105,6 +105,7 @@ class SAMLSourceSerializer(SourceSerializer):
             "force_authn",
             "name_id_policy",
             "binding_type",
+            "login_hint_mode",
             "verification_kp",
             "signing_kp",
             "digest_algorithm",
