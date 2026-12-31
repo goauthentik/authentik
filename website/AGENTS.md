@@ -86,6 +86,7 @@ website/
 ### Author-facing guides (source of truth — keep content consistent with these)
 
 - `docs/developer-docs/docs/writing-documentation.mdx` — setup, build commands, page routing & redirects.
+- `docs/developer-docs/docs/writing-integration-guides.mdx` — authoring integration guides and adding icons via `goauthentik/integration-icons`.
 - `docs/developer-docs/docs/style-guide.mdx` — the canonical style guide (terminology, voice, formatting, accessibility, metadata).
 - `docs/developer-docs/docs/templates/` — `combo` / `procedural` / `conceptual` / `reference` templates (`*.tmpl.mdx`). Start from a template; default to **combo** unless the steps get buried, then split into procedural + conceptual.
 - `docs/developer-docs/contributing.mdx` — general contribution guidelines.
@@ -108,10 +109,11 @@ The one rule the linters and spell checker cannot enforce, and the one most ofte
 
 ### Adding an integration guide
 
-1. Copy `integrations/template/service.mdx` into `integrations/<category>/<service>/index.mdx`. Pick a `<category>` from `integrations/categories.mjs`.
+1. Follow `docs/developer-docs/docs/writing-integration-guides.mdx` and copy `integrations/template/service.mdx` into `integrations/<category>/<service>/index.mdx`. Pick a `<category>` from `integrations/categories.mjs`.
 2. Use placeholder domains `authentik.company` and `<app-name>.company` (drop the service domain for SaaS).
 3. **Do not edit the integrations sidebar** — it is auto-generated from `categories.mjs`.
-4. Run `make integrations` before pushing.
+4. Add the service icon under `manual/<slug>/` in [goauthentik/integration-icons](https://github.com/goauthentik/integration-icons) if one does not already exist.
+5. Run `make integrations` before pushing.
 
 ### Release notes
 
