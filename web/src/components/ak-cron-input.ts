@@ -2,7 +2,7 @@ import { HorizontalLightComponent } from "./HorizontalLightComponent.js";
 
 import { decodeCrontab } from "#elements/Crontab/decode";
 import { loadCronstrueLocale } from "#elements/Crontab/locale/definitions";
-import { WithLocale } from "#elements/mixins/locale";
+import { localeCode } from "#elements/decorators/locale";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { html } from "lit";
@@ -15,7 +15,12 @@ import { live } from "lit/directives/live.js";
  * @summary A crontab text input that describes the schedule in readable text as the user types.
  */
 @customElement("ak-cron-input")
-export class AKCronInput extends WithLocale(HorizontalLightComponent<string>) {
+export class AKCronInput extends HorizontalLightComponent<string> {
+    //#region Properties
+
+    @localeCode()
+    public activeLanguageTag = "en";
+
     /**
      * The crontab entry, in the five-field format the server accepts.
      */
@@ -28,15 +33,33 @@ export class AKCronInput extends WithLocale(HorizontalLightComponent<string>) {
     @property({ type: Boolean, attribute: "readonly" })
     public readOnly = false;
 
+    public get decode(): string {
+        return decodeCrontab(this.value, this.activeLanguageTag);
+    }
+
+    //#endregion
+
+    //#region Lifecycle
+
     protected override scheduleUpdate(): void | Promise<unknown> {
         const pending = loadCronstrueLocale(this.activeLanguageTag);
 
-        return pending ? pending.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+        return pending
+            ? pending.catch(() => undefined).then(() => super.scheduleUpdate())
+            : super.scheduleUpdate();
     }
 
-    #inputListener(ev: InputEvent) {
+    //#endregion
+
+    //#region Listeners
+
+    #inputListener = (ev: InputEvent): void => {
         this.value = (ev.target as HTMLInputElement).value;
-    }
+    };
+
+    //#endregion
+
+    //#region Render
 
     protected override renderControl(): SlottedTemplateResult {
         return html`<input
@@ -56,10 +79,6 @@ export class AKCronInput extends WithLocale(HorizontalLightComponent<string>) {
         />`;
     }
 
-    public get decode() {
-        return decodeCrontab(this.value, this.activeLanguageTag);
-    }
-
     protected override renderHelp(): SlottedTemplateResult {
         if (!this.value?.trim()) {
             return null;
@@ -67,6 +86,8 @@ export class AKCronInput extends WithLocale(HorizontalLightComponent<string>) {
 
         return html`<p class="pf-c-form__helper-text">${this.decode}</p>`;
     }
+
+    //#endregion
 }
 
 export default AKCronInput;

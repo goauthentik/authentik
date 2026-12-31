@@ -143,4 +143,20 @@ describe("ak-cron-input: translation", () => {
 
         expect(decodeCrontab("*/5 * * * *", "fr-FR")).toBe("Toutes les 5 minutes");
     });
+
+    it("inherits an ancestor lang attribute without LocaleContext", async () => {
+        const container = document.body.appendChild(document.createElement("section"));
+        container.setAttribute("lang", "fr-CA");
+        mounted.add(container);
+
+        const element = new AKCronInput();
+        element.name = "crontab";
+        element.label = "Crontab";
+        element.value = "*/5 * * * *";
+
+        container.appendChild(element);
+        await element.updateComplete;
+
+        expect(helpText(element)).toBe("Toutes les 5 minutes");
+    });
 });

@@ -1,6 +1,7 @@
-import { type TargetLanguageTag } from "#common/ui/locale/definitions";
-
-import { resolveCronstrueLanguage } from "#elements/Crontab/locale/definitions";
+import {
+    type CrontabLanguageTag,
+    resolveCronstrueLocaleState,
+} from "#elements/Crontab/locale/definitions";
 
 import cronstrue from "cronstrue";
 
@@ -8,6 +9,18 @@ import { msg } from "@lit/localize";
 
 const numericToken = /^(\*|\d+)$/;
 const namedToken = /^(\*|\d+|[A-Za-z]{3})$/;
+
+export type CrontabDecodeResult =
+    | {
+          readonly ok: true;
+          readonly description: string;
+          readonly languageTag: CrontabLanguageTag;
+          readonly fellBack: boolean;
+      }
+    | {
+          readonly ok: false;
+          readonly reason: "invalid-cron";
+      };
 
 export function isValidDjangoCron(value: string): boolean {
     const fields = value.trim().split(/\s+/);
@@ -23,23 +36,50 @@ export function isValidDjangoCron(value: string): boolean {
     });
 }
 
-export function decodeCrontab(value: string, targetLanguageTag: TargetLanguageTag): string {
-    const parseFailed = () => msg("Cron string does not parse.", { id: "crontab.parse-failed" });
-
+/**
+ * Decode a five-field Django cron expression into a structured result without coupling
+ * parse-failure handling to a specific localization framework.
+ */
+export function decodeCrontabResult(value: string, languageTag = "en"): CrontabDecodeResult {
     if (!isValidDjangoCron(value)) {
-        return parseFailed();
+        return { ok: false, reason: "invalid-cron" };
     }
 
-    const locale = resolveCronstrueLanguage(targetLanguageTag);
+    const {
+        cronstrueLocale,
+        languageTag: resolvedTag,
+        fellBack,
+    } = resolveCronstrueLocaleState(languageTag);
 
     try {
-        return cronstrue.toString(value, {
+        const description = cronstrue.toString(value, {
             throwExceptionOnParseError: true,
             use24HourTimeFormat: true,
-            locale,
+            locale: cronstrueLocale,
         });
+
+        return {
+            ok: true,
+            description,
+            languageTag: resolvedTag,
+            fellBack,
+        };
     } catch {
         // Partial input is expected while the user is typing.
-        return parseFailed();
+        return { ok: false, reason: "invalid-cron" };
     }
+}
+
+export function formatCrontabParseError(): string {
+    return msg("Cron string does not parse.", { id: "crontab.parse-failed" });
+}
+
+export function decodeCrontab(
+    value: string,
+    languageTag = "en",
+    formatError: () => string = formatCrontabParseError,
+): string {
+    const result = decodeCrontabResult(value, languageTag);
+
+    return result.ok ? result.description : formatError();
 }
