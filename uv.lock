@@ -511,7 +511,7 @@ dev = [
     { name = "requests-mock", specifier = "==1.12.1" },
     { name = "ruff", specifier = "==0.17.8" },
     { name = "selenium", specifier = "==4.55.0" },
-    { name = "types-channels", specifier = "==4.3.0.20261204" },
+    { name = "types-channels", specifier = "==4.3.0.20261223" },
     { name = "types-defusedxml", specifier = "==0.7.0.20260504" },
     { name = "types-docker", specifier = "==7.2.0.20261219" },
     { name = "types-jwcrypto", specifier = "==1.6.4.20261217" },
@@ -3946,15 +3946,15 @@ wheels = [
 
 [[package]]
 name = "types-channels"
-version = "4.3.0.20261204"
+version = "4.3.0.20261223"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "asgiref" },
     { name = "django-stubs" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/41/2d/bc1196d096746b9e30b644e527b20150a5e38e241848abb55dad41440c7a/types_channels-4.3.0.20261204.tar.gz", hash = "sha256:65e6b3ad535ac4808aab749aa637aeb2ad16b482a31342a992e1bb0155ac6f89", size = 15896, upload-time = "2026-12-04T02:38:41.571Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/54/82/5573041ca229055af4f075b3fc238dbdde8ab900f7b3d701f69be305cccd/types_channels-4.3.0.20261223.tar.gz", hash = "sha256:997644eaeb5bb4c64e05724b93077cf840a211326fa2d099fce159f82d7650e5", size = 15927, upload-time = "2026-12-23T07:59:15.389Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/89/1c/5739cdfd14d9d4a1f072252d9c7ea4c647e30a461e56a08e783baa7d72e0/types_channels-4.3.0.20261204-py3-none-any.whl", hash = "sha256:fc829c5fca45425ff9c2a41102fd961ead984a8ef661c87f99e1596539938b6b", size = 21209, upload-time = "2026-12-04T02:38:40.774Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/7e/26edc8d2ecb097f908a01c8c80f83ba18bc436a077fb9b84d140c290f9c5/types_channels-4.3.0.20261223-py3-none-any.whl", hash = "sha256:d09fe518eacd81dd978ad7054ba4b57aa30b6d51fa415b6e680ef63c5144ed7e", size = 21176, upload-time = "2026-12-23T07:59:14.711Z" },
 ]
 
 [[package]]
