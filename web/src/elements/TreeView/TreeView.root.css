@@ -24,7 +24,10 @@
     --ak-c-tree-view__node--hover--BackgroundColor: var(--pf-global--BackgroundColor--200);
     --ak-c-tree-view__node--focus--BackgroundColor: var(--pf-global--palette--black-200);
 
+    --ak-c-tree-view__node-text--BackgroundColor: transparent;
+
     --ak-c-tree-view__node-toggle--Color: var(--pf-global--Color--200);
+    --ak-c-tree-view__node-toggle--BackgroundColor: transparent;
     --ak-c-tree-view__node-toggle--hover--Color: var(--pf-global--Color--100);
     --ak-c-tree-view__node-toggle--m-expanded--Color: var(--pf-global--Color--100);
     --ak-c-tree-view__node-toggle--PaddingBlock: var(--pf-global--spacer--form-element);

@@ -186,7 +186,11 @@ def protected_resource_view(scopes: list[str]):
                     LOGGER.debug("No token passed")
                     raise BearerTokenError("invalid_token")
 
-                token = AccessToken.objects.filter(token=access_token).first()
+                token = (
+                    AccessToken.objects.select_related("provider", "user")
+                    .filter(token=access_token)
+                    .first()
+                )
                 if not token:
                     LOGGER.debug("Token does not exist", access_token=access_token)
                     raise BearerTokenError("invalid_token")

@@ -9,7 +9,7 @@ from ua_parser.user_agent_parser import Parse
 from authentik.core.views.interface import InterfaceView
 from authentik.flows.models import Flow
 from authentik.flows.stage import format_flow_title
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.storage import FlowExecution
 
 # Oldest WebKit that can parse the default flow executor bundle. Earlier versions
 # fail to parse it and render an empty page, so they are sent to the simplified
@@ -38,7 +38,7 @@ class FlowInterfaceView(InterfaceView):
     def get_formatted_flow_title(self, flow: Flow) -> str:
         if "%(" not in flow.title:
             return flow.title
-        if plan := self.request.session.get(SESSION_KEY_PLAN):
+        if plan := FlowExecution(self.request).plan:
             return format_flow_title(plan, flow, self.request)
         # Fallback if we don't have a flow plan yet, format the title with an empty defaultdict
         # Only format titles with named placeholders, as a bare "% s" would

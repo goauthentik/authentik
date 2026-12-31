@@ -4,8 +4,6 @@ sidebar_label: Omni
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
-
 ## What is Omni?
 
 > Talos Omni ships with all the parts you otherwise need to glue together: fleet upgrade orchestration, encryption across sites, identity management, cluster templates.
@@ -44,8 +42,6 @@ To support the integration of Omni with authentik, you need to create a [propert
 5. Click **Finish**.
 
 ### Create an application and provider
-
-<SAMLProvider20265Warning />
 
 - **Configure the Provider**: provide a name (or accept the auto-provided name), the authorization flow to use for this provider, and the following required configurations.
     - **ACS URL**: `https://omni.company/saml/acs`
