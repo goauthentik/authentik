@@ -2,8 +2,10 @@ import type { NamedEntityElementConstructor } from "#common/api/entities";
 import { checkObjectShallowEquality } from "#common/collections";
 
 import { AKElement } from "#elements/Base";
+import { AKModal } from "#elements/dialogs/ak-modal";
 import { asInvoker, type ModalTemplate } from "#elements/dialogs/invokers";
 import type { DialogInit } from "#elements/dialogs/shared";
+import { renderDialog } from "#elements/dialogs/utils";
 import { ElementConstructorBoundary } from "#elements/errors/boundaries";
 import type { LitPropertyRecord } from "#elements/types";
 import { isAKElementConstructor, StrictUnsafe } from "#elements/utils/unsafe";
@@ -38,7 +40,10 @@ type ModalDirectiveParameters = [
  * @see {@linkcode modalInvoker} for the Lit HTML variation.
  */
 export class ModalInvokerDirective extends Directive {
-    constructor(partInfo: PartInfo) {
+    #cleanup: (() => void) | null = null;
+    #prevProps: LitPropertyRecord<object> | null = null;
+
+    public constructor(partInfo: PartInfo) {
         super(partInfo);
 
         if (partInfo.type !== PartType.ELEMENT) {
@@ -46,10 +51,10 @@ export class ModalInvokerDirective extends Directive {
         }
     }
 
-    #cleanup: (() => void) | null = null;
-    #prevProps: LitPropertyRecord<object> | null = null;
-
-    public update(part: ElementPart, [factory, props, options]: ModalDirectiveParameters): void {
+    public override update(
+        part: ElementPart,
+        [factory, props, options]: ModalDirectiveParameters,
+    ): void {
         if (props && checkObjectShallowEquality(props, this.#prevProps)) {
             // Skip rebind
             return;
@@ -61,26 +66,63 @@ export class ModalInvokerDirective extends Directive {
             this.#cleanup = null;
         }
 
-        const listener = asInvoker((event) => {
-            if (!isAKElementConstructor(factory)) {
-                return (factory as ModalTemplate)(event);
+        const isModalConstructor =
+            isAKElementConstructor(factory) &&
+            Object.prototype.isPrototypeOf.call(AKModal, factory);
+
+        const invoker = isModalConstructor
+            ? (): Promise<void> => {
+                  const tagName = customElements.getName(factory);
+
+                  if (!tagName) {
+                      throw new TypeError(
+                          "Provided constructor is not a registered custom element",
+                      );
+                  }
+
+                  const modalProps =
+                      options?.size && !(props && "size" in props)
+                          ? { ...props, size: options.size }
+                          : props;
+
+                  return renderDialog(
+                      StrictUnsafe(
+                          tagName,
+                          modalProps as unknown as LitPropertyRecord<ModelFormLikeConstructor>,
+                      ),
+                      options,
+                  );
+              }
+            : asInvoker((event) => {
+                  if (!isAKElementConstructor(factory)) {
+                      return (factory as ModalTemplate)(event);
+                  }
+
+                  const tagName = customElements.getName(factory);
+
+                  if (!tagName) {
+                      throw new TypeError(
+                          "Provided constructor is not a registered custom element",
+                      );
+                  }
+
+                  return StrictUnsafe(
+                      tagName,
+                      props as unknown as LitPropertyRecord<ModelFormLikeConstructor>,
+                  );
+              }, options);
+
+        const listener = (event: Event): Promise<void> | void => {
+            if (event.defaultPrevented) {
+                return;
             }
 
-            const tagName = customElements.getName(factory);
-
-            if (!tagName) {
-                throw new TypeError("Provided constructor is not a registered custom element");
-            }
-
-            return StrictUnsafe(
-                tagName,
-                props as unknown as LitPropertyRecord<ModelFormLikeConstructor>,
-            );
-        }, options);
+            return invoker(event);
+        };
 
         part.element.addEventListener("click", listener);
 
-        const cleanup = () => {
+        const cleanup = (): void => {
             part.element.removeEventListener("click", listener);
             // Null out prevDeps so that the next render cycle always rebinds.
             // This handles the case where an AbortSignal fires between renders.
@@ -95,7 +137,7 @@ export class ModalInvokerDirective extends Directive {
         this.#prevProps = props ?? null;
     }
 
-    render(..._args: ModalDirectiveParameters) {
+    public override render(..._args: ModalDirectiveParameters): typeof noChange {
         return noChange;
     }
 }

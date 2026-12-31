@@ -9,7 +9,7 @@ import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-gro
 import PFSwitch from "@patternfly/patternfly/components/Switch/switch.css";
 import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
-import type { NamedEntityElement } from "#common/api/entities";
+import type { NamedEntityElement, NamedEntityElementConstructor } from "#common/api/entities";
 import { EVENT_REFRESH } from "#common/constants";
 import { PFSize } from "#common/enums";
 import {
@@ -42,7 +42,7 @@ import { HorizontalFormElement } from "#elements/forms/HorizontalFormElement";
 import { serializeForm } from "#elements/forms/serialization";
 import { settleFormFields } from "#elements/forms/settle-form-fields";
 import { showMessage } from "#elements/messages/MessageContainer";
-import { LitPropertyRecord, SlottedTemplateResult } from "#elements/types";
+import { Constructor, LitPropertyRecord, SlottedTemplateResult } from "#elements/types";
 import { createFileMap } from "#elements/utils/inputs";
 
 import { ConsoleLogger } from "#logger/browser";
@@ -52,19 +52,12 @@ import { instanceOfValidationError } from "@goauthentik/api";
 import { createRef, ref } from "lit-html/directives/ref.js";
 
 import { msg, str } from "@lit/localize";
-import { CSSResult, html, nothing, PropertyValues } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { CSSResult, html, PropertyValues } from "lit";
+import { property, state } from "lit/decorators.js";
 import { guard } from "lit/directives/guard.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 //#region Form
-
-/**
- * A helper type, used for typing the submit event of forms that extends this base class.
- */
-export interface AKFormSubmitEvent<T> extends SubmitEvent {
-    target: Form<T>;
-}
 
 /**
  * Form
@@ -99,8 +92,7 @@ export interface AKFormSubmitEvent<T> extends SubmitEvent {
  * @slot - Where the form goes if `renderForm()` returns undefined.
  * @csspart partname - description
  */
-@customElement("ak-form")
-export class Form<T = Record<string, unknown>, D = T>
+export abstract class Form<T = Record<string, unknown>, D = T>
     extends AKElement
     implements TransclusionChildElement
 {
@@ -166,11 +158,12 @@ export class Form<T = Record<string, unknown>, D = T>
      *
      * @see {@linkcode modalInvoker} for the underlying implementation.
      */
-    public static asModalInvoker(
-        props?: LitPropertyRecord<Form>,
+    public static asModalInvoker<T extends AKElement>(
+        this: Constructor<T> & NamedEntityElementConstructor,
+        props?: LitPropertyRecord<T>,
         init?: DialogInit,
     ): ModalInvokerDirectiveResult {
-        return modalInvoker(this, props, init);
+        return modalInvoker(this, props as LitPropertyRecord<InstanceType<typeof this>>, init);
     }
 
     /**
@@ -179,7 +172,10 @@ export class Form<T = Record<string, unknown>, D = T>
      * @returns A promise that resolves when the modal is closed.
      * @see {@linkcode renderModal} for the underlying implementation.
      */
-    public static showModal(init?: DialogInit): Promise<void> {
+    public static showModal<T extends AKElement>(
+        this: Constructor<T>,
+        init?: DialogInit,
+    ): Promise<void> {
         return renderModal(new this(), init);
     }
 
@@ -630,7 +626,18 @@ export class Form<T = Record<string, unknown>, D = T>
                 this.dispatchEvent(new AKFormSubmittedEvent(response));
 
                 // Re-dispatch the submit event so that parent components can listen for it.
-                this.dispatchEvent(submitEvent);
+                // Native form submissions (e.g. pressing Enter) are non-composed and would
+                // otherwise stop at #interface-root's shadow boundary before reaching window.
+                const forwardedSubmitEvent = submitEvent.composed
+                    ? submitEvent
+                    : new SubmitEvent("submit", {
+                          submitter: submitEvent.submitter,
+                          cancelable: submitEvent.cancelable,
+                          bubbles: true,
+                          composed: true,
+                      });
+
+                this.dispatchEvent(forwardedSubmitEvent);
 
                 return response as T;
             })
@@ -761,7 +768,7 @@ export class Form<T = Record<string, unknown>, D = T>
     protected renderNonFieldErrors(): SlottedTemplateResult {
         return guard([this.nonFieldErrors], () => {
             if (!this.nonFieldErrors) {
-                return nothing;
+                return null;
             }
 
             return html`<div class="pf-c-form__alert">
@@ -845,11 +852,11 @@ export class Form<T = Record<string, unknown>, D = T>
 
     protected override render(): SlottedTemplateResult {
         if (!this.visible) {
-            return nothing;
+            return null;
         }
 
         return [
-            this.submitting ? this.sendingOverlay : nothing,
+            this.submitting ? this.sendingOverlay : null,
             this.renderHeader(),
             this.renderNonFieldErrors(),
             this.renderFormWrapper(),

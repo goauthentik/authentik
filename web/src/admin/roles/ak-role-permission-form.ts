@@ -7,8 +7,7 @@ import "#elements/forms/Radio";
 import "#elements/forms/SearchSelect/index";
 import { aki } from "#common/api/client";
 
-import { renderModal } from "#elements/dialogs";
-import { AKFormSubmitEvent } from "#elements/forms/Form";
+import { modalInvoker, TableSelectModal } from "#elements/dialogs";
 import { ModelForm } from "#elements/forms/ModelForm";
 
 import { Permission, RbacApi } from "@goauthentik/api";
@@ -58,27 +57,30 @@ export class RolePermissionForm extends ModelForm<RolePermissionAssign, number> 
         this.permissionsToAdd = [];
     }
 
-    protected openSelectPermissionsModal = () => {
-        return renderModal(
-            html`<ak-form
-                headline=${msg("Select permissions to assign")}
-                submit-label=${msg("Confirm")}
-                @submit=${(event: AKFormSubmitEvent<Permission[]>) => {
-                    this.permissionsToAdd = event.target.toJSON();
-                }}
-                ><ak-rbac-permission-table></ak-rbac-permission-table>
-            </ak-form> `,
-        );
+    #renderPermissionsTable = () => html`<ak-rbac-permission-table></ak-rbac-permission-table>`;
+
+    #confirmPermissions = (permissions: Permission[]) => {
+        this.permissionsToAdd = permissions;
     };
 
     protected override renderForm(): TemplateResult {
+        const selectModalProps = {
+            headline: msg("Select permissions to assign"),
+            renderTable: this.#renderPermissionsTable,
+            onConfirm: this.#confirmPermissions,
+        };
+
         return html`<form class="pf-c-form pf-m-horizontal">
             <ak-form-element-horizontal label=${msg("Permissions to add")} name="permissions">
                 <div class="pf-c-input-group">
                     <button
                         class="pf-c-button pf-m-control"
                         type="button"
-                        @click=${this.openSelectPermissionsModal}
+                        aria-haspopup="dialog"
+                        aria-label=${msg("Select permissions", {
+                            id: "roles.permissions.select.aria-label",
+                        })}
+                        ${modalInvoker(TableSelectModal, selectModalProps)}
                     >
                         <pf-tooltip position="top" content=${msg("Select permissions")}>
                             <i class="fas fa-plus" aria-hidden="true"></i>
@@ -87,7 +89,7 @@ export class RolePermissionForm extends ModelForm<RolePermissionAssign, number> 
 
                     <div class="pf-c-form-control">
                         <ak-chip-group
-                            @click=${this.openSelectPermissionsModal}
+                            ${modalInvoker(TableSelectModal, selectModalProps)}
                             placeholder=${msg("Select one or more permissions...")}
                         >
                             ${this.permissionsToAdd.map((permission) => {

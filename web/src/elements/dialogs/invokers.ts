@@ -1,6 +1,6 @@
-import { AKModal } from "#elements/dialogs/ak-modal";
+import { AKModal, renderModal } from "#elements/dialogs/ak-modal";
 import { DialogInit } from "#elements/dialogs/shared";
-import { renderDialog, renderModal } from "#elements/dialogs/utils";
+import { renderDialog } from "#elements/dialogs/utils";
 import { SlottedTemplateResult } from "#elements/types";
 import { isAKElementConstructor } from "#elements/utils/unsafe";
 
