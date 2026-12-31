@@ -425,6 +425,7 @@ When documenting errors, follow this structure:
     - For more complex diagrams, you can use tools like [Draw.io](https://draw.io). Ensure high contrast and text descriptions.
 - **authentik icons**:
     - For authentik icons in integration guides, reference assets from the user's own self-hosted instance to avoid external calls, for example: `https://authentik.company/static/dist/assets/icons/icon.svg`
+    - For third-party service icons shown in the integrations directory, see [Add an integration icon](./writing-integration-guides.mdx#add-an-integration-icon).
 
 ---
 
@@ -439,7 +440,7 @@ When documenting errors, follow this structure:
     authentik_version: "2025.4" # Semantic version when feature was introduced (Optional)
     authentik_preview: true # For preview features (Optional)
     authentik_enterprise: true # For enterprise features (Optional)
-    support_level: "authentik" # For integrations: Support level: "authentik" (tested by team) or "community" (community maintained)
+    support_level: "community" # For integrations: "community", "vendor", "authentik", or "deprecated"
     ---
     ```
 

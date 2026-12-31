@@ -1,0 +1,212 @@
+.visuallyHidden {
+    composes: visuallyHidden from "../surfaces.module.css";
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+    margin-block-start: 2rem;
+}
+
+.searchBox {
+    --ak-search-shadow: 0 12px 32px -20px rgb(0 0 0 / 35%);
+    display: flex;
+    gap: 0.625rem;
+    align-items: center;
+    height: 3.5rem;
+    /* Physical, not padding-inline: the prod build wraps logical properties in :lang()
+       selectors whose specificity beats the phone override below. */
+    padding: 0 0.5rem 0 1.125rem;
+    background: var(--ifm-background-surface-color);
+    border: 1px solid var(--ifm-color-emphasis-300);
+    border-radius: 2em;
+    box-shadow: var(--ak-search-shadow);
+    transition:
+        border-color var(--ifm-transition-fast),
+        box-shadow var(--ifm-transition-fast);
+}
+
+.searchBox:focus-within {
+    border-color: var(--ak-accent-line);
+    box-shadow:
+        0 0 0 4px var(--ak-accent-soft),
+        var(--ak-search-shadow);
+}
+
+/*
+ * The input hides its own outline, so the box has to show focus for it. The tint above is
+ * decoration: at 12% alpha it measures 1.14:1 against the page, well under the 3:1 WCAG
+ * 1.4.11 asks of a focus indicator. Scoped with `:has` because the category picker draws
+ * its own ring, and lighting up the whole box as well would double it.
+ */
+.searchBox:has(.searchInput:focus-visible) {
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: 1px;
+}
+
+.searchIcon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--ifm-color-emphasis-600);
+}
+
+.searchInput {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    font: inherit;
+    font-size: 1.0625rem;
+    color: var(--ifm-font-color-base);
+    background: transparent;
+    border: 0;
+    outline: none;
+}
+
+.searchInput::placeholder {
+    color: var(--ifm-color-emphasis-600);
+}
+
+/* The bar has its own clear button. */
+.searchInput::-webkit-search-cancel-button {
+    display: none;
+}
+
+.resultCount {
+    display: flex;
+    flex: none;
+    gap: 0.25rem;
+    align-items: center;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ifm-color-emphasis-700);
+    white-space: nowrap;
+}
+
+.resultCountText:empty {
+    display: none;
+}
+
+.clearButton {
+    padding: 0;
+    font-family: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    color: var(--ifm-color-emphasis-700);
+    border-radius: var(--ifm-global-radius);
+}
+
+.clearButton svg {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.clearButton:hover {
+    color: var(--ifm-color-emphasis-900);
+    background: var(--ifm-color-emphasis-200);
+}
+
+/* The category picker sits inside the search field, after a divider. */
+/*
+ * `text--semibold` used to sit on this too, but `font: inherit` below already wiped it:
+ * the picker has always rendered at the body weight.
+ */
+.select {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: none;
+    /*
+     * A flex item's automatic minimum is its min-content, and a <select> takes that from
+     * its longest option, so the picker refused to go below 310px and broke out of the
+     * bar once the phone rule drops `max-width`. It ellipsizes instead.
+     */
+    min-width: 0;
+    max-width: 12rem;
+    height: 2.5rem;
+    padding: 0 2.25rem 0 1rem;
+    font: inherit;
+    font-size: 0.9375rem;
+    color: var(--ifm-color-emphasis-800);
+    cursor: pointer;
+    /* A <select> renders no pseudo-element, so the chevron is a background image.
+       Its gray is deliberately theme-neutral. */
+    background: transparent
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%238a8a8e' stroke-width='1.5'/%3E%3C/svg%3E")
+        no-repeat right 0.875rem center / 0.75rem;
+    border: 0;
+    border-left: 1px solid var(--ifm-color-emphasis-300);
+    border-radius: 0 999px 999px 0;
+    appearance: none;
+    transition: color var(--ifm-transition-fast);
+}
+
+.select:hover {
+    color: var(--ifm-color-emphasis-900);
+}
+
+.selectActive,
+.selectActive:hover {
+    color: var(--ak-accent-text);
+}
+
+.select option {
+    color: var(--ifm-font-color-base);
+    background: var(--ifm-background-surface-color);
+}
+
+.select {
+    composes: focusRing from "../surfaces.module.css";
+    --ak-focus-offset: 1px;
+}
+
+.clearButton {
+    composes: focusRing from "../surfaces.module.css";
+    --ak-focus-offset: 1px;
+}
+
+/* Phones: the category picker drops to its own row, so nothing hides. */
+@media (max-width: 576px) {
+    .searchBox {
+        flex-wrap: wrap;
+        row-gap: 0;
+        height: auto;
+        padding: 0;
+        border-radius: var(--ifm-card-border-radius);
+    }
+
+    .searchIcon {
+        margin-inline-start: 1rem;
+    }
+
+    .searchInput {
+        height: 3.25rem;
+    }
+
+    .resultCount {
+        margin-inline-end: 0.5rem;
+    }
+
+    .select {
+        flex: 1 0 100%;
+        max-width: none;
+        padding-inline-start: 1rem;
+        border-block-start: 1px solid var(--ifm-color-emphasis-200);
+        border-left: 0;
+        border-radius: 0 0 var(--ifm-card-border-radius) var(--ifm-card-border-radius);
+        background-position: right 1rem center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .searchBox {
+        transition: none;
+    }
+}

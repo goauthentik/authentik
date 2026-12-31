@@ -31,7 +31,7 @@ from authentik.flows.exceptions import FlowNonApplicableException
 from authentik.flows.models import in_memory_stage
 from authentik.flows.planner import FlowPlanner
 from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER, StageView
-from authentik.flows.views.executor import SESSION_KEY_POST
+from authentik.flows.storage import FlowExecution
 from authentik.providers.oauth2.utils import HttpResponseRedirectScheme
 
 LOGGER = get_logger()
@@ -95,7 +95,7 @@ class AppleAuthorizeView(EnterprisePolicyAccessView):
         could neither be policy-checked nor bound to the authorization code it receives."""
         # When the user isn't logged in yet, the POST data is kept in the session while they
         # authenticate, and they come back to this view with a GET
-        post_data = self.request.POST or self.request.session.get(SESSION_KEY_POST, {})
+        post_data = self.request.POST or FlowExecution(self.request).post or {}
         assertion = post_data.get("request")
         if not assertion:
             LOGGER.warning("Platform SSO authorization request without a request object")
@@ -161,7 +161,7 @@ class AppleAuthorizeView(EnterprisePolicyAccessView):
             return self.handle_no_permission_authenticated()
 
         plan.append_stage(in_memory_stage(PSSOAuthFulfillmentStage))
-        request.session.pop(SESSION_KEY_POST, None)
+        FlowExecution(request).pop_post()
         return plan.to_redirect(request, self.connector.authorization_flow)
 
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
