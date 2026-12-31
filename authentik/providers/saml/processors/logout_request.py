@@ -139,7 +139,7 @@ class LogoutRequestProcessor:
         separator = "&" if "?" in self.destination else "?"
         return f"{self.destination}{separator}{urlencode(params)}"
 
-    def get_post_form_data(self) -> dict:
+    def get_post_form_data(self) -> dict[str, str]:
         """Get form data for POST binding"""
         return {
             "SAMLRequest": self.encode_post(),
@@ -170,7 +170,7 @@ class LogoutRequestProcessor:
         """Sign an XML element based on the providers' configured signing settings"""
         sign_xml_element(element, self.provider)
 
-    def _build_signable_query_string(self, params: dict) -> str:
+    def _build_signable_query_string(self, params: dict[str, str]) -> str:
         """Build query string for signing (order matters per SAML spec)"""
         # SAML spec requires specific order: SAMLRequest, RelayState, SigAlg
         # Values must be URL-encoded individually before concatenation

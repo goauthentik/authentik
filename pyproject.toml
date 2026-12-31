@@ -228,6 +228,10 @@ extra-paths = ["typings"]
 [tool.ty.src]
 include = ["authentik", "packages", "tests", "scripts", "lifecycle"]
 
+[tool.ty.rules]
+# Off by default in ty; `mypy --strict` rejected bare generics like `list` and `dict`
+missing-type-argument = "error"
+
 [[tool.ty.overrides]]
 # Not yet type-checked, remove entries as they are cleaned up
 include = [

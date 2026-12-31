@@ -14,7 +14,7 @@ from authentik.stages.authenticator.util import random_number_token
 lazy from authentik.stages.password.models import PasswordDevice
 
 
-class DeviceManager(models.Manager):
+class DeviceManager(models.Manager["Device"]):
     """
     The :class:`~django.db.models.Manager` object installed as
     ``Device.objects``.

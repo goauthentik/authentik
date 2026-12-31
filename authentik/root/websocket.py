@@ -3,7 +3,7 @@
 from importlib import import_module
 
 from channels.routing import URLRouter
-from django.urls import path
+from django.urls import URLPattern, URLResolver, path
 from structlog.stdlib import get_logger
 
 from authentik.lib.config import CONFIG
@@ -19,7 +19,7 @@ for _authentik_app in get_apps():
         continue
     if not hasattr(api_urls, "websocket_urlpatterns"):
         continue
-    urls: list = api_urls.websocket_urlpatterns
+    urls: list[URLPattern | URLResolver] = api_urls.websocket_urlpatterns
     _websocket_urlpatterns.extend(urls)
     LOGGER.debug(
         "Mounted Websocket URLs",

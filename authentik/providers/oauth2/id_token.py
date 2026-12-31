@@ -76,11 +76,11 @@ class IDToken:
     # JWT ID, https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.7
     jti: str | None = None
     # Confirmation JWK, https://datatracker.ietf.org/doc/html/rfc7800#section-3
-    cnf: dict | None = None
+    cnf: dict[str, Any] | None = None
     # Authorized Actor, RFC 8693 §4.1 delegation -- present when this token was issued
     # via token exchange with an `actor_token` (e.g. an Actor acting for `sub`).
     # https://datatracker.ietf.org/doc/html/rfc8693#section-4.1
-    act: dict | None = None
+    act: dict[str, Any] | None = None
 
     claims: dict[str, Any] = field(default_factory=dict)
 

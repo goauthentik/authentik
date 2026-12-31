@@ -33,7 +33,7 @@ class DeviceClasses(models.TextChoices):
         )
 
 
-def default_device_classes() -> list:
+def default_device_classes() -> list[str]:
     """By default, accept all device classes"""
     return [
         DeviceClasses.STATIC,

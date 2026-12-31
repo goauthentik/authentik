@@ -182,7 +182,7 @@ class LogoutResponseProcessor:
         )
         ctx.sign(signature_node)
 
-    def _build_signable_query_string(self, params: dict) -> str:
+    def _build_signable_query_string(self, params: dict[str, str]) -> str:
         """Build query string for signing (order matters per SAML spec)"""
         # SAML spec requires specific order: SAMLResponse, RelayState, SigAlg
         # Values must be URL-encoded individually before concatenation

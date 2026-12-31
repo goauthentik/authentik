@@ -6,7 +6,7 @@ from hashlib import sha256
 from http import HTTPStatus
 from json import dumps
 from threading import Lock
-from typing import cast
+from typing import Any, cast
 from xml.etree.ElementTree import ParseError  # nosec
 
 from defusedxml.ElementTree import fromstring
@@ -295,7 +295,7 @@ class SAMLProviderSerializer(ProviderSerializer):
         except Provider.application.RelatedObjectDoesNotExist:
             return "-"
 
-    def validate(self, attrs: dict):
+    def validate(self, attrs: dict[str, Any]):
         signing_kp = attrs.get("signing_kp")
         if signing_kp:
             if not attrs.get("sign_assertion") and not attrs.get("sign_response"):

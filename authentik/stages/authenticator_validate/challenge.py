@@ -1,6 +1,6 @@
 """Validation stage challenge checking"""
 
-from typing import cast
+from typing import Any, cast
 from urllib.parse import urlencode
 
 from cryptography.exceptions import InternalError, UnsupportedAlgorithm
@@ -59,7 +59,7 @@ class DeviceChallenge(PassiveSerializer):
 
 def get_challenge_for_device(
     stage_view: AuthenticatorValidateStageView, stage: AuthenticatorValidateStage, device: Device
-) -> dict:
+) -> dict[str, Any]:
     """Generate challenge for a single device"""
     if isinstance(device, WebAuthnDevice):
         return get_webauthn_challenge(stage_view, stage, device)
@@ -71,7 +71,7 @@ def get_challenge_for_device(
 
 def get_webauthn_challenge_without_user(
     stage_view: AuthenticatorValidateStageView, stage: AuthenticatorValidateStage
-) -> dict:
+) -> dict[str, Any]:
     """Same as `get_webauthn_challenge`, but allows any client device. We can then later check
     who the device belongs to."""
     plan = stage_view.plan
@@ -93,7 +93,7 @@ def get_webauthn_challenge(
     stage_view: AuthenticatorValidateStageView,
     stage: AuthenticatorValidateStage,
     device: WebAuthnDevice | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Send the client a challenge that we'll check later"""
     allowed_credentials = []
 
@@ -142,7 +142,7 @@ def select_challenge_email(request: HttpRequest, device: EmailDevice):
 
 
 def validate_challenge_code(
-    code: str, stage_view: StageView, user: User, challenges: list[dict]
+    code: str, stage_view: StageView, user: User, challenges: list[dict[str, Any]]
 ) -> Device:
     """Validate code-based challenges against eligible devices.
 
@@ -208,7 +208,7 @@ def validate_challenge_code(
 
 
 def validate_challenge_webauthn(
-    data: dict,
+    data: dict[str, Any],
     stage_view: StageView,
     user: User,
     stage: AuthenticatorValidateStage | None = None,

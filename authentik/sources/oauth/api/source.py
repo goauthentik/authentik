@@ -67,7 +67,7 @@ class OAuthSourceSerializer(SourceSerializer):
             return getattr(self.instance, key)
         return default
 
-    def validate(self, attrs: dict) -> dict:
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         session = get_http_session()
         provider_type_name = attrs.get(
             "provider_type",

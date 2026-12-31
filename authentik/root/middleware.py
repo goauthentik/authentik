@@ -350,7 +350,7 @@ class ChannelsLoggingMiddleware:
             LOGGER.warning("Exception in ASGI application", exc=exception_to_dict(exc))
             return await send({"type": "websocket.close"})
 
-    def log(self, scope: dict, **kwargs):
+    def log(self, scope: dict[str, Any], **kwargs):
         """Log request"""
         headers = dict(scope.get("headers", {}))
         # Header values are raw bytes and aren't guaranteed to be UTF-8

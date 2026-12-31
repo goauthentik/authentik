@@ -839,7 +839,7 @@ class OAuthFulfillmentStage(StageView):
                 self.params.response_mode,
             ) from None
 
-    def create_implicit_response(self, code: AuthorizationCode | None) -> dict:
+    def create_implicit_response(self, code: AuthorizationCode | None) -> dict[str, Any]:
         """Create implicit response's URL Fragment dictionary"""
         query_fragment = {}
         auth_event = get_login_event(self.request)

@@ -1,6 +1,7 @@
 """OAuth Source tasks"""
 
 from json import dumps
+from typing import Any
 
 from django.utils.translation import gettext_lazy as _
 from dramatiq.actor import actor
@@ -31,7 +32,7 @@ def update_well_known_jwks():
             LOGGER.warning("Failed to update well_known", source=source, exc=exc, text=text)
             self.info(f"Failed to update OIDC configuration for {source.slug}")
             continue
-        config: dict = well_known_config.json()
+        config: dict[str, Any] = well_known_config.json()
         try:
             dirty = False
             source_attr_key = (

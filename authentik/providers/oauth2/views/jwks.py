@@ -2,7 +2,7 @@
 
 from base64 import b64encode, urlsafe_b64encode
 from collections.abc import Generator
-from typing import Literal
+from typing import Any, Literal
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric.ec import (
@@ -116,7 +116,9 @@ class JWKSView(View):
     """Show RSA Key data for Provider"""
 
     @staticmethod
-    def get_jwk_for_key(key: CertificateKeyPair, use: Literal["sig", "enc"]) -> dict | None:
+    def get_jwk_for_key(
+        key: CertificateKeyPair, use: Literal["sig", "enc"]
+    ) -> dict[str, Any] | None:
         """Convert a certificate-key pair into JWK"""
         public_key = key.public_key
         key_data = None
@@ -146,7 +148,7 @@ class JWKSView(View):
 
         return key_data
 
-    def get_keys(self) -> Generator[dict | None]:
+    def get_keys(self) -> Generator[dict[str, Any] | None]:
         provider_ids = Application.objects.filter(
             slug=self.kwargs["application_slug"],
         ).values_list(
