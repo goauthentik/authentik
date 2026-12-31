@@ -119,7 +119,7 @@ dev = [
   "requests-mock==1.12.1",
   "ruff==0.17.8",
   "selenium==4.55.0",
-  "types-channels==4.3.0.20261204",
+  "types-channels==4.3.0.20261223",
   "types-defusedxml==0.7.0.20260504",
   "types-docker==7.2.0.20261219",
   "types-jwcrypto==1.6.4.20261217",
