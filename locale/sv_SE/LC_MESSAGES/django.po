@@ -5724,8 +5724,8 @@ msgid ""
 "again."
 msgstr ""
 "Faser som används för att konfigurera en autentiserare när användaren saknar"
-" kompatibla enheter. När konfigurationsfasen har slutförts tillfrågas "
-"användaren inte igen."
+" kompatibla enheter. När användaren har slutfört konfigurationen uppmanas "
+"hen inte igen."
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Device classes which can be used to authenticate"
@@ -5759,7 +5759,7 @@ msgstr "Valideringsfaser för autentiserare"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validate Stage Configuration Stage"
-msgstr "Konfigurationsfas för valideringsfasen för autentiserare"
+msgstr "Konfigurationsfas för valideringsfas för autentiserare"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validate Stage Configuration Stages"
