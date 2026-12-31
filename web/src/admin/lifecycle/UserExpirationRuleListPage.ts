@@ -1,19 +1,18 @@
 import "#admin/lifecycle/LifecyclePreviewBanner";
 import "#admin/lifecycle/UserExpirationRuleForm";
-import "#admin/lifecycle/UserExpirationRulePreview";
 import "#admin/policies/BoundPoliciesList";
 import "#admin/rbac/ObjectPermissionModal";
 import "#components/ak-status-label";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import { aki } from "#common/api/client";
 
-import { IconEditButton, ModalInvokerButton } from "#elements/dialogs";
+import { IconEditButton, modalInvoker, ModalInvokerButton } from "#elements/dialogs";
 import { PaginatedResponse, TableColumn } from "#elements/table/Table";
 import { TablePage } from "#elements/table/TablePage";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { UserExpirationRuleForm } from "#admin/lifecycle/UserExpirationRuleForm";
+import { UserExpirationRulePreviewModal } from "#admin/lifecycle/UserExpirationRulePreview";
 import { offboardingActionLabel } from "#admin/lifecycle/utils";
 
 import { LifecycleApi, ModelEnum, UserExpirationRule } from "@goauthentik/api";
@@ -30,6 +29,8 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
     public static override verboseNamePlural = msg("Expiration Rules", {
         id: "user-expiration.verbose-name-plural.label",
     });
+
+    //#region Properties
 
     public override checkbox = true;
     public override clearOnRefresh = true;
@@ -54,16 +55,6 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
 
     protected override searchEnabled = true;
 
-    protected async apiEndpoint(): Promise<PaginatedResponse<UserExpirationRule>> {
-        return aki(LifecycleApi).lifecycleUserExpirationRulesList(
-            await this.defaultEndpointConfig(),
-        );
-    }
-
-    protected override renderSectionBefore(): SlottedTemplateResult {
-        return html`<ak-lifecycle-preview-banner></ak-lifecycle-preview-banner>`;
-    }
-
     protected override columns: TableColumn[] = [
         [msg("Name", { id: "user-expiration.field.name.label" }), "name"],
         [msg("Enabled", { id: "user-expiration.field.enabled.label" }), "enabled"],
@@ -76,6 +67,24 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
         [msg("Action", { id: "offboarding.field.action.label" }), "action"],
         [msg("Actions", { id: "common.table.actions" }), null, msg("Row Actions")],
     ];
+
+    //#endregion
+
+    //#region Data
+
+    protected override async apiEndpoint(): Promise<PaginatedResponse<UserExpirationRule>> {
+        return aki(LifecycleApi).lifecycleUserExpirationRulesList(
+            await this.defaultEndpointConfig(),
+        );
+    }
+
+    //#endregion
+
+    //#region Render
+
+    protected override renderSectionBefore(): SlottedTemplateResult {
+        return html`<ak-lifecycle-preview-banner></ak-lifecycle-preview-banner>`;
+    }
 
     protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
@@ -109,11 +118,14 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
             html`<div class="ak-c-table__actions">
                 ${IconEditButton(UserExpirationRuleForm, item.pk ?? null, item.name)}
 
-                <ak-user-expiration-rule-preview .rule=${item}>
-                    <button slot="trigger" class="pf-c-button pf-m-secondary" type="button">
-                        ${msg("Preview", { id: "user-expiration.preview.trigger" })}
-                    </button>
-                </ak-user-expiration-rule-preview>
+                <button
+                    class="pf-c-button pf-m-secondary"
+                    type="button"
+                    aria-haspopup="dialog"
+                    ${modalInvoker(UserExpirationRulePreviewModal, { rule: item })}
+                >
+                    ${msg("Preview", { id: "user-expiration.preview.trigger" })}
+                </button>
 
                 <ak-rbac-object-permission-modal
                     model=${ModelEnum.AuthentikLifecycleUserexpirationrule}
@@ -143,6 +155,8 @@ export class UserExpirationRuleListPage extends TablePage<UserExpirationRule> {
     protected override renderObjectCreate(): SlottedTemplateResult {
         return ModalInvokerButton(UserExpirationRuleForm);
     }
+
+    //#endregion
 }
 
 declare global {
