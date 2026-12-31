@@ -14,9 +14,9 @@
     "dependencies": {
         "@goauthentik/api": "link:../client-ts",
         "@goauthentik/core": "workspace:*",
-        "@rollup/plugin-commonjs": "^29.1.1",
-        "@rollup/plugin-node-resolve": "^16.0.3",
-        "@rollup/plugin-swc": "^0.4.1",
+        "@rollup/plugin-commonjs": "^29.1.2",
+        "@rollup/plugin-node-resolve": "^16.1.0",
+        "@rollup/plugin-swc": "^0.5.0",
         "@swc/cli": "^0.8.2",
         "@swc/core": "^1.16.30",
         "@webcomponents/template": "^1.5.1",
