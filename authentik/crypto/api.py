@@ -40,11 +40,8 @@ from authentik.crypto.builder import (
     CertificateBuilder,
     PrivateKeyAlg,
 )
-from authentik.crypto.models import (
-    CertificateKeyPair,
-    KeyType,
-    certificate_matches_private_key,
-)
+from authentik.crypto.models import CertificateKeyPair, KeyType, certificate_matches_private_key
+from authentik.lib.jwt_mldsa import KEY_LOAD_ERRORS
 from authentik.events.models import Event, EventAction
 from authentik.rbac.decorators import permission_required
 from authentik.rbac.filters import SecretKeyFilter
@@ -87,12 +84,20 @@ class CertificateKeyPairSerializer(ModelSerializer):
     def validate_certificate_data(self, value: str) -> str:
         """Verify that input is a valid PEM x509 Certificate"""
         try:
+            certificate = load_pem_x509_certificate(value.encode("utf-8"), default_backend())
             # Cast to string to fully load and parse certificate
             # Prevents issues like https://github.com/goauthentik/authentik/issues/2082
-            str(load_pem_x509_certificate(value.encode("utf-8"), default_backend()))
+            str(certificate)
+            certificate.public_key()
         except ValueError as exc:
             LOGGER.warning("Failed to load certificate", exc=exc)
             raise ValidationError("Unable to load certificate.") from None
+        except (InternalError, UnsupportedAlgorithm) as exc:
+            LOGGER.warning("Certificate public key algorithm not available", exc=exc)
+            raise ValidationError(
+                "The certificate's public key algorithm is not available in the current OpenSSL "
+                "configuration."
+            ) from None
         return value
 
     def validate_key_data(self, value: str) -> str:
@@ -133,12 +138,20 @@ class CertificateKeyPairSerializer(ModelSerializer):
                 "key_data",
                 getattr(self.instance, "key_data", ""),
             )
-            if (
-                certificate_data
-                and key_data
-                and not certificate_matches_private_key(certificate_data, key_data)
-            ):
-                raise ValidationError({"key_data": _("Certificate does not match private key.")})
+            if certificate_data and key_data:
+                try:
+                    if not certificate_matches_private_key(certificate_data, key_data):
+                        raise ValidationError(
+                            {"key_data": _("Certificate does not match private key.")}
+                        )
+                except KEY_LOAD_ERRORS as exc:
+                    LOGGER.warning("Failed to validate certificate and private key match", exc=exc)
+                    raise ValidationError(
+                        _(
+                            "Unable to validate certificate and private key (unsupported "
+                            "algorithm or invalid key material)."
+                        )
+                    ) from None
         return attrs
 
     class Meta:

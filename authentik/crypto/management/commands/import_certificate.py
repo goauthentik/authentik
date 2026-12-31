@@ -3,11 +3,10 @@
 from sys import exit as sys_exit
 
 from django.core.management.base import BaseCommand, no_translations
-from rest_framework.exceptions import ValidationError
 from structlog.stdlib import get_logger
 
 from authentik.crypto.api import CertificateKeyPairSerializer
-from authentik.crypto.models import CertificateKeyPair, certificate_matches_private_key
+from authentik.crypto.models import CertificateKeyPair
 
 LOGGER = get_logger()
 
@@ -34,16 +33,16 @@ class Command(BaseCommand):
                 if keypair.key_data != key_data:
                     dirty = True
                 keypair.key_data = key_data
-        # Validate that cert and key are actually PEM and valid
-        serializer = CertificateKeyPairSerializer(instance=keypair)
-        try:
-            serializer.validate_certificate_data(keypair.certificate_data)
-            if keypair.key_data != "":
-                serializer.validate_key_data(keypair.key_data)
-                if not certificate_matches_private_key(keypair.certificate_data, keypair.key_data):
-                    raise ValidationError({"key_data": "Certificate does not match private key."})
-        except ValidationError as exc:
-            self.stderr.write(str(exc))
+        serializer = CertificateKeyPairSerializer(
+            instance=keypair,
+            data={
+                "name": options["name"],
+                "certificate_data": keypair.certificate_data,
+                "key_data": keypair.key_data,
+            },
+        )
+        if not serializer.is_valid():
+            self.stderr.write(str(serializer.errors))
             sys_exit(1)
         if dirty:
             keypair.save()

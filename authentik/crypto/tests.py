@@ -6,9 +6,9 @@ from os import makedirs
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import skipIf
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
-from cryptography.exceptions import InternalError
+from cryptography.exceptions import InternalError, UnsupportedAlgorithm
 from cryptography.hazmat.backends.openssl.backend import backend
 from cryptography.hazmat.primitives.asymmetric.ec import (
     SECP256K1,
@@ -33,7 +33,9 @@ from cryptography.x509.extensions import (
 from cryptography.x509.general_name import DNSName
 from cryptography.x509.verification import PolicyBuilder, Store
 from django.db import OperationalError, connection
+from django.core.management import call_command
 from django.test import TransactionTestCase
+from django_dramatiq_postgres.models import TaskState
 from django.urls import reverse
 from django.utils.timezone import now
 from prometheus_client import REGISTRY
@@ -75,7 +77,7 @@ from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id, generate_key
 from authentik.providers.oauth2.models import OAuth2Provider, RedirectURI, RedirectURIMatchingMode
 from authentik.root.monitoring import monitoring_set
-from authentik.tasks.models import Task
+from authentik.tasks.models import Task, TaskStatus
 
 
 class TestCrypto(APITestCase):
@@ -647,10 +649,82 @@ class TestCrypto(APITestCase):
             with open(f"{temp_dir}/mismatched.key", "w+", encoding="utf-8") as _key:
                 _key.write(other.private_key)
             with CONFIG.patch("cert_discovery_dir", temp_dir):
-                certificate_discovery.send()
+                message = certificate_discovery.send()
+            task = Task.objects.get(message_id=message.message_id)
+            self.assertTrue(
+                task.tasklogs.filter(log_level=TaskStatus.WARNING).exists(),
+                list(task.tasklogs.values("event", "log_level")),
+            )
+            Task.objects.filter(message_id=message.message_id).update(state=TaskState.DONE)
+            task.refresh_from_db()
+            self.assertEqual(task.aggregated_status, TaskStatus.WARNING)
         self.assertFalse(
             CertificateKeyPair.objects.filter(managed=MANAGED_DISCOVERED % "mismatched").exists()
         )
+
+    def test_serializer_rejects_unsupported_certificate_public_key(self):
+        """Unsupported certificate public key algorithms fail during field validation"""
+        keypair = create_test_cert()
+        mock_cert = MagicMock()
+        mock_cert.__str__ = MagicMock(return_value="mock-certificate")
+        mock_cert.public_key.side_effect = UnsupportedAlgorithm(
+            "Curve 1.2.156.10197.1.301 is not supported",
+            object(),
+        )
+        with patch(
+            "authentik.crypto.api.load_pem_x509_certificate",
+            return_value=mock_cert,
+        ):
+            serializer = CertificateKeyPairSerializer(
+                data={
+                    "name": generate_id(),
+                    "certificate_data": keypair.certificate_data,
+                    "key_data": keypair.key_data,
+                }
+            )
+            self.assertFalse(serializer.is_valid())
+        self.assertIn("certificate_data", serializer.errors)
+
+    def test_discovery_keeps_stored_pair_when_key_missing_on_disk(self):
+        """Discovery rejects a new certificate when the stored private key does not match"""
+        name = generate_id()
+        builder = CertificateBuilder(name)
+        builder.build(subject_alt_names=[], validity_days=3)
+        other = CertificateBuilder(generate_id())
+        other.build(subject_alt_names=[], validity_days=3)
+        keypair = CertificateKeyPair.objects.create(
+            name=name,
+            managed=MANAGED_DISCOVERED % name,
+            certificate_data=builder.certificate,
+            key_data=builder.private_key,
+        )
+        with TemporaryDirectory() as temp_dir:
+            with open(f"{temp_dir}/{name}.pem", "w+", encoding="utf-8") as _cert:
+                _cert.write(other.certificate)
+            with CONFIG.patch("cert_discovery_dir", temp_dir):
+                message = certificate_discovery.send()
+            Task.objects.filter(message_id=message.message_id).update(state=TaskState.DONE)
+        keypair.refresh_from_db()
+        self.assertEqual(keypair.certificate_data, builder.certificate)
+        self.assertEqual(keypair.key_data, builder.private_key)
+
+    def test_import_certificate_rejects_mismatched_key(self):
+        """import_certificate management command rejects mismatched certificate and key files"""
+        cert = create_test_cert()
+        other = CertificateBuilder(generate_id())
+        other.build(subject_alt_names=[], validity_days=3)
+        with TemporaryDirectory() as temp_dir:
+            cert_path = Path(temp_dir) / "cert.pem"
+            key_path = Path(temp_dir) / "key.pem"
+            cert_path.write_text(cert.certificate_data, encoding="utf-8")
+            key_path.write_text(other.private_key, encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                call_command(
+                    "import_certificate",
+                    f"--name={generate_id()}",
+                    f"--certificate={cert_path}",
+                    f"--private-key={key_path}",
+                )
 
     def test_discovery_updating_same_private_key(self):
         """Test certificate discovery updating certs with matching private keys"""
