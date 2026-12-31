@@ -3,6 +3,7 @@ import "#elements/forms/FormGroup";
 import "#elements/forms/HorizontalFormElement";
 import { aki } from "#common/api/client";
 import { docLink } from "#common/global";
+import { compareLocalized } from "#common/ui/locale/format";
 
 import { SearchSelectSource } from "#elements/forms/SearchSelect/shared";
 
@@ -52,7 +53,7 @@ const modelSource: SearchSelectSource<App> = {
 
         return models
             .filter((model) => (query ? model.name.includes(query) : true))
-            .sort((a, b) => a.name.localeCompare(b.name));
+            .sort((a, b) => compareLocalized(a.name, b.name));
     },
     keyOf: (model) => model.name,
     labelOf: (model) => `${model.label} (${model.name.split(".")[0]})`,

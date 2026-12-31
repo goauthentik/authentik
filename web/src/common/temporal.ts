@@ -2,6 +2,8 @@
  * @file Temporal utilities for working with dates and times.
  */
 
+import { getDocumentLocale } from "@goauthentik/core/locale/browser";
+
 /**
  * Duration in milliseconds for time units used by the `Intl.RelativeTimeFormat` API.
  */
@@ -46,12 +48,31 @@ const DurationGranularity = [
     "second",
 ] as const satisfies DurationUnit[];
 
+const RelativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
+
+function getRelativeTimeFormat(locale?: Intl.LocalesArgument): Intl.RelativeTimeFormat {
+    const effectiveLocale = locale ?? getDocumentLocale();
+    const key = String(effectiveLocale ?? "");
+    let rtf = RelativeTimeFormatCache.get(key);
+
+    if (!rtf) {
+        rtf = new Intl.RelativeTimeFormat(effectiveLocale, { numeric: "auto" });
+        RelativeTimeFormatCache.set(key, rtf);
+    }
+
+    return rtf;
+}
+
 /**
  * Given two dates, return a human-readable string describing the time elapsed between them.
  */
-export function formatElapsedTime(d1: Date, d2: Date = new Date()): string {
+export function formatElapsedTime(
+    d1: Date,
+    d2: Date = new Date(),
+    locale?: Intl.LocalesArgument,
+): string {
     const elapsed = d1.getTime() - d2.getTime();
-    const rtf = new Intl.RelativeTimeFormat("default", { numeric: "auto" });
+    const rtf = getRelativeTimeFormat(locale);
 
     for (const unit of DurationGranularity) {
         const duration = Duration[unit];

@@ -562,3 +562,19 @@ describe("ak-timestamp: document visibility", () => {
         expect(vi.getTimerCount()).toBe(0);
     });
 });
+
+describe("ak-timestamp: localization", () => {
+    it("formats elapsed time in the element's inherited lang attribute", async () => {
+        const container = document.body.appendChild(document.createElement("section"));
+        container.setAttribute("lang", "de-DE");
+        mounted.add(container);
+
+        const element = new AKTimestamp();
+        element.timestamp = new Date(NOW.getTime() - 2 * HOUR);
+
+        container.append(element);
+        await element.updateComplete;
+
+        expect(text(element, "elapsed")).toBe("vor 2 Stunden");
+    });
+});

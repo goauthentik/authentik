@@ -8,6 +8,8 @@ import {
 } from "#common/ui/locale/definitions";
 import { safeParseLocale } from "#common/ui/locale/utils";
 
+import { getDocumentLocale } from "@goauthentik/core/locale/browser";
+
 import { msg, str, TemplateLike } from "@lit/localize";
 
 /**
@@ -70,6 +72,30 @@ export function formatDisplayName(
     } catch {
         return fallback;
     }
+}
+
+const CollatorCache = new Map<string, Intl.Collator>();
+
+/**
+ * Compare two UI strings using a cached `Intl.Collator` for the active document locale
+ * (or an explicit locale override).
+ */
+export function compareLocalized(
+    a: string,
+    b: string,
+    options?: Intl.CollatorOptions,
+    locale?: Intl.LocalesArgument,
+): number {
+    const effectiveLocale = locale ?? getDocumentLocale();
+    const key = JSON.stringify([String(effectiveLocale ?? ""), options ?? null]);
+    let collator = CollatorCache.get(key);
+
+    if (!collator) {
+        collator = new Intl.Collator(effectiveLocale, options);
+        CollatorCache.set(key, collator);
+    }
+
+    return collator.compare(a, b);
 }
 
 /**

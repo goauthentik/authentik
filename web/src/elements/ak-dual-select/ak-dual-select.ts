@@ -11,6 +11,7 @@ import { DualSelectEvent, SearchbarEvent } from "./events.js";
 import { DualSelectEventType, DualSelectPair, SearchbarEventSource } from "./types.js";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 
+import { compareLocalized } from "#common/ui/locale/format";
 import { plural } from "#common/ui/locale/plurals";
 
 import { pageBounds } from "#elements/ak-paginator";
@@ -29,7 +30,7 @@ function localeComparator(a: DualSelectPair, b: DualSelectPair) {
     const aSortBy = String(a[2] || a[0]);
     const bSortBy = String(b[2] || b[0]);
 
-    return aSortBy.localeCompare(bSortBy);
+    return compareLocalized(aSortBy, bSortBy);
 }
 
 function keyfinder(key: string | number) {

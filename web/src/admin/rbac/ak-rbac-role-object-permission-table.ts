@@ -5,6 +5,7 @@ import "#admin/rbac/ak-rbac-role-object-permission-form";
 import "#admin/rbac/ak-rbac-model-permissions-list";
 import { aki } from "#common/api/client";
 import { createPaginatedResponse } from "#common/api/responses";
+import { compareLocalized } from "#common/ui/locale/format";
 
 import { ModalInvokerButton } from "#elements/dialogs";
 import { toAdminInterface } from "#elements/router/core/interfaces";
@@ -33,7 +34,7 @@ const permissionSorting = ["by-name", "assignedfirst", "assignedonly"] as const;
 type PermissionSorting = (typeof permissionSorting)[number];
 
 const byName = (a: PermissionDisplay, b: PermissionDisplay) =>
-    a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+    compareLocalized(a.name, b.name, { sensitivity: "base" });
 
 const assignedFirst = (a: PermissionDisplay, b: PermissionDisplay) =>
     Number(Boolean(b.scope)) - Number(Boolean(a.scope)) || byName(a, b);

@@ -1,5 +1,7 @@
 import { Bookmark } from "./bookmarkState";
 
+import { compareLocalized } from "#common/ui/locale/format";
+
 import { currentInterfacePath } from "#elements/router/core/interfaces";
 import { matchRoute } from "#elements/router/core/matcher";
 
@@ -31,7 +33,7 @@ export function bookmarksToSidebar(
         const marks = matchers
             .filter(({ matches }) => matches(entry))
             .map(({ bookmark: { path, label }, key }) => ({ label, path, key, enterprise: false }))
-            .sort((a, b) => a.label.localeCompare(b.label));
+            .sort((a, b) => compareLocalized(a.label, b.label));
 
         return marks.length > 0
             ? { ...entry, children: [...(entry.children ?? []), ...marks] }

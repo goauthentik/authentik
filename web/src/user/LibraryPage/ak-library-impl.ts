@@ -21,6 +21,7 @@ import PFSpacing from "@patternfly/patternfly/utilities/Spacing/spacing.css";
 
 import { StorageAccessor } from "#common/storage/accessor";
 import type { PersistenceKey } from "#common/storage/shared";
+import { compareLocalized } from "#common/ui/locale/format";
 import { plural } from "#common/ui/locale/plurals";
 import { groupBy } from "#common/utils";
 
@@ -400,7 +401,7 @@ export class LibraryPage extends WithSession(AKElement) {
                     if (groupAppsB.includes(selectedApp)) return 1;
                 }
 
-                return groupLabelA.localeCompare(groupLabelB);
+                return compareLocalized(groupLabelA, groupLabelB);
             },
         );
 

@@ -2,6 +2,7 @@ import PFLabel from "@patternfly/patternfly/components/Label/label.css";
 
 import { plural } from "#common/ui/locale/plurals";
 
+import { localeCode } from "#elements/decorators/locale";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { AdminStatus, AdminStatusCard } from "#admin/admin-overview/cards/AdminStatusCard";
@@ -36,6 +37,9 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
         PFLabel,
         Styles,
     ];
+
+    @localeCode()
+    public activeLanguageTag = "en";
 
     /**
      * All states in severity order, mapped to label and color.
@@ -145,9 +149,11 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
             return html`<p class="subtext">${this.emptyMessage}</p>`;
         }
 
+        const numberFormat = new Intl.NumberFormat(this.activeLanguageTag);
+
         return html`<div class="rollup">
             <div class="summary">
-                <strong>${this.countOk(totals).toLocaleString()}</strong>
+                <strong>${numberFormat.format(this.countOk(totals))}</strong>
                 <span>${this.summary(total)}</span>
             </div>
             ${this.renderBar(totals)}
@@ -156,7 +162,7 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
                     (k) =>
                         html`<li>
                             <span class="swatch" style="background: ${this.kinds[k].color}"></span>
-                            ${this.kinds[k].label} ${(totals[k] ?? 0).toLocaleString()}
+                            ${this.kinds[k].label} ${numberFormat.format(totals[k] ?? 0)}
                         </li>`,
                 )}
             </ul>
