@@ -1,0 +1,156 @@
+import "#admin/applications/components/ak-application-summary";
+import { createPaginatedResponse } from "#common/api/responses";
+
+import type { AKApplicationSummary } from "#admin/applications/components/ak-application-summary";
+
+import {
+    type Application,
+    CoreApi,
+    type Flow,
+    FlowsApi,
+    ModelEnum,
+    type OAuth2Provider,
+    OutpostsApi,
+    PoliciesApi,
+    PolicyEngineMode,
+    type ProxyProvider,
+    ProvidersApi,
+} from "@goauthentik/api";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const flow = { pk: "flow-1", slug: "default-authorization", name: "Implicit consent" } as Flow;
+
+function makeApplication(metaModelName: string): Application {
+    return {
+        pk: "app-1",
+        slug: "grafana",
+        name: "Grafana",
+        pbmUuid: "pbm-1",
+        provider: 7,
+        providerObj: {
+            pk: 7,
+            name: "grafana-provider",
+            verboseName: "Provider",
+            metaModelName,
+            authenticationFlow: null,
+            authorizationFlow: flow.pk,
+            invalidationFlow: null,
+        },
+        backchannelProvidersObj: [],
+        policyEngineMode: PolicyEngineMode.Any,
+    } as unknown as Application;
+}
+
+const forbidden = () =>
+    Object.assign(new Error("Forbidden"), { response: new Response(null, { status: 403 }) });
+
+beforeEach(() => {
+    vi.spyOn(PoliciesApi.prototype, "policiesBindingsList").mockResolvedValue(
+        createPaginatedResponse([]),
+    );
+
+    vi.spyOn(FlowsApi.prototype, "flowsInstancesList").mockResolvedValue(
+        createPaginatedResponse([flow]),
+    );
+
+    vi.spyOn(CoreApi.prototype, "coreBrandsList").mockResolvedValue(createPaginatedResponse([]));
+
+    vi.spyOn(ProvidersApi.prototype, "providersOauth2Retrieve").mockResolvedValue({
+        signingKey: null,
+        encryptionKey: null,
+    } as unknown as OAuth2Provider);
+
+    vi.spyOn(ProvidersApi.prototype, "providersProxyRetrieve").mockResolvedValue({
+        certificate: null,
+    } as unknown as ProxyProvider);
+});
+
+afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+});
+
+async function mount(application: Application) {
+    const element = document.createElement("ak-application-summary") as AKApplicationSummary;
+
+    element.application = application;
+    document.body.append(element);
+
+    await expect.poll(() => element.renderRoot.querySelector(".path")).not.toBeNull();
+
+    const steps = () =>
+        Array.from(element.renderRoot.querySelectorAll<HTMLElement>(".step")).map(
+            (step) => step.dataset.step,
+        );
+
+    const issues = () =>
+        Array.from(element.renderRoot.querySelectorAll<HTMLElement>("[data-issue]")).map(
+            (item) => item.dataset.issue,
+        );
+
+    return { element, steps, issues };
+}
+
+describe("ak-application-summary", () => {
+    it("renders three steps for a provider that isn't outpost-backed", async () => {
+        const { steps } = await mount(
+            makeApplication(ModelEnum.AuthentikProvidersOauth2Oauth2provider),
+        );
+
+        expect(steps()).toEqual(["who", "how", "protocol"]);
+    });
+
+    it("renders the served-by step for an outpost-backed provider", async () => {
+        vi.spyOn(OutpostsApi.prototype, "outpostsInstancesList").mockResolvedValue(
+            createPaginatedResponse([]),
+        );
+
+        const { steps, issues } = await mount(
+            makeApplication(ModelEnum.AuthentikProvidersProxyProxyprovider),
+        );
+
+        expect(steps()).toEqual(["who", "how", "protocol", "served-by"]);
+        expect(issues()).toEqual(["no-outpost"]);
+    });
+
+    it("shows a permission message for a forbidden step without hiding the others", async () => {
+        vi.spyOn(OutpostsApi.prototype, "outpostsInstancesList").mockRejectedValue(forbidden());
+
+        const { element, steps } = await mount(
+            makeApplication(ModelEnum.AuthentikProvidersProxyProxyprovider),
+        );
+
+        const servedBy = element.renderRoot.querySelector('[data-step="served-by"]');
+
+        expect(steps()).toEqual(["who", "how", "protocol", "served-by"]);
+        expect(servedBy?.querySelector('[data-state="forbidden"]')).not.toBeNull();
+        expect(element.renderRoot.querySelector(".incomplete")).not.toBeNull();
+    });
+
+    it("links each resolved flow to its flow page", async () => {
+        const { element } = await mount(
+            makeApplication(ModelEnum.AuthentikProvidersOauth2Oauth2provider),
+        );
+
+        const link = element.renderRoot.querySelector<HTMLAnchorElement>(
+            '[data-step="how"] a[href*="flow/flows/default-authorization"]',
+        );
+
+        expect(link?.textContent?.trim()).toBe(flow.name);
+    });
+
+    it("keeps the toolbar in reading order before the path", async () => {
+        const { element } = await mount(
+            makeApplication(ModelEnum.AuthentikProvidersOauth2Oauth2provider),
+        );
+
+        const focusable = Array.from(
+            element.renderRoot.querySelectorAll<HTMLElement>("button, a[href]"),
+        );
+
+        expect(focusable[0].closest(".toolbar")).not.toBeNull();
+        expect(focusable.at(-1)?.closest(".path")).not.toBeNull();
+        expect(element.renderRoot.querySelector("[tabindex]")).toBeNull();
+    });
+});
