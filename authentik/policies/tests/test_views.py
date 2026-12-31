@@ -10,7 +10,7 @@ from authentik.core.tests.utils import (
 )
 from authentik.flows.models import Flow, FlowDesignation
 from authentik.flows.planner import PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.storage import FlowExecution
 from authentik.lib.generators import generate_id
 from authentik.policies.models import PolicyBinding
 from authentik.policies.views import (
@@ -138,4 +138,4 @@ class TestPolicyViews(TestCase):
         response = TestView.as_view()(req)
 
         self.assertEqual(response.status_code, 302)
-        self.assertFalse(req.session[SESSION_KEY_PLAN].context[PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD])
+        self.assertFalse(FlowExecution(req).plan.context[PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD])

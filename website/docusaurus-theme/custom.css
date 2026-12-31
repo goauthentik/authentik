@@ -1,3 +1,18 @@
+/*
+ * Accents derived from the primary color, for components that tint a border, a
+ * focus ring or a label. Defined once so a component never inherits them from
+ * whichever parent happens to wrap it.
+ */
+:root {
+    --ak-accent-soft: color-mix(in srgb, var(--ifm-color-primary) 12%, transparent);
+    --ak-accent-line: color-mix(in srgb, var(--ifm-color-primary) 38%, transparent);
+    --ak-accent-text: var(--ifm-color-primary-darker);
+}
+
+[data-theme="dark"] {
+    --ak-accent-text: var(--ifm-color-primary-lighter);
+}
+
 :root {
     --docsearch-search-button-background: transparent !important;
     --docsearch-search-button-text-color: var(--ifm-navbar-link-color) !important;
