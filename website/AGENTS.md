@@ -86,6 +86,7 @@ website/
 ### Author-facing guides (source of truth — keep content consistent with these)
 
 - `docs/developer-docs/docs/writing-documentation.mdx` — setup, build commands, page routing & redirects.
+- `docs/developer-docs/docs/writing-integration-guides.mdx` — authoring integration guides and adding icons via `goauthentik/integration-icons`.
 - `docs/developer-docs/docs/style-guide.mdx` — the canonical style guide (terminology, voice, formatting, accessibility, metadata).
 - `docs/developer-docs/docs/templates/` — `combo` / `procedural` / `conceptual` / `reference` templates (`*.tmpl.mdx`). Start from a template; default to **combo** unless the steps get buried, then split into procedural + conceptual.
 - `docs/developer-docs/contributing.mdx` — general contribution guidelines.
@@ -108,14 +109,19 @@ The one rule the linters and spell checker cannot enforce, and the one most ofte
 
 ### Adding an integration guide
 
-1. Copy `integrations/template/service.mdx` into `integrations/<category>/<service>/index.mdx`. Pick a `<category>` from `integrations/categories.mjs`.
+1. Follow `docs/developer-docs/docs/writing-integration-guides.mdx` and copy `integrations/template/service.mdx` into `integrations/<category>/<service>/index.mdx`. Pick a `<category>` from `integrations/categories.mjs`.
 2. Use placeholder domains `authentik.company` and `<app-name>.company` (drop the service domain for SaaS).
 3. **Do not edit the integrations sidebar** — it is auto-generated from `categories.mjs`.
-4. Run `make integrations` before pushing.
+4. Add the service icon under `manual/<slug>/` in [goauthentik/integration-icons](https://github.com/goauthentik/integration-icons) if one does not already exist.
+5. Run `make integrations` before pushing.
 
 ### Release notes
 
 Each release has its own directory, `docs/releases/<year>/v<version>/`. Its `index.mdx` holds only hand-written content (start from `docs/releases/_template.mdx`). Its "Minor changes/fixes" and "API Changes" sections import the generated partials `_changelog.mdx` and `_api-changes.mdx` from the same directory, which `make gen-changelog version=<x.y.z>` and `make gen-diff version=<x.y.z>` write. Run them on the release branch (`version-<year>.<minor>`); add `review=1` to print the output instead of writing it. Don't edit the partials by hand; the spell checker skips them. Patch releases add their `## Fixed in <x.y.z>` section to the same changelog partial.
+
+### Security advisories
+
+`docs/security/advisories/GHSA-*.mdx` pages are synced from published GitHub security advisories by `make sync-advisories` (and nightly via `.github/workflows/gen-sync-advisories.yml`). Edit advisories on GitHub rather than by hand in this directory; the spell checker skips the synced `GHSA-*.mdx` pages while still checking `index.mdx`.
 
 ## URLs and redirects
 

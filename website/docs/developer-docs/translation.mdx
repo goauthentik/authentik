@@ -54,7 +54,7 @@ Use `gettext` for immediate translation while handling a request. In Django temp
 `locales.yaml` in the repository root lists every language authentik knows about, along with its frontend tag, backend directory, and Transifex code. To ship a language in the web UI:
 
 1. Set `ship: true` on its row in `locales.yaml`. To add a language that isn't listed, add a row. The `django` value must be Django's form of the tag, for example `sv_SE` for `sv-SE`.
-2. Run `make gen-locales`. This updates `targetLocales` in `web/lit-localize.json`, the `LocaleLoaderRecord` in `web/src/common/ui/locale/definitions.ts`, and the Transifex language mapping in `.github/transifex.yml`.
+2. Run `make gen-locales`. This updates `targetLocales` in `web/lit-localize.json`, the `LocaleLoaderRecord` in `web/src/common/ui/locale/loaders.ts`, and the Transifex language mapping in `.github/transifex.yml`.
 
 The locale's catalog uses the same tag, for example `web/xliff/sv-SE.xlf`. The frontend build requires that catalog to exist. For a local preview, generate it with `make web-i18n-extract`, then follow the [frontend preview steps](#frontend-preview). Submit translations through Transifex and leave generated files out of the code PR.
 

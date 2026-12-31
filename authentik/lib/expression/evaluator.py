@@ -2,6 +2,7 @@
 
 import re
 import socket
+from functools import lru_cache
 from ipaddress import ip_address, ip_network
 from smtplib import SMTPException
 from textwrap import indent
@@ -43,8 +44,15 @@ LOGGER = get_logger()
 ARG_SANITIZE = re.compile(r"[:.-]")
 
 
+@lru_cache(maxsize=256)
 def sanitize_arg(arg_name: str) -> str:
     return re.sub(ARG_SANITIZE, "_", slugify(arg_name))
+
+
+@lru_cache(maxsize=512)
+def _compile_wrapped_expression(source: str, filename: str) -> CodeType:
+    """Compile a wrapped expression; code objects are immutable, so evaluators share them."""
+    return compile(source, filename, "exec")
 
 
 class BaseEvaluator:
@@ -340,8 +348,7 @@ class BaseEvaluator:
 
     def compile(self, expression: str) -> CodeType:
         """Parse expression. Raises SyntaxError or ValueError if the syntax is incorrect."""
-        expression = self.wrap_expression(expression)
-        return compile(expression, self._filename, "exec")
+        return _compile_wrapped_expression(self.wrap_expression(expression), self._filename)
 
     def evaluate(self, expression_source: str) -> Any:
         """Parse and evaluate expression. If the syntax is incorrect, a SyntaxError is raised.

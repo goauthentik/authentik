@@ -61,8 +61,9 @@ lazy from authentik.events.api.notification_mappings import NotificationWebhookM
 lazy from authentik.events.api.notification_rules import NotificationRuleSerializer
 lazy from authentik.events.api.notification_transports import NotificationTransportSerializer
 lazy from authentik.events.api.notifications import NotificationSerializer
-lazy from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
-lazy from authentik.flows.views.executor import QS_QUERY, SESSION_KEY_PLAN
+lazy from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER
+lazy from authentik.flows.storage import FlowExecution
+lazy from authentik.flows.views.executor import QS_QUERY
 lazy from authentik.outposts.docker_tls import DockerInlineTLS
 lazy from authentik.stages.email.tasks import send_mail
 
@@ -255,8 +256,7 @@ class Event(SerializerModel, ExpiringModel):
                 self.user["on_behalf_of"] = get_user(request.session[SESSION_KEY_IMPERSONATE_USER])
             # Special case for events that happen during a flow, the user might not be authenticated
             # yet but is a pending user instead
-            if SESSION_KEY_PLAN in request.session:
-                plan: FlowPlan = request.session[SESSION_KEY_PLAN]
+            if plan := FlowExecution(request).plan:
                 pending_user = plan.context.get(PLAN_CONTEXT_PENDING_USER, None)
                 # Only save `authenticated_as` if there's a different pending user in the flow
                 # than the user that is authenticated

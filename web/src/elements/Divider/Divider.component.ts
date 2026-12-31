@@ -7,11 +7,7 @@ import styles from "./Divider.styles";
 import { classList } from "#elements/directives/class-list";
 
 import { html, LitElement } from "lit";
-import { state } from "lit/decorators/state.js";
-
-// These are documented here because they are used by the builder as type constraints. They have
-// only visual consequences so there are no properties matching them in the component's Typescript
-// code.
+import { property, state } from "lit/decorators.js";
 
 export const dividerVariant = ["default", "strong", "subtle"] as const;
 
@@ -42,6 +38,14 @@ export type DividerOrientation = (typeof dividerOrientation)[number];
 
 export class Divider extends LitElement {
     static readonly styles = [styles];
+
+    // CSS-only: declared so that tooling can type-check the attribute.
+    @property({ reflect: true })
+    public variant?: DividerVariant;
+
+    // CSS-only: declared so that tooling can type-check the attribute.
+    @property({ reflect: true })
+    public orientation?: DividerOrientation;
 
     @state()
     private hasContent = false;

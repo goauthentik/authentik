@@ -4,7 +4,6 @@ sidebar_label: SeaTable
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
 
@@ -79,8 +78,6 @@ SeaTable Cloud requires SAML attributes named `contact_email`, `name`, and `uid`
 
 ### Create an application and provider
 
-<SAMLProvider20265Warning />
-
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
     - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings. Note the application **Slug** because you will use it later as `<application_slug>`.
@@ -137,8 +134,6 @@ The output of this command will be required as the SeaTable metadata URL.
 To support the integration of self-hosted SeaTable with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 
 ### Create an application and provider
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.

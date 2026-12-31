@@ -67,7 +67,7 @@ export class Paginator extends WithLocale(AKElement) {
     public label: string | null = null;
 
     // compact controls don't render the "first" and "last" buttons
-    @property({ type: Boolean, attribute: "compact" })
+    @property({ type: Boolean, attribute: "compact", reflect: true })
     compact = false;
 
     @property({ type: Boolean, reflect: true })

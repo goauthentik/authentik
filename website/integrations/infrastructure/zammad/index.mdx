@@ -4,8 +4,6 @@ sidebar_label: Zammad
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../\_redirect-uri-2026-5-note.mdx";
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 
@@ -82,8 +80,6 @@ Zammad requests SAML attributes named `email`, `name`, `first_name`, and `last_n
 
 ### Create an application and provider
 
-<SAMLProvider20265Warning />
-
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
     - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings. Note the **Slug** value because it will be required later.
@@ -136,8 +132,6 @@ To verify that authentik is correctly integrated with Zammad, log out of Zammad,
 <TabItem value="oidc">
 
 ## authentik configuration OIDC
-
-<RedirectURI20265Note />
 
 To support the integration of Zammad with authentik using OIDC, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 

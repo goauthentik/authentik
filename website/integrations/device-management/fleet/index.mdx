@@ -8,8 +8,6 @@ tags:
 authentik_preview: true
 ---
 
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
-
 ## What is Fleet?
 
 > Fleet is an open source device management platform for managing and securing laptops, desktops, servers, and mobile devices across an organization.
@@ -38,8 +36,6 @@ To support the integration of Fleet with authentik, you need to create an [appli
 The values below configure SSO for Fleet users. If you also need SSO for end-user authentication in the macOS setup experience, create a separate application/provider pair and use the end-user Assertion Consumer Service (ACS) URL listed below.
 
 ### Create an application and provider
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.

@@ -41,6 +41,10 @@ export class ExpansionToggle extends AKElement {
     @property({ type: Boolean, reflect: true })
     expanded = false;
 
+    // CSS-only: places the label before the icon.
+    @property({ type: Boolean, reflect: true })
+    public reversed = false;
+
     @property({ attribute: "close-label" })
     closeLabel = DEFAULT_CLOSE_LABEL;
 
