@@ -161,7 +161,7 @@ class PolicyBinding(ExpiringModel, SerializerModel):
         suffix = f"{self.target_type.title()} {self.target_name}"
         try:
             return f"Binding from {self.target} #{self.order} to {suffix}"
-        except PolicyBinding.target.RelatedObjectDoesNotExist:
+        except PolicyBindingModel.DoesNotExist:
             return f"Binding - #{self.order} to {suffix}"
         return ""
 
