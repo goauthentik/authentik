@@ -1215,11 +1215,11 @@ msgstr "Apple-noncer"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Apple Authorization Code"
-msgstr "Apple auktoriseringskod"
+msgstr "Auktoriseringskod för Apple"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Apple Authorization Codes"
-msgstr "Apple auktoriseringskoder"
+msgstr "Auktoriseringskoder för Apple"
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Apple Unlock Key"
@@ -1246,8 +1246,8 @@ msgid ""
 "Operating System version, must always be the version number but may contain "
 "build name"
 msgstr ""
-"Operativsystemets version måste alltid anges som ett versionsnummer men kan "
-"även innehålla byggets namn."
+"Operativsystemets version måste anges som ett versionsnummer men kan även "
+"innehålla byggversionens namn."
 
 #: authentik/endpoints/models.py
 msgid "Device"
@@ -1299,7 +1299,7 @@ msgstr "Slutpunktssteg"
 
 #: authentik/endpoints/tasks.py
 msgid "Sync endpoints."
-msgstr "Synkronisera ändpunkter."
+msgstr "Synkronisera slutpunkter."
 
 #: authentik/enterprise/agents/api.py
 msgid "You can only create agents for yourself."
@@ -1347,8 +1347,7 @@ msgstr "Starten måste vara tidigare än slutet."
 
 #: authentik/enterprise/api.py
 msgid "Specify at least one count step or an absolute range."
-msgstr ""
-"Ange minst ett relativt tidsintervall eller ett absolut datumintervall."
+msgstr "Ange minst ett intervall för antal eller ett absolut intervall."
 
 #: authentik/enterprise/audit/apps.py
 msgid ""
