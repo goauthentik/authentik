@@ -8900,7 +8900,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="avatar.alt-text">
   <source>User avatar</source>
-  <target>Användaravatar</target>
+  <target>Användarens profilbild</target>
 </trans-unit>
 <trans-unit id="flow.navigation.go-back">
   <source>Go back</source>
@@ -8950,7 +8950,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s5c5e74eabcb9eba1">
   <source>This will force the selected users to re-authenticate on all their devices.</source>
-  <target>Detta tvingar de valda användarna att autentisera på nytt på alla sina enheter.</target>
+  <target>De valda användarna måste då autentisera sig på nytt på alla sina enheter.</target>
 </trans-unit>
 <trans-unit id="scd909e0bc55fc548">
   <source>Security key</source>
@@ -8982,7 +8982,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sd5434d21a084c48f">
   <source>Fleet Server URL</source>
-  <target>URL till Fleet-server</target>
+  <target>URL till Fleet-servern</target>
 </trans-unit>
 <trans-unit id="s10320a36724d7e1a">
   <source>Fleet API Token</source>
@@ -8998,7 +8998,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s140417fe6bad13ab">
   <source>Map teams to device access group</source>
-  <target>Mappa team till åtkomstgrupp för enheter</target>
+  <target>Mappa team till åtkomstgrupper för enheter</target>
 </trans-unit>
 <trans-unit id="sa8383f7f7ff1a62e">
   <source>When enabled, Fleet teams will be mapped to Device access groups. Missing device access groups are automatically created. Devices assigned to a different group are not re-assigned</source>
