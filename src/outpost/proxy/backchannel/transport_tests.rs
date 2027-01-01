@@ -77,13 +77,25 @@ async fn respond(State(state): State<ServerState>, request: Request) -> Json<Val
         &EncodingKey::from_secret(SECRET.as_bytes()).expect("secret parses"),
     )
     .expect("sign token");
+    let body = to_bytes(body, 4096).await.expect("read form body");
+    let form: HashMap<String, String> = url::form_urlencoded::parse(&body).into_owned().collect();
     let response = match parts.uri.path() {
         "/application/o/token/" => json!({"access_token": token, "id_token": token}),
+        // A token the client bound to a certificate introspects with `cnf`, which
+        // the outpost must reject because it never sees the client certificate.
+        "/application/o/introspect/"
+            if form.get("token").map(String::as_str) == Some("bound-token") =>
+        {
+            json!({
+                "active": true,
+                "sub": "test-user",
+                "cnf": {"x5t#S256": "bwcK0esc3ACC3DB2Y5_lESsXE8o9ltc05O89jdN-dg2"},
+            })
+        }
         "/application/o/introspect/" => json!({"active": true, "sub": "test-user"}),
         "/application/o/test-app/jwks/" => json!({"keys": []}),
         _ => json!({}),
     };
-    let body = to_bytes(body, 4096).await.expect("read form body");
     state
         .requests
         .try_send(ObservedRequest {
@@ -91,7 +103,7 @@ async fn respond(State(state): State<ServerState>, request: Request) -> Json<Val
             method: parts.method,
             uri: parts.uri,
             headers: parts.headers,
-            form: url::form_urlencoded::parse(&body).into_owned().collect(),
+            form,
         })
         .expect("record request");
     Json(response)
@@ -413,6 +425,34 @@ async fn introspection_preserves_public_authority_with_an_http2_capable_peer() {
         ],
     );
     assert_eq!(request.headers[X_FORWARDED_PROTO], "https");
+    server.shutdown().await;
+}
+
+#[tokio::test]
+async fn introspection_rejects_a_certificate_bound_token_over_the_wire() {
+    let mut server = TestServer::tcp(false);
+    let client = server.client();
+    let ep = endpoint(
+        &server.base,
+        &Url::parse(BROWSER).expect("browser URL"),
+        false,
+    );
+    // The mock introspects "bound-token" with a cnf claim; the outpost never sees
+    // the client certificate, so it must not accept the token as a bearer token.
+    let claims = introspect_token(
+        &client,
+        &ep.token_introspection,
+        None,
+        CLIENT_ID,
+        SECRET,
+        "bound-token",
+    )
+    .await
+    .expect("introspect token");
+    assert!(
+        claims.is_none(),
+        "a sender-constrained token must be rejected"
+    );
     server.shutdown().await;
 }
 

@@ -39,8 +39,9 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
             return self.post_init_client_credentials_creds(
                 request, request.POST.get("username"), request.POST.get("password")
             )
-        # Standard method which creates an automatic user
-        if self.client_secret == self.provider.client_secret:
+        # Standard method which creates an automatic user. TokenRequest.parse has already
+        # authenticated a certificate client.
+        if self.provider.mtls_client_metadata or self.client_secret == self.provider.client_secret:
             return self.post_init_client_credentials_generated(request)
         # Standard workaround method which stores username:password
         # as client_secret
@@ -153,7 +154,9 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
         Event.new(
             action=EventAction.LOGIN,
             **{
-                PLAN_CONTEXT_METHOD: "oauth_client_secret",
+                PLAN_CONTEXT_METHOD: (
+                    "oauth_mtls" if self.provider.mtls_client_metadata else "oauth_client_secret"
+                ),
                 PLAN_CONTEXT_APPLICATION: app,
             },
         ).from_http(request, user=self.user)

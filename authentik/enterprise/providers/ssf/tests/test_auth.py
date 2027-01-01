@@ -3,7 +3,8 @@ from dataclasses import asdict
 
 from django.urls import reverse
 from django.utils import timezone
-from rest_framework.test import APITestCase
+from rest_framework.request import Request
+from rest_framework.test import APIRequestFactory, APITestCase
 
 from authentik.core.models import Application, Token, TokenIntents
 from authentik.core.tests.utils import (
@@ -18,6 +19,8 @@ from authentik.enterprise.providers.ssf.models import (
     Stream,
     StreamEvent,
 )
+from authentik.enterprise.providers.ssf.views.auth import SSFTokenAuth
+from authentik.enterprise.providers.ssf.views.base import SSFView
 from authentik.lib.generators import generate_id
 from authentik.providers.oauth2.id_token import IDToken
 from authentik.providers.oauth2.models import AccessToken, OAuth2Provider
@@ -117,6 +120,25 @@ class TestSSFAuth(APITestCase):
             event.payload["events"],
             {"https://schemas.openid.net/secevent/ssf/event-type/verification": {}},
         )
+
+    def test_oidc_request_auth(self):
+        """request.auth is the access token on the OIDC path, as on the token path"""
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+        )
+        self.application.provider = provider
+        self.application.save()
+        token = AccessToken.objects.create(
+            provider=provider,
+            user=create_test_admin_user(),
+            token=generate_id(),
+            auth_time=timezone.now(),
+            _scope="openid",
+            _id_token="{}",
+        )
+        request = Request(APIRequestFactory().get("/", HTTP_AUTHORIZATION=f"Bearer {token.token}"))
+        self.assertEqual(SSFTokenAuth(SSFView()).authenticate(request), (token.user, token))
 
     def test_token_invalid(self):
         res = self.client.post(

@@ -10,7 +10,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.request import Request
 from structlog.stdlib import get_logger
 
-from authentik.api.authentication import VirtualUser, validate_auth
+from authentik.api.authentication import VirtualUser, require_certificate_binding, validate_auth
 from authentik.core.middleware import CTX_AUTH_VIA
 from authentik.core.models import User
 from authentik.crypto.apps import MANAGED_KEY
@@ -137,6 +137,7 @@ class DeviceAuthFedAuthentication(BaseAuthentication):
         if not federated_token:
             LOGGER.warning("Couldn't lookup provider")
             return None
+        require_certificate_binding(request, federated_token)
         try:
             verification_key, alg = federated_token.provider.jwt_verification_key
             decode(

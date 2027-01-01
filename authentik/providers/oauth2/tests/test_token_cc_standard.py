@@ -1,7 +1,10 @@
 """Test token view"""
 
+from base64 import urlsafe_b64encode
+from hashlib import sha256
 from json import loads
 
+from cryptography.hazmat.primitives.serialization import Encoding
 from django.test import RequestFactory
 from django.urls import reverse
 from jwt import decode
@@ -27,6 +30,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+from authentik.providers.oauth2.tests.mtls import tls_peer_headers
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 
 
@@ -55,6 +59,66 @@ class TestTokenClientCredentialsStandard(OAuthTestCase):
             intent=TokenIntents.INTENT_APP_PASSWORD,
             expiring=False,
         )
+
+    def test_certificate_bound_client_credentials(self):
+        """A mesh client presents the same leaf certificate at issuance and UserInfo."""
+        certificate = create_test_cert()
+        headers = tls_peer_headers(certificate.certificate)
+        credentials = {
+            "client_id": self.provider.client_id,
+            "client_secret": self.provider.client_secret,
+        }
+        grant = {**credentials, "grant_type": GRANT_TYPE_CLIENT_CREDENTIALS, "scope": SCOPE_OPENID}
+        endpoint = reverse("authentik_providers_oauth2:token")
+
+        def claims(raw):
+            return decode(
+                raw,
+                self.provider.signing_key.public_key,
+                algorithms=[self.provider.jwt_key[1]],
+                audience=self.provider.client_id,
+            )
+
+        unbound = self.client.post(endpoint, grant, headers=headers)
+        self.assertEqual(unbound.status_code, 200)
+        self.assertNotIn("cnf", claims(unbound.json()["access_token"]))
+
+        self.provider.tls_client_certificate_bound_access_tokens = True
+        self.provider.save()
+        invalid_chain = {"X-Authentik-TLS-Peer": "1", "X-Forwarded-Client-Cert": "Cert=invalid"}
+        for invalid in [{}, invalid_chain]:
+            with self.subTest(headers=invalid):
+                self.assertEqual(
+                    self.client.post(endpoint, grant, headers=invalid).status_code, 400
+                )
+
+        result = self.client.post(endpoint, grant, headers=headers)
+        self.assertEqual(result.status_code, 200)
+        raw = result.json()["access_token"]
+        digest = sha256(certificate.certificate.public_bytes(Encoding.DER)).digest()
+        confirmation = {"x5t#S256": urlsafe_b64encode(digest).rstrip(b"=").decode()}
+        self.assertEqual(claims(raw)["cnf"], confirmation)
+        self.assertNotIn("cnf", claims(result.json()["id_token"]))
+        info = self.client.post(
+            reverse("authentik_providers_oauth2:token-introspection"), {**credentials, "token": raw}
+        )
+        self.assertTrue(info.json()["active"])
+        self.assertEqual(info.json()["cnf"], confirmation)
+
+        userinfo = reverse("authentik_providers_oauth2:userinfo")
+        auth = {"Authorization": f"Bearer {raw}"}
+        other = tls_peer_headers(create_test_cert().certificate)
+        second = self.client.post(endpoint, grant, headers=other)
+        self.assertEqual(second.status_code, 200)
+        second_auth = {"Authorization": f"Bearer {second.json()['access_token']}"}
+        self.assertEqual(self.client.get(userinfo, headers=second_auth | other).status_code, 200)
+        self.assertEqual(self.client.get(userinfo, headers=second_auth | headers).status_code, 401)
+        self.assertEqual(self.client.get(userinfo, headers=auth | headers).status_code, 200)
+        for invalid in [{}, other]:
+            with self.subTest(certificate_present=bool(invalid)):
+                response = self.client.get(userinfo, headers=auth | invalid)
+                self.assertEqual(response.status_code, 401)
+                self.assertIn('error="invalid_token"', response.headers["WWW-Authenticate"])
 
     def test_wrong_user(self):
         """test invalid username"""

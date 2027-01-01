@@ -87,6 +87,9 @@ export interface OAuth2ProviderRequest {
      * applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).
      */
     refreshTokenReuseGracePeriod?: string;
+    tlsClientCertificateBoundAccessTokens?: boolean;
+    mtlsClientMetadata?: { [key: string]: any };
+    mtlsTrustedCas?: Array<string>;
     /**
      * Include User claims from scopes in the id_token, for applications that don't access the
      * userinfo endpoint.
@@ -194,6 +197,13 @@ export function OAuth2ProviderRequestFromJSONTyped(
             json["refresh_token_reuse_grace_period"] == null
                 ? undefined
                 : json["refresh_token_reuse_grace_period"],
+        tlsClientCertificateBoundAccessTokens:
+            json["tls_client_certificate_bound_access_tokens"] == null
+                ? undefined
+                : json["tls_client_certificate_bound_access_tokens"],
+        mtlsClientMetadata:
+            json["mtls_client_metadata"] == null ? undefined : json["mtls_client_metadata"],
+        mtlsTrustedCas: json["mtls_trusted_cas"] == null ? undefined : json["mtls_trusted_cas"],
         includeClaimsInIdToken:
             json["include_claims_in_id_token"] == null
                 ? undefined
@@ -257,6 +267,9 @@ export function OAuth2ProviderRequestToJSONTyped(
         refresh_token_threshold: value["refreshTokenThreshold"],
         refresh_token_revoke_family_on_reuse: value["refreshTokenRevokeFamilyOnReuse"],
         refresh_token_reuse_grace_period: value["refreshTokenReuseGracePeriod"],
+        tls_client_certificate_bound_access_tokens: value["tlsClientCertificateBoundAccessTokens"],
+        mtls_client_metadata: value["mtlsClientMetadata"],
+        mtls_trusted_cas: value["mtlsTrustedCas"],
         include_claims_in_id_token: value["includeClaimsInIdToken"],
         signing_key: value["signingKey"],
         encryption_key: value["encryptionKey"],

@@ -71,6 +71,42 @@ class TestAuthorize(OAuthTestCase):
             OAuthAuthorizationParams.from_request(request)
         self.assertEqual(cm.exception.error, "invalid_request")
 
+    def test_implicit_rejected_for_bound_provider(self):
+        """§6.4: a certificate-bound provider cannot issue tokens over the front channel."""
+        OAuth2Provider.objects.create(
+            name=generate_id(),
+            client_id="bound",
+            grant_types=[GrantType.AUTHORIZATION_CODE, GrantType.IMPLICIT, GrantType.HYBRID],
+            authorization_flow=create_test_flow(),
+            redirect_uris=[RedirectURI(RedirectURIMatchingMode.STRICT, "http://local.invalid/Foo")],
+            tls_client_certificate_bound_access_tokens=True,
+        )
+        # Response types that would return an access token from the authorization
+        # endpoint are rejected, even when the provider allows their grants.
+        for response_type in ("id_token token", "code token", "code id_token token"):
+            with self.subTest(response_type=response_type):
+                with self.assertRaises(AuthorizeError) as cm:
+                    request = self.factory.get(
+                        "/",
+                        data={
+                            "response_type": response_type,
+                            "client_id": "bound",
+                            "redirect_uri": "http://local.invalid/Foo",
+                        },
+                    )
+                    OAuthAuthorizationParams.from_request(request)
+                self.assertEqual(cm.exception.error, "invalid_request")
+        # The back-channel response type remains available to the bound provider.
+        request = self.factory.get(
+            "/",
+            data={
+                "response_type": "code",
+                "client_id": "bound",
+                "redirect_uri": "http://local.invalid/Foo",
+            },
+        )
+        OAuthAuthorizationParams.from_request(request)
+
     def test_error_custom_scheme(self):
         """Test error is returned to a redirect URI with a private-use scheme"""
         OAuth2Provider.objects.create(

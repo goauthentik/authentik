@@ -36946,6 +36946,7 @@ components:
       - authentik.enterprise.policies.unique_password
       - authentik.enterprise.providers.google_workspace
       - authentik.enterprise.providers.microsoft_entra
+      - authentik.enterprise.providers.oauth2
       - authentik.enterprise.providers.radius
       - authentik.enterprise.providers.scim
       - authentik.enterprise.providers.ssf
@@ -47255,6 +47256,16 @@ components:
             for this duration without revoking its family, for clients which retry
             or send concurrent refresh requests. Only applies when revoking the family
             on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
+        tls_client_certificate_bound_access_tokens:
+          type: boolean
+        mtls_client_metadata:
+          type: object
+          additionalProperties: {}
+        mtls_trusted_cas:
+          type: array
+          items:
+            type: string
+            format: uuid
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -47397,6 +47408,16 @@ components:
             for this duration without revoking its family, for clients which retry
             or send concurrent refresh requests. Only applies when revoking the family
             on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
+        tls_client_certificate_bound_access_tokens:
+          type: boolean
+        mtls_client_metadata:
+          type: object
+          additionalProperties: {}
+        mtls_trusted_cas:
+          type: array
+          items:
+            type: string
+            format: uuid
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications
@@ -53508,6 +53529,16 @@ components:
             for this duration without revoking its family, for clients which retry
             or send concurrent refresh requests. Only applies when revoking the family
             on reuse is enabled. (Format: hours=1;minutes=2;seconds=3).'
+        tls_client_certificate_bound_access_tokens:
+          type: boolean
+        mtls_client_metadata:
+          type: object
+          additionalProperties: {}
+        mtls_trusted_cas:
+          type: array
+          items:
+            type: string
+            format: uuid
         include_claims_in_id_token:
           type: boolean
           description: Include User claims from scopes in the id_token, for applications

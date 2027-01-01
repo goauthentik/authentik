@@ -11,6 +11,7 @@ INSTALLED_APPS = [
     "authentik.enterprise.policies.unique_password.apps.AuthentikEnterprisePoliciesUniquePasswordConfig",
     "authentik.enterprise.providers.google_workspace.apps.AuthentikEnterpriseProviderGoogleConfig",
     "authentik.enterprise.providers.microsoft_entra.apps.AuthentikEnterpriseProviderMicrosoftEntraConfig",
+    "authentik.enterprise.providers.oauth2.apps.AuthentikEnterpriseProviderOAuth2Config",
     "authentik.enterprise.providers.radius.apps.AuthentikEnterpriseProviderRadiusConfig",
     "authentik.enterprise.providers.scim.apps.AuthentikEnterpriseProviderSCIMConfig",
     "authentik.enterprise.providers.ssf.apps.AuthentikEnterpriseProviderSSF",

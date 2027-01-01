@@ -9696,6 +9696,7 @@
                         "authentik.enterprise.policies.unique_password",
                         "authentik.enterprise.providers.google_workspace",
                         "authentik.enterprise.providers.microsoft_entra",
+                        "authentik.enterprise.providers.oauth2",
                         "authentik.enterprise.providers.radius",
                         "authentik.enterprise.providers.scim",
                         "authentik.enterprise.providers.ssf",
@@ -10907,6 +10908,23 @@
                     "minLength": 1,
                     "title": "Refresh token reuse grace period",
                     "description": "Allow the most recently rotated refresh token to be used again for this duration without revoking its family, for clients which retry or send concurrent refresh requests. Only applies when revoking the family on reuse is enabled. (Format: hours=1;minutes=2;seconds=3)."
+                },
+                "tls_client_certificate_bound_access_tokens": {
+                    "type": "boolean",
+                    "title": "Tls client certificate bound access tokens"
+                },
+                "mtls_client_metadata": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "title": "Mtls client metadata"
+                },
+                "mtls_trusted_cas": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "title": "Mtls trusted cas"
                 },
                 "include_claims_in_id_token": {
                     "type": "boolean",

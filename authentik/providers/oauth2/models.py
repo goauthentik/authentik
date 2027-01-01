@@ -322,6 +322,14 @@ class OAuth2Provider(WebfingerProvider, Provider):
             "Frontchannel uses iframes in your browser"
         ),
     )
+    # Database defaults let the previous release insert providers during a rolling upgrade.
+    tls_client_certificate_bound_access_tokens = models.BooleanField(
+        default=False, db_default=False
+    )
+    mtls_trusted_cas = models.ManyToManyField(
+        CertificateKeyPair, blank=True, related_name="+", through="OAuth2ProviderMTLSTrustedCA"
+    )
+    mtls_client_metadata = models.JSONField(default=dict, db_default={}, blank=True)
     include_claims_in_id_token = models.BooleanField(
         default=True,
         verbose_name=_("Include claims in id_token"),
@@ -630,6 +638,26 @@ class OAuth2ProviderJWTFederationSource(SimpleThroughModel):
         )
 
 
+class OAuth2ProviderMTLSTrustedCA(SimpleThroughModel):
+    """A certificate authority that a provider's mutual TLS clients' chains verify against."""
+
+    oauth2_provider = models.ForeignKey(OAuth2Provider, on_delete=models.CASCADE)
+    certificate_key_pair = models.ForeignKey(
+        CertificateKeyPair, on_delete=models.CASCADE, related_name="+"
+    )
+
+    class Meta:
+        unique_together = (("oauth2_provider", "certificate_key_pair"),)
+        verbose_name = _("OAuth2 Provider mTLS Trusted CA")
+        verbose_name_plural = _("OAuth2 Provider mTLS Trusted CAs")
+
+    def __str__(self):
+        return (
+            f"OAuth2ProviderMTLSTrustedCA for OAuth2Provider {self.oauth2_provider_id} "
+            f"and CertificateKeyPair {self.certificate_key_pair_id}."
+        )
+
+
 class OAuth2ProviderJWTFederationProvider(SimpleThroughModel):
     oauth2_provider = models.ForeignKey(
         OAuth2Provider,
@@ -728,6 +756,7 @@ class AuthorizationCode(InternallyManagedMixin, SerializerModel, ExpiringModel, 
 class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGrantModel):
     """OAuth2 access token, non-opaque using a JWT as identifier"""
 
+    certificate_thumbprint = models.CharField(max_length=43, null=True, editable=False)
     token = models.TextField()
     _id_token = models.TextField()
     # Family of the refresh token issued alongside this token, so the access tokens are revoked
@@ -790,6 +819,7 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
     family = models.UUIDField(null=True, default=uuid4)
     rotated_at = models.DateTimeField(null=True, default=None)
     _id_token = models.TextField(verbose_name=_("ID Token"))
+    certificate_thumbprint = models.CharField(max_length=43, null=True, editable=False)
     dpop_jkt = models.CharField(
         max_length=255, null=True, default=None, verbose_name=_("DPoP JWK Thumbprint")
     )

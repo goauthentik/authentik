@@ -30,6 +30,12 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     generate_client_secret,
 )
+from authentik.providers.oauth2.mtls import (
+    PKI,
+    SELF_SIGNED,
+    certificate_matches,
+    client_registration,
+)
 
 LOGGER = get_logger()
 
@@ -37,11 +43,36 @@ AUTH_METHOD_TO_CLIENT_TYPE = {
     "client_secret_basic": ClientType.CONFIDENTIAL,
     "client_secret_post": ClientType.CONFIDENTIAL,
     "none": ClientType.PUBLIC,
+    PKI: ClientType.CONFIDENTIAL,
+    SELF_SIGNED: ClientType.CONFIDENTIAL,
 }
 
 
-def _dcr_error(error: str, description: str, status: int = 400) -> JsonResponse:
-    return JsonResponse({"error": error, "error_description": description}, status=status)
+def _client_auth_metadata(metadata: dict, parent: OAuth2Provider) -> tuple[str, dict, bool]:
+    """Read the client authentication part of a registration request.
+
+    Returns the auth method, the `mtls_client_metadata` to store (empty unless the client
+    authenticates by certificate), and whether its tokens are bound to its certificate.
+    Raises ValueError for invalid metadata."""
+    auth_method = metadata.get("token_endpoint_auth_method", "client_secret_basic")
+    if not isinstance(auth_method, str):
+        raise ValueError("Invalid token_endpoint_auth_method.")
+    bound_tokens = metadata.get("tls_client_certificate_bound_access_tokens", False)
+    if not isinstance(bound_tokens, bool):
+        raise ValueError("Expected a boolean token-binding setting.")
+    mtls = {}
+    # Certificate authentication and bound tokens are mutual TLS, an enterprise feature.
+    if auth_method in (PKI, SELF_SIGNED) or bound_tokens:
+        mtls = client_registration(metadata, auth_method, parent)
+    return auth_method, mtls, bound_tokens
+
+
+def _dcr_error(
+    error: str, description: str, status: int = 400, headers: dict[str, str] | None = None
+) -> JsonResponse:
+    return JsonResponse(
+        {"error": error, "error_description": description}, status=status, headers=headers
+    )
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -62,7 +93,11 @@ class DynamicClientRegistrationView(View):
         access_token = AccessToken.objects.filter(
             token=raw_token, _scope__icontains=SCOPE_AUTHENTIK_DCR
         ).first()
-        if not access_token or SCOPE_AUTHENTIK_DCR not in access_token.scope:
+        if (
+            not access_token
+            or SCOPE_AUTHENTIK_DCR not in access_token.scope
+            or not certificate_matches(request, access_token.certificate_thumbprint)
+        ):
             return None
         return access_token
 
@@ -93,6 +128,8 @@ class DynamicClientRegistrationView(View):
                 "A valid access token with the "
                 f"'{SCOPE_AUTHENTIK_DCR}' scope is required to register clients.",
                 status=401,
+                # RFC 6750 §3.1
+                headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
             )
 
         if not self._check_policy_access(request, access_token.user):
@@ -123,7 +160,10 @@ class DynamicClientRegistrationView(View):
         ]
 
         # --- Resolve settings --------------------------------------------
-        auth_method = metadata.get("token_endpoint_auth_method", "client_secret_basic")
+        try:
+            auth_method, mtls, bound_tokens = _client_auth_metadata(metadata, self.provider)
+        except ValueError as exc:
+            return _dcr_error("invalid_client_metadata", str(exc))
         client_type = AUTH_METHOD_TO_CLIENT_TYPE.get(auth_method, ClientType.CONFIDENTIAL)
 
         requested_grants = metadata.get("grant_types", [GrantType.AUTHORIZATION_CODE])
@@ -143,6 +183,9 @@ class DynamicClientRegistrationView(View):
             client_id=generate_id(),
             client_secret=generate_client_secret(),
             client_type=client_type,
+            mtls_client_metadata=mtls,
+            signing_key_id=self.provider.signing_key_id if mtls or bound_tokens else None,
+            tls_client_certificate_bound_access_tokens=bound_tokens,
             grant_types=grant_types,
             authorization_flow=self.dcr.override_authorization_flow
             or self.provider.authorization_flow,
@@ -155,6 +198,8 @@ class DynamicClientRegistrationView(View):
         )
         provider.redirect_uris = redirect_uris
         provider.save()
+        if auth_method == PKI:
+            provider.mtls_trusted_cas.set(self.provider.mtls_trusted_cas.all())
 
         if self.dcr.override_property_mappings.exists():
             provider.property_mappings.set(self.dcr.override_property_mappings.all())
@@ -205,7 +250,10 @@ class DynamicClientRegistrationView(View):
             ),
         }
 
-        if client_type == ClientType.CONFIDENTIAL:
+        response_data.update(mtls)
+        if "tls_client_certificate_bound_access_tokens" in metadata:
+            response_data["tls_client_certificate_bound_access_tokens"] = bound_tokens
+        if client_type == ClientType.CONFIDENTIAL and not mtls:
             response_data["client_secret"] = provider.client_secret
             response_data["client_secret_expires_at"] = 0
 

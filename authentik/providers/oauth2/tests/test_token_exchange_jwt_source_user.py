@@ -25,6 +25,7 @@ from authentik.providers.oauth2.models import (
     RedirectURIMatchingMode,
     ScopeMapping,
 )
+from authentik.providers.oauth2.tests.mtls import issue_certificate, thumbprint, tls_peer_headers
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 from authentik.providers.oauth2.token.router import parse_token_request
 from authentik.providers.oauth2.views.jwks import JWKSView
@@ -68,6 +69,29 @@ class TestTokenExchangeJWTSourceUser(OAuthTestCase):
         self.provider.jwt_federation_sources.add(self.source)
         self.provider.property_mappings.set(ScopeMapping.objects.all())
         self.app = Application.objects.create(name="test", slug="test", provider=self.provider)
+
+    def test_subject_token_certificate_bound(self):
+        """A JWT with an x5t#S256 claim can only be exchanged with its certificate."""
+        _, cert = issue_certificate("mesh")
+        token = self.helper_provider.encode(
+            {
+                "sub": "foo",
+                "exp": datetime.now() + timedelta(hours=2),
+                "cnf": {"x5t#S256": thumbprint(cert)},
+            }
+        )
+        params = {
+            "grant_type": GRANT_TYPE_TOKEN_EXCHANGE,
+            "scope": SCOPE_OPENID,
+            "client_id": self.provider.client_id,
+            "client_secret": self.provider.client_secret,
+            "subject_token": token,
+            "subject_token_type": TOKEN_TYPE_URI_JWT,
+        }
+        url = reverse("authentik_providers_oauth2:token")
+        self.assertEqual(self.client.post(url, params).json()["error"], "invalid_grant")
+        response = self.client.post(url, params, headers=tls_peer_headers(cert))
+        self.assertEqual(response.status_code, 200, response.content)
 
     def test_new_subject(self):
         """A JWT from a new subject is issued for a generated service account"""
