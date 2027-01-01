@@ -3803,7 +3803,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s1d3f07bfba32fc84">
   <source>Certificate used for signing device compliance challenges.</source>
-  <target>Certifikat som används för att signera utmaningar vid kontroll av enheters efterlevnad.</target>
+  <target>Certifikat som används för att signera utmaningar vid kontroll av enheternas efterlevnad.</target>
 </trans-unit>
 <trans-unit id="sb85ffe141d7c229d">
   <source>Session duration</source>
@@ -3823,7 +3823,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s3f009bda38b93134">
   <source>Interval how frequently the agent tries to update its config.</source>
-  <target>Intervall för hur ofta agenten försöker uppdatera sin konfiguration.</target>
+  <target>Hur ofta agenten försöker uppdatera sin konfiguration.</target>
 </trans-unit>
 <trans-unit id="seb040746311faa64">
   <source>Unix settings</source>
@@ -3883,7 +3883,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s3a38fceae14534dd">
   <source>Device access groups</source>
-  <target>Enhetsåtkomstgrupper</target>
+  <target>Åtkomstgrupper för enheter</target>
 </trans-unit>
 <trans-unit id="sbe0fb540e9dee187">
   <source>Create groups of devices to manage access.</source>
