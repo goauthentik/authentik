@@ -14,9 +14,6 @@ lazy from kiota_abstractions.authentication.anonymous_authentication_provider im
 lazy from kiota_abstractions.base_request_configuration import RequestConfiguration
 lazy from kiota_abstractions.headers_collection import HeadersCollection
 lazy from kiota_http.kiota_client_factory import KiotaClientFactory
-lazy from msgraph.generated.models.directory_object_collection_response import (
-    DirectoryObjectCollectionResponse,
-)
 lazy from msgraph.generated.models.entity import Entity
 lazy from msgraph.graph_request_adapter import GraphRequestAdapter, options
 lazy from msgraph.graph_service_client import GraphServiceClient
@@ -92,9 +89,10 @@ class EntraIDClient(UserprofileHeaderAuthClient):
             groups = []
             request = client.me.member_of
             while request:
-                # TODO(ty): the SDK returns None for an empty response body, which would raise
-                # AttributeError below (not caught by get_profile_info)
-                page = cast(DirectoryObjectCollectionResponse, await request.get(config))
+                page = await request.get(config)
+                # The SDK returns None for an empty response body
+                if page is None:
+                    break
                 groups.extend(page.value or [])
                 request = (
                     client.me.member_of.with_url(page.odata_next_link)

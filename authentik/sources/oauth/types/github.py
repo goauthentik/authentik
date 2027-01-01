@@ -65,19 +65,19 @@ class GitHubType(SourceType):
 
     authorization_code_auth_method = AuthorizationCodeAuthMethod.POST_BODY
 
-    # TODO(ty): `client` and `token` are only passed by the OAuthCallback flow (via
-    # user_info); JWT federation (create_user_from_jwt) only passes `info`, so this
-    # raises TypeError for GitHub sources used as federation sources.
-    def get_base_user_properties(  # ty: ignore[incompatible-method-override]
+    def get_base_user_properties(
         self,
+        *,
         source: OAuthSource,
-        client: GitHubOAuth2Client,
-        token: dict[str, str],
         info: dict[str, Any],
+        client: GitHubOAuth2Client | None = None,
+        token: dict[str, str] | None = None,
         **kwargs,
     ) -> dict[str, Any]:
         chosen_email = info.get("email")
-        if not chosen_email:
+        # `client` and `token` are only available in the OAuth callback; JWT federation only
+        # passes the token claims
+        if not chosen_email and client and token:
             # The GitHub Userprofile API only returns an email address if the profile
             # has a public email address set (despite us asking for user:email, this behavior
             # doesn't change.). So we fetch all the user's email addresses

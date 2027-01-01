@@ -78,6 +78,17 @@ class TestEntraIDClient(TestCase):
             "https://graph.microsoft.com/v1.0/me/memberOf?$top=2&$skiptoken=Other%2FTwo%3D",
         ]
 
+    def test_group_empty_response(self):
+        """An empty Graph response ends pagination instead of raising"""
+        with (
+            Mocker() as mocker,
+            patch("httpx.AsyncHTTPTransport.handle_async_request") as graph_request,
+        ):
+            mocker.get(EntraIDType.profile_url, json=EID_USER)
+            graph_request.side_effect = [Response(204)]
+            info = self.oauth_client.get_profile_info(self.token)
+            self.assertEqual(info["raw_groups"]["value"], [])
+
     def test_group_pages(self):
         """Collect all pages, follow exact next links, and filter non-group objects."""
         for count in (1, 2, 3):
