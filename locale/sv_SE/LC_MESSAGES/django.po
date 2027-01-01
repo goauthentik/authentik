@@ -5321,15 +5321,15 @@ msgstr "Användaranslutning till SAML-källa"
 
 #: authentik/sources/saml/models.py
 msgid "User SAML Source Connections"
-msgstr "Användaranslutningar för SAML-källa"
+msgstr "Användaranslutningar till SAML-källor"
 
 #: authentik/sources/saml/models.py
 msgid "Group SAML Source Connection"
-msgstr "Gruppanslutning för SAML-källa"
+msgstr "Gruppanslutning till SAML-källa"
 
 #: authentik/sources/saml/models.py
 msgid "Group SAML Source Connections"
-msgstr "Gruppanslutningar för SAML-källa"
+msgstr "Gruppanslutningar till SAML-källor"
 
 #: authentik/sources/saml/tasks.py
 msgid "Update SAML sources' settings from their metadata URL."
