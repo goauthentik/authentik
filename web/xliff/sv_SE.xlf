@@ -11752,7 +11752,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s279bfeba4a09f52b">
   <source>Optional RegEx to validate any value against. Uses the Python RegEx engine.</source>
-  <target>Valfritt RegEx för att validera valfritt värde. Använder Pythons RegEx-motor.</target>
+  <target>Valfritt reguljärt uttryck för att validera värdet. Pythons motor för reguljära uttryck används.</target>
 </trans-unit>
 <trans-unit id="s0b9470a6fac5a80b">
   <source>Object attributes</source>
@@ -11780,7 +11780,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s36ecc1d57c02c225">
   <source>Applications with no policies bound can be accessed by any user..</source>
-  <target>Program utan bundna policyer kan nås av alla användare.</target>
+  <target>Program utan kopplade policyer kan nås av alla användare.</target>
 </trans-unit>
 <trans-unit id="s98a962f4514c9628">
   <source>Expiring today</source>
@@ -11836,7 +11836,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sfa1b95e8d5f908ef">
   <source>Search for an offboarding by username...</source>
-  <target>Sök efter en avveckling utifrån användarnamn …</target>
+  <target>Sök efter en avveckling med användarnamn …</target>
 </trans-unit>
 <trans-unit id="s666e836aa05114ac">
   <source>User Offboardings</source>
@@ -11852,7 +11852,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s39689ea96631ed97">
   <source>Scheduled for</source>
-  <target>Schemalagd för</target>
+  <target>Schemalagt för</target>
 </trans-unit>
 <trans-unit id="sdaf25bddf0323e13">
   <source>Cancel Offboardings</source>
@@ -11988,7 +11988,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s2072c9a69b14fee2">
   <source>Configure rules which grant users the ability to request access to this app.</source>
-  <target>Konfigurera regler som ger användare möjlighet att begära åtkomst till denna app.</target>
+  <target>Konfigurera regler som ger användare möjlighet att begära åtkomst till programmet.</target>
 </trans-unit>
 <trans-unit id="s1fc34f990dd8e442">
   <source>Request flow</source>
@@ -12016,7 +12016,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s7e09dc48031bb282">
   <source>Fulfiller</source>
-  <target>Den som uppfyller begäran</target>
+  <target>Den som behandlar begäran</target>
 </trans-unit>
 <trans-unit id="sfecdd5e13f68c9ba">
   <source>Approved</source>
