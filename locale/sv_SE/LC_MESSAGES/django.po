@@ -5402,15 +5402,15 @@ msgstr "Användaranslutning till Telegram-källa"
 
 #: authentik/sources/telegram/models.py
 msgid "User Telegram Source Connections"
-msgstr "Användaranslutningar för Telegram-källa"
+msgstr "Användaranslutningar till Telegram-källor"
 
 #: authentik/sources/telegram/models.py
 msgid "Group Telegram Source Connection"
-msgstr "Gruppanslutning för Telegram-källa"
+msgstr "Gruppanslutning till Telegram-källa"
 
 #: authentik/sources/telegram/models.py
 msgid "Group Telegram Source Connections"
-msgstr "Gruppanslutningar för Telegram-källa"
+msgstr "Gruppanslutningar till Telegram-källor"
 
 #: authentik/sources/telegram/telegram.py
 msgid "Authentication date is too old"
@@ -5627,11 +5627,11 @@ msgstr "Ogiltigt telefonnummer"
 
 #: authentik/stages/authenticator_static/models.py
 msgid "Static Authenticator Setup Stage"
-msgstr "Konfigurationsfas för statisk autentiserare"
+msgstr "Konfigurationssteg för statisk autentiserare"
 
 #: authentik/stages/authenticator_static/models.py
 msgid "Static Authenticator Setup Stages"
-msgstr "Konfigurationsfaser för statisk autentiserare"
+msgstr "Konfigurationssteg för statiska autentiserare"
 
 #: authentik/stages/authenticator_static/models.py
 msgid "Static Device"
@@ -5651,7 +5651,7 @@ msgstr "Statiska token"
 
 #: authentik/stages/authenticator_totp/models.py
 msgid "6 digits, widely compatible"
-msgstr "6 siffror, brett kompatibelt"
+msgstr "6 siffror, fungerar med de flesta appar"
 
 #: authentik/stages/authenticator_totp/models.py
 msgid "8 digits, not compatible with apps like Google Authenticator"
@@ -5659,11 +5659,11 @@ msgstr "8 siffror, stöds inte av appar som Google Authenticator"
 
 #: authentik/stages/authenticator_totp/models.py
 msgid "TOTP Authenticator Setup Stage"
-msgstr "Konfigurationsfas för TOTP-autentiserare"
+msgstr "Konfigurationssteg för TOTP-autentiserare"
 
 #: authentik/stages/authenticator_totp/models.py
 msgid "TOTP Authenticator Setup Stages"
-msgstr "Konfigurationsfaser för TOTP-autentiserare"
+msgstr "Konfigurationssteg för TOTP-autentiserare"
 
 #: authentik/stages/authenticator_totp/models.py
 msgid "TOTP Device"
