@@ -5103,19 +5103,19 @@ msgstr "Egenskapsmappningar för OAuth-källor"
 
 #: authentik/sources/oauth/models.py
 msgid "User OAuth Source Connection"
-msgstr "Användaranslutning för OAuth-källa"
+msgstr "Användaranslutning till OAuth-källa"
 
 #: authentik/sources/oauth/models.py
 msgid "User OAuth Source Connections"
-msgstr "Användaranslutningar för OAuth-källa"
+msgstr "Användaranslutningar till OAuth-källor"
 
 #: authentik/sources/oauth/models.py
 msgid "Group OAuth Source Connection"
-msgstr "Gruppanslutning för OAuth-källa"
+msgstr "Gruppanslutning till OAuth-källa"
 
 #: authentik/sources/oauth/models.py
 msgid "Group OAuth Source Connections"
-msgstr "Gruppanslutningar för OAuth-källa"
+msgstr "Gruppanslutningar till OAuth-källor"
 
 #: authentik/sources/oauth/tasks.py
 msgid ""
@@ -5168,19 +5168,19 @@ msgstr "Egenskapsmappningar för Plex-källor"
 
 #: authentik/sources/plex/models.py
 msgid "User Plex Source Connection"
-msgstr "Användaranslutning för Plex-källa"
+msgstr "Användaranslutning till Plex-källa"
 
 #: authentik/sources/plex/models.py
 msgid "User Plex Source Connections"
-msgstr "Användaranslutningar för Plex-källor"
+msgstr "Användaranslutningar till Plex-källor"
 
 #: authentik/sources/plex/models.py
 msgid "Group Plex Source Connection"
-msgstr "Gruppanslutning för Plex-källa"
+msgstr "Gruppanslutning till Plex-källa"
 
 #: authentik/sources/plex/models.py
 msgid "Group Plex Source Connections"
-msgstr "Gruppanslutningar för Plex-källor"
+msgstr "Gruppanslutningar till Plex-källor"
 
 #: authentik/sources/plex/tasks.py
 msgid "Check the validity of a Plex source."
@@ -5317,7 +5317,7 @@ msgstr "Egenskapsmappningar för SAML-källa"
 
 #: authentik/sources/saml/models.py
 msgid "User SAML Source Connection"
-msgstr "Användaranslutning för SAML-källa"
+msgstr "Användaranslutning till SAML-källa"
 
 #: authentik/sources/saml/models.py
 msgid "User SAML Source Connections"
