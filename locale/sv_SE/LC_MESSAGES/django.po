@@ -4143,7 +4143,7 @@ msgstr "Blockchiffer som används för att kryptera intyget."
 
 #: authentik/providers/saml/models.py
 msgid "Default relay_state value for IDP-initiated logins"
-msgstr "Standardvärde för relay_state vid IDP-initierade inloggningar"
+msgstr "Standardvärde för relay_state vid IdP-initierade inloggningar"
 
 #: authentik/providers/saml/models.py
 msgid ""
@@ -4376,13 +4376,13 @@ msgstr "Fullständig synkronisering för SCIM-leverantören."
 #: authentik/providers/scim/tasks.py
 msgid "Sync a direct object (user, group) for SCIM provider."
 msgstr ""
-"Synkronisera ett direkt objekt (användare, grupp) för SCIM-leverantör."
+"Synkronisera ett direktobjekt (användare eller grupp) för SCIM-leverantören."
 
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch syncs for a direct object (user, group) for SCIM providers."
 msgstr ""
-"Köa synkronisering av ett direkt objekt (användare eller grupp) för SCIM-"
-"leverantörer."
+"Köa synkronisering av ett direktobjekt (användare eller grupp) för SCIM-"
+"leverantörerna."
 
 #: authentik/providers/scim/tasks.py
 msgid "Delete an object (user, group) for SCIM provider."
@@ -4396,13 +4396,13 @@ msgstr ""
 
 #: authentik/providers/scim/tasks.py
 msgid "Sync a related object (memberships) for SCIM provider."
-msgstr "Synkronisera ett relaterat objekt (medlemskap) för SCIM-leverantör."
+msgstr "Synkronisera ett relaterat objekt (medlemskap) för SCIM-leverantören."
 
 #: authentik/providers/scim/tasks.py
 msgid "Dispatch syncs for a related object (memberships) for SCIM providers."
 msgstr ""
 "Köa synkronisering av ett relaterat objekt (medlemskap) för SCIM-"
-"leverantörer."
+"leverantörerna."
 
 #: authentik/rbac/api/custom_permissions.py
 msgid "Unknown model."
@@ -4435,7 +4435,7 @@ msgstr "Har redan kopplats till en annan kontroll: {ids}."
 #: authentik/rbac/api/permission_checks.py
 #, python-brace-format
 msgid "{id} runs no functions defined for it."
-msgstr "{id} kör inga funktioner som har definierats för den."
+msgstr "{id} kör inga funktioner som har definierats för objektet."
 
 #: authentik/rbac/api/rbac.py
 #, python-brace-format
