@@ -10226,7 +10226,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s80966d6e3357ecac">
   <source>Search for a license by name...</source>
-  <target>Sök efter en licens efter namn ...</target>
+  <target>Sök efter en licens med namn …</target>
 </trans-unit>
 <trans-unit id="sa1c74b747fb31ef4">
   <source>Notification Rule</source>
@@ -10470,7 +10470,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s6bc2e91a41be13ec">
   <source>Search for initial permissions by name...</source>
-  <target>Sök efter inledande behörigheter efter namn …</target>
+  <target>Sök efter inledande behörigheter med namn …</target>
 </trans-unit>
 <trans-unit id="sd54afd99dfe64651">
   <source>Create an initial permission to get started.</source>
