@@ -296,6 +296,10 @@ ${prompt.initialValue}</textarea>`;
     protected renderField(prompt: StagePrompt): SlottedTemplateResult {
         // Checkbox is rendered differently
         if (prompt.type === PromptTypeEnum.Checkbox) {
+            const requiredMark = prompt.required
+                ? html`<span class="pf-c-check__label-required" aria-hidden="true">*</span>`
+                : null;
+
             return html`<div class="pf-c-check">
                 <input
                     type="checkbox"
@@ -305,13 +309,14 @@ ${prompt.initialValue}</textarea>`;
                     ?checked=${prompt.initialValue !== ""}
                     ?required=${prompt.required}
                 />
-                <label class="pf-c-check__label" for="${prompt.fieldKey}">${prompt.label}</label>
+                <label class="pf-c-check__label" for="${prompt.fieldKey}">
+                    ${prompt.label}${requiredMark}
+                </label>
                 ${
-                    prompt.required
-                        ? html`<p class="pf-c-form__helper-text">${msg("Required.")}</p>`
+                    prompt.subText
+                        ? html`<p class="pf-c-check__description">${unsafeHTML(prompt.subText)}</p>`
                         : null
                 }
-                <p class="pf-c-form__helper-text">${unsafeHTML(prompt.subText)}</p>
             </div>`;
         }
 
